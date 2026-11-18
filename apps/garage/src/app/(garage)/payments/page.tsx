@@ -25,6 +25,7 @@ import { formatDateTime, formatINR, formatNumber } from "@/lib/format";
 import { parseListParams } from "@/lib/list-params";
 import { requireModule, type GarageContext } from "@/server/auth/session";
 import { SectionTabs } from "@/components/layout/section-tabs";
+import { TabsRow } from "@/components/layout/tabs-row";
 
 export const metadata: Metadata = { title: "Payments & Outstanding" };
 
@@ -50,11 +51,10 @@ export default async function PaymentsPage({ searchParams }: Props) {
       <PageHeader
         title="Payments & Outstanding"
         description={`Money received and dues at ${ctx.branch.name}.`}
-        actions={
-          tab === "outstanding" ? <ExportCsvButton href="/payments/export" access={ctx.access} module="payments" /> : undefined
-        }
       />
-      <SectionTabs entry="billing" access={ctx.access} label="Payments & Invoices" />
+      <TabsRow actions={tab === "outstanding" ? <ExportCsvButton href="/payments/export" access={ctx.access} module="payments" /> : undefined}>
+        <SectionTabs entry="billing" access={ctx.access} label="Payments & Invoices" className="mb-0" />
+      </TabsRow>
       <QueryTabs param="tab" label="Payments view" tabs={TABS} value={tab} />
       {tab === "collections" ? <Collections sp={sp} /> : <Outstanding sp={sp} ctx={ctx} />}
     </>
