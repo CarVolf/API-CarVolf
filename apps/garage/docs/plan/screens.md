@@ -93,31 +93,23 @@ Garages (Registered, Pending Approvals) · Plans (Catalogue, Plan Access) · Gar
 
 ## 3. Phase 2 · Records
 
-### 3.1 Customers
-*`/customers`, `/customers/[id]` · `customers` · front desk, advisors, owner*
+### 3.1 Vehicles & Customers
+*`/vehicles` (list), `/customers/[id]`, `/vehicles/new`, `/vehicles/[id]` · `vehicles`, `customers` · front desk, advisors, owner*
 
-- **Purpose:** one profile per customer with all their vehicles, visits and spend.
-- **Header:** "Customers" · actions: Export, Add Customer (primary).
-- **Stats:** Total Customers · In Workshop Now · Multi-Vehicle (Members in R2).
-- **Table:** Customer (name + code `CU-2202`) · Phone · Type · Vehicles · Last Visit · Lifetime Spend (right-aligned) · row actions (View, Edit, Call, WhatsApp, Archive).
-- **Filters:** search (name, phone, code, registration) · type · city · has open job.
-- **Add/Edit** (sheet): Full Name*, Phone* (+91, 10 digits), WhatsApp (same-as-phone), Email, Type (Individual/Business/Fleet), Company + GSTIN (Business/Fleet), DOB, Gender, Address, City, State, PIN, Preferred Channel, Referred By, Tags, Notes. Duplicate phone shows the matching customer with "Use Existing" / "Create Anyway".
-- **Profile:** header (name, code, type, preferred channel, city; WhatsApp, Edit, Add Vehicle); stat row: Vehicles · Total Jobs · Total Spent · Next Service. Tabs: Overview (recent activity) · Vehicles (cards with live status + nearest paperwork deadline, Job Card / QR Sticker) · Service History · Invoices · Notes.
-- **Rules:** archive only (never delete) once the customer has jobs or invoices; phone stored E.164.
-- **Data:** `customer`, `vehicle`, `job`, `invoice`.
-- **Done when:** create, find by phone or registration, edit, archive; profile tabs load from real data.
+One list for both: each customer with the vehicles they own. A customer can own several vehicles; each vehicle has one current owner (`vehicle.customerId`, history in `vehicle_ownership`). `/customers` redirects to `/vehicles` with its query (`?new=1` still opens Add Customer).
 
-### 3.2 Vehicles
-*`/vehicles`, `/vehicles/new`, `/vehicles/[id]` · `vehicles` · front desk, advisors, owner*
-
-- **Header:** "Vehicles" · Export, Add Vehicle.
-- **Stats:** Total Vehicles · In Workshop · Insurance Due (30 days) · PUC Due (30 days).
-- **Table:** Registration (mono) · Vehicle (make model variant) · Year · Fuel · Owner · Last Service · Status (derived: In Workshop / Ready / Active / Inactive) · actions.
-- **Add:** Owner (existing search / new inline customer) → Registration* (auto-formatted, duplicate check with "Use Existing"), Make/Model/Variant from Vehicle Master (custom allowed), Year, Fuel, Transmission, Colour, VIN, Engine No., Odometer, Insurance provider/policy/expiry, PUC expiry, RC expiry, Warranty expiry, Notes.
-- **Profile:** header with registration, owner, status; quick actions **Create Job Card** (→ Check-In prefilled), **Create Invoice** (counter sale), **Print QR Sticker**, **Change Owner**, **Mark Inactive**. Tabs: Overview (summary, last service, recommendations) · Service History & Invoices · Documents & Photos · Reminders (insurance, PUC, next service) · Notes.
-- **Rules:** registration unique per garage; owner change writes `vehicle_ownership`; QR token regenerable.
-- **Data:** `vehicle`, `vehicle_ownership`, `vehicle_variant`, `job`, `invoice`, `work_order_recommendation`, `attachment`.
-- **Done when:** the prototype's quick actions all work; sticker prints at 600×300 and opens `/v/[token]`.
+- **Who sees what:** with `customers` view, the owners list below (registrations link to vehicles only with `vehicles` view). With only `vehicles` view (technician, QC inspector), the vehicle list as before: one row per vehicle, no customer columns beyond the owner's name.
+- **Header:** "Vehicles & Customers" · actions: Export CSV (customers), Add Customer (secondary, for a customer with no vehicle yet, e.g. a counter sale), **Add Vehicle & Owner** (primary).
+- **Stats:** Customers · Vehicles · Multi-Vehicle Owners · In Workshop Now.
+- **Table:** one row per customer: Customer (name, code `CU-2202`, type, company) · Mobile · Vehicles (registration (mono) + make model variant, the first three, then "+ N more" to the customer) · City · Last Visit · Lifetime Spend (right-aligned) · Add Vehicle (opens Add Vehicle & Owner with this owner). The row opens the customer.
+- **Filters:** search (name, mobile, code, registration; mobile is matched only when the search has no letters) · type.
+- **Add Vehicle & Owner** (`/vehicles/new`, `?customer=` prefills the owner): Owner (existing search / new inline customer) → Registration* (auto-formatted, duplicate check with "Use Existing"), Make/Model/Variant from Vehicle Master (custom allowed), Year, Fuel, Transmission, Colour, VIN, Engine No., Odometer, Insurance provider/policy/expiry, PUC expiry, RC expiry, Warranty expiry, Notes.
+- **Add Customer / Edit Customer** (sheet): Full Name*, Phone* (+91, 10 digits), WhatsApp (same-as-phone), Email, Type (Individual/Business/Fleet), Company + GSTIN (Business/Fleet), DOB, Gender, Address, City, State, PIN, Preferred Channel, Referred By, Tags, Notes. Duplicate phone shows the matching customer with "Use Existing" / "Create Anyway".
+- **Customer profile:** header (name, code, type, preferred channel, city; WhatsApp, Edit, Add Vehicle); stat row: Vehicles · Total Jobs · Total Spent · Next Service. Tabs: Overview (recent activity) · Vehicles (cards with live status + nearest paperwork deadline, Job Card / QR Sticker) · Service History · Invoices · Notes.
+- **Vehicle profile:** header with registration, owner, status; quick actions **Create Job Card** (→ Check-In prefilled), **Create Invoice** (counter sale), **Print QR Sticker**, **Change Owner**, **Mark Inactive**. Tabs: Overview (summary, last service, recommendations) · Service History & Invoices · Documents & Photos · Reminders (insurance, PUC, next service) · Notes.
+- **Rules:** archive customers only (never delete) once they have jobs or invoices; phone stored E.164; registration unique per garage; owner change writes `vehicle_ownership`; QR token regenerable.
+- **Data:** `customer`, `vehicle`, `vehicle_ownership`, `vehicle_variant`, `job`, `invoice`, `work_order_recommendation`, `attachment`.
+- **Done when:** find a customer by name, mobile or registration and see all their vehicles; add a vehicle for a new or existing owner; the vehicle quick actions all work; sticker prints at 600×300 and opens `/v/[token]`.
 
 ### 3.3 Staff and Roles
 *`/staff`, `/staff/[id]`, `/staff/roles` · `staff` · owner, manager*

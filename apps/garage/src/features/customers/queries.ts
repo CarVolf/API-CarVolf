@@ -10,6 +10,9 @@ import { offsetOf, type ListParams } from "@/lib/list-params";
 export const CUSTOMER_SORT = ["name", "code", "created", "visit"] as const;
 const OPEN_STAGES = ["checked_in", "inspection", "estimate", "in_service", "quality_check", "ready_for_delivery"] as const;
 
+/** A vehicle the customer currently owns, for the list's Vehicles column. */
+export type OwnedVehicle = { id: string; registrationNo: string; make: string; model: string; variant: string | null };
+
 export type CustomerRow = {
   id: string;
   code: string;
@@ -19,22 +22,34 @@ export type CustomerRow = {
   phone: string;
   city: string | null;
   vehicles: number;
+  /** Up to OWNED_VEHICLES_SHOWN of their vehicles, oldest first; `vehicles` is the full count. */
+  ownedVehicles: OwnedVehicle[];
   lastVisit: string | null;
   lifetimeSpend: number;
 };
 
-export type CustomerListFilters = { type?: string };
+/** Vehicles listed in a customer's row before "+ N more". */
+export const OWNED_VEHICLES_SHOWN = 3;
+
+export type CustomerListFilters = {
+  type?: string;
+  /** Fill `ownedVehicles` (the list page). Off for exports, which only need the count. */
+  withVehicles?: boolean;
+};
 
 export async function listCustomers(params: ListParams, filters: CustomerListFilters = {}, scope?: GarageContext) {
   const ctx = scope ?? (await requireModule("customers"));
   const g = ctx.garage.id;
   const q = params.q?.trim();
-  // Search by name, code, phone digits, or a vehicle registration.
+  // Search by name, code, phone digits, or a vehicle registration. The phone is matched only when
+  // the search has no letters: "RJ-14-TA" is a registration, and its digits ("14") would otherwise
+  // match most mobile numbers.
+  const phoneDigits = /[a-z]/i.test(q ?? "") ? "" : (q ?? "").replace(/\D/g, "");
   const search = q
     ? or(
         ilike(customer.name, `%${q}%`),
         ilike(customer.code, `%${q}%`),
-        ilike(customer.phone, `%${q.replace(/\D/g, "") || q}%`),
+        ...(phoneDigits ? [ilike(customer.phone, `%${phoneDigits}%`)] : []),
         inArray(
           customer.id,
           db
@@ -93,18 +108,45 @@ export async function listCustomers(params: ListParams, filters: CustomerListFil
     rowsQuery,
     db.select({ total: count() }).from(customer).where(where),
   ]);
+  const owned = filters.withVehicles ? await ownedVehiclesOf(g, rows.map((r) => r.id)) : new Map<string, OwnedVehicle[]>();
 
   return {
-    rows: rows.map((r) => ({ ...r, lifetimeSpend: Number(r.lifetimeSpend), lastVisit: r.lastVisit ? new Date(r.lastVisit).toISOString() : null })) as CustomerRow[],
+    rows: rows.map((r) => ({
+      ...r,
+      ownedVehicles: owned.get(r.id) ?? [],
+      lifetimeSpend: Number(r.lifetimeSpend),
+      lastVisit: r.lastVisit ? new Date(r.lastVisit).toISOString() : null,
+    })) as CustomerRow[],
     total,
   };
+}
+
+/**
+ * The first few current vehicles of each customer on the page, in one query (the page is at most
+ * one page size of customers, and vehicle_garage_customer_idx covers the lookup).
+ */
+async function ownedVehiclesOf(garageId: string, customerIds: string[]) {
+  const byOwner = new Map<string, OwnedVehicle[]>();
+  if (customerIds.length === 0) return byOwner;
+  const rows = await db
+    .select({ customerId: vehicle.customerId, id: vehicle.id, registrationNo: vehicle.registrationNo, make: vehicle.make, model: vehicle.model, variant: vehicle.variant })
+    .from(vehicle)
+    .where(and(eq(vehicle.garageId, garageId), inArray(vehicle.customerId, customerIds), isNull(vehicle.deletedAt)))
+    .orderBy(asc(vehicle.createdAt), asc(vehicle.id));
+  for (const { customerId, ...v } of rows) {
+    const list = byOwner.get(customerId) ?? [];
+    if (list.length < OWNED_VEHICLES_SHOWN) list.push(v);
+    byOwner.set(customerId, list);
+  }
+  return byOwner;
 }
 
 export async function customerStats() {
   const ctx = await requireModule("customers");
   const g = ctx.garage.id;
-  const [[all], [inWorkshop], [multi]] = await Promise.all([
+  const [[all], [vehicles], [inWorkshop], [multi]] = await Promise.all([
     db.select({ n: count() }).from(customer).where(liveInGarage(customer, g)),
+    db.select({ n: count() }).from(vehicle).where(and(eq(vehicle.garageId, g), isNull(vehicle.deletedAt))),
     db
       .select({ n: sql<number>`count(distinct ${job.customerId})::int` })
       .from(job)
@@ -121,7 +163,7 @@ export async function customerStats() {
           .as("m"),
       ),
   ]);
-  return { total: all!.n, inWorkshop: inWorkshop!.n, multiVehicle: multi!.n };
+  return { total: all!.n, vehicles: vehicles!.n, inWorkshop: inWorkshop!.n, multiVehicle: multi!.n };
 }
 
 export async function getCustomer(id: string) {

@@ -17,6 +17,7 @@ import { can } from "@/lib/access";
 import { parseListParams } from "@/lib/list-params";
 import { requireModule } from "@/server/auth/session";
 import { SectionTabs } from "@/components/layout/section-tabs";
+import { TabsRow } from "@/components/layout/tabs-row";
 
 export const metadata: Metadata = { title: "Check-In" };
 
@@ -46,6 +47,8 @@ export default async function CheckInPage({ searchParams }: { searchParams: Prom
       <PageHeader
         title="Check-In"
         description={`Vehicles arriving at ${ctx.branch.name}, until the customer chooses inspection, estimate or return.`}
+      />
+      <TabsRow
         actions={
           canCreate ? (
             <NewCheckInButton
@@ -57,8 +60,9 @@ export default async function CheckInPage({ searchParams }: { searchParams: Prom
             />
           ) : undefined
         }
-      />
-      <SectionTabs entry="service_order" access={ctx.access} label="Service Orders" />
+      >
+        <SectionTabs entry="service_order" access={ctx.access} label="Service Orders" className="mb-0" />
+      </TabsRow>
       <div className="mb-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
         <StatCard label="Awaiting Decision" value={stats.awaiting} />
         <StatCard label="Estimates Sent" value={stats.estimatesSent} />

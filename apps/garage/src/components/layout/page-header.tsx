@@ -1,7 +1,9 @@
 /**
- * Page title (top-left, `h1-core`), optional one-line description, actions on the right.
- * The title always sits at the top: actions are top-aligned and pulled up 4px so a 40px
- * button row centres on the 32px title line instead of pushing the title down.
+ * The top bar: page title (`h1-core`) and optional one-line description in a bar across the top
+ * of the content surface, with the profile menu pinned to its right by AppShell (the right
+ * padding keeps the title clear of it). Page actions sit in a row under the bar, right-aligned,
+ * primary action last. Must be the first thing a page renders: the bar's negative margins
+ * cancel the content padding so it runs edge to edge.
  */
 export function PageHeader({
   title,
@@ -15,13 +17,15 @@ export function PageHeader({
   actions?: React.ReactNode;
 }) {
   return (
-    // From md up the title block shrinks (its description wraps) so actions stay beside the title.
-    <div className="mb-6 flex flex-wrap items-start justify-between gap-4 md:flex-nowrap">
-      <div className="min-w-0 md:flex-1">
+    <>
+      <div
+        data-page-bar
+        className="-mx-4 -mt-4 mb-6 hairline-b border-ui-border-base bg-ui-bg-base px-4 py-4 pr-16 md:-mx-8 md:-mt-7 md:rounded-t-surface md:px-8 md:pr-72 lg:pr-[32rem]"
+      >
         <h1 className="h1-core text-ui-fg-base">{title}</h1>
         {description && <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 txt-small text-ui-fg-subtle">{description}</div>}
       </div>
-      {actions && <div className="-my-1 ml-auto flex flex-wrap items-center justify-end gap-2 md:max-w-[60%] md:shrink-0">{actions}</div>}
-    </div>
+      {actions && <div className="mb-6 flex flex-wrap items-center justify-end gap-2">{actions}</div>}
+    </>
   );
 }

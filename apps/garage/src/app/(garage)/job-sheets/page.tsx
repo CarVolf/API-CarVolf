@@ -14,6 +14,7 @@ import { DATE_FILTER_LABELS, DATE_FILTERS, JOB_SHEET_TAB_LABELS, JOB_SHEET_TABS,
 import { parseListParams } from "@/lib/list-params";
 import { requireModule } from "@/server/auth/session";
 import { SectionTabs } from "@/components/layout/section-tabs";
+import { TabsRow } from "@/components/layout/tabs-row";
 
 export const metadata: Metadata = { title: "Job Sheets" };
 
@@ -40,9 +41,10 @@ export default async function JobSheetsPage({ searchParams }: PageProps<"/job-sh
       <PageHeader
         title="Job Sheets"
         description={`Repair work at ${ctx.branch.name}: tasks, parts, engineer and bay.`}
-        actions={<ExportCsvButton href="/job-sheets/export" params={{ ...sp, tab, engineer }} access={ctx.access} module="job_sheets" />}
       />
-      <SectionTabs entry="service_order" access={ctx.access} label="Service Orders" />
+      <TabsRow actions={<ExportCsvButton href="/job-sheets/export" params={{ ...sp, tab, engineer }} access={ctx.access} module="job_sheets" />}>
+        <SectionTabs entry="service_order" access={ctx.access} label="Service Orders" className="mb-0" />
+      </TabsRow>
       <div className="mb-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
         <StatCard label="Active" value={stats.active} />
         <StatCard label="Completed Today" value={stats.completedToday} />

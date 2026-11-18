@@ -52,6 +52,7 @@ import { WorkshopStatus } from "@/features/overview/workshop-status";
 import { can } from "@/lib/access";
 import { formatAgo, formatDate, formatINR, formatNumber } from "@/lib/format";
 import { requireModule, type GarageContext } from "@/server/auth/session";
+import { TabsRow } from "@/components/layout/tabs-row";
 
 export const metadata: Metadata = { title: "Overview" };
 
@@ -123,25 +124,22 @@ export default async function OverviewPage({
       <PageHeader
         title="Overview"
         description={`${branchName} · ${OVERVIEW_PERIOD_LABELS[f.period]}, ${span}`}
-        actions={
-          <ExportCsvButton href="/overview/export" params={new URLSearchParams(qs)} access={ctx.access} module="dashboard" />
-        }
       />
-      <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
-        <QueryTabs
-          param="tab"
-          label="Overview view"
-          tabs={TABS}
-          value={tab}
-          className="mb-0"
-        />
-        <OverviewFilters
-          period={f.period}
-          branch={f.branch}
-          activeBranchId={ctx.branch.id}
-          branches={ctx.branches}
-        />
-      </div>
+      <TabsRow
+        actions={
+          <>
+            <OverviewFilters
+              period={f.period}
+              branch={f.branch}
+              activeBranchId={ctx.branch.id}
+              branches={ctx.branches}
+            />
+            <ExportCsvButton href="/overview/export" params={new URLSearchParams(qs)} access={ctx.access} module="dashboard" />
+          </>
+        }
+      >
+        <QueryTabs param="tab" label="Overview view" tabs={TABS} value={tab} className="mb-0" />
+      </TabsRow>
       {tab === "overview" ? (
         <OverviewTab
           ctx={ctx}
@@ -380,12 +378,12 @@ function QuickOperations({ ctx }: { ctx: GarageContext }) {
       label: "New Check-In",
     },
     can(ctx.access, "customers", "create") && {
-      href: "/customers?new=1",
+      href: "/vehicles?new=1",
       label: "Add Customer",
     },
     can(ctx.access, "vehicles", "create") && {
       href: "/vehicles/new",
-      label: "Add Vehicle",
+      label: "Add Vehicle & Owner",
     },
     can(ctx.access, "estimates", "create") && {
       href: "/estimates/new",

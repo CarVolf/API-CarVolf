@@ -15,6 +15,7 @@ import { can } from "@/lib/access";
 import { parseListParams } from "@/lib/list-params";
 import { requireModule } from "@/server/auth/session";
 import { SectionTabs } from "@/components/layout/section-tabs";
+import { TabsRow } from "@/components/layout/tabs-row";
 
 export const metadata: Metadata = { title: "Vehicle Delivery" };
 
@@ -32,6 +33,8 @@ export default async function DeliveryPage({ searchParams }: PageProps<"/deliver
       <PageHeader
         title="Vehicle Delivery"
         description={`Vehicles at ${ctx.branch.name} that passed QC: settle the bill, run the handover checklist, issue the gate pass.`}
+      />
+      <TabsRow
         actions={
           <>
             <ExportCsvButton href="/delivery/export" params={sp} access={ctx.access} module="delivery" />
@@ -43,8 +46,9 @@ export default async function DeliveryPage({ searchParams }: PageProps<"/deliver
             )}
           </>
         }
-      />
-      <SectionTabs entry="service_order" access={ctx.access} label="Service Orders" />
+      >
+        <SectionTabs entry="service_order" access={ctx.access} label="Service Orders" className="mb-0" />
+      </TabsRow>
       <QueryTabs param="tab" label="Delivery status" tabs={tabs} value={tab} />
       <Card className="gap-0 py-0">
         <TableToolbar placeholder="Job ID, WO number, gate pass, registration or customer" />

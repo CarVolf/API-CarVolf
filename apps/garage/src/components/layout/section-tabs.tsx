@@ -7,8 +7,8 @@ import { RouteTabs } from "./route-tabs";
  * limited to the pages this person can open. Renders nothing when only one is open to them.
  * Goes under the page title, like every other tab row.
  */
-export function SectionTabs({ entry, access, label }: { entry: NavEntryKey; access: Access; label: string }) {
+export function SectionTabs({ entry, access, label, className }: { entry: NavEntryKey; access: Access; label: string; className?: string }) {
   const tabs = sectionTabs(entry, visibleModules(access));
   if (tabs.length < 2) return null;
-  return <RouteTabs label={label} tabs={tabs} />;
+  return <RouteTabs label={label} tabs={tabs} className={className} />;
 }

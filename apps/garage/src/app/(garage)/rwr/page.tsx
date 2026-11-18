@@ -22,6 +22,7 @@ import { DEFAULT_RWR_PERIOD, DEFAULT_RWR_TAB, FOLLOW_UP_LABELS, parseRwrFilters,
 import { can } from "@/lib/access";
 import { parseListParams } from "@/lib/list-params";
 import { requireModule } from "@/server/auth/session";
+import { TabsRow } from "@/components/layout/tabs-row";
 
 export const metadata: Metadata = { title: "Return Without Repair" };
 
@@ -50,6 +51,10 @@ export default async function RwrPage({ searchParams }: { searchParams: Promise<
       <PageHeader
         title="Return Without Repair"
         description={`Vehicles returned unrepaired at ${ctx.branch.name}: hand them back, follow up, and see why customers walk away.`}
+      />
+
+      <TabsRow
+        className="mb-4"
         actions={
           canExport ? (
             <>
@@ -61,17 +66,16 @@ export default async function RwrPage({ searchParams }: { searchParams: Promise<
             </>
           ) : undefined
         }
-      />
-
-      <FilterChips
-        className="mb-4"
-        param="period"
-        label="Period"
-        value={filters.period}
-        defaultValue={DEFAULT_RWR_PERIOD}
-        reset={["case"]}
-        options={RWR_PERIODS.map((p) => ({ value: p.key, label: p.label }))}
-      />
+      >
+        <FilterChips
+          param="period"
+          label="Period"
+          value={filters.period}
+          defaultValue={DEFAULT_RWR_PERIOD}
+          reset={["case"]}
+          options={RWR_PERIODS.map((p) => ({ value: p.key, label: p.label }))}
+        />
+      </TabsRow>
 
       <div className="mb-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
         <StatCard label="Total RWR" value={stats.total} hint={periodLabel(filters.period)} />

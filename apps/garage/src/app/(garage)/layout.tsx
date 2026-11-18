@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { AppShell, type NavGroup } from "@/components/layout/app-shell";
 import { BranchSwitcher } from "@/components/layout/branch-switcher";
+import { GarageSwitcher } from "@/components/layout/garage-switcher";
 import { NotificationsBell } from "@/components/layout/notifications-bell";
 import { ShellFallback } from "@/components/layout/shell-fallback";
 import { NAV_ICONS } from "@/config/module-icons";
@@ -30,6 +31,7 @@ async function GarageShell({ children }: { children: React.ReactNode }) {
   return (
     <AppShell
       context={ctx.garage.name}
+      contextMenu={<GarageSwitcher garageName={ctx.garage.name} branches={ctx.branches} activeId={ctx.branch.id} />}
       groups={groups}
       user={{ name: ctx.user.name, subtitle: ctx.staff.roleName ?? "Staff" }}
       switcher={<BranchSwitcher tone="sidebar" branches={ctx.branches} activeId={ctx.branch.id} />}
