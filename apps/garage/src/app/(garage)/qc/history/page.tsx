@@ -10,6 +10,7 @@ import { QcHistoryTable } from "@/features/qc/qc-tables";
 import { QC_HISTORY_SORT, qcHistory } from "@/features/qc/queries";
 import { parseListParams } from "@/lib/list-params";
 import { requireModule } from "@/server/auth/session";
+import { SectionTabs } from "@/components/layout/section-tabs";
 
 export const metadata: Metadata = { title: "QC History" };
 
@@ -23,7 +24,11 @@ export default async function QcHistoryPage({ searchParams }: PageProps<"/qc/his
   const { rows, total } = await qcHistory(params, { result });
   return (
     <>
-      <QcOverview branchName={ctx.branch.name} actions={<ExportCsvButton href="/qc/history/export" params={sp} access={ctx.access} module="qc" />} />
+      <QcOverview
+        branchName={ctx.branch.name}
+        actions={<ExportCsvButton href="/qc/history/export" params={sp} access={ctx.access} module="qc" />}
+        sectionTabs={<SectionTabs entry="service_order" access={ctx.access} label="Service Orders" />}
+      />
       <Card className="gap-0 py-0">
         <TableToolbar placeholder="WO number, Job ID or registration">
           <UrlSelectFilter param="result" label="Result" options={RESULT_OPTIONS} />

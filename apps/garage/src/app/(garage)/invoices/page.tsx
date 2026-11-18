@@ -19,6 +19,7 @@ import { formatINR, formatNumber } from "@/lib/format";
 import { parseListParams } from "@/lib/list-params";
 import { requireModule } from "@/server/auth/session";
 import { invoiceTag } from "@/config/status";
+import { SectionTabs } from "@/components/layout/section-tabs";
 
 export const metadata: Metadata = { title: "Invoices" };
 
@@ -55,6 +56,7 @@ export default async function InvoicesPage({ searchParams }: Props) {
           </>
         }
       />
+      <SectionTabs entry="billing" access={ctx.access} label="Payments & Invoices" />
       <div className="mb-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
         <StatCard label="Issued This Month" value={formatINR(stats.issued.value / 100)} hint={plural(stats.issued.n, "invoice")} />
         <StatCard label="Collected This Month" value={formatINR(stats.collected / 100)} />

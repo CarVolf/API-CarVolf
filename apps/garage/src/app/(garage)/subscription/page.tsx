@@ -13,6 +13,7 @@ import { can } from "@/lib/access";
 import { formatDate, formatINR } from "@/lib/format";
 import { requireModule } from "@/server/auth/session";
 import { subscriptionStatus, activeState } from "@/config/status";
+import { SectionTabs } from "@/components/layout/section-tabs";
 
 export const metadata: Metadata = { title: "Subscription" };
 
@@ -32,6 +33,7 @@ export default async function SubscriptionPage() {
   return (
     <>
       <PageHeader title="Subscription" description={`${data.garageName}'s CarVolf plan, usage and add-ons.`} />
+      <SectionTabs entry="settings" access={ctx.access} label="Settings" />
       <div className="flex flex-col gap-6">
         {pendingRequest && (
           <div role="status" className="flex items-start gap-3 rounded-inner hairline border-ui-tag-orange-border bg-ui-tag-orange-bg p-3 txt-compact-small text-ui-tag-orange-text">

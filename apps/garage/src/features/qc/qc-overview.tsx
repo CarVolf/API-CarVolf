@@ -9,12 +9,24 @@ export const QC_TABS = [
   { href: "/qc/history", label: "History" },
 ];
 
-/** Header, stats and tabs shared by the Queue and History tabs. */
-export async function QcOverview({ branchName, actions }: { branchName: string; actions?: React.ReactNode }) {
+/**
+ * Header, stats and tabs shared by the Queue and History tabs. `sectionTabs` (the Service
+ * Orders tabs) goes straight under the title, above the stats.
+ */
+export async function QcOverview({
+  branchName,
+  actions,
+  sectionTabs,
+}: {
+  branchName: string;
+  actions?: React.ReactNode;
+  sectionTabs?: React.ReactNode;
+}) {
   const stats = await qcStats();
   return (
     <>
       <PageHeader title="Quality Control" description={`Pass/fail checks at ${branchName} before a vehicle is ready for delivery.`} actions={actions} />
+      {sectionTabs}
       <div className="mb-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
         <StatCard label="Pending QC" value={stats.pending} />
         <StatCard

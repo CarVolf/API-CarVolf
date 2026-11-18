@@ -10,6 +10,7 @@ import { InspectionsTable } from "@/features/inspections/inspections-table";
 import { INSPECTION_SORT, INSPECTION_STATUSES, inspectionStats, listInspections } from "@/features/inspections/queries";
 import { parseListParams } from "@/lib/list-params";
 import { requireModule } from "@/server/auth/session";
+import { SectionTabs } from "@/components/layout/section-tabs";
 
 export const metadata: Metadata = { title: "Inspections" };
 
@@ -26,6 +27,7 @@ export default async function InspectionsPage({ searchParams }: { searchParams: 
   return (
     <>
       <PageHeader title="Inspections" description={`Checklists at ${ctx.branch.name}. Completing one opens the job sheet.`} />
+      <SectionTabs entry="service_order" access={ctx.access} label="Service Orders" />
       <div className="mb-6 grid grid-cols-2 gap-4 lg:grid-cols-3">
         <StatCard label="Pending" value={stats.pending} />
         <StatCard label="Completed Today" value={stats.completedToday} />

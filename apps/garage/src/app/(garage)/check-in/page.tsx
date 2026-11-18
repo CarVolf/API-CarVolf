@@ -16,6 +16,7 @@ import { staffOptions } from "@/features/inspections/queries";
 import { can } from "@/lib/access";
 import { parseListParams } from "@/lib/list-params";
 import { requireModule } from "@/server/auth/session";
+import { SectionTabs } from "@/components/layout/section-tabs";
 
 export const metadata: Metadata = { title: "Check-In" };
 
@@ -57,6 +58,7 @@ export default async function CheckInPage({ searchParams }: { searchParams: Prom
           ) : undefined
         }
       />
+      <SectionTabs entry="service_order" access={ctx.access} label="Service Orders" />
       <div className="mb-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
         <StatCard label="Awaiting Decision" value={stats.awaiting} />
         <StatCard label="Estimates Sent" value={stats.estimatesSent} />

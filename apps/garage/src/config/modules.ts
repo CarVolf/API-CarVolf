@@ -10,11 +10,11 @@ export type Right = (typeof RIGHTS)[number];
 
 /** Sidebar groups, in order. The sidebar's entries within each live in navigation.ts. */
 export const MODULE_GROUPS = [
-  { key: "operation", label: "Operation" },
+  { key: "operation", label: "Operations" },
   { key: "service", label: "Service Operations" },
   { key: "finance", label: "Finance" },
-  { key: "inventory", label: "Inventory & PO" },
-  { key: "customers", label: "Customers" },
+  { key: "inventory", label: "Inventory & Records" },
+  { key: "customers", label: "Customer" },
   { key: "garage", label: "Garage" },
 ] as const;
 export type ModuleGroup = (typeof MODULE_GROUPS)[number]["key"];
@@ -54,7 +54,7 @@ export const MODULES = [
   { key: "payments", label: "Payments & Outstanding", group: "finance", href: "/payments", release: 1 },
 
   { key: "inventory", label: "Inventory", group: "inventory", href: "/inventory", release: 1 },
-  { key: "reports", label: "Reports", group: "operation", href: "/reports", release: 2 },
+  { key: "reports", label: "Reports", group: "inventory", href: "/reports", release: 2 },
   { key: "documents", label: "Documents", group: "garage", href: "/documents", release: 2 },
 
   { key: "campaigns", label: "Campaigns & Reminders", group: "customers", href: "/campaigns", release: 2 },

@@ -14,6 +14,7 @@ import { QueryTabs } from "@/components/layout/query-tabs";
 import { can } from "@/lib/access";
 import { parseListParams } from "@/lib/list-params";
 import { requireModule } from "@/server/auth/session";
+import { SectionTabs } from "@/components/layout/section-tabs";
 
 export const metadata: Metadata = { title: "Vehicle Delivery" };
 
@@ -43,6 +44,7 @@ export default async function DeliveryPage({ searchParams }: PageProps<"/deliver
           </>
         }
       />
+      <SectionTabs entry="service_order" access={ctx.access} label="Service Orders" />
       <QueryTabs param="tab" label="Delivery status" tabs={tabs} value={tab} />
       <Card className="gap-0 py-0">
         <TableToolbar placeholder="Job ID, WO number, gate pass, registration or customer" />

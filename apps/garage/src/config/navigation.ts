@@ -25,14 +25,15 @@ export const NAV_ENTRIES = [
   { key: "dashboard", label: "Dashboard", group: "operation", modules: ["dashboard"] },
   { key: "records", label: "Vehicles & Customers", group: "operation", modules: ["vehicles", "customers"] },
 
-  { key: "service_order", label: "Service Order", group: "service", modules: ["check_in", "inspections", "job_sheets", "qc", "delivery", "completed"], icon: "job_sheets" },
-  { key: "estimates", label: "Estimate", group: "service", modules: ["estimates"] },
+  { key: "service_order", label: "Service Orders", group: "service", modules: ["check_in", "inspections", "job_sheets", "qc", "delivery", "completed"], icon: "job_sheets" },
+  { key: "estimates", label: "Estimates", group: "service", modules: ["estimates"] },
   { key: "rwr", label: "RWR", group: "service", modules: ["rwr"] },
 
   { key: "billing", label: "Payments & Invoices", group: "finance", modules: ["payments", "invoices"], icon: "invoices" },
+  { key: "purchase_orders", label: "Purchase Orders", group: "finance", modules: ["inventory"], href: "/inventory/purchase-orders", icon: "purchase_orders" },
 
   { key: "inventory", label: "Inventory", group: "inventory", modules: ["inventory"] },
-  { key: "purchase_orders", label: "Purchase Orders", group: "inventory", modules: ["inventory"], href: "/inventory/purchase-orders", icon: "purchase_orders" },
+  { key: "reports", label: "Reports", group: "inventory", modules: ["reports"] },
 
   { key: "engagement", label: "Customer Engagement", group: "customers", modules: ["campaigns", "feedback", "membership"] },
 
@@ -65,12 +66,12 @@ export function buildNav(visible: readonly ModuleDef[]): NavSection[] {
         key: e.key,
         label: e.label,
         href: e.href ?? mods[0]!.href,
-        icon: e.icon ?? mods[0]!.key,
+        icon: e.icon ?? (mods[0]!.key as ModuleKey),
         match: e.href ? [e.href] : mods.map((m) => m.href),
       });
     }
     for (const m of visible) {
-      if (m.group === g.key && !claimed.has(m.key)) items.push({ key: m.key, label: m.label, href: m.href, icon: m.key, match: [m.href] });
+      if (m.group === g.key && !claimed.has(m.key)) items.push({ key: m.key, label: m.label, href: m.href, icon: m.key as ModuleKey, match: [m.href] });
     }
     return { key: g.key, label: g.label, items };
   }).filter((g) => g.items.length > 0);

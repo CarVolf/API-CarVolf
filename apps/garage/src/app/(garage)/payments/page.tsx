@@ -24,6 +24,7 @@ import { can } from "@/lib/access";
 import { formatDateTime, formatINR, formatNumber } from "@/lib/format";
 import { parseListParams } from "@/lib/list-params";
 import { requireModule, type GarageContext } from "@/server/auth/session";
+import { SectionTabs } from "@/components/layout/section-tabs";
 
 export const metadata: Metadata = { title: "Payments & Outstanding" };
 
@@ -53,6 +54,7 @@ export default async function PaymentsPage({ searchParams }: Props) {
           tab === "outstanding" ? <ExportCsvButton href="/payments/export" access={ctx.access} module="payments" /> : undefined
         }
       />
+      <SectionTabs entry="billing" access={ctx.access} label="Payments & Invoices" />
       <QueryTabs param="tab" label="Payments view" tabs={TABS} value={tab} />
       {tab === "collections" ? <Collections sp={sp} /> : <Outstanding sp={sp} ctx={ctx} />}
     </>

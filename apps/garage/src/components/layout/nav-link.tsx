@@ -13,19 +13,23 @@ function PendingMark() {
 /**
  * Sidebar link on the matte-black sidebar; the active page gets the blue fill. The fill moves
  * to the clicked link at once (useLinkStatus) so a slow network never leaves a click unanswered.
+ * Pass `active` when the caller decides (one entry covering several pages); otherwise the
+ * link is active on its own path and below it.
  */
 export function NavLink({
   href,
   icon,
+  active: activeProp,
   children,
 }: {
   href: string;
   icon: React.ReactNode;
+  active?: boolean;
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
   const isRoot = href === "/admin";
-  const active = isRoot ? pathname === href : pathname === href || pathname.startsWith(`${href}/`);
+  const active = activeProp ?? (isRoot ? pathname === href : pathname === href || pathname.startsWith(`${href}/`));
   const activeFill =
     "bg-ui-sidebar-active-bg text-ui-sidebar-active-fg hover:bg-ui-sidebar-active-bg hover:text-ui-sidebar-active-fg [&_svg]:text-ui-sidebar-active-fg";
 

@@ -14,6 +14,7 @@ import { can } from "@/lib/access";
 import { parseListParams } from "@/lib/list-params";
 import { requireModule } from "@/server/auth/session";
 import { vehicleStatus } from "@/config/status";
+import { SectionTabs } from "@/components/layout/section-tabs";
 
 export const metadata: Metadata = { title: "Vehicles" };
 
@@ -38,6 +39,7 @@ export default async function VehiclesPage({ searchParams }: PageProps<"/vehicle
           </>
         }
       />
+      <SectionTabs entry="records" access={ctx.access} label="Vehicles & Customers" />
       <div className="mb-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
         <StatCard label="Total Vehicles" value={stats.total} />
         <StatCard label="In Workshop" value={stats.inWorkshop} />

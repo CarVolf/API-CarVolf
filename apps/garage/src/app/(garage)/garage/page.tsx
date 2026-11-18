@@ -14,6 +14,7 @@ import { garageStatus } from "@/config/status";
 import { can } from "@/lib/access";
 import { formatDate, formatNumber } from "@/lib/format";
 import { requireModule } from "@/server/auth/session";
+import { SectionTabs } from "@/components/layout/section-tabs";
 
 export const metadata: Metadata = { title: "Garage Profile" };
 
@@ -31,6 +32,7 @@ export default async function GarageProfilePage() {
   return (
     <>
       <PageHeader title="Garage Profile" description="How this garage appears to customers on CarVolf." />
+      <SectionTabs entry="settings" access={ctx.access} label="Settings" />
       <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">
         <div className="flex min-w-0 flex-col gap-4">
           <Card>

@@ -2,11 +2,15 @@ import Link from "next/link";
 import { SignOutButton } from "@/components/auth/sign-out-button";
 import { Logo } from "@/components/brand/logo";
 import { MobileNav } from "./mobile-nav";
-import { NavLink } from "./nav-link";
 import { PageTransition } from "./page-transition";
 import { ShowAt } from "./show-at";
+import { SidebarNav } from "./sidebar-nav";
 
-export type NavGroup = { label: string; items: { key: string; label: string; href: string; icon: React.ReactNode }[] };
+export type NavGroup = {
+  label: string;
+  /** `match`: the paths an item covers, for an item that stands for several pages. */
+  items: { key: string; label: string; href: string; icon: React.ReactNode; match?: string[] }[];
+};
 
 type Props = {
   /** Small label under the logo, e.g. the garage name or "Platform Console". */
@@ -46,18 +50,7 @@ function SidebarContent({ context, groups, user, switcher, notifications }: Pick
         <p className="truncate txt-compact-xsmall text-ui-sidebar-label">{context}</p>
         {switcher}
       </div>
-      <nav aria-label="Main" className="flex flex-1 flex-col gap-4 overflow-y-auto px-3 pb-4">
-        {groups.map((group) => (
-          <div key={group.label} className="flex flex-col gap-0.5">
-            <p className="px-3 pb-1 txt-compact-xsmall-plus tracking-wide text-ui-sidebar-label uppercase">{group.label}</p>
-            {group.items.map((item) => (
-              <NavLink key={item.key} href={item.href} icon={item.icon}>
-                {item.label}
-              </NavLink>
-            ))}
-          </div>
-        ))}
-      </nav>
+      <SidebarNav groups={groups} />
       <div className="mx-3 mb-3 flex flex-col gap-2 hairline-t border-ui-sidebar-divider px-1 pt-3">
         <div className="flex items-center gap-3 px-2">
           <span

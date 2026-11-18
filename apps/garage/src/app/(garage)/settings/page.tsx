@@ -12,6 +12,7 @@ import { getSettingsData } from "@/features/settings/queries";
 import { TaxRatesTable } from "@/features/settings/tax-rates";
 import { can } from "@/lib/access";
 import { requireModule } from "@/server/auth/session";
+import { SectionTabs } from "@/components/layout/section-tabs";
 
 export const metadata: Metadata = { title: "Settings" };
 
@@ -26,6 +27,7 @@ export default async function SettingsPage() {
   return (
     <>
       <PageHeader title="Settings" description="Company details, GST rates, document numbering, part categories and alerts for this garage." />
+      <SectionTabs entry="settings" access={ctx.access} label="Settings" />
       <Tabs defaultValue="company">
         <TabsList>
           <TabsTrigger value="company">Company</TabsTrigger>

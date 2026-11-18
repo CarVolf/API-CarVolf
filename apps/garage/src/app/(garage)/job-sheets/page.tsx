@@ -13,6 +13,7 @@ import { engineerOptions, hasAssignedSheets, JOB_SHEET_SORT, jobSheetStats, list
 import { DATE_FILTER_LABELS, DATE_FILTERS, JOB_SHEET_TAB_LABELS, JOB_SHEET_TABS, type JobSheetTab } from "@/features/job-sheets/schemas";
 import { parseListParams } from "@/lib/list-params";
 import { requireModule } from "@/server/auth/session";
+import { SectionTabs } from "@/components/layout/section-tabs";
 
 export const metadata: Metadata = { title: "Job Sheets" };
 
@@ -41,6 +42,7 @@ export default async function JobSheetsPage({ searchParams }: PageProps<"/job-sh
         description={`Repair work at ${ctx.branch.name}: tasks, parts, engineer and bay.`}
         actions={<ExportCsvButton href="/job-sheets/export" params={{ ...sp, tab, engineer }} access={ctx.access} module="job_sheets" />}
       />
+      <SectionTabs entry="service_order" access={ctx.access} label="Service Orders" />
       <div className="mb-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
         <StatCard label="Active" value={stats.active} />
         <StatCard label="Completed Today" value={stats.completedToday} />

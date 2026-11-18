@@ -3,8 +3,8 @@ import { AppShell, type NavGroup } from "@/components/layout/app-shell";
 import { BranchSwitcher } from "@/components/layout/branch-switcher";
 import { NotificationsBell } from "@/components/layout/notifications-bell";
 import { ShellFallback } from "@/components/layout/shell-fallback";
-import { MODULE_GROUPS } from "@/config/modules";
-import { MODULE_ICONS } from "@/config/module-icons";
+import { NAV_ICONS } from "@/config/module-icons";
+import { buildNav } from "@/config/navigation";
 import { visibleModules } from "@/lib/access";
 import { requireGarage } from "@/server/auth/session";
 
@@ -19,16 +19,13 @@ export default function GarageLayout({ children }: LayoutProps<"/">) {
 
 async function GarageShell({ children }: { children: React.ReactNode }) {
   const ctx = await requireGarage();
-  const modules = visibleModules(ctx.access);
-  const groups: NavGroup[] = MODULE_GROUPS.map((g) => ({
-    label: g.label,
-    items: modules
-      .filter((m) => m.group === g.key)
-      .map((m) => {
-        const Icon = MODULE_ICONS[m.key];
-        return { key: m.key, label: m.label, href: m.href, icon: <Icon /> };
-      }),
-  })).filter((g) => g.items.length > 0);
+  const groups: NavGroup[] = buildNav(visibleModules(ctx.access)).map((section) => ({
+    label: section.label,
+    items: section.items.map((item) => {
+      const Icon = NAV_ICONS[item.icon];
+      return { key: item.key, label: item.label, href: item.href, icon: <Icon />, match: item.match };
+    }),
+  }));
 
   return (
     <AppShell

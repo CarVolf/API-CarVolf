@@ -14,6 +14,7 @@ import { getLocationOptions } from "@/features/master/locations";
 import { can } from "@/lib/access";
 import { parseListParams } from "@/lib/list-params";
 import { requireModule } from "@/server/auth/session";
+import { SectionTabs } from "@/components/layout/section-tabs";
 
 export const metadata: Metadata = { title: "Customers" };
 
@@ -37,6 +38,7 @@ export default async function CustomersPage({ searchParams }: PageProps<"/custom
           </>
         }
       />
+      <SectionTabs entry="records" access={ctx.access} label="Vehicles & Customers" />
       <div className="mb-6 grid grid-cols-2 gap-4 lg:grid-cols-3">
         <StatCard label="Total Customers" value={stats.total} />
         <StatCard label="In Workshop Now" value={stats.inWorkshop} />

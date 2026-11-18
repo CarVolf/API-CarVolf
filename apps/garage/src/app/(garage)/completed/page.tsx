@@ -13,6 +13,7 @@ import { completedFilterQuery, currentYearIST, parseCompletedFilters } from "@/f
 import { formatINR, formatNumber } from "@/lib/format";
 import { parseListParams } from "@/lib/list-params";
 import { requireModule } from "@/server/auth/session";
+import { SectionTabs } from "@/components/layout/section-tabs";
 
 export const metadata: Metadata = { title: "Completed Services" };
 
@@ -43,6 +44,7 @@ export default async function CompletedPage({ searchParams }: { searchParams: Pr
           <ExportCsvButton href="/completed/export" params={new URLSearchParams(qs)} access={ctx.access} module="completed" />
         }
       />
+      <SectionTabs entry="service_order" access={ctx.access} label="Service Orders" />
       <div className="mb-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
         <StatCard label={`Completed (${period})`} value={stats.completed} />
         <StatCard label="Revenue" value={formatINR(stats.revenue / 100)} hint="Issued invoices on these jobs" />
