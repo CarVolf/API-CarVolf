@@ -6,7 +6,7 @@ import { NewVehicleForm } from "@/features/vehicles/vehicle-form";
 import { can } from "@/lib/access";
 import { requireModule } from "@/server/auth/session";
 
-export const metadata: Metadata = { title: "Add Vehicle" };
+export const metadata: Metadata = { title: "Add Vehicle & Owner" };
 
 export default async function NewVehiclePage({ searchParams }: PageProps<"/vehicles/new">) {
   const ctx = await requireModule("vehicles", "create");
@@ -16,7 +16,7 @@ export default async function NewVehiclePage({ searchParams }: PageProps<"/vehic
 
   return (
     <>
-      <PageHeader title="Add Vehicle" description="Registration must be unique in this garage. Pick the make and model from the list, or type one that isn't listed." />
+      <PageHeader title="Add Vehicle & Owner" description="Choose the owner, an existing customer or a new one, then the vehicle. Registration must be unique in this garage." />
       <NewVehicleForm master={master} initialOwner={owner} canCreateCustomer={can(ctx.access, "customers", "create")} />
     </>
   );

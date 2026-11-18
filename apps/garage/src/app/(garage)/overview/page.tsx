@@ -378,12 +378,12 @@ function QuickOperations({ ctx }: { ctx: GarageContext }) {
       label: "New Check-In",
     },
     can(ctx.access, "customers", "create") && {
-      href: "/customers?new=1",
+      href: "/vehicles?new=1",
       label: "Add Customer",
     },
     can(ctx.access, "vehicles", "create") && {
       href: "/vehicles/new",
-      label: "Add Vehicle",
+      label: "Add Vehicle & Owner",
     },
     can(ctx.access, "estimates", "create") && {
       href: "/estimates/new",

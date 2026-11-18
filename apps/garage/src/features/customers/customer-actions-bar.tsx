@@ -12,7 +12,7 @@ import { CustomerForm } from "./customer-form";
 import type { CustomerInput } from "./schemas";
 import { Presence } from "@/components/ui/presence";
 
-/** "Add Customer" on the list page. `defaultOpen` opens it on arrival (?new=1 from Quick Operations). */
+/** "Add Customer" on Vehicles & Customers, for a customer with no vehicle yet (e.g. a counter sale). `defaultOpen` opens it on arrival (?new=1). */
 export function AddCustomerButton({ locations, defaultOpen = false, variant = "primary" }: { locations: LocationOptions; defaultOpen?: boolean; variant?: "primary" | "secondary" }) {
   const [open, setOpen] = useState(defaultOpen);
   return (
@@ -99,7 +99,7 @@ export function CustomerProfileActions({
                     return;
                   }
                   toast.success(r.message);
-                  router.push("/customers");
+                  router.push("/vehicles");
                 })
               }
             >

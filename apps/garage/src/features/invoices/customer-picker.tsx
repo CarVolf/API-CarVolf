@@ -112,8 +112,8 @@ export function CustomerPicker({
               ) : canCreateCustomer ? (
                 <>
                   No customer matches.{" "}
-                  <Link href="/customers" target="_blank" className="text-ui-fg-interactive hover:underline">
-                    Add them in Customers
+                  <Link href="/vehicles?new=1" target="_blank" className="text-ui-fg-interactive hover:underline">
+                    Add them in Vehicles &amp; Customers
                   </Link>{" "}
                   first.
                 </>
