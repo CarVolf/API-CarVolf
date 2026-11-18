@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { drizzle } from "drizzle-orm/node-postgres";
-import { and, asc, eq } from "drizzle-orm";
+import { and, asc, eq, inArray } from "drizzle-orm";
 import { Pool } from "pg";
 import * as schema from "@/server/db/schema";
 import { InvoiceError } from "@/features/invoices/service";
@@ -70,7 +70,17 @@ describe.skipIf(!url)("invoices (integration)", () => {
   const level = () => db.transaction((tx) => readLevel(tx, { garageId, branchId, partId }));
 
   beforeAll(async () => {
-    const states = await db.select().from(schema.state);
+    // CI migrates an empty database and doesn't seed masters, so add the two states the GST
+    // cases need when they're missing (a seeded database already has them). Conflicts are
+    // ignored so test files running in parallel can't collide.
+    await db
+      .insert(schema.state)
+      .values([
+        { name: "Rajasthan", code: "RJ", gstCode: "08" },
+        { name: "Maharashtra", code: "MH", gstCode: "27" },
+      ])
+      .onConflictDoNothing();
+    const states = await db.select().from(schema.state).where(inArray(schema.state.gstCode, ["08", "27"]));
     rajasthan = states.find((s) => s.gstCode === "08")!.id;
     maharashtra = states.find((s) => s.gstCode === "27")!.id;
     await db.insert(schema.user).values({ id: userId, name: "Accountant", email: `${userId}@example.test` });

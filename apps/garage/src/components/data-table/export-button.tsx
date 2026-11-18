@@ -12,13 +12,27 @@ type Params = URLSearchParams | Record<string, string | string[] | undefined>;
  * re-checks the right, so hiding the button is not the security check.
  * Works in server and client components (no hooks).
  */
-export function ExportCsvButton({ href, params, access, module }: { href: string; params?: Params; access?: Access | null; module?: ModuleKey }) {
+export function ExportCsvButton({
+  href,
+  params,
+  access,
+  module,
+  iconOnly = false,
+}: {
+  href: string;
+  params?: Params;
+  access?: Access | null;
+  module?: ModuleKey;
+  /** Download icon only (named "Export CSV" for screen readers and on hover). */
+  iconOnly?: boolean;
+}) {
   if (module && !can(access, module, "export")) return null;
   const qs = exportQuery(params);
+  const link = <a href={qs ? `${href}?${qs}` : href} download aria-label={iconOnly ? "Export CSV" : undefined} title={iconOnly ? "Export CSV" : undefined} />;
   return (
-    <Button variant="secondary" nativeButton={false} render={<a href={qs ? `${href}?${qs}` : href} download />}>
+    <Button variant="secondary" size={iconOnly ? "icon" : undefined} nativeButton={false} render={link}>
       <Download />
-      Export CSV
+      {!iconOnly && "Export CSV"}
     </Button>
   );
 }
