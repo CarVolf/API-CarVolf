@@ -20,7 +20,7 @@ export function PageHeader({
     <>
       <div
         data-page-bar
-        className="-mx-4 -mt-4 mb-6 hairline-b border-ui-border-base bg-ui-bg-base px-4 py-4 pr-16 md:-mx-8 md:-mt-7 md:rounded-t-surface md:px-8 md:pr-72"
+        className="-mx-4 -mt-4 mb-6 hairline-b border-ui-border-base bg-ui-bg-base px-4 py-4 pr-16 md:-mx-8 md:-mt-7 md:rounded-t-surface md:px-8 md:pr-72 lg:pr-[32rem]"
       >
         <h1 className="h1-core text-ui-fg-base">{title}</h1>
         {description && <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 txt-small text-ui-fg-subtle">{description}</div>}

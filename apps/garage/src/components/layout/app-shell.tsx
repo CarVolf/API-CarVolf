@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Store } from "lucide-react";
 import { Logo } from "@/components/brand/logo";
 import { MobileNav } from "./mobile-nav";
 import { PageTransition } from "./page-transition";
@@ -13,11 +14,16 @@ export type NavGroup = {
 };
 
 type Props = {
-  /** Small label under the logo, e.g. the garage name or "Platform Console". */
+  /**
+   * The garage name or "Platform Console": beside the profile in the top bar from 1024px up,
+   * under the logo in the sidebar (and the phone menu) below that, so it shows once.
+   */
   context: string;
+  /** Replaces the plain `context` label in the top bar, e.g. the garage name with a branch menu. */
+  contextMenu?: React.ReactNode;
   groups: NavGroup[];
   user: { name: string; subtitle: string };
-  /** Under the garage name in the sidebar, e.g. the branch switcher. */
+  /** Under the garage name in the sidebar below 1024px, e.g. the branch switcher. */
   switcher?: React.ReactNode;
   /** Beside the logo (sidebar) and in the phone top bar, e.g. the notifications bell. */
   notifications?: React.ReactNode;
@@ -38,8 +44,8 @@ function SidebarContent({ context, groups, switcher, notifications }: Pick<Props
             </ShowAt>
           )}
         </div>
-        <p className="truncate txt-compact-xsmall text-ui-sidebar-label">{context}</p>
-        {switcher}
+        <p className="truncate txt-compact-xsmall text-ui-sidebar-label lg:hidden">{context}</p>
+        {switcher && <div className="lg:hidden">{switcher}</div>}
       </div>
       <SidebarNav groups={groups} />
     </div>
@@ -51,7 +57,7 @@ function SidebarContent({ context, groups, switcher, notifications }: Pick<Props
  * The top bar is each page's PageHeader (title and description, so they render with the page);
  * the profile menu is pinned to its right edge here, at every width.
  */
-export function AppShell({ context, groups, user, switcher, notifications, children }: Props) {
+export function AppShell({ context, contextMenu, groups, user, switcher, notifications, children }: Props) {
   return (
     <div className="flex min-h-screen flex-1 bg-ui-sidebar-bg">
       {/* First stop for keyboard users: past the sidebar's links straight to the page. */}
@@ -74,7 +80,16 @@ export function AppShell({ context, groups, user, switcher, notifications, child
         </header>
         <main id="main-content" tabIndex={-1} className="flex flex-1 flex-col bg-ui-bg-subtle outline-none md:my-2 md:mr-2 md:rounded-surface">
           <div className="relative flex flex-1 flex-col p-4 md:px-8 md:pt-7 md:pb-8">
-            <div data-profile className="absolute top-3 right-3 z-10 md:right-6">
+            <div data-profile className="absolute top-3 right-3 z-10 flex items-center gap-3 md:right-6">
+              <div className="hidden max-w-52 lg:block">
+                {contextMenu ?? (
+                  <p className="flex h-10 items-center gap-2 px-1.5 txt-compact-small-plus text-ui-fg-base">
+                    <Store aria-hidden className="size-4 shrink-0 text-ui-fg-muted" />
+                    <span className="truncate">{context}</span>
+                  </p>
+                )}
+              </div>
+              <span aria-hidden className="hidden h-6 w-px bg-ui-border-base lg:block" />
               <ProfileMenu user={user} />
             </div>
             <PageTransition>{children}</PageTransition>
