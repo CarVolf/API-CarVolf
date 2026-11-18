@@ -1,0 +1,368 @@
+import "server-only";
+import { and, asc, eq, inArray, isNull, sql } from "drizzle-orm";
+import { bay, invoice, purchaseOrder, purchaseOrderLine, staff, workOrder, workOrderLine, workOrderRecommendation, workOrderTask } from "@/server/db/schema";
+import type { Tx } from "@/server/db/types";
+import { logActivity } from "@/server/audit";
+import { can, type Access } from "@/lib/access";
+import { fromMilli, toMilli } from "@/lib/quantity";
+import { workOrderStatus as WO_TAGS } from "@/config/status";
+import { addJobEvent, canMoveStage, lockJob, returnWithoutRepair, setJobStage, type JobRow, type RwrReason, type ServiceActor } from "@/features/jobs/service";
+import { createPurchaseOrderDraft } from "@/features/inventory/purchase-orders/service";
+import { notify } from "@/features/notifications/notify";
+import {
+  addWorkOrderLines,
+  issueReservedParts,
+  lockWorkOrder,
+  OPEN_WO_STATUSES,
+  refreshWorkOrder,
+  removeWorkOrderLine,
+  WorkOrderError,
+  type PricedLineDraft,
+  type WorkOrderRow,
+} from "./service";
+
+/*
+ * Job sheet workflow on top of the core in ./service.ts: start, task progress, pause/resume,
+ * parts shortages → PO, work complete, reopen, assignment, notes and recommendations.
+ * Every function runs in the caller's transaction, locks the job then the sheet (the order
+ * RWR uses), and writes job_event and activity_log in the same transaction.
+ */
+
+export type TaskStatus = (typeof workOrderTask.status.enumValues)[number];
+type Priority = (typeof workOrderRecommendation.priority.enumValues)[number];
+
+const OPEN_PO_STATUSES = ["draft", "pending", "partially_received"] as const;
+
+const label = (s: WorkOrderRow["status"]) => WO_TAGS[s].label.toLowerCase();
+
+/** Lock the visit and its sheet (job first, like returnWithoutRepair, so the two never deadlock). */
+async function lockSheet(tx: Tx, ctx: ServiceActor, woId: string): Promise<{ wo: WorkOrderRow; job: JobRow }> {
+  const g = ctx.garage.id;
+  const [ref] = await tx.select({ jobId: workOrder.jobId }).from(workOrder).where(and(eq(workOrder.id, woId), eq(workOrder.garageId, g)));
+  if (!ref) throw new WorkOrderError("This job sheet no longer exists.");
+  const jobRow = await lockJob(tx, g, ref.jobId);
+  const wo = await lockWorkOrder(tx, g, woId);
+  return { wo, job: jobRow };
+}
+
+function assertOpen(wo: WorkOrderRow) {
+  if (wo.isLocked) throw new WorkOrderError(`${wo.number} is completed and locked. Reopen it to make changes.`);
+  if (!OPEN_WO_STATUSES.includes(wo.status)) throw new WorkOrderError(`${wo.number} is ${label(wo.status)}; it can't be changed now.`);
+}
+
+/** Move the visit into service if it isn't there yet (sheet started from an inspection or estimate stage). */
+async function ensureInService(tx: Tx, ctx: ServiceActor, jobRow: JobRow): Promise<JobRow> {
+  if (jobRow.stage === "in_service") return jobRow;
+  if (!canMoveStage(jobRow.stage, "in_service")) return jobRow;
+  return setJobStage(tx, ctx, jobRow, "in_service", "Work started");
+}
+
+/** received → in_progress with startedAt; then awaiting_parts if anything is short. */
+async function begin(tx: Tx, ctx: ServiceActor, wo: WorkOrderRow, jobRow: JobRow) {
+  await tx
+    .update(workOrder)
+    .set({ status: "in_progress", startedAt: wo.startedAt ?? sql`now()`, updatedAt: sql`now()` })
+    .where(and(eq(workOrder.id, wo.id), eq(workOrder.garageId, ctx.garage.id)));
+  await refreshWorkOrder(tx, ctx.garage.id, wo.id);
+  await ensureInService(tx, ctx, jobRow);
+  await addJobEvent(tx, ctx, jobRow.id, "work_started", `Work started on ${wo.number}`, { workOrderId: wo.id });
+  await logActivity(tx, ctx, { action: "status_change", entityType: "work_order", entityId: wo.id, summary: `Started work on ${wo.number}`, before: { status: wo.status }, after: { status: "in_progress" } });
+}
+
+export async function startWorkOrder(tx: Tx, ctx: ServiceActor, woId: string) {
+  const { wo, job: jobRow } = await lockSheet(tx, ctx, woId);
+  assertOpen(wo);
+  if (wo.status !== "received") throw new WorkOrderError(`${wo.number} is already ${label(wo.status)}.`);
+  await begin(tx, ctx, wo, jobRow);
+  return { number: wo.number };
+}
+
+/** Task progress. The first task marked in progress or done starts the sheet. */
+export async function setTaskStatus(tx: Tx, ctx: ServiceActor, woId: string, taskId: string, status: TaskStatus) {
+  const { wo, job: jobRow } = await lockSheet(tx, ctx, woId);
+  assertOpen(wo);
+  if (wo.status === "paused") throw new WorkOrderError(`${wo.number} is paused. Resume it to update tasks.`);
+  const [task] = await tx.select().from(workOrderTask).where(and(eq(workOrderTask.id, taskId), eq(workOrderTask.workOrderId, wo.id)));
+  if (!task) throw new WorkOrderError("That task is no longer on the job sheet.");
+  if (task.status === status) return { title: task.title, status };
+  await tx
+    .update(workOrderTask)
+    .set({ status, completedAt: status === "done" ? sql`now()` : null })
+    .where(eq(workOrderTask.id, task.id));
+  if (wo.status === "received" && (status === "done" || status === "in_progress")) await begin(tx, ctx, wo, jobRow);
+  else await tx.update(workOrder).set({ updatedAt: sql`now()` }).where(and(eq(workOrder.id, wo.id), eq(workOrder.garageId, ctx.garage.id)));
+  if (status === "done" || status === "skipped") {
+    await addJobEvent(tx, ctx, jobRow.id, status === "done" ? "task_done" : "task_skipped", `${status === "done" ? "Done" : "Skipped"}: ${task.title}`, { workOrderId: wo.id, taskId: task.id });
+  }
+  await logActivity(tx, ctx, { action: "update", entityType: "work_order", entityId: wo.id, summary: `${task.title} on ${wo.number}: ${status.replace("_", " ")}` });
+  return { title: task.title, status };
+}
+
+export async function pauseWorkOrder(tx: Tx, ctx: ServiceActor, woId: string, reason?: string | null) {
+  const { wo, job: jobRow } = await lockSheet(tx, ctx, woId);
+  assertOpen(wo);
+  if (wo.status !== "in_progress" && wo.status !== "awaiting_parts") throw new WorkOrderError(`${wo.number} is ${label(wo.status)}; only work in progress can be paused.`);
+  await tx.update(workOrder).set({ status: "paused", updatedAt: sql`now()` }).where(and(eq(workOrder.id, wo.id), eq(workOrder.garageId, ctx.garage.id)));
+  const note = reason?.trim();
+  await addJobEvent(tx, ctx, jobRow.id, "work_paused", note ? `Paused ${wo.number}: ${note}` : `Paused ${wo.number}`, { workOrderId: wo.id });
+  await logActivity(tx, ctx, { action: "status_change", entityType: "work_order", entityId: wo.id, summary: `Paused ${wo.number}`, before: { status: wo.status }, after: { status: "paused" } });
+  return { number: wo.number };
+}
+
+export async function resumeWorkOrder(tx: Tx, ctx: ServiceActor, woId: string) {
+  const { wo, job: jobRow } = await lockSheet(tx, ctx, woId);
+  if (wo.status !== "paused") throw new WorkOrderError(`${wo.number} isn't paused.`);
+  await tx
+    .update(workOrder)
+    .set({ status: wo.startedAt ? "in_progress" : "received", updatedAt: sql`now()` })
+    .where(and(eq(workOrder.id, wo.id), eq(workOrder.garageId, ctx.garage.id)));
+  const r = await refreshWorkOrder(tx, ctx.garage.id, wo.id);
+  await addJobEvent(tx, ctx, jobRow.id, "work_resumed", `Resumed ${wo.number}`, { workOrderId: wo.id });
+  await logActivity(tx, ctx, { action: "status_change", entityType: "work_order", entityId: wo.id, summary: `Resumed ${wo.number}`, before: { status: "paused" }, after: { status: r.status } });
+  return { number: wo.number, status: r.status };
+}
+
+/**
+ * Raise a draft PO for the sheet's shortfalls (quantity − reserved), less what's already on
+ * open POs for this sheet, at the job's branch with the default supplier.
+ */
+export async function raisePurchaseOrderForShortages(tx: Tx, ctx: ServiceActor, woId: string) {
+  const { wo, job: jobRow } = await lockSheet(tx, ctx, woId);
+  assertOpen(wo);
+  const pending = await tx
+    .select({ partId: workOrderLine.partId, description: workOrderLine.description, quantity: workOrderLine.quantity, reserved: workOrderLine.reservedQuantity })
+    .from(workOrderLine)
+    .where(and(eq(workOrderLine.workOrderId, wo.id), eq(workOrderLine.availability, "pending")));
+  if (pending.length === 0) throw new WorkOrderError(`${wo.number} has no pending parts.`);
+
+  const onOrder = await tx
+    .select({ partId: purchaseOrderLine.partId, ordered: purchaseOrderLine.quantityOrdered, received: purchaseOrderLine.quantityReceived })
+    .from(purchaseOrderLine)
+    .innerJoin(purchaseOrder, eq(purchaseOrder.id, purchaseOrderLine.purchaseOrderId))
+    .where(and(eq(purchaseOrder.garageId, ctx.garage.id), eq(purchaseOrder.workOrderId, wo.id), inArray(purchaseOrder.status, [...OPEN_PO_STATUSES])));
+  const outstanding = new Map<string, number>();
+  for (const o of onOrder) outstanding.set(o.partId, (outstanding.get(o.partId) ?? 0) + Math.max(toMilli(o.ordered) - toMilli(o.received), 0));
+
+  const need = new Map<string, { milli: number; description: string }>();
+  for (const l of pending) {
+    if (!l.partId) continue;
+    const short = toMilli(l.quantity) - toMilli(l.reserved);
+    if (short <= 0) continue;
+    const cur = need.get(l.partId);
+    need.set(l.partId, { milli: (cur?.milli ?? 0) + short, description: l.description });
+  }
+  const lines: { partId: string; quantity: string; description: string }[] = [];
+  for (const [partId, n] of need) {
+    const toOrder = n.milli - (outstanding.get(partId) ?? 0);
+    if (toOrder > 0) lines.push({ partId, quantity: fromMilli(toOrder), description: n.description });
+  }
+  if (lines.length === 0) throw new WorkOrderError("Every pending part is already on an open purchase order for this job sheet.");
+
+  const po = await createPurchaseOrderDraft(tx, ctx, {
+    branchId: jobRow.branchId,
+    workOrderId: wo.id,
+    notes: `For job sheet ${wo.number} (${jobRow.jobNumber})`,
+    lines: lines.map((l) => ({ partId: l.partId, quantity: l.quantity })),
+  });
+  await addJobEvent(tx, ctx, jobRow.id, "part_pending", `Raised ${po.number} for ${lines.map((l) => `${l.description} × ${l.quantity}`).join(", ")}`, {
+    workOrderId: wo.id,
+    purchaseOrderId: po.id,
+    lines,
+  });
+  return po;
+}
+
+/**
+ * Work complete: every part fitted or reserved (none pending) and every task done or skipped.
+ * Reserved parts are issued (ledger: used_in_service), the sheet waits for QC and the visit
+ * moves to Quality Check.
+ */
+export async function completeWork(tx: Tx, ctx: ServiceActor, woId: string) {
+  const { wo, job: jobRow } = await lockSheet(tx, ctx, woId);
+  assertOpen(wo);
+  if (wo.status === "paused") throw new WorkOrderError(`${wo.number} is paused. Resume it first.`);
+  if (wo.status === "received") throw new WorkOrderError(`Work on ${wo.number} hasn't started.`);
+  const pendingParts = await tx
+    .select({ description: workOrderLine.description })
+    .from(workOrderLine)
+    .where(and(eq(workOrderLine.workOrderId, wo.id), eq(workOrderLine.availability, "pending")));
+  if (pendingParts.length) {
+    throw new WorkOrderError(`Waiting for ${pendingParts.length === 1 ? "a part" : `${pendingParts.length} parts`}: ${pendingParts.map((p) => p.description).join(", ")}.`);
+  }
+  const openTasks = await tx
+    .select({ title: workOrderTask.title })
+    .from(workOrderTask)
+    .where(and(eq(workOrderTask.workOrderId, wo.id), inArray(workOrderTask.status, ["pending", "in_progress"])))
+    .orderBy(asc(workOrderTask.sortOrder));
+  if (openTasks.length) {
+    throw new WorkOrderError(
+      `${openTasks.length} ${openTasks.length === 1 ? "task is" : "tasks are"} not done: ${openTasks.slice(0, 3).map((t) => t.title).join(", ")}${openTasks.length > 3 ? "…" : ""}. Mark them done or skipped.`,
+    );
+  }
+  const issued = await issueReservedParts(tx, ctx, wo.id);
+  await tx.update(workOrder).set({ status: "awaiting_qc", updatedAt: sql`now()` }).where(and(eq(workOrder.id, wo.id), eq(workOrder.garageId, ctx.garage.id)));
+  const inService = await ensureInService(tx, ctx, jobRow);
+  await setJobStage(tx, ctx, inService, "quality_check", `Work complete on ${wo.number}; waiting for QC`);
+  await addJobEvent(tx, ctx, jobRow.id, "work_completed", `Work complete on ${wo.number}${issued ? ` (${issued} ${issued === 1 ? "part" : "parts"} fitted)` : ""}`, { workOrderId: wo.id, issued });
+  await logActivity(tx, ctx, { action: "status_change", entityType: "work_order", entityId: wo.id, summary: `Marked ${wo.number} work complete`, before: { status: wo.status }, after: { status: "awaiting_qc", issued } });
+  await notify(tx, ctx, {
+    event: "sent_to_qc",
+    module: "qc",
+    branchId: jobRow.branchId,
+    title: `${wo.number} ready for QC`,
+    body: `${jobRow.jobNumber} · work complete`,
+    entityType: "work_order",
+    entityId: wo.id,
+  });
+  return { number: wo.number, issued };
+}
+
+/** Unlock a completed sheet (settings right on Job Sheets). Blocked once the invoice is issued. */
+export async function reopenWorkOrder(tx: Tx, ctx: ServiceActor & { access: Access }, woId: string, reason: string) {
+  if (!can(ctx.access, "job_sheets", "settings")) throw new WorkOrderError("Reopening a completed job sheet needs the Job Sheets settings right.");
+  const why = reason.trim();
+  if (!why) throw new WorkOrderError("Give a reason for reopening.");
+  const { wo, job: jobRow } = await lockSheet(tx, ctx, woId);
+  if (wo.status !== "completed") throw new WorkOrderError(`${wo.number} is ${label(wo.status)}; only completed job sheets can be reopened.`);
+  const [issued] = await tx
+    .select({ number: invoice.number })
+    .from(invoice)
+    .where(and(eq(invoice.garageId, ctx.garage.id), eq(invoice.jobId, jobRow.id), eq(invoice.status, "issued")))
+    .limit(1);
+  if (issued) throw new WorkOrderError(`Invoice${issued.number ? ` ${issued.number}` : ""} has been issued for this visit. Void it before reopening.`);
+  await tx
+    .update(workOrder)
+    .set({ status: "in_progress", isLocked: false, completedAt: null, reopenCount: wo.reopenCount + 1, updatedAt: sql`now()` })
+    .where(and(eq(workOrder.id, wo.id), eq(workOrder.garageId, ctx.garage.id)));
+  await setJobStage(tx, ctx, jobRow, "in_service", `Reopened ${wo.number}: ${why}`);
+  await addJobEvent(tx, ctx, jobRow.id, "work_reopened", `Reopened ${wo.number}: ${why}`, { workOrderId: wo.id, reopenCount: wo.reopenCount + 1 });
+  await logActivity(tx, ctx, {
+    action: "status_change",
+    entityType: "work_order",
+    entityId: wo.id,
+    summary: `Reopened ${wo.number}: ${why}`,
+    before: { status: wo.status, isLocked: true },
+    after: { status: "in_progress", isLocked: false },
+  });
+  return { number: wo.number };
+}
+
+/** RWR from the job sheet: releases reservations, closes the sheet and the visit. */
+export async function returnSheetWithoutRepair(tx: Tx, ctx: ServiceActor, woId: string, input: { reason: RwrReason; note?: string | null }) {
+  const g = ctx.garage.id;
+  const [ref] = await tx.select({ jobId: workOrder.jobId, number: workOrder.number }).from(workOrder).where(and(eq(workOrder.id, woId), eq(workOrder.garageId, g)));
+  if (!ref) throw new WorkOrderError("This job sheet no longer exists.");
+  await returnWithoutRepair(tx, ctx, ref.jobId, input);
+  return { number: ref.number };
+}
+
+export type AssignInput = { engineerStaffId: string | null; bayId: string | null; expectedDeliveryAt: Date | null };
+
+export async function assignWorkOrder(tx: Tx, ctx: ServiceActor, woId: string, input: AssignInput) {
+  const g = ctx.garage.id;
+  const { wo, job: jobRow } = await lockSheet(tx, ctx, woId);
+  if (["delivered", "rwr", "cancelled"].includes(wo.status)) throw new WorkOrderError(`${wo.number} is closed.`);
+  let engineerName: string | null = null;
+  let bayName: string | null = null;
+  if (input.engineerStaffId) {
+    const [s] = await tx
+      .select({ name: staff.name })
+      .from(staff)
+      .where(and(eq(staff.id, input.engineerStaffId), eq(staff.garageId, g), eq(staff.status, "active"), isNull(staff.deletedAt)));
+    if (!s) throw new WorkOrderError("Engineer not found.");
+    engineerName = s.name;
+  }
+  if (input.bayId) {
+    const [b] = await tx
+      .select({ name: bay.name })
+      .from(bay)
+      .where(and(eq(bay.id, input.bayId), eq(bay.garageId, g), eq(bay.branchId, jobRow.branchId), eq(bay.isActive, true)));
+    if (!b) throw new WorkOrderError("Bay not found at this branch.");
+    bayName = b.name;
+  }
+  await tx
+    .update(workOrder)
+    .set({ engineerStaffId: input.engineerStaffId, bayId: input.bayId, expectedDeliveryAt: input.expectedDeliveryAt, updatedAt: sql`now()` })
+    .where(and(eq(workOrder.id, wo.id), eq(workOrder.garageId, ctx.garage.id)));
+  const changes: string[] = [];
+  if (input.engineerStaffId !== wo.engineerStaffId) changes.push(engineerName ? `engineer ${engineerName}` : "no engineer");
+  if (input.bayId !== wo.bayId) changes.push(bayName ? `bay ${bayName}` : "no bay");
+  if ((input.expectedDeliveryAt?.getTime() ?? null) !== (wo.expectedDeliveryAt ? new Date(wo.expectedDeliveryAt).getTime() : null)) changes.push("expected delivery");
+  if (changes.length) {
+    await addJobEvent(tx, ctx, jobRow.id, "assigned", `${wo.number}: ${changes.join(", ")}`, { workOrderId: wo.id, ...input });
+    await logActivity(tx, ctx, { action: "update", entityType: "work_order", entityId: wo.id, summary: `Updated ${wo.number}: ${changes.join(", ")}` });
+  }
+  return { number: wo.number };
+}
+
+export async function updateInstructions(tx: Tx, ctx: ServiceActor, woId: string, instructions: string | null) {
+  const { wo } = await lockSheet(tx, ctx, woId);
+  if (wo.isLocked || ["delivered", "rwr", "cancelled"].includes(wo.status)) throw new WorkOrderError(`${wo.number} is locked.`);
+  await tx.update(workOrder).set({ instructions: instructions?.trim() || null, updatedAt: sql`now()` }).where(and(eq(workOrder.id, wo.id), eq(workOrder.garageId, ctx.garage.id)));
+  await logActivity(tx, ctx, { action: "update", entityType: "work_order", entityId: wo.id, summary: `Updated instructions on ${wo.number}` });
+  return { number: wo.number };
+}
+
+/** Add one priced line (service, part or labour). Services and labour also get a task. */
+export async function addSheetLine(tx: Tx, ctx: ServiceActor, woId: string, line: PricedLineDraft) {
+  const { wo, job: jobRow } = await lockSheet(tx, ctx, woId);
+  assertOpen(wo);
+  const withTask = line.kind === "service" || line.kind === "labour";
+  const r = await addWorkOrderLines(tx, ctx, wo.id, { lines: [line], tasks: withTask ? [{ title: line.description.trim() }] : [] });
+  const [added] = await tx
+    .select({ availability: workOrderLine.availability, reserved: workOrderLine.reservedQuantity, quantity: workOrderLine.quantity })
+    .from(workOrderLine)
+    .where(eq(workOrderLine.workOrderId, wo.id))
+    .orderBy(sql`${workOrderLine.sortOrder} desc`)
+    .limit(1);
+  const short = added?.availability === "pending";
+  await addJobEvent(
+    tx,
+    ctx,
+    jobRow.id,
+    short ? "part_pending" : "line_added",
+    short ? `Added ${line.description} × ${line.quantity}; ${fromMilli(toMilli(added!.quantity) - toMilli(added!.reserved))} short, pending` : `Added ${line.description} × ${line.quantity}`,
+    { workOrderId: wo.id, kind: line.kind },
+  );
+  await logActivity(tx, ctx, { action: "update", entityType: "work_order", entityId: wo.id, summary: `Added ${line.description} to ${wo.number}` });
+  return { number: wo.number, status: r.status, pending: short };
+}
+
+export async function removeSheetLine(tx: Tx, ctx: ServiceActor, woId: string, lineId: string) {
+  const { wo, job: jobRow } = await lockSheet(tx, ctx, woId);
+  const [line] = await tx.select({ description: workOrderLine.description }).from(workOrderLine).where(and(eq(workOrderLine.id, lineId), eq(workOrderLine.workOrderId, wo.id)));
+  if (!line) throw new WorkOrderError("That line is no longer on the job sheet.");
+  assertOpen(wo);
+  await removeWorkOrderLine(tx, ctx, wo.id, lineId);
+  await addJobEvent(tx, ctx, jobRow.id, "line_removed", `Removed ${line.description}`, { workOrderId: wo.id });
+  await logActivity(tx, ctx, { action: "update", entityType: "work_order", entityId: wo.id, summary: `Removed ${line.description} from ${wo.number}` });
+  return { number: wo.number, description: line.description };
+}
+
+export type RecommendationInput = { text: string; priority: Priority; dueKm: number | null; dueDate: Date | null };
+
+export async function addRecommendation(tx: Tx, ctx: ServiceActor, woId: string, input: RecommendationInput) {
+  const { wo, job: jobRow } = await lockSheet(tx, ctx, woId);
+  if (["rwr", "cancelled"].includes(wo.status)) throw new WorkOrderError(`${wo.number} is closed.`);
+  const text = input.text.trim();
+  if (!text) throw new WorkOrderError("Describe the recommended work.");
+  const [row] = await tx
+    .insert(workOrderRecommendation)
+    .values({ garageId: ctx.garage.id, workOrderId: wo.id, vehicleId: jobRow.vehicleId, text, priority: input.priority, dueKm: input.dueKm, dueDate: input.dueDate, createdBy: ctx.user.id })
+    .returning({ id: workOrderRecommendation.id });
+  await addJobEvent(tx, ctx, jobRow.id, "recommendation_added", `Recommended: ${text}`, { workOrderId: wo.id });
+  await logActivity(tx, ctx, { action: "create", entityType: "work_order_recommendation", entityId: row!.id, summary: `Recommended "${text}" on ${wo.number}` });
+  return { id: row!.id };
+}
+
+export async function deleteRecommendation(tx: Tx, ctx: ServiceActor, woId: string, recommendationId: string) {
+  const { wo } = await lockSheet(tx, ctx, woId);
+  const [rec] = await tx
+    .select({ id: workOrderRecommendation.id, text: workOrderRecommendation.text, resolvedJobId: workOrderRecommendation.resolvedJobId })
+    .from(workOrderRecommendation)
+    .where(and(eq(workOrderRecommendation.id, recommendationId), eq(workOrderRecommendation.workOrderId, wo.id), eq(workOrderRecommendation.garageId, ctx.garage.id)));
+  if (!rec) throw new WorkOrderError("That recommendation no longer exists.");
+  if (rec.resolvedJobId) throw new WorkOrderError("That recommendation was done on a later visit and stays on record.");
+  await tx.delete(workOrderRecommendation).where(and(eq(workOrderRecommendation.id, rec.id), eq(workOrderRecommendation.garageId, ctx.garage.id)));
+  await logActivity(tx, ctx, { action: "delete", entityType: "work_order_recommendation", entityId: rec.id, summary: `Removed recommendation "${rec.text}" from ${wo.number}` });
+}

@@ -1,0 +1,37 @@
+import { estimateStatus } from "@/config/status";
+import { ESTIMATE_SORT, listEstimates } from "@/features/estimates/queries";
+import { paiseToCsv } from "@/lib/csv";
+import { exportCsv, exportedCount, exportListParams, isoDateIST, param } from "@/server/export";
+
+/**
+ * GET /estimates/export: current estimate versions at the active branch with the list's search,
+ * status filter and sort (?q=&status=&sort=), through listEstimates without pagination, capped
+ * at EXPORT_ROW_LIMIT rows.
+ */
+export function GET(request: Request) {
+  return exportCsv({
+    module: "estimates",
+    request,
+    filename: (ctx) => `estimates-${ctx.branch.code}`,
+    build: async (ctx, sp) => {
+      const { rows, total } = await listEstimates(exportListParams(sp, ESTIMATE_SORT), { status: param(sp, "status") }, ctx);
+      return {
+        header: ["Estimate No.", "Version", "Job ID", "Customer", "Vehicle", "Registration", "Labour", "Parts", "Total", "Status", "Valid Until"],
+        rows: rows.map((r) => [
+          r.number,
+          r.version,
+          r.jobNumber,
+          r.customerName,
+          r.vehicle,
+          r.registrationNo,
+          paiseToCsv(r.labour),
+          paiseToCsv(r.parts),
+          paiseToCsv(r.total),
+          estimateStatus[r.display].label,
+          isoDateIST(r.validUntil),
+        ]),
+        audit: { entityType: "estimate", summary: `Exported ${exportedCount(rows.length, total, "estimate")} (${ctx.branch.name})` },
+      };
+    },
+  });
+}

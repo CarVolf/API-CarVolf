@@ -1,0 +1,45 @@
+import { notFound } from "next/navigation";
+import { PageHeader } from "@/components/layout/page-header";
+import { RouteTabs } from "@/components/layout/route-tabs";
+import { Badge } from "@/components/ui/badge";
+import { GarageActionsMenu } from "@/features/platform/garages/garage-actions";
+import { getGarageHeader, plansForConsole } from "@/features/platform/garages/queries";
+import { CYCLE_LABELS } from "@/features/subscription/rules";
+import { garageStatus } from "@/config/status";
+
+/**
+ * Support view of one garage. R1 has no "open as the garage" (impersonation); CarVolf staff
+ * read everything here and act through the audited console actions.
+ */
+export default async function GarageDetailLayout({ children, params }: LayoutProps<"/admin/garages/[id]">) {
+  const { id } = await params;
+  const [g, plans] = await Promise.all([getGarageHeader(id), plansForConsole()]);
+  if (!g) notFound();
+  const tag = garageStatus[g.status];
+  const base = `/admin/garages/${g.id}`;
+  return (
+    <>
+      <PageHeader
+        title={g.name}
+        description={[g.code, g.planName ? `${g.planName}${g.cycle ? ` · ${CYCLE_LABELS[g.cycle]}` : ""}` : "No live plan"].join(" · ")}
+        actions={
+          <>
+            <Badge color={tag.color}>{tag.label}</Badge>
+            <GarageActionsMenu garage={{ id: g.id, name: g.name, status: g.status, planId: g.planId, cycle: g.cycle }} plans={plans} variant="header" />
+          </>
+        }
+      />
+      <RouteTabs
+        label="Garage sections"
+        tabs={[
+          { href: base, label: "Overview" },
+          { href: `${base}/subscription`, label: "Subscription" },
+          { href: `${base}/usage`, label: "Usage" },
+          { href: `${base}/services`, label: "Services" },
+          { href: `${base}/team`, label: "Team" },
+        ]}
+      />
+      {children}
+    </>
+  );
+}

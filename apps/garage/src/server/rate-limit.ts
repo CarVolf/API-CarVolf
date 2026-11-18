@@ -1,0 +1,148 @@
+import "server-only";
+import { isIP } from "node:net";
+import { headers } from "next/headers";
+import { connection } from "next/server";
+import { sql } from "drizzle-orm";
+import { db } from "@/server/db";
+import { rateLimit } from "@/server/db/schema";
+import { uuidv7 } from "@/server/db/id";
+import type { DbOrTx } from "@/server/db/types";
+import { log } from "@/server/observability/logger";
+
+/*
+ * Fixed-window rate limiter for server actions, pages and route handlers, stored in the
+ * `rate_limit` table that Better Auth also uses for its own endpoints.
+ *
+ * Rows written here have keys starting with "app:", so they never collide with Better Auth's
+ * "<ip>|<path>" keys. For these rows `last_request` holds the END of the current window
+ * (epoch ms), not the time of the last request: Better Auth prunes rows whose last_request is
+ * older than its longest window, and storing the window end keeps a long window (15 minutes,
+ * an hour) from being pruned while it is still running.
+ *
+ * One INSERT … ON CONFLICT DO UPDATE per check, so concurrent requests can't both pass on a
+ * stale read. Blocked attempts still count but never extend the window.
+ */
+
+export type LimitRule = { max: number; windowSec: number };
+export type LimitResult = { allowed: true; remaining: number } | { allowed: false; retryAfter: number };
+
+export async function limit(key: string, rule: LimitRule, conn: DbOrTx = db): Promise<LimitResult> {
+  const now = Date.now();
+  const end = now + rule.windowSec * 1000;
+  const fullKey = key.startsWith("app:") ? key : `app:${key}`;
+  try {
+    const [row] = await conn
+      .insert(rateLimit)
+      .values({ id: uuidv7(), key: fullKey, count: 1, lastRequest: end })
+      .onConflictDoUpdate({
+        target: rateLimit.key,
+        set: {
+          count: sql`case when ${rateLimit.lastRequest} <= ${now} then 1 else ${rateLimit.count} + 1 end`,
+          lastRequest: sql`case when ${rateLimit.lastRequest} <= ${now} then ${end} else ${rateLimit.lastRequest} end`,
+        },
+      })
+      .returning({ count: rateLimit.count, windowEnd: rateLimit.lastRequest });
+    if (row!.count <= rule.max) return { allowed: true, remaining: rule.max - row!.count };
+    return { allowed: false, retryAfter: Math.max(1, Math.ceil((Number(row!.windowEnd) - now) / 1000)) };
+  } catch (err) {
+    // Fail open: the limiter is a brake, not the lock. Every caller still runs its own
+    // authorisation, and the action itself needs the same database.
+    log.warn("rate_limit.unavailable", { key: fullKey.split(":").slice(0, 2).join(":"), error: err instanceof Error ? err.message : String(err) });
+    return { allowed: true, remaining: 0 };
+  }
+}
+
+/** Checks several limits; the first one that refuses wins. Every limit is counted. */
+export async function limitAll(checks: { key: string; rule: LimitRule }[], conn: DbOrTx = db): Promise<LimitResult> {
+  let refused: LimitResult | null = null;
+  let remaining = Infinity;
+  for (const c of checks) {
+    const r = await limit(c.key, c.rule, conn);
+    if (!r.allowed) refused = refused && !refused.allowed && refused.retryAfter >= r.retryAfter ? refused : r;
+    else remaining = Math.min(remaining, r.remaining);
+  }
+  return refused ?? { allowed: true, remaining: Number.isFinite(remaining) ? remaining : 0 };
+}
+
+/* ---------- client IP ---------- */
+
+/**
+ * Headers that carry the client IP, in order. Only headers the platform overwrites are safe:
+ * on Vercel `x-real-ip` / `x-forwarded-for` are set by the edge network. Elsewhere set
+ * TRUSTED_IP_HEADERS to the header your proxy sets (e.g. "cf-connecting-ip").
+ * Better Auth uses the same list (advanced.ipAddress.ipAddressHeaders).
+ */
+export function ipAddressHeaders(source: Record<string, string | undefined> = process.env): string[] {
+  const configured = source.TRUSTED_IP_HEADERS?.split(",").map((h) => h.trim().toLowerCase()).filter(Boolean);
+  if (configured?.length) return configured;
+  return source.VERCEL ? ["x-real-ip", "x-forwarded-for"] : ["x-forwarded-for"];
+}
+
+/**
+ * The client IP from trusted headers, or null. A header holding a chain ("a, b") is skipped,
+ * as Better Auth does without trustedProxies: the leftmost entry is client-controlled.
+ * Development and test fall back to 127.0.0.1.
+ */
+export function clientIpFrom(h: Pick<Headers, "get">, names = ipAddressHeaders(), nodeEnv = process.env.NODE_ENV): string | null {
+  for (const name of names) {
+    const value = h.get(name)?.trim();
+    if (!value || value.includes(",")) continue;
+    const ip = value.startsWith("::ffff:") && isIP(value.slice(7)) === 4 ? value.slice(7) : value;
+    if (isIP(ip)) return ip.toLowerCase();
+  }
+  return nodeEnv === "production" ? null : "127.0.0.1";
+}
+
+let warnedNoIp = false;
+
+/** Per-IP limit for the current request. Without a trusted IP the check is skipped (and logged once). */
+export async function limitByIp(name: string, rule: LimitRule): Promise<LimitResult> {
+  // Request-time only (Cache Components): never part of a prerender.
+  await connection();
+  const ip = clientIpFrom(await headers());
+  if (!ip) {
+    if (!warnedNoIp) log.warn("rate_limit.no_client_ip", { name, hint: "Set TRUSTED_IP_HEADERS to the header your proxy sets." });
+    warnedNoIp = true;
+    return { allowed: true, remaining: rule.max };
+  }
+  return limit(`app:${name}:ip:${ip}`, rule);
+}
+
+export function limitByUser(name: string, userId: string, rule: LimitRule): Promise<LimitResult> {
+  return limit(`app:${name}:user:${userId}`, rule);
+}
+
+/* ---------- responses ---------- */
+
+/** "Too many attempts. Try again in 3 minutes." */
+export function tooManyMessage(retryAfter: number, what = "attempts"): string {
+  const minutes = Math.ceil(retryAfter / 60);
+  const wait = retryAfter < 60 ? `${retryAfter} second${retryAfter === 1 ? "" : "s"}` : `${minutes} minute${minutes === 1 ? "" : "s"}`;
+  return `Too many ${what}. Try again in ${wait}.`;
+}
+
+/** 429 for route handlers, with Retry-After. */
+export function tooManyResponse(r: Extract<LimitResult, { allowed: false }>, what?: string): Response {
+  return new Response(tooManyMessage(r.retryAfter, what), {
+    status: 429,
+    headers: { "content-type": "text/plain; charset=utf-8", "retry-after": String(r.retryAfter), "cache-control": "no-store" },
+  });
+}
+
+/** Shared rules, so call sites stay consistent. */
+export const RATE_LIMITS = {
+  /** Public set-password form. */
+  setPasswordIp: { max: 10, windowSec: 15 * 60 },
+  setPasswordUid: { max: 5, windowSec: 15 * 60 },
+  /** Public vehicle history page behind the windscreen QR. */
+  publicVehicleIp: { max: 60, windowSec: 60 },
+  /** Gate OTP, on top of the 5-wrong-attempts lock per pass. */
+  gateVerifyUser: { max: 30, windowSec: 10 * 60 },
+  gateVerifyPass: { max: 10, windowSec: 10 * 60 },
+  /** CSV exports. */
+  exportUser: { max: 20, windowSec: 10 * 60 },
+  /** Issuing set-password links (staff, console admins, garage owners). */
+  inviteUser: { max: 20, windowSec: 60 * 60 },
+  /** Notification bell polling; generous. */
+  notificationsUser: { max: 120, windowSec: 60 },
+} satisfies Record<string, LimitRule>;

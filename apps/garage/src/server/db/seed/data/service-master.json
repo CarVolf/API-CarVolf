@@ -1,0 +1,272 @@
+[
+ {
+  "name": "Mechanical",
+  "services": [
+   {
+    "name": "Engine Repair",
+    "price": 4999,
+    "time": "4 hrs"
+   },
+   {
+    "name": "Clutch Repair & Replacement",
+    "price": 3999,
+    "time": "2 hrs"
+   },
+   {
+    "name": "Gearbox & Transmission Repair",
+    "price": 5999,
+    "time": "4 hrs"
+   },
+   {
+    "name": "Brake Repair",
+    "price": 1499,
+    "time": "1 hr"
+   },
+   {
+    "name": "Suspension & Steering Repair",
+    "price": 2499,
+    "time": "2 hrs"
+   },
+   {
+    "name": "Cooling System Repair",
+    "price": 1999,
+    "time": "2 hrs"
+   },
+   {
+    "name": "Oil Leakage Repair",
+    "price": 1499,
+    "time": "1 hr"
+   },
+   {
+    "name": "General Mechanical Inspection",
+    "price": 499,
+    "time": "30 min"
+   }
+  ]
+ },
+ {
+  "name": "Body Shop & Paint",
+  "services": [
+   {
+    "name": "Denting & Panel Repair",
+    "price": 2499,
+    "time": "2 hrs"
+   },
+   {
+    "name": "Scratch Removal",
+    "price": 999,
+    "time": "1 hr"
+   },
+   {
+    "name": "Paint Touch-Up",
+    "price": 799,
+    "time": "1 hr"
+   },
+   {
+    "name": "Single Panel Painting",
+    "price": 2999,
+    "time": "2 hrs"
+   },
+   {
+    "name": "Full Body Painting",
+    "price": 24999,
+    "time": "1 day"
+   },
+   {
+    "name": "Bumper Repair & Replacement",
+    "price": 2499,
+    "time": "2 hrs"
+   },
+   {
+    "name": "Accident Damage Repair",
+    "price": 9999,
+    "time": "4 hrs"
+   },
+   {
+    "name": "Paintless Dent Repair",
+    "price": 1499,
+    "time": "1 hr"
+   }
+  ]
+ },
+ {
+  "name": "Car Detailing",
+  "services": [
+   {
+    "name": "Exterior Car Wash",
+    "price": 299,
+    "time": "30 min"
+   },
+   {
+    "name": "Premium Foam Wash",
+    "price": 499,
+    "time": "30 min"
+   },
+   {
+    "name": "Interior Deep Cleaning",
+    "price": 1499,
+    "time": "1 hr"
+   },
+   {
+    "name": "Seat & Upholstery Cleaning",
+    "price": 1299,
+    "time": "1 hr"
+   },
+   {
+    "name": "Engine Bay Cleaning",
+    "price": 599,
+    "time": "1 hr"
+   },
+   {
+    "name": "Machine Polishing & Waxing",
+    "price": 1999,
+    "time": "2 hrs"
+   },
+   {
+    "name": "Ceramic / Graphene Coating",
+    "price": 14999,
+    "time": "1 day"
+   },
+   {
+    "name": "Paint Protection Film (PPF)",
+    "price": 49999,
+    "time": "1 day"
+   }
+  ]
+ },
+ {
+  "name": "Electrical",
+  "services": [
+   {
+    "name": "Battery Testing & Replacement",
+    "price": 299,
+    "time": "30 min"
+   },
+   {
+    "name": "Alternator Repair",
+    "price": 2499,
+    "time": "2 hrs"
+   },
+   {
+    "name": "Starter Motor Repair",
+    "price": 1999,
+    "time": "2 hrs"
+   },
+   {
+    "name": "Wiring & Fuse Repair",
+    "price": 799,
+    "time": "1 hr"
+   },
+   {
+    "name": "Headlight & Taillight Repair",
+    "price": 699,
+    "time": "1 hr"
+   },
+   {
+    "name": "Power Window Repair",
+    "price": 1199,
+    "time": "1 hr"
+   },
+   {
+    "name": "Central Locking Repair",
+    "price": 1299,
+    "time": "1 hr"
+   },
+   {
+    "name": "Horn & Lighting Repair",
+    "price": 499,
+    "time": "30 min"
+   }
+  ]
+ },
+ {
+  "name": "AC Work",
+  "services": [
+   {
+    "name": "AC Service & Gas Refill",
+    "price": 1999,
+    "time": "2 hrs"
+   },
+   {
+    "name": "AC Cooling Diagnosis",
+    "price": 499,
+    "time": "30 min"
+   },
+   {
+    "name": "AC Leak Detection",
+    "price": 699,
+    "time": "1 hr"
+   },
+   {
+    "name": "AC Compressor Repair",
+    "price": 5999,
+    "time": "4 hrs"
+   },
+   {
+    "name": "Condenser Repair & Replacement",
+    "price": 3999,
+    "time": "2 hrs"
+   },
+   {
+    "name": "Evaporator Cleaning & Repair",
+    "price": 2499,
+    "time": "2 hrs"
+   },
+   {
+    "name": "Blower Motor Repair",
+    "price": 1799,
+    "time": "2 hrs"
+   },
+   {
+    "name": "Cabin AC Filter Replacement",
+    "price": 399,
+    "time": "30 min"
+   }
+  ]
+ },
+ {
+  "name": "Scanning & Updates",
+  "services": [
+   {
+    "name": "OBD-II Scanning",
+    "price": 499,
+    "time": "30 min"
+   },
+   {
+    "name": "Engine Error Code Diagnosis",
+    "price": 799,
+    "time": "1 hr"
+   },
+   {
+    "name": "ABS & Airbag Diagnostics",
+    "price": 999,
+    "time": "1 hr"
+   },
+   {
+    "name": "ECU / TCU Diagnostics",
+    "price": 1499,
+    "time": "1 hr"
+   },
+   {
+    "name": "ECU Software Updates",
+    "price": 1999,
+    "time": "2 hrs"
+   },
+   {
+    "name": "Service Reminder Reset",
+    "price": 299,
+    "time": "30 min"
+   },
+   {
+    "name": "Sensor Diagnostics & Calibration",
+    "price": 1299,
+    "time": "1 hr"
+   },
+   {
+    "name": "ADAS Calibration",
+    "price": 3999,
+    "time": "2 hrs"
+   }
+  ]
+ }
+]

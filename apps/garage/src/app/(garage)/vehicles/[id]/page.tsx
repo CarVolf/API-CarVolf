@@ -1,0 +1,282 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { connection } from "next/server";
+import { FileImage, History, NotebookPen } from "lucide-react";
+import { DetailList } from "@/components/layout/detail-list";
+import { EmptyState } from "@/components/layout/empty-state";
+import { PageHeader } from "@/components/layout/page-header";
+import { StatCard } from "@/components/layout/stat-card";
+import { Badge } from "@/components/ui/badge";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { getVehicleMaster } from "@/features/master/vehicle-master";
+import { getVehicle } from "@/features/vehicles/queries";
+import { reminderTag, todayInIndia } from "@/features/vehicles/reminders";
+import { FUEL_LABELS, TRANSMISSION_LABELS, vehicleTitle } from "@/features/vehicles/schemas";
+import { VehicleProfileActions } from "@/features/vehicles/vehicle-actions-bar";
+import { jobStage, type TagColor, vehicleStatus } from "@/config/status";
+import { can } from "@/lib/access";
+import { formatDate, formatKm, formatRelativeDate } from "@/lib/format";
+import { formatMobile } from "@/lib/validation";
+import { requireModule } from "@/server/auth/session";
+
+export const metadata: Metadata = { title: "Vehicle" };
+
+const STAGE_TAG: Record<string, { label: string; color: TagColor }> = jobStage;
+
+export default async function VehicleProfilePage({ params }: PageProps<"/vehicles/[id]">) {
+  const ctx = await requireModule("vehicles");
+  const { id } = await params;
+  const [data, master] = await Promise.all([getVehicle(id), getVehicleMaster()]);
+  if (!data) notFound();
+  const v = data.vehicle;
+  const tag = vehicleStatus[data.status];
+  await connection(); // reminder due dates are relative to today
+  const today = todayInIndia();
+  const canViewCustomers = can(ctx.access, "customers", "view");
+
+  const reminders: { label: string; date: string | null; extra?: string }[] = [
+    { label: "Insurance", date: v.insuranceExpiry, extra: [v.insuranceProvider, v.insurancePolicyNo].filter(Boolean).join(" · ") || undefined },
+    { label: "PUC", date: v.pucExpiry },
+    { label: "RC", date: v.rcExpiry },
+    { label: "Warranty", date: v.warrantyExpiry },
+    { label: "Next Service", date: v.nextServiceDue, extra: v.nextServiceKm != null ? `at ${formatKm(v.nextServiceKm)}` : undefined },
+  ];
+
+  return (
+    <>
+      <PageHeader
+        title={v.registrationNo}
+        description={
+          <>
+            <Badge color={tag.color}>{tag.label}</Badge>
+            <span>
+              {vehicleTitle(v)} · Owner: {data.owner.name}
+            </span>
+          </>
+        }
+        actions={
+          <VehicleProfileActions
+            vehicleId={v.id}
+            registrationNo={v.registrationNo}
+            status={v.status}
+            owner={data.owner}
+            hasOpenJob={data.openJobs > 0}
+            master={master}
+            can={{
+              edit: can(ctx.access, "vehicles", "edit"),
+              archive: can(ctx.access, "vehicles", "delete"),
+              createJob: can(ctx.access, "check_in", "create"),
+              createCustomer: can(ctx.access, "customers", "create"),
+            }}
+            defaults={{
+              registrationNo: v.registrationNo,
+              make: v.make,
+              model: v.model,
+              variant: v.variant ?? "",
+              variantId: v.variantId ?? "",
+              year: v.year != null ? String(v.year) : "",
+              fuel: v.fuel ?? undefined,
+              transmission: v.transmission ?? undefined,
+              colour: v.colour ?? "",
+              vin: v.vin ?? "",
+              engineNo: v.engineNo ?? "",
+              odometerKm: v.odometerKm != null ? String(v.odometerKm) : "",
+              insuranceProvider: v.insuranceProvider ?? "",
+              insurancePolicyNo: v.insurancePolicyNo ?? "",
+              insuranceExpiry: v.insuranceExpiry ?? "",
+              pucExpiry: v.pucExpiry ?? "",
+              rcExpiry: v.rcExpiry ?? "",
+              warrantyExpiry: v.warrantyExpiry ?? "",
+              nextServiceDue: v.nextServiceDue ?? "",
+              nextServiceKm: v.nextServiceKm != null ? String(v.nextServiceKm) : "",
+              notes: v.notes ?? "",
+            }}
+          />
+        }
+      />
+
+      <div className="mb-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
+        <StatCard label="Total Jobs" value={data.jobs.length} />
+        <StatCard label="Last Service" value={data.lastService ? formatRelativeDate(data.lastService) : "—"} />
+        <StatCard label="Odometer" value={v.odometerKm != null ? formatKm(v.odometerKm) : "—"} />
+        <StatCard
+          label="Next Service"
+          value={v.nextServiceDue ? formatDate(v.nextServiceDue) : v.nextServiceKm != null ? formatKm(v.nextServiceKm) : "—"}
+          hint={v.nextServiceDue && v.nextServiceKm != null ? `or at ${formatKm(v.nextServiceKm)}` : undefined}
+        />
+      </div>
+
+      <Tabs defaultValue="overview">
+        <TabsList>
+          <TabsTrigger value="overview">Overview</TabsTrigger>
+          <TabsTrigger value="history">Service History</TabsTrigger>
+          <TabsTrigger value="reminders">Reminders</TabsTrigger>
+          <TabsTrigger value="documents">Documents & Photos</TabsTrigger>
+          <TabsTrigger value="notes">Notes</TabsTrigger>
+        </TabsList>
+
+        <TabsContent value="overview" className="mt-4 grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">
+          <div className="flex flex-col gap-4">
+            <Card>
+              <CardHeader>
+                <CardTitle>Details</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <DetailList
+                  items={[
+                    ["Registration", <span key="r" className="font-mono">{v.registrationNo}</span>],
+                    ["Vehicle", vehicleTitle(v)],
+                    ["Year", v.year],
+                    ["Fuel", v.fuel ? FUEL_LABELS[v.fuel] : null],
+                    ["Transmission", v.transmission ? TRANSMISSION_LABELS[v.transmission] : null],
+                    ["Colour", v.colour],
+                    ["VIN", v.vin ? <span key="vin" className="font-mono">{v.vin}</span> : null],
+                    ["Engine No.", v.engineNo ? <span key="en" className="font-mono">{v.engineNo}</span> : null],
+                    ["Odometer", v.odometerKm != null ? <span key="o" className="txt-numeric">{formatKm(v.odometerKm)}</span> : null],
+                    ["Insurance", [v.insuranceProvider, v.insurancePolicyNo].filter(Boolean).join(" · ")],
+                    ["Added", formatDate(v.createdAt)],
+                  ]}
+                />
+              </CardContent>
+            </Card>
+            <Card>
+              <CardHeader>
+                <CardTitle>Owner</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <DetailList
+                  items={[
+                    [
+                      "Name",
+                      canViewCustomers ? (
+                        <Link key="n" href={`/customers/${data.owner.id}`} className="text-ui-fg-interactive hover:underline">
+                          {data.owner.name}
+                        </Link>
+                      ) : (
+                        data.owner.name
+                      ),
+                    ],
+                    ["Mobile", <span key="m" className="txt-numeric">{formatMobile(data.owner.phone)}</span>],
+                    ["Customer Code", <span key="c" className="font-mono">{data.owner.code}</span>],
+                  ]}
+                />
+                {data.owners.length > 1 && (
+                  <div className="mt-4">
+                    <p className="mb-2 txt-compact-xsmall text-ui-fg-muted">Ownership History</p>
+                    <ol className="flex flex-col gap-1.5 txt-compact-small">
+                      {data.owners.map((o) => (
+                        <li key={o.id} className="flex justify-between gap-3">
+                          <span>{o.name}</span>
+                          <span className="text-ui-fg-muted">
+                            {formatDate(o.fromAt)} – {o.toAt ? formatDate(o.toAt) : "Current"}
+                          </span>
+                        </li>
+                      ))}
+                    </ol>
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+          </div>
+          <Card>
+            <CardHeader>
+              <CardTitle>Recent Activity</CardTitle>
+            </CardHeader>
+            <CardContent>
+              {data.activity.length === 0 ? (
+                <p className="txt-compact-small text-ui-fg-muted">Nothing yet.</p>
+              ) : (
+                <ol className="flex flex-col gap-3">
+                  {data.activity.map((a) => (
+                    <li key={a.id} className="txt-compact-small">
+                      <p className="text-ui-fg-base">{a.summary}</p>
+                      <p className="txt-compact-xsmall text-ui-fg-muted">
+                        {a.actor} · {formatRelativeDate(a.at)}
+                      </p>
+                    </li>
+                  ))}
+                </ol>
+              )}
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="history" className="mt-4">
+          <Card className="gap-0 py-0">
+            {data.jobs.length === 0 ? (
+              <EmptyState icon={History} title="No visits yet" description="Jobs appear here from the first check-in." />
+            ) : (
+              <Table label="Service history">
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Job ID</TableHead>
+                    <TableHead>Checked In</TableHead>
+                    <TableHead className="text-right">Odometer</TableHead>
+                    <TableHead>Complaint</TableHead>
+                    <TableHead>Status</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {data.jobs.map((j) => (
+                    <TableRow key={j.id}>
+                      <TableCell className="font-mono whitespace-nowrap">{j.jobNumber}</TableCell>
+                      <TableCell className="whitespace-nowrap">{formatDate(j.checkedInAt)}</TableCell>
+                      <TableCell className="text-right txt-numeric whitespace-nowrap">{j.odometerIn != null ? formatKm(j.odometerIn) : "—"}</TableCell>
+                      <TableCell className="text-ui-fg-subtle">{j.complaint ?? "—"}</TableCell>
+                      <TableCell>
+                        <Badge color={STAGE_TAG[j.stage]!.color}>{STAGE_TAG[j.stage]!.label}</Badge>
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            )}
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="reminders" className="mt-4">
+          <Card className="gap-0 py-0">
+            <ul>
+              {reminders.map((r) => {
+                const t = reminderTag(r.date, today);
+                return (
+                  <li key={r.label} className="flex flex-wrap items-center justify-between gap-3 hairline-b border-ui-border-base px-4 py-3 last:border-0">
+                    <div className="min-w-0">
+                      <p className="txt-compact-small-plus text-ui-fg-base">{r.label}</p>
+                      <p className="txt-compact-xsmall text-ui-fg-muted">
+                        {r.date ? formatDate(r.date) : "No date recorded"}
+                        {r.extra ? ` · ${r.extra}` : ""}
+                      </p>
+                    </div>
+                    <Badge color={t.color}>{t.label}</Badge>
+                  </li>
+                );
+              })}
+            </ul>
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="documents" className="mt-4">
+          <Card>
+            <EmptyState icon={FileImage} title="No documents or photos" description="RC, insurance and inspection photo uploads arrive with file storage." />
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="notes" className="mt-4">
+          <Card>
+            {v.notes ? (
+              <CardContent>
+                <p className="txt-small whitespace-pre-line text-ui-fg-base">{v.notes}</p>
+              </CardContent>
+            ) : (
+              <EmptyState icon={NotebookPen} title="No notes" description="Add notes about this vehicle from Edit." />
+            )}
+          </Card>
+        </TabsContent>
+      </Tabs>
+    </>
+  );
+}

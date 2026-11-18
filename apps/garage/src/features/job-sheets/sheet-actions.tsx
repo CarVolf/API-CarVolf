@@ -1,0 +1,202 @@
+"use client";
+
+import { useState, useTransition } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { toast } from "sonner";
+import { CheckCheck, Pause, Play, Printer, RotateCcw, Undo2 } from "lucide-react";
+import { FormField } from "@/components/forms/form-field";
+import { FormSelect } from "@/components/forms/fields";
+import { Button } from "@/components/ui/button";
+import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Textarea } from "@/components/ui/textarea";
+import { RWR_REASONS } from "@/config/checklists";
+import type { ActionResult } from "@/lib/action";
+import { markWorkComplete, pauseWork, reopenSheet, resumeWork, returnWithoutRepairFromSheet, startWork } from "./actions";
+import { reasonSchema, rwrSchema, type ReasonInput, type RwrInput, type WoStatus } from "./schemas";
+import { Presence } from "@/components/ui/presence";
+
+const RWR_OPTIONS = Object.entries(RWR_REASONS).map(([value, label]) => ({ value, label }));
+
+
+/** Toast the result and refresh the page; returns whether it worked. */
+export function useSheetAction() {
+  const router = useRouter();
+  const [pending, startTransition] = useTransition();
+  function run(action: () => Promise<ActionResult<unknown>>, onDone?: () => void) {
+    startTransition(async () => {
+      const r = await action();
+      if (!r.ok) {
+        toast.error(r.message);
+        return;
+      }
+      if (r.message) toast.success(r.message);
+      onDone?.();
+      router.refresh();
+    });
+  }
+  return { pending, run };
+}
+
+/**
+ * Header actions by state: Print · RWR · Pause/Resume · Reopen (completed, settings right) ·
+ * Start Work or Work Complete (primary).
+ */
+export function SheetActions({
+  woId,
+  number,
+  status,
+  isLocked,
+  openTasks,
+  pendingParts,
+  can,
+}: {
+  woId: string;
+  number: string;
+  status: WoStatus;
+  isLocked: boolean;
+  openTasks: number;
+  pendingParts: number;
+  can: { edit: boolean; reopen: boolean; rwr: boolean };
+}) {
+  const { pending, run } = useSheetAction();
+  const [completeOpen, setCompleteOpen] = useState(false);
+  const [rwrOpen, setRwrOpen] = useState(false);
+  const [reopenOpen, setReopenOpen] = useState(false);
+  const open = !isLocked && ["received", "in_progress", "awaiting_parts", "paused"].includes(status);
+  const rwrAllowed = can.rwr && ["received", "in_progress", "awaiting_parts", "paused", "awaiting_qc", "completed"].includes(status);
+  const blocked = pendingParts > 0 ? `${pendingParts} ${pendingParts === 1 ? "part is" : "parts are"} pending.` : openTasks > 0 ? `${openTasks} ${openTasks === 1 ? "task is" : "tasks are"} not done.` : null;
+
+  return (
+    <>
+      <Button variant="secondary" nativeButton={false} render={<Link href={`/job-sheets/${woId}/print`} />}>
+        <Printer />
+        Print
+      </Button>
+      {rwrAllowed && (
+        <Button variant="secondary" onClick={() => setRwrOpen(true)}>
+          <Undo2 />
+          RWR
+        </Button>
+      )}
+      {can.edit && (status === "in_progress" || status === "awaiting_parts") && (
+        <Button variant="secondary" disabled={pending} onClick={() => run(() => pauseWork(woId))}>
+          <Pause />
+          Pause
+        </Button>
+      )}
+      {can.edit && status === "paused" && (
+        <Button variant="secondary" disabled={pending} onClick={() => run(() => resumeWork(woId))}>
+          <Play />
+          Resume
+        </Button>
+      )}
+      {can.reopen && status === "completed" && (
+        <Button variant="secondary" onClick={() => setReopenOpen(true)}>
+          <RotateCcw />
+          Reopen
+        </Button>
+      )}
+      {can.edit && status === "received" && (
+        <Button disabled={pending} onClick={() => run(() => startWork(woId))}>
+          <Play />
+          Start Work
+        </Button>
+      )}
+      {can.edit && open && status !== "received" && (
+        <Button disabled={pending || status === "paused"} onClick={() => setCompleteOpen(true)}>
+          <CheckCheck />
+          Work Complete
+        </Button>
+      )}
+
+      <Dialog open={completeOpen} onOpenChange={setCompleteOpen}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>{blocked ? `${number} isn't ready for QC` : `Send ${number} to QC?`}</DialogTitle>
+            <DialogDescription>
+              {blocked
+                ? `${blocked} Finish or skip every task and wait for pending parts before marking work complete.`
+                : "Reserved parts are issued from stock and the job sheet waits for the QC inspector. Services and parts can't be changed after this."}
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <DialogClose render={<Button variant="transparent" />}>{blocked ? "Close" : "Not Yet"}</DialogClose>
+            {!blocked && (
+              <Button disabled={pending} onClick={() => run(() => markWorkComplete(woId), () => setCompleteOpen(false))}>
+                Work Complete
+              </Button>
+            )}
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Presence open={rwrOpen}>{(o) => <RwrDialog woId={woId} number={number} open={o} onOpenChange={setRwrOpen} />}</Presence>
+      <Presence open={reopenOpen}>{(o) => <ReopenDialog woId={woId} number={number} open={o} onOpenChange={setReopenOpen} />}</Presence>
+    </>
+  );
+}
+
+function RwrDialog({ woId, number, open, onOpenChange }: { woId: string; number: string; open: boolean; onOpenChange: (o: boolean) => void }) {
+  const { pending, run } = useSheetAction();
+  const form = useForm<RwrInput>({ resolver: zodResolver(rwrSchema), defaultValues: { reason: undefined, note: "" } });
+  const errors = form.formState.errors;
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="sm:max-w-md">
+        <DialogHeader>
+          <DialogTitle>Return {number} without repair?</DialogTitle>
+          <DialogDescription>The visit closes as RWR, reserved parts go back to stock and the customer appears in RWR follow-ups. Fitted parts stay issued.</DialogDescription>
+        </DialogHeader>
+        <form
+          id="rwr-form"
+          method="post"
+          noValidate
+          className="flex flex-col gap-5"
+          onSubmit={form.handleSubmit((v) => run(() => returnWithoutRepairFromSheet(woId, v), () => onOpenChange(false)))}
+        >
+          <FormField label="Reason" required error={errors.reason?.message}>
+            {(p) => <FormSelect control={form.control} name="reason" options={RWR_OPTIONS} placeholder="Choose a reason" {...p} />}
+          </FormField>
+          <FormField label="Note" error={errors.note?.message}>
+            {(p) => <Textarea {...p} {...form.register("note")} rows={3} />}
+          </FormField>
+        </form>
+        <DialogFooter>
+          <DialogClose render={<Button variant="transparent" />}>Keep Working</DialogClose>
+          <Button type="submit" form="rwr-form" variant="danger" disabled={pending}>
+            Mark RWR
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function ReopenDialog({ woId, number, open, onOpenChange }: { woId: string; number: string; open: boolean; onOpenChange: (o: boolean) => void }) {
+  const { pending, run } = useSheetAction();
+  const form = useForm<ReasonInput>({ resolver: zodResolver(reasonSchema), defaultValues: { reason: "" } });
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="sm:max-w-md">
+        <DialogHeader>
+          <DialogTitle>Reopen {number}?</DialogTitle>
+          <DialogDescription>Services and parts unlock, the visit goes back to In Service and it needs QC again. The reason goes on the timeline.</DialogDescription>
+        </DialogHeader>
+        <form id="reopen-form" method="post" noValidate onSubmit={form.handleSubmit((v) => run(() => reopenSheet(woId, v), () => onOpenChange(false)))}>
+          <FormField label="Reason" required error={form.formState.errors.reason?.message}>
+            {(p) => <Textarea {...p} {...form.register("reason")} rows={3} placeholder="Customer reports brake noise again" />}
+          </FormField>
+        </form>
+        <DialogFooter>
+          <DialogClose render={<Button variant="transparent" />}>Cancel</DialogClose>
+          <Button type="submit" form="reopen-form" disabled={pending}>
+            Reopen
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}

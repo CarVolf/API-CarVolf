@@ -1,0 +1,69 @@
+import { z } from "zod";
+
+/**
+ * Server-side environment, validated once at boot. Import from server code only.
+ * Add new variables here so a misconfigured deploy fails fast instead of at runtime.
+ */
+
+const optional = z
+  .string()
+  .optional()
+  .transform((v) => (v && v.trim() ? v.trim() : undefined));
+
+const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1", "[::1]"]);
+
+export const envSchema = z
+  .object({
+    NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
+    DATABASE_URL: z.url(),
+    /** Connections per server instance. Keep small on Vercel (each function instance has its own pool); Neon's pooler fans in. */
+    DB_POOL_MAX: z.coerce.number().int().min(1).max(50).default(10),
+    BETTER_AUTH_SECRET: z.string().min(32, "Generate with: openssl rand -base64 32"),
+    BETTER_AUTH_URL: z.url(),
+    /** Comma-separated request headers that carry the client IP, set by your proxy (not the client). */
+    TRUSTED_IP_HEADERS: optional,
+    /** Error tracking. Sentry stays off unless a DSN is set and NODE_ENV is production. */
+    SENTRY_DSN: optional.pipe(z.url().optional()),
+    NEXT_PUBLIC_SENTRY_DSN: optional.pipe(z.url().optional()),
+    SENTRY_ENVIRONMENT: optional,
+    NEXT_PUBLIC_SENTRY_ENVIRONMENT: optional,
+    SENTRY_TRACES_SAMPLE_RATE: optional.pipe(z.string().regex(/^(0(\.\d+)?|1(\.0+)?)$/, "A number from 0 to 1").optional()),
+    /** Source-map upload at build time only; never needed at runtime. */
+    SENTRY_AUTH_TOKEN: optional,
+    SENTRY_ORG: optional,
+    SENTRY_PROJECT: optional,
+    // Development helpers, read here only so production can refuse them.
+    DEV_LOGIN_AUTOFILL: optional,
+    SEED_DEMO_USERS: optional,
+  })
+  .superRefine((e, ctx) => {
+    if (e.NODE_ENV !== "production") return;
+    const url = URL.canParse(e.BETTER_AUTH_URL) ? new URL(e.BETTER_AUTH_URL) : null;
+    // A production build served on localhost (next build && next start) is a local smoke test.
+    if (url && url.protocol !== "https:" && !LOCAL_HOSTS.has(url.hostname)) {
+      ctx.addIssue({ code: "custom", path: ["BETTER_AUTH_URL"], message: "Must be an https:// URL in production (session cookies are Secure)." });
+    }
+    if (/replace-me|change-me/i.test(e.BETTER_AUTH_SECRET)) {
+      ctx.addIssue({ code: "custom", path: ["BETTER_AUTH_SECRET"], message: "Still the example value. Generate with: openssl rand -base64 32" });
+    }
+    if (e.DEV_LOGIN_AUTOFILL === "true") {
+      ctx.addIssue({ code: "custom", path: ["DEV_LOGIN_AUTOFILL"], message: "Development only. Remove it from the production environment." });
+    }
+    if (e.SEED_DEMO_USERS === "true") {
+      ctx.addIssue({ code: "custom", path: ["SEED_DEMO_USERS"], message: "Development only. Remove it from the production environment." });
+    }
+  });
+
+export type Env = z.infer<typeof envSchema>;
+
+/** Validates a set of variables; throws one readable error naming every bad variable. */
+export function parseEnv(source: Record<string, string | undefined>): Env {
+  const parsed = envSchema.safeParse(source);
+  if (parsed.success) return parsed.data;
+  const fields = z.flattenError(parsed.error).fieldErrors as Record<string, string[] | undefined>;
+  const lines = Object.entries(fields).map(([k, v]) => `  ${k}: ${(v ?? []).join("; ")}`);
+  // Names and rules only, never the values.
+  throw new Error(`Invalid environment variables:\n${lines.join("\n")}`);
+}
+
+export const env = parseEnv(process.env);

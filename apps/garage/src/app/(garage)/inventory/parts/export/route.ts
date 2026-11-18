@@ -1,0 +1,47 @@
+import { partsForExport, STOCK_FILTERS } from "@/features/inventory/parts/queries";
+import { fitsLabel, stockStatusOf } from "@/features/inventory/parts/stock-helpers";
+import { stockStatus } from "@/config/status";
+import { formatQty } from "@/lib/quantity";
+import { exportCsv, param } from "@/server/export";
+
+const rupees = (paise: number | null) => (paise == null ? "" : (paise / 100).toFixed(2));
+
+/** GET /inventory/parts/export: the catalogue with the list's filters (?q=&category=&brand=&make=&model=&stock=), capped at 10,000 parts. */
+export function GET(request: Request) {
+  return exportCsv({
+    module: "inventory",
+    request,
+    filename: (ctx) => `parts-${ctx.garage.code}`,
+    build: async (ctx, sp) => {
+      const stock = param(sp, "stock");
+      const rows = await partsForExport(ctx.garage.id, ctx.branch.id, param(sp, "q")?.slice(0, 100), {
+        category: param(sp, "category"),
+        brand: param(sp, "brand"),
+        make: param(sp, "make"),
+        model: param(sp, "make") ? param(sp, "model") : undefined,
+        stock: stock && (STOCK_FILTERS as readonly string[]).includes(stock) ? stock : undefined,
+      });
+      return {
+        header: ["Part No.", "Name", "Category", "Brand", "Fits", "Unit", "HSN", "GST %", "Purchase Price", "Selling Price", "On Hand", "Reserved", "Available", "Reorder Level", "Status"],
+        rows: rows.map((r) => [
+          r.partNumber,
+          r.name,
+          r.category,
+          r.brand,
+          fitsLabel(r.isUniversal, r.models, 50).replace(/^Fits /, ""),
+          r.unit,
+          r.hsnCode,
+          r.taxRate / 100,
+          rupees(r.purchasePrice),
+          rupees(r.sellingPrice),
+          formatQty(r.onHand),
+          formatQty(r.reserved),
+          r.available,
+          r.reorderLevel ? formatQty(r.reorderLevel) : "",
+          stockStatus[stockStatusOf(r.available, r.reorderLevel)].label,
+        ]),
+        audit: { entityType: "part", summary: `Exported ${rows.length} parts (${ctx.branch.name})` },
+      };
+    },
+  });
+}

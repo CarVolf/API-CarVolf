@@ -1,0 +1,3 @@
+DROP INDEX "branch_garage_code_uq";--> statement-breakpoint
+CREATE UNIQUE INDEX "garage_change_request_pending_uq" ON "garage_change_request" USING btree ("garage_id","entity_type","entity_id","field") WHERE "garage_change_request"."status" = 'pending';--> statement-breakpoint
+CREATE UNIQUE INDEX "branch_garage_code_uq" ON "branch" USING btree ("garage_id","code") WHERE "branch"."deleted_at" is null;

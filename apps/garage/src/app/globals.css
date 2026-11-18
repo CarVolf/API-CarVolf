@@ -1,26 +1,739 @@
 @import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
 
+/*
+ * CarVolf UI theme: CarVolf identity (blue, matte-black sidebar, 8px corners, from the
+ * original CarVolf CRM) on Ghost-UI foundations, in Medusa UI's semantic structure.
+ * Spec and rationale: docs/design/design-system.md. Change values here, not in components.
+ *
+ * Layers:
+ *   1. Primitives   --cv-*, --gh-*    raw CarVolf + Ghost-UI palette, never used directly in components
+ *   2. Semantic     --bg-*, --fg-*…   Medusa UI token names; light in :root, dark in .dark
+ *   3. Aliases      --background…     shadcn names pointing at layer 2, so shadcn components inherit
+ *   4. Tailwind     bg-ui-bg-base…    utilities generated from layer 2 (Medusa's `ui-` prefix)
+ */
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* ---------- 1. Primitives ---------- */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  /* CarVolf brand (logo + original CRM theme) */
+  --cv-blue-500: #1c70d4; /* primary: white text 4.86:1, text on white 4.86:1 */
+  --cv-blue-600: #0759bd; /* hover/pressed, text on tinted bg (6.6:1) */
+  --cv-blue-400: #5c9deb; /* dark-mode links and focus */
+  --cv-blue-50: #eaf2fc;
+  --cv-red-500: #de181b; /* logo red: reserved for the logo mark, not UI */
+  --cv-matte: #363636; /* sidebar (Ghost-UI "MattBlack") */
+
+  /* Ghost-UI neutrals and semantics */
+  --gh-grey-950: #121212;
+  --gh-grey-900: #202020;
+  --gh-grey-800: #2a2a2a;
+  --gh-grey-750: #333333;
+  --gh-grey-700: #4b5565;
+  --gh-grey-600: #636d7d;
+  --gh-grey-500: #95a0b2; /* Ghost icon grey: icons and disabled only (2.6:1) */
+  --gh-grey-300: #c8cdd5;
+  --gh-grey-200: #e6e6e6; /* the hairline */
+  --gh-grey-150: #ebedf0;
+  --gh-grey-100: #f1f2f4;
+  --gh-grey-50: #f8f8f8;
+  --gh-white: #ffffff;
+
+  --gh-success: #34a853;
+  --gh-caution: #fba715;
+  --gh-error: #b00020;
+  --gh-navy: #182e6f;
+  --gh-sky: #a7deff;
+  --gh-periwinkle: #cecfff;
+  --gh-orange: #ff6e32;
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+/* ---------- 2. Semantic tokens (Medusa UI names) ---------- */
+:root {
+  /* backgrounds */
+  --bg-base: var(--gh-white);
+  --bg-base-hover: var(--gh-grey-50);
+  --bg-base-pressed: var(--gh-grey-100);
+  --bg-subtle: var(--gh-grey-50);
+  --bg-subtle-hover: var(--gh-grey-100);
+  --bg-subtle-pressed: var(--gh-grey-150);
+  --bg-component: var(--gh-grey-100);
+  --bg-component-hover: var(--gh-grey-150);
+  --bg-component-pressed: var(--gh-grey-200);
+  --bg-field: var(--gh-grey-50);
+  --bg-field-hover: var(--gh-grey-100);
+  --bg-highlight: var(--cv-blue-50);
+  --bg-interactive: var(--cv-blue-500);
+  --bg-interactive-hover: var(--cv-blue-600);
+  --bg-disabled: var(--gh-grey-100);
+  --bg-overlay: rgb(0 0 0 / 0.3);
+  --bg-switch-off: var(--gh-grey-300);
+
+  /* foregrounds */
+  --fg-base: var(--gh-grey-900);
+  --fg-subtle: var(--gh-grey-700);
+  --fg-muted: var(--gh-grey-600);
+  --fg-disabled: var(--gh-grey-500);
+  --fg-icon: var(--gh-grey-500);
+  --fg-interactive: var(--cv-blue-500);
+  --fg-interactive-hover: var(--cv-blue-600);
+  --fg-error: var(--gh-error);
+  --fg-on-color: var(--gh-white);
+  --fg-on-inverted: var(--gh-white);
+
+  /* borders */
+  --border-base: var(--gh-grey-200);
+  --border-strong: var(--gh-grey-300);
+  --border-field: var(--gh-grey-300);
+  --border-interactive: var(--cv-blue-500);
+  --border-error: var(--gh-error);
+
+  /* buttons */
+  --button-neutral: var(--gh-white);
+  --button-neutral-hover: var(--gh-grey-50);
+  --button-neutral-pressed: var(--gh-grey-100);
+  --button-inverted: var(--gh-grey-900);
+  --button-inverted-hover: var(--gh-grey-750);
+  --button-danger: var(--gh-error);
+  --button-danger-hover: #93001b;
+  --button-transparent-hover: var(--gh-grey-100);
+
+  /* status tags: text ≥ 4.5:1 on its bg */
+  --tag-neutral-bg: var(--gh-grey-100);
+  --tag-neutral-text: var(--gh-grey-700);
+  --tag-neutral-icon: var(--gh-grey-500);
+  --tag-neutral-border: var(--gh-grey-200);
+  --tag-green-bg: #e7f5ea;
+  --tag-green-text: #1e7b34;
+  --tag-green-icon: var(--gh-success);
+  --tag-green-border: #c5e6cd;
+  --tag-orange-bg: #fef3dc;
+  --tag-orange-text: #8a5300;
+  --tag-orange-icon: var(--gh-caution);
+  --tag-orange-border: #fbe0a8;
+  --tag-red-bg: #fde8ec;
+  --tag-red-text: var(--gh-error);
+  --tag-red-icon: var(--gh-error);
+  --tag-red-border: #f8c3cd;
+  --tag-blue-bg: #e6f0fb;
+  --tag-blue-text: #0b4a94;
+  --tag-blue-icon: var(--cv-blue-500);
+  --tag-blue-border: #c3dbf6;
+  --tag-purple-bg: #eeeeff;
+  --tag-purple-text: #4b3fa8;
+  --tag-purple-icon: #7b74e0;
+  --tag-purple-border: #d6d7ff;
+
+  /* elevation: hairlines first; shadows only for things that float */
+  --elevation-card: none;
+  --elevation-flyout: 0 2px 6px rgb(0 0 0 / 0.2);
+  --elevation-modal: 0 2px 6px rgb(0 0 0 / 0.2), 0 24px 48px -12px rgb(0 0 0 / 0.18);
+  --elevation-switch-track: inset -1px 3px 6px rgb(32 32 32 / 0.15);
+
+  /* sidebar (dark in both themes, carries the white logo) */
+  --sidebar-bg: var(--cv-matte);
+  --sidebar-fg: #c3cbd6; /* 7.4:1 */
+  --sidebar-fg-strong: #f6f8f9;
+  --sidebar-label: #a6b3c2; /* section labels 5.7:1 */
+  --sidebar-icon: #8d9eb2;
+  --sidebar-hover: #424242;
+  --sidebar-divider: rgb(141 158 178 / 0.25);
+  --sidebar-active-bg: var(--cv-blue-500);
+  --sidebar-active-fg: var(--gh-white);
+  --sidebar-focus: var(--gh-white); /* blue on matte is only 2.5:1 */
+
+  /* hairline: 0.6px only where the screen can draw it, else 1px */
+  --hairline: 1px;
+
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --ease-exit: cubic-bezier(0.4, 0, 1, 1);
+  --motion-fast: 120ms; /* hover, press, tooltips */
+  --motion-medium: 180ms; /* menus, selects, popovers */
+  --motion-slow: 260ms; /* dialogs */
+  --motion-sheet: 420ms; /* side sheets gliding in */
+  --motion-sheet-exit: 240ms; /* keep src/components/ui/presence.tsx OVERLAY_EXIT_MS above this */
+  --motion-chart: 900ms; /* charts and bars growing in */
+  --ease-emphasized: cubic-bezier(0.32, 0.72, 0, 1); /* long decelerate: large surfaces settling */
 }
 
-@media (prefers-color-scheme: dark) {
+@media (min-resolution: 2dppx) {
   :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+    --hairline: 0.6px;
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+.dark {
+  --chart-muted: rgb(92 157 235 / 0.28);
+  --bg-base: var(--gh-grey-950);
+  --bg-base-hover: var(--gh-grey-800);
+  --bg-base-pressed: var(--gh-grey-750);
+  --bg-subtle: var(--gh-grey-900);
+  --bg-subtle-hover: var(--gh-grey-800);
+  --bg-subtle-pressed: var(--gh-grey-750);
+  --bg-component: var(--gh-grey-900);
+  --bg-component-hover: var(--gh-grey-800);
+  --bg-component-pressed: var(--gh-grey-750);
+  --bg-field: var(--gh-grey-900);
+  --bg-field-hover: var(--gh-grey-800);
+  --bg-highlight: #0f2a4a;
+  --bg-interactive: var(--cv-blue-500);
+  --bg-interactive-hover: var(--cv-blue-600);
+  --bg-disabled: var(--gh-grey-800);
+  --bg-overlay: rgb(0 0 0 / 0.6);
+  --bg-switch-off: var(--gh-grey-750);
+
+  --fg-base: #f2f2f2;
+  --fg-subtle: #a3acba;
+  --fg-muted: #8b94a3;
+  --fg-disabled: #5d6573;
+  --fg-icon: #8b94a3;
+  --fg-interactive: var(--cv-blue-400);
+  --fg-interactive-hover: #8ab8f0;
+  --fg-error: #ff8095;
+
+  --border-base: var(--gh-grey-750);
+  --border-strong: #454b55;
+  --border-field: #454b55;
+  --border-error: #ff8095;
+  --border-interactive: var(--cv-blue-400);
+
+  --button-neutral: var(--gh-grey-900);
+  --button-neutral-hover: var(--gh-grey-800);
+  --button-neutral-pressed: var(--gh-grey-750);
+  --button-inverted: #f2f2f2;
+  --button-inverted-hover: #dcdcdc;
+  --fg-on-inverted: var(--gh-grey-900);
+  --button-transparent-hover: var(--gh-grey-800);
+
+  --tag-neutral-bg: var(--gh-grey-800);
+  --tag-neutral-text: #c4cad4;
+  --tag-neutral-border: var(--gh-grey-750);
+  --tag-green-bg: #12301c;
+  --tag-green-text: #6fd38a;
+  --tag-green-border: #1d4a2b;
+  --tag-orange-bg: #3a2a08;
+  --tag-orange-text: #ffc966;
+  --tag-orange-border: #5a420f;
+  --tag-red-bg: #3d0f18;
+  --tag-red-text: #ff8095;
+  --tag-red-border: #5e1a28;
+  --tag-blue-bg: #0f2a4a;
+  --tag-blue-text: #a9cdf6;
+  --tag-blue-border: #1d4473;
+  --tag-purple-bg: #25224a;
+  --tag-purple-text: var(--gh-periwinkle);
+  --tag-purple-border: #39356e;
+
+  --sidebar-bg: #1a1a1a;
+  --sidebar-hover: #2a2a2a;
+
+  --elevation-flyout: 0 2px 6px rgb(0 0 0 / 0.5);
+  --elevation-modal: 0 2px 6px rgb(0 0 0 / 0.5), 0 24px 48px -12px rgb(0 0 0 / 0.6);
+}
+
+/* ---------- 3. shadcn aliases ---------- */
+:root,
+.dark {
+  --background: var(--bg-base);
+  --foreground: var(--fg-base);
+  --card: var(--bg-base);
+  --card-foreground: var(--fg-base);
+  --popover: var(--bg-base);
+  --popover-foreground: var(--fg-base);
+  --primary: var(--bg-interactive);
+  --primary-foreground: var(--fg-on-color);
+  --secondary: var(--bg-component);
+  --secondary-foreground: var(--fg-base);
+  --muted: var(--bg-subtle);
+  --muted-foreground: var(--fg-muted); /* shadcn "muted" = placeholders, meta, weekday labels: CarVolf fg-muted (design-system.md → Colour → shadcn aliases) */
+  --accent: var(--bg-subtle-hover);
+  --accent-foreground: var(--fg-base);
+  --destructive: var(--fg-error);
+  --border: var(--border-base);
+  --input: var(--border-field);
+  --ring: var(--border-interactive);
+  --radius: 0.625rem;
+  --chart-1: var(--cv-blue-500);
+  --chart-2: var(--gh-navy);
+  --chart-3: var(--gh-orange);
+  --chart-4: var(--gh-sky);
+  --chart-5: var(--gh-periwinkle);
+  --chart-muted: #dce9fa; /* past periods beside the highlighted current one */
+  --sidebar: var(--sidebar-bg);
+  --sidebar-foreground: var(--sidebar-fg);
+  --sidebar-primary: var(--sidebar-active-bg);
+  --sidebar-primary-foreground: var(--sidebar-active-fg);
+  --sidebar-accent: var(--sidebar-hover);
+  --sidebar-accent-foreground: var(--sidebar-fg-strong);
+  --sidebar-border: var(--sidebar-divider);
+  --sidebar-ring: var(--sidebar-focus);
+}
+
+/* ---------- 4. Tailwind theme ---------- */
+@theme inline {
+  --font-sans: var(--font-google-sans-flex);
+  --font-heading: var(--font-sans);
+  --font-mono: var(--font-google-sans-code);
+
+  /* Medusa-style utilities: bg-ui-bg-base, text-ui-fg-subtle, border-ui-border-base… */
+  --color-ui-bg-base: var(--bg-base);
+  --color-ui-bg-base-hover: var(--bg-base-hover);
+  --color-ui-bg-base-pressed: var(--bg-base-pressed);
+  --color-ui-bg-subtle: var(--bg-subtle);
+  --color-ui-bg-subtle-hover: var(--bg-subtle-hover);
+  --color-ui-bg-subtle-pressed: var(--bg-subtle-pressed);
+  --color-ui-bg-component: var(--bg-component);
+  --color-ui-bg-component-hover: var(--bg-component-hover);
+  --color-ui-bg-component-pressed: var(--bg-component-pressed);
+  --color-ui-bg-field: var(--bg-field);
+  --color-ui-bg-field-hover: var(--bg-field-hover);
+  --color-ui-bg-highlight: var(--bg-highlight);
+  --color-ui-bg-interactive: var(--bg-interactive);
+  --color-ui-bg-interactive-hover: var(--bg-interactive-hover);
+  --color-ui-bg-disabled: var(--bg-disabled);
+  --color-ui-bg-overlay: var(--bg-overlay);
+  --color-ui-bg-switch-off: var(--bg-switch-off);
+  --color-ui-fg-base: var(--fg-base);
+  --color-ui-fg-subtle: var(--fg-subtle);
+  --color-ui-fg-muted: var(--fg-muted);
+  --color-ui-fg-disabled: var(--fg-disabled);
+  --color-ui-fg-icon: var(--fg-icon);
+  --color-ui-fg-interactive: var(--fg-interactive);
+  --color-ui-fg-interactive-hover: var(--fg-interactive-hover);
+  --color-ui-fg-error: var(--fg-error);
+  --color-ui-fg-on-color: var(--fg-on-color);
+  --color-ui-fg-on-inverted: var(--fg-on-inverted);
+  --color-ui-border-base: var(--border-base);
+  --color-ui-border-strong: var(--border-strong);
+  --color-ui-border-field: var(--border-field);
+  --color-ui-border-interactive: var(--border-interactive);
+  --color-ui-border-error: var(--border-error);
+  --color-ui-button-neutral: var(--button-neutral);
+  --color-ui-button-neutral-hover: var(--button-neutral-hover);
+  --color-ui-button-neutral-pressed: var(--button-neutral-pressed);
+  --color-ui-button-inverted: var(--button-inverted);
+  --color-ui-button-inverted-hover: var(--button-inverted-hover);
+  --color-ui-button-danger: var(--button-danger);
+  --color-ui-button-danger-hover: var(--button-danger-hover);
+  --color-ui-button-transparent-hover: var(--button-transparent-hover);
+  --color-ui-brand: var(--cv-blue-500);
+  --color-ui-sidebar-bg: var(--sidebar-bg);
+  --color-ui-sidebar-fg: var(--sidebar-fg);
+  --color-ui-sidebar-fg-strong: var(--sidebar-fg-strong);
+  --color-ui-sidebar-label: var(--sidebar-label);
+  --color-ui-sidebar-icon: var(--sidebar-icon);
+  --color-ui-sidebar-hover: var(--sidebar-hover);
+  --color-ui-sidebar-divider: var(--sidebar-divider);
+  --color-ui-sidebar-active-bg: var(--sidebar-active-bg);
+  --color-ui-sidebar-active-fg: var(--sidebar-active-fg);
+  --color-ui-tag-neutral-bg: var(--tag-neutral-bg);
+  --color-ui-tag-neutral-text: var(--tag-neutral-text);
+  --color-ui-tag-neutral-icon: var(--tag-neutral-icon);
+  --color-ui-tag-neutral-border: var(--tag-neutral-border);
+  --color-ui-tag-green-bg: var(--tag-green-bg);
+  --color-ui-tag-green-text: var(--tag-green-text);
+  --color-ui-tag-green-icon: var(--tag-green-icon);
+  --color-ui-tag-green-border: var(--tag-green-border);
+  --color-ui-tag-orange-bg: var(--tag-orange-bg);
+  --color-ui-tag-orange-text: var(--tag-orange-text);
+  --color-ui-tag-orange-icon: var(--tag-orange-icon);
+  --color-ui-tag-orange-border: var(--tag-orange-border);
+  --color-ui-tag-red-bg: var(--tag-red-bg);
+  --color-ui-tag-red-text: var(--tag-red-text);
+  --color-ui-tag-red-icon: var(--tag-red-icon);
+  --color-ui-tag-red-border: var(--tag-red-border);
+  --color-ui-tag-blue-bg: var(--tag-blue-bg);
+  --color-ui-tag-blue-text: var(--tag-blue-text);
+  --color-ui-tag-blue-icon: var(--tag-blue-icon);
+  --color-ui-tag-blue-border: var(--tag-blue-border);
+  --color-ui-tag-purple-bg: var(--tag-purple-bg);
+  --color-ui-tag-purple-text: var(--tag-purple-text);
+  --color-ui-tag-purple-icon: var(--tag-purple-icon);
+  --color-ui-tag-purple-border: var(--tag-purple-border);
+
+  --shadow-elevation-flyout: var(--elevation-flyout);
+  --shadow-elevation-modal: var(--elevation-modal);
+  --shadow-elevation-switch-track: var(--elevation-switch-track);
+
+  /* Concentric radius scale: nested radius = parent radius − padding (Apple HIG 2025),
+     sized on a Material 3 Expressive-style ladder. Cards are 16. */
+  --radius-dialog: 24px; /* dialogs, sheets */
+  --radius-surface: 20px; /* main content surface */
+  --radius-card: 16px; /* cards, panels, tables */
+  --radius-menu: 14px; /* menus, popovers, comboboxes */
+  --radius-control-lg: 12px; /* large buttons, nav items, segmented controls */
+  --radius-control: 10px; /* buttons, inputs, selects, search (standalone fallback) */
+  --radius-inner: 8px; /* blocks inside cards, menu items, swatches, skeletons */
+  --radius-media: 16px; /* image wells */
+  --radius-tag: 999px; /* status tags, counters */
+  --radius-check: 5px; /* checkboxes */
+
+  --ease-standard: var(--ease-standard);
+
+  /* shadcn compatibility */
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-chart-1: var(--chart-1);
+  --color-chart-muted: var(--chart-muted);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+}
+
+/* ---------- Typography (Medusa names, Google Sans Flex, dashboard sizes) ---------- */
+/* Weights: 400 body, 500 "plus"/labels/buttons, 600 headings. */
+@utility h1-core {
+  font-size: 1.5rem;
+  line-height: 2rem;
+  font-weight: 600;
+}
+@utility h2-core {
+  font-size: 1.125rem;
+  line-height: 1.75rem;
+  font-weight: 600;
+}
+@utility h3-core {
+  font-size: 1rem;
+  line-height: 1.5rem;
+  font-weight: 500;
+}
+@utility txt-large {
+  font-size: 1rem;
+  line-height: 1.5rem;
+  font-weight: 400;
+}
+@utility txt-medium {
+  font-size: 0.875rem;
+  line-height: 1.375rem;
+  font-weight: 400;
+}
+@utility txt-small {
+  font-size: 0.8125rem;
+  line-height: 1.25rem;
+  font-weight: 400;
+}
+@utility txt-compact-large {
+  font-size: 1rem;
+  line-height: 1.25rem;
+  font-weight: 400;
+}
+@utility txt-compact-large-plus {
+  font-size: 1rem;
+  line-height: 1.25rem;
+  font-weight: 500;
+}
+@utility txt-compact-medium {
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  font-weight: 400;
+}
+@utility txt-compact-medium-plus {
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  font-weight: 500;
+}
+@utility txt-compact-small {
+  font-size: 0.8125rem;
+  line-height: 1.25rem;
+  font-weight: 400;
+}
+@utility txt-compact-small-plus {
+  font-size: 0.8125rem;
+  line-height: 1.25rem;
+  font-weight: 500;
+}
+@utility txt-compact-xsmall {
+  font-size: 0.75rem;
+  line-height: 1.25rem;
+  font-weight: 400;
+}
+@utility txt-compact-xsmall-plus {
+  font-size: 0.75rem;
+  line-height: 1.25rem;
+  font-weight: 500;
+}
+/* Money, quantities, counters: tabular figures so columns line up. */
+@utility txt-numeric {
+  font-variant-numeric: tabular-nums;
+}
+/* Hairline borders at the device-aware width. Named outside `border-*` so
+   tailwind-merge (via cn) doesn't treat them as colours and drop them. */
+@utility hairline {
+  border-width: var(--hairline);
+  border-style: solid;
+}
+@utility hairline-t {
+  border-top-width: var(--hairline);
+  border-top-style: solid;
+}
+@utility hairline-b {
+  border-bottom-width: var(--hairline);
+  border-bottom-style: solid;
+}
+@utility hairline-l {
+  border-left-width: var(--hairline);
+  border-left-style: solid;
+}
+@utility hairline-r {
+  border-right-width: var(--hairline);
+  border-right-style: solid;
+}
+
+@layer base {
+  /* Codes (registrations, Job IDs, invoice numbers) are inline mono spans: never break one across lines. */
+  :where(span.font-mono) {
+    white-space: nowrap;
+  }
+
+  * {
+    @apply border-border;
+  }
+  html {
+    @apply font-sans;
+    -webkit-font-smoothing: antialiased;
+  }
+  body {
+    @apply bg-ui-bg-base txt-compact-medium text-ui-fg-base;
+  }
+  /* 2px brand outline at 2px offset, always visible (white inside the dark sidebar). */
+  :focus-visible {
+    outline: 2px solid var(--border-interactive);
+    outline-offset: 2px;
+  }
+  [data-sidebar] :focus-visible {
+    outline-color: var(--sidebar-focus);
+  }
+  /* Jin Icons are Lucide at a 1.5 stroke. */
+  svg.lucide {
+    stroke-width: 1.5;
+  }
+  [aria-current="page"] svg.lucide,
+  [data-selected] svg.lucide {
+    stroke-width: 2;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      transition-duration: 0.01ms !important;
+      animation-duration: 0.01ms !important;
+    }
+  }
+}
+
+/* ---------- Motion ----------
+ * One system for every overlay, driven by Base UI's data-starting-style / data-ending-style.
+ * Transitions (not keyframes) so a popup closed mid-open reverses smoothly.
+ * Opacity, scale and translate only (GPU-composited; Tailwind v4 uses the individual properties); collapses under prefers-reduced-motion (base layer).
+ */
+@layer components {
+  [data-slot="popover-content"],
+  [data-slot="dropdown-menu-content"],
+  [data-slot="dropdown-menu-sub-content"],
+  [data-slot="select-content"],
+  [data-slot="combobox-content"] {
+    transform-origin: var(--transform-origin);
+    transition:
+      opacity var(--motion-medium) var(--ease-standard),
+      scale var(--motion-medium) var(--ease-standard),
+      translate var(--motion-medium) var(--ease-standard);
+  }
+  [data-slot="popover-content"]:is([data-starting-style], [data-ending-style]),
+  [data-slot="dropdown-menu-content"]:is([data-starting-style], [data-ending-style]),
+  [data-slot="dropdown-menu-sub-content"]:is([data-starting-style], [data-ending-style]),
+  [data-slot="select-content"]:is([data-starting-style], [data-ending-style]),
+  [data-slot="combobox-content"]:is([data-starting-style], [data-ending-style]) {
+    opacity: 0;
+    scale: 0.96;
+  }
+  [data-slot="popover-content"][data-ending-style],
+  [data-slot="dropdown-menu-content"][data-ending-style],
+  [data-slot="select-content"][data-ending-style],
+  [data-slot="combobox-content"][data-ending-style] {
+    transition-duration: var(--motion-fast);
+    transition-timing-function: var(--ease-exit);
+  }
+
+  [data-slot="tooltip-content"] {
+    transform-origin: var(--transform-origin);
+    transition:
+      opacity var(--motion-fast) var(--ease-standard),
+      scale var(--motion-fast) var(--ease-standard);
+  }
+  [data-slot="tooltip-content"]:is([data-starting-style], [data-ending-style]) {
+    opacity: 0;
+    scale: 0.97;
+  }
+
+  [data-slot="dialog-overlay"],
+  [data-slot="sheet-overlay"] {
+    transition: opacity var(--motion-slow) var(--ease-standard);
+  }
+  [data-slot="dialog-overlay"]:is([data-starting-style], [data-ending-style]),
+  [data-slot="sheet-overlay"]:is([data-starting-style], [data-ending-style]) {
+    opacity: 0;
+  }
+
+  [data-slot="dialog-content"] {
+    transition:
+      opacity var(--motion-slow) var(--ease-standard),
+      scale var(--motion-slow) var(--ease-standard);
+  }
+  [data-slot="dialog-content"]:is([data-starting-style], [data-ending-style]) {
+    opacity: 0;
+    scale: 0.97;
+  }
+
+  /* Side sheets: a floating card that glides in on a long decelerate and leaves quicker. */
+  /* Pure slide along its edge (translate only: no scale or fade, which would shift it vertically). */
+  [data-slot="sheet-content"] {
+    transition: translate var(--motion-sheet) var(--ease-emphasized);
+    will-change: translate;
+  }
+  [data-slot="sheet-content"][data-ending-style] {
+    transition-duration: var(--motion-sheet-exit);
+    transition-timing-function: var(--ease-exit);
+  }
+  [data-slot="sheet-overlay"] {
+    transition-duration: var(--motion-sheet);
+  }
+  [data-slot="sheet-overlay"][data-ending-style] {
+    transition-duration: var(--motion-sheet-exit);
+  }
+
+  /* Tabs: content cross-fades in; triggers ease colour. */
+  [data-slot="tabs-content"] {
+    animation: cv-fade-in var(--motion-medium) var(--ease-standard);
+  }
+  [data-slot="tabs-trigger"] {
+    transition: color var(--motion-fast) var(--ease-standard), background-color var(--motion-fast) var(--ease-standard), box-shadow var(--motion-fast) var(--ease-standard);
+  }
+
+  /* Interactive feedback everywhere: smooth hover/press colour changes. */
+  :where(a, button, [role="button"], [role="option"], [role="menuitem"], [role="tab"], input, select, textarea, tr) {
+    transition-property: color, background-color, border-color, box-shadow, opacity;
+    transition-duration: var(--motion-fast);
+    transition-timing-function: var(--ease-standard);
+  }
+}
+
+/* ---------- Tab pill and pages ----------
+ * Unlayered so these beat the utility classes they hand over from.
+ *
+ * Segmented tabs: one pill slides under the active tab (useSegmentedTrack). Until it is
+ * measured the active tab paints its own pill, so server HTML and no-JS still look right.
+ */
+[data-slot="segmented-pill"] {
+  width: var(--pill-w, 0);
+  translate: var(--pill-x, 0) 0;
+  opacity: 0;
+}
+[data-pill] > [data-slot="segmented-pill"] {
+  opacity: 1;
+}
+[data-pill="ready"] > [data-slot="segmented-pill"] {
+  transition:
+    translate var(--motion-slow) var(--ease-emphasized),
+    width var(--motion-slow) var(--ease-emphasized);
+}
+[data-pill] > :is([aria-current="page"], [aria-selected="true"]) {
+  background-color: transparent;
+  border-color: transparent;
+}
+
+/* Sidebar: while a clicked link loads (NavLink), it holds the fill and the old page's link lets go. */
+[data-sidebar] nav:has([data-pending]) a[aria-current="page"]:not(:has([data-pending])) {
+  background-color: transparent;
+  color: var(--color-ui-sidebar-fg);
+  & svg {
+    color: var(--color-ui-sidebar-icon);
+  }
+}
+
+/*
+ * Page changes (PageTransition, React <ViewTransition>): the old page fades out fast, the new one
+ * fades in rising 6px. Only the page body takes part: the root is unnamed, so the sidebar
+ * and header never move, and clicks pass through while it runs. Instant under reduced motion.
+ */
+:root {
+  view-transition-name: none;
+}
+::view-transition {
+  pointer-events: none;
+}
+::view-transition-old(.page-exit) {
+  animation: cv-page-out var(--motion-fast) var(--ease-exit) both;
+}
+::view-transition-new(.page-enter) {
+  animation: cv-page-in var(--motion-slow) var(--ease-emphasized) both;
+}
+@keyframes cv-page-out {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes cv-page-in {
+  from {
+    opacity: 0;
+    translate: 0 6px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation-duration: 0s !important;
+    animation-delay: 0s !important;
+  }
+}
+
+/* Bars grow from their start edge on load; set --cv-i on each bar to stagger. Instant under reduced motion. */
+@utility cv-grow-x {
+  transform-origin: left center;
+  animation: cv-grow-x var(--motion-chart) var(--ease-emphasized) both;
+  animation-delay: calc(80ms + var(--cv-i, 0) * 60ms);
+}
+@keyframes cv-grow-x {
+  from {
+    scale: 0 1;
+  }
+}
+
+@keyframes cv-fade-in {
+  from {
+    opacity: 0;
+    translate: 0 2px;
+  }
 }

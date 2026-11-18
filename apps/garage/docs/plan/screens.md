@@ -1,0 +1,401 @@
+# Screen plan
+
+One section per screen for Release 1, in build order. Every screen follows [the design system](../design/design-system.md): page header with actions on the right (primary last), stat cards only where the product document asks for them, DataTable for lists, side sheet for quick detail, full page for documents, and loading / empty / no-results / error / no-permission states.
+
+**Spec format.** *Route · module key · who uses it* → purpose → layout → table → forms → rules → data → prototype notes → done when.
+
+Module keys are the ones in `src/config/modules.ts` (phase 1). "Rights" are view / create / edit / delete / export / settings.
+
+---
+
+## 1. Navigation and routes
+
+Garage staff are the main audience, so the garage app uses root-level routes. The platform console lives under `/admin`. The baseline's `/dashboard/*` and `/portal/*` routes and `/register` are removed in phase 1.
+
+### Garage app sidebar
+
+| Group | Item | Route | R1 |
+| --- | --- | --- | --- |
+| Overview | Overview | `/overview` | ✓ |
+| | Notifications | `/notifications` | R2 (bell in header in R1) |
+| Service Operations | Check-In | `/check-in` | ✓ |
+| | Inspections | `/inspections` | ✓ |
+| | Estimates | `/estimates` | ✓ |
+| | Job Sheets | `/job-sheets` | ✓ |
+| | Quality Control | `/qc` | ✓ |
+| | Vehicle Delivery | `/delivery` | ✓ |
+| | RWR | `/rwr` | ✓ |
+| | Completed Services | `/completed` | ✓ |
+| | Pick & Drop · Appointments · Workshop Monitor | `/pick-drop` · `/appointments` · `/workshop` | R2 · R2 · R3 |
+| Vehicles & Customers | Vehicles | `/vehicles` | ✓ |
+| | Customers | `/customers` | ✓ |
+| | Leads | `/leads` | R2 |
+| Finance | Invoices | `/invoices` | ✓ |
+| | Payments & Outstanding | `/payments` | ✓ |
+| Inventory | Inventory (Parts · Purchase Orders · Suppliers) | `/inventory` | ✓ |
+| | Reports · Documents | `/reports` · `/documents` | R2 |
+| Engagement | Campaigns · Feedback · Membership | | R2 |
+| Administration | Garage Profile | `/garage` | ✓ |
+| | Staff | `/staff` | ✓ |
+| | Branches | `/branches` | ✓ (single branch + bays) |
+| | Settings | `/settings` | ✓ |
+| | Subscription | `/subscription` | ✓ |
+
+Header: page title area, branch switcher (when the user has more than one branch), global search (Job ID, registration, phone, invoice no.), notifications bell, profile menu (My Account, Sign Out).
+
+### Platform console sidebar (`/admin`)
+
+Garages (Registered, Pending Approvals) · Plans (Catalogue, Plan Access) · Garage Features · Master Data (Vehicles, Services, Locations, Parts) · Admin Users · Branding.
+
+### Public pages (no login)
+
+`/v/[qrToken]`: vehicle service history from the windscreen sticker (registration, last services, next service date; no prices or personal data unless the garage enables it).
+
+---
+
+## 2. Prototype → new screen map
+
+| Prototype file | New screen | Notes |
+| --- | --- | --- |
+| `login.dc.html` | `/login`, `/forgot-password`, `/reset-password` | Real reset by email; 2FA for platform admins in phase 8 |
+| `index.dc.html` (shell) | App shell | Groups from module registry; role switching removed |
+| `dashboard.dc.html` | `/overview` | Payments tab moves to `/payments` |
+| `intake.dc.html` | `/check-in` | Was hidden; becomes the first step (D9) |
+| `check-in.dc.html` | `/pick-drop` (R2) | Renamed (D9) |
+| `inspections.dc.html` | `/inspections` | Persisted; priority kept |
+| `estimates.dc.html` | `/estimates` | Persisted; real versions; search added |
+| `work-orders.dc.html` | `/job-sheets` | One number scheme; parts reserve stock |
+| `qc.dc.html` | `/qc` | Handover tab removed (D6); repair approvals become estimate versions |
+| `delivery.dc.html` | `/delivery` | One invoice creator; OTP hashed |
+| `rwr.dc.html` | `/rwr` | Stage split covers all five stages |
+| `job-history.dc.html` | `/completed` | Real paid/balance from allocations |
+| `vehicles.dc.html` | `/vehicles` | Quick actions wired; expiry fields are dates |
+| `customers.dc.html` | `/customers` | Membership badge in R2 |
+| `billing.dc.html` | `/invoices` | IGST, saved GSTIN/place of supply, drafts |
+| `payments.dc.html` | `/payments` | Ageing from due date |
+| `inventory.dc.html` | `/inventory` | Dashboard tab reachable; partial receipts; IDs not names |
+| `staff.dc.html` | `/staff` | One role system; attendance in R2 |
+| `branches.dc.html` | `/branches` | R1: one branch + bays + hours + bank/UPI |
+| `settings.dc.html` | `/settings` | Users & Roles moves to `/staff` |
+| `garage-profile.dc.html` | `/garage` | Business-detail changes → approval |
+| `subscription.dc.html` | `/subscription` | Plan switch via request; no gateway in R1 |
+| `super-admin.dc.html` | `/admin/garages`, `/admin/approvals`, `/admin/plans` | One garage list |
+| `garage-features.dc.html` | `/admin/features` | Overrides can switch on or off |
+| `admin-users.dc.html` | `/admin/users` | Invites by email; no default passwords |
+| `vehicle-master.dc.html` | `/admin/master/vehicles` | Model edit bug fixed; transmission on variants |
+| `service-master.dc.html` | `/admin/master/services` | Plan + garage overrides |
+| `location-master.dc.html` | `/admin/master/locations` | GST state codes added |
+| `Document-CVG.dc.html` | `src/components/documents/*` | Server-rendered A4; PDF generation |
+| `QRSticker-CVG.dc.html` | Vehicle → Print QR Sticker | Token URL, not plate URL |
+| R2/R3: `leads`, `crm`, `feedback`, `membership`, `notifications`, `reports*`, `documents`, `appointments`, `workshop-monitor`, `ai`, `audit` | Later releases | Prototype data for these is mock only |
+
+---
+
+## 3. Phase 2 · Records
+
+### 3.1 Customers
+*`/customers`, `/customers/[id]` · `customers` · front desk, advisors, owner*
+
+- **Purpose:** one profile per customer with all their vehicles, visits and spend.
+- **Header:** "Customers" · actions: Export, Add Customer (primary).
+- **Stats:** Total Customers · In Workshop Now · Multi-Vehicle (Members in R2).
+- **Table:** Customer (name + code `CU-2202`) · Phone · Type · Vehicles · Last Visit · Lifetime Spend (right-aligned) · row actions (View, Edit, Call, WhatsApp, Archive).
+- **Filters:** search (name, phone, code, registration) · type · city · has open job.
+- **Add/Edit** (sheet): Full Name*, Phone* (+91, 10 digits), WhatsApp (same-as-phone), Email, Type (Individual/Business/Fleet), Company + GSTIN (Business/Fleet), DOB, Gender, Address, City, State, PIN, Preferred Channel, Referred By, Tags, Notes. Duplicate phone shows the matching customer with "Use Existing" / "Create Anyway".
+- **Profile:** header (name, code, type, preferred channel, city; WhatsApp, Edit, Add Vehicle); stat row: Vehicles · Total Jobs · Total Spent · Next Service. Tabs: Overview (recent activity) · Vehicles (cards with live status + nearest paperwork deadline, Job Card / QR Sticker) · Service History · Invoices · Notes.
+- **Rules:** archive only (never delete) once the customer has jobs or invoices; phone stored E.164.
+- **Data:** `customer`, `vehicle`, `job`, `invoice`.
+- **Done when:** create, find by phone or registration, edit, archive; profile tabs load from real data.
+
+### 3.2 Vehicles
+*`/vehicles`, `/vehicles/new`, `/vehicles/[id]` · `vehicles` · front desk, advisors, owner*
+
+- **Header:** "Vehicles" · Export, Add Vehicle.
+- **Stats:** Total Vehicles · In Workshop · Insurance Due (30 days) · PUC Due (30 days).
+- **Table:** Registration (mono) · Vehicle (make model variant) · Year · Fuel · Owner · Last Service · Status (derived: In Workshop / Ready / Active / Inactive) · actions.
+- **Add:** Owner (existing search / new inline customer) → Registration* (auto-formatted, duplicate check with "Use Existing"), Make/Model/Variant from Vehicle Master (custom allowed), Year, Fuel, Transmission, Colour, VIN, Engine No., Odometer, Insurance provider/policy/expiry, PUC expiry, RC expiry, Warranty expiry, Notes.
+- **Profile:** header with registration, owner, status; quick actions **Create Job Card** (→ Check-In prefilled), **Create Invoice** (counter sale), **Print QR Sticker**, **Change Owner**, **Mark Inactive**. Tabs: Overview (summary, last service, recommendations) · Service History & Invoices · Documents & Photos · Reminders (insurance, PUC, next service) · Notes.
+- **Rules:** registration unique per garage; owner change writes `vehicle_ownership`; QR token regenerable.
+- **Data:** `vehicle`, `vehicle_ownership`, `vehicle_variant`, `job`, `invoice`, `work_order_recommendation`, `attachment`.
+- **Done when:** the prototype's quick actions all work; sticker prints at 600×300 and opens `/v/[token]`.
+
+### 3.3 Staff and Roles
+*`/staff`, `/staff/[id]`, `/staff/roles` · `staff` · owner, manager*
+
+- **Tabs:** Directory · Roles & Permissions (Performance and Attendance in R2).
+- **Directory table:** Name (+ employee code) · Role · Department · Phone · Branches · Login (Yes / Invite pending / No) · Status · actions (Edit, Send Invite, Reset Access, Deactivate).
+- **Header line:** "12 / 15 staff · Professional plan" with an upgrade prompt at the limit.
+- **Add/Edit:** Full Name*, Phone*, Email (needed for login), Employee Code (auto `EMP-0012`), Role*, Department, Designation, Branches*, Joining Date, Employment Type, Shift, Reporting Manager, Skills, Mark as Driver, Emergency Contact, Salary (needs staff settings right). "Give login access" sends an email invite; no passwords are typed by admins.
+- **Roles:** list of roles (system + custom) → permission matrix: modules × six rights, row toggle, Reset to Template, Save; Assigned Staff tab; Duplicate role. At least one Garage Admin must remain.
+- **Data:** `staff`, `staff_branch`, `role`, `user` (invite).
+- **Done when:** a new Technician signs in from an invite and sees only job sheets, vehicles and inventory (view).
+
+### 3.4 Branch and Bays
+*`/branches/[id]` · `branches` · owner*
+
+- **R1 scope:** the primary branch only (multi-branch in R2). Tabs: Overview (address, phone, email, GSTIN with change request, UPI ID, bank details masked) · Bays (name, type Flat/Hydraulic Lift/Detailing/EV, active, order) · Hours (per day) · Facilities.
+- **Rules:** GSTIN changes create a `garage_change_request`; UPI ID drives the invoice QR.
+- **Data:** `branch`, `bay`, `garage_change_request`.
+
+### 3.5 Settings
+*`/settings` · `settings` · owner, admin*
+
+- **Tabs:**
+  - **Company:** display/legal name, business type, GSTIN, PAN, logo for documents.
+  - **Tax:** category rows with HSN/SAC and rate; place of supply defaults; reverse charge.
+  - **Numbering:** read-only formats + next numbers.
+  - **Documents:** invoice terms, estimate validity (default 15 days), footer line, signature.
+  - **Parts Master:** the garage's own part categories (name, HSN, default GST) and brands, with how many parts use each. They show up in the part drawer beside the shared CarVolf lists; a category's HSN and rate fill in as defaults. Names can't repeat within the garage or repeat a shared one. Renaming updates the parts filed under it; delete only when no part uses it. `settings.settings` right.
+  - **Alerts:** event × channel toggles, quiet hours (stored now, sent in R2).
+- **Data:** `garage`, `garage_setting`, `tax_rate`, `document_sequence`, `garage_part_category`, `garage_part_brand`.
+
+### 3.6 Garage Profile
+*`/garage` · `garage_profile` · owner*
+
+- **Sections:** Basic Information · Services Offered (chips) · Gallery (logo, cover, up to 10 photos) · Business Hours · Social & Links · Preferences (public listing, online bookings, WhatsApp, pick & drop).
+- **Side panel:** status, plan and validity, quick stats.
+- **Rules:** name, address, city/state and GSTIN changes go to CarVolf approval; other fields save directly.
+- **Data:** `garage`, `garage_change_request`, `attachment`.
+
+---
+
+## 4. Phase 3 · Inventory
+
+### 4.1 Inventory
+*`/inventory` (tabs) · `inventory` · store keeper, owner, manager*
+
+- **Tabs:** Overview · Parts Catalogue · Purchase Orders · Suppliers.
+- **Overview:** Total SKUs · Stock Value · Low Stock · Open POs; Low Stock list with Reorder; recent movements.
+- **Parts:** browse by Car (make → model) / Category / Brand. Table: Part (name + compatible models) · Category · Brand · Part No. (mono) · Price · Available (right) · Status (In Stock/Low/Out) · actions (Edit, Adjust Stock, Stock Card). Header: Import (CSV), Export, Adjust Stock, Add Part.
+- **Add/Edit Part:** Name*, Part No.* (auto suggestion, unique), Type (Part/Consumable/Tool/Other), Category*, Brand, Compatible models (multi) or Universal, Unit, HSN, Tax rate, Purchase / Selling* / MRP, Opening stock + rack/shelf (per branch), Reorder level, Max level, Description, Images.
+- **Adjust Stock** (dialog): part, Add/Remove, quantity (can't go below zero available), reason (New Purchase / Customer Return / Correction / Damaged / Other), note. Writes a ledger row.
+- **Stock Card** (sheet): every movement with reference links (PO, job sheet).
+- **Purchase Orders:** table PO No. · Date · Supplier · Items · Total · Status · Expected · Received; Create PO (supplier, deliver-to branch, expected date, terms, lines, GST toggle, notes, attachments); detail with Receive (per-line quantities → partial/received), Cancel, Print (prices blank for supplier); "Create from job sheet shortages".
+- **Suppliers:** table Supplier · Contact · Phone · GSTIN · Terms · POs; form: name*, type, GSTIN (validated), PAN, contact, phone*, email, address, payment terms, credit limit, bank details (masked), categories, default, active.
+- **Data:** `part`, `part_compatibility`, `stock_level`, `stock_movement`, `supplier`, `purchase_order`, `purchase_order_line`.
+- **Done when:** ledger and levels always agree; PO partial receipt and cancel work.
+
+---
+
+## 5. Phase 4 · Service journey
+
+### 5.1 Check-In
+*`/check-in` · `check_in` · service advisor, front desk*
+
+- **Purpose:** first stop for every vehicle; the customer decides inspection, estimate or return.
+- **Layout:** list on the left, selected job panel on the right (sheet on tablet/phone).
+- **Stats:** Awaiting Decision · Estimates Sent · Checked In Today · RWR (today).
+- **Tabs:** All · Checked In · Inspection · Estimate · RWR.
+- **Table:** Job ID (mono) · Customer & Vehicle · Complaint · Source · Checked In (relative time) · Status.
+- **New Check-In** (sheet): find vehicle by registration or customer phone (or create both inline) → Odometer*, Fuel (Empty/¼/½/¾/Full), Source (Walk-in/Appointment/Pick-Up/Tow-In), Complaint*, Service Advisor, photos. Creates the Job ID.
+- **Decision panel:** exactly three ways forward: **Send to Inspection** · **Send to Estimate** · **Return Without Repair** (reason + note).
+- **Rules:** one open job per vehicle (warn if one exists); returning RWR customers reopen with history.
+- **Data:** `job`, `job_event`, `customer`, `vehicle`, `rwr_case`.
+
+### 5.2 Inspections
+*`/inspections`, `/inspections/[id]` · `inspections` · inspector, service advisor*
+
+- **List stats:** Pending · Completed Today · Issues Flagged.
+- **Table:** Inspection No. · Job ID · Vehicle · Customer · Inspector · Type · Priority · Issues · Status.
+- **Checklist page:**
+  - Header strip: job, vehicle, odometer, fuel. Actions: Save as Draft, Print, Mark RWR, Complete Inspection (primary).
+  - Section rail with progress (Exterior · Interior · Engine & Fluids · Brakes · Tyres & Wheels · Suspension & Steering · Electrical & Lights · AC & HVAC · custom).
+  - One row per component: Result (OK / Attention / Issue, segmented), Condition (picking a condition preselects the action: Worn → Replace), Action, Part (from inventory when Replace), Photo, Remarks. Add item.
+  - Live side panel: **"Will create job sheet: 2 tasks · 1 part"** with the list.
+- **Type:** Pre-Service / Insurance Survey / Pre-Delivery / Diagnostics / Full. **Priority:** Low / Medium / High.
+- **Complete:** creates the job sheet (tasks from actioned items, parts from Replace) and reserves stock; job → in_service.
+- **Tablet-first:** 40px controls, large segmented results, camera capture.
+- **Data:** `inspection`, `inspection_item`, `attachment`, `work_order*`.
+
+### 5.3 Estimates
+*`/estimates`, `/estimates/new`, `/estimates/[id]` · `estimates` · service advisor*
+
+- **List stats:** Open · Awaiting Approval · Approved (30 days) · Avg. Value.
+- **Table:** Estimate No. (+ version) · Job ID · Customer & Vehicle · Labour · Parts · Total · Status · Valid Until; search.
+- **Builder:**
+  - Customer & vehicle block (add vehicle inline).
+  - Services table: from catalogue or custom (category, time, price).
+  - Parts table: from inventory with live availability, or custom (qty, price).
+  - Other charges, discount (₹/%), With/Without GST switch, notes.
+  - Sticky Summary: Labour, Parts, Other, Discount, GST (CGST/SGST or IGST), Grand Total.
+  - Actions: Save as Draft, Save & Send.
+- **Detail:** document view + Customer Decision (Approve / Reject with reason) + Send (WhatsApp/email link in R2; R1 prints/PDF) + Edit (creates revision).
+- **Rules:** valid 15 days (setting); editing sent/approved → new version, status back to Draft; approve creates or updates the job sheet; reject → RWR (stage estimate).
+- **Data:** `estimate`, `estimate_line`, `work_order*`, `rwr_case`.
+
+### 5.4 Job Sheets
+*`/job-sheets`, `/job-sheets/[id]` · `job_sheets` · advisors, engineers, manager*
+
+- **List tabs:** In Progress · Awaiting Parts · Awaiting QC · All. **Filters:** date, engineer, status. **Stats:** Active · Completed Today · Overdue · Awaiting Parts.
+- **Table:** WO No. · Job ID · Customer & Vehicle · Engineer · Bay · Started · Expected · Status · Est. Total.
+- **Detail page:**
+  - Progress bar: Received › In Progress › Quality Check › Ready for Delivery › Completed.
+  - Strip: elapsed time · est. remaining · checklist n/m · bay · engineer.
+  - Tabs: Services & Parts (tasks with done toggles; parts with availability Reserved/Issued/Pending and PO badge) · Labour & Charges · Inspection Sheet · Timeline · Notes · Files.
+  - Side: Payment Summary (estimated total, billing status), Quick Actions (Add Service, Add Part, Add Labour), Recommendations.
+  - Header actions: Print, PDF, RWR, Pause/Resume, **Work Complete** (primary).
+- **Rules:** a part out of stock → Pending, enables "Pending for Parts" and "Create PO"; Work Complete → awaiting QC; completed sheets lock; Reopen (reason, manager right) unlocks services and parts.
+- **Tablet view for engineers:** "My Jobs" filter default for Technicians, large task toggles.
+- **Data:** `work_order`, `work_order_task`, `work_order_line`, `work_order_recommendation`, `stock_level`, `stock_movement`, `purchase_order`, `job_event`.
+
+### 5.5 Quality Control
+*`/qc` · `qc` · QC inspector*
+
+- **Tabs:** Queue · Checklist (opened from the queue) · History.
+- **Stats:** Pending QC · 7-day pass rate · Ready for Delivery · Common Failure Points (top 5).
+- **Queue table:** WO No. · Vehicle · Engineer · Bay · Waiting Since · Attempt.
+- **Checklist:** sections (Engine & Mechanical, Brakes & Suspension, … configurable per garage) with Pass/Fail and remarks per item; score; Pass All shortcut; **Submit** → pass: job sheet Completed + invoice draft created; fail: back to In Progress with rework tasks for failed items.
+- **Data:** `qc_check`, `qc_check_item`, `work_order`, `invoice` (draft).
+
+---
+
+## 6. Phase 5 · Billing and delivery
+
+### 6.1 Invoices
+*`/invoices`, `/invoices/new`, `/invoices/[id]` · `invoices` · billing desk, accountant, owner*
+
+- **Stats:** Issued This Month · Collected This Month · Outstanding · Overdue.
+- **Table:** Invoice No. · Job ID · Customer & Vehicle · Date · Amount · Paid · Status (Paid/Partial/Unpaid + Overdue tag) · actions; filters: status, date, kind.
+- **Create** (counter sale or from a job): customer, vehicle, place of supply (default branch state; IGST when different), customer GSTIN (validated), services and parts lines (HSN/SAC, qty, discount, GST slab 0/5/12/18/28), notes and terms, GST on/off (off → Payment Memo). Save Draft / Issue.
+- **Detail:** A4 document (logo, GSTIN, customer and vehicle blocks, lines, CGST/SGST or IGST, amount in words, UPI "Scan to Pay" QR with the exact amount, signature), actions: Print, PDF, Record Payment, Void (reason, accountant/owner).
+- **Rules:** invoices from jobs only after QC pass; number assigned at issue; issued invoices immutable; void keeps the number.
+- **Data:** `invoice`, `invoice_line`, `document_sequence`, `payment_allocation`.
+
+### 6.2 Payments & Outstanding
+*`/payments` · `payments` · accountant, owner*
+
+- **Tabs:**
+  - **Collections:** stats Total Collected · Today · Collection Rate · Pending Dues; monthly trend; method split; recent transactions.
+  - **Outstanding:** ageing cards 0–30 / 31–60 / 61–90 / 90+ by due date; table Customer & Vehicle · Invoice · Due · Days Overdue · Amount Due · actions Collect / Remind (R2 sends WhatsApp) / Export.
+- **Record Payment** (dialog, also from invoice, delivery, completed): Full / Partial / Pay Later; method UPI / Cash / Card / Bank Transfer / Cheque / Net Banking / Wallet; reference/UTR; date; allocates to one or more invoices; prints receipt.
+- **Data:** `payment`, `payment_allocation`, `invoice`.
+
+### 6.3 Vehicle Delivery
+*`/delivery` · `delivery` · service advisor, gate*
+
+- **Tabs:** Ready for Delivery · Gate Pass Issued · Delivered · All. **Search:** WO, customer, vehicle, gate pass.
+- **Detail:** four panels read left to right:
+  1. **Settle the bill:** breakdown, paid, balance, Record Payment, Pay Later (needs right).
+  2. **Handover checklist:** payment cleared (auto), QC passed (auto), washed, belongings returned, old parts handed over, keys and documents.
+  3. **Gate pass:** receiver name, phone, relation, ID type + last 4, odometer out, fuel out, remarks → Issue Gate Pass. The system generates a 6-digit OTP and shows it once on screen for the desk to give the receiver (nothing is sent to the phone; only its hash is stored, so a lost OTP means issuing a new pass). Prints 4×6 with QR.
+  4. **Verify at gate:** Scan or Enter OTP → Mark Delivered. On mismatch: "Do not release the vehicle."
+- **Rules:** gate pass only when every check is ticked and the bill is paid or Pay Later; OTP expires (30 min, setting), 5 attempts; RWR allowed until exit; Reopen Job Sheet (reason) resets delivery.
+- **Gate view:** tablet layout with only scan / OTP and the vehicle photo strip.
+- **Data:** `delivery`, `gate_pass`, `invoice`, `payment`, `job`.
+
+### 6.4 RWR (Return Without Repair)
+*`/rwr` · `rwr` · service advisor, manager*
+
+- **Period chips:** 7 / 30 / 90 days / all.
+- **Stats:** Total RWR · Awaiting Handover · Rejected Estimates · Top Reason.
+- **Charts:** reasons (click to filter) · where customers walk away (all five stages) · follow-up outcomes.
+- **Tabs:** Awaiting Handover · Handed Back · All. **Table:** Job ID · Customer & Vehicle · Reason · Stage · Raised · Follow-up · Status.
+- **Panel:** follow-up outcome + notes, Mark Handed Back, **Customer Returned · Reopen in Check-In**. Download report (CSV/PDF).
+- **Data:** `rwr_case`, `job`.
+
+### 6.5 Completed Services
+*`/completed`, `/completed/[jobId]` · `completed` · advisor, owner, accountant*
+
+- **Stats:** Completed (period) · Revenue · Top Visiting Customer · Top Spending Customer.
+- **Filters:** year, service, technician, payment status; Download Report.
+- **Table:** Job ID · Completed · Customer · Vehicle · Technician · Total · Paid · Balance.
+- **Detail:** services, parts, documents (inspection, job sheet, invoice; print/PDF), Record Late Payment, Copy to New Inspection.
+- **Data:** `job`, `work_order*`, `invoice`, `payment_allocation`.
+
+### 6.6 Documents (shared components)
+
+Server-rendered A4 layouts in `src/components/documents/`: Inspection Report, Estimate, Job Sheet, Tax Invoice, Payment Memo, Receipt, Purchase Order, RWR Report; plus Gate Pass (4×6 in) and QR Sticker. Common header (garage logo, name, address, GSTIN, contact), customer and vehicle blocks, item tables, summary, Indian amount in words, signatory and a thank-you line; the same Job ID on all. PDF via a headless renderer (evaluate `@react-pdf/renderer` vs Playwright PDF in phase 4).
+
+---
+
+## 7. Phase 6 · Overview
+
+### 7.1 Overview
+*`/overview` · `dashboard` · owner, manager*
+
+- **Filters:** date range (Today … This Year), branch, Export.
+- **Tabs:** Overview · Engineer Performance (Branch Performance in R2).
+- **Overview:** Total Revenue · Active Jobs (n awaiting parts) · Vehicles in Workshop (n ready) · Pending Payments (n invoices); 6-month revenue bars; Workshop Status (total / in workshop / ready); Quick Operations (New Check-In, Add Customer, Add Vehicle, Create Estimate, Record Payment, Stock Entry); Pending Payments queue; Recent Activity.
+- **Engineers:** Engineer · Jobs Completed · Active · Avg. Turnaround · Rework Rate (QC fails).
+- **Data:** aggregates over `job`, `work_order`, `invoice`, `payment`, `qc_check`, `job_event` (materialised views if slow).
+
+### 7.2 Notifications (header bell)
+
+Feed of staff events (checked in, sent to QC, invoice raised, payment received, RWR, low stock) with read/unread and Mark All Read; business alerts (low stock, overdue 30+, awaiting parts, plan limit) with severity and resolve.
+
+---
+
+## 8. Phase 7 · Platform console
+
+### 8.1 Garages
+*`/admin/garages`, `/admin/garages/new`, `/admin/garages/[id]` · area `garages`*
+
+- **Stats:** Total · Active · Pending Approval · Inactive.
+- **Table:** Garage (name + code) · Owner · Location · Plan · Status · Vehicles · Joined; filters status / plan / city; Export CSV.
+- **Row menu:** View, Open Garage (support view, audited), Change Plan, Approve, Activate/Deactivate, Features.
+- **Wizard** (5 steps):
+  1. Basic info: name, type, GSTIN, email, phone, address, logo.
+  2. Owner & team: owner + members with roles; invites by email.
+  3. Plan & cycle: plus service availability.
+  4. Preferences: require approval, welcome email, WhatsApp, custom memberships.
+  5. Review & create.
+- **Detail tabs:** Overview · Subscription · Usage (vehicles, customers, job sheets, branches, staff vs limits) · Services · Team.
+- **Data:** `garage`, `branch`, `staff`, `role`, `garage_subscription`, `garage_service`.
+
+### 8.2 Pending Approvals
+*`/admin/approvals`*
+
+- **Filters:** Pending / Approved / Rejected chips.
+- **Cards:** garage (· branch), type, requested by and when, Field / Current / Requested table, reason; Approve / Reject (note).
+- **Data:** `garage_change_request`.
+
+### 8.3 Plans and Plan Access
+*`/admin/plans`*
+
+- **Catalogue:** plan, monthly, yearly, limits, popular, visibility; edit dialog.
+- **Plan Access:** module × plan matrix.
+- **Subscriptions:** garage, plan, MRR, renewal, seats used, status.
+- **Add-ons:** catalogue.
+- **Data:** `plan`, `plan_module`, `addon`, `garage_subscription`.
+
+### 8.4 Garage Features
+*`/admin/features`*
+
+- **Layout:** garage list (with "All Garages") on the left; module toggles grouped Service Operations / Business / Customer on the right, showing the plan default and the override.
+- **Rule:** an override can turn a module on or off; a reason is required.
+- **Data:** `garage_module_override`.
+
+### 8.5 Master Data
+*`/admin/master/*`*
+
+- **Vehicles:** Manufacturers · Models · Variants tabs; segment, country, body type, fuel, transmission, status (Active/Inactive/Upcoming); counts.
+- **Services:** categories (reorder) and services with default price and time; plan availability; garage overrides view; bulk reset.
+- **Locations:** states (code, GST code) and cities.
+- **Parts:** shared categories (HSN, default rate) and brands (OEM flag).
+- **Data:** `vehicle_make/model/variant`, `service_category`, `service_master`, `plan_service`, `state`, `city`, `part_category_master`, `part_brand_master`.
+
+### 8.6 Admin Users and Branding
+*`/admin/users`, `/admin/branding`*
+
+- **Admin users:** stats (Total, Super Admins, Admins, Pending Invites); table with role, areas, status, added; invite by email (no default passwords); Super Admin can't remove themself or the last Super Admin; Admins can't manage admins.
+- **Branding:** Powered-by seal upload with preview.
+- **Data:** `platform_admin`, `platform_setting`.
+
+### 8.7 Subscription (garage side)
+*`/subscription` · owner*
+
+Current plan, usage vs limits, monthly/yearly toggle (save 17%), plan cards with features, Switch Plan (creates a request or immediate change for downgrade within limits), add-ons list. Payment gateway in R2.
+
+---
+
+## 9. Shared behaviour checklist (every screen)
+
+- [ ] Route guarded by module gate + role right; actions re-check on the server.
+- [ ] Page header with primary action last; actions hidden when the right is missing.
+- [ ] Loading skeleton, empty state with one next action, no-results-for-filter, error with retry.
+- [ ] Lists: server pagination, sort, filters in the URL, CSV export where the right allows.
+- [ ] Forms: labels above fields, inline errors, Zod schema shared with the server action, unsaved-changes guard.
+- [ ] Money via `formatINR`, dates via `formatDate`, codes in mono.
+- [ ] Every create / update / delete / approve / void / export writes `activity_log`.
+- [ ] Works at 375, 768 and 1280; tablet screens use 40px controls.
+- [ ] Playwright happy path + one permission-denied test.

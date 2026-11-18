@@ -1,0 +1,273 @@
+# Operations runbook
+
+How CarVolf Garage runs in production and what to do when something needs attention. Hosting: **Vercel** (Next.js, Node runtime, Mumbai `bom1`) and **Neon Postgres** (`aws-ap-south-1`, Mumbai). Both regions are in India, which keeps customer data in-country and keeps app-to-database latency to a few milliseconds.
+
+Nothing here has been provisioned yet. Sections marked **To set up** are steps for the person creating the accounts.
+
+Contents: [Architecture](#architecture-at-a-glance) · [Vercel](#vercel-project) · [Neon](#neon-database) · [Deploying](#deploying) · [Rollback](#rolling-back) · [First production setup](#first-production-setup) · [Backups and restore drill](#backups-and-restore-drill) · [Monitoring](#monitoring) · [Incidents](#incident-checklist) · [Customer data and the DPDP Act](#customer-data-retention-and-the-dpdp-act) · [Performance](performance.md)
+
+---
+
+## Architecture at a glance
+
+```
+Browser ──HTTPS──> Vercel (bom1)                         Neon (aws-ap-south-1)
+                   Next.js 16 server functions  ──TLS──> pooled endpoint (PgBouncer, transaction mode)
+                   - pages, server actions, route handlers        │
+                   - Better Auth (sessions in our DB)             └─> Postgres primary (+ PITR history)
+                   - DAL: src/server/auth/session.ts
+                                                         direct endpoint <── migrations, backups, drills
+Sentry (optional) <── errors from server and browser
+```
+
+- One Postgres database holds everything: tenants (garages), identity (Better Auth tables), operational data, audit log, rate-limit counters. There is no Redis and no queue.
+- Every request resolves the session and garage context in `getContext`: Better Auth's session lookup, then two parallel rounds of small indexed queries (see [performance.md](performance.md)).
+- Files: `attachment` holds metadata only. Object storage (S3/R2) is not wired up yet, so there are no file backups to worry about today.
+- Email: no provider yet. Invites and password resets are one-time links that an admin shares by hand.
+
+## Vercel project
+
+**To set up**
+
+| Setting | Value | Why |
+| --- | --- | --- |
+| Framework preset | Next.js | Uses `npm run build` |
+| Node.js version | 22.x (or the current LTS Vercel offers; the repo needs Node 20+) | |
+| Function region | `bom1` (Mumbai) | Same region as Neon. Set under Settings → Functions, or `"regions": ["bom1"]` in `vercel.json` |
+| Runtime | Node.js (default). Don't switch routes to Edge: `pg` and Better Auth need Node | |
+| Fluid compute | On (default for new projects) | Instances are reused across requests, so the `pg` pool is reused too |
+| Build command | `npm run build` | Migrations are **not** part of the build (see [Deploying](#deploying)) |
+| Production branch | `main` | |
+| Deployment protection | On for preview deployments | Previews must not be public: they can point at a database branch with real data |
+
+### Environment variables
+
+Set these per environment (Production, Preview). Never commit values; `.env.local` is for development only.
+
+| Variable | Secret | Production value | What it does |
+| --- | --- | --- | --- |
+| `DATABASE_URL` | Yes | Neon **pooled** connection string (`…-pooler.ap-south-1.aws.neon.tech/…?sslmode=require`) | The app's runtime connection. Pooled = PgBouncer in transaction mode, so many function instances share few Postgres connections |
+| `DATABASE_URL_DIRECT` | Yes | Neon **direct** connection string (no `-pooler`) | Not read by the app. Used by the migration step, backups and drills (session features like `pg_dump` snapshots and advisory locks need a direct connection). Store it in the CI/secret store that runs migrations, not necessarily in Vercel |
+| `DB_POOL_MAX` | No | `5` on Vercel (default `10`) | Connections per function instance. Each Vercel instance has its own pool; keep it small and let Neon's pooler fan in. Idle connections close after 10 s |
+| `BETTER_AUTH_SECRET` | Yes | 32+ random bytes: `openssl rand -base64 32` | Signs session cookies and tokens. Rotating it signs everyone out |
+| `BETTER_AUTH_URL` | No | `https://<production domain>` | Public base URL; used for auth callbacks, trusted origins and the set-password links |
+| `NODE_ENV` | No | Set by Vercel to `production` | Disables demo seeding and dev conveniences |
+| `SENTRY_DSN` | No (treat as config) | From Sentry project settings | Server-side error reporting. Optional: unset = Sentry off |
+| `NEXT_PUBLIC_SENTRY_DSN` | No | Same DSN | Browser error reporting. Inlined into client JS at build time |
+| `SENTRY_AUTH_TOKEN` | Yes | Sentry org token with release scope | Build-time only: uploads source maps. Optional |
+
+Never set in production or preview: `DEV_LOGIN_AUTOFILL`, `SEED_DEMO_USERS`, `SEED_OWNER_EMAIL`, `SEED_OWNER_PASSWORD`, `SEED_OWNER_NAME`. They exist only for local development; `DEV_LOGIN_AUTOFILL` would pre-fill a password on the login page.
+
+`src/env.ts` validates the server variables at boot, so a missing or malformed value fails the deployment instead of failing at the first request. The security/reliability work in Phase 8 may add variables there (Sentry, rate limits); keep this table in step with `src/env.ts` and `.env.example`.
+
+## Neon database
+
+**To set up**
+
+1. Create a project in region **AWS Asia Pacific (Mumbai), `aws-ap-south-1`**, Postgres 17 (or the newest major Neon offers; the migrations use nothing version-specific).
+2. Default branch `main` = production. Create a role `cvgarage_app` that owns the schema (migrations and the app both use it today; a separate read-only `cvgarage_backup` role for backups is recommended).
+3. Copy both connection strings from the dashboard: **pooled** (host contains `-pooler`) for `DATABASE_URL`, **direct** for `DATABASE_URL_DIRECT`.
+4. Compute: start with autoscaling 0.25–2 CU. Turn **scale to zero off** for the production branch: a cold start adds ~0.5 s to the first request after idle, which a service counter notices.
+5. Point-in-time restore (history retention): set it to the longest the plan allows, **at least 7 days** (at the time of writing Launch allows up to 7 days and Scale up to 30; check Neon's current plan limits). This is the window in which any moment can be restored.
+
+### Connections and the pool
+
+- The app creates one `pg` Pool per server instance with `max: 10` (`src/server/db/index.ts`). With Fluid compute an instance serves many requests, so 10 is per instance, not per request.
+- Through the pooled endpoint, Neon accepts up to 10,000 client connections and multiplexes them onto a small number of Postgres connections (sized from the compute's `max_connections`, which grows with CU). Instance count × 10 stays far below 10,000 at our scale.
+- Transaction mode means no session state survives between transactions. The app doesn't use session-level `SET`, `LISTEN`, or named prepared statements (node-postgres sends unnamed statements by default), so it's compatible. Keep it that way; anything session-scoped belongs inside a transaction (`set_config(..., true)`).
+- Migrations, `pg_dump` and drills use the **direct** endpoint; they're few and short-lived.
+- Follow-up for the main codebase (not done here): make the pool size configurable (`DATABASE_POOL_MAX`, default 10; 5 is plenty on Vercel) and set `idleTimeoutMillis` so idle instances release connections sooner.
+
+### What PITR and branches give you
+
+- **Point-in-time restore**: restore the `main` branch, or create a new branch, as of any second inside the retention window.
+- **Branches**: copy-on-write copies of the database at a point in time, created in seconds. Use them for restore drills, for testing a risky migration against real data, and for investigating an incident without touching production. Branches with production data hold PII: give them the same access controls and delete them when done.
+
+## Deploying
+
+Migrations are a separate, explicit step that runs **before** the new code serves traffic. The app never migrates itself at runtime (cold starts racing to migrate, partial failures mid-request, and the app role needing DDL rights are all avoided).
+
+### Routine deploy
+
+1. Merge to `main`. Vercel builds; CI runs typecheck, lint and tests.
+2. If the change includes a new file in `drizzle/`, apply it to production first:
+   ```bash
+   DATABASE_URL="$DATABASE_URL_DIRECT" npx drizzle-kit migrate
+   ```
+   (from CI with the secret, or from a trusted machine). `drizzle-kit migrate` applies pending files in order inside a transaction each and records them in `drizzle.__drizzle_migrations`.
+3. Promote / let the production deployment go live.
+4. Watch Sentry and `/api/health` for 15 minutes.
+
+To make step 2 automatic, configure Vercel's production deployment to wait for a CI job ("Deployment Checks" / a GitHub Action with `vercel deploy --prebuilt` after migrate). Until that exists, the person merging runs it by hand.
+
+### Writing migrations that deploy safely
+
+The old code keeps serving while the migration runs and until the new deployment is promoted, so every migration must work with both the old and the new code ("expand, then contract"):
+
+- Add columns as nullable or with a default; backfill in a later step; add `NOT NULL` after.
+- Never rename or drop a column the running code reads in the same release. Stop reading it in release N, drop it in release N+1.
+- Create indexes on big tables with `CREATE INDEX CONCURRENTLY` (hand-edit the generated SQL and put each such statement in its own migration file, because `CONCURRENTLY` can't run inside a transaction). At today's pilot volume a plain `CREATE INDEX` takes well under a second and is fine; `0006_performance_indexes` uses plain `CREATE INDEX`.
+- Test the migration on a Neon branch of production first when it rewrites data or touches a large table.
+
+## Rolling back
+
+**App only (most incidents):** Vercel → Deployments → previous production deployment → **Instant Rollback**. Takes seconds. Safe whenever the database schema is still compatible with the older code, which the expand/contract rule above guarantees.
+
+**Database schema:** there are no automatic down-migrations. Options, in order of preference:
+
+1. Roll forward: write a new migration that undoes the change (e.g. `DROP INDEX`, re-add a column). For index-only migrations like `0006`, rollback is `DROP INDEX IF EXISTS …` for each index; they can be dropped at any time without data loss.
+2. If data was damaged (a bad backfill, a mistaken delete): restore with Neon PITR. Prefer **restoring into a new branch** at a timestamp just before the damage, verify it (drill steps below), then either copy the affected rows back to `main` or, if the damage is broad, make that branch the new primary (Neon "Restore" on `main` replaces it in place and keeps the old state as a backup branch for the retention period). Any writes made after the restore point are lost from the restored copy; list them from `activity_log` before switching.
+
+Whatever the path, record the timeline in the incident notes.
+
+## First production setup
+
+Run once, from a trusted machine, after the Neon project exists and before anyone signs in.
+
+1. Apply migrations: `DATABASE_URL="$DATABASE_URL_DIRECT" npx drizzle-kit migrate`.
+2. Load master data and create the first Super Admin:
+   ```bash
+   DATABASE_URL="$DATABASE_URL_DIRECT" \
+   BETTER_AUTH_SECRET="<production secret>" BETTER_AUTH_URL="https://<production domain>" NODE_ENV=production \
+     npx tsx --conditions=react-server scripts/bootstrap-production.ts --email <founder email> --name "<Full Name>"
+   ```
+   - Loads states and cities, the vehicle master, the service master, the parts taxonomy and the four plans (`scripts/lib/masters.ts`, shared with the dev seed). Idempotent.
+   - Creates the user **without a password** and prints a one-time set-password link (72 hours). Nothing usable is stored: only the SHA-256 of the token. Open the link, set the password, sign in at `/admin`.
+   - Never creates a demo garage or demo logins; it refuses to run with `SEED_DEMO_USERS=true`. Re-running after a Super Admin is active does nothing except reload masters.
+   - The printed link is a credential until used. Don't paste it into tickets or chat; if it leaks, run the script again (it replaces the token) or have another Super Admin disable the invite.
+3. Further CarVolf admins: invite them from the console (Admins). Garages: onboard from the console (Garages → New Garage), which creates the owner and prints their set-password link.
+
+Do **not** run `npm run db:seed` against production. It is the development seed.
+
+## Backups and restore drill
+
+Three layers:
+
+| Layer | What | Recovery point | Use for |
+| --- | --- | --- | --- |
+| Neon PITR | Continuous WAL history on Neon | Any second within the retention window (7–30 days) | Almost every restore: bad deploy, mistaken delete, corruption |
+| Neon branches | Instant copy at a timestamp | Same window | Drills, investigation, testing migrations on real data |
+| Logical dump (`scripts/db-backup.sh`) | `pg_dump -Fc` file kept **outside Neon** | Time of the dump (daily) | Provider outage or account loss, older-than-window restores, moving providers |
+
+### Daily logical backup
+
+```bash
+BACKUP_DATABASE_URL="$DATABASE_URL_DIRECT" BACKUP_GPG_RECIPIENT=<key id> scripts/db-backup.sh /secure/backups
+```
+
+- Writes `cvgarage-<UTC stamp>.dump` (custom format, compressed), a `.manifest.json` (row counts, latest invoice and payment, from `scripts/db-verify.ts`) and a `.sha256`.
+- With `BACKUP_GPG_RECIPIENT` the dump is encrypted with gpg and the plaintext removed. Keep the private key offline with two named custodians.
+- Storage: a private bucket in an India region (e.g. S3 `ap-south-1`) with server-side encryption (SSE-KMS), versioning, object lock or MFA delete, and a lifecycle rule: keep dailies 35 days, month-end copies 12 months. Restrict read access to the two custodians. The dump contains customer PII.
+- Run it from a scheduled CI job (GitHub Actions cron) with the PostgreSQL client tools installed (`pg_dump` major version ≥ the server's).
+- Prefer a dedicated read-only role for backups (`GRANT pg_read_all_data`).
+
+### Restore drill
+
+Run **monthly**, after any change to backup tooling, and before go-live. The point is to prove a restore works and to know how long it takes.
+
+**From a Neon point in time** (tests PITR):
+1. Neon console → Branches → Create branch → parent `main`, "Point in time": pick a timestamp from yesterday. Or use the Neon CLI: `neonctl branches create --name drill-YYYY-MM-DD --parent <point in time>` (check `neonctl branches create --help` for how to give the timestamp).
+2. `SCRATCH_DATABASE_URL=<branch direct URL> scripts/db-restore-drill.sh --neon-branch` — applies pending migrations and runs the verification set.
+3. Delete the branch.
+
+**From the latest logical dump** (tests the off-Neon copy):
+1. Create an empty scratch database (a fresh Neon branch emptied with `drop schema public cascade; create schema public;`, or a local Postgres).
+2. `SCRATCH_DATABASE_URL=<scratch URL> scripts/db-restore-drill.sh /secure/backups/cvgarage-<stamp>.dump.gpg`
+3. Drop the scratch database.
+
+**Without the PostgreSQL client tools:** `npx tsx scripts/db-restore-drill.ts --source <url> --target <empty scratch url>` takes a consistent logical backup with the `pg` package (gzipped NDJSON, one REPEATABLE READ snapshot, manifest from the same snapshot), restores it into the scratch database after applying migrations, re-runs migrations and verifies. `--from <file>` restores an existing file.
+
+**What the verification checks** (`scripts/db-verify.ts`, exit code 1 on FAIL):
+
+| Check | FAIL when |
+| --- | --- |
+| Migrations applied | Fewer recorded migrations than entries in `drizzle/meta/_journal.json` |
+| Tables present | A table in the manifest is missing |
+| Row counts match manifest | Counts differ by more than 0.1% (smaller drift is a WARN: a manifest taken separately from `pg_dump` can trail a busy database by a few rows) |
+| Latest invoice / payment | Differ from the manifest (WARN) |
+| Sequence counters past max numbers | Any `document_sequence.next_value` ≤ the highest number already issued in that series (the next document would collide) |
+| Referential spot checks | Orphan jobs, invoices or payment allocations |
+
+**Record after each drill** (append to the table below): date, source (PITR timestamp or dump file), who ran it, total time, rows restored, result, follow-ups. Our recovery time objective for the pilot is 1 hour and recovery point objective is 5 minutes (PITR); the drill time shows whether the RTO holds.
+
+| Date | Source | By | Time | Rows | Result | Notes |
+| --- | --- | --- | --- | --- | --- | --- |
+| 14 Nov 2026 | Synthetic perf database (PGlite, 3.25M rows, 67 tables), Node path `scripts/db-restore-drill.ts`, into an empty in-memory PGlite | Phase 8 setup (no production yet) | 79 s: backup 32 s (155 MB gzipped), migrations 0.1 s, load 46 s | 3,247,958 | PASS, 0 warnings | `pg_dump`/`pg_restore` not installed locally, so the `.sh` path is untested; run it on the first CI backup. A deliberately broken invoice counter made the verifier FAIL as expected |
+
+## Monitoring
+
+| Signal | Where | Alert when |
+| --- | --- | --- |
+| Uptime and database reachability | `GET /api/health` (added by the Phase 8 reliability work) from an external uptime checker every 1 minute | 2 consecutive failures |
+| Errors | Sentry (server + browser), if the DSNs are set | New issue in production; error rate > 1% of requests over 5 minutes |
+| Function latency and failures | Vercel → Observability | p95 server response > 1.5 s for 10 minutes; 5xx > 1% |
+| Database | Neon → Monitoring: CPU, RAM, connections, working-set fits in memory (local file cache hit rate), storage | CPU > 80% for 15 minutes; connections > 80% of the limit; storage growing faster than the plan |
+| Slow queries | Neon: enable `pg_stat_statements` (`create extension pg_stat_statements;`) and review the top 20 by total time weekly | A query from [performance.md](performance.md) regresses past 2× its recorded time |
+| Backups | The CI job's own status | Daily backup job fails or is skipped |
+
+Re-run the performance pass (`scripts/perf-seed.ts` + `tests/integration/perf-explain.test.ts`, see [performance.md](performance.md)) when a list or dashboard query changes shape.
+
+## Incident checklist
+
+1. **Acknowledge** in the team channel: who is on it, what's broken, since when.
+2. **Scope**: one garage or all? One screen or the whole app? Check `/api/health`, Sentry, Vercel and Neon status pages.
+3. **Recent change?** If a deploy went out in the last hour, Instant Rollback the app first, investigate after.
+4. **Database**: Neon Monitoring for CPU, connections, locks. `select pid, state, wait_event, now() - query_start as age, left(query, 120) from pg_stat_activity where state <> 'idle' order by age desc;` A long-running query can be stopped with `select pg_cancel_backend(<pid>);`.
+5. **Data damage** (wrong totals, missing records): stop the cause first (rollback, disable the feature), then follow [Rolling back → Database](#rolling-back). Don't hand-edit invoices or stock: issued invoices are immutable and stock only changes through the ledger.
+6. **Security incident** (suspected account takeover, data exposure): rotate `BETTER_AUTH_SECRET` (signs everyone out), revoke sessions (`delete from session where user_id = …`), rotate the Neon role password and update `DATABASE_URL` in Vercel. Under the DPDP Act a personal data breach must be reported to the Data Protection Board and to affected people; escalate to the founder immediately.
+7. **Communicate** to affected garages: what happened, what they should do, when it's fixed.
+8. **Write it up** within two working days: timeline, cause, fix, follow-ups.
+
+## Customer data, retention and the DPDP Act
+
+This is an engineering summary of where personal data lives, not legal advice. Have counsel confirm the retention periods and the privacy notice before the pilot.
+
+**Roles.** Each garage is the data fiduciary for its customers' data; CarVolf processes it on the garage's behalf (data processor). For garage staff logins and CarVolf's own admins, CarVolf is the fiduciary. The garage agreement should say this.
+
+**What we store**
+
+| Data | Table(s) | Notes |
+| --- | --- | --- |
+| Customer identity and contact | `customer` (name, phone, WhatsApp, email, date of birth, gender, address, GSTIN, notes, tags, marketing consent) | `marketing_opt_in` records the consent source and time; null = no consent |
+| Vehicles | `vehicle`, `vehicle_ownership` | Registration number, VIN, engine number, insurance policy number, expiry dates |
+| Service history | `job`, `job_event`, `inspection*`, `estimate*`, `work_order*`, `qc_check*`, `delivery`, `rwr_case` | Complaints and free-text notes can contain personal details |
+| Gate pass receiver | `gate_pass` | Receiver name and phone, ID proof **type and last 4 characters only** (full Aadhaar/PAN never stored), OTP stored as a hash |
+| Billing | `invoice` (customer name, GSTIN, billing address snapshot), `invoice_line`, `payment`, `payment_allocation` | UTR / cheque / card last 4 in `payment.reference`; no card numbers |
+| Staff | `staff` (phone, email, salary, emergency contact), `staff_attendance` | |
+| Logins | `user`, `account` (password hash), `session` (IP, user agent), `verification` (hashed tokens) | Better Auth |
+| Audit | `activity_log` (actor, IP, user agent, before/after JSON of changes) | Before/after snapshots copy personal fields |
+| Notifications | `notification` (titles can include customer names) | |
+| Backups | Neon PITR history (7–30 days), logical dumps (35 days / 12 months) | Deleted data remains here until it ages out |
+
+All of it is in Neon, Mumbai region, and in backups in an India-region bucket.
+
+**Retention.** GST law requires invoices and the accounts behind them to be kept for 72 months from the due date of the annual return for that year (CGST Act s.36), and a company garage must keep its books of account for 8 years (Companies Act s.128). Plan on 8 years from the end of the financial year. So invoices, their lines and payments can't be deleted on request inside that period; they can be minimised. Suggested policy: service history and customer records live while the garage is a customer; after a garage leaves, export to them and delete 90 days later, keeping only GST-required invoice data. Notifications older than 1 year and sessions past expiry can be purged on a schedule (not built yet).
+
+**Data principal requests (access, correction, erasure)** come to the garage, which asks CarVolf when it can't act in the app.
+
+| Request | What exists today | What's missing |
+| --- | --- | --- |
+| Access / export | Customer and vehicle detail screens show the record and history; invoice PDFs/prints; CSV exports of lists (the `…/export` route handlers on `src/server/export.ts`; each is audited as `export` in the activity log) | A one-click "export everything about this customer" (JSON/CSV bundle across customer, vehicles, jobs, invoices, payments, gate passes). Until then: run the queries in the appendix below on a read replica or branch |
+| Correction | Edit customer and vehicle in the app (audited) | Issued invoices are immutable by design: corrections are void + reissue |
+| Erasure | Archive (soft delete: `deleted_at`) on customers and vehicles. Archived records are hidden but kept | A real erasure path: anonymise the customer row (name → "Erased customer", phone/email/address/DOB/GSTIN cleared), clear free-text notes on their jobs, and scrub `activity_log` before/after snapshots for that entity, while keeping invoice amounts and numbers for GST. Not built; needs a product decision and a script |
+| Withdraw marketing consent | Edit the customer (clear marketing consent) | Campaigns don't exist yet (R2); when they do, they must check consent |
+
+Backups: an erased customer still exists in PITR history and dumps until they expire. State the backup retention in the privacy notice.
+
+**Appendix: export one customer's data (manual, until the feature exists)**
+
+Run against a Neon branch, replacing the ids:
+
+```sql
+-- garage and customer ids from the app URL / console
+select * from customer where garage_id = :g and id = :c;
+select * from vehicle where garage_id = :g and customer_id = :c;
+select * from vehicle_ownership where garage_id = :g and customer_id = :c;
+select * from job where garage_id = :g and customer_id = :c order by checked_in_at;
+select e.* from job_event e join job j on j.id = e.job_id where j.garage_id = :g and j.customer_id = :c;
+select * from invoice where garage_id = :g and customer_id = :c order by issued_at;
+select * from payment where garage_id = :g and customer_id = :c order by received_at;
+select gp.receiver_name, gp.receiver_phone, gp.id_proof_type, gp.id_proof_last4, gp.created_at
+  from gate_pass gp join delivery d on d.id = gp.delivery_id join job j on j.id = d.job_id
+  where j.garage_id = :g and j.customer_id = :c;
+```
