@@ -10,8 +10,16 @@ import { offsetOf, type ListParams } from "@/lib/list-params";
 export const CUSTOMER_SORT = ["name", "code", "created", "visit"] as const;
 const OPEN_STAGES = ["checked_in", "inspection", "estimate", "in_service", "quality_check", "ready_for_delivery"] as const;
 
-/** A vehicle the customer currently owns, for the list's Vehicles column. */
-export type OwnedVehicle = { id: string; registrationNo: string; make: string; model: string; variant: string | null };
+/** A vehicle the customer currently owns, for the list's Vehicles column and expanded row. */
+export type OwnedVehicle = {
+  id: string;
+  registrationNo: string;
+  make: string;
+  model: string;
+  variant: string | null;
+  year: number | null;
+  fuel: string | null;
+};
 
 export type CustomerRow = {
   id: string;
@@ -20,16 +28,14 @@ export type CustomerRow = {
   companyName: string | null;
   type: "individual" | "business" | "fleet";
   phone: string;
+  email: string | null;
   city: string | null;
   vehicles: number;
-  /** Up to OWNED_VEHICLES_SHOWN of their vehicles, oldest first; `vehicles` is the full count. */
+  /** Their current vehicles, oldest first (filled only with `withVehicles`). */
   ownedVehicles: OwnedVehicle[];
   lastVisit: string | null;
   lifetimeSpend: number;
 };
-
-/** Vehicles listed in a customer's row before "+ N more". */
-export const OWNED_VEHICLES_SHOWN = 3;
 
 export type CustomerListFilters = {
   type?: string;
@@ -90,6 +96,7 @@ export async function listCustomers(params: ListParams, filters: CustomerListFil
       companyName: customer.companyName,
       type: customer.type,
       phone: customer.phone,
+      email: customer.email,
       city: city.name,
       vehicles: vehiclesOf,
       lastVisit: lastVisitOf,
@@ -122,20 +129,29 @@ export async function listCustomers(params: ListParams, filters: CustomerListFil
 }
 
 /**
- * The first few current vehicles of each customer on the page, in one query (the page is at most
- * one page size of customers, and vehicle_garage_customer_idx covers the lookup).
+ * The current vehicles of each customer on the page, in one query (the page is at most one page
+ * size of customers, and vehicle_garage_customer_idx covers the lookup).
  */
 async function ownedVehiclesOf(garageId: string, customerIds: string[]) {
   const byOwner = new Map<string, OwnedVehicle[]>();
   if (customerIds.length === 0) return byOwner;
   const rows = await db
-    .select({ customerId: vehicle.customerId, id: vehicle.id, registrationNo: vehicle.registrationNo, make: vehicle.make, model: vehicle.model, variant: vehicle.variant })
+    .select({
+      customerId: vehicle.customerId,
+      id: vehicle.id,
+      registrationNo: vehicle.registrationNo,
+      make: vehicle.make,
+      model: vehicle.model,
+      variant: vehicle.variant,
+      year: vehicle.year,
+      fuel: vehicle.fuel,
+    })
     .from(vehicle)
     .where(and(eq(vehicle.garageId, garageId), inArray(vehicle.customerId, customerIds), isNull(vehicle.deletedAt)))
     .orderBy(asc(vehicle.createdAt), asc(vehicle.id));
   for (const { customerId, ...v } of rows) {
     const list = byOwner.get(customerId) ?? [];
-    if (list.length < OWNED_VEHICLES_SHOWN) list.push(v);
+    list.push(v);
     byOwner.set(customerId, list);
   }
   return byOwner;

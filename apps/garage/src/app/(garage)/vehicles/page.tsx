@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Car, CarFront, Users, Wrench } from "lucide-react";
 import { redirect } from "next/navigation";
 import { ExportCsvButton } from "@/components/data-table/export-button";
 import { Pagination } from "@/components/data-table/pagination";
@@ -54,10 +55,10 @@ async function OwnersAndVehicles({ ctx, sp }: { ctx: GarageContext; sp: SP }) {
     <>
       <PageHeader
         title="Vehicles & Customers"
-        description="Each customer with the vehicles they own. A customer can have several vehicles; each vehicle has one owner."
+        description="Every customer with the vehicles they own. Open a row to see their vehicles."
         actions={
           <>
-            <ExportCsvButton href="/customers/export" params={sp} access={ctx.access} module="customers" />
+            <ExportCsvButton href="/customers/export" params={sp} access={ctx.access} module="customers" iconOnly />
             {/* Secondary: a customer with no vehicle yet, such as a counter-sale buyer. */}
             {locations && <AddCustomerButton locations={locations} variant="secondary" defaultOpen={sp.new === "1"} />}
             {canAddVehicle && <AddVehicleButton />}
@@ -65,13 +66,13 @@ async function OwnersAndVehicles({ ctx, sp }: { ctx: GarageContext; sp: SP }) {
         }
       />
       <div className="mb-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <StatCard label="Customers" value={stats.total} />
-        <StatCard label="Vehicles" value={stats.vehicles} />
-        <StatCard label="Multi-Vehicle Owners" value={stats.multiVehicle} />
-        <StatCard label="In Workshop Now" value={stats.inWorkshop} hint="Customers with an open job" />
+        <StatCard label="Total Customers" value={stats.total} icon={Users} />
+        <StatCard label="In Workshop" value={stats.inWorkshop} hint="Customers with an open job" icon={Wrench} />
+        <StatCard label="Vehicles" value={stats.vehicles} icon={CarFront} />
+        <StatCard label="Multi-Vehicle" value={stats.multiVehicle} hint="Customers with two or more" icon={Car} />
       </div>
       <Card className="gap-0 py-0">
-        <TableToolbar placeholder="Name, mobile, customer code or registration">
+        <TableToolbar title="Customers" placeholder="Search name, mobile or registration">
           <UrlSelectFilter param="type" label="Type" options={CUSTOMER_TYPES.map((t) => ({ value: t, label: CUSTOMER_TYPE_LABELS[t] }))} />
         </TableToolbar>
         <OwnersTable
