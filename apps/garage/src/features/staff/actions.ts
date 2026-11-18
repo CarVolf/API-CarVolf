@@ -1,0 +1,318 @@
+"use server";
+
+import { randomUUID } from "node:crypto";
+import { and, eq, inArray, isNull, ne, sql } from "drizzle-orm";
+import { db } from "@/server/db";
+import { branch, documentSequence, platformAdmin, role, staff, staffBranch, verification } from "@/server/db/schema";
+import type { Tx } from "@/server/db/types";
+import { allocateNumber } from "@/server/db/sequence";
+import { logActivity } from "@/server/audit";
+import { auth } from "@/server/auth/auth";
+import { assertCan, ForbiddenError, type GarageContext } from "@/server/auth/session";
+import { can, sanitizePermissions } from "@/lib/access";
+import { fieldErrorsFrom, type ActionResult } from "@/lib/action";
+import { env } from "@/env";
+import { hashInviteToken, INVITE_TTL_MS, inviteIdentifier, newInviteToken, setPasswordUrl } from "./invite-token";
+import { adminCandidates, staffHeadcount } from "./queries";
+import { atStaffLimit, breaksLastAdmin, canManageRole } from "./rules";
+import { staffSchema, type LoginLink, type StaffInput, type StaffValues } from "./schemas";
+import { limitByUser, RATE_LIMITS, tooManyMessage } from "@/server/rate-limit";
+
+function forbidden(err: unknown): ActionResult<never> {
+  if (err instanceof ForbiddenError) return { ok: false, message: err.message };
+  throw err;
+}
+
+const LAST_ADMIN = "At least one active Garage Admin with a login must remain. Give another person that role first.";
+
+function actorOf(ctx: GarageContext) {
+  return { permissions: ctx.access.permissions, hasStaffSettings: can(ctx.access, "staff", "settings") };
+}
+
+/** Start the employee series after the highest code already in use (the seed wrote EMP-0001.. directly). */
+async function alignEmployeeSequence(tx: Tx, garageId: string) {
+  const maxUsed = sql<number>`coalesce((select max(substring(${staff.employeeCode} from '^EMP-([0-9]+)$')::bigint) from ${staff} where ${staff.garageId} = ${garageId}), 0) + 1`;
+  await tx
+    .insert(documentSequence)
+    .values({ garageId, kind: "employee", period: "", nextValue: maxUsed })
+    .onConflictDoUpdate({
+      target: [documentSequence.garageId, documentSequence.kind, documentSequence.period],
+      set: { nextValue: sql`greatest(${documentSequence.nextValue}, excluded.next_value)` },
+    });
+}
+
+/** Role, branches and manager must belong to this garage. Returns field errors, if any. */
+async function checkReferences(garageId: string, v: StaffValues, selfId?: string) {
+  const errors: Record<string, string[]> = {};
+  const [r] = await db.select({ id: role.id, key: role.key, permissions: role.permissions }).from(role).where(and(eq(role.id, v.roleId), eq(role.garageId, garageId)));
+  if (!r) errors.roleId = ["Choose a role from this garage."];
+  const found = await db
+    .select({ id: branch.id })
+    .from(branch)
+    .where(and(eq(branch.garageId, garageId), isNull(branch.deletedAt), inArray(branch.id, v.branchIds)));
+  if (found.length !== new Set(v.branchIds).size) errors.branchIds = ["One of the selected branches no longer exists."];
+  if (v.reportingToId) {
+    if (v.reportingToId === selfId) errors.reportingToId = ["A person can't report to themselves."];
+    const [m] = await db
+      .select({ id: staff.id })
+      .from(staff)
+      .where(and(eq(staff.id, v.reportingToId), eq(staff.garageId, garageId), isNull(staff.deletedAt)));
+    if (!m) errors.reportingToId = ["Choose a manager from this garage."];
+  }
+  return { errors, role: r ? { ...r, permissions: sanitizePermissions(r.permissions) } : null };
+}
+
+function toRow(v: StaffValues) {
+  return {
+    name: v.name,
+    phone: v.phone,
+    email: v.email ?? null,
+    roleId: v.roleId,
+    designation: v.designation ?? null,
+    department: v.department ?? null,
+    joiningDate: v.joiningDate ?? null,
+    employmentType: v.employmentType,
+    shift: v.shift ?? null,
+    reportingToId: v.reportingToId ?? null,
+    skills: v.skills,
+    isDriver: v.isDriver,
+    emergencyContact:
+      v.emergencyName || v.emergencyPhone || v.emergencyRelation
+        ? { name: v.emergencyName, phone: v.emergencyPhone, relation: v.emergencyRelation }
+        : null,
+    status: v.status,
+  };
+}
+
+async function writeBranches(tx: Tx, staffId: string, v: StaffValues) {
+  await tx.delete(staffBranch).where(eq(staffBranch.staffId, staffId));
+  await tx.insert(staffBranch).values([...new Set(v.branchIds)].map((branchId) => ({ staffId, branchId, isHome: branchId === v.homeBranchId })));
+}
+
+export async function createStaff(input: StaffInput): Promise<ActionResult<{ id: string; code: string; login?: LoginLink }>> {
+  let ctx;
+  try {
+    ctx = await assertCan("staff", "create");
+  } catch (err) {
+    return forbidden(err);
+  }
+  const parsed = staffSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, message: "Check the highlighted fields.", fieldErrors: fieldErrorsFrom(parsed.error) };
+  const v = parsed.data;
+  const actor = actorOf(ctx);
+  const g = ctx.garage.id;
+
+  if (v.giveLogin && !actor.hasStaffSettings) return { ok: false, message: "Giving login access needs the staff settings right." };
+  const { errors, role: r } = await checkReferences(g, v);
+  if (Object.keys(errors).length) return { ok: false, message: "Check the highlighted fields.", fieldErrors: errors };
+  if (!canManageRole(actor, r!.permissions)) {
+    return { ok: false, message: "That role has rights you don't have.", fieldErrors: { roleId: ["Choose a role within your own rights."] } };
+  }
+
+  const result = await db.transaction(async (tx) => {
+    if (v.status === "active") {
+      const head = await staffHeadcount(g, tx);
+      if (atStaffLimit(head.active, head.maxStaff)) return { kind: "limit" as const, limit: head };
+    }
+    await alignEmployeeSequence(tx, g);
+    const code = await allocateNumber(tx, { garageId: g, garageCode: ctx.garage.code, kind: "employee" });
+    const [row] = await tx
+      .insert(staff)
+      .values({ garageId: g, employeeCode: code, ...toRow(v), salary: actor.hasStaffSettings ? (v.salary ?? null) : null })
+      .returning({ id: staff.id, code: staff.employeeCode });
+    await writeBranches(tx, row!.id, v);
+    await logActivity(tx, ctx, { action: "create", entityType: "staff", entityId: row!.id, summary: `Added ${v.name} (${code})` });
+    return { kind: "created" as const, row: row! };
+  });
+  if (result.kind === "limit") {
+    return { ok: false, message: `Your ${result.limit.planName ?? "current"} plan allows ${result.limit.maxStaff} active staff. Upgrade the plan or deactivate someone first.` };
+  }
+
+  let login: LoginLink | undefined;
+  if (v.giveLogin) {
+    const issued = await issueLogin(ctx, result.row.id);
+    login = issued.ok ? issued.data : { url: null, message: `${v.name} was added, but login access failed: ${issued.message}` };
+  }
+  return { ok: true, data: { id: result.row.id, code: result.row.code, login }, message: `${v.name} added as ${result.row.code}.` };
+}
+
+export async function updateStaff(id: string, input: StaffInput): Promise<ActionResult<{ id: string }>> {
+  let ctx;
+  try {
+    ctx = await assertCan("staff", "edit");
+  } catch (err) {
+    return forbidden(err);
+  }
+  const parsed = staffSchema.safeParse({ ...input, giveLogin: false });
+  if (!parsed.success) return { ok: false, message: "Check the highlighted fields.", fieldErrors: fieldErrorsFrom(parsed.error) };
+  const v = parsed.data;
+  const actor = actorOf(ctx);
+  const g = ctx.garage.id;
+
+  const [before] = await db
+    .select({ staff, rolePermissions: role.permissions })
+    .from(staff)
+    .leftJoin(role, eq(staff.roleId, role.id))
+    .where(and(eq(staff.id, id), eq(staff.garageId, g), isNull(staff.deletedAt)));
+  if (!before) return { ok: false, message: "This staff member no longer exists." };
+  const prevRow = before.staff;
+  if (!canManageRole(actor, sanitizePermissions(before.rolePermissions))) return { ok: false, message: "This person's role has rights you don't have, so you can't edit them." };
+
+  const { errors, role: r } = await checkReferences(g, v, id);
+  if (v.roleId !== prevRow.roleId && !actor.hasStaffSettings) errors.roleId = ["Changing a role needs the staff settings right."];
+  if (prevRow.userId && (v.email ?? null) !== prevRow.email) errors.email = ["This email is their sign-in ID and can't be changed here."];
+  if (Object.keys(errors).length) return { ok: false, message: "Check the highlighted fields.", fieldErrors: errors };
+
+  const next = { ...toRow(v), salary: actor.hasStaffSettings ? (v.salary ?? null) : prevRow.salary };
+  const outcome = await db.transaction(async (tx) => {
+    const members = await adminCandidates(tx, g);
+    if (breaksLastAdmin(members, id, { roleKey: r!.key, status: v.status })) return LAST_ADMIN;
+    if (v.status === "active" && prevRow.status !== "active") {
+      const head = await staffHeadcount(g, tx);
+      if (atStaffLimit(head.active, head.maxStaff)) return `Your plan allows ${head.maxStaff} active staff. Upgrade the plan or deactivate someone first.`;
+    }
+    await tx.update(staff).set(next).where(and(eq(staff.id, id), eq(staff.garageId, g)));
+    await writeBranches(tx, id, v);
+    const changed = Object.fromEntries(
+      Object.entries(next).filter(([k, val]) => JSON.stringify(val) !== JSON.stringify(prevRow[k as keyof typeof prevRow])),
+    );
+    // Salary is sensitive: record that it changed, never the amounts.
+    const redact = (o: Record<string, unknown>) => ("salary" in o ? { ...o, salary: "changed" } : o);
+    const prev = Object.fromEntries(Object.keys(changed).map((k) => [k, prevRow[k as keyof typeof prevRow]]));
+    await logActivity(tx, ctx, { action: "update", entityType: "staff", entityId: id, summary: `Updated ${v.name}`, before: redact(prev), after: redact(changed) });
+    return null;
+  });
+  if (outcome) return { ok: false, message: outcome };
+  return { ok: true, data: { id }, message: "Staff member updated." };
+}
+
+/** Deactivate (keeps history and assignments) or activate again. */
+export async function setStaffStatus(id: string, status: "active" | "disabled"): Promise<ActionResult> {
+  let ctx;
+  try {
+    ctx = await assertCan("staff", "edit");
+  } catch (err) {
+    return forbidden(err);
+  }
+  if (status !== "active" && status !== "disabled") return { ok: false, message: "Unknown status." };
+  const g = ctx.garage.id;
+  const [row] = await db
+    .select({ name: staff.name, code: staff.employeeCode, status: staff.status, rolePermissions: role.permissions })
+    .from(staff)
+    .leftJoin(role, eq(staff.roleId, role.id))
+    .where(and(eq(staff.id, id), eq(staff.garageId, g), isNull(staff.deletedAt)));
+  if (!row) return { ok: false, message: "This staff member no longer exists." };
+  if (!canManageRole(actorOf(ctx), sanitizePermissions(row.rolePermissions))) return { ok: false, message: "This person's role has rights you don't have." };
+  if (row.status === status) return { ok: true, data: undefined };
+  if (status === "disabled" && id === ctx.staff.id) return { ok: false, message: "You can't deactivate yourself." };
+
+  const outcome = await db.transaction(async (tx) => {
+    if (status === "disabled") {
+      if (breaksLastAdmin(await adminCandidates(tx, g), id, { status })) return LAST_ADMIN;
+    } else {
+      const head = await staffHeadcount(g, tx);
+      if (atStaffLimit(head.active, head.maxStaff)) return `Your plan allows ${head.maxStaff} active staff. Upgrade the plan or deactivate someone first.`;
+    }
+    await tx.update(staff).set({ status }).where(and(eq(staff.id, id), eq(staff.garageId, g)));
+    await logActivity(tx, ctx, {
+      action: "status_change",
+      entityType: "staff",
+      entityId: id,
+      summary: `${status === "active" ? "Activated" : "Deactivated"} ${row.name} (${row.code})`,
+      before: { status: row.status },
+      after: { status },
+    });
+    return null;
+  });
+  if (outcome) return { ok: false, message: outcome };
+  return { ok: true, data: undefined, message: `${row.name} ${status === "active" ? "activated" : "deactivated"}.` };
+}
+
+/** Give Login Access / Reset Access. Returns a one-time link to send over WhatsApp, or none when they already have a password. */
+export async function giveLoginAccess(staffId: string): Promise<ActionResult<LoginLink>> {
+  let ctx;
+  try {
+    ctx = await assertCan("staff", "settings");
+  } catch (err) {
+    return forbidden(err);
+  }
+  return issueLogin(ctx, staffId);
+}
+
+async function issueLogin(ctx: GarageContext, staffId: string): Promise<ActionResult<LoginLink>> {
+  const limited = await limitByUser("invite", ctx.user.id, RATE_LIMITS.inviteUser);
+  if (!limited.allowed) return { ok: false, message: tooManyMessage(limited.retryAfter, "invite links") };
+  const g = ctx.garage.id;
+  const [member] = await db
+    .select({ id: staff.id, name: staff.name, email: staff.email, userId: staff.userId, status: staff.status })
+    .from(staff)
+    .where(and(eq(staff.id, staffId), eq(staff.garageId, g), isNull(staff.deletedAt)));
+  if (!member) return { ok: false, message: "This staff member no longer exists." };
+  if (member.status !== "active") return { ok: false, message: "Activate this staff member before giving login access." };
+
+  const c = await auth.$context;
+  let userId = member.userId;
+  let hasPassword = false;
+  if (userId) {
+    const accounts = await c.internalAdapter.findAccounts(userId);
+    hasPassword = accounts.some((a) => a.providerId === "credential" && !!a.password);
+  } else {
+    if (!member.email) return { ok: false, message: "Add an email first. It becomes their sign-in ID." };
+    const found = await c.internalAdapter.findUserByEmail(member.email, { includeAccounts: true });
+    if (found) {
+      const [taken] = await db
+        .select({ name: staff.name })
+        .from(staff)
+        .where(and(eq(staff.garageId, g), eq(staff.userId, found.user.id), ne(staff.id, staffId)));
+      if (taken) return { ok: false, message: `This email already signs in as ${taken.name} in this garage.` };
+      userId = found.user.id;
+      hasPassword = found.accounts.some((a) => a.providerId === "credential" && !!a.password);
+    } else {
+      const created = await c.internalAdapter.createUser({ email: member.email, name: member.name, emailVerified: false }, { method: "admin" });
+      userId = created.id;
+    }
+  }
+
+  // A login used by another garage or by CarVolf belongs to its owner: link it, never reset it from here.
+  const [elsewhere] = await db
+    .select({ id: staff.id })
+    .from(staff)
+    .where(and(eq(staff.userId, userId), ne(staff.garageId, g), isNull(staff.deletedAt)))
+    .limit(1);
+  const [platform] = await db.select({ id: platformAdmin.id }).from(platformAdmin).where(eq(platformAdmin.userId, userId));
+  const shared = Boolean(elsewhere || platform);
+  const wasLinked = Boolean(member.userId);
+  if (shared && (wasLinked || !hasPassword)) {
+    return { ok: false, message: "This login is also used outside this garage, so it can't be set or reset from here. Ask them to reset it from the sign-in page." };
+  }
+
+  // Existing account with a password: link only, they sign in as they already do.
+  const issueToken = !(hasPassword && !wasLinked);
+  const token = issueToken ? newInviteToken() : null;
+  const linkedUserId = userId;
+
+  await db.transaction(async (tx) => {
+    if (!wasLinked) await tx.update(staff).set({ userId: linkedUserId }).where(and(eq(staff.id, staffId), eq(staff.garageId, g)));
+    if (token) {
+      await tx.delete(verification).where(eq(verification.identifier, inviteIdentifier(linkedUserId)));
+      await tx.insert(verification).values({
+        id: randomUUID(),
+        identifier: inviteIdentifier(linkedUserId),
+        value: hashInviteToken(token),
+        expiresAt: new Date(Date.now() + INVITE_TTL_MS),
+      });
+    }
+    await logActivity(tx, ctx, {
+      action: "update",
+      entityType: "staff",
+      entityId: staffId,
+      summary: !wasLinked ? `Gave login access to ${member.name}` : `Reset login access for ${member.name}`,
+    });
+  });
+
+  if (!token) return { ok: true, data: { url: null, message: `${member.name} can sign in with their existing password.` } };
+  return {
+    ok: true,
+    data: { url: setPasswordUrl(env.BETTER_AUTH_URL, token, linkedUserId), message: "Send this link to them on WhatsApp. It works once and expires in 72 hours." },
+  };
+}

@@ -1,0 +1,62 @@
+import { z } from "zod";
+import { FUEL_LEVELS, JOB_SOURCES, RWR_REASONS } from "@/config/checklists";
+
+/** One schema for the New Check-In sheet (client) and the check-in action (server). */
+
+export const FUEL_KEYS = Object.keys(FUEL_LEVELS) as [keyof typeof FUEL_LEVELS, ...(keyof typeof FUEL_LEVELS)[]];
+export const SOURCE_KEYS = Object.keys(JOB_SOURCES) as [keyof typeof JOB_SOURCES, ...(keyof typeof JOB_SOURCES)[]];
+export const RWR_KEYS = Object.keys(RWR_REASONS) as [keyof typeof RWR_REASONS, ...(keyof typeof RWR_REASONS)[]];
+
+const optionalUuid = z.uuid().optional().or(z.literal("").transform(() => undefined));
+
+export const checkInSchema = z.object({
+  vehicleId: z.uuid("Find the vehicle, or add a new one."),
+  odometerIn: z
+    .string()
+    .trim()
+    .transform((v) => v.replace(/[,\s]/g, ""))
+    .pipe(z.string().regex(/^\d{1,7}$/, "Enter the odometer reading in km.").transform(Number)),
+  fuelIn: z.enum(FUEL_KEYS).optional().or(z.literal("").transform(() => undefined)),
+  source: z.enum(SOURCE_KEYS),
+  complaint: z.string().trim().min(1, "Enter the customer's complaint.").max(1000, "Keep the complaint under 1000 characters."),
+  advisorStaffId: optionalUuid,
+  /** Set only after the user confirms starting a second open job for the vehicle. */
+  allowSecondOpenJob: z.boolean().optional(),
+});
+
+export type CheckInInput = z.input<typeof checkInSchema>;
+
+export const rwrSchema = z
+  .object({
+    reason: z.enum(RWR_KEYS, "Choose a reason."),
+    note: z
+      .string()
+      .trim()
+      .max(500, "Keep the note under 500 characters.")
+      .optional()
+      .transform((v) => v || undefined),
+  })
+  .refine((v) => v.reason !== "other" || !!v.note, { path: ["note"], message: "Add a note for the reason." });
+
+export type RwrInput = z.input<typeof rwrSchema>;
+
+/** A vehicle as the check-in search shows it: registration, model, owner and any open job. */
+export type CheckInVehicleOption = {
+  id: string;
+  registrationNo: string;
+  make: string;
+  model: string;
+  customerId: string;
+  customerName: string;
+  customerPhone: string;
+  openJob: { id: string; jobNumber: string } | null;
+};
+
+export const CHECK_IN_TABS = [
+  { key: "all", label: "All" },
+  { key: "checked_in", label: "Checked In" },
+  { key: "inspection", label: "Inspection" },
+  { key: "estimate", label: "Estimate" },
+  { key: "rwr", label: "RWR" },
+] as const;
+export type CheckInTab = (typeof CHECK_IN_TABS)[number]["key"];

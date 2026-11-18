@@ -1,0 +1,235 @@
+import "server-only";
+import { cache } from "react";
+import { cacheLife } from "next/cache";
+import { cookies, headers } from "next/headers";
+import { redirect } from "next/navigation";
+import { and, asc, eq, inArray, isNull } from "drizzle-orm";
+import { auth } from "./auth";
+import { db } from "@/server/db";
+import {
+  branch,
+  garage,
+  garageModuleOverride,
+  garageSubscription,
+  planModule,
+  platformAdmin,
+  role,
+  staff,
+  staffBranch,
+} from "@/server/db/schema";
+import { can, enabledModules, landingPath, sanitizePermissions, type Access } from "@/lib/access";
+import { isModuleKey, PLATFORM_AREAS, type ModuleKey, type PlatformArea, type Right } from "@/config/modules";
+
+/**
+ * Data Access Layer for identity and access. This, not proxy.ts, is the security boundary:
+ * every protected page, server action and route handler calls one of the guards below.
+ */
+
+export const GARAGE_COOKIE = "cv_garage";
+export const BRANCH_COOKIE = "cv_branch";
+
+export type AppContext = {
+  user: { id: string; name: string; email: string };
+  platform: { role: "super_admin" | "admin"; areas: PlatformArea[] } | null;
+  memberships: { garageId: string; garageName: string; garageCode: string }[];
+  garage: { id: string; name: string; code: string; status: string } | null;
+  staff: { id: string; name: string; roleKey: string | null; roleName: string | null } | null;
+  branches: { id: string; name: string; code: string; isPrimary: boolean }[];
+  branch: { id: string; name: string; code: string } | null;
+  access: Access | null;
+};
+
+export type GarageContext = AppContext & {
+  garage: NonNullable<AppContext["garage"]>;
+  staff: NonNullable<AppContext["staff"]>;
+  branch: NonNullable<AppContext["branch"]>;
+  access: Access;
+};
+
+const LIVE_SUBSCRIPTION = ["trialing", "active", "past_due"] as const;
+const USABLE_GARAGE = ["trial", "active"];
+
+/**
+ * Validates the session and resolves garage, branch and access on every request.
+ * `use cache: private` lets the browser reuse the result for prefetching (stale 60s;
+ * sign-out and switching garage/branch refresh it). Never stored in a server cache in
+ * production. Returns plain data only, never the session token.
+ */
+async function loadContext(): Promise<AppContext | null> {
+  "use cache: private";
+  cacheLife({ stale: 60 });
+
+  const session = await auth.api.getSession({ headers: await headers() });
+  if (!session) return null;
+  const { id: userId, name, email } = session.user;
+  const cookieStore = await cookies();
+
+  // Two parallel rounds instead of eight sequential queries: this runs on every request, and
+  // each round trip to the database costs more than the queries themselves.
+  const [[admin], memberships] = await Promise.all([
+    db
+      .select({ role: platformAdmin.role, areas: platformAdmin.areas })
+      .from(platformAdmin)
+      .where(and(eq(platformAdmin.userId, userId), eq(platformAdmin.status, "active"))),
+    db
+      .select({ garageId: garage.id, garageName: garage.name, garageCode: garage.code, garageStatus: garage.status })
+      .from(staff)
+      .innerJoin(garage, eq(staff.garageId, garage.id))
+      .where(and(eq(staff.userId, userId), eq(staff.status, "active"), isNull(staff.deletedAt), isNull(garage.deletedAt)))
+      .orderBy(asc(garage.name)),
+  ]);
+
+  const base: AppContext = {
+    user: { id: userId, name, email },
+    platform: admin
+      ? {
+          role: admin.role,
+          areas: admin.role === "super_admin" ? PLATFORM_AREAS.map((a) => a.key) : (admin.areas as PlatformArea[]),
+        }
+      : null,
+    memberships: memberships.map(({ garageId, garageName, garageCode }) => ({ garageId, garageName, garageCode })),
+    garage: null,
+    staff: null,
+    branches: [],
+    branch: null,
+    access: null,
+  };
+
+  const preferred = cookieStore.get(GARAGE_COOKIE)?.value;
+  const active = memberships.find((m) => m.garageId === preferred) ?? memberships[0];
+  if (!active) return base;
+
+  // The person's staff record in this garage is unique (staff_garage_user_uq), so branch
+  // assignments are read through it in the same round as everything else.
+  const [[member], allBranches, assigned, planModuleRows, overrides] = await Promise.all([
+    db
+      .select({ id: staff.id, name: staff.name, roleKey: role.key, roleName: role.name, permissions: role.permissions })
+      .from(staff)
+      .leftJoin(role, eq(staff.roleId, role.id))
+      .where(and(eq(staff.garageId, active.garageId), eq(staff.userId, userId))),
+    db
+      .select({ id: branch.id, name: branch.name, code: branch.code, isPrimary: branch.isPrimary })
+      .from(branch)
+      .where(and(eq(branch.garageId, active.garageId), eq(branch.status, "active"), isNull(branch.deletedAt)))
+      .orderBy(asc(branch.name)),
+    db
+      .select({ branchId: staffBranch.branchId, isHome: staffBranch.isHome })
+      .from(staffBranch)
+      .innerJoin(staff, eq(staff.id, staffBranch.staffId))
+      .where(and(eq(staff.garageId, active.garageId), eq(staff.userId, userId))),
+    // At most one live subscription per garage (garage_subscription_live_uq).
+    db
+      .select({ key: planModule.moduleKey })
+      .from(garageSubscription)
+      .innerJoin(planModule, eq(planModule.planId, garageSubscription.planId))
+      .where(and(eq(garageSubscription.garageId, active.garageId), inArray(garageSubscription.status, [...LIVE_SUBSCRIPTION]))),
+    db
+      .select({ moduleKey: garageModuleOverride.moduleKey, enabled: garageModuleOverride.enabled })
+      .from(garageModuleOverride)
+      .where(eq(garageModuleOverride.garageId, active.garageId)),
+  ]);
+  if (!member) return base;
+  // Garage Admins and staff without explicit assignments see every branch.
+  const branches =
+    member.roleKey === "garage_admin" || assigned.length === 0
+      ? allBranches
+      : allBranches.filter((b) => assigned.some((a) => a.branchId === b.id));
+  const preferredBranch = cookieStore.get(BRANCH_COOKIE)?.value;
+  const home = assigned.find((a) => a.isHome)?.branchId;
+  const activeBranch =
+    branches.find((b) => b.id === preferredBranch) ??
+    branches.find((b) => b.id === home) ??
+    branches.find((b) => b.isPrimary) ??
+    branches[0];
+
+  const planModules = planModuleRows.map((r) => r.key);
+
+  return {
+    ...base,
+    garage: { id: active.garageId, name: active.garageName, code: active.garageCode, status: active.garageStatus },
+    staff: { id: member.id, name: member.name, roleKey: member.roleKey, roleName: member.roleName },
+    branches,
+    branch: activeBranch ? { id: activeBranch.id, name: activeBranch.name, code: activeBranch.code } : null,
+    access: {
+      modules: enabledModules(planModules, overrides),
+      permissions: sanitizePermissions(member.permissions),
+    },
+  };
+}
+
+export const getContext = cache(loadContext);
+
+/** Where a signed-in user lands. */
+export function homeFor(ctx: AppContext): string {
+  if (ctx.garage) return landingPath(ctx.access) ?? (ctx.platform ? "/admin" : "/no-access?reason=setup");
+  if (ctx.platform) return "/admin";
+  return "/no-access";
+}
+
+export async function requireUser(): Promise<AppContext> {
+  const ctx = await getContext();
+  if (!ctx) redirect("/login");
+  return ctx;
+}
+
+/** Garage app pages: a usable garage, a staff record and an active branch. */
+export async function requireGarage(): Promise<GarageContext> {
+  const ctx = await requireUser();
+  if (!ctx.garage) redirect(ctx.platform ? "/admin" : "/no-access");
+  if (!USABLE_GARAGE.includes(ctx.garage.status)) redirect("/no-access?reason=garage");
+  if (!ctx.staff || !ctx.branch || !ctx.access) redirect("/no-access?reason=setup");
+  return ctx as GarageContext;
+}
+
+/** Page guard: the module must be enabled for the garage and the role must hold the right. */
+export async function requireModule(module: ModuleKey, right: Right = "view"): Promise<GarageContext> {
+  const ctx = await requireGarage();
+  if (!can(ctx.access, module, right)) redirect(`/no-access?module=${module}`);
+  return ctx;
+}
+
+export class ForbiddenError extends Error {
+  constructor(message = "You don't have permission to do that.") {
+    super(message);
+    this.name = "ForbiddenError";
+  }
+}
+
+/** Server actions and route handlers that need a usable garage but no particular module: throw instead of redirecting. */
+export async function assertGarage(): Promise<GarageContext> {
+  const ctx = await getContext();
+  if (!ctx?.garage || !ctx.staff || !ctx.branch || !ctx.access || !USABLE_GARAGE.includes(ctx.garage.status)) {
+    throw new ForbiddenError();
+  }
+  return ctx as GarageContext;
+}
+
+/** Server actions and route handlers: throw instead of redirecting. */
+export async function assertCan(module: ModuleKey, right: Right): Promise<GarageContext> {
+  const ctx = await assertGarage();
+  if (!can(ctx.access, module, right)) throw new ForbiddenError();
+  return ctx;
+}
+
+/** Platform console: Super Admins see everything; Admins only their areas. */
+export async function requirePlatform(area?: PlatformArea): Promise<AppContext & { platform: NonNullable<AppContext["platform"]> }> {
+  const ctx = await requireUser();
+  if (!ctx.platform) redirect(homeFor(ctx));
+  if (area && !ctx.platform.areas.includes(area)) redirect("/admin");
+  return ctx as AppContext & { platform: NonNullable<AppContext["platform"]> };
+}
+
+export type PlatformContext = AppContext & { platform: NonNullable<AppContext["platform"]> };
+
+/** Console server actions and route handlers: throw instead of redirecting. */
+export async function assertPlatform(area?: PlatformArea, opts: { superAdmin?: boolean } = {}): Promise<PlatformContext> {
+  const ctx = await getContext();
+  if (!ctx?.platform) throw new ForbiddenError();
+  if (area && !ctx.platform.areas.includes(area)) throw new ForbiddenError();
+  if (opts.superAdmin && ctx.platform.role !== "super_admin") throw new ForbiddenError("Only a Super Admin can do that.");
+  return ctx as PlatformContext;
+}
+
+export function isModule(value: string): value is ModuleKey {
+  return isModuleKey(value);
+}

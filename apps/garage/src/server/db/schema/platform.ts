@@ -1,0 +1,208 @@
+import { boolean, index, integer, jsonb, pgTable, primaryKey, smallint, text, uniqueIndex, uuid } from "drizzle-orm/pg-core";
+import { masterStatus, platformAdminRole, recordStatus, vehicleSegment, fuelType, transmission } from "./enums";
+import { money, pk, rateBp, timestamps, tstz } from "./_columns";
+import { user } from "./auth";
+
+/*
+ * Platform layer: owned by CarVolf, shared by every garage. No garage_id here.
+ */
+
+// ---------- CarVolf team ----------
+
+/** Super Admins and Admins of the platform console. Garage staff never appear here. */
+export const platformAdmin = pgTable("platform_admin", {
+  id: pk(),
+  userId: text()
+    .notNull()
+    .unique()
+    .references(() => user.id, { onDelete: "cascade" }),
+  role: platformAdminRole().notNull().default("admin"),
+  /** Areas an Admin may open: garages, plans, branding, vehicle_master, service_master, platform_settings. */
+  areas: text().array().notNull().default([]),
+  status: recordStatus().notNull().default("invited"),
+  invitedBy: text().references(() => user.id, { onDelete: "set null" }),
+  ...timestamps,
+});
+
+// ---------- Plans and feature gating ----------
+
+/**
+ * Module keys are defined in code (src/config/modules.ts) so routes, nav and gating share one list.
+ * The database only records which keys a plan or garage has.
+ */
+export const plan = pgTable("plan", {
+  id: pk(),
+  code: text().notNull().unique(), // free, professional, business, enterprise
+  name: text().notNull(),
+  description: text(),
+  priceMonthly: money(), // null = contact sales
+  priceYearly: money(),
+  maxBranches: integer(), // null = unlimited
+  maxStaff: integer(),
+  maxVehiclesPerMonth: integer(),
+  trialDays: smallint().notNull().default(14),
+  isPopular: boolean().notNull().default(false),
+  isPublic: boolean().notNull().default(true),
+  isActive: boolean().notNull().default(true),
+  sortOrder: smallint().notNull().default(0),
+  ...timestamps,
+});
+
+export const planModule = pgTable(
+  "plan_module",
+  {
+    planId: uuid()
+      .notNull()
+      .references(() => plan.id, { onDelete: "cascade" }),
+    moduleKey: text().notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.planId, t.moduleKey] })],
+);
+
+/** Purchasable extras: WhatsApp Business, extra user, extra branch, AI credits, storage, pick & drop. */
+export const addon = pgTable("addon", {
+  id: pk(),
+  code: text().notNull().unique(),
+  name: text().notNull(),
+  unit: text().notNull(), // month, booking, user, branch, credit_pack, gb
+  price: money().notNull(),
+  isActive: boolean().notNull().default(true),
+  ...timestamps,
+});
+
+/** Platform branding (Powered-by seal etc.). Single row keyed by "default". */
+export const platformSetting = pgTable("platform_setting", {
+  key: text().primaryKey(),
+  value: jsonb().notNull(),
+  updatedBy: text().references(() => user.id, { onDelete: "set null" }),
+  updatedAt: tstz().notNull().defaultNow(),
+});
+
+// ---------- Location master ----------
+
+export const state = pgTable("state", {
+  id: pk(),
+  name: text().notNull().unique(),
+  code: text().notNull().unique(), // RJ, MH (RTO prefix)
+  gstCode: text().notNull().unique(), // 08, 27 (GSTIN prefix; decides CGST+SGST vs IGST)
+  isUnionTerritory: boolean().notNull().default(false),
+});
+
+export const city = pgTable(
+  "city",
+  {
+    id: pk(),
+    stateId: uuid()
+      .notNull()
+      .references(() => state.id, { onDelete: "restrict" }),
+    name: text().notNull(),
+  },
+  (t) => [uniqueIndex("city_state_name_uq").on(t.stateId, t.name)],
+);
+
+// ---------- Vehicle master ----------
+
+export const vehicleMake = pgTable("vehicle_make", {
+  id: pk(),
+  name: text().notNull().unique(),
+  segment: vehicleSegment().notNull().default("mass_market"),
+  country: text(),
+  logoKey: text(),
+  status: masterStatus().notNull().default("active"),
+  ...timestamps,
+});
+
+export const vehicleModel = pgTable(
+  "vehicle_model",
+  {
+    id: pk(),
+    makeId: uuid()
+      .notNull()
+      .references(() => vehicleMake.id, { onDelete: "restrict" }),
+    name: text().notNull(),
+    bodyType: text(), // hatchback, sedan, suv, muv, pickup… (open list)
+    launchYear: smallint(),
+    status: masterStatus().notNull().default("active"),
+    ...timestamps,
+  },
+  (t) => [uniqueIndex("vehicle_model_make_name_uq").on(t.makeId, t.name)],
+);
+
+export const vehicleVariant = pgTable(
+  "vehicle_variant",
+  {
+    id: pk(),
+    modelId: uuid()
+      .notNull()
+      .references(() => vehicleModel.id, { onDelete: "restrict" }),
+    name: text().notNull(), // trim, e.g. "SX(O) Diesel AT"
+    fuel: fuelType().notNull(),
+    transmission: transmission().notNull(),
+    engineCc: integer(),
+    batteryKwh: integer(),
+    status: masterStatus().notNull().default("active"),
+    ...timestamps,
+  },
+  (t) => [uniqueIndex("vehicle_variant_model_name_fuel_tx_uq").on(t.modelId, t.name, t.fuel, t.transmission)],
+);
+
+// ---------- Service master ----------
+
+export const serviceCategory = pgTable("service_category", {
+  id: pk(),
+  name: text().notNull().unique(), // Mechanical, Body Shop & Paint, Car Detailing, Electrical, AC Work, Scanning & Updates
+  sortOrder: smallint().notNull().default(0),
+});
+
+/** Catalogue of services with default price and time; garages override in garage_service. */
+export const serviceMaster = pgTable(
+  "service_master",
+  {
+    id: pk(),
+    categoryId: uuid()
+      .notNull()
+      .references(() => serviceCategory.id, { onDelete: "restrict" }),
+    name: text().notNull(),
+    description: text(),
+    sacCode: text(), // 9987 for vehicle repair services
+    defaultPrice: money().notNull(),
+    defaultMinutes: integer().notNull(),
+    taxRate: rateBp().notNull().default(1800),
+    status: masterStatus().notNull().default("active"),
+    ...timestamps,
+  },
+  (t) => [uniqueIndex("service_master_category_name_uq").on(t.categoryId, t.name)],
+);
+
+/** Which master services each plan offers by default. */
+export const planService = pgTable(
+  "plan_service",
+  {
+    planId: uuid()
+      .notNull()
+      .references(() => plan.id, { onDelete: "cascade" }),
+    serviceId: uuid()
+      .notNull()
+      .references(() => serviceMaster.id, { onDelete: "cascade" }),
+  },
+  (t) => [primaryKey({ columns: [t.planId, t.serviceId] })],
+);
+
+// ---------- Parts taxonomy (shared; garages may add their own, see inventory.ts) ----------
+
+export const partCategoryMaster = pgTable("part_category_master", {
+  id: pk(),
+  name: text().notNull().unique(),
+  hsnCode: text(),
+  defaultTaxRate: rateBp(),
+});
+
+export const partBrandMaster = pgTable(
+  "part_brand_master",
+  {
+    id: pk(),
+    name: text().notNull().unique(),
+    isOem: boolean().notNull().default(false),
+  },
+  (t) => [index("part_brand_master_oem_idx").on(t.isOem)],
+);

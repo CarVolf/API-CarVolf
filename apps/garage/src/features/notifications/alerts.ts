@@ -1,0 +1,210 @@
+import "server-only";
+import { and, asc, desc, eq, gt, sql } from "drizzle-orm";
+import { db } from "@/server/db";
+import { branch, garage, garageSubscription, invoice, job, part, plan, staff, stockLevel, workOrder } from "@/server/db/schema";
+import { liveInGarage } from "@/server/db/scope";
+import type { DbOrTx } from "@/server/db/types";
+import { can, type Access } from "@/lib/access";
+import { formatINR } from "@/lib/format";
+import { formatQty } from "@/lib/quantity";
+import { todayIST } from "@/features/invoices/billing";
+import type { Severity } from "./rules";
+
+/*
+ * Business alerts, derived live from the data (never stored), so each one clears itself when
+ * the condition does. Scoped like the screens they link to: stock, overdue invoices and job
+ * sheets cover the active branch; plan limits cover the garage. Every query filters by garage.
+ */
+
+export type AlertKey = "low_stock" | "overdue_invoices" | "awaiting_parts" | "branch_limit" | "staff_limit";
+
+export type BusinessAlert = {
+  key: AlertKey;
+  severity: Severity;
+  title: string;
+  body: string;
+  href: string;
+  /** Up to three examples, most urgent first. */
+  items: { id: string; label: string; detail: string; href: string }[];
+};
+
+export type AlertScope = { garageId: string; branchId: string; access: Access };
+
+const OVERDUE_DAYS = 30;
+const TOP = 3;
+const LIVE_SUBSCRIPTION = sql`('trialing', 'active', 'past_due')`;
+
+function plural(n: number, one: string, many = `${one}s`) {
+  return `${n} ${n === 1 ? one : many}`;
+}
+
+/** Parts at or below their reorder level at the branch (same rule as Inventory: none set = 0). */
+async function lowStock(conn: DbOrTx, s: AlertScope): Promise<BusinessAlert | null> {
+  const levelJoin = and(eq(stockLevel.partId, part.id), eq(stockLevel.branchId, s.branchId), eq(stockLevel.garageId, s.garageId));
+  const available = sql`coalesce(${stockLevel.onHand} - ${stockLevel.reserved}, 0)`;
+  const reorder = sql`coalesce(${part.reorderLevel}, 0)`;
+  const rows = await conn
+    .select({
+      id: part.id,
+      name: part.name,
+      partNumber: part.partNumber,
+      unit: part.unit,
+      available: sql<string>`(${available})::text`,
+      total: sql<number>`count(*) over ()::int`,
+      out: sql<number>`(count(*) filter (where ${available} <= 0) over ())::int`,
+    })
+    .from(part)
+    .leftJoin(stockLevel, levelJoin)
+    .where(liveInGarage(part, s.garageId, sql`${available} <= ${reorder}`))
+    .orderBy(sql`${available} - ${reorder}`, asc(part.name))
+    .limit(TOP);
+  if (rows.length === 0) return null;
+  const { total, out } = rows[0]!;
+  return {
+    key: "low_stock",
+    severity: out > 0 ? "critical" : "warning",
+    title: `${plural(total, "part")} at or below reorder level`,
+    body: out > 0 ? `${out} out of stock at this branch.` : "Raise a purchase order before they run out.",
+    href: "/inventory",
+    items: rows.map((r) => ({
+      id: r.id,
+      label: r.name,
+      detail: `${r.partNumber} · ${formatQty(r.available, r.unit)} available`,
+      href: `/inventory/parts/${r.id}`,
+    })),
+  };
+}
+
+/** Issued invoices with money due, more than 30 days past their due date. */
+async function overdueInvoices(conn: DbOrTx, s: AlertScope): Promise<BusinessAlert | null> {
+  const today = todayIST();
+  const days = sql<number>`(${today}::date - ${invoice.dueDate})`;
+  const rows = await conn
+    .select({
+      id: invoice.id,
+      number: invoice.number,
+      customerName: invoice.customerName,
+      due: sql<number>`(${invoice.total} - ${invoice.amountPaid})::bigint`,
+      days: sql<number>`${days}::int`,
+      total: sql<number>`count(*) over ()::int`,
+      amount: sql<string>`sum(${invoice.total} - ${invoice.amountPaid}) over ()`,
+    })
+    .from(invoice)
+    .where(
+      and(
+        eq(invoice.garageId, s.garageId),
+        eq(invoice.branchId, s.branchId),
+        eq(invoice.status, "issued"),
+        gt(sql`${invoice.total} - ${invoice.amountPaid}`, 0),
+        sql`${days} > ${sql.raw(String(OVERDUE_DAYS))}`,
+      ),
+    )
+    .orderBy(asc(invoice.dueDate), asc(invoice.number))
+    .limit(TOP);
+  if (rows.length === 0) return null;
+  const { total, amount } = rows[0]!;
+  return {
+    key: "overdue_invoices",
+    severity: rows[0]!.days > 90 ? "critical" : "warning",
+    title: `${plural(total, "invoice")} overdue ${OVERDUE_DAYS}+ days`,
+    body: `${formatINR(Number(amount) / 100)} to collect.`,
+    href: "/payments?tab=outstanding",
+    items: rows.map((r) => ({
+      id: r.id,
+      label: r.number ?? "Invoice",
+      detail: `${r.customerName} · ${formatINR(Number(r.due) / 100)} · ${r.days} days overdue`,
+      href: `/invoices/${r.id}`,
+    })),
+  };
+}
+
+/** Job sheets at the branch waiting for parts. */
+async function awaitingParts(conn: DbOrTx, s: AlertScope): Promise<BusinessAlert | null> {
+  const rows = await conn
+    .select({
+      id: workOrder.id,
+      number: workOrder.number,
+      jobNumber: job.jobNumber,
+      total: sql<number>`count(*) over ()::int`,
+    })
+    .from(workOrder)
+    .innerJoin(job, and(eq(job.id, workOrder.jobId), eq(job.garageId, s.garageId)))
+    .where(and(eq(workOrder.garageId, s.garageId), eq(job.branchId, s.branchId), eq(workOrder.status, "awaiting_parts")))
+    .orderBy(asc(workOrder.updatedAt))
+    .limit(TOP);
+  if (rows.length === 0) return null;
+  const { total } = rows[0]!;
+  return {
+    key: "awaiting_parts",
+    severity: "warning",
+    title: `${plural(total, "job sheet")} awaiting parts`,
+    body: "Receive the parts or follow up the purchase orders.",
+    href: "/job-sheets?tab=awaiting_parts",
+    items: rows.map((r) => ({ id: r.id, label: r.number, detail: r.jobNumber, href: `/job-sheets/${r.id}` })),
+  };
+}
+
+/**
+ * Branches and active staff against the live plan's maxBranches / maxStaff (null = unlimited),
+ * counted as the Branches and Staff screens count them. At the limit = info (adding one is
+ * blocked), over it (e.g. after a downgrade) = critical.
+ */
+async function planLimits(conn: DbOrTx, s: AlertScope): Promise<BusinessAlert[]> {
+  const [row] = await conn
+    .select({
+      hasPlan: sql<boolean>`${plan.id} is not null`,
+      planName: plan.name,
+      maxBranches: plan.maxBranches,
+      maxStaff: plan.maxStaff,
+      branches: sql<number>`(select count(*) from ${branch} where ${liveInGarage(branch, s.garageId)})::int`,
+      staff: sql<number>`(select count(*) from ${staff} where ${liveInGarage(staff, s.garageId, eq(staff.status, "active"))})::int`,
+    })
+    .from(garage)
+    .leftJoin(
+      garageSubscription,
+      and(eq(garageSubscription.garageId, s.garageId), sql`${garageSubscription.status} in ${LIVE_SUBSCRIPTION}`),
+    )
+    .leftJoin(plan, eq(plan.id, garageSubscription.planId))
+    .where(eq(garage.id, s.garageId))
+    .orderBy(desc(garageSubscription.currentPeriodEnd))
+    .limit(1);
+  if (!row) return [];
+  const out: BusinessAlert[] = [];
+  const planLabel = row.planName ? `${row.planName} plan` : "current plan";
+  // Without a live subscription there is no plan to compare against (Subscription handles that).
+  const maxBranches = row.hasPlan ? row.maxBranches : null;
+  if (maxBranches != null && row.branches >= maxBranches) {
+    out.push({
+      key: "branch_limit",
+      severity: row.branches > maxBranches ? "critical" : "info",
+      title: `${row.branches} of ${plural(maxBranches, "branch", "branches")} used`,
+      body: `Your ${planLabel} allows ${plural(maxBranches, "branch", "branches")}. Upgrade to add another.`,
+      href: "/subscription",
+      items: [],
+    });
+  }
+  if (row.maxStaff != null && row.staff >= row.maxStaff) {
+    out.push({
+      key: "staff_limit",
+      severity: row.staff > row.maxStaff ? "critical" : "info",
+      title: `${row.staff} of ${row.maxStaff} active staff`,
+      body: `Your ${planLabel} allows ${row.maxStaff} active staff. Upgrade or deactivate someone to add more.`,
+      href: "/subscription",
+      items: [],
+    });
+  }
+  return out;
+}
+
+const SEVERITY_ORDER: Record<Severity, number> = { critical: 0, warning: 1, info: 2 };
+
+/** Alerts this person may see (module "view" on the screen each links to), most severe first. */
+export async function loadBusinessAlerts(s: AlertScope, conn: DbOrTx = db): Promise<BusinessAlert[]> {
+  const jobs: Promise<BusinessAlert | BusinessAlert[] | null>[] = [];
+  if (can(s.access, "inventory")) jobs.push(lowStock(conn, s));
+  if (can(s.access, "payments")) jobs.push(overdueInvoices(conn, s));
+  if (can(s.access, "job_sheets")) jobs.push(awaitingParts(conn, s));
+  if (can(s.access, "subscription")) jobs.push(planLimits(conn, s));
+  const results = (await Promise.all(jobs)).flat().filter((a): a is BusinessAlert => a !== null);
+  return results.sort((a, b) => SEVERITY_ORDER[a.severity] - SEVERITY_ORDER[b.severity]);
+}

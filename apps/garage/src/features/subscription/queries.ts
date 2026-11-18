@@ -1,0 +1,69 @@
+import "server-only";
+import { and, asc, desc, eq, gt, inArray, isNull, or } from "drizzle-orm";
+import { db } from "@/server/db";
+import { addon, garageAddon, garageChangeRequest, plan, planModule } from "@/server/db/schema";
+import { requireModule } from "@/server/auth/session";
+import { ALWAYS_ON, CURRENT_RELEASE, MODULES, type ModuleKey } from "@/config/modules";
+import { PLAN_REQUEST, type PlanRequestValue } from "@/features/platform/subscriptions";
+import { garageUsage, liveSubscription } from "./usage";
+
+/** Everything the owner's /subscription screen shows, for the signed-in garage only. */
+export async function getSubscriptionOverview() {
+  const ctx = await requireModule("subscription");
+  const g = ctx.garage.id;
+  const [live, usage, plans, modules, addons, mine, request] = await Promise.all([
+    liveSubscription(db, g),
+    garageUsage(db, g),
+    db
+      .select({
+        id: plan.id,
+        code: plan.code,
+        name: plan.name,
+        description: plan.description,
+        priceMonthly: plan.priceMonthly,
+        priceYearly: plan.priceYearly,
+        maxBranches: plan.maxBranches,
+        maxStaff: plan.maxStaff,
+        maxVehiclesPerMonth: plan.maxVehiclesPerMonth,
+        isPopular: plan.isPopular,
+      })
+      .from(plan)
+      .where(and(eq(plan.isActive, true), eq(plan.isPublic, true)))
+      .orderBy(asc(plan.sortOrder)),
+    db.select({ planId: planModule.planId, key: planModule.moduleKey }).from(planModule),
+    db.select({ id: addon.id, name: addon.name, unit: addon.unit, price: addon.price }).from(addon).where(eq(addon.isActive, true)).orderBy(asc(addon.name)),
+    db
+      .select({ addonId: garageAddon.addonId, quantity: garageAddon.quantity, endsAt: garageAddon.endsAt })
+      .from(garageAddon)
+      .where(and(eq(garageAddon.garageId, g), or(isNull(garageAddon.endsAt), gt(garageAddon.endsAt, new Date())))),
+    db
+      .select({ id: garageChangeRequest.id, requestedValue: garageChangeRequest.requestedValue, createdAt: garageChangeRequest.createdAt })
+      .from(garageChangeRequest)
+      .where(
+        and(
+          eq(garageChangeRequest.garageId, g),
+          eq(garageChangeRequest.entityType, PLAN_REQUEST.entityType),
+          eq(garageChangeRequest.field, PLAN_REQUEST.field),
+          inArray(garageChangeRequest.status, ["pending"]),
+        ),
+      )
+      .orderBy(desc(garageChangeRequest.createdAt))
+      .limit(1),
+  ]);
+
+  const shown = MODULES.filter((m) => m.release <= CURRENT_RELEASE && !ALWAYS_ON.includes(m.key));
+  const modulesFor = (planId: string) => {
+    const keys = new Set(modules.filter((m) => m.planId === planId).map((m) => m.key as ModuleKey));
+    return shown.filter((m) => keys.has(m.key)).map((m) => m.label);
+  };
+  return {
+    garageName: ctx.garage.name,
+    live,
+    usage,
+    plans: plans.map((p) => ({ ...p, modules: modulesFor(p.id) })),
+    addons: addons.map((a) => ({ ...a, active: mine.filter((m) => m.addonId === a.id).reduce((n, m) => n + m.quantity, 0) })),
+    pendingRequest: request[0] ? { ...(request[0].requestedValue as PlanRequestValue), createdAt: request[0].createdAt } : null,
+  };
+}
+export type SubscriptionOverview = Awaited<ReturnType<typeof getSubscriptionOverview>>;
+export type PlanCard = SubscriptionOverview["plans"][number];

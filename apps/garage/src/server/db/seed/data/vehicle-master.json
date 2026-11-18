@@ -1,0 +1,5367 @@
+[
+ {
+  "name": "Maruti Suzuki",
+  "country": "India",
+  "type": "Mass Market",
+  "status": "Active",
+  "models": [
+   {
+    "name": "Alto K10",
+    "body": "Hatchback",
+    "status": "Active",
+    "variants": [
+     {
+      "name": "Std",
+      "fuel": "Petrol",
+      "status": "Active"
+     },
+     {
+      "name": "LXI",
+      "fuel": "Petrol",
+      "status": "Active"
+     },
+     {
+      "name": "VXI",
+      "fuel": "Petrol",
+      "status": "Active"
+     },
+     {
+      "name": "VXI+",
+      "fuel": "Petrol",
+      "status": "Active"
+     }
+    ]
+   },
+   {
+    "name": "S-Presso",
+    "body": "Hatchback",
+    "status": "Active",
+    "variants": [
+     {
+      "name": "LXI",
+      "fuel": "Petrol",
+      "status": "Active"
+     },
+     {
+      "name": "VXI",
+      "fuel": "Petrol",
+      "status": "Active"
+     },
+     {
+      "name": "VXI+",
+      "fuel": "Petrol",
+      "status": "Active"
+     },
+     {
+      "name": "VXI+ AGS",
+      "fuel": "Petrol",
+      "status": "Active"
+     }
+    ]
+   },
+   {
+    "name": "Celerio",
+    "body": "Hatchback",
+    "status": "Active",
+    "variants": [
+     {
+      "name": "LXI",
+      "fuel": "Petrol",
+      "status": "Active"
+     },
+     {
+      "name": "VXI",
+      "fuel": "Petrol",
+      "status": "Active"
+     },
+     {
+      "name": "ZXI",
+      "fuel": "Petrol",
+      "status": "Active"
+     },
+     {
+      "name": "ZXI AGS",
+      "fuel": "Petrol",
+      "status": "Active"
+     },
+     {
+      "name": "VXI CNG",
+      "fuel": "CNG",
+      "status": "Active"
+     }
+    ]
+   },
+   {
+    "name": "Wagon R",
+    "body": "Hatchback",
+    "status": "Active",
+    "variants": [
+     {
+      "name": "LXI",
+      "fuel": "Petrol",
+      "status": "Active"
+     },
+     {
+      "name": "VXI",
+      "fuel": "Petrol",
+      "status": "Active"
+     },
+     {
+      "name": "VXI+",
+      "fuel": "Petrol",
+      "status": "Active"
+     },
+     {
+      "name": "ZXI",
+      "fuel": "Petrol",
+      "status": "Active"
+     },
+     {
+      "name": "VXI CNG",
+      "fuel": "CNG",
+      "status": "Active"
+     }
+    ]
+   },
+   {
+    "name": "Swift",
+    "body": "Hatchback",
+    "status": "Active",
+    "variants": [
+     {
+      "name": "LXI",
+      "fuel": "Petrol",
+      "status": "Active"
+     },
+     {
+      "name": "VXI",
+      "fuel": "Petrol",
+      "status": "Active"
+     },
+     {
+      "name": "ZXI",
+      "fuel": "Petrol",
+      "status": "Active"
+     },
+     {
+      "name": "ZXI+",
+      "fuel": "Petrol",
+      "status": "Active"
+     }
+    ]
+   },
+   {
+    "name": "Dzire",
+    "body": "Sedan",
+    "status": "Active",
+    "variants": [
+     {
+      "name": "LXI",
+      "fuel": "Petrol",
+      "status": "Active"
+     },
+     {
+      "name": "VXI",
+      "fuel": "Petrol",
+      "status": "Active"
+     },
+     {
+      "name": "ZXI",
+      "fuel": "Petrol",
+      "status": "Active"
+     },
+     {
+      "name": "ZXI+",
+      "fuel": "Petrol",
+      "status": "Active"
+     }
+    ]
+   },
+   {
+    "name": "Baleno",
+    "body": "Hatchback",
+    "status": "Active",
+    "variants": [
+     {
+      "name": "Sigma",
+      "fuel": "Petrol",
+      "status": "Active"
+     },
+     {
+      "name": "Delta",
+      "fuel": "Petrol",
+      "status": "Active"
+     },
+     {
+      "name": "Zeta",
+      "fuel": "Petrol",
+      "status": "Active"
+     },
+     {
+      "name": "Alpha",
+      "fuel": "Petrol",
+      "status": "Active"
+     }
+    ]
+   },
+   {
+    "name": "Fronx",
+    "body": "Crossover",
+    "status": "Active",
+    "variants": [
+     {
+      "name": "Sigma",
+      "fuel": "Petrol",
+      "status": "Active"
+     },
+     {
+      "name": "Delta",
+      "fuel": "Petrol",
+      "status": "Active"
+     },
+     {
+      "name": "Zeta",
+      "fuel": "Petrol",
+      "status": "Active"
+     },
+     {
+      "name": "Alpha",
+      "fuel": "Petrol",
+      "status": "Active"
+     },
+     {
+      "name": "Alpha Turbo",
+      "fuel": "Petrol",
+      "status": "Active"
+     }
+    ]
+   },
+   {
+    "name": "Ignis",
+    "body": "Hatchback",
+    "status": "Active",
+    "variants": [
+     {
+      "name": "Sigma",
+      "fuel": "Petrol",
+      "status": "Active"
+     },
+     {
+      "name": "Delta",
+      "fuel": "Petrol",
+      "status": "Active"
+     },
+     {
+      "name": "Zeta",
+      "fuel": "Petrol",
+      "status": "Active"
+     },
+     {
+      "name": "Alpha",
+      "fuel": "Petrol",
+      "status": "Active"
+     }
+    ]
+   },
+   {
+    "name": "Brezza",
+    "body": "SUV",
+    "status": "Active",
+    "variants": [
+     {
+      "name": "LXI",
+      "fuel": "Petrol",
+      "status": "Active"
+     },
+     {
+      "name": "VXI",
+      "fuel": "Petrol",
+      "status": "Active"
+     },
+     {
+      "name": "ZXI",
+      "fuel": "Petrol",
+      "status": "Active"
+     },
+     {
+      "name": "ZXI+",
+      "fuel": "Petrol",
+      "status": "Active"
+     }
+    ]
+   },
+   {
+    "name": "Ertiga",
+    "body": "MUV",
+    "status": "Active",
+    "variants": [
+     {
+      "name": "LXI",
+      "fuel": "Petrol",
+      "status": "Active"
+     },
+     {
+      "name": "VXI",
+      "fuel": "Petrol",
+      "status": "Active"
+     },
+     {
+      "name": "ZXI",
+      "fuel": "Petrol",
+      "status": "Active"
+     },
+     {
+      "name": "ZXI+",
+      "fuel": "Petrol",
+      "status": "Active"
+     },
+     {
+      "name": "VXI CNG",
+      "fuel": "CNG",
+      "status": "Active"
+     }
+    ]
+   },
+   {
+    "name": "XL6",
+    "body": "MUV",
+    "status": "Active",
+    "variants": [
+     {
+      "name": "Zeta",
+      "fuel": "Petrol",
+      "status": "Active"
+     },
+     {
+      "name": "Alpha",
+      "fuel": "Petrol",
+      "status": "Active"
+     },
+     {
+      "name": "Alpha+",
+      "fuel": "Petrol",
+      "status": "Active"
+     }
+    ]
+   },
+   {
+    "name": "Grand Vitara",
+    "body": "SUV",
+    "status": "Active",
+    "variants": [
+     {
+      "name": "Sigma",
+      "fuel": "Petrol",
+      "status": "Active"
+     },
+     {
+      "name": "Delta",
+      "fuel": "Petrol",
+      "status": "Active"
+     },
+     {
+      "name": "Zeta+",
+      "fuel": "Hybrid",
+      "status": "Active"
+     },
+     {
+      "name": "Alpha",
+      "fuel": "Hybrid",
+      "status": "Active"
+     },
+     {
+      "name": "Alpha+",
+      "fuel": "Hybrid",
+      "status": "Active"
+     }
+    ]
+   },
+   {
+    "name": "Jimny",
+    "body": "SUV",
+    "status": "Active",
+    "variants": [
+     {
+      "name": "Zeta",
+      "fuel": "Petrol",
+      "status": "Active"
+     },
+     {
+      "name": "Alpha",
+      "fuel": "Petrol",
+      "status": "Active"
+     }
+    ]
+   },
+   {
+    "name": "Invicto",
+    "body": "MUV",
+    "status": "Active",
+    "variants": [
+     {
+      "name": "Zeta+",
+      "fuel": "Hybrid",
+      "status": "Active"
+     },
+     {
+      "name": "Alpha+",
+      "fuel": "Hybrid",
+      "status": "Active"
+     }
+    ]
+   },
+   {
+    "name": "e Vitara",
+    "body": "SUV",
+    "status": "Upcoming",
+    "variants": [
+     {
+      "name": "Standard Range",
+      "fuel": "Electric",
+      "status": "Active"
+     },
+     {
+      "name": "Long Range",
+      "fuel": "Electric",
+      "status": "Active"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "name": "Hyundai",
+  "country": "South Korea",
+  "type": "Mass Market",
+  "status": "Active",
+  "models": [
+   {
+    "name": "Grand i10 Nios",
+    "body": "Hatchback",
+    "status": "Active",
+    "variants": [
+     {
+      "name": "Era",
+      "fuel": "Petrol",
+      "status": "Active"
+     },
+     {
+      "name": "Magna",
+      "fuel": "Petrol",
+      "status": "Active"
+     },
+     {
+      "name": "Sportz",
+      "fuel": "Petrol",
+      "status": "Active"
+     },
+     {
+      "name": "Asta",
+      "fuel": "Petrol",
+      "status": "Active"
+     }
+    ]
+   },
+   {
+    "name": "i20",
+    "body": "Hatchback",
+    "status": "Active",
+    "variants": [
+     {
+      "name": "Era",
+      "fuel": "Petrol",
+      "status": "Active"
+     },
+     {
+      "name": "Magna",
+      "fuel": "Petrol",
+      "status": "Active"
+     },
+     {
+      "name": "Sportz",
+      "fuel": "Petrol",
+      "status": "Active"
+     },
+     {
+      "name": "Asta",
+      "fuel": "Petrol",
+      "status": "Active"
+     }
+    ]
+   },
+   {
+    "name": "i20 N Line",
+    "body": "Hatchback",
+    "status": "Active",
+    "variants": [
+     {
+      "name": "N6",
+      "fuel": "Petrol",
+      "status": "Active"
+     },
+     {
+      "name": "N8",
+      "fuel": "Petrol",
+      "status": "Active"
+     }
+    ]
+   },
+   {
+    "name": "Aura",
+    "body": "Sedan",
+    "status": "Active",
+    "variants": [
+     {
+      "name": "Era",
+      "fuel": "Petrol",
+      "status": "Active"
+     },
+     {
+      "name": "Magna",
+      "fuel": "Petrol",
+      "status": "Active"
+     },
+     {
+      "name": "Sportz",
+      "fuel": "Petrol",
+      "status": "Active"
+     },
+     {
+      "name": "SX",
+      "fuel": "Petrol",
+      "status": "Active"
+     },
+     {
+      "name": "SX CNG",
+      "fuel": "CNG",
+      "status": "Active"
+     }
+    ]
+   },
+   {
+    "name": "Exter",
+    "body": "SUV",
+    "status": "Active",
+    "variants": [
+     {
+      "name": "EX",
+      "fuel": "Petrol",
+      "status": "Active"
+     },
+     {
+      "name": "S",
+      "fuel": "Petrol",
+      "status": "Active"
+     },
+     {
+      "name": "SX",
+      "fuel": "Petrol",
+      "status": "Active"
+     },
+     {
+      "name": "SX(O)",
+      "fuel": "Petrol",
+      "status": "Active"
+     },
+     {
+      "name": "SX CNG",
+      "fuel": "CNG",
+      "status": "Active"
+     }
+    ]
+   },
+   {
+    "name": "Venue",
+    "body": "SUV",
+    "status": "Active",
+    "variants": [
+     {
+      "name": "E",
+      "fuel": "Petrol",
+      "status": "Active"
+     },
+     {
+      "name": "S",
+      "fuel": "Petrol",
+      "status": "Active"
+     },
+     {
+      "name": "SX",
+      "fuel": "Petrol",
+      "status": "Active"
+     },
+     {
+      "name": "SX(O)",
+      "fuel": "Petrol",
+      "status": "Active"
+     }
+    ]
+   },
+   {
+    "name": "Venue N Line",
+    "body": "SUV",
+    "status": "Active",
+    "variants": [
+     {
+      "name": "N6",
+      "fuel": "Petrol",
+      "status": "Active"
+     },
+     {
+      "name": "N8",
+      "fuel": "Petrol",
+      "status": "Active"
+     }
+    ]
+   },
+   {
+    "name": "Creta",
+    "body": "SUV",
+    "status": "Active",
+    "variants": [
+     {
+      "name": "E",
+      "fuel": "Petrol",
+      "status": "Active"
+     },
+     {
+      "name": "EX",
+      "fuel": "Petrol",
+      "status": "Active"
+     },
+     {
+      "name": "S",
+      "fuel": "Petrol",
+      "status": "Active"
+     },
+     {
+      "name": "SX",
+      "fuel": "Petrol",
+      "status": "Active"
+     },
+     {
+      "name": "SX(O)",
+      "fuel": "Diesel",
+      "status": "Active"
+     }
+    ]
+   },
+   {
+    "name": "Creta N Line",
+    "body": "SUV",
+    "status": "Active",
+    "variants": [
+     {
+      "name": "N8",
+      "fuel": "Petrol",
+      "status": "Active"
+     },
+     {
+      "name": "N10",
+      "fuel": "Petrol",
+      "status": "Active"
+     }
+    ]
+   },
+   {
+    "name": "Creta Electric",
+    "body": "SUV",
+    "status": "Active",
+    "variants": [
+     {
+      "name": "Executive",
+      "fuel": "Electric",
+      "status": "Active"
+     },
+     {
+      "name": "Smart",
+      "fuel": "Electric",
+      "status": "Active"
+     },
+     {
+      "name": "Premium",
+      "fuel": "Electric",
+      "status": "Active"
+     }
+    ]
+   },
+   {
+    "name": "Alcazar",
+    "body": "SUV",
+    "status": "Active",
+    "variants": [
+     {
+      "name": "Executive",
+      "fuel": "Petrol",
+      "status": "Active"
+     },
+     {
+      "name": "Prestige",
+      "fuel": "Diesel",
+      "status": "Active"
+     },
+     {
+      "name": "Platinum",
+      "fuel": "Diesel",
+      "status": "Active"
+     },
+     {
+      "name": "Signature",
+      "fuel": "Diesel",
+      "status": "Active"
+     }
+    ]
+   },
+   {
+    "name": "Verna",
+    "body": "Sedan",
+    "status": "Active",
+    "variants": [
+     {
+      "name": "EX",
+      "fuel": "Petrol",
+      "status": "Active"
+     },
+     {
+      "name": "S",
+      "fuel": "Petrol",
+      "status": "Active"
+     },
+     {
+      "name": "SX",
+      "fuel": "Petrol",
+      "status": "Active"
+     },
+     {
+      "name": "SX(O)",
+      "fuel": "Petrol",
+      "status": "Active"
+     }
+    ]
+   },
+   {
+    "name": "Ioniq 5",
+    "body": "SUV",
+    "status": "Active",
+    "variants": [
+     {
+      "name": "Standard Range",
+      "fuel": "Electric",
+      "status": "Active"
+     },
+     {
+      "name": "Long Range",
+      "fuel": "Electric",
+      "status": "Active"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "name": "Tata Motors",
+  "country": "India",
+  "type": "Mass Market",
+  "status": "Active",
+  "models": [
+   {
+    "name": "Tiago",
+    "body": "Hatchback",
+    "status": "Active",
+    "variants": [
+     {
+      "name": "XE",
+      "fuel": "Petrol",
+      "status": "Active"
+     },
+     {
+      "name": "XM",
+      "fuel": "Petrol",
+      "status": "Active"
+     },
+     {
+      "name": "XT",
+      "fuel": "Petrol",
+      "status": "Active"
+     },
+     {
+      "name": "XZ+",
+      "fuel": "Petrol",
+      "status": "Active"
+     },
+     {
+      "name": "XT CNG",
+      "fuel": "CNG",
+      "status": "Active"
+     }
+    ]
+   },
+   {
+    "name": "Tiago NRG",
+    "body": "Crossover",
+    "status": "Active",
+    "variants": [
+     {
+      "name": "XT",
+      "fuel": "Petrol",
+      "status": "Active"
+     },
+     {
+      "name": "XZ+",
+      "fuel": "Petrol",
+      "status": "Active"
+     }
+    ]
+   },
+   {
+    "name": "Tigor",
+    "body": "Sedan",
+    "status": "Active",
+    "variants": [
+     {
+      "name": "XE",
+      "fuel": "Petrol",
+      "status": "Active"
+     },
+     {
+      "name": "XM",
+      "fuel": "Petrol",
+      "status": "Active"
+     },
+     {
+      "name": "XZ",
+      "fuel": "Petrol",
+      "status": "Active"
+     },
+     {
+      "name": "XZ+",
+      "fuel": "Petrol",
+      "status": "Active"
+     }
+    ]
+   },
+   {
+    "name": "Altroz",
+    "body": "Hatchback",
+    "status": "Active",
+    "variants": [
+     {
+      "name": "XE",
+      "fuel": "Petrol",
+      "status": "Active"
+     },
+     {
+      "name": "XM",
+      "fuel": "Petrol",
+      "status": "Active"
+     },
+     {
+      "name": "XT",
+      "fuel": "Petrol",
+      "status": "Active"
+     },
+     {
+      "name": "XZ+",
+      "fuel": "Petrol",
+      "status": "Active"
+     },
+     {
+      "name": "XZ+ Diesel",
+      "fuel": "Diesel",
+      "status": "Active"
+     }
+    ]
+   },
+   {
+    "name": "Punch",
+    "body": "SUV",
+    "status": "Active",
+    "variants": [
+     {
+      "name": "Pure",
+      "fuel": "Petrol",
+      "status": "Active"
+     },
+     {
+      "name": "Adventure",
+      "fuel": "Petrol",
+      "status": "Active"
+     },
+     {
+      "name": "Accomplished",
+      "fuel": "Petrol",
+      "status": "Active"
+     },
+     {
+      "name": "Creative",
+      "fuel": "Petrol",
+      "status": "Active"
+     }
+    ]
+   },
+   {
+    "name": "Nexon",
+    "body": "SUV",
+    "status": "Active",
+    "variants": [
+     {
+      "name": "Smart",
+      "fuel": "Petrol",
+      "status": "Active"
+     },
+     {
+      "name": "Pure",
+      "fuel": "Petrol",
+      "status": "Active"
+     },
+     {
+      "name": "Creative",
+      "fuel": "Petrol",
+      "status": "Active"
+     },
+     {
+      "name": "Fearless",
+      "fuel": "Diesel",
+      "status": "Active"
+     }
+    ]
+   },
+   {
+    "name": "Curvv",
+    "body": "Crossover",
+    "status": "Active",
+    "variants": [
+     {
+      "name": "Creative",
+      "fuel": "Petrol",
+      "status": "Active"
+     },
+     {
+      "name": "Accomplished",
+      "fuel": "Petrol",
+      "status": "Active"
+     },
+     {
+      "name": "Fearless",
+      "fuel": "Diesel",
+      "status": "Active"
+     }
+    ]
+   },
+   {
+    "name": "Harrier",
+    "body": "SUV",
+    "status": "Active",
+    "variants": [
+     {
+      "name": "Smart",
+      "fuel": "Diesel",
+      "status": "Active"
+     },
+     {
+      "name": "Pure",
+      "fuel": "Diesel",
+      "status": "Active"
+     },
+     {
+      "name": "Adventure",
+      "fuel": "Diesel",
+      "status": "Active"
+     },
+     {
+      "name": "Fearless",
+      "fuel": "Diesel",
+      "status": "Active"
+     }
+    ]
+   },
+   {
+    "name": "Safari",
+    "body": "SUV",
+    "status": "Active",
+    "variants": [
+     {
+      "name": "Smart",
+      "fuel": "Diesel",
+      "status": "Active"
+     },
+     {
+      "name": "Pure",
+      "fuel": "Diesel",
+      "status": "Active"
+     },
+     {
+      "name": "Adventure",
+      "fuel": "Diesel",
+      "status": "Active"
+     },
+     {
+      "name": "Fearless",
+      "fuel": "Diesel",
+      "status": "Active"
+     }
+    ]
+   },
+   {
+    "name": "Tiago EV",
+    "body": "Hatchback",
+    "status": "Active",
+    "variants": [
+     {
+      "name": "XE",
+      "fuel": "Electric",
+      "status": "Active"
+     },
+     {
+      "name": "XT",
+      "fuel": "Electric",
+      "status": "Active"
+     },
+     {
+      "name": "XZ+",
+      "fuel": "Electric",
+      "status": "Active"
+     }
+    ]
+   },
+   {
+    "name": "Tigor EV",
+    "body": "Sedan",
+    "status": "Active",
+    "variants": [
+     {
+      "name": "XE",
+      "fuel": "Electric",
+      "status": "Active"
+     },
+     {
+      "name": "XZ+",
+      "fuel": "Electric",
+      "status": "Active"
+     }
+    ]
+   },
+   {
+    "name": "Punch EV",
+    "body": "SUV",
+    "status": "Active",
+    "variants": [
+     {
+      "name": "Smart",
+      "fuel": "Electric",
+      "status": "Active"
+     },
+     {
+      "name": "Empowered",
+      "fuel": "Electric",
+      "status": "Active"
+     }
+    ]
+   },
+   {
+    "name": "Nexon EV",
+    "body": "SUV",
+    "status": "Active",
+    "variants": [
+     {
+      "name": "Creative",
+      "fuel": "Electric",
+      "status": "Active"
+     },
+     {
+      "name": "Empowered",
+      "fuel": "Electric",
+      "status": "Active"
+     }
+    ]
+   },
+   {
+    "name": "Curvv EV",
+    "body": "Crossover",
+    "status": "Active",
+    "variants": [
+     {
+      "name": "Creative",
+      "fuel": "Electric",
+      "status": "Active"
+     },
+     {
+      "name": "Empowered",
+      "fuel": "Electric",
+      "status": "Active"
+     }
+    ]
+   },
+   {
+    "name": "Harrier EV",
+    "body": "SUV",
+    "status": "Active",
+    "variants": [
+     {
+      "name": "Adventure",
+      "fuel": "Electric",
+      "status": "Active"
+     },
+     {
+      "name": "Fearless",
+      "fuel": "Electric",
+      "status": "Active"
+     }
+    ]
+   },
+   {
+    "name": "Sierra",
+    "body": "SUV",
+    "status": "Upcoming",
+    "variants": [
+     {
+      "name": "Base",
+      "fuel": "Petrol",
+      "status": "Active"
+     },
+     {
+      "name": "Top",
+      "fuel": "Petrol",
+      "status": "Active"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "name": "Mahindra",
+  "country": "India",
+  "type": "Mass Market",
+  "status": "Active",
+  "models": [
+   {
+    "name": "Bolero",
+    "body": "SUV",
+    "status": "Active",
+    "variants": [
+     {
+      "name": "B4",
+      "fuel": "Diesel",
+      "status": "Active"
+     },
+     {
+      "name": "B6",
+      "fuel": "Diesel",
+      "status": "Active"
+     }
+    ]
+   },
+   {
+    "name": "Bolero Neo",
+    "body": "SUV",
+    "status": "Active",
+    "variants": [
+     {
+      "name": "N4",
+      "fuel": "Diesel",
+      "status": "Active"
+     },
+     {
+      "name": "N8",
+      "fuel": "Diesel",
+      "status": "Active"
+     },
+     {
+      "name": "N10",
+      "fuel": "Diesel",
+      "status": "Active"
+     }
+    ]
+   },
+   {
+    "name": "Scorpio",
+    "body": "SUV",
+    "status": "Active",
+    "variants": [
+     {
+      "name": "S3",
+      "fuel": "Diesel",
+      "status": "Active"
+     },
+     {
+      "name": "S5",
+      "fuel": "Diesel",
+      "status": "Active"
+     },
+     {
+      "name": "S7",
+      "fuel": "Diesel",
+      "status": "Active"
+     }
+    ]
+   },
+   {
+    "name": "Scorpio N",
+    "body": "SUV",
+    "status": "Active",
+    "variants": [
+     {
+      "name": "Z2",
+      "fuel": "Diesel",
+      "status": "Active"
+     },
+     {
+      "name": "Z4",
+      "fuel": "Diesel",
+      "status": "Active"
+     },
+     {
+      "name": "Z6",
+      "fuel": "Diesel",
+      "status": "Active"
+     },
+     {
+      "name": "Z8",
+      "fuel": "Diesel",
+      "status": "Active"
+     }
+    ]
+   },
+   {
+    "name": "Thar",
+    "body": "SUV",
+    "status": "Active",
+    "variants": [
+     {
+      "name": "AX(O)",
+      "fuel": "Petrol",
+      "status": "Active"
+     },
+     {
+      "name": "LX",
+      "fuel": "Diesel",
+      "status": "Active"
+     }
+    ]
+   },
+   {
+    "name": "Thar Roxx",
+    "body": "SUV",
+    "status": "Active",
+    "variants": [
+     {
+      "name": "MX3",
+      "fuel": "Petrol",
+      "status": "Active"
+     },
+     {
+      "name": "AX5",
+      "fuel": "Diesel",
+      "status": "Active"
+     },
+     {
+      "name": "AX7",
+      "fuel": "Diesel",
+      "status": "Active"
+     },
+     {
+      "name": "AX7L",
+      "fuel": "Diesel",
+      "status": "Active"
+     }
+    ]
+   },
+   {
+    "name": "XUV 3XO",
+    "body": "SUV",
+    "status": "Active",
+    "variants": [
+     {
+      "name": "MX1",
+      "fuel": "Petrol",
+      "status": "Active"
+     },
+     {
+      "name": "MX2",
+      "fuel": "Petrol",
+      "status": "Active"
+     },
+     {
+      "name": "AX5",
+      "fuel": "Petrol",
+      "status": "Active"
+     },
+     {
+      "name": "AX7",
+      "fuel": "Diesel",
+      "status": "Active"
+     }
+    ]
+   },
+   {
+    "name": "XUV700",
+    "body": "SUV",
+    "status": "Active",
+    "variants": [
+     {
+      "name": "MX",
+      "fuel": "Petrol",
+      "status": "Active"
+     },
+     {
+      "name": "AX3",
+      "fuel": "Petrol",
+      "status": "Active"
+     },
+     {
+      "name": "AX5",
+      "fuel": "Diesel",
+      "status": "Active"
+     },
+     {
+      "name": "AX7",
+      "fuel": "Diesel",
+      "status": "Active"
+     }
+    ]
+   },
+   {
+    "name": "XUV400",
+    "body": "SUV",
+    "status": "Active",
+    "variants": [
+     {
+      "name": "EC",
+      "fuel": "Electric",
+      "status": "Active"
+     },
+     {
+      "name": "EL",
+      "fuel": "Electric",
+      "status": "Active"
+     }
+    ]
+   },
+   {
+    "name": "BE 6",
+    "body": "SUV",
+    "status": "Active",
+    "variants": [
+     {
+      "name": "Pack One",
+      "fuel": "Electric",
+      "status": "Active"
+     },
+     {
+      "name": "Pack Two",
+      "fuel": "Electric",
+      "status": "Active"
+     },
+     {
+      "name": "Pack Three",
+      "fuel": "Electric",
+      "status": "Active"
+     }
+    ]
+   },
+   {
+    "name": "XEV 9e",
+    "body": "SUV",
+    "status": "Active",
+    "variants": [
+     {
+      "name": "Pack One",
+      "fuel": "Electric",
+      "status": "Active"
+     },
+     {
+      "name": "Pack Two",
+      "fuel": "Electric",
+      "status": "Active"
+     },
+     {
+      "name": "Pack Three",
+      "fuel": "Electric",
+      "status": "Active"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "name": "Toyota",
+  "country": "Japan",
+  "type": "Mass Market",
+  "status": "Active",
+  "models": [
+   {
+    "name": "Glanza",
+    "body": "Hatchback",
+    "status": "Active",
+    "variants": [
+     {
+      "name": "E",
+      "fuel": "Petrol",
+      "status": "Active"
+     },
+     {
+      "name": "S",
+      "fuel": "Petrol",
+      "status": "Active"
+     },
+     {
+      "name": "G",
+      "fuel": "Petrol",
+      "status": "Active"
+     },
+     {
+      "name": "V",
+      "fuel": "Petrol",
+      "status": "Active"
+     }
+    ]
+   },
+   {
+    "name": "Urban Cruiser Taisor",
+    "body": "Crossover",
+    "status": "Active",
+    "variants": [
+     {
+      "name": "E",
+      "fuel": "Petrol",
+      "status": "Active"
+     },
+     {
+      "name": "S",
+      "fuel": "Petrol",
+      "status": "Active"
+     },
+     {
+      "name": "G",
+      "fuel": "Petrol",
+      "status": "Active"
+     },
+     {
+      "name": "V",
+      "fuel": "Petrol",
+      "status": "Active"
+     }
+    ]
+   },
+   {
+    "name": "Rumion",
+    "body": "MUV",
+    "status": "Active",
+    "variants": [
+     {
+      "name": "E",
+      "fuel": "Petrol",
+      "status": "Active"
+     },
+     {
+      "name": "S",
+      "fuel": "Petrol",
+      "status": "Active"
+     },
+     {
+      "name": "G",
+      "fuel": "Petrol",
+      "status": "Active"
+     },
+     {
+      "name": "V",
+      "fuel": "Petrol",
+      "status": "Active"
+     }
+    ]
+   },
+   {
+    "name": "Urban Cruiser Hyryder",
+    "body": "SUV",
+    "status": "Active",
+    "variants": [
+     {
+      "name": "E",
+      "fuel": "Petrol",
+      "status": "Active"
+     },
+     {
+      "name": "S",
+      "fuel": "Hybrid",
+      "status": "Active"
+     },
+     {
+      "name": "G",
+      "fuel": "Hybrid",
+      "status": "Active"
+     },
+     {
+      "name": "V",
+      "fuel": "Hybrid",
+      "status": "Active"
+     }
+    ]
+   },
+   {
+    "name": "Urban Cruiser Ebella",
+    "body": "Sedan",
+    "status": "Active",
+    "variants": [
+     {
+      "name": "E",
+      "fuel": "Petrol",
+      "status": "Active"
+     },
+     {
+      "name": "S",
+      "fuel": "Petrol",
+      "status": "Active"
+     },
+     {
+      "name": "G",
+      "fuel": "Petrol",
+      "status": "Active"
+     },
+     {
+      "name": "V",
+      "fuel": "Petrol",
+      "status": "Active"
+     }
+    ]
+   },
+   {
+    "name": "Innova Crysta",
+    "body": "MUV",
+    "status": "Active",
+    "variants": [
+     {
+      "name": "GX",
+      "fuel": "Diesel",
+      "status": "Active"
+     },
+     {
+      "name": "VX",
+      "fuel": "Diesel",
+      "status": "Active"
+     },
+     {
+      "name": "ZX",
+      "fuel": "Diesel",
+      "status": "Active"
+     }
+    ]
+   },
+   {
+    "name": "Innova Hycross",
+    "body": "MUV",
+    "status": "Active",
+    "variants": [
+     {
+      "name": "GX",
+      "fuel": "Hybrid",
+      "status": "Active"
+     },
+     {
+      "name": "VX",
+      "fuel": "Hybrid",
+      "status": "Active"
+     },
+     {
+      "name": "ZX",
+      "fuel": "Hybrid",
+      "status": "Active"
+     },
+     {
+      "name": "ZX(O)",
+      "fuel": "Hybrid",
+      "status": "Active"
+     }
+    ]
+   },
+   {
+    "name": "Hilux",
+    "body": "Pickup",
+    "status": "Active",
+    "variants": [
+     {
+      "name": "Std",
+      "fuel": "Diesel",
+      "status": "Active"
+     },
+     {
+      "name": "High",
+      "fuel": "Diesel",
+      "status": "Active"
+     }
+    ]
+   },
+   {
+    "name": "Fortuner",
+    "body": "SUV",
+    "status": "Active",
+    "variants": [
+     {
+      "name": "Std",
+      "fuel": "Diesel",
+      "status": "Active"
+     },
+     {
+      "name": "MT",
+      "fuel": "Diesel",
+      "status": "Active"
+     },
+     {
+      "name": "AT",
+      "fuel": "Diesel",
+      "status": "Active"
+     },
+     {
+      "name": "Legender",
+      "fuel": "Diesel",
+      "status": "Active"
+     }
+    ]
+   },
+   {
+    "name": "Fortuner Legender",
+    "body": "SUV",
+    "status": "Active",
+    "variants": [
+     {
+      "name": "Legender",
+      "fuel": "Diesel",
+      "status": "Active"
+     },
+     {
+      "name": "Legender 4x4",
+      "fuel": "Diesel",
+      "status": "Active"
+     }
+    ]
+   },
+   {
+    "name": "Camry",
+    "body": "Sedan",
+    "status": "Active",
+    "variants": [
+     {
+      "name": "Hybrid",
+      "fuel": "Hybrid",
+      "status": "Active"
+     }
+    ]
+   },
+   {
+    "name": "Vellfire",
+    "body": "Van",
+    "status": "Active",
+    "variants": [
+     {
+      "name": "Executive Lounge",
+      "fuel": "Hybrid",
+      "status": "Active"
+     }
+    ]
+   },
+   {
+    "name": "Land Cruiser 300",
+    "body": "SUV",
+    "status": "Active",
+    "variants": [
+     {
+      "name": "VX",
+      "fuel": "Diesel",
+      "status": "Active"
+     },
+     {
+      "name": "ZX",
+      "fuel": "Diesel",
+      "status": "Active"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "name": "Kia",
+  "country": "South Korea",
+  "type": "Mass Market",
+  "status": "Active",
+  "models": [
+   {
+    "name": "Sonet",
+    "body": "SUV",
+    "status": "Active",
+    "variants": [
+     {
+      "name": "HTE",
+      "fuel": "Petrol",
+      "status": "Active"
+     },
+     {
+      "name": "HTK",
+      "fuel": "Petrol",
+      "status": "Active"
+     },
+     {
+      "name": "HTX",
+      "fuel": "Petrol",
+      "status": "Active"
+     },
+     {
+      "name": "GTX+",
+      "fuel": "Petrol",
+      "status": "Active"
+     }
+    ]
+   },
+   {
+    "name": "Seltos",
+    "body": "SUV",
+    "status": "Active",
+    "variants": [
+     {
+      "name": "HTE",
+      "fuel": "Petrol",
+      "status": "Active"
+     },
+     {
+      "name": "HTK",
+      "fuel": "Petrol",
+      "status": "Active"
+     },
+     {
+      "name": "HTX",
+      "fuel": "Petrol",
+      "status": "Active"
+     },
+     {
+      "name": "GTX+",
+      "fuel": "Diesel",
+      "status": "Active"
+     }
+    ]
+   },
+   {
+    "name": "Carens",
+    "body": "MUV",
+    "status": "Active",
+    "variants": [
+     {
+      "name": "Premium",
+      "fuel": "Petrol",
+      "status": "Active"
+     },
+     {
+      "name": "Prestige",
+      "fuel": "Petrol",
+      "status": "Active"
+     },
+     {
+      "name": "Luxury",
+      "fuel": "Diesel",
+      "status": "Active"
+     }
+    ]
+   },
+   {
+    "name": "Carens Clavis",
+    "body": "MUV",
+    "status": "Active",
+    "variants": [
+     {
+      "name": "HTE",
+      "fuel": "Petrol",
+      "status": "Active"
+     },
+     {
+      "name": "HTK",
+      "fuel": "Petrol",
+      "status": "Active"
+     },
+     {
+      "name": "HTX",
+      "fuel": "Diesel",
+      "status": "Active"
+     }
+    ]
+   },
+   {
+    "name": "Carens Clavis EV",
+    "body": "MUV",
+    "status": "Active",
+    "variants": [
+     {
+      "name": "Standard",
+      "fuel": "Electric",
+      "status": "Active"
+     },
+     {
+      "name": "Long Range",
+      "fuel": "Electric",
+      "status": "Active"
+     }
+    ]
+   },
+   {
+    "name": "Syros",
+    "body": "SUV",
+    "status": "Active",
+    "variants": [
+     {
+      "name": "HTE",
+      "fuel": "Petrol",
+      "status": "Active"
+     },
+     {
+      "name": "HTK",
+      "fuel": "Petrol",
+      "status": "Active"
+     },
+     {
+      "name": "HTX",
+      "fuel": "Petrol",
+      "status": "Active"
+     },
+     {
+      "name": "HTX+",
+      "fuel": "Diesel",
+      "status": "Active"
+     }
+    ]
+   },
+   {
+    "name": "Syros EV",
+    "body": "SUV",
+    "status": "Active",
+    "variants": [
+     {
+      "name": "Standard",
+      "fuel": "Electric",
+      "status": "Active"
+     },
+     {
+      "name": "Long Range",
+      "fuel": "Electric",
+      "status": "Active"
+     }
+    ]
+   },
+   {
+    "name": "EV6",
+    "body": "SUV",
+    "status": "Active",
+    "variants": [
+     {
+      "name": "GT Line",
+      "fuel": "Electric",
+      "status": "Active"
+     }
+    ]
+   },
+   {
+    "name": "EV9",
+    "body": "SUV",
+    "status": "Active",
+    "variants": [
+     {
+      "name": "GT Line",
+      "fuel": "Electric",
+      "status": "Active"
+     }
+    ]
+   },
+   {
+    "name": "Sorento",
+    "body": "SUV",
+    "status": "Active",
+    "variants": [
+     {
+      "name": "HTX+",
+      "fuel": "Diesel",
+      "status": "Active"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "name": "Honda",
+  "country": "Japan",
+  "type": "Mass Market",
+  "status": "Active",
+  "models": [
+   {
+    "name": "Amaze",
+    "body": "Sedan",
+    "status": "Active",
+    "variants": [
+     {
+      "name": "E",
+      "fuel": "Petrol",
+      "status": "Active"
+     },
+     {
+      "name": "S",
+      "fuel": "Petrol",
+      "status": "Active"
+     },
+     {
+      "name": "V",
+      "fuel": "Petrol",
+      "status": "Active"
+     },
+     {
+      "name": "VX",
+      "fuel": "Petrol",
+      "status": "Active"
+     }
+    ]
+   },
+   {
+    "name": "Amaze 2nd Gen",
+    "body": "Sedan",
+    "status": "Active",
+    "variants": [
+     {
+      "name": "SV",
+      "fuel": "Petrol",
+      "status": "Active"
+     },
+     {
+      "name": "V",
+      "fuel": "Petrol",
+      "status": "Active"
+     },
+     {
+      "name": "VX",
+      "fuel": "Petrol",
+      "status": "Active"
+     },
+     {
+      "name": "ZX",
+      "fuel": "Petrol",
+      "status": "Active"
+     }
+    ]
+   },
+   {
+    "name": "City",
+    "body": "Sedan",
+    "status": "Active",
+    "variants": [
+     {
+      "name": "SV",
+      "fuel": "Petrol",
+      "status": "Active"
+     },
+     {
+      "name": "V",
+      "fuel": "Petrol",
+      "status": "Active"
+     },
+     {
+      "name": "VX",
+      "fuel": "Petrol",
+      "status": "Active"
+     },
+     {
+      "name": "ZX",
+      "fuel": "Petrol",
+      "status": "Active"
+     }
+    ]
+   },
+   {
+    "name": "Elevate",
+    "body": "SUV",
+    "status": "Active",
+    "variants": [
+     {
+      "name": "SV",
+      "fuel": "Petrol",
+      "status": "Active"
+     },
+     {
+      "name": "V",
+      "fuel": "Petrol",
+      "status": "Active"
+     },
+     {
+      "name": "VX",
+      "fuel": "Petrol",
+      "status": "Active"
+     },
+     {
+      "name": "ZX",
+      "fuel": "Petrol",
+      "status": "Active"
+     }
+    ]
+   },
+   {
+    "name": "ZR-V",
+    "body": "SUV",
+    "status": "Active",
+    "variants": [
+     {
+      "name": "VX",
+      "fuel": "Petrol",
+      "status": "Active"
+     },
+     {
+      "name": "ZX",
+      "fuel": "Petrol",
+      "status": "Active"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "name": "Renault",
+  "country": "France",
+  "type": "Mass Market",
+  "status": "Active",
+  "models": [
+   {
+    "name": "Kwid",
+    "body": "Hatchback",
+    "status": "Active",
+    "variants": [
+     {
+      "name": "RXE",
+      "fuel": "Petrol",
+      "status": "Active"
+     },
+     {
+      "name": "RXL",
+      "fuel": "Petrol",
+      "status": "Active"
+     },
+     {
+      "name": "RXT",
+      "fuel": "Petrol",
+      "status": "Active"
+     },
+     {
+      "name": "Climber",
+      "fuel": "Petrol",
+      "status": "Active"
+     }
+    ]
+   },
+   {
+    "name": "Kiger",
+    "body": "SUV",
+    "status": "Active",
+    "variants": [
+     {
+      "name": "RXE",
+      "fuel": "Petrol",
+      "status": "Active"
+     },
+     {
+      "name": "RXL",
+      "fuel": "Petrol",
+      "status": "Active"
+     },
+     {
+      "name": "RXT",
+      "fuel": "Petrol",
+      "status": "Active"
+     },
+     {
+      "name": "RXZ",
+      "fuel": "Petrol",
+      "status": "Active"
+     }
+    ]
+   },
+   {
+    "name": "Triber",
+    "body": "MUV",
+    "status": "Active",
+    "variants": [
+     {
+      "name": "RXE",
+      "fuel": "Petrol",
+      "status": "Active"
+     },
+     {
+      "name": "RXL",
+      "fuel": "Petrol",
+      "status": "Active"
+     },
+     {
+      "name": "RXT",
+      "fuel": "Petrol",
+      "status": "Active"
+     },
+     {
+      "name": "RXZ",
+      "fuel": "Petrol",
+      "status": "Active"
+     }
+    ]
+   },
+   {
+    "name": "Duster",
+    "body": "SUV",
+    "status": "Upcoming",
+    "variants": [
+     {
+      "name": "RXE",
+      "fuel": "Petrol",
+      "status": "Active"
+     },
+     {
+      "name": "RXZ",
+      "fuel": "Petrol",
+      "status": "Active"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "name": "Nissan",
+  "country": "Japan",
+  "type": "Mass Market",
+  "status": "Active",
+  "models": [
+   {
+    "name": "Magnite",
+    "body": "SUV",
+    "status": "Active",
+    "variants": [
+     {
+      "name": "XE",
+      "fuel": "Petrol",
+      "status": "Active"
+     },
+     {
+      "name": "XL",
+      "fuel": "Petrol",
+      "status": "Active"
+     },
+     {
+      "name": "XV",
+      "fuel": "Petrol",
+      "status": "Active"
+     },
+     {
+      "name": "XV Premium",
+      "fuel": "Petrol",
+      "status": "Active"
+     }
+    ]
+   },
+   {
+    "name": "Gravite",
+    "body": "SUV",
+    "status": "Upcoming",
+    "variants": [
+     {
+      "name": "XE",
+      "fuel": "Petrol",
+      "status": "Active"
+     },
+     {
+      "name": "XV",
+      "fuel": "Petrol",
+      "status": "Active"
+     }
+    ]
+   },
+   {
+    "name": "Tekton",
+    "body": "Pickup",
+    "status": "Upcoming",
+    "variants": [
+     {
+      "name": "Std",
+      "fuel": "Diesel",
+      "status": "Active"
+     },
+     {
+      "name": "High",
+      "fuel": "Diesel",
+      "status": "Active"
+     }
+    ]
+   },
+   {
+    "name": "X-Trail",
+    "body": "SUV",
+    "status": "Active",
+    "variants": [
+     {
+      "name": "Premium",
+      "fuel": "Petrol",
+      "status": "Active"
+     },
+     {
+      "name": "Platinum",
+      "fuel": "Petrol",
+      "status": "Active"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "name": "Volkswagen",
+  "country": "Germany",
+  "type": "Mass Market",
+  "status": "Active",
+  "models": [
+   {
+    "name": "Taigun",
+    "body": "SUV",
+    "status": "Active",
+    "variants": [
+     {
+      "name": "Comfortline",
+      "fuel": "Petrol",
+      "status": "Active"
+     },
+     {
+      "name": "Highline",
+      "fuel": "Petrol",
+      "status": "Active"
+     },
+     {
+      "name": "GT",
+      "fuel": "Petrol",
+      "status": "Active"
+     },
+     {
+      "name": "GT Plus",
+      "fuel": "Petrol",
+      "status": "Active"
+     }
+    ]
+   },
+   {
+    "name": "Virtus",
+    "body": "Sedan",
+    "status": "Active",
+    "variants": [
+     {
+      "name": "Comfortline",
+      "fuel": "Petrol",
+      "status": "Active"
+     },
+     {
+      "name": "Highline",
+      "fuel": "Petrol",
+      "status": "Active"
+     },
+     {
+      "name": "GT",
+      "fuel": "Petrol",
+      "status": "Active"
+     },
+     {
+      "name": "GT Plus",
+      "fuel": "Petrol",
+      "status": "Active"
+     }
+    ]
+   },
+   {
+    "name": "Tiguan R-Line",
+    "body": "SUV",
+    "status": "Active",
+    "variants": [
+     {
+      "name": "R-Line",
+      "fuel": "Petrol",
+      "status": "Active"
+     }
+    ]
+   },
+   {
+    "name": "Tayron",
+    "body": "SUV",
+    "status": "Upcoming",
+    "variants": [
+     {
+      "name": "Elegance",
+      "fuel": "Petrol",
+      "status": "Active"
+     }
+    ]
+   },
+   {
+    "name": "Golf GTI",
+    "body": "Hatchback",
+    "status": "Active",
+    "variants": [
+     {
+      "name": "GTI",
+      "fuel": "Petrol",
+      "status": "Active"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "name": "Skoda",
+  "country": "Czech Republic",
+  "type": "Mass Market",
+  "status": "Active",
+  "models": [
+   {
+    "name": "Kylaq",
+    "body": "SUV",
+    "status": "Active",
+    "variants": [
+     {
+      "name": "Classic",
+      "fuel": "Petrol",
+      "status": "Active"
+     },
+     {
+      "name": "Signature",
+      "fuel": "Petrol",
+      "status": "Active"
+     },
+     {
+      "name": "Signature+",
+      "fuel": "Petrol",
+      "status": "Active"
+     },
+     {
+      "name": "Prestige",
+      "fuel": "Petrol",
+      "status": "Active"
+     }
+    ]
+   },
+   {
+    "name": "Kushaq",
+    "body": "SUV",
+    "status": "Active",
+    "variants": [
+     {
+      "name": "Classic",
+      "fuel": "Petrol",
+      "status": "Active"
+     },
+     {
+      "name": "Signature",
+      "fuel": "Petrol",
+      "status": "Active"
+     },
+     {
+      "name": "Signature+",
+      "fuel": "Petrol",
+      "status": "Active"
+     },
+     {
+      "name": "Prestige",
+      "fuel": "Petrol",
+      "status": "Active"
+     }
+    ]
+   },
+   {
+    "name": "Slavia",
+    "body": "Sedan",
+    "status": "Active",
+    "variants": [
+     {
+      "name": "Classic",
+      "fuel": "Petrol",
+      "status": "Active"
+     },
+     {
+      "name": "Signature",
+      "fuel": "Petrol",
+      "status": "Active"
+     },
+     {
+      "name": "Signature+",
+      "fuel": "Petrol",
+      "status": "Active"
+     },
+     {
+      "name": "Prestige",
+      "fuel": "Petrol",
+      "status": "Active"
+     }
+    ]
+   },
+   {
+    "name": "Kodiaq",
+    "body": "SUV",
+    "status": "Active",
+    "variants": [
+     {
+      "name": "Sportline",
+      "fuel": "Petrol",
+      "status": "Active"
+     },
+     {
+      "name": "Laurin & Klement",
+      "fuel": "Petrol",
+      "status": "Active"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "name": "JSW MG Motor",
+  "country": "UK / China",
+  "type": "Mass Market",
+  "status": "Active",
+  "models": [
+   {
+    "name": "Comet EV",
+    "body": "Hatchback",
+    "status": "Active",
+    "variants": [
+     {
+      "name": "Pace",
+      "fuel": "Electric",
+      "status": "Active"
+     },
+     {
+      "name": "Play",
+      "fuel": "Electric",
+      "status": "Active"
+     },
+     {
+      "name": "Plush",
+      "fuel": "Electric",
+      "status": "Active"
+     }
+    ]
+   },
+   {
+    "name": "Windsor EV",
+    "body": "Crossover",
+    "status": "Active",
+    "variants": [
+     {
+      "name": "Excite",
+      "fuel": "Electric",
+      "status": "Active"
+     },
+     {
+      "name": "Exclusive",
+      "fuel": "Electric",
+      "status": "Active"
+     },
+     {
+      "name": "Essence",
+      "fuel": "Electric",
+      "status": "Active"
+     }
+    ]
+   },
+   {
+    "name": "Windsor EV Pro",
+    "body": "Crossover",
+    "status": "Active",
+    "variants": [
+     {
+      "name": "Exclusive Pro",
+      "fuel": "Electric",
+      "status": "Active"
+     },
+     {
+      "name": "Essence Pro",
+      "fuel": "Electric",
+      "status": "Active"
+     }
+    ]
+   },
+   {
+    "name": "ZS EV",
+    "body": "SUV",
+    "status": "Active",
+    "variants": [
+     {
+      "name": "Excite",
+      "fuel": "Electric",
+      "status": "Active"
+     },
+     {
+      "name": "Exclusive",
+      "fuel": "Electric",
+      "status": "Active"
+     }
+    ]
+   },
+   {
+    "name": "Astor",
+    "body": "SUV",
+    "status": "Active",
+    "variants": [
+     {
+      "name": "Style",
+      "fuel": "Petrol",
+      "status": "Active"
+     },
+     {
+      "name": "Super",
+      "fuel": "Petrol",
+      "status": "Active"
+     },
+     {
+      "name": "Smart",
+      "fuel": "Petrol",
+      "status": "Active"
+     },
+     {
+      "name": "Sharp",
+      "fuel": "Petrol",
+      "status": "Active"
+     }
+    ]
+   },
+   {
+    "name": "Hector",
+    "body": "SUV",
+    "status": "Active",
+    "variants": [
+     {
+      "name": "Style",
+      "fuel": "Petrol",
+      "status": "Active"
+     },
+     {
+      "name": "Super",
+      "fuel": "Petrol",
+      "status": "Active"
+     },
+     {
+      "name": "Smart",
+      "fuel": "Diesel",
+      "status": "Active"
+     },
+     {
+      "name": "Sharp",
+      "fuel": "Diesel",
+      "status": "Active"
+     }
+    ]
+   },
+   {
+    "name": "Hector Tomahawk EV",
+    "body": "SUV",
+    "status": "Upcoming",
+    "variants": [
+     {
+      "name": "Exclusive",
+      "fuel": "Electric",
+      "status": "Active"
+     }
+    ]
+   },
+   {
+    "name": "Hector Tomahawk PHEV",
+    "body": "SUV",
+    "status": "Upcoming",
+    "variants": [
+     {
+      "name": "Sharp",
+      "fuel": "Hybrid",
+      "status": "Active"
+     }
+    ]
+   },
+   {
+    "name": "Majestor",
+    "body": "SUV",
+    "status": "Active",
+    "variants": [
+     {
+      "name": "Sharp",
+      "fuel": "Diesel",
+      "status": "Active"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "name": "Citroën",
+  "country": "France",
+  "type": "Mass Market",
+  "status": "Active",
+  "models": [
+   {
+    "name": "C3",
+    "body": "Hatchback",
+    "status": "Active",
+    "variants": [
+     {
+      "name": "Live",
+      "fuel": "Petrol",
+      "status": "Active"
+     },
+     {
+      "name": "Feel",
+      "fuel": "Petrol",
+      "status": "Active"
+     },
+     {
+      "name": "Shine",
+      "fuel": "Petrol",
+      "status": "Active"
+     }
+    ]
+   },
+   {
+    "name": "C3 Aircross",
+    "body": "SUV",
+    "status": "Active",
+    "variants": [
+     {
+      "name": "You",
+      "fuel": "Petrol",
+      "status": "Active"
+     },
+     {
+      "name": "Plus",
+      "fuel": "Petrol",
+      "status": "Active"
+     },
+     {
+      "name": "Max",
+      "fuel": "Petrol",
+      "status": "Active"
+     }
+    ]
+   },
+   {
+    "name": "Basalt",
+    "body": "Crossover",
+    "status": "Active",
+    "variants": [
+     {
+      "name": "Plus",
+      "fuel": "Petrol",
+      "status": "Active"
+     },
+     {
+      "name": "Max",
+      "fuel": "Petrol",
+      "status": "Active"
+     }
+    ]
+   },
+   {
+    "name": "eC3",
+    "body": "Hatchback",
+    "status": "Active",
+    "variants": [
+     {
+      "name": "Live",
+      "fuel": "Electric",
+      "status": "Active"
+     },
+     {
+      "name": "Feel",
+      "fuel": "Electric",
+      "status": "Active"
+     },
+     {
+      "name": "Shine",
+      "fuel": "Electric",
+      "status": "Active"
+     }
+    ]
+   },
+   {
+    "name": "C5 Aircross",
+    "body": "SUV",
+    "status": "Active",
+    "variants": [
+     {
+      "name": "Shine",
+      "fuel": "Petrol",
+      "status": "Active"
+     },
+     {
+      "name": "Shine Pack",
+      "fuel": "Petrol",
+      "status": "Active"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "name": "Jeep",
+  "country": "USA",
+  "type": "Mass Market",
+  "status": "Active",
+  "models": [
+   {
+    "name": "Compass",
+    "body": "SUV",
+    "status": "Active",
+    "variants": [
+     {
+      "name": "Sport",
+      "fuel": "Diesel",
+      "status": "Active"
+     },
+     {
+      "name": "Longitude",
+      "fuel": "Diesel",
+      "status": "Active"
+     },
+     {
+      "name": "Limited",
+      "fuel": "Diesel",
+      "status": "Active"
+     },
+     {
+      "name": "Trailhawk",
+      "fuel": "Diesel",
+      "status": "Active"
+     }
+    ]
+   },
+   {
+    "name": "Meridian",
+    "body": "SUV",
+    "status": "Active",
+    "variants": [
+     {
+      "name": "Longitude",
+      "fuel": "Diesel",
+      "status": "Active"
+     },
+     {
+      "name": "Limited",
+      "fuel": "Diesel",
+      "status": "Active"
+     },
+     {
+      "name": "Limited (O)",
+      "fuel": "Diesel",
+      "status": "Active"
+     }
+    ]
+   },
+   {
+    "name": "Wrangler",
+    "body": "SUV",
+    "status": "Active",
+    "variants": [
+     {
+      "name": "Unlimited",
+      "fuel": "Petrol",
+      "status": "Active"
+     },
+     {
+      "name": "Rubicon",
+      "fuel": "Petrol",
+      "status": "Active"
+     }
+    ]
+   },
+   {
+    "name": "Grand Cherokee",
+    "body": "SUV",
+    "status": "Active",
+    "variants": [
+     {
+      "name": "Limited",
+      "fuel": "Petrol",
+      "status": "Active"
+     },
+     {
+      "name": "Summit",
+      "fuel": "Petrol",
+      "status": "Active"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "name": "BYD",
+  "country": "China",
+  "type": "EV",
+  "status": "Active",
+  "models": [
+   {
+    "name": "Atto 3",
+    "body": "SUV",
+    "status": "Active",
+    "variants": [
+     {
+      "name": "Dynamic",
+      "fuel": "Electric",
+      "status": "Active"
+     },
+     {
+      "name": "Premium",
+      "fuel": "Electric",
+      "status": "Active"
+     }
+    ]
+   },
+   {
+    "name": "Seal",
+    "body": "Sedan",
+    "status": "Active",
+    "variants": [
+     {
+      "name": "Dynamic",
+      "fuel": "Electric",
+      "status": "Active"
+     },
+     {
+      "name": "Premium",
+      "fuel": "Electric",
+      "status": "Active"
+     },
+     {
+      "name": "Performance",
+      "fuel": "Electric",
+      "status": "Active"
+     }
+    ]
+   },
+   {
+    "name": "eMAX 7",
+    "body": "MUV",
+    "status": "Active",
+    "variants": [
+     {
+      "name": "Premium 6-Seater",
+      "fuel": "Electric",
+      "status": "Active"
+     },
+     {
+      "name": "Superior 7-Seater",
+      "fuel": "Electric",
+      "status": "Active"
+     }
+    ]
+   },
+   {
+    "name": "Sealion 7",
+    "body": "SUV",
+    "status": "Active",
+    "variants": [
+     {
+      "name": "Premium",
+      "fuel": "Electric",
+      "status": "Active"
+     },
+     {
+      "name": "Performance",
+      "fuel": "Electric",
+      "status": "Active"
+     }
+    ]
+   },
+   {
+    "name": "Dolphin",
+    "body": "Hatchback",
+    "status": "Active",
+    "variants": [
+     {
+      "name": "Dynamic",
+      "fuel": "Electric",
+      "status": "Active"
+     },
+     {
+      "name": "Premium",
+      "fuel": "Electric",
+      "status": "Active"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "name": "Isuzu",
+  "country": "Japan",
+  "type": "Mass Market",
+  "status": "Active",
+  "models": [
+   {
+    "name": "D-Max",
+    "body": "Pickup",
+    "status": "Active",
+    "variants": [
+     {
+      "name": "Std",
+      "fuel": "Diesel",
+      "status": "Active"
+     },
+     {
+      "name": "High",
+      "fuel": "Diesel",
+      "status": "Active"
+     }
+    ]
+   },
+   {
+    "name": "Hi-Lander",
+    "body": "Pickup",
+    "status": "Active",
+    "variants": [
+     {
+      "name": "Std",
+      "fuel": "Diesel",
+      "status": "Active"
+     }
+    ]
+   },
+   {
+    "name": "V-Cross",
+    "body": "Pickup",
+    "status": "Active",
+    "variants": [
+     {
+      "name": "Z",
+      "fuel": "Diesel",
+      "status": "Active"
+     },
+     {
+      "name": "Z Prestige",
+      "fuel": "Diesel",
+      "status": "Active"
+     }
+    ]
+   },
+   {
+    "name": "MU-X",
+    "body": "SUV",
+    "status": "Active",
+    "variants": [
+     {
+      "name": "4x2",
+      "fuel": "Diesel",
+      "status": "Active"
+     },
+     {
+      "name": "4x4",
+      "fuel": "Diesel",
+      "status": "Active"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "name": "Force Motors",
+  "country": "India",
+  "type": "Mass Market",
+  "status": "Active",
+  "models": [
+   {
+    "name": "Gurkha",
+    "body": "SUV",
+    "status": "Active",
+    "variants": [
+     {
+      "name": "Std",
+      "fuel": "Diesel",
+      "status": "Active"
+     },
+     {
+      "name": "Xplorer",
+      "fuel": "Diesel",
+      "status": "Active"
+     }
+    ]
+   },
+   {
+    "name": "Gurkha 5-Door",
+    "body": "SUV",
+    "status": "Active",
+    "variants": [
+     {
+      "name": "Xplorer",
+      "fuel": "Diesel",
+      "status": "Active"
+     }
+    ]
+   },
+   {
+    "name": "Trax Cruiser",
+    "body": "Van",
+    "status": "Active",
+    "variants": [
+     {
+      "name": "Std",
+      "fuel": "Diesel",
+      "status": "Active"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "name": "Mercedes-Benz",
+  "country": "Germany",
+  "type": "Luxury",
+  "status": "Active",
+  "models": [
+   {
+    "name": "A-Class Hatchback",
+    "body": "Hatchback",
+    "status": "Active",
+    "variants": [
+     {
+      "name": "Base",
+      "fuel": "Petrol",
+      "status": "Active"
+     },
+     {
+      "name": "Top",
+      "fuel": "Petrol",
+      "status": "Active"
+     }
+    ]
+   },
+   {
+    "name": "C-Class",
+    "body": "Sedan",
+    "status": "Active",
+    "variants": [
+     {
+      "name": "Base",
+      "fuel": "Petrol",
+      "status": "Active"
+     },
+     {
+      "name": "Top",
+      "fuel": "Petrol",
+      "status": "Active"
+     }
+    ]
+   },
+   {
+    "name": "E-Class",
+    "body": "Sedan",
+    "status": "Active",
+    "variants": [
+     {
+      "name": "Base",
+      "fuel": "Petrol",
+      "status": "Active"
+     },
+     {
+      "name": "Top",
+      "fuel": "Petrol",
+      "status": "Active"
+     }
+    ]
+   },
+   {
+    "name": "S-Class",
+    "body": "Sedan",
+    "status": "Active",
+    "variants": [
+     {
+      "name": "Base",
+      "fuel": "Petrol",
+      "status": "Active"
+     },
+     {
+      "name": "Top",
+      "fuel": "Petrol",
+      "status": "Active"
+     }
+    ]
+   },
+   {
+    "name": "EQA",
+    "body": "SUV",
+    "status": "Active",
+    "variants": [
+     {
+      "name": "Base",
+      "fuel": "Diesel",
+      "status": "Active"
+     },
+     {
+      "name": "Top",
+      "fuel": "Diesel",
+      "status": "Active"
+     }
+    ]
+   },
+   {
+    "name": "EQB",
+    "body": "SUV",
+    "status": "Active",
+    "variants": [
+     {
+      "name": "Base",
+      "fuel": "Diesel",
+      "status": "Active"
+     },
+     {
+      "name": "Top",
+      "fuel": "Diesel",
+      "status": "Active"
+     }
+    ]
+   },
+   {
+    "name": "EQE",
+    "body": "Sedan",
+    "status": "Active",
+    "variants": [
+     {
+      "name": "Base",
+      "fuel": "Petrol",
+      "status": "Active"
+     },
+     {
+      "name": "Top",
+      "fuel": "Petrol",
+      "status": "Active"
+     }
+    ]
+   },
+   {
+    "name": "EQS",
+    "body": "Sedan",
+    "status": "Active",
+    "variants": [
+     {
+      "name": "Base",
+      "fuel": "Petrol",
+      "status": "Active"
+     },
+     {
+      "name": "Top",
+      "fuel": "Petrol",
+      "status": "Active"
+     }
+    ]
+   },
+   {
+    "name": "GLA",
+    "body": "SUV",
+    "status": "Active",
+    "variants": [
+     {
+      "name": "Base",
+      "fuel": "Diesel",
+      "status": "Active"
+     },
+     {
+      "name": "Top",
+      "fuel": "Diesel",
+      "status": "Active"
+     }
+    ]
+   },
+   {
+    "name": "GLB",
+    "body": "SUV",
+    "status": "Active",
+    "variants": [
+     {
+      "name": "Base",
+      "fuel": "Diesel",
+      "status": "Active"
+     },
+     {
+      "name": "Top",
+      "fuel": "Diesel",
+      "status": "Active"
+     }
+    ]
+   },
+   {
+    "name": "GLC",
+    "body": "SUV",
+    "status": "Active",
+    "variants": [
+     {
+      "name": "Base",
+      "fuel": "Diesel",
+      "status": "Active"
+     },
+     {
+      "name": "Top",
+      "fuel": "Diesel",
+      "status": "Active"
+     }
+    ]
+   },
+   {
+    "name": "GLE",
+    "body": "SUV",
+    "status": "Active",
+    "variants": [
+     {
+      "name": "Base",
+      "fuel": "Diesel",
+      "status": "Active"
+     },
+     {
+      "name": "Top",
+      "fuel": "Diesel",
+      "status": "Active"
+     }
+    ]
+   },
+   {
+    "name": "GLS",
+    "body": "Luxury SUV",
+    "status": "Active",
+    "variants": [
+     {
+      "name": "Base",
+      "fuel": "Diesel",
+      "status": "Active"
+     },
+     {
+      "name": "Top",
+      "fuel": "Diesel",
+      "status": "Active"
+     }
+    ]
+   },
+   {
+    "name": "G-Class",
+    "body": "Luxury SUV",
+    "status": "Active",
+    "variants": [
+     {
+      "name": "Base",
+      "fuel": "Diesel",
+      "status": "Active"
+     },
+     {
+      "name": "Top",
+      "fuel": "Diesel",
+      "status": "Active"
+     }
+    ]
+   },
+   {
+    "name": "GLC Coupé",
+    "body": "Coupe",
+    "status": "Active",
+    "variants": [
+     {
+      "name": "Base",
+      "fuel": "Petrol",
+      "status": "Active"
+     },
+     {
+      "name": "Top",
+      "fuel": "Petrol",
+      "status": "Active"
+     }
+    ]
+   },
+   {
+    "name": "GLE Coupé",
+    "body": "Coupe",
+    "status": "Active",
+    "variants": [
+     {
+      "name": "Base",
+      "fuel": "Petrol",
+      "status": "Active"
+     },
+     {
+      "name": "Top",
+      "fuel": "Petrol",
+      "status": "Active"
+     }
+    ]
+   },
+   {
+    "name": "CLE Coupé",
+    "body": "Coupe",
+    "status": "Active",
+    "variants": [
+     {
+      "name": "Base",
+      "fuel": "Petrol",
+      "status": "Active"
+     },
+     {
+      "name": "Top",
+      "fuel": "Petrol",
+      "status": "Active"
+     }
+    ]
+   },
+   {
+    "name": "CLE Cabriolet",
+    "body": "Convertible",
+    "status": "Active",
+    "variants": [
+     {
+      "name": "Base",
+      "fuel": "Petrol",
+      "status": "Active"
+     },
+     {
+      "name": "Top",
+      "fuel": "Petrol",
+      "status": "Active"
+     }
+    ]
+   },
+   {
+    "name": "Mercedes-AMG GT Coupé",
+    "body": "Coupe",
+    "status": "Active",
+    "variants": [
+     {
+      "name": "Base",
+      "fuel": "Petrol",
+      "status": "Active"
+     },
+     {
+      "name": "Top",
+      "fuel": "Petrol",
+      "status": "Active"
+     }
+    ]
+   },
+   {
+    "name": "Mercedes-Maybach GLS",
+    "body": "Luxury SUV",
+    "status": "Active",
+    "variants": [
+     {
+      "name": "Base",
+      "fuel": "Diesel",
+      "status": "Active"
+     },
+     {
+      "name": "Top",
+      "fuel": "Diesel",
+      "status": "Active"
+     }
+    ]
+   },
+   {
+    "name": "Mercedes-Maybach SL",
+    "body": "Convertible",
+    "status": "Active",
+    "variants": [
+     {
+      "name": "Base",
+      "fuel": "Petrol",
+      "status": "Active"
+     },
+     {
+      "name": "Top",
+      "fuel": "Petrol",
+      "status": "Active"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "name": "BMW",
+  "country": "Germany",
+  "type": "Luxury",
+  "status": "Active",
+  "models": [
+   {
+    "name": "2 Series Gran Coupé",
+    "body": "Coupe",
+    "status": "Active",
+    "variants": [
+     {
+      "name": "Base",
+      "fuel": "Petrol",
+      "status": "Active"
+     },
+     {
+      "name": "Top",
+      "fuel": "Petrol",
+      "status": "Active"
+     }
+    ]
+   },
+   {
+    "name": "3 Series",
+    "body": "Sedan",
+    "status": "Active",
+    "variants": [
+     {
+      "name": "Base",
+      "fuel": "Petrol",
+      "status": "Active"
+     },
+     {
+      "name": "Top",
+      "fuel": "Petrol",
+      "status": "Active"
+     }
+    ]
+   },
+   {
+    "name": "5 Series",
+    "body": "Sedan",
+    "status": "Active",
+    "variants": [
+     {
+      "name": "Base",
+      "fuel": "Petrol",
+      "status": "Active"
+     },
+     {
+      "name": "Top",
+      "fuel": "Petrol",
+      "status": "Active"
+     }
+    ]
+   },
+   {
+    "name": "7 Series",
+    "body": "Sedan",
+    "status": "Active",
+    "variants": [
+     {
+      "name": "Base",
+      "fuel": "Petrol",
+      "status": "Active"
+     },
+     {
+      "name": "Top",
+      "fuel": "Petrol",
+      "status": "Active"
+     }
+    ]
+   },
+   {
+    "name": "X1",
+    "body": "SUV",
+    "status": "Active",
+    "variants": [
+     {
+      "name": "Base",
+      "fuel": "Diesel",
+      "status": "Active"
+     },
+     {
+      "name": "Top",
+      "fuel": "Diesel",
+      "status": "Active"
+     }
+    ]
+   },
+   {
+    "name": "X1 LWB",
+    "body": "SUV",
+    "status": "Active",
+    "variants": [
+     {
+      "name": "Base",
+      "fuel": "Diesel",
+      "status": "Active"
+     },
+     {
+      "name": "Top",
+      "fuel": "Diesel",
+      "status": "Active"
+     }
+    ]
+   },
+   {
+    "name": "X3",
+    "body": "SUV",
+    "status": "Active",
+    "variants": [
+     {
+      "name": "Base",
+      "fuel": "Diesel",
+      "status": "Active"
+     },
+     {
+      "name": "Top",
+      "fuel": "Diesel",
+      "status": "Active"
+     }
+    ]
+   },
+   {
+    "name": "X5",
+    "body": "SUV",
+    "status": "Active",
+    "variants": [
+     {
+      "name": "Base",
+      "fuel": "Diesel",
+      "status": "Active"
+     },
+     {
+      "name": "Top",
+      "fuel": "Diesel",
+      "status": "Active"
+     }
+    ]
+   },
+   {
+    "name": "X6",
+    "body": "SUV",
+    "status": "Active",
+    "variants": [
+     {
+      "name": "Base",
+      "fuel": "Diesel",
+      "status": "Active"
+     },
+     {
+      "name": "Top",
+      "fuel": "Diesel",
+      "status": "Active"
+     }
+    ]
+   },
+   {
+    "name": "X7",
+    "body": "Luxury SUV",
+    "status": "Active",
+    "variants": [
+     {
+      "name": "Base",
+      "fuel": "Diesel",
+      "status": "Active"
+     },
+     {
+      "name": "Top",
+      "fuel": "Diesel",
+      "status": "Active"
+     }
+    ]
+   },
+   {
+    "name": "i4",
+    "body": "Sedan",
+    "status": "Active",
+    "variants": [
+     {
+      "name": "Base",
+      "fuel": "Petrol",
+      "status": "Active"
+     },
+     {
+      "name": "Top",
+      "fuel": "Petrol",
+      "status": "Active"
+     }
+    ]
+   },
+   {
+    "name": "i5",
+    "body": "Sedan",
+    "status": "Active",
+    "variants": [
+     {
+      "name": "Base",
+      "fuel": "Petrol",
+      "status": "Active"
+     },
+     {
+      "name": "Top",
+      "fuel": "Petrol",
+      "status": "Active"
+     }
+    ]
+   },
+   {
+    "name": "i7",
+    "body": "Sedan",
+    "status": "Active",
+    "variants": [
+     {
+      "name": "Base",
+      "fuel": "Petrol",
+      "status": "Active"
+     },
+     {
+      "name": "Top",
+      "fuel": "Petrol",
+      "status": "Active"
+     }
+    ]
+   },
+   {
+    "name": "iX",
+    "body": "SUV",
+    "status": "Active",
+    "variants": [
+     {
+      "name": "Base",
+      "fuel": "Diesel",
+      "status": "Active"
+     },
+     {
+      "name": "Top",
+      "fuel": "Diesel",
+      "status": "Active"
+     }
+    ]
+   },
+   {
+    "name": "iX1 LWB",
+    "body": "SUV",
+    "status": "Active",
+    "variants": [
+     {
+      "name": "Base",
+      "fuel": "Diesel",
+      "status": "Active"
+     },
+     {
+      "name": "Top",
+      "fuel": "Diesel",
+      "status": "Active"
+     }
+    ]
+   },
+   {
+    "name": "Z4",
+    "body": "Convertible",
+    "status": "Active",
+    "variants": [
+     {
+      "name": "Base",
+      "fuel": "Petrol",
+      "status": "Active"
+     },
+     {
+      "name": "Top",
+      "fuel": "Petrol",
+      "status": "Active"
+     }
+    ]
+   },
+   {
+    "name": "M2",
+    "body": "Coupe",
+    "status": "Active",
+    "variants": [
+     {
+      "name": "Base",
+      "fuel": "Petrol",
+      "status": "Active"
+     },
+     {
+      "name": "Top",
+      "fuel": "Petrol",
+      "status": "Active"
+     }
+    ]
+   },
+   {
+    "name": "M3",
+    "body": "Sedan",
+    "status": "Active",
+    "variants": [
+     {
+      "name": "Base",
+      "fuel": "Petrol",
+      "status": "Active"
+     },
+     {
+      "name": "Top",
+      "fuel": "Petrol",
+      "status": "Active"
+     }
+    ]
+   },
+   {
+    "name": "M4",
+    "body": "Coupe",
+    "status": "Active",
+    "variants": [
+     {
+      "name": "Base",
+      "fuel": "Petrol",
+      "status": "Active"
+     },
+     {
+      "name": "Top",
+      "fuel": "Petrol",
+      "status": "Active"
+     }
+    ]
+   },
+   {
+    "name": "M5",
+    "body": "Sedan",
+    "status": "Active",
+    "variants": [
+     {
+      "name": "Base",
+      "fuel": "Petrol",
+      "status": "Active"
+     },
+     {
+      "name": "Top",
+      "fuel": "Petrol",
+      "status": "Active"
+     }
+    ]
+   },
+   {
+    "name": "XM",
+    "body": "Luxury SUV",
+    "status": "Active",
+    "variants": [
+     {
+      "name": "Base",
+      "fuel": "Diesel",
+      "status": "Active"
+     },
+     {
+      "name": "Top",
+      "fuel": "Diesel",
+      "status": "Active"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "name": "Audi",
+  "country": "Germany",
+  "type": "Luxury",
+  "status": "Active",
+  "models": [
+   {
+    "name": "A4",
+    "body": "Sedan",
+    "status": "Active",
+    "variants": [
+     {
+      "name": "Base",
+      "fuel": "Petrol",
+      "status": "Active"
+     },
+     {
+      "name": "Top",
+      "fuel": "Petrol",
+      "status": "Active"
+     }
+    ]
+   },
+   {
+    "name": "A6",
+    "body": "Sedan",
+    "status": "Active",
+    "variants": [
+     {
+      "name": "Base",
+      "fuel": "Petrol",
+      "status": "Active"
+     },
+     {
+      "name": "Top",
+      "fuel": "Petrol",
+      "status": "Active"
+     }
+    ]
+   },
+   {
+    "name": "Q3",
+    "body": "SUV",
+    "status": "Active",
+    "variants": [
+     {
+      "name": "Base",
+      "fuel": "Diesel",
+      "status": "Active"
+     },
+     {
+      "name": "Top",
+      "fuel": "Diesel",
+      "status": "Active"
+     }
+    ]
+   },
+   {
+    "name": "Q3 Sportback",
+    "body": "SUV",
+    "status": "Active",
+    "variants": [
+     {
+      "name": "Base",
+      "fuel": "Diesel",
+      "status": "Active"
+     },
+     {
+      "name": "Top",
+      "fuel": "Diesel",
+      "status": "Active"
+     }
+    ]
+   },
+   {
+    "name": "Q5",
+    "body": "SUV",
+    "status": "Active",
+    "variants": [
+     {
+      "name": "Base",
+      "fuel": "Diesel",
+      "status": "Active"
+     },
+     {
+      "name": "Top",
+      "fuel": "Diesel",
+      "status": "Active"
+     }
+    ]
+   },
+   {
+    "name": "Q7",
+    "body": "SUV",
+    "status": "Active",
+    "variants": [
+     {
+      "name": "Base",
+      "fuel": "Diesel",
+      "status": "Active"
+     },
+     {
+      "name": "Top",
+      "fuel": "Diesel",
+      "status": "Active"
+     }
+    ]
+   },
+   {
+    "name": "Q8",
+    "body": "SUV",
+    "status": "Active",
+    "variants": [
+     {
+      "name": "Base",
+      "fuel": "Diesel",
+      "status": "Active"
+     },
+     {
+      "name": "Top",
+      "fuel": "Diesel",
+      "status": "Active"
+     }
+    ]
+   },
+   {
+    "name": "SQ8",
+    "body": "SUV",
+    "status": "Active",
+    "variants": [
+     {
+      "name": "Base",
+      "fuel": "Diesel",
+      "status": "Active"
+     },
+     {
+      "name": "Top",
+      "fuel": "Diesel",
+      "status": "Active"
+     }
+    ]
+   },
+   {
+    "name": "RS Q8",
+    "body": "SUV",
+    "status": "Active",
+    "variants": [
+     {
+      "name": "Base",
+      "fuel": "Diesel",
+      "status": "Active"
+     },
+     {
+      "name": "Top",
+      "fuel": "Diesel",
+      "status": "Active"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "name": "Volvo Cars",
+  "country": "Sweden",
+  "type": "Luxury",
+  "status": "Active",
+  "models": [
+   {
+    "name": "EX30",
+    "body": "SUV",
+    "status": "Active",
+    "variants": [
+     {
+      "name": "Base",
+      "fuel": "Diesel",
+      "status": "Active"
+     },
+     {
+      "name": "Top",
+      "fuel": "Diesel",
+      "status": "Active"
+     }
+    ]
+   },
+   {
+    "name": "XC40",
+    "body": "SUV",
+    "status": "Active",
+    "variants": [
+     {
+      "name": "Base",
+      "fuel": "Diesel",
+      "status": "Active"
+     },
+     {
+      "name": "Top",
+      "fuel": "Diesel",
+      "status": "Active"
+     }
+    ]
+   },
+   {
+    "name": "XC40 Recharge",
+    "body": "SUV",
+    "status": "Active",
+    "variants": [
+     {
+      "name": "Base",
+      "fuel": "Diesel",
+      "status": "Active"
+     },
+     {
+      "name": "Top",
+      "fuel": "Diesel",
+      "status": "Active"
+     }
+    ]
+   },
+   {
+    "name": "XC60",
+    "body": "SUV",
+    "status": "Active",
+    "variants": [
+     {
+      "name": "Base",
+      "fuel": "Diesel",
+      "status": "Active"
+     },
+     {
+      "name": "Top",
+      "fuel": "Diesel",
+      "status": "Active"
+     }
+    ]
+   },
+   {
+    "name": "XC90",
+    "body": "Luxury SUV",
+    "status": "Active",
+    "variants": [
+     {
+      "name": "Base",
+      "fuel": "Diesel",
+      "status": "Active"
+     },
+     {
+      "name": "Top",
+      "fuel": "Diesel",
+      "status": "Active"
+     }
+    ]
+   },
+   {
+    "name": "C40 Recharge",
+    "body": "SUV",
+    "status": "Active",
+    "variants": [
+     {
+      "name": "Base",
+      "fuel": "Diesel",
+      "status": "Active"
+     },
+     {
+      "name": "Top",
+      "fuel": "Diesel",
+      "status": "Active"
+     }
+    ]
+   },
+   {
+    "name": "EC40",
+    "body": "SUV",
+    "status": "Active",
+    "variants": [
+     {
+      "name": "Base",
+      "fuel": "Diesel",
+      "status": "Active"
+     },
+     {
+      "name": "Top",
+      "fuel": "Diesel",
+      "status": "Active"
+     }
+    ]
+   },
+   {
+    "name": "EX40",
+    "body": "SUV",
+    "status": "Active",
+    "variants": [
+     {
+      "name": "Base",
+      "fuel": "Diesel",
+      "status": "Active"
+     },
+     {
+      "name": "Top",
+      "fuel": "Diesel",
+      "status": "Active"
+     }
+    ]
+   },
+   {
+    "name": "EM90",
+    "body": "Van",
+    "status": "Active",
+    "variants": [
+     {
+      "name": "Base",
+      "fuel": "Diesel",
+      "status": "Active"
+     },
+     {
+      "name": "Top",
+      "fuel": "Diesel",
+      "status": "Active"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "name": "Lexus",
+  "country": "Japan",
+  "type": "Luxury",
+  "status": "Active",
+  "models": [
+   {
+    "name": "ES",
+    "body": "Sedan",
+    "status": "Active",
+    "variants": [
+     {
+      "name": "Base",
+      "fuel": "Petrol",
+      "status": "Active"
+     },
+     {
+      "name": "Top",
+      "fuel": "Petrol",
+      "status": "Active"
+     }
+    ]
+   },
+   {
+    "name": "ES 500e",
+    "body": "Sedan",
+    "status": "Active",
+    "variants": [
+     {
+      "name": "Base",
+      "fuel": "Petrol",
+      "status": "Active"
+     },
+     {
+      "name": "Top",
+      "fuel": "Petrol",
+      "status": "Active"
+     }
+    ]
+   },
+   {
+    "name": "NX",
+    "body": "SUV",
+    "status": "Active",
+    "variants": [
+     {
+      "name": "Base",
+      "fuel": "Diesel",
+      "status": "Active"
+     },
+     {
+      "name": "Top",
+      "fuel": "Diesel",
+      "status": "Active"
+     }
+    ]
+   },
+   {
+    "name": "RX",
+    "body": "SUV",
+    "status": "Active",
+    "variants": [
+     {
+      "name": "Base",
+      "fuel": "Diesel",
+      "status": "Active"
+     },
+     {
+      "name": "Top",
+      "fuel": "Diesel",
+      "status": "Active"
+     }
+    ]
+   },
+   {
+    "name": "LX",
+    "body": "Luxury SUV",
+    "status": "Active",
+    "variants": [
+     {
+      "name": "Base",
+      "fuel": "Diesel",
+      "status": "Active"
+     },
+     {
+      "name": "Top",
+      "fuel": "Diesel",
+      "status": "Active"
+     }
+    ]
+   },
+   {
+    "name": "LM",
+    "body": "Van",
+    "status": "Active",
+    "variants": [
+     {
+      "name": "Base",
+      "fuel": "Diesel",
+      "status": "Active"
+     },
+     {
+      "name": "Top",
+      "fuel": "Diesel",
+      "status": "Active"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "name": "Jaguar",
+  "country": "UK",
+  "type": "Luxury",
+  "status": "Active",
+  "models": [
+   {
+    "name": "F-PACE",
+    "body": "SUV",
+    "status": "Active",
+    "variants": [
+     {
+      "name": "Base",
+      "fuel": "Diesel",
+      "status": "Active"
+     },
+     {
+      "name": "Top",
+      "fuel": "Diesel",
+      "status": "Active"
+     }
+    ]
+   },
+   {
+    "name": "I-PACE",
+    "body": "SUV",
+    "status": "Active",
+    "variants": [
+     {
+      "name": "Base",
+      "fuel": "Diesel",
+      "status": "Active"
+     },
+     {
+      "name": "Top",
+      "fuel": "Diesel",
+      "status": "Active"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "name": "Land Rover",
+  "country": "UK",
+  "type": "Luxury",
+  "status": "Active",
+  "models": [
+   {
+    "name": "Range Rover",
+    "body": "Luxury SUV",
+    "status": "Active",
+    "variants": [
+     {
+      "name": "Base",
+      "fuel": "Diesel",
+      "status": "Active"
+     },
+     {
+      "name": "Top",
+      "fuel": "Diesel",
+      "status": "Active"
+     }
+    ]
+   },
+   {
+    "name": "Range Rover Sport",
+    "body": "Luxury SUV",
+    "status": "Active",
+    "variants": [
+     {
+      "name": "Base",
+      "fuel": "Diesel",
+      "status": "Active"
+     },
+     {
+      "name": "Top",
+      "fuel": "Diesel",
+      "status": "Active"
+     }
+    ]
+   },
+   {
+    "name": "Range Rover Velar",
+    "body": "SUV",
+    "status": "Active",
+    "variants": [
+     {
+      "name": "Base",
+      "fuel": "Diesel",
+      "status": "Active"
+     },
+     {
+      "name": "Top",
+      "fuel": "Diesel",
+      "status": "Active"
+     }
+    ]
+   },
+   {
+    "name": "Range Rover Evoque",
+    "body": "SUV",
+    "status": "Active",
+    "variants": [
+     {
+      "name": "Base",
+      "fuel": "Diesel",
+      "status": "Active"
+     },
+     {
+      "name": "Top",
+      "fuel": "Diesel",
+      "status": "Active"
+     }
+    ]
+   },
+   {
+    "name": "Defender 90",
+    "body": "SUV",
+    "status": "Active",
+    "variants": [
+     {
+      "name": "Base",
+      "fuel": "Diesel",
+      "status": "Active"
+     },
+     {
+      "name": "Top",
+      "fuel": "Diesel",
+      "status": "Active"
+     }
+    ]
+   },
+   {
+    "name": "Defender 110",
+    "body": "SUV",
+    "status": "Active",
+    "variants": [
+     {
+      "name": "Base",
+      "fuel": "Diesel",
+      "status": "Active"
+     },
+     {
+      "name": "Top",
+      "fuel": "Diesel",
+      "status": "Active"
+     }
+    ]
+   },
+   {
+    "name": "Defender 130",
+    "body": "SUV",
+    "status": "Active",
+    "variants": [
+     {
+      "name": "Base",
+      "fuel": "Diesel",
+      "status": "Active"
+     },
+     {
+      "name": "Top",
+      "fuel": "Diesel",
+      "status": "Active"
+     }
+    ]
+   },
+   {
+    "name": "Discovery",
+    "body": "SUV",
+    "status": "Active",
+    "variants": [
+     {
+      "name": "Base",
+      "fuel": "Diesel",
+      "status": "Active"
+     },
+     {
+      "name": "Top",
+      "fuel": "Diesel",
+      "status": "Active"
+     }
+    ]
+   },
+   {
+    "name": "Discovery Sport",
+    "body": "SUV",
+    "status": "Active",
+    "variants": [
+     {
+      "name": "Base",
+      "fuel": "Diesel",
+      "status": "Active"
+     },
+     {
+      "name": "Top",
+      "fuel": "Diesel",
+      "status": "Active"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "name": "MINI",
+  "country": "UK",
+  "type": "Premium",
+  "status": "Active",
+  "models": [
+   {
+    "name": "Cooper",
+    "body": "Hatchback",
+    "status": "Active",
+    "variants": [
+     {
+      "name": "Base",
+      "fuel": "Petrol",
+      "status": "Active"
+     },
+     {
+      "name": "Top",
+      "fuel": "Petrol",
+      "status": "Active"
+     }
+    ]
+   },
+   {
+    "name": "Countryman",
+    "body": "SUV",
+    "status": "Active",
+    "variants": [
+     {
+      "name": "Base",
+      "fuel": "Diesel",
+      "status": "Active"
+     },
+     {
+      "name": "Top",
+      "fuel": "Diesel",
+      "status": "Active"
+     }
+    ]
+   },
+   {
+    "name": "Aceman",
+    "body": "Crossover",
+    "status": "Active",
+    "variants": [
+     {
+      "name": "Base",
+      "fuel": "Petrol",
+      "status": "Active"
+     },
+     {
+      "name": "Top",
+      "fuel": "Petrol",
+      "status": "Active"
+     }
+    ]
+   },
+   {
+    "name": "Convertible",
+    "body": "Convertible",
+    "status": "Active",
+    "variants": [
+     {
+      "name": "Base",
+      "fuel": "Petrol",
+      "status": "Active"
+     },
+     {
+      "name": "Top",
+      "fuel": "Petrol",
+      "status": "Active"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "name": "Porsche",
+  "country": "Germany",
+  "type": "Performance",
+  "status": "Active",
+  "models": [
+   {
+    "name": "911",
+    "body": "Sports Car",
+    "status": "Active",
+    "variants": [
+     {
+      "name": "Base",
+      "fuel": "Petrol",
+      "status": "Active"
+     },
+     {
+      "name": "Top",
+      "fuel": "Petrol",
+      "status": "Active"
+     }
+    ]
+   },
+   {
+    "name": "Taycan",
+    "body": "Sedan",
+    "status": "Active",
+    "variants": [
+     {
+      "name": "Base",
+      "fuel": "Petrol",
+      "status": "Active"
+     },
+     {
+      "name": "Top",
+      "fuel": "Petrol",
+      "status": "Active"
+     }
+    ]
+   },
+   {
+    "name": "Panamera",
+    "body": "Sedan",
+    "status": "Active",
+    "variants": [
+     {
+      "name": "Base",
+      "fuel": "Petrol",
+      "status": "Active"
+     },
+     {
+      "name": "Top",
+      "fuel": "Petrol",
+      "status": "Active"
+     }
+    ]
+   },
+   {
+    "name": "Macan",
+    "body": "SUV",
+    "status": "Active",
+    "variants": [
+     {
+      "name": "Base",
+      "fuel": "Diesel",
+      "status": "Active"
+     },
+     {
+      "name": "Top",
+      "fuel": "Diesel",
+      "status": "Active"
+     }
+    ]
+   },
+   {
+    "name": "Macan Electric",
+    "body": "SUV",
+    "status": "Active",
+    "variants": [
+     {
+      "name": "Base",
+      "fuel": "Diesel",
+      "status": "Active"
+     },
+     {
+      "name": "Top",
+      "fuel": "Diesel",
+      "status": "Active"
+     }
+    ]
+   },
+   {
+    "name": "Cayenne",
+    "body": "SUV",
+    "status": "Active",
+    "variants": [
+     {
+      "name": "Base",
+      "fuel": "Diesel",
+      "status": "Active"
+     },
+     {
+      "name": "Top",
+      "fuel": "Diesel",
+      "status": "Active"
+     }
+    ]
+   },
+   {
+    "name": "Cayenne Electric",
+    "body": "SUV",
+    "status": "Active",
+    "variants": [
+     {
+      "name": "Base",
+      "fuel": "Diesel",
+      "status": "Active"
+     },
+     {
+      "name": "Top",
+      "fuel": "Diesel",
+      "status": "Active"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "name": "Ferrari",
+  "country": "Italy",
+  "type": "Performance",
+  "status": "Active",
+  "models": [
+   {
+    "name": "296 GTB",
+    "body": "Sports Car",
+    "status": "Active",
+    "variants": [
+     {
+      "name": "Base",
+      "fuel": "Petrol",
+      "status": "Active"
+     },
+     {
+      "name": "Top",
+      "fuel": "Petrol",
+      "status": "Active"
+     }
+    ]
+   },
+   {
+    "name": "296 GTS",
+    "body": "Convertible",
+    "status": "Active",
+    "variants": [
+     {
+      "name": "Base",
+      "fuel": "Petrol",
+      "status": "Active"
+     },
+     {
+      "name": "Top",
+      "fuel": "Petrol",
+      "status": "Active"
+     }
+    ]
+   },
+   {
+    "name": "Roma",
+    "body": "Coupe",
+    "status": "Active",
+    "variants": [
+     {
+      "name": "Base",
+      "fuel": "Petrol",
+      "status": "Active"
+     },
+     {
+      "name": "Top",
+      "fuel": "Petrol",
+      "status": "Active"
+     }
+    ]
+   },
+   {
+    "name": "Roma Spider",
+    "body": "Convertible",
+    "status": "Active",
+    "variants": [
+     {
+      "name": "Base",
+      "fuel": "Petrol",
+      "status": "Active"
+     },
+     {
+      "name": "Top",
+      "fuel": "Petrol",
+      "status": "Active"
+     }
+    ]
+   },
+   {
+    "name": "Purosangue",
+    "body": "Luxury SUV",
+    "status": "Active",
+    "variants": [
+     {
+      "name": "Base",
+      "fuel": "Diesel",
+      "status": "Active"
+     },
+     {
+      "name": "Top",
+      "fuel": "Diesel",
+      "status": "Active"
+     }
+    ]
+   },
+   {
+    "name": "SF90 Stradale",
+    "body": "Sports Car",
+    "status": "Active",
+    "variants": [
+     {
+      "name": "Base",
+      "fuel": "Petrol",
+      "status": "Active"
+     },
+     {
+      "name": "Top",
+      "fuel": "Petrol",
+      "status": "Active"
+     }
+    ]
+   },
+   {
+    "name": "SF90 Spider",
+    "body": "Convertible",
+    "status": "Active",
+    "variants": [
+     {
+      "name": "Base",
+      "fuel": "Petrol",
+      "status": "Active"
+     },
+     {
+      "name": "Top",
+      "fuel": "Petrol",
+      "status": "Active"
+     }
+    ]
+   },
+   {
+    "name": "12Cilindri",
+    "body": "Coupe",
+    "status": "Active",
+    "variants": [
+     {
+      "name": "Base",
+      "fuel": "Petrol",
+      "status": "Active"
+     },
+     {
+      "name": "Top",
+      "fuel": "Petrol",
+      "status": "Active"
+     }
+    ]
+   },
+   {
+    "name": "12Cilindri Spider",
+    "body": "Convertible",
+    "status": "Active",
+    "variants": [
+     {
+      "name": "Base",
+      "fuel": "Petrol",
+      "status": "Active"
+     },
+     {
+      "name": "Top",
+      "fuel": "Petrol",
+      "status": "Active"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "name": "Lamborghini",
+  "country": "Italy",
+  "type": "Performance",
+  "status": "Active",
+  "models": [
+   {
+    "name": "Revuelto",
+    "body": "Sports Car",
+    "status": "Active",
+    "variants": [
+     {
+      "name": "Base",
+      "fuel": "Petrol",
+      "status": "Active"
+     },
+     {
+      "name": "Top",
+      "fuel": "Petrol",
+      "status": "Active"
+     }
+    ]
+   },
+   {
+    "name": "Temerario",
+    "body": "Sports Car",
+    "status": "Active",
+    "variants": [
+     {
+      "name": "Base",
+      "fuel": "Petrol",
+      "status": "Active"
+     },
+     {
+      "name": "Top",
+      "fuel": "Petrol",
+      "status": "Active"
+     }
+    ]
+   },
+   {
+    "name": "Urus",
+    "body": "Luxury SUV",
+    "status": "Active",
+    "variants": [
+     {
+      "name": "Base",
+      "fuel": "Diesel",
+      "status": "Active"
+     },
+     {
+      "name": "Top",
+      "fuel": "Diesel",
+      "status": "Active"
+     }
+    ]
+   },
+   {
+    "name": "Urus SE",
+    "body": "Luxury SUV",
+    "status": "Active",
+    "variants": [
+     {
+      "name": "Base",
+      "fuel": "Diesel",
+      "status": "Active"
+     },
+     {
+      "name": "Top",
+      "fuel": "Diesel",
+      "status": "Active"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "name": "Aston Martin",
+  "country": "UK",
+  "type": "Performance",
+  "status": "Active",
+  "models": [
+   {
+    "name": "Vantage",
+    "body": "Sports Car",
+    "status": "Active",
+    "variants": [
+     {
+      "name": "Base",
+      "fuel": "Petrol",
+      "status": "Active"
+     },
+     {
+      "name": "Top",
+      "fuel": "Petrol",
+      "status": "Active"
+     }
+    ]
+   },
+   {
+    "name": "DB12",
+    "body": "Coupe",
+    "status": "Active",
+    "variants": [
+     {
+      "name": "Base",
+      "fuel": "Petrol",
+      "status": "Active"
+     },
+     {
+      "name": "Top",
+      "fuel": "Petrol",
+      "status": "Active"
+     }
+    ]
+   },
+   {
+    "name": "Vanquish",
+    "body": "Coupe",
+    "status": "Active",
+    "variants": [
+     {
+      "name": "Base",
+      "fuel": "Petrol",
+      "status": "Active"
+     },
+     {
+      "name": "Top",
+      "fuel": "Petrol",
+      "status": "Active"
+     }
+    ]
+   },
+   {
+    "name": "DBX",
+    "body": "Luxury SUV",
+    "status": "Active",
+    "variants": [
+     {
+      "name": "Base",
+      "fuel": "Diesel",
+      "status": "Active"
+     },
+     {
+      "name": "Top",
+      "fuel": "Diesel",
+      "status": "Active"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "name": "Bentley",
+  "country": "UK",
+  "type": "Luxury",
+  "status": "Active",
+  "models": [
+   {
+    "name": "Continental GT",
+    "body": "Coupe",
+    "status": "Active",
+    "variants": [
+     {
+      "name": "Base",
+      "fuel": "Petrol",
+      "status": "Active"
+     },
+     {
+      "name": "Top",
+      "fuel": "Petrol",
+      "status": "Active"
+     }
+    ]
+   },
+   {
+    "name": "Continental GTC",
+    "body": "Convertible",
+    "status": "Active",
+    "variants": [
+     {
+      "name": "Base",
+      "fuel": "Petrol",
+      "status": "Active"
+     },
+     {
+      "name": "Top",
+      "fuel": "Petrol",
+      "status": "Active"
+     }
+    ]
+   },
+   {
+    "name": "Flying Spur",
+    "body": "Sedan",
+    "status": "Active",
+    "variants": [
+     {
+      "name": "Base",
+      "fuel": "Petrol",
+      "status": "Active"
+     },
+     {
+      "name": "Top",
+      "fuel": "Petrol",
+      "status": "Active"
+     }
+    ]
+   },
+   {
+    "name": "Bentayga",
+    "body": "Luxury SUV",
+    "status": "Active",
+    "variants": [
+     {
+      "name": "Base",
+      "fuel": "Diesel",
+      "status": "Active"
+     },
+     {
+      "name": "Top",
+      "fuel": "Diesel",
+      "status": "Active"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "name": "Rolls-Royce",
+  "country": "UK",
+  "type": "Luxury",
+  "status": "Active",
+  "models": [
+   {
+    "name": "Phantom",
+    "body": "Sedan",
+    "status": "Active",
+    "variants": [
+     {
+      "name": "Base",
+      "fuel": "Petrol",
+      "status": "Active"
+     },
+     {
+      "name": "Top",
+      "fuel": "Petrol",
+      "status": "Active"
+     }
+    ]
+   },
+   {
+    "name": "Ghost",
+    "body": "Sedan",
+    "status": "Active",
+    "variants": [
+     {
+      "name": "Base",
+      "fuel": "Petrol",
+      "status": "Active"
+     },
+     {
+      "name": "Top",
+      "fuel": "Petrol",
+      "status": "Active"
+     }
+    ]
+   },
+   {
+    "name": "Cullinan",
+    "body": "Luxury SUV",
+    "status": "Active",
+    "variants": [
+     {
+      "name": "Base",
+      "fuel": "Diesel",
+      "status": "Active"
+     },
+     {
+      "name": "Top",
+      "fuel": "Diesel",
+      "status": "Active"
+     }
+    ]
+   },
+   {
+    "name": "Spectre",
+    "body": "Coupe",
+    "status": "Active",
+    "variants": [
+     {
+      "name": "Base",
+      "fuel": "Petrol",
+      "status": "Active"
+     },
+     {
+      "name": "Top",
+      "fuel": "Petrol",
+      "status": "Active"
+     }
+    ]
+   },
+   {
+    "name": "Phantom Extended",
+    "body": "Sedan",
+    "status": "Active",
+    "variants": [
+     {
+      "name": "Base",
+      "fuel": "Petrol",
+      "status": "Active"
+     },
+     {
+      "name": "Top",
+      "fuel": "Petrol",
+      "status": "Active"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "name": "Maserati",
+  "country": "Italy",
+  "type": "Luxury",
+  "status": "Active",
+  "models": [
+   {
+    "name": "Grecale",
+    "body": "SUV",
+    "status": "Active",
+    "variants": [
+     {
+      "name": "Base",
+      "fuel": "Diesel",
+      "status": "Active"
+     },
+     {
+      "name": "Top",
+      "fuel": "Diesel",
+      "status": "Active"
+     }
+    ]
+   },
+   {
+    "name": "GranTurismo",
+    "body": "Coupe",
+    "status": "Active",
+    "variants": [
+     {
+      "name": "Base",
+      "fuel": "Petrol",
+      "status": "Active"
+     },
+     {
+      "name": "Top",
+      "fuel": "Petrol",
+      "status": "Active"
+     }
+    ]
+   },
+   {
+    "name": "GranCabrio",
+    "body": "Convertible",
+    "status": "Active",
+    "variants": [
+     {
+      "name": "Base",
+      "fuel": "Petrol",
+      "status": "Active"
+     },
+     {
+      "name": "Top",
+      "fuel": "Petrol",
+      "status": "Active"
+     }
+    ]
+   },
+   {
+    "name": "MC20",
+    "body": "Sports Car",
+    "status": "Active",
+    "variants": [
+     {
+      "name": "Base",
+      "fuel": "Petrol",
+      "status": "Active"
+     },
+     {
+      "name": "Top",
+      "fuel": "Petrol",
+      "status": "Active"
+     }
+    ]
+   },
+   {
+    "name": "MC20 Cielo",
+    "body": "Convertible",
+    "status": "Active",
+    "variants": [
+     {
+      "name": "Base",
+      "fuel": "Petrol",
+      "status": "Active"
+     },
+     {
+      "name": "Top",
+      "fuel": "Petrol",
+      "status": "Active"
+     }
+    ]
+   },
+   {
+    "name": "Levante",
+    "body": "SUV",
+    "status": "Active",
+    "variants": [
+     {
+      "name": "Base",
+      "fuel": "Diesel",
+      "status": "Active"
+     },
+     {
+      "name": "Top",
+      "fuel": "Diesel",
+      "status": "Active"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "name": "McLaren",
+  "country": "UK",
+  "type": "Performance",
+  "status": "Active",
+  "models": [
+   {
+    "name": "Artura",
+    "body": "Sports Car",
+    "status": "Active",
+    "variants": [
+     {
+      "name": "Base",
+      "fuel": "Petrol",
+      "status": "Active"
+     },
+     {
+      "name": "Top",
+      "fuel": "Petrol",
+      "status": "Active"
+     }
+    ]
+   },
+   {
+    "name": "750S",
+    "body": "Sports Car",
+    "status": "Active",
+    "variants": [
+     {
+      "name": "Base",
+      "fuel": "Petrol",
+      "status": "Active"
+     },
+     {
+      "name": "Top",
+      "fuel": "Petrol",
+      "status": "Active"
+     }
+    ]
+   },
+   {
+    "name": "750S Spider",
+    "body": "Convertible",
+    "status": "Active",
+    "variants": [
+     {
+      "name": "Base",
+      "fuel": "Petrol",
+      "status": "Active"
+     },
+     {
+      "name": "Top",
+      "fuel": "Petrol",
+      "status": "Active"
+     }
+    ]
+   },
+   {
+    "name": "GTS",
+    "body": "Sports Car",
+    "status": "Active",
+    "variants": [
+     {
+      "name": "Base",
+      "fuel": "Petrol",
+      "status": "Active"
+     },
+     {
+      "name": "Top",
+      "fuel": "Petrol",
+      "status": "Active"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "name": "Tesla",
+  "country": "USA",
+  "type": "EV",
+  "status": "Active",
+  "models": [
+   {
+    "name": "Model Y",
+    "body": "SUV",
+    "status": "Active",
+    "variants": [
+     {
+      "name": "Base",
+      "fuel": "Electric",
+      "status": "Active"
+     },
+     {
+      "name": "Top",
+      "fuel": "Electric",
+      "status": "Active"
+     }
+    ]
+   },
+   {
+    "name": "Model Y L",
+    "body": "SUV",
+    "status": "Active",
+    "variants": [
+     {
+      "name": "Base",
+      "fuel": "Electric",
+      "status": "Active"
+     },
+     {
+      "name": "Top",
+      "fuel": "Electric",
+      "status": "Active"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "name": "VinFast",
+  "country": "Vietnam",
+  "type": "EV",
+  "status": "Active",
+  "models": [
+   {
+    "name": "VF 6",
+    "body": "SUV",
+    "status": "Active",
+    "variants": [
+     {
+      "name": "Base",
+      "fuel": "Electric",
+      "status": "Active"
+     },
+     {
+      "name": "Top",
+      "fuel": "Electric",
+      "status": "Active"
+     }
+    ]
+   },
+   {
+    "name": "VF 7",
+    "body": "SUV",
+    "status": "Active",
+    "variants": [
+     {
+      "name": "Base",
+      "fuel": "Electric",
+      "status": "Active"
+     },
+     {
+      "name": "Top",
+      "fuel": "Electric",
+      "status": "Active"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "name": "Leapmotor",
+  "country": "China",
+  "type": "EV",
+  "status": "Active",
+  "models": [
+   {
+    "name": "T03",
+    "body": "Hatchback",
+    "status": "Upcoming",
+    "variants": [
+     {
+      "name": "Base",
+      "fuel": "Electric",
+      "status": "Active"
+     },
+     {
+      "name": "Top",
+      "fuel": "Electric",
+      "status": "Active"
+     }
+    ]
+   },
+   {
+    "name": "C10",
+    "body": "SUV",
+    "status": "Upcoming",
+    "variants": [
+     {
+      "name": "Base",
+      "fuel": "Electric",
+      "status": "Active"
+     },
+     {
+      "name": "Top",
+      "fuel": "Electric",
+      "status": "Active"
+     }
+    ]
+   }
+  ]
+ }
+]

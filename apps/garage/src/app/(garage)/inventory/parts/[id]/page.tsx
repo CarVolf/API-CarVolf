@@ -1,0 +1,191 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { History, Warehouse } from "lucide-react";
+import { DetailList } from "@/components/layout/detail-list";
+import { EmptyState } from "@/components/layout/empty-state";
+import { PageHeader } from "@/components/layout/page-header";
+import { Badge } from "@/components/ui/badge";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { stockStatus } from "@/config/status";
+import { PartDetailActions } from "@/features/inventory/parts/part-detail-actions";
+import { getPart, partFormOptions } from "@/features/inventory/parts/queries";
+import { PART_TYPE_LABELS, partToInput, STOCK_REASON_LABELS } from "@/features/inventory/parts/schemas";
+import { formatDateTime, signedQty, stockStatusOf } from "@/features/inventory/parts/stock-helpers";
+import { can } from "@/lib/access";
+import { formatDate, formatINR } from "@/lib/format";
+import { formatQty, toMilli } from "@/lib/quantity";
+import { cn } from "@/lib/utils";
+import { requireModule } from "@/server/auth/session";
+
+export const metadata: Metadata = { title: "Part" };
+
+const money = (paise: number | null) => (paise == null ? null : formatINR(paise / 100));
+
+export default async function PartPage({ params }: PageProps<"/inventory/parts/[id]">) {
+  const ctx = await requireModule("inventory");
+  const { id } = await params;
+  const rights = { edit: can(ctx.access, "inventory", "edit"), archive: can(ctx.access, "inventory", "delete") };
+  const [data, options] = await Promise.all([
+    getPart(id),
+    rights.edit ? partFormOptions() : Promise.resolve({ categories: [], brands: [], models: [] }),
+  ]);
+  if (!data || data.part.deletedAt) notFound();
+  const p = data.part;
+  const here = data.levels.find((l) => l.branchId === data.activeBranch.id);
+  const available = here?.available ?? "0";
+  const status = stockStatus[stockStatusOf(available, p.reorderLevel)];
+  const anyReserved = data.levels.some((l) => toMilli(l.reserved) > 0);
+  const fits = p.isUniversal ? "Universal" : data.models.map((m) => `${m.make} ${m.model}`).join(", ");
+
+  return (
+    <>
+      <PageHeader
+        title={p.name}
+        description={[p.partNumber, p.category, p.brand].filter(Boolean).join(" · ")}
+        actions={
+          rights.edit || rights.archive ? (
+            <PartDetailActions
+              partId={p.id}
+              name={p.name}
+              partNumber={p.partNumber}
+              defaults={partToInput(p, data.models.map((m) => m.id), here ?? null)}
+              options={options}
+              adjustable={{ id: p.id, name: p.name, partNumber: p.partNumber, unit: p.unit, onHand: here?.onHand ?? "0", reserved: here?.reserved ?? "0" }}
+              branchName={data.activeBranch.name}
+              reserved={anyReserved}
+              can={rights}
+            />
+          ) : undefined
+        }
+      />
+
+      <div className="mb-4 flex flex-wrap items-center gap-2 txt-compact-small text-ui-fg-subtle">
+        <Badge color={status.color}>{status.label}</Badge>
+        <span className="txt-numeric">
+          {formatQty(available, p.unit)} available at {data.activeBranch.name}
+          {p.reorderLevel ? ` · reorder at ${formatQty(p.reorderLevel, p.unit)}` : ""}
+        </span>
+      </div>
+
+      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+        <Card>
+          <CardHeader>
+            <CardTitle>Details</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <DetailList
+              items={[
+                ["Part No.", <span key="n" className="font-mono">{p.partNumber}</span>],
+                ["Type", PART_TYPE_LABELS[p.type]],
+                ["Category", p.category],
+                ["Brand", p.brand],
+                ["Unit", p.unit],
+                ["HSN", p.hsnCode ? <span key="h" className="font-mono">{p.hsnCode}</span> : null],
+                ["GST Rate", `${p.taxRate / 100}%`],
+                ["Purchase Price", money(p.purchasePrice)],
+                ["Selling Price", money(p.sellingPrice)],
+                ["MRP", money(p.mrp)],
+                ["Reorder Level", p.reorderLevel ? formatQty(p.reorderLevel, p.unit) : null],
+                ["Max Level", p.maxLevel ? formatQty(p.maxLevel, p.unit) : null],
+                ["Added On", formatDate(p.createdAt)],
+                ["Last Updated", formatDate(p.updatedAt)],
+              ]}
+            />
+            <div className="mt-4">
+              <p className="txt-compact-xsmall text-ui-fg-muted">Fits</p>
+              <p className="mt-0.5 txt-compact-small text-ui-fg-base">{fits || "No models linked"}</p>
+            </div>
+            {p.description && <p className="mt-4 rounded-inner bg-ui-bg-subtle p-3 txt-small whitespace-pre-line text-ui-fg-subtle">{p.description}</p>}
+          </CardContent>
+        </Card>
+
+        <Card className="gap-0 pb-0">
+          <CardHeader className="pb-4">
+            <CardTitle>Stock by Branch</CardTitle>
+          </CardHeader>
+          {data.levels.length === 0 ? (
+            <EmptyState icon={Warehouse} title="No stock recorded" description="Stock appears here after an opening entry, a receipt or an adjustment." />
+          ) : (
+            <Table label="Stock by branch">
+              <TableHeader>
+                <TableRow className="hairline-t">
+                  <TableHead>Branch</TableHead>
+                  <TableHead className="text-right">On Hand</TableHead>
+                  <TableHead className="text-right">Reserved</TableHead>
+                  <TableHead className="text-right">Available</TableHead>
+                  <TableHead>Rack / Shelf</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {data.levels.map((l) => (
+                  <TableRow key={l.branchId}>
+                    <TableCell className="whitespace-nowrap">
+                      {l.branchName}
+                      {l.branchId === data.activeBranch.id && <span className="ml-1.5 txt-compact-xsmall text-ui-fg-muted">(current)</span>}
+                    </TableCell>
+                    <TableCell className="text-right txt-numeric whitespace-nowrap">{formatQty(l.onHand, p.unit)}</TableCell>
+                    <TableCell className="text-right txt-numeric whitespace-nowrap">{formatQty(l.reserved, p.unit)}</TableCell>
+                    <TableCell className="text-right txt-numeric whitespace-nowrap">{formatQty(l.available, p.unit)}</TableCell>
+                    <TableCell>{[l.rack, l.shelf].filter(Boolean).join(" / ") || "—"}</TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          )}
+        </Card>
+      </div>
+
+      <Card id="stock-card" className="mt-4 scroll-mt-4 gap-0 pb-0">
+        <CardHeader className="pb-4">
+          <CardTitle>Stock Card</CardTitle>
+          <CardDescription>Every movement at {data.activeBranch.name}, newest first, with the balance after each.</CardDescription>
+        </CardHeader>
+        {data.ledger.length === 0 ? (
+          <EmptyState icon={History} title="No movements yet" description="Opening stock, receipts, adjustments and job sheet issues are recorded here." />
+        ) : (
+          <Table label="Stock card">
+            <TableHeader>
+              <TableRow className="hairline-t">
+                <TableHead>When</TableHead>
+                <TableHead>Reason</TableHead>
+                <TableHead>Reference</TableHead>
+                <TableHead className="text-right">Qty</TableHead>
+                <TableHead className="text-right">Balance</TableHead>
+                <TableHead>By</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+                {data.ledger.map((m) => (
+                  <TableRow key={m.id} className="[&>td]:align-top">
+                    <TableCell className="txt-numeric whitespace-nowrap">{formatDateTime(m.createdAt)}</TableCell>
+                    <TableCell className="min-w-40">
+                      {STOCK_REASON_LABELS[m.reason]}
+                      {m.note && m.note !== m.ref?.label && <p className="txt-compact-xsmall text-ui-fg-muted">{m.note}</p>}
+                    </TableCell>
+                    <TableCell className="whitespace-nowrap">
+                      {m.ref?.kind === "purchase_order" ? (
+                        <Link href={`/inventory/purchase-orders/${m.ref.id}`} className="font-mono text-ui-fg-interactive hover:underline">
+                          {m.ref.label}
+                        </Link>
+                      ) : m.ref ? (
+                        <span className={cn(m.ref.kind === "work_order" && "font-mono")}>{m.ref.label}</span>
+                      ) : (
+                        "—"
+                      )}
+                    </TableCell>
+                    <TableCell className={cn("text-right txt-numeric whitespace-nowrap", toMilli(m.quantity) < 0 ? "text-ui-fg-error" : "text-ui-fg-base")}>
+                      {signedQty(m.quantity)} {p.unit}
+                    </TableCell>
+                    <TableCell className="text-right txt-numeric whitespace-nowrap">{formatQty(m.balance, p.unit)}</TableCell>
+                    <TableCell className="whitespace-nowrap text-ui-fg-subtle">{m.by ?? "System"}</TableCell>
+                  </TableRow>
+                ))}
+            </TableBody>
+          </Table>
+        )}
+      </Card>
+    </>
+  );
+}

@@ -1,0 +1,19 @@
+@AGENTS.md
+
+# CV Garage — working notes for Claude
+
+- Read `README.md` → "Architecture" before adding a module, then the screen's spec in `docs/plan/screens.md` and the tables in `docs/architecture/data-model.md`.
+- Load the `taste` skill (`.claude/skills/taste`) before writing any UI, copy, docs or commit text, and follow `docs/design/design-system.md` (CarVolf UI: CarVolf identity on Ghost-UI foundations, Medusa UI structure) for every screen.
+- Modules are defined only in `src/config/modules.ts`; role templates in `src/config/role-templates.ts`; access rules in `src/lib/access.ts`. Never check a role key inline for feature access: pages call `requireModule(module, right)`, actions call `assertCan(module, right)`, UI uses `can()`.
+- Every protected page, server action and route handler calls the DAL in `src/server/auth/session.ts`. `src/proxy.ts` is a convenience redirect, not a security check. Platform console pages call `requirePlatform(area)`.
+- Every operational table carries `garageId`; every query filters by it (`inGarage` / `liveInGarage` in `src/server/db/scope.ts`). Document numbers come from `allocateNumber` inside the business transaction; changes write `logActivity` in the same transaction. Money is paise via `src/lib/money.ts`.
+- Stock changes only through `src/server/inventory/stock.ts` (adjust, receive, reserve, release, issue) inside the business transaction; never write `stock_level`/`stock_movement` directly. Quantities are numeric strings: do maths with `src/lib/quantity.ts`, never `parseFloat`.
+- Every `<form>` sets `method="post"` so a submit before hydration never puts field values (passwords, PII) in the URL. Forms that hold secrets clear themselves after success.
+- Long forms use `useUnsavedChanges` (`src/components/forms/use-unsaved-changes.ts`): sheets wrap `onOpenChange` with `guardOpenChange`, saves call `markSaved()` or `reset(values)`. See `docs/design/design-system.md` → Unsaved changes.
+- Cache Components is on: session reads must sit inside `<Suspense>` (see `src/app/(garage)/layout.tsx`); pages that read `searchParams` without a layout boundary need their own.
+- Overlays (sheets, dialogs) mounted conditionally go through `<Presence>` (`src/components/ui/presence.tsx`), never `{open && <Form open />}`, so they animate in and out. Charts use `useChartMotion()`; HTML bars use `cv-grow-x`. Page changes animate through `PageTransition` (React `<ViewTransition>`, no motion library); don't add route-level `loading.tsx` (React's 300ms fallback hold slows every navigation). See `docs/design/design-system.md` → Motion.
+- Correlated subqueries in `sql` templates: write the outer column fully qualified (`"garage"."id"`), not `${garage.id}`. Drizzle drops the table name in single-table selects, so the subquery silently compares its own columns.
+- Schema changes: edit `src/server/db/schema/*`, then `npm run db:generate` and commit the SQL in `drizzle/`. Run `npm test` (with `TEST_DATABASE_URL` for integration tests) before finishing.
+
+- The original HTML prototype lives at `/Users/Sufiyan/Documents/iSufiyan/CarVolf Garage` (read-only reference for screens and flows). Legacy docs and seed data copied from it are in `docs/reference/`.
+- Local dev: `npm run db:local` (PGlite on :5433), `npm run db:migrate`, `npm run db:seed`, `npm run dev`. Demo logins (one per role + superadmin) are listed in README; the password is in `.env.local`.

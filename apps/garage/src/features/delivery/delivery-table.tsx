@@ -1,0 +1,92 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import { Car } from "lucide-react";
+import { columnHelper, DataTable, type Columns } from "@/components/data-table/data-table";
+import { EmptyState } from "@/components/layout/empty-state";
+import { Badge } from "@/components/ui/badge";
+import { formatDateTime, formatINR } from "@/lib/format";
+import { type DeliveryTab } from "./schemas";
+import type { DeliveryRow } from "./queries";
+import { billState, deliveryStatus } from "@/config/status";
+import { ClearFiltersButton } from "@/components/data-table/clear-filters";
+
+const col = columnHelper<DeliveryRow>();
+
+const columns: Columns<DeliveryRow> = [
+  col.accessor("jobNumber", { header: "Job ID", cell: ({ row }) => <span className="font-mono whitespace-nowrap">{row.original.jobNumber}</span> }),
+  col.accessor("customerName", {
+    header: "Customer & Vehicle",
+    cell: ({ row }) => (
+      <div className="min-w-40">
+        <div>{row.original.customerName}</div>
+        <div className="txt-compact-xsmall text-ui-fg-muted">
+          {row.original.vehicle} · <span className="font-mono">{row.original.registrationNo}</span>
+        </div>
+      </div>
+    ),
+  }),
+  col.accessor("woNumber", { header: "WO No.", cell: ({ row }) => (row.original.woNumber ? <span className="font-mono whitespace-nowrap">{row.original.woNumber}</span> : <span className="text-ui-fg-muted">—</span>) }),
+  col.accessor("bill", {
+    header: "Bill",
+    cell: ({ row }) => {
+      const tag = billState[row.original.bill];
+      const due = row.original.balance;
+      return (
+        <div className="flex flex-col items-start gap-0.5">
+          <Badge color={tag.color}>{tag.label}</Badge>
+          {due != null && due > 0 && <span className="txt-compact-xsmall txt-numeric text-ui-fg-muted">{formatINR(due / 100)} due</span>}
+        </div>
+      );
+    },
+  }),
+  col.accessor("status", {
+    header: "Status",
+    cell: ({ row }) => {
+      const tag = deliveryStatus[row.original.status];
+      return (
+        <div className="flex flex-col items-start gap-0.5">
+          <Badge color={tag.color}>{tag.label}</Badge>
+          {row.original.gatePassNumber && <span className="font-mono txt-compact-xsmall text-ui-fg-muted">{row.original.gatePassNumber}</span>}
+        </div>
+      );
+    },
+  }),
+  col.accessor("readyAt", {
+    header: "Ready Since",
+    cell: ({ row }) => (
+      <span className="whitespace-nowrap">
+        {row.original.readyAt ? formatDateTime(row.original.readyAt) : <span className="text-ui-fg-muted">—</span>}
+        {row.original.deliveredAt && <span className="block txt-compact-xsmall text-ui-fg-muted">Delivered {formatDateTime(row.original.deliveredAt)}</span>}
+      </span>
+    ),
+  }),
+];
+
+const EMPTY: Record<DeliveryTab, { title: string; description: string }> = {
+  ready: { title: "No vehicles waiting for delivery", description: "A vehicle appears here when it passes QC." },
+  gate_pass_issued: { title: "No gate passes waiting at the gate", description: "Issue a gate pass from a vehicle that's ready for delivery." },
+  delivered: { title: "No vehicles delivered yet", description: "Vehicles show here once the gate verifies their pass." },
+  all: { title: "No deliveries at this branch", description: "A vehicle appears here when it passes QC." },
+};
+
+export function DeliveryTable({ rows, filtered, tab }: { rows: DeliveryRow[]; filtered: boolean; tab: DeliveryTab }) {
+  const router = useRouter();
+  return (
+    <DataTable
+      columns={columns}
+      data={rows}
+      getRowId={(r) => r.jobId}
+      onRowClick={(r) => router.push(`/delivery/${r.jobId}`)}
+      caption="Vehicle deliveries"
+      meta={{ jobNumber: { sortKey: "job" }, readyAt: { sortKey: "ready" } }}
+      empty={
+        filtered ? (
+          <EmptyState icon={Car} title="No deliveries match" description="Try a Job ID, WO number, gate pass number, registration or customer name." action={<ClearFiltersButton />} />
+        ) : (
+          <EmptyState icon={Car} title={EMPTY[tab].title} description={EMPTY[tab].description} />
+        )
+      }
+    />
+  );
+}

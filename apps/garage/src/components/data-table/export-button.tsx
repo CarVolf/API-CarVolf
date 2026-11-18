@@ -1,0 +1,36 @@
+import { Download } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { can, type Access } from "@/lib/access";
+import type { ModuleKey } from "@/config/modules";
+
+type Params = URLSearchParams | Record<string, string | string[] | undefined>;
+
+/**
+ * "Export CSV" in a list's page header. Links to the list's export route with the page's
+ * current search params (search, filters, sort, tab), minus pagination, so the file matches
+ * the list. With `module` it renders only when the person has `module`.export; the route
+ * re-checks the right, so hiding the button is not the security check.
+ * Works in server and client components (no hooks).
+ */
+export function ExportCsvButton({ href, params, access, module }: { href: string; params?: Params; access?: Access | null; module?: ModuleKey }) {
+  if (module && !can(access, module, "export")) return null;
+  const qs = exportQuery(params);
+  return (
+    <Button variant="secondary" nativeButton={false} render={<a href={qs ? `${href}?${qs}` : href} download />}>
+      <Download />
+      Export CSV
+    </Button>
+  );
+}
+
+/** The list's search params without page and size. */
+export function exportQuery(params: Params | undefined): string {
+  if (!params) return "";
+  const out = new URLSearchParams();
+  const entries: [string, string | string[] | undefined][] = params instanceof URLSearchParams ? [...params.entries()] : Object.entries(params);
+  for (const [k, v] of entries) {
+    if (k === "page" || k === "size" || v == null) continue;
+    for (const one of Array.isArray(v) ? v : [v]) if (one !== "") out.append(k, one);
+  }
+  return out.toString();
+}
