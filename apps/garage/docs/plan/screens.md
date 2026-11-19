@@ -226,7 +226,7 @@ One sidebar entry, **Service Orders**, with tabs in flow order: Check-In* · Ins
 ### 5.4 Service Orders (job sheets)
 *`/job-sheets`, `/job-sheets/[id]` · `job_sheets` · advisors, engineers, manager*
 
-- **Create Service Order** (sheet, `job_sheets` create): the New Check-In vehicle/customer step plus Work Requested and Assigned Engineer. Opens the visit (Job ID) and an empty Service Order (source `manual`) in one transaction, then lands on it to add services and parts.
+- **Create Service Order** (`/job-sheets/new`, `job_sheets` create), one page as in the reference: Vehicle and Owner (find, or add vehicle and customer inline) · Visit (Odometer*, Fuel, Source, Work Requested*, Service Advisor, Assigned Engineer, Expected Delivery) · Services · Parts · Labour and Other Charges · Notes, with the Service Order Summary (With GST, discount ₹/%, CGST/SGST, Grand Total) beside it. The line cards and summary are the estimate builder's (`src/features/estimates/lines-editor.tsx`). Saves the visit (Job ID) and the Service Order (source `manual`) with its lines in one transaction: lines priced like an estimate (discount spread over lines, 0% without GST), a task per service and labour line, parts reserved; then opens it. Lines are optional.
 - **List tabs:** In Progress · Awaiting Parts · Awaiting QC (only with QC on) · All. **Filters:** date, engineer, status. **Stats:** Active · Completed Today · Overdue · Awaiting Parts.
 - **Table:** WO No. · Job ID · Customer & Vehicle · Engineer · Bay · Started · Expected · Status · Est. Total.
 - **Detail page:**

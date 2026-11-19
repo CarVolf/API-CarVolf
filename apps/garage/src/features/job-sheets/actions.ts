@@ -11,7 +11,8 @@ import { can } from "@/lib/access";
 import { fieldErrorsFrom, type ActionResult } from "@/lib/action";
 import type { ModuleKey, Right } from "@/config/modules";
 import { addJobEvent, checkInVehicle, findOpenJob, JobError, lockJob, setJobStage } from "@/features/jobs/service";
-import { serviceOrderSchema, type ServiceOrderInput } from "@/features/check-in/schemas";
+import { formLines, priceEstimate, resolveDiscount, subtotalOf } from "@/features/estimates/schemas";
+import { createServiceOrderSchema, type CreateServiceOrderInput } from "./create-schema";
 import { PurchaseOrderError } from "@/features/inventory/purchase-orders/service";
 import { createWorkOrder, WorkOrderError, type PricedLineDraft } from "./service";
 import {
@@ -85,15 +86,16 @@ async function run<T>(module: ModuleKey, right: Right, id: string, work: (ctx: G
 type CreateServiceOrderResult = { id: string; number: string; jobNumber: string } | { openJob: { jobNumber: string } };
 
 /**
- * Create Service Order: opens the visit (Job ID) and its Service Order in one transaction, for
- * garages that don't check vehicles in first. The owner comes from the vehicle record. Services
- * and parts are added on the Service Order, which reserves stock the usual way.
+ * Create Service Order (one page): opens the visit (Job ID) and its Service Order with its
+ * services, parts and charges in one transaction. The owner comes from the vehicle record.
+ * Lines are priced like an estimate (document discount spread over the lines; 0% without GST)
+ * and parts reserve stock through createWorkOrder.
  */
-export async function createServiceOrder(input: ServiceOrderInput): Promise<ActionResult<CreateServiceOrderResult>> {
+export async function createServiceOrder(input: CreateServiceOrderInput): Promise<ActionResult<CreateServiceOrderResult>> {
   const g = await guard("job_sheets", "create");
   if (g.error) return g.error;
   const ctx = g.ctx;
-  const parsed = serviceOrderSchema.safeParse(input);
+  const parsed = createServiceOrderSchema.safeParse(input);
   if (!parsed.success) return { ok: false, message: "Check the highlighted fields.", fieldErrors: fieldErrorsFrom(parsed.error) };
   const v = parsed.data;
   try {
@@ -126,20 +128,34 @@ export async function createServiceOrder(input: ServiceOrderInput): Promise<Acti
         advisorStaffId: v.advisorStaffId ?? null,
         allowSecondOpenJob: v.allowSecondOpenJob,
       });
+      const lines = formLines(v);
+      const discount = resolveDiscount(subtotalOf(lines), v.discountMode, v.discountValue);
+      const priced = priceEstimate(lines, { discount, withGst: v.withGst, interState: false });
       const wo = await createWorkOrder(tx, ctx, {
         jobId: visit.id,
         source: "manual",
-        instructions: v.complaint,
+        instructions: [v.complaint, v.notes].filter(Boolean).join("\n\n"),
         engineerStaffId: v.engineerStaffId ?? null,
-        tasks: [],
-        lines: [],
+        expectedDeliveryAt: v.expectedDate ? indiaDateTime(v.expectedDate) : null,
+        tasks: lines.filter((l) => l.kind === "service" || l.kind === "labour").map((l) => ({ title: l.description, estimatedMinutes: l.minutes })),
+        // Without GST every line is charged, and stored, at 0% (as on estimates).
+        lines: priced.lines.map((l) => ({
+          kind: l.kind,
+          garageServiceId: l.garageServiceId,
+          partId: l.partId,
+          description: l.description,
+          quantity: l.quantity,
+          unitPrice: l.unitPrice,
+          discount: l.discount,
+          taxRate: l.chargedRate,
+        })),
       });
       await setJobStage(tx, ctx, await lockJob(tx, ctx.garage.id, visit.id), "in_service", `Service Order ${wo.number} created`);
       await addJobEvent(tx, ctx, visit.id, "work_order_created", `Service Order ${wo.number} created`, { workOrderId: wo.id, source: "manual" });
       await logActivity(tx, ctx, { action: "create", entityType: "work_order", entityId: wo.id, summary: `Created Service Order ${wo.number} for ${veh.registrationNo} (${visit.jobNumber})` });
       return { id: wo.id, number: wo.number, jobNumber: visit.jobNumber };
     });
-    return { ok: true, data: r, message: `Service Order ${r.number} created. Add its services and parts.` };
+    return { ok: true, data: r, message: `Service Order ${r.number} created.` };
   } catch (err) {
     return known(err);
   }

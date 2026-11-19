@@ -14,9 +14,9 @@ import { DATE_FILTER_LABELS, DATE_FILTERS, JOB_SHEET_TAB_LABELS, JOB_SHEET_TABS,
 import { parseListParams } from "@/lib/list-params";
 import { requireModule } from "@/server/auth/session";
 import { SectionTabs } from "@/components/layout/section-tabs";
-import { NewCheckInButton } from "@/features/check-in/new-check-in";
-import { getVehicleOption } from "@/features/check-in/queries";
-import { staffOptions } from "@/features/inspections/queries";
+import Link from "next/link";
+import { Plus } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { can } from "@/lib/access";
 import { TabsRow } from "@/components/layout/tabs-row";
 
@@ -39,13 +39,7 @@ export default async function JobSheetsPage({ searchParams }: PageProps<"/job-sh
 
   // People who are the engineer on an open sheet here start on My Jobs (from the staff link, not the role).
   const canCreate = can(ctx.access, "job_sheets", "create");
-  const [assigned, engineers, stats, staff, prefill] = await Promise.all([
-    hasAssignedSheets(),
-    engineerOptions(),
-    jobSheetStats(),
-    canCreate ? staffOptions(ctx.garage.id) : Promise.resolve([]),
-    canCreate ? getVehicleOption(ctx.garage.id, str("vehicle")) : Promise.resolve(null),
-  ]);
+  const [assigned, engineers, stats] = await Promise.all([hasAssignedSheets(), engineerOptions(), jobSheetStats()]);
   const engineer = str("engineer") ?? (assigned ? "me" : "all");
   const { rows, total } = await listJobSheets(params, { tab, status, engineer, date });
   const filtered = Boolean(params.q || status || date || engineer !== "all");
@@ -61,14 +55,10 @@ export default async function JobSheetsPage({ searchParams }: PageProps<"/job-sh
           <>
             <ExportCsvButton href="/job-sheets/export" params={{ ...sp, tab, engineer }} access={ctx.access} module="job_sheets" />
             {canCreate && (
-              <NewCheckInButton
-                mode="service_order"
-                staff={staff}
-                prefill={prefill}
-                defaultAdvisorId={ctx.staff.id}
-                defaultOpen={str("new") === "1"}
-                can={{ createCustomer: can(ctx.access, "customers", "create"), createVehicle: can(ctx.access, "vehicles", "create") }}
-              />
+              <Button nativeButton={false} render={<Link href="/job-sheets/new" />}>
+                <Plus />
+                Create Service Order
+              </Button>
             )}
           </>
         }

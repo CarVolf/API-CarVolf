@@ -112,46 +112,59 @@ export const chargeLineSchema = z.object({
 
 export const DISCOUNT_MODES = ["amount", "percent"] as const;
 
+/** Services, parts, charges, discount and GST: shared by estimates and Create Service Order. */
+export const linesShape = {
+  services: z.array(serviceLineSchema).max(100),
+  parts: z.array(partLineSchema).max(100),
+  charges: z.array(chargeLineSchema).max(50),
+  discountMode: z.enum(DISCOUNT_MODES),
+  discountValue: z.string().trim(),
+  withGst: z.boolean(),
+  notes: optionalText(2000),
+};
+type LinesShapeValues = z.output<z.ZodObject<typeof linesShape>>;
+
+/**
+ * Line rules for a document (the noun goes in the messages): no duplicates, a valid discount
+ * that isn't more than the subtotal, and optionally at least one line.
+ */
+export function checkLines(v: LinesShapeValues, ctx: z.RefinementCtx, opts: { noun: string; requireOne: boolean }) {
+  const noun = opts.noun;
+  if (opts.requireOne && v.services.length + v.parts.length + v.charges.length === 0) {
+    ctx.addIssue({ code: "custom", path: ["services"], message: "Add at least one service, part or charge." });
+  }
+  const seen = new Set<string>();
+  v.services.forEach((s, i) => {
+    const key = s.custom ? `desc:${s.description.toLowerCase()}` : `svc:${s.garageServiceId}`;
+    if (seen.has(key)) ctx.addIssue({ code: "custom", path: ["services", i, s.custom ? "description" : "garageServiceId"], message: `This service is already on the ${noun}.` });
+    seen.add(key);
+  });
+  v.parts.forEach((p, i) => {
+    if (seen.has(`part:${p.partId}`)) ctx.addIssue({ code: "custom", path: ["parts", i, "partId"], message: `This part is already on the ${noun}. Change that line's quantity instead.` });
+    seen.add(`part:${p.partId}`);
+  });
+  v.charges.forEach((c, i) => {
+    const key = `${c.kind}:${c.description.toLowerCase()}`;
+    if (seen.has(key)) ctx.addIssue({ code: "custom", path: ["charges", i, "description"], message: `This charge is already on the ${noun}.` });
+    seen.add(key);
+  });
+  const d = parseDiscount(v.discountMode, v.discountValue);
+  if (d === null) {
+    ctx.addIssue({ code: "custom", path: ["discountValue"], message: v.discountMode === "percent" ? "Enter a percentage up to 100, e.g. 10 or 7.5." : "Enter the discount in rupees, e.g. 500." });
+    return;
+  }
+  if (v.discountMode === "amount" && d > subtotalOf(formLines(v))) {
+    ctx.addIssue({ code: "custom", path: ["discountValue"], message: `The discount is more than the ${noun} before tax.` });
+  }
+}
+
 export const estimateSchema = z
   .object({
-    services: z.array(serviceLineSchema).max(100),
-    parts: z.array(partLineSchema).max(100),
-    charges: z.array(chargeLineSchema).max(50),
-    discountMode: z.enum(DISCOUNT_MODES),
-    discountValue: z.string().trim(),
-    withGst: z.boolean(),
-    notes: optionalText(2000),
+    ...linesShape,
     /** draft = Save as Draft; send = Save & Send. */
     intent: z.enum(["draft", "send"]),
   })
-  .superRefine((v, ctx) => {
-    if (v.services.length + v.parts.length + v.charges.length === 0) {
-      ctx.addIssue({ code: "custom", path: ["services"], message: "Add at least one service, part or charge." });
-    }
-    const seen = new Set<string>();
-    v.services.forEach((s, i) => {
-      const key = s.custom ? `desc:${s.description.toLowerCase()}` : `svc:${s.garageServiceId}`;
-      if (seen.has(key)) ctx.addIssue({ code: "custom", path: ["services", i, s.custom ? "description" : "garageServiceId"], message: "This service is already on the estimate." });
-      seen.add(key);
-    });
-    v.parts.forEach((p, i) => {
-      if (seen.has(`part:${p.partId}`)) ctx.addIssue({ code: "custom", path: ["parts", i, "partId"], message: "This part is already on the estimate. Change that line's quantity instead." });
-      seen.add(`part:${p.partId}`);
-    });
-    v.charges.forEach((c, i) => {
-      const key = `${c.kind}:${c.description.toLowerCase()}`;
-      if (seen.has(key)) ctx.addIssue({ code: "custom", path: ["charges", i, "description"], message: "This charge is already on the estimate." });
-      seen.add(key);
-    });
-    const d = parseDiscount(v.discountMode, v.discountValue);
-    if (d === null) {
-      ctx.addIssue({ code: "custom", path: ["discountValue"], message: v.discountMode === "percent" ? "Enter a percentage up to 100, e.g. 10 or 7.5." : "Enter the discount in rupees, e.g. 500." });
-      return;
-    }
-    if (v.discountMode === "amount" && d > subtotalOf(formLines(v))) {
-      ctx.addIssue({ code: "custom", path: ["discountValue"], message: "The discount is more than the estimate before tax." });
-    }
-  });
+  .superRefine((v, ctx) => checkLines(v, ctx, { noun: "estimate", requireOne: true }));
 
 export type EstimateInput = z.input<typeof estimateSchema>;
 export type EstimateValues = z.output<typeof estimateSchema>;

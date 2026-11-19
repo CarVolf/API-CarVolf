@@ -229,12 +229,19 @@ export async function issuerGstin(branchId: string) {
   return row?.branchGstin ?? row?.garageGstin ?? null;
 }
 
-export type EstimateFormOptions = Awaited<ReturnType<typeof estimateFormOptions>>;
+export type EstimateFormOptions = Awaited<ReturnType<typeof lineCatalogue>>;
 
 /** Service catalogue (garage-wide and this branch's) and active parts with live available stock at the job's branch. */
 export async function estimateFormOptions(branchId: string) {
   const ctx = await requireModule("estimates");
-  const g = ctx.garage.id;
+  return lineCatalogue(ctx.garage.id, branchId);
+}
+
+/**
+ * The same catalogue for any caller that has already passed its own guard (Create Service
+ * Order checks job_sheets "create"). Scoped to the given garage and branch.
+ */
+export async function lineCatalogue(g: string, branchId: string) {
   const [services, parts, levels] = await Promise.all([
     db
       .select({

@@ -63,7 +63,7 @@ export const addLineSchema = z.discriminatedUnion("kind", [
 ]);
 export type AddLineInput = z.input<typeof addLineSchema>;
 
-const dateOnly = z
+export const dateOnly = z
   .string()
   .trim()
   .optional()
