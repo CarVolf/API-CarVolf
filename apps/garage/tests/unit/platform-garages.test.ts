@@ -141,7 +141,9 @@ describe("provisionSchema", () => {
   });
 
   it("reads list filters from the URL and drops junk", () => {
-    expect(parseGarageFilters(new URLSearchParams("status=pending&plan=nope&q=%20ganesh%20"))).toEqual({ q: "ganesh", status: "pending", planId: undefined, cityId: undefined });
+    expect(parseGarageFilters(new URLSearchParams("status=pending&plan=nope&q=%20ganesh%20"))).toEqual({ q: "ganesh", status: "pending", archived: false, planId: undefined, cityId: undefined });
     expect(parseGarageFilters({ status: "deleted" }).status).toBeUndefined();
+    // status=archived switches the list to archived garages; it isn't a garage status.
+    expect(parseGarageFilters({ status: "archived" })).toMatchObject({ status: undefined, archived: true });
   });
 });

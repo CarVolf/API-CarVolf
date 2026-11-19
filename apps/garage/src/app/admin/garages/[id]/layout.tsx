@@ -4,6 +4,7 @@ import { RouteTabs } from "@/components/layout/route-tabs";
 import { Badge } from "@/components/ui/badge";
 import { GarageActionsMenu } from "@/features/platform/garages/garage-actions";
 import { getGarageHeader, plansForConsole } from "@/features/platform/garages/queries";
+import { requirePlatform } from "@/server/auth/session";
 import { CYCLE_LABELS } from "@/features/subscription/rules";
 import { garageStatus } from "@/config/status";
 
@@ -13,7 +14,7 @@ import { garageStatus } from "@/config/status";
  */
 export default async function GarageDetailLayout({ children, params }: LayoutProps<"/admin/garages/[id]">) {
   const { id } = await params;
-  const [g, plans] = await Promise.all([getGarageHeader(id), plansForConsole()]);
+  const [ctx, g, plans] = await Promise.all([requirePlatform("garages"), getGarageHeader(id), plansForConsole()]);
   if (!g) notFound();
   const tag = garageStatus[g.status];
   const base = `/admin/garages/${g.id}`;
@@ -25,7 +26,12 @@ export default async function GarageDetailLayout({ children, params }: LayoutPro
         actions={
           <>
             <Badge color={tag.color}>{tag.label}</Badge>
-            <GarageActionsMenu garage={{ id: g.id, name: g.name, status: g.status, planId: g.planId, cycle: g.cycle }} plans={plans} variant="header" />
+            <GarageActionsMenu
+              garage={{ id: g.id, name: g.name, code: g.code, status: g.status, planId: g.planId, cycle: g.cycle }}
+              plans={plans}
+              superAdmin={ctx.platform.role === "super_admin"}
+              variant="header"
+            />
           </>
         }
       />

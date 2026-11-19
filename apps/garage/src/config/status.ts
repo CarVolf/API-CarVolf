@@ -193,6 +193,9 @@ export const garageStatus = {
   suspended: { label: "Suspended", color: "red" },
 } as const satisfies TagMap;
 
+/** A garage archived from the console (soft-deleted): kept, hidden, restorable. */
+export const archivedTag = { label: "Archived", color: "neutral" } as const;
+
 /** subscription.status. Past Due is overdue money: red. */
 export const subscriptionStatus = {
   trialing: { label: "Trial", color: "blue" },

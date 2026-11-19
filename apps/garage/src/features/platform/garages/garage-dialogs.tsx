@@ -14,9 +14,23 @@ import { FormField } from "@/components/forms/form-field";
 import { FormSelect } from "@/components/forms/fields";
 import { formatINR } from "@/lib/format";
 import { CYCLE_LABELS, BILLING_CYCLES, monthlyEquivalent, periodPrice, type BillingCycle } from "@/features/subscription/rules";
-import { approveGarage, cancelGarageSubscription, changeGaragePlan, extendGarageTrial, setGarageStatus, type InviteLink } from "./actions";
 import {
+  approveGarage,
+  archiveGarageAction,
+  cancelGarageSubscription,
+  changeGaragePlan,
+  eraseGarageAction,
+  extendGarageTrial,
+  restoreGarageAction,
+  setGarageStatus,
+  type InviteLink,
+} from "./actions";
+import {
+  archiveGarageSchema,
   cancelSubscriptionSchema,
+  eraseGarageSchema,
+  restoreGarageSchema,
+  type ArchiveGarageInput,
   changePlanSchema,
   extendTrialSchema,
   garageStatusSchema,
@@ -51,8 +65,9 @@ function useAction() {
     startTransition(async () => {
       const r = await work();
       if (!r.ok) {
-        if (r.fieldErrors && onFieldErrors) onFieldErrors(r.fieldErrors);
-        setError(r.message ?? "Couldn't save. Try again.");
+        // Errors that belong to a field show under that field only, not twice.
+        if (r.fieldErrors && Object.keys(r.fieldErrors).length && onFieldErrors) onFieldErrors(r.fieldErrors);
+        else setError(r.message ?? "Couldn't save. Try again.");
         return;
       }
       if (r.message) toast.success(r.message);
@@ -345,6 +360,103 @@ export function InviteLinksDialog({ title, description, invites, onClose }: { ti
         <p className="txt-compact-xsmall text-ui-fg-muted">These links aren&apos;t shown again. Issue a new one from the garage&apos;s Team tab if one is lost.</p>
         <DialogFooter>
           <DialogClose render={<Button />}>Done</DialogClose>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+const LIFECYCLE_COPY = {
+  archive: {
+    title: "Archive",
+    button: "Archive Garage",
+    description: "The garage leaves the Garages list and nobody at it can sign in. Its jobs, invoices, customers, plan and team are kept, and you can restore it from Garages → Archived.",
+  },
+  restore: {
+    title: "Restore",
+    button: "Restore Garage",
+    description: "The garage comes back with its data, plan and team as they were. Its status is unchanged, so a suspended garage stays suspended.",
+  },
+  erase: {
+    title: "Erase",
+    button: "Erase Permanently",
+    description:
+      "Deletes the garage and all its jobs, invoices, payments, customers, vehicles, parts and stock, and the logins of people who work only there. This can't be undone; only a database backup can bring it back.",
+  },
+} as const;
+
+export type LifecycleMode = keyof typeof LIFECYCLE_COPY;
+
+/**
+ * Archive, Restore and Erase. Super Admin only (the server checks too). The garage code,
+ * typed, is the confirmation, so a click alone can't archive or erase the wrong garage.
+ */
+export function GarageLifecycleDialog({
+  garage,
+  mode,
+  open,
+  onOpenChange,
+  onDone,
+}: DialogProps & { garage: Target & { code: string }; mode: LifecycleMode; onDone?: () => void }) {
+  const { pending, error, run } = useAction();
+  const schema = mode === "archive" ? archiveGarageSchema : mode === "restore" ? restoreGarageSchema : eraseGarageSchema;
+  const defaults = { confirmCode: "", reason: "" };
+  const form = useForm<ArchiveGarageInput>({ resolver: zodResolver(schema, undefined, { raw: true }) as never, defaultValues: defaults });
+  const errors = form.formState.errors;
+  const copy = LIFECYCLE_COPY[mode];
+  const action = (v: ArchiveGarageInput) =>
+    mode === "archive" ? archiveGarageAction(garage.id, v) : mode === "restore" ? restoreGarageAction(garage.id, { confirmCode: v.confirmCode }) : eraseGarageAction(garage.id, { confirmCode: v.confirmCode });
+  return (
+    <Dialog
+      open={open}
+      onOpenChange={(o) => {
+        if (!o) form.reset(defaults);
+        onOpenChange(o);
+      }}
+    >
+      <DialogContent className="sm:max-w-md">
+        <DialogHeader>
+          <DialogTitle>
+            {copy.title} {garage.name}?
+          </DialogTitle>
+          <DialogDescription>{copy.description}</DialogDescription>
+        </DialogHeader>
+        <form
+          id="garage-lifecycle-form"
+          method="post"
+          noValidate
+          className="flex flex-col gap-4"
+          onSubmit={form.handleSubmit((v) =>
+            run(
+              () => action(v),
+              () => {
+                onOpenChange(false);
+                onDone?.();
+              },
+              (e) => Object.entries(e).forEach(([k, m]) => form.setError(k as keyof ArchiveGarageInput, { message: m[0] })),
+            ),
+          )}
+        >
+          {mode === "archive" && (
+            <FormField label="Reason" required error={errors.reason?.message} help="Saved in the garage's history.">
+              {(p) => <Textarea {...p} {...form.register("reason")} rows={2} />}
+            </FormField>
+          )}
+          <FormField
+            label="Garage Code"
+            required
+            error={errors.confirmCode?.message}
+            help={`Type ${garage.code} to confirm.`}
+          >
+            {(p) => <Input {...p} {...form.register("confirmCode")} className="font-mono uppercase" autoComplete="off" spellCheck={false} />}
+          </FormField>
+          <FormError message={error} />
+        </form>
+        <DialogFooter>
+          <DialogClose render={<Button variant="transparent" />}>Cancel</DialogClose>
+          <Button type="submit" form="garage-lifecycle-form" variant={mode === "restore" ? "primary" : "danger"} disabled={pending}>
+            {copy.button}
+          </Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

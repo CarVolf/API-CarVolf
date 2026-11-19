@@ -1,5 +1,5 @@
 import "server-only";
-import { and, asc, count, desc, eq, ilike, inArray, isNull, or, sql, type SQL } from "drizzle-orm";
+import { and, asc, count, desc, eq, ilike, inArray, isNotNull, isNull, or, sql, type SQL } from "drizzle-orm";
 import { db } from "@/server/db";
 import {
   account,
@@ -50,12 +50,14 @@ export type GarageRow = {
   cycle: "monthly" | "yearly" | null;
   vehicles: number;
   createdAt: Date;
+  /** Set when the garage is archived (soft-deleted). */
+  archivedAt: Date | null;
 };
 
 function baseQuery(filters: GarageFilters) {
   const q = filters.q;
   const where = and(
-    isNull(garage.deletedAt),
+    filters.archived ? isNotNull(garage.deletedAt) : isNull(garage.deletedAt),
     q ? or(ilike(garage.name, `%${q}%`), ilike(garage.code, `%${q}%`), ilike(garage.gstin, `%${q}%`), ilike(garage.email, `%${q}%`), sql`${ownerEmail} ilike ${`%${q}%`}`) : undefined,
     filters.status ? eq(garage.status, filters.status) : undefined,
     filters.planId ? eq(garageSubscription.planId, filters.planId) : undefined,
@@ -78,6 +80,7 @@ const rowSelect = {
   cycle: garageSubscription.cycle,
   vehicles: vehicleCount,
   createdAt: garage.createdAt,
+  archivedAt: garage.deletedAt,
 };
 
 function listFrom() {
@@ -120,13 +123,17 @@ export async function garagesForExport(filters: GarageFilters): Promise<GarageRo
 
 export async function garageStats() {
   await requirePlatform("garages");
-  const rows = await db.select({ status: garage.status, n: count() }).from(garage).where(isNull(garage.deletedAt)).groupBy(garage.status);
+  const [rows, [archived]] = await Promise.all([
+    db.select({ status: garage.status, n: count() }).from(garage).where(isNull(garage.deletedAt)).groupBy(garage.status),
+    db.select({ n: count() }).from(garage).where(isNotNull(garage.deletedAt)),
+  ]);
   const by = (s: string[]) => rows.filter((r) => s.includes(r.status)).reduce((a, r) => a + r.n, 0);
   return {
     total: by(["pending", "trial", "active", "inactive", "suspended"]),
     active: by(["trial", "active"]),
     pending: by(["pending"]),
     inactive: by(["inactive", "suspended"]),
+    archived: archived?.n ?? 0,
   };
 }
 
@@ -215,6 +222,8 @@ export async function getGarageOverview(id: string) {
         addressLine1: branch.addressLine1,
         addressLine2: branch.addressLine2,
         pincode: branch.pincode,
+        stateId: branch.stateId,
+        cityId: branch.cityId,
         city: city.name,
         state: state.name,
         status: branch.status,

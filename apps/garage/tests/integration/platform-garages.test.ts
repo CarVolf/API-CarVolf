@@ -309,4 +309,143 @@ describe.skipIf(!url)("platform garages (integration)", () => {
     expect(body.split("\r\n")[0]).toContain("Code,Garage,Status,Owner");
     session.user = null;
   });
+
+  it("edits a garage's profile and primary-branch address, keeps the branch GSTIN in step and logs the change", async () => {
+    const r = await create(input({ owner: "edit" }));
+    if (!r.ok) throw new Error(JSON.stringify(r));
+    const id = r.result.garageId;
+    const { garageDetailsSchema } = await import("@/features/platform/garages/schemas");
+    const [before] = await db.select().from(schema.garage).where(eq(schema.garage.id, id));
+    const details = (over: Record<string, string> = {}) =>
+      garageDetailsSchema.parse({
+        name: "Shree Ganesh Motors & Detailing",
+        legalName: "Shree Ganesh Motors Pvt Ltd",
+        type: "detailing_studio",
+        gstin: before!.gstin ?? "",
+        pan: "ABCDE1234F",
+        phone: "0141 2345678",
+        email: "accounts@shreeganesh.example.test",
+        website: "www.shreeganesh.example.test",
+        addressLine1: "Plot 22, Malviya Nagar",
+        addressLine2: "Near Gaurav Tower",
+        stateId,
+        cityId: "",
+        pincode: "302017",
+        ...over,
+      });
+
+    await db.transaction((tx) => service.updateGarageDetails(tx, ctx, id, details()));
+    const [g] = await db.select().from(schema.garage).where(eq(schema.garage.id, id));
+    expect(g).toMatchObject({ name: "Shree Ganesh Motors & Detailing", legalName: "Shree Ganesh Motors Pvt Ltd", type: "detailing_studio", pan: "ABCDE1234F", code: before!.code });
+    expect(g!.website).toBe("https://www.shreeganesh.example.test");
+    const [main] = await db.select().from(schema.branch).where(and(eq(schema.branch.garageId, id), eq(schema.branch.isPrimary, true)));
+    expect(main).toMatchObject({ addressLine1: "Plot 22, Malviya Nagar", addressLine2: "Near Gaurav Tower", pincode: "302017" });
+
+    // A new GSTIN follows to the primary branch, which carried the garage's.
+    const nextGstin = validGstin(gstCode).replace(/^(\d\d)ABCDE/, "$1PQRSX");
+    const fixed = (() => {
+      const base = nextGstin.slice(0, 14);
+      for (const c of "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ") if (gstinChecksumValid(base + c)) return base + c;
+      throw new Error("no checksum");
+    })();
+    await db.transaction((tx) => service.updateGarageDetails(tx, ctx, id, details({ gstin: fixed })));
+    const [b2] = await db.select({ gstin: schema.branch.gstin }).from(schema.branch).where(eq(schema.branch.id, main!.id));
+    expect(b2!.gstin).toBe(fixed);
+
+    const [log] = await db
+      .select()
+      .from(schema.activityLog)
+      .where(and(eq(schema.activityLog.garageId, id), eq(schema.activityLog.action, "update"), eq(schema.activityLog.entityType, "garage")))
+      .orderBy(schema.activityLog.createdAt)
+      .limit(1);
+    expect(log!.summary).toMatch(/Edited details of Shree Ganesh Motors & Detailing/);
+    expect(log!.before).toMatchObject({ name: "Shree Ganesh Motors", addressLine1: "Plot 14, Tonk Road" });
+
+    await expect(db.transaction((tx) => service.updateGarageDetails(tx, ctx, id, details({ gstin: fixed })))).rejects.toThrow(/Nothing changed/);
+    const otherState = gstCode === "27" ? "29" : "27";
+    await expect(db.transaction((tx) => service.updateGarageDetails(tx, ctx, id, details({ gstin: validGstin(otherState) })))).rejects.toMatchObject({
+      fieldErrors: { gstin: [expect.stringMatching(/registered in another state/)] },
+    });
+  });
+
+  it("archives a garage so nobody at it can sign in, then restores it unchanged", async () => {
+    const r = await create(input({ owner: "archive" }));
+    if (!r.ok) throw new Error(JSON.stringify(r));
+    const id = r.result.garageId;
+    const code = r.result.code;
+
+    await expect(db.transaction((tx) => service.archiveGarage(tx, ctx, id, "WRONG", "Closed down"))).rejects.toThrow(/Type .* to confirm/);
+    await expect(db.transaction((tx) => service.restoreGarage(tx, ctx, id, code))).rejects.toThrow(/isn't archived/);
+    await expect(db.transaction((tx) => service.eraseGarage(tx, ctx, id, code))).rejects.toThrow(/isn't archived/);
+
+    await db.transaction((tx) => service.archiveGarage(tx, ctx, id, code.toLowerCase().toUpperCase(), "Owner closed the workshop"));
+    const [g] = await db.select({ deletedAt: schema.garage.deletedAt, status: schema.garage.status }).from(schema.garage).where(eq(schema.garage.id, id));
+    expect(g!.deletedAt).not.toBeNull();
+
+    const [owner] = await db.select({ userId: schema.staff.userId }).from(schema.staff).where(and(eq(schema.staff.garageId, id), eq(schema.staff.employeeCode, "EMP-0001")));
+    const [u] = await db.select().from(schema.user).where(eq(schema.user.id, owner!.userId!));
+    session.user = { id: u!.id, name: u!.name, email: u!.email };
+    const { getContext } = await import("@/server/auth/session");
+    expect((await getContext())?.garage).toBeNull();
+    session.user = null;
+
+    const { listGarages } = await import("@/features/platform/garages/queries");
+    session.user = { id: adminId, name: "CarVolf Admin", email: `${adminId}@example.test` };
+    const live = await listGarages({ page: 1, size: 100, sort: undefined }, { q: code, status: undefined, archived: false, planId: undefined, cityId: undefined });
+    const archived = await listGarages({ page: 1, size: 100, sort: undefined }, { q: code, status: undefined, archived: true, planId: undefined, cityId: undefined });
+    expect(live.rows.map((x) => x.id)).not.toContain(id);
+    expect(archived.rows.find((x) => x.id === id)?.archivedAt).toBeInstanceOf(Date);
+    session.user = null;
+
+    await db.transaction((tx) => service.restoreGarage(tx, ctx, id, code));
+    const [back] = await db.select({ deletedAt: schema.garage.deletedAt, status: schema.garage.status }).from(schema.garage).where(eq(schema.garage.id, id));
+    expect(back).toMatchObject({ deletedAt: null, status: g!.status });
+  });
+
+  it("erases an archived garage with all its records, and only the logins used nowhere else", async () => {
+    const r = await create(input({ owner: "erase", members: [{ name: "Ravi Kumar", email: `ravi@${emailDomain}`, phone: "", roleKey: "technician" }] }));
+    if (!r.ok) throw new Error(JSON.stringify(r));
+    const id = r.result.garageId;
+    const code = r.result.code;
+    const [main] = await db.select({ id: schema.branch.id }).from(schema.branch).where(eq(schema.branch.garageId, id));
+    const branchId = main!.id;
+
+    // Ravi also works at another garage: his login must survive the erase.
+    const ravi = await db.select({ userId: schema.staff.userId }).from(schema.staff).where(and(eq(schema.staff.garageId, id), eq(schema.staff.email, `ravi@${emailDomain}`)));
+    const raviId = ravi[0]!.userId!;
+    const other = garageIds[0]!;
+    const [otherRole] = await db.select({ id: schema.role.id }).from(schema.role).where(and(eq(schema.role.garageId, other), eq(schema.role.key, "technician")));
+    await db.insert(schema.staff).values({ garageId: other, userId: raviId, roleId: otherRole!.id, name: "Ravi Kumar", employeeCode: `EMP-R${stamp}` });
+    const [ownerRow] = await db.select({ userId: schema.staff.userId }).from(schema.staff).where(and(eq(schema.staff.garageId, id), eq(schema.staff.employeeCode, "EMP-0001")));
+    const ownerId = ownerRow!.userId!;
+
+    // Records whose links block a plain delete: job → customer/vehicle/branch, invoice → job, payment allocation → invoice, stock → part.
+    const [c] = await db.insert(schema.customer).values({ garageId: id, code: "CU-0001", name: "Rahul Sharma", phone: "+919820125533" }).returning();
+    const [v] = await db
+      .insert(schema.vehicle)
+      .values({ garageId: id, customerId: c!.id, make: "Honda", model: "City", registrationNo: "RJ-14-AB-1122", registrationKey: `RJ14AB${stamp}`, qrToken: `qr-erase-${stamp}` })
+      .returning();
+    const [j] = await db.insert(schema.job).values({ garageId: id, branchId, customerId: c!.id, vehicleId: v!.id, jobNumber: `${code}_0001` }).returning();
+    const [inv] = await db.insert(schema.invoice).values({ garageId: id, branchId, jobId: j!.id, customerId: c!.id, customerName: "Rahul Sharma", status: "issued" }).returning();
+    const [pay] = await db.insert(schema.payment).values({ garageId: id, branchId, customerId: c!.id, receiptNumber: `RCT-${stamp}`, method: "cash", amount: 1000_00 }).returning();
+    await db.insert(schema.paymentAllocation).values({ paymentId: pay!.id, invoiceId: inv!.id, amount: 1000_00 });
+    const [p] = await db.insert(schema.part).values({ garageId: id, partNumber: "EO-5W30", name: "Engine Oil 5W-30", unit: "litre", sellingPrice: 500_00, purchasePrice: 400_00, taxRate: 1800 }).returning();
+    const { adjustStock } = await import("@/server/inventory/stock");
+    await db.transaction((tx) => adjustStock(tx, { garageId: id, branchId, partId: p!.id, userId: adminId }, { quantity: "10", reason: "opening" }));
+
+    await db.transaction((tx) => service.archiveGarage(tx, ctx, id, code, "Garage closed; owner asked for erasure"));
+    const erased = await db.transaction((tx) => service.eraseGarage(tx, ctx, id, code));
+    expect(erased.logins).toBe(1); // the owner; Ravi works elsewhere too
+
+    for (const t of [schema.garage, schema.branch, schema.customer, schema.vehicle, schema.job, schema.invoice, schema.payment, schema.part, schema.stockMovement, schema.staff] as const) {
+      const rows = await db.select().from(t as typeof schema.customer).where(eq((t as typeof schema.customer).garageId ?? (t as typeof schema.garage).id, id));
+      expect(rows).toHaveLength(0);
+    }
+    expect(await db.select().from(schema.user).where(eq(schema.user.id, ownerId))).toHaveLength(0);
+    expect(await db.select().from(schema.user).where(eq(schema.user.id, raviId))).toHaveLength(1);
+    const [log] = await db.select().from(schema.activityLog).where(and(eq(schema.activityLog.entityId, id), eq(schema.activityLog.action, "delete")));
+    expect(log).toMatchObject({ garageId: null });
+    expect(log!.summary).toMatch(new RegExp(`Erased .*\\(${code}\\)`));
+    garageIds.splice(garageIds.indexOf(id), 1);
+  });
 });

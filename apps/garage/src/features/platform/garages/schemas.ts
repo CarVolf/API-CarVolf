@@ -5,6 +5,7 @@ import {
   optionalEmail,
   optionalGstin,
   optionalIndianMobile,
+  optionalPan,
   optionalPincode,
   optionalText,
   requiredText,
@@ -13,6 +14,7 @@ import { GARAGE_CODE_PATTERN } from "@/lib/numbering";
 import { ROLE_TEMPLATES } from "@/config/role-templates";
 
 import { BILLING_CYCLES } from "@/features/subscription/rules";
+import { optionalWebsite } from "@/features/settings/settings-schemas";
 
 /** Shared by the onboarding wizard (client, per step) and the console actions (server). */
 
@@ -129,6 +131,39 @@ export type ExtendTrialInput = z.input<typeof extendTrialSchema>;
 export const cancelSubscriptionSchema = z.object({ reason: requiredText("a reason", 500) });
 export type CancelSubscriptionInput = z.input<typeof cancelSubscriptionSchema>;
 
+/**
+ * Edit Details from the console: the garage's profile plus its primary branch address.
+ * The garage code is not editable: it prefixes every Job ID already issued.
+ */
+export const garageDetailsSchema = z.object({
+  name: requiredText("the garage name", 120),
+  legalName: optionalText(160),
+  type: z.enum(GARAGE_TYPES),
+  gstin: optionalGstin,
+  pan: optionalPan,
+  phone: indianPhone,
+  email: optionalEmail,
+  website: optionalWebsite,
+  addressLine1: requiredText("the street address", 200),
+  addressLine2: optionalText(200),
+  stateId: z.uuid("Choose a state."),
+  cityId: optionalUuid,
+  pincode: optionalPincode,
+});
+export type GarageDetailsInput = z.input<typeof garageDetailsSchema>;
+export type GarageDetailsValues = z.output<typeof garageDetailsSchema>;
+
+/** Archive, Restore and Erase all ask for the garage code, typed, as the confirmation. */
+const confirmCode = z.string().trim().toUpperCase().min(1, "Type the garage code to confirm.");
+export const archiveGarageSchema = z.object({ confirmCode, reason: requiredText("a reason", 500) });
+export type ArchiveGarageInput = z.input<typeof archiveGarageSchema>;
+export const restoreGarageSchema = z.object({ confirmCode });
+export type RestoreGarageInput = z.input<typeof restoreGarageSchema>;
+export const eraseGarageSchema = z.object({ confirmCode });
+export type EraseGarageInput = z.input<typeof eraseGarageSchema>;
+
+export const ARCHIVED_FILTER = "archived";
+
 /** List filters from the URL. */
 export function parseGarageFilters(sp: Record<string, string | string[] | undefined> | URLSearchParams) {
   const get = (k: string) => (sp instanceof URLSearchParams ? sp.get(k) : typeof sp[k] === "string" ? (sp[k] as string) : null) ?? undefined;
@@ -137,6 +172,8 @@ export function parseGarageFilters(sp: Record<string, string | string[] | undefi
   return {
     q: get("q")?.trim() || undefined,
     status: GARAGE_STATUSES.includes(status as GarageStatus) ? (status as GarageStatus) : undefined,
+    /** status=archived lists archived garages instead of live ones. */
+    archived: status === ARCHIVED_FILTER,
     planId: uuid(get("plan")),
     cityId: uuid(get("city")),
   };

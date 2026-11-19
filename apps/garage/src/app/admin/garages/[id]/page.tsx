@@ -4,7 +4,9 @@ import { History } from "lucide-react";
 import { DetailList } from "@/components/layout/detail-list";
 import { EmptyState } from "@/components/layout/empty-state";
 import { Badge } from "@/components/ui/badge";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { getLocationOptions } from "@/features/master/locations";
+import { EditGarageDetailsButton } from "@/features/platform/garages/garage-details-sheet";
 import { getGarageOverview } from "@/features/platform/garages/queries";
 import { GARAGE_TYPE_LABELS } from "@/features/platform/garages/schemas";
 import { formatDate, formatDateTime } from "@/lib/format";
@@ -15,9 +17,10 @@ export const metadata: Metadata = { title: "Garage" };
 
 export default async function GarageOverviewPage({ params }: PageProps<"/admin/garages/[id]">) {
   const { id } = await params;
-  const data = await getGarageOverview(id);
+  const [data, locations] = await Promise.all([getGarageOverview(id), getLocationOptions()]);
   if (!data) notFound();
   const { garage: g, branches, owner, history } = data;
+  const main = branches.find((b) => b.isPrimary);
 
   return (
     <div className="grid items-start gap-4 lg:grid-cols-[1fr_320px]">
@@ -25,15 +28,40 @@ export default async function GarageOverviewPage({ params }: PageProps<"/admin/g
         <Card>
           <CardHeader>
             <CardTitle>Profile</CardTitle>
+            <CardAction>
+              <EditGarageDetailsButton
+                garageId={g.id}
+                garageCode={g.code}
+                locations={locations}
+                defaults={{
+                  name: g.name,
+                  legalName: g.legalName ?? "",
+                  type: g.type,
+                  gstin: g.gstin ?? "",
+                  pan: g.pan ?? "",
+                  phone: g.phone ? formatMobile(g.phone) : "",
+                  email: g.email ?? "",
+                  website: g.website ?? "",
+                  addressLine1: main?.addressLine1 ?? "",
+                  addressLine2: main?.addressLine2 ?? "",
+                  stateId: main?.stateId ?? "",
+                  cityId: main?.cityId ?? "",
+                  pincode: main?.pincode ?? "",
+                }}
+              />
+            </CardAction>
           </CardHeader>
           <CardContent>
             <DetailList
               items={[
                 ["Garage Code", <span key="c" className="font-mono">{g.code}</span>],
+                ["Legal Name", g.legalName],
                 ["Type", GARAGE_TYPE_LABELS[g.type]],
                 ["GSTIN", g.gstin ? <span key="g" className="font-mono">{g.gstin}</span> : null],
+                ["PAN", g.pan ? <span key="p" className="font-mono">{g.pan}</span> : null],
                 ["Phone", formatMobile(g.phone)],
                 ["Email", g.email],
+                ["Website", g.website],
                 ["Joined", formatDate(g.createdAt)],
                 ["Approval", g.approvedAt ? `Approved ${formatDate(g.approvedAt)}` : g.requiresApproval ? "Waiting for approval" : null],
               ]}
@@ -81,7 +109,7 @@ export default async function GarageOverviewPage({ params }: PageProps<"/admin/g
             <CardTitle>Status History</CardTitle>
           </CardHeader>
           {history.length === 0 ? (
-            <EmptyState icon={History} title="No changes yet" description="Approvals, status and plan changes appear here." />
+            <EmptyState icon={History} title="No changes yet" description="Approvals, edits, status and plan changes appear here." />
           ) : (
             <ol>
               {history.map((h) => (

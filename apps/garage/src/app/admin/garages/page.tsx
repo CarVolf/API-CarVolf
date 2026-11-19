@@ -11,7 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { GaragesTable } from "@/features/platform/garages/garages-table";
 import { GARAGE_SORT, garageFilterOptions, garageStats, listGarages, plansForConsole } from "@/features/platform/garages/queries";
-import { GARAGE_STATUSES, parseGarageFilters } from "@/features/platform/garages/schemas";
+import { ARCHIVED_FILTER, GARAGE_STATUSES, parseGarageFilters } from "@/features/platform/garages/schemas";
 import { parseListParams } from "@/lib/list-params";
 import { requirePlatform } from "@/server/auth/session";
 import { garageStatus } from "@/config/status";
@@ -19,13 +19,14 @@ import { garageStatus } from "@/config/status";
 export const metadata: Metadata = { title: "Garages" };
 
 export default async function GaragesPage({ searchParams }: PageProps<"/admin/garages">) {
-  await requirePlatform("garages");
+  const ctx = await requirePlatform("garages");
+  const superAdmin = ctx.platform.role === "super_admin";
   const sp = await searchParams;
   const params = parseListParams(sp, GARAGE_SORT);
   const filters = parseGarageFilters(sp);
   const [{ rows, total }, stats, options, plans] = await Promise.all([listGarages(params, filters), garageStats(), garageFilterOptions(), plansForConsole()]);
   const qs = new URLSearchParams(
-    Object.entries({ q: filters.q, status: filters.status, plan: filters.planId, city: filters.cityId }).filter((e): e is [string, string] => Boolean(e[1])),
+    Object.entries({ q: filters.q, status: filters.archived ? ARCHIVED_FILTER : filters.status, plan: filters.planId, city: filters.cityId }).filter((e): e is [string, string] => Boolean(e[1])),
   ).toString();
 
   return (
@@ -51,11 +52,24 @@ export default async function GaragesPage({ searchParams }: PageProps<"/admin/ga
       </div>
       <Card className="gap-0 py-0">
         <TableToolbar placeholder="Name, code, GSTIN or owner email">
-          <UrlSelectFilter param="status" label="Status" options={GARAGE_STATUSES.map((s) => ({ value: s, label: garageStatus[s].label }))} />
+          <UrlSelectFilter
+            param="status"
+            label="Status"
+            options={[
+              ...GARAGE_STATUSES.map((s) => ({ value: s, label: garageStatus[s].label })),
+              { value: ARCHIVED_FILTER, label: `Archived (${stats.archived})` },
+            ]}
+          />
           <UrlSelectFilter param="plan" label="Plan" options={options.plans.map((p) => ({ value: p.id, label: p.name }))} />
           <UrlSelectFilter param="city" label="City" options={options.cities.map((c) => ({ value: c.id, label: c.name }))} />
         </TableToolbar>
-        <GaragesTable rows={rows} plans={plans} filtered={Boolean(filters.q || filters.status || filters.planId || filters.cityId)} />
+        <GaragesTable
+          rows={rows}
+          plans={plans}
+          superAdmin={superAdmin}
+          archived={filters.archived}
+          filtered={Boolean(filters.q || filters.status || filters.planId || filters.cityId)}
+        />
         <Pagination total={total} page={params.page} size={params.size} />
       </Card>
     </>

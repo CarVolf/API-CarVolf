@@ -8,21 +8,71 @@ import { Presence } from "@/components/ui/presence";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { PresenceFor } from "@/components/ui/presence-for";
 import type { BillingCycle } from "@/features/subscription/rules";
-import { ApproveDialog, ChangePlanDialog, StatusDialog } from "./garage-dialogs";
+import { ApproveDialog, ChangePlanDialog, GarageLifecycleDialog, StatusDialog, type LifecycleMode } from "./garage-dialogs";
 import type { ConsolePlan } from "./queries";
 import type { GarageStatus } from "./schemas";
 
-export type GarageMenuTarget = { id: string; name: string; status: GarageStatus; planId: string | null; cycle: BillingCycle | null };
+export type GarageMenuTarget = {
+  id: string;
+  name: string;
+  code: string;
+  status: GarageStatus;
+  planId: string | null;
+  cycle: BillingCycle | null;
+  archivedAt?: Date | null;
+};
 
 /**
- * View · Change Plan · Approve (pending only) · Activate / Deactivate / Suspend · Features.
+ * View · Change Plan · Approve (pending only) · Activate / Deactivate / Suspend · Features ·
+ * Archive. An archived garage offers only Restore and Erase Permanently. Archive, Restore and
+ * Erase show only for a Super Admin (the server checks too).
  * R1 has no "open as the garage": the detail page is the support view.
  */
-export function GarageActionsMenu({ garage, plans, variant = "row" }: { garage: GarageMenuTarget; plans: ConsolePlan[]; variant?: "row" | "header" }) {
+export function GarageActionsMenu({
+  garage,
+  plans,
+  superAdmin = false,
+  variant = "row",
+}: {
+  garage: GarageMenuTarget;
+  plans: ConsolePlan[];
+  superAdmin?: boolean;
+  variant?: "row" | "header";
+}) {
   const router = useRouter();
   const [dialog, setDialog] = useState<null | "plan" | "approve" | "active" | "inactive" | "suspended">(null);
+  const [lifecycle, setLifecycle] = useState<LifecycleMode | null>(null);
   const usable = garage.status === "trial" || garage.status === "active";
   const close = (open: boolean) => !open && setDialog(null);
+  const closeLifecycle = (open: boolean) => !open && setLifecycle(null);
+  // The detail page of an archived garage no longer exists: go to the archived list.
+  const afterArchive = variant === "header" ? () => router.push("/admin/garages?status=archived") : undefined;
+  const lifecycleDialog = (
+    <PresenceFor value={lifecycle}>
+      {(mode, o) => <GarageLifecycleDialog garage={garage} mode={mode} open={o} onOpenChange={closeLifecycle} onDone={mode === "archive" ? afterArchive : undefined} />}
+    </PresenceFor>
+  );
+
+  if (garage.archivedAt) {
+    if (!superAdmin) return null;
+    return (
+      <>
+        <DropdownMenu>
+          <DropdownMenuTrigger render={<Button variant="transparent" size="icon-small" aria-label={`Actions for ${garage.name}`} />}>
+            <MoreHorizontal />
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end">
+            <DropdownMenuItem onClick={() => setLifecycle("restore")}>Restore</DropdownMenuItem>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem variant="destructive" onClick={() => setLifecycle("erase")}>
+              Erase Permanently
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+        {lifecycleDialog}
+      </>
+    );
+  }
 
   return (
     <>
@@ -54,6 +104,14 @@ export function GarageActionsMenu({ garage, plans, variant = "row" }: { garage: 
               Suspend
             </DropdownMenuItem>
           )}
+          {superAdmin && (
+            <>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem variant="destructive" onClick={() => setLifecycle("archive")}>
+                Archive
+              </DropdownMenuItem>
+            </>
+          )}
         </DropdownMenuContent>
       </DropdownMenu>
       <Presence open={dialog === "plan"}>{(o) => <ChangePlanDialog garage={garage} plans={plans} current={{ planId: garage.planId, cycle: garage.cycle }} open={o} onOpenChange={close} />}</Presence>
@@ -61,6 +119,7 @@ export function GarageActionsMenu({ garage, plans, variant = "row" }: { garage: 
       <PresenceFor value={dialog === "active" || dialog === "inactive" || dialog === "suspended" ? dialog : null}>
         {(status, o) => <StatusDialog garage={garage} status={status} open={o} onOpenChange={close} />}
       </PresenceFor>
+      {lifecycleDialog}
     </>
   );
 }

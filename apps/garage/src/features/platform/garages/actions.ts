@@ -13,9 +13,27 @@ import { hashInviteToken, INVITE_TTL_MS, inviteIdentifier, newInviteToken, setPa
 import { createGarage, ownerStaff, prepareLogins, rollbackLogins } from "@/features/platform/provision";
 import { cancelSubscription, changePlan, extendTrial, SubscriptionError } from "@/features/platform/subscriptions";
 import { betterAuthDirectory } from "./login-directory";
-import { approvePendingGarage, changeGarageStatus, GarageStatusError } from "./service";
 import {
+  approvePendingGarage,
+  archiveGarage,
+  changeGarageStatus,
+  ConfirmCodeError,
+  eraseGarage,
+  GarageDetailsError,
+  GarageStatusError,
+  restoreGarage,
+  updateGarageDetails,
+} from "./service";
+import {
+  archiveGarageSchema,
   cancelSubscriptionSchema,
+  eraseGarageSchema,
+  garageDetailsSchema,
+  restoreGarageSchema,
+  type ArchiveGarageInput,
+  type EraseGarageInput,
+  type GarageDetailsInput,
+  type RestoreGarageInput,
   changePlanSchema,
   extendTrialSchema,
   garageStatusSchema,
@@ -33,9 +51,9 @@ export type InviteLink = { name: string; email: string; roleName: string; url: s
 const INVITE_NOTE = "Share this link on WhatsApp. It works once and expires in 72 hours.";
 const EXISTING_NOTE = "Already has a CarVolf password and signs in with it.";
 
-async function guard(): Promise<PlatformContext | ActionResult<never>> {
+async function guard(opts: { superAdmin?: boolean } = {}): Promise<PlatformContext | ActionResult<never>> {
   try {
-    return await assertPlatform("garages");
+    return await assertPlatform("garages", opts);
   } catch (err) {
     if (err instanceof ForbiddenError) return { ok: false, message: err.message };
     throw err;
@@ -106,6 +124,61 @@ export async function setGarageStatus(id: string, input: GarageStatusInput): Pro
     throw err;
   }
   return { ok: true, data: undefined, message: status === "active" ? "Garage activated." : status === "inactive" ? "Garage deactivated." : "Garage suspended." };
+}
+
+/** Profile and primary-branch address, saved directly by CarVolf and logged in the garage's history. */
+export async function saveGarageDetails(id: string, input: GarageDetailsInput): Promise<ActionResult> {
+  const ctx = await guard();
+  if (denied(ctx)) return ctx;
+  if (!UUID.test(id)) return { ok: false, message: "This garage no longer exists." };
+  const parsed = garageDetailsSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, message: "Check the highlighted fields.", fieldErrors: fieldErrorsFrom(parsed.error) };
+  try {
+    const r = await db.transaction((tx) => updateGarageDetails(tx, ctx, id, parsed.data));
+    return { ok: true, data: undefined, message: `${r.name} updated.` };
+  } catch (err) {
+    if (err instanceof GarageDetailsError) return { ok: false, message: err.message, fieldErrors: err.fieldErrors };
+    if (err instanceof GarageStatusError) return { ok: false, message: err.message };
+    throw err;
+  }
+}
+
+/** Archive, Restore and Erase: Super Admin only, confirmed by typing the garage code. */
+async function runLifecycle<T>(id: string, work: (ctx: PlatformContext) => Promise<T>, done: (r: T) => string): Promise<ActionResult> {
+  const ctx = await guard({ superAdmin: true });
+  if (denied(ctx)) return ctx;
+  if (!UUID.test(id)) return { ok: false, message: "This garage no longer exists." };
+  try {
+    const r = await work(ctx);
+    return { ok: true, data: undefined, message: done(r) };
+  } catch (err) {
+    if (err instanceof ConfirmCodeError) return { ok: false, message: err.message, fieldErrors: { confirmCode: [err.message] } };
+    if (err instanceof GarageStatusError) return { ok: false, message: err.message };
+    throw err;
+  }
+}
+
+export async function archiveGarageAction(id: string, input: ArchiveGarageInput): Promise<ActionResult> {
+  const parsed = archiveGarageSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, message: "Check the highlighted fields.", fieldErrors: fieldErrorsFrom(parsed.error) };
+  const { confirmCode, reason } = parsed.data;
+  return runLifecycle(id, (ctx) => db.transaction((tx) => archiveGarage(tx, ctx, id, confirmCode, reason)), (r) => `${r.name} archived. Restore it from Garages → Archived.`);
+}
+
+export async function restoreGarageAction(id: string, input: RestoreGarageInput): Promise<ActionResult> {
+  const parsed = restoreGarageSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, message: "Check the highlighted fields.", fieldErrors: fieldErrorsFrom(parsed.error) };
+  return runLifecycle(id, (ctx) => db.transaction((tx) => restoreGarage(tx, ctx, id, parsed.data.confirmCode)), (r) => `${r.name} restored.`);
+}
+
+export async function eraseGarageAction(id: string, input: EraseGarageInput): Promise<ActionResult> {
+  const parsed = eraseGarageSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, message: "Check the highlighted fields.", fieldErrors: fieldErrorsFrom(parsed.error) };
+  return runLifecycle(
+    id,
+    (ctx) => db.transaction((tx) => eraseGarage(tx, ctx, id, parsed.data.confirmCode)),
+    (r) => `${r.name} (${r.code}) and all its data erased.`,
+  );
 }
 
 async function runSubscription(work: (tx: Tx) => Promise<unknown>, success: string): Promise<ActionResult> {

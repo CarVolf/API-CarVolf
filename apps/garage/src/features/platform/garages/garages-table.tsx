@@ -2,7 +2,7 @@
 
 import { useMemo } from "react";
 import { useRouter } from "next/navigation";
-import { Building2 } from "lucide-react";
+import { Archive, Building2 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { columnHelper, DataTable, type Columns } from "@/components/data-table/data-table";
 import { EmptyState } from "@/components/layout/empty-state";
@@ -10,14 +10,27 @@ import { formatDate, formatNumber } from "@/lib/format";
 import { CYCLE_LABELS } from "@/features/subscription/rules";
 import { GarageActionsMenu } from "./garage-actions";
 import type { ConsolePlan, GarageRow } from "./queries";
-import { garageStatus } from "@/config/status";
+import { archivedTag, garageStatus } from "@/config/status";
 import { ClearFiltersButton } from "@/components/data-table/clear-filters";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 
 const col = columnHelper<GarageRow>();
 
-export function GaragesTable({ rows, plans, filtered }: { rows: GarageRow[]; plans: ConsolePlan[]; filtered: boolean }) {
+export function GaragesTable({
+  rows,
+  plans,
+  filtered,
+  superAdmin = false,
+  archived = false,
+}: {
+  rows: GarageRow[];
+  plans: ConsolePlan[];
+  filtered: boolean;
+  superAdmin?: boolean;
+  /** Listing archived garages: no detail page to open, Restore and Erase in the menu. */
+  archived?: boolean;
+}) {
   const router = useRouter();
   const columns = useMemo<Columns<GarageRow>>(
     () => [
@@ -59,6 +72,16 @@ export function GaragesTable({ rows, plans, filtered }: { rows: GarageRow[]; pla
         header: "Status",
         cell: ({ row }) => {
           const t = garageStatus[row.original.status];
+          if (row.original.archivedAt) {
+            return (
+              <div className="flex flex-col items-start gap-1">
+                <Badge color={archivedTag.color}>{archivedTag.label}</Badge>
+                <span className="txt-compact-xsmall whitespace-nowrap text-ui-fg-muted">
+                  {formatDate(row.original.archivedAt)} · was {t.label}
+                </span>
+              </div>
+            );
+          }
           return <Badge color={t.color}>{t.label}</Badge>;
         },
       }),
@@ -69,19 +92,19 @@ export function GaragesTable({ rows, plans, filtered }: { rows: GarageRow[]; pla
         header: () => <span className="sr-only">Actions</span>,
         cell: ({ row }) => (
           <div className="flex justify-end" onClick={(e) => e.stopPropagation()}>
-            <GarageActionsMenu garage={row.original} plans={plans} />
+            <GarageActionsMenu garage={row.original} plans={plans} superAdmin={superAdmin} />
           </div>
         ),
       }),
     ],
-    [plans],
+    [plans, superAdmin],
   );
   return (
     <DataTable
       columns={columns}
       data={rows}
       getRowId={(r) => r.id}
-      onRowClick={(r) => router.push(`/admin/garages/${r.id}`)}
+      onRowClick={archived ? undefined : (r) => router.push(`/admin/garages/${r.id}`)}
       caption="Garages"
       meta={{
         name: { sortKey: "name" },
@@ -90,7 +113,9 @@ export function GaragesTable({ rows, plans, filtered }: { rows: GarageRow[]; pla
         createdAt: { sortKey: "joined" },
       }}
       empty={
-        filtered ? (
+        archived ? (
+          <EmptyState icon={Archive} title="No archived garages" description="Garages archived from the Actions menu appear here, ready to restore or erase." />
+        ) : filtered ? (
           <EmptyState icon={Building2} title="No garages match" description="Try a garage name, code, GSTIN or owner email, or clear the filters." action={<ClearFiltersButton />} />
         ) : (
           <EmptyState

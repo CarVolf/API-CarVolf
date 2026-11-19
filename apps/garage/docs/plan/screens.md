@@ -332,8 +332,13 @@ Feed of staff events (checked in, sent to QC, invoice raised, payment received, 
 *`/admin/garages`, `/admin/garages/new`, `/admin/garages/[id]` · area `garages`*
 
 - **Stats:** Total · Active · Pending Approval · Inactive.
-- **Table:** Garage (name + code) · Owner · Location · Plan · Status · Vehicles · Joined; filters status / plan / city; Export CSV.
-- **Row menu:** View, Open Garage (support view, audited), Change Plan, Approve, Activate/Deactivate, Features.
+- **Table:** Garage (name + code) · Owner · Location · Plan · Status · Vehicles · Joined; filters status (plus **Archived**) / plan / city; Export CSV.
+- **Row menu:** View, Open Garage (support view, audited), Change Plan, Approve, Activate/Deactivate, Features, **Archive** (Super Admin).
+- **Edit Details** (Overview → Profile): name, legal name, type, GSTIN (checked against the state), PAN, phone, email, website, and the primary branch address. Saved directly, no approval request, logged in the garage's history. The garage code can't change: it prefixes every Job ID.
+- **Archive / Restore / Erase** (Super Admin only; each confirmed by typing the garage code):
+  - *Archive* (with a reason) sets `garage.deleted_at`. The garage leaves the lists and its team can't sign in (the session lookup skips archived garages). Data, plan and team are untouched.
+  - *Restore* (Garages → Archived) clears `deleted_at`; status and plan are as they were.
+  - *Erase Permanently* (archived garages only) deletes the garage and everything it owns in one transaction, plus logins used only at that garage. A platform-level activity entry records it. Only a database backup can undo it.
 - **Wizard** (5 steps):
   1. Basic info: name, type, GSTIN, email, phone, address, logo.
   2. Owner & team: owner + members with roles; invites by email.
