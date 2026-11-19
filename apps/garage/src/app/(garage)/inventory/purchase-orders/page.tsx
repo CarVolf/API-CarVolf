@@ -6,6 +6,7 @@ import { Pagination } from "@/components/data-table/pagination";
 import { TableToolbar } from "@/components/data-table/table-toolbar";
 import { UrlSelectFilter } from "@/components/data-table/url-select-filter";
 import { PageHeader } from "@/components/layout/page-header";
+import { TabsRow } from "@/components/layout/tabs-row";
 import { StatCard } from "@/components/layout/stat-card";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -34,9 +35,8 @@ export default async function PurchaseOrdersPage({ searchParams }: PageProps<"/i
 
   return (
     <>
-      <PageHeader
-        title="Purchase Orders"
-        description="Orders to suppliers. Receiving an order adds its parts to stock."
+      <PageHeader title="Purchase Orders" description="Orders to suppliers. Receiving an order adds its parts to stock." />
+      <TabsRow
         actions={
           <>
             <ExportCsvButton href="/inventory/purchase-orders/export" params={sp} access={ctx.access} module="inventory" />
@@ -48,8 +48,9 @@ export default async function PurchaseOrdersPage({ searchParams }: PageProps<"/i
             )}
           </>
         }
-      />
-      <InventoryTabs />
+      >
+        <InventoryTabs className="mb-0" />
+      </TabsRow>
       <div className="mb-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
         <StatCard label="Open POs" value={stats.open} />
         <StatCard label="Awaiting Receipt" value={formatINR(stats.awaitingValue / 100)} hint="Outstanding quantity at ordered cost, incl. GST" />

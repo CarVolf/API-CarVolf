@@ -4,6 +4,7 @@ import { Pagination } from "@/components/data-table/pagination";
 import { TableToolbar } from "@/components/data-table/table-toolbar";
 import { UrlSelectFilter } from "@/components/data-table/url-select-filter";
 import { PageHeader } from "@/components/layout/page-header";
+import { TabsRow } from "@/components/layout/tabs-row";
 import { Card } from "@/components/ui/card";
 import { listSuppliers, SUPPLIER_SORT } from "@/features/inventory/suppliers/queries";
 import { AddSupplierButton } from "@/features/inventory/suppliers/supplier-actions";
@@ -33,14 +34,17 @@ export default async function SuppliersPage({ searchParams }: PageProps<"/invent
       <PageHeader
         title="Suppliers"
         description="Distributors and vendors you raise purchase orders with."
+      />
+      <TabsRow
         actions={
           <>
             <ExportCsvButton href="/inventory/suppliers/export" params={sp} access={ctx.access} module="inventory" />
             {canCreate && <AddSupplierButton canEditBank={can(ctx.access, "inventory", "settings")} />}
           </>
         }
-      />
-      <InventoryTabs />
+      >
+        <InventoryTabs className="mb-0" />
+      </TabsRow>
       <Card className="gap-0 py-0">
         <TableToolbar placeholder="Name, contact, phone or GSTIN">
           <UrlSelectFilter param="status" label="Status" options={STATUS_OPTIONS} />

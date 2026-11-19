@@ -3,6 +3,7 @@ import { Pagination } from "@/components/data-table/pagination";
 import { TableToolbar } from "@/components/data-table/table-toolbar";
 import { UrlSelectFilter } from "@/components/data-table/url-select-filter";
 import { PageHeader } from "@/components/layout/page-header";
+import { TabsRow } from "@/components/layout/tabs-row";
 import { Card } from "@/components/ui/card";
 import { stockStatus } from "@/config/status";
 import { CarFilter } from "@/features/inventory/parts/car-filter";
@@ -47,9 +48,10 @@ export default async function PartsPage({ searchParams }: PageProps<"/inventory/
       <PageHeader
         title="Parts Catalogue"
         description={`Stock shown for ${ctx.branch.name}.`}
-        actions={rights.create || rights.edit || rights.export ? <PartsHeaderActions {...shared} /> : undefined}
       />
-      <InventoryTabs />
+      <TabsRow actions={rights.create || rights.edit || rights.export ? <PartsHeaderActions {...shared} /> : undefined}>
+        <InventoryTabs className="mb-0" />
+      </TabsRow>
       <Card className="gap-0 py-0">
         <TableToolbar placeholder="Name, part number or brand">
           <UrlSelectFilter param="category" label="Category" options={filterOptions.categories.map((c) => ({ value: c, label: c }))} />
