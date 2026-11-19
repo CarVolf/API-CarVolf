@@ -3,7 +3,7 @@ import { cache } from "react";
 import { cacheLife } from "next/cache";
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { and, asc, eq, inArray, isNull } from "drizzle-orm";
+import { and, asc, eq, inArray, isNull, sql } from "drizzle-orm";
 import { auth } from "./auth";
 import { db } from "@/server/db";
 import {
@@ -21,6 +21,7 @@ import {
 } from "@/server/db/schema";
 import { can, garageModules, landingPath, sanitizePermissions, type Access } from "@/lib/access";
 import { parseWorkflowSettings } from "@/features/settings/settings-schemas";
+import { SUPPORT_STAFF_ID } from "@/lib/support";
 import { isModuleKey, PLATFORM_AREAS, type ModuleKey, type PlatformArea, type Right } from "@/config/modules";
 
 /**
@@ -30,6 +31,8 @@ import { isModuleKey, PLATFORM_AREAS, type ModuleKey, type PlatformArea, type Ri
 
 export const GARAGE_COOKIE = "cv_garage";
 export const BRANCH_COOKIE = "cv_branch";
+/** Support mode: the garage a CarVolf Super Admin has opened from the console (Open Garage). */
+export const SUPPORT_COOKIE = "cv_support";
 
 export type AppContext = {
   user: { id: string; name: string; email: string };
@@ -42,6 +45,8 @@ export type AppContext = {
   branches: { id: string; name: string; code: string; isPrimary: boolean }[];
   branch: { id: string; name: string; code: string } | null;
   access: Access | null;
+  /** True while a CarVolf Super Admin works inside `garage` from the console (Open Garage). */
+  support: boolean;
 };
 
 export type GarageContext = AppContext & {
@@ -102,20 +107,37 @@ async function loadContext(): Promise<AppContext | null> {
     branches: [],
     branch: null,
     access: null,
+    support: false,
   };
 
+  // Support mode outranks the person's own garages, and only a Super Admin can be in it: the
+  // cookie is checked against the live admin row on every request, so demotion ends it.
+  const supportId = admin?.role === "super_admin" ? cookieStore.get(SUPPORT_COOKIE)?.value : undefined;
+  const [supported] =
+    supportId && /^[0-9a-f-]{36}$/i.test(supportId)
+      ? await db
+          .select({ garageId: garage.id, garageName: garage.name, garageCode: garage.code, garageStatus: garage.status })
+          .from(garage)
+          .where(and(eq(garage.id, supportId), isNull(garage.deletedAt)))
+      : [];
   const preferred = cookieStore.get(GARAGE_COOKIE)?.value;
-  const active = memberships.find((m) => m.garageId === preferred) ?? memberships[0];
+  const active = supported ?? memberships.find((m) => m.garageId === preferred) ?? memberships[0];
   if (!active) return base;
 
   // The person's staff record in this garage is unique (staff_garage_user_uq), so branch
   // assignments are read through it in the same round as everything else.
   const [[member], allBranches, assigned, planModuleRows, overrides, [workflowRow]] = await Promise.all([
-    db
-      .select({ id: staff.id, name: staff.name, roleKey: role.key, roleName: role.name, permissions: role.permissions })
-      .from(staff)
-      .leftJoin(role, eq(staff.roleId, role.id))
-      .where(and(eq(staff.garageId, active.garageId), eq(staff.userId, userId))),
+    supported
+      ? // Support mode acts with the garage's own Garage Admin role, without a staff record.
+        db
+          .select({ id: sql<string>`${SUPPORT_STAFF_ID}`, name: sql<string>`${name}`, roleKey: role.key, roleName: sql<string>`'CarVolf Support'`, permissions: role.permissions })
+          .from(role)
+          .where(and(eq(role.garageId, active.garageId), eq(role.key, "garage_admin")))
+      : db
+          .select({ id: staff.id, name: staff.name, roleKey: role.key, roleName: role.name, permissions: role.permissions })
+          .from(staff)
+          .leftJoin(role, eq(staff.roleId, role.id))
+          .where(and(eq(staff.garageId, active.garageId), eq(staff.userId, userId))),
     db
       .select({ id: branch.id, name: branch.name, code: branch.code, isPrimary: branch.isPrimary })
       .from(branch)
@@ -125,7 +147,7 @@ async function loadContext(): Promise<AppContext | null> {
       .select({ branchId: staffBranch.branchId, isHome: staffBranch.isHome })
       .from(staffBranch)
       .innerJoin(staff, eq(staff.id, staffBranch.staffId))
-      .where(and(eq(staff.garageId, active.garageId), eq(staff.userId, userId))),
+      .where(and(eq(staff.garageId, active.garageId), eq(staff.userId, supported ? "" : userId))),
     // At most one live subscription per garage (garage_subscription_live_uq).
     db
       .select({ key: planModule.moduleKey })
@@ -167,6 +189,7 @@ async function loadContext(): Promise<AppContext | null> {
       modules: garageModules(planModules, overrides, parseWorkflowSettings(workflowRow?.value)),
       permissions: sanitizePermissions(member.permissions),
     },
+    support: Boolean(supported),
   };
 }
 
@@ -194,7 +217,8 @@ export async function requireUser(): Promise<AppContext> {
 export async function requireGarage(): Promise<GarageContext> {
   const ctx = await requireUser();
   if (!ctx.garage) redirect(ctx.platform ? "/admin" : "/no-access");
-  if (!USABLE_GARAGE.includes(ctx.garage.status)) redirect("/no-access?reason=garage");
+  // CarVolf support can open a suspended or pending garage to fix it.
+  if (!ctx.support && !USABLE_GARAGE.includes(ctx.garage.status)) redirect("/no-access?reason=garage");
   if (!ctx.staff || !ctx.branch || !ctx.access) redirect("/no-access?reason=setup");
   return ctx as GarageContext;
 }
@@ -219,7 +243,7 @@ const TEMPORARY_PASSWORD = "Choose your own password first. Your temporary passw
 export async function assertGarage(): Promise<GarageContext> {
   const ctx = await getContext();
   if (ctx?.mustChangePassword) throw new ForbiddenError(TEMPORARY_PASSWORD);
-  if (!ctx?.garage || !ctx.staff || !ctx.branch || !ctx.access || !USABLE_GARAGE.includes(ctx.garage.status)) {
+  if (!ctx?.garage || !ctx.staff || !ctx.branch || !ctx.access || (!ctx.support && !USABLE_GARAGE.includes(ctx.garage.status))) {
     throw new ForbiddenError();
   }
   return ctx as GarageContext;

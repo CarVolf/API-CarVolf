@@ -333,7 +333,7 @@ Feed of staff events (checked in, sent to QC, invoice raised, payment received, 
 
 - **Stats:** Total · Active · Pending Approval · Inactive.
 - **Table:** Garage (name + code) · Owner · Location · Plan · Status · Vehicles · Joined; filters status (plus **Archived**) / plan / city; Export CSV.
-- **Row menu:** View, Open Garage (support view, audited), Change Plan, Approve, Activate/Deactivate, Features, **Archive** (Super Admin).
+- **Row menu:** View, Change Plan, Approve, Activate/Deactivate, Features, **Archive** (Super Admin).
 - **Edit Details** (Overview → Profile): name, legal name, type, GSTIN (checked against the state), PAN, phone, email, website, and the primary branch address. Saved directly, no approval request, logged in the garage's history. The garage code can't change: it prefixes every Job ID.
 - **Archive / Restore / Erase** (Super Admin only; each confirmed by typing the garage code):
   - *Archive* (with a reason) sets `garage.deleted_at`. The garage leaves the lists and its team can't sign in (the session lookup skips archived garages). Data, plan and team are untouched.
@@ -346,6 +346,8 @@ Feed of staff events (checked in, sent to QC, invoice raised, payment received, 
   4. Preferences: require approval, welcome email, WhatsApp, custom memberships.
   5. Review & create.
 - **Detail tabs:** Overview · Subscription · Usage (vehicles, customers, job sheets, branches, staff vs limits) · Services · Team.
+- **Open Garage** (Super Admin, header button): support mode. The `cv_support` cookie (session-length, re-checked against the live admin row on every request) makes the session resolve that garage with its own Garage Admin role and no staff record (`SUPPORT_STAFF_ID`; `actingStaffId()` stores null for "done by" columns). Works for any non-archived garage, including suspended or pending ones. Every page of the garage app is then usable and editable, actions are logged as "<name> (CarVolf Support)", a banner offers Exit Support Mode, and entering and leaving are logged too.
+- **Direct edits in the console:** Edit Details (profile and primary address), Team tab row edit (name, mobile, email, which is also the sign-in email when they have a login, role and active status; Super Admin only; one working Garage Admin must remain and the plan's staff limit applies), and Overview → Branches row edit (name, phone, email, GSTIN, address).
 - **Owner login (Team tab):** *New Owner Link* (one-time set-password link, while the owner has no password) and, for a Super Admin, *Set Temporary Password*. The temporary password is generated (three groups of four, no look-alike characters) and shown once. It replaces the owner's password, signs them out everywhere and voids unused links, and sets `user.must_change_password`. Until they choose their own password at `/change-password` (retyping the temporary one), every page guard redirects there and every action refuses. Refused for an owner who is also a CarVolf admin.
 - **Data:** `garage`, `branch`, `staff`, `role`, `garage_subscription`, `garage_service`.
 

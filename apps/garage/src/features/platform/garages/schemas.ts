@@ -5,6 +5,7 @@ import {
   optionalEmail,
   optionalGstin,
   optionalIndianMobile,
+  optionalIndianPhone,
   optionalPan,
   optionalPincode,
   optionalText,
@@ -179,3 +180,29 @@ export function parseGarageFilters(sp: Record<string, string | string[] | undefi
   };
 }
 export type GarageFilters = ReturnType<typeof parseGarageFilters>;
+
+/** Console Team tab: one member's details, including the sign-in email when they have a login. */
+export const garageMemberSchema = z.object({
+  name: requiredText("the full name", 120),
+  phone: indianMobile,
+  email: optionalEmail,
+  roleId: z.uuid("Choose a role."),
+  status: z.enum(["active", "disabled"]),
+});
+export type GarageMemberInput = z.input<typeof garageMemberSchema>;
+export type GarageMemberValues = z.output<typeof garageMemberSchema>;
+
+/** Console Overview → Branches: one branch's contact details and address. */
+export const garageBranchSchema = z.object({
+  name: requiredText("the branch name", 120),
+  phone: optionalIndianPhone,
+  email: optionalEmail,
+  gstin: optionalGstin,
+  addressLine1: requiredText("the street address", 200),
+  addressLine2: optionalText(200),
+  stateId: z.uuid("Choose a state."),
+  cityId: optionalUuid,
+  pincode: optionalPincode,
+});
+export type GarageBranchInput = z.input<typeof garageBranchSchema>;
+export type GarageBranchValues = z.output<typeof garageBranchSchema>;

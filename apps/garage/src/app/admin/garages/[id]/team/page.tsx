@@ -4,7 +4,8 @@ import { EmptyState } from "@/components/layout/empty-state";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardAction, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { getGarageTeam } from "@/features/platform/garages/queries";
+import { getGarageRoles, getGarageTeam } from "@/features/platform/garages/queries";
+import { EditMemberButton } from "@/features/platform/garages/garage-editors";
 import { OwnerInviteButton } from "@/features/platform/garages/owner-invite-button";
 import { TemporaryPasswordButton } from "@/features/platform/garages/temporary-password-button";
 import { requirePlatform } from "@/server/auth/session";
@@ -15,7 +16,7 @@ export const metadata: Metadata = { title: "Garage Team" };
 
 export default async function GarageTeamPage({ params }: PageProps<"/admin/garages/[id]/team">) {
   const { id } = await params;
-  const [ctx, rows] = await Promise.all([requirePlatform("garages"), getGarageTeam(id)]);
+  const [ctx, rows, roles] = await Promise.all([requirePlatform("garages"), getGarageTeam(id), getGarageRoles(id)]);
   const ownerPending = rows.some((r) => r.roleKey === "garage_admin" && r.status === "active" && r.login !== "active");
   // A temporary password needs a login to put it on; New Owner Link creates one.
   const owner = rows.find((r) => r.roleKey === "garage_admin" && r.status === "active" && r.login !== "none");
@@ -24,7 +25,7 @@ export default async function GarageTeamPage({ params }: PageProps<"/admin/garag
     <Card className="gap-0 py-0">
       <CardHeader className="py-4">
         <CardTitle>Team</CardTitle>
-        <CardDescription>The garage manages its own staff. CarVolf can issue the owner a new login link or a temporary password.</CardDescription>
+        <CardDescription>The garage manages its own staff. CarVolf can edit anyone here and issue the owner a new login link or a temporary password. Open Garage for everything else.</CardDescription>
         {(ownerPending || (superAdmin && owner)) && (
           <CardAction className="flex flex-wrap justify-end gap-2">
             {superAdmin && owner && <TemporaryPasswordButton garageId={id} ownerName={owner.name} />}
@@ -43,6 +44,11 @@ export default async function GarageTeamPage({ params }: PageProps<"/admin/garag
               <TableHead>Contact</TableHead>
               <TableHead>Login</TableHead>
               <TableHead>Status</TableHead>
+              {superAdmin && (
+                <TableHead>
+                  <span className="sr-only">Actions</span>
+                </TableHead>
+              )}
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -63,6 +69,18 @@ export default async function GarageTeamPage({ params }: PageProps<"/admin/garag
                 <TableCell>
                   <Badge color={recordStatus[s.status].color}>{recordStatus[s.status].label}</Badge>
                 </TableCell>
+                {superAdmin && (
+                  <TableCell className="text-right">
+                    {/* A member with no role (old data) gets one here. */}
+                    <EditMemberButton
+                      garageId={id}
+                      staffId={s.id}
+                      hasLogin={s.login !== "none"}
+                      roles={roles}
+                      defaults={{ name: s.name, phone: s.phone ? formatMobile(s.phone) : "", email: s.email ?? "", roleId: s.roleId ?? "", status: s.status === "disabled" ? "disabled" : "active" }}
+                    />
+                  </TableCell>
+                )}
               </TableRow>
             ))}
           </TableBody>

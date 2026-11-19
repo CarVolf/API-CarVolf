@@ -4,6 +4,7 @@ import { branch, customer, estimate, estimateLine, garage, garageService, job, p
 import { allocateNumber } from "@/server/db/sequence";
 import type { Tx } from "@/server/db/types";
 import { logActivity } from "@/server/audit";
+import { actingStaffId } from "@/lib/support";
 import { RWR_REASONS } from "@/config/checklists";
 import { formatDate, formatINR } from "@/lib/format";
 import { addJobEvent, CLOSED_STAGES, lockJob, returnWithoutRepair, setJobStage, type JobRow, type ServiceActor } from "@/features/jobs/service";
@@ -192,7 +193,7 @@ export async function createEstimate(tx: Tx, ctx: ServiceActor, jobId: string, i
   const number = await allocateNumber(tx, { garageId: g, garageCode: ctx.garage.code, kind: "estimate" });
   const [row] = await tx
     .insert(estimate)
-    .values({ garageId: g, jobId, number, version: 1, isCurrent: true, status: "draft", withGst: input.withGst, notes: input.notes, preparedBy: ctx.staff.id })
+    .values({ garageId: g, jobId, number, version: 1, isCurrent: true, status: "draft", withGst: input.withGst, notes: input.notes, preparedBy: actingStaffId(ctx) })
     .returning({ id: estimate.id });
   const id = row!.id;
   const totals = await writeLines(tx, g, j, id, input);
@@ -227,7 +228,7 @@ export async function updateEstimate(tx: Tx, ctx: ServiceActor, estimateId: stri
   await tx.update(estimate).set({ isCurrent: false, updatedAt: sql`now()` }).where(eq(estimate.id, e.id));
   const [row] = await tx
     .insert(estimate)
-    .values({ garageId: g, jobId: e.jobId, number: e.number, version, isCurrent: true, status: "draft", withGst: input.withGst, notes: input.notes, preparedBy: ctx.staff.id })
+    .values({ garageId: g, jobId: e.jobId, number: e.number, version, isCurrent: true, status: "draft", withGst: input.withGst, notes: input.notes, preparedBy: actingStaffId(ctx) })
     .returning({ id: estimate.id });
   const id = row!.id;
   const totals = await writeLines(tx, g, j, id, input);

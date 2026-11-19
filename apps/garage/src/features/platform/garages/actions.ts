@@ -21,20 +21,27 @@ import {
   ConfirmCodeError,
   eraseGarage,
   GarageDetailsError,
+  GarageEditError,
   GarageStatusError,
   restoreGarage,
   setOwnerTemporaryPassword,
+  updateGarageBranch,
   updateGarageDetails,
+  updateGarageMember,
 } from "./service";
 import {
   archiveGarageSchema,
   cancelSubscriptionSchema,
   eraseGarageSchema,
+  garageBranchSchema,
   garageDetailsSchema,
+  garageMemberSchema,
   restoreGarageSchema,
   type ArchiveGarageInput,
   type EraseGarageInput,
+  type GarageBranchInput,
   type GarageDetailsInput,
+  type GarageMemberInput,
   type RestoreGarageInput,
   changePlanSchema,
   extendTrialSchema,
@@ -295,4 +302,35 @@ export async function setOwnerTemporaryPasswordAction(id: string): Promise<Actio
     if (err instanceof GarageStatusError) return { ok: false, message: err.message };
     throw err;
   }
+}
+
+async function runEdit(work: () => Promise<{ name: string }>, done: (name: string) => string): Promise<ActionResult> {
+  try {
+    const r = await work();
+    return { ok: true, data: undefined, message: done(r.name) };
+  } catch (err) {
+    if (err instanceof GarageEditError) return { ok: false, message: err.message, fieldErrors: err.fieldErrors };
+    if (err instanceof GarageStatusError) return { ok: false, message: err.message };
+    throw err;
+  }
+}
+
+/** Team tab: a member's details, including their sign-in email. Super Admin only. */
+export async function saveGarageMember(garageId: string, staffId: string, input: GarageMemberInput): Promise<ActionResult> {
+  const ctx = await guard({ superAdmin: true });
+  if (denied(ctx)) return ctx;
+  if (!UUID.test(garageId) || !UUID.test(staffId)) return { ok: false, message: "This team member no longer exists." };
+  const parsed = garageMemberSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, message: "Check the highlighted fields.", fieldErrors: fieldErrorsFrom(parsed.error) };
+  return runEdit(() => db.transaction((tx) => updateGarageMember(tx, ctx, garageId, staffId, parsed.data)), (name) => `${name} updated.`);
+}
+
+/** Overview → Branches: a branch's contacts, GSTIN and address. */
+export async function saveGarageBranch(garageId: string, branchId: string, input: GarageBranchInput): Promise<ActionResult> {
+  const ctx = await guard();
+  if (denied(ctx)) return ctx;
+  if (!UUID.test(garageId) || !UUID.test(branchId)) return { ok: false, message: "This branch no longer exists." };
+  const parsed = garageBranchSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, message: "Check the highlighted fields.", fieldErrors: fieldErrorsFrom(parsed.error) };
+  return runEdit(() => db.transaction((tx) => updateGarageBranch(tx, ctx, garageId, branchId, parsed.data)), (name) => `${name} updated.`);
 }

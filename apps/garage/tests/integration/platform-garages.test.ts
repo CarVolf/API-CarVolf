@@ -19,7 +19,11 @@ import type { LoginDirectory } from "@/features/platform/provision";
  * faked: Better Auth's session lookup, Next's request headers/cookies and cacheLife.
  */
 const session = vi.hoisted(() => ({ user: null as null | { id: string; name: string; email: string } }));
-vi.mock("next/headers", () => ({ headers: async () => new Headers(), cookies: async () => ({ get: () => undefined }) }));
+const jar = vi.hoisted(() => new Map<string, string>());
+vi.mock("next/headers", () => ({
+  headers: async () => new Headers(),
+  cookies: async () => ({ get: (k: string) => (jar.has(k) ? { name: k, value: jar.get(k)! } : undefined) }),
+}));
 vi.mock("next/cache", () => ({ cacheLife: () => undefined, cacheTag: () => undefined }));
 vi.mock("@/server/auth/auth", () => ({
   auth: { api: { getSession: async () => (session.user ? { user: session.user, session: { id: "s" } } : null) } },
@@ -106,6 +110,7 @@ describe.skipIf(!url)("platform garages (integration)", () => {
     ctx = {
       user: { id: adminId, name: "CarVolf Admin", email: `${adminId}@example.test` },
       mustChangePassword: false,
+      support: false,
       platform: { role: "super_admin", areas: ["garages"] },
       memberships: [],
       garage: null,
@@ -485,5 +490,76 @@ describe.skipIf(!url)("platform garages (integration)", () => {
     await db.insert(schema.platformAdmin).values({ userId: ownerId, role: "admin", status: "active" });
     await expect(db.transaction((tx) => service.setOwnerTemporaryPassword(tx, ctx, id, async (pw) => pw))).rejects.toThrow(/Admin Users/);
     await db.delete(schema.platformAdmin).where(eq(schema.platformAdmin.userId, ownerId));
+  });
+
+  it("opens a garage in support mode for a Super Admin only, with the garage's Garage Admin rights", async () => {
+    const id = garageIds[0]!;
+    const { getContext, assertCan, SUPPORT_COOKIE } = await import("@/server/auth/session");
+    const { SUPPORT_STAFF_ID, actingStaffId } = await import("@/lib/support");
+    jar.set(SUPPORT_COOKIE, id);
+
+    session.user = { id: adminId, name: "CarVolf Admin", email: `${adminId}@example.test` };
+    const seen = await getContext();
+    expect(seen).toMatchObject({ support: true, garage: { id }, staff: { id: SUPPORT_STAFF_ID, roleKey: "garage_admin", roleName: "CarVolf Support" } });
+    expect(seen?.branches.length).toBeGreaterThan(0);
+    expect(actingStaffId(seen!)).toBeNull();
+    await expect(assertCan("staff", "edit")).resolves.toMatchObject({ support: true });
+
+    // A console Admin (not Super Admin) with the same cookie gets no garage at all.
+    await db.update(schema.platformAdmin).set({ role: "admin", areas: ["garages"] }).where(eq(schema.platformAdmin.userId, adminId));
+    expect((await getContext())?.garage).toBeNull();
+    await db.update(schema.platformAdmin).set({ role: "super_admin", areas: [] }).where(eq(schema.platformAdmin.userId, adminId));
+    session.user = null;
+    jar.clear();
+  });
+
+  it("edits a team member from the console, including the sign-in email, and keeps one working Garage Admin", async () => {
+    const r = await create(input({ owner: "member", members: [{ name: "Ravi Kumar", email: "", phone: "", roleKey: "technician" }] }));
+    if (!r.ok) throw new Error(JSON.stringify(r));
+    const id = r.result.garageId;
+    const team = await db
+      .select({ id: schema.staff.id, userId: schema.staff.userId, roleId: schema.staff.roleId, code: schema.staff.employeeCode })
+      .from(schema.staff)
+      .where(eq(schema.staff.garageId, id))
+      .orderBy(schema.staff.employeeCode);
+    const owner = team[0]!;
+    const ravi = team[1]!;
+    // The owner needs a password to count as a working Garage Admin.
+    await db.insert(schema.account).values({ id: `acc-${stamp}`, accountId: owner.userId!, providerId: "credential", userId: owner.userId!, password: "x" });
+    const { garageMemberSchema } = await import("@/features/platform/garages/schemas");
+    const [technician] = await db.select({ id: schema.role.id }).from(schema.role).where(and(eq(schema.role.garageId, id), eq(schema.role.key, "technician")));
+    const values = (over: Record<string, string> = {}) =>
+      garageMemberSchema.parse({ name: "Mahesh Sharma", phone: "98290 12345", email: `owner2@${emailDomain}`, roleId: owner.roleId!, status: "active", ...over });
+
+    await db.transaction((tx) => service.updateGarageMember(tx, ctx, id, owner.id, values({ name: "Mahesh K Sharma" })));
+    const [u] = await db.select().from(schema.user).where(eq(schema.user.id, owner.userId!));
+    expect(u).toMatchObject({ email: `owner2@${emailDomain}`, name: "Mahesh K Sharma" });
+    const [st] = await db.select().from(schema.staff).where(eq(schema.staff.id, owner.id));
+    expect(st!.email).toBe(`owner2@${emailDomain}`);
+
+    await expect(db.transaction((tx) => service.updateGarageMember(tx, ctx, id, owner.id, values({ name: "Mahesh K Sharma", email: `${adminId}@example.test` })))).rejects.toMatchObject({
+      fieldErrors: { email: [expect.stringMatching(/Another login/)] },
+    });
+    await expect(db.transaction((tx) => service.updateGarageMember(tx, ctx, id, owner.id, values({ name: "Mahesh K Sharma", roleId: technician!.id })))).rejects.toThrow(/At least one active Garage Admin/);
+    await expect(db.transaction((tx) => service.updateGarageMember(tx, ctx, id, owner.id, values({ name: "Mahesh K Sharma" })))).rejects.toThrow(/Nothing changed/);
+
+    await db.transaction((tx) => service.updateGarageMember(tx, ctx, id, ravi.id, values({ name: "Ravi Kumar", phone: "98111 22233", email: "", roleId: technician!.id, status: "disabled" })));
+    const [rv] = await db.select({ status: schema.staff.status, phone: schema.staff.phone }).from(schema.staff).where(eq(schema.staff.id, ravi.id));
+    expect(rv).toMatchObject({ status: "disabled", phone: "+919811122233" });
+  });
+
+  it("edits a branch's details from the console and checks the GSTIN against the state", async () => {
+    const id = garageIds[garageIds.length - 1]!;
+    const [b] = await db.select().from(schema.branch).where(eq(schema.branch.garageId, id));
+    const { garageBranchSchema } = await import("@/features/platform/garages/schemas");
+    const values = (over: Record<string, string> = {}) =>
+      garageBranchSchema.parse({ name: "Main Branch · Malviya Nagar", phone: "0141 2345678", email: "", gstin: "", addressLine1: "Plot 22, Malviya Nagar", addressLine2: "", stateId, cityId: "", pincode: "302017", ...over });
+    await db.transaction((tx) => service.updateGarageBranch(tx, ctx, id, b!.id, values()));
+    const [after] = await db.select().from(schema.branch).where(eq(schema.branch.id, b!.id));
+    expect(after).toMatchObject({ name: "Main Branch · Malviya Nagar", addressLine1: "Plot 22, Malviya Nagar", pincode: "302017", gstin: null });
+    const otherState = gstCode === "27" ? "29" : "27";
+    await expect(db.transaction((tx) => service.updateGarageBranch(tx, ctx, id, b!.id, values({ gstin: validGstin(otherState) })))).rejects.toMatchObject({
+      fieldErrors: { gstin: [expect.stringMatching(/another state/)] },
+    });
   });
 });

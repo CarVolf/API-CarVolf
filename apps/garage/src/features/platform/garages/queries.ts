@@ -224,6 +224,8 @@ export async function getGarageOverview(id: string) {
         pincode: branch.pincode,
         stateId: branch.stateId,
         cityId: branch.cityId,
+        phone: branch.phone,
+        email: branch.email,
         city: city.name,
         state: state.name,
         status: branch.status,
@@ -308,6 +310,7 @@ export async function getGarageTeam(id: string) {
       code: staff.employeeCode,
       email: staff.email,
       phone: staff.phone,
+      roleId: staff.roleId,
       roleKey: role.key,
       roleName: role.name,
       status: staff.status,
@@ -317,4 +320,10 @@ export async function getGarageTeam(id: string) {
     .leftJoin(role, eq(staff.roleId, role.id))
     .where(and(eq(staff.garageId, id), isNull(staff.deletedAt)))
     .orderBy(asc(staff.employeeCode));
+}
+
+/** The garage's roles, for the console Team editor. */
+export async function getGarageRoles(id: string) {
+  await requirePlatform("garages");
+  return db.select({ id: role.id, name: role.name, key: role.key }).from(role).where(eq(role.garageId, id)).orderBy(asc(role.name));
 }

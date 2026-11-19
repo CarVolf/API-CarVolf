@@ -13,6 +13,7 @@ import {
   payment,
   platformAdmin,
   purchaseOrder,
+  role,
   session,
   staff,
   state,
@@ -32,7 +33,9 @@ import { garageStatus } from "@/config/status";
 import { temporaryPassword } from "@/lib/temporary-password";
 import { inviteIdentifier } from "@/features/staff/invite-token";
 import { ownerStaff } from "@/features/platform/provision";
-import type { GarageDetailsValues } from "./schemas";
+import { adminCandidates, staffHeadcount } from "@/features/staff/queries";
+import { atStaffLimit, breaksLastAdmin } from "@/features/staff/rules";
+import type { GarageBranchValues, GarageDetailsValues, GarageMemberValues } from "./schemas";
 
 /*
  * Garage lifecycle changes made by the console, in the caller's transaction with the audit row.
@@ -334,4 +337,123 @@ export async function setOwnerTemporaryPassword(
     summary: `Set a temporary password for ${owner.name}; they must change it at next sign-in`,
   });
   return { name: owner.name, email: u.email, password };
+}
+
+// ---------- Team and branches, edited from the console ----------
+
+/** A member or branch change the form shows next to a field. */
+export class GarageEditError extends Error {
+  constructor(
+    message: string,
+    readonly fieldErrors: Record<string, string[]> = {},
+  ) {
+    super(message);
+    this.name = "GarageEditError";
+  }
+}
+
+/**
+ * Edits one team member from the console: name, mobile, email, role and whether they're
+ * active. Unlike the garage's own Staff screen, CarVolf may change the email of someone who has
+ * a login: it becomes their new sign-in ID. Keeps the garage app's rules: one working Garage
+ * Admin must remain, and activating someone respects the plan's staff limit.
+ */
+export async function updateGarageMember(tx: Tx, ctx: PlatformContext, garageId: string, staffId: string, v: GarageMemberValues): Promise<{ name: string }> {
+  const [g] = await tx.select({ id: garage.id }).from(garage).where(and(eq(garage.id, garageId), isNull(garage.deletedAt)));
+  if (!g) throw new GarageStatusError("This garage no longer exists.");
+  const [before] = await tx
+    .select()
+    .from(staff)
+    .where(and(eq(staff.id, staffId), eq(staff.garageId, garageId), isNull(staff.deletedAt)))
+    .for("update");
+  if (!before) throw new GarageStatusError("This team member no longer exists.");
+  const [r] = await tx.select({ id: role.id, key: role.key, name: role.name }).from(role).where(and(eq(role.id, v.roleId), eq(role.garageId, garageId)));
+  if (!r) throw new GarageEditError("Check the highlighted fields.", { roleId: ["Choose a role from this garage."] });
+
+  const email = v.email ?? null;
+  const emailChanged = (before.email ?? null) !== email;
+  if (emailChanged && before.userId) {
+    if (!email) throw new GarageEditError("Check the highlighted fields.", { email: ["They sign in with their email. Enter one."] });
+    const [consoleAdmin] = await tx.select({ id: platformAdmin.id }).from(platformAdmin).where(eq(platformAdmin.userId, before.userId));
+    if (consoleAdmin) throw new GarageEditError("Check the highlighted fields.", { email: ["This login is also a CarVolf admin. Change it under Admin Users."] });
+    const [taken] = await tx
+      .select({ id: user.id })
+      .from(user)
+      .where(and(sql`lower(${user.email}) = ${email.toLowerCase()}`, sql`${user.id} <> ${before.userId}`));
+    if (taken) throw new GarageEditError("Check the highlighted fields.", { email: ["Another login already uses this email."] });
+  }
+
+  const members = await adminCandidates(tx, garageId);
+  if (breaksLastAdmin(members, staffId, { roleKey: r.key, status: v.status })) {
+    throw new GarageStatusError("At least one active Garage Admin with a login must remain. Give another person that role first.");
+  }
+  if (v.status === "active" && before.status !== "active") {
+    const head = await staffHeadcount(garageId, tx);
+    if (atStaffLimit(head.active, head.maxStaff)) throw new GarageStatusError(`The plan allows ${head.maxStaff} active staff. Change the plan or deactivate someone first.`);
+  }
+
+  const next = { name: v.name, phone: v.phone, email, roleId: v.roleId, status: v.status };
+  const changed = Object.fromEntries(Object.entries(next).filter(([k, val]) => (before[k as keyof typeof before] ?? null) !== val));
+  if (!Object.keys(changed).length) throw new GarageEditError("Nothing changed.");
+  await tx.update(staff).set({ ...next, updatedAt: new Date() }).where(and(eq(staff.id, staffId), eq(staff.garageId, garageId)));
+  if (before.userId && emailChanged) {
+    await tx.update(user).set({ email: email!, emailVerified: false, updatedAt: new Date() }).where(eq(user.id, before.userId));
+  }
+  if (before.userId && v.name !== before.name) await tx.update(user).set({ name: v.name, updatedAt: new Date() }).where(eq(user.id, before.userId));
+  // A deactivated person loses access at once rather than when their session expires.
+  if (before.userId && v.status === "disabled" && before.status !== "disabled") await tx.delete(session).where(eq(session.userId, before.userId));
+
+  const prev = Object.fromEntries(Object.keys(changed).map((k) => [k, before[k as keyof typeof before] ?? null]));
+  await logPlatformActivity(tx, ctx, garageId, {
+    action: "update",
+    entityType: "staff",
+    entityId: staffId,
+    summary: `Edited ${v.name} (${before.employeeCode})${emailChanged && before.userId ? `; sign-in email is now ${email}` : ""}`,
+    before: prev,
+    after: changed,
+  });
+  return { name: v.name };
+}
+
+/** Edits one branch's name, contacts, GSTIN and address from the console. */
+export async function updateGarageBranch(tx: Tx, ctx: PlatformContext, garageId: string, branchId: string, v: GarageBranchValues): Promise<{ name: string }> {
+  const [b] = await tx
+    .select()
+    .from(branch)
+    .where(and(eq(branch.id, branchId), eq(branch.garageId, garageId), isNull(branch.deletedAt)))
+    .for("update");
+  if (!b) throw new GarageStatusError("This branch no longer exists.");
+  const errors: Record<string, string[]> = {};
+  const [st] = await tx.select({ name: state.name, gstCode: state.gstCode }).from(state).where(eq(state.id, v.stateId));
+  if (!st) errors.stateId = ["Choose a state from the list."];
+  if (v.cityId) {
+    const [c] = await tx.select({ id: city.id }).from(city).where(and(eq(city.id, v.cityId), eq(city.stateId, v.stateId)));
+    if (!c) errors.cityId = ["Choose a city in the selected state."];
+  }
+  if (st && v.gstin && v.gstin.slice(0, 2) !== st.gstCode) errors.gstin = [`This GSTIN is registered in another state. GSTINs in ${st.name} start with ${st.gstCode}.`];
+  if (Object.keys(errors).length) throw new GarageEditError("Check the highlighted fields.", errors);
+
+  const next = {
+    name: v.name,
+    phone: v.phone ?? null,
+    email: v.email ?? null,
+    gstin: v.gstin ?? null,
+    addressLine1: v.addressLine1,
+    addressLine2: v.addressLine2 ?? null,
+    stateId: v.stateId,
+    cityId: v.cityId ?? null,
+    pincode: v.pincode ?? null,
+  };
+  const changed = Object.fromEntries(Object.entries(next).filter(([k, val]) => (b[k as keyof typeof b] ?? null) !== val));
+  if (!Object.keys(changed).length) throw new GarageEditError("Nothing changed.");
+  await tx.update(branch).set({ ...next, updatedAt: new Date() }).where(and(eq(branch.id, branchId), eq(branch.garageId, garageId)));
+  await logPlatformActivity(tx, ctx, garageId, {
+    action: "update",
+    entityType: "branch",
+    entityId: branchId,
+    summary: `Edited branch ${v.name} (${b.code})`,
+    before: Object.fromEntries(Object.keys(changed).map((k) => [k, b[k as keyof typeof b] ?? null])),
+    after: changed,
+  });
+  return { name: v.name };
 }

@@ -7,6 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { getLocationOptions } from "@/features/master/locations";
 import { EditGarageDetailsButton } from "@/features/platform/garages/garage-details-sheet";
+import { EditBranchButton } from "@/features/platform/garages/garage-editors";
 import { getGarageOverview } from "@/features/platform/garages/queries";
 import { GARAGE_TYPE_LABELS } from "@/features/platform/garages/schemas";
 import { formatDate, formatDateTime } from "@/lib/format";
@@ -82,9 +83,25 @@ export default async function GarageOverviewPage({ params }: PageProps<"/admin/g
                   <p className="txt-compact-small text-ui-fg-subtle">{[b.addressLine1, b.addressLine2, b.city, b.state, b.pincode].filter(Boolean).join(", ") || "No address"}</p>
                   {b.gstin && <p className="font-mono txt-compact-xsmall text-ui-fg-muted">{b.gstin}</p>}
                 </div>
-                <div className="flex gap-1">
+                <div className="flex items-center gap-1">
                   {b.isPrimary && <Badge color={markerColor}>Primary</Badge>}
                   {b.status !== "active" && <Badge color={recordStatus[b.status].color}>{recordStatus[b.status].label}</Badge>}
+                  <EditBranchButton
+                    garageId={g.id}
+                    branchId={b.id}
+                    locations={locations}
+                    defaults={{
+                      name: b.name,
+                      phone: b.phone ? formatMobile(b.phone) : "",
+                      email: b.email ?? "",
+                      gstin: b.gstin ?? "",
+                      addressLine1: b.addressLine1 ?? "",
+                      addressLine2: b.addressLine2 ?? "",
+                      stateId: b.stateId ?? "",
+                      cityId: b.cityId ?? "",
+                      pincode: b.pincode ?? "",
+                    }}
+                  />
                 </div>
               </li>
             ))}

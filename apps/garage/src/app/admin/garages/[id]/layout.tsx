@@ -6,6 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { GarageActionsMenu } from "@/features/platform/garages/garage-actions";
 import { getGarageHeader, plansForConsole } from "@/features/platform/garages/queries";
 import { requirePlatform } from "@/server/auth/session";
+import { OpenGarageButton } from "@/features/platform/support/support-ui";
 import { CYCLE_LABELS } from "@/features/subscription/rules";
 import { garageStatus } from "@/config/status";
 
@@ -35,18 +36,21 @@ export default async function GarageDetailLayout({ children, params }: LayoutPro
               superAdmin={ctx.platform.role === "super_admin"}
               variant="header"
             />
+            {ctx.platform.role === "super_admin" && <OpenGarageButton garageId={g.id} />}
           </>
         }
       >
         <RouteTabs
-        label="Garage sections"
-        tabs={[
-          { href: base, label: "Overview" },
-          { href: `${base}/subscription`, label: "Subscription" },
-          { href: `${base}/usage`, label: "Usage" },
-          { href: `${base}/services`, label: "Services" },
-          { href: `${base}/team`, label: "Team" },
-        ]} className="mb-0" />
+          label="Garage sections"
+          tabs={[
+            { href: base, label: "Overview" },
+            { href: `${base}/subscription`, label: "Subscription" },
+            { href: `${base}/usage`, label: "Usage" },
+            { href: `${base}/services`, label: "Services" },
+            { href: `${base}/team`, label: "Team" },
+          ]}
+          className="mb-0"
+        />
       </TabsRow>
       {children}
     </>

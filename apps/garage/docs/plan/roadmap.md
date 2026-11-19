@@ -105,7 +105,7 @@ Carried forward: /notifications page and outbound channels (email/WhatsApp/SMS),
 
 Garages (list, 5-step add wizard, detail with Overview/Subscription/Usage/Services/Team) · Pending Approvals · Plans & Plan Access · Garage Features · Masters (Vehicle, Service, Location, Parts) · Admin Users · Platform Branding · garage-side Subscription page (plan compare/switch; payment gateway later).
 
-Carried forward: logo and seal uploads (file storage), payment gateway for plan upgrades (R2; upgrades are requests today), support "log in as garage" (the detail page is the read-only support view), branding seal on documents, welcome email/WhatsApp, notifying garages when an approval is decided.
+Carried forward: logo and seal uploads (file storage), payment gateway for plan upgrades (R2; upgrades are requests today), branding seal on documents, welcome email/WhatsApp, notifying garages when an approval is decided.
 
 ### Phase 8 · Hardening and pilot · **engineering done 14 Nov 2026; pilot pending**
 

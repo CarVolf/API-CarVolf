@@ -8,6 +8,7 @@ import { NAV_ICONS } from "@/config/module-icons";
 import { buildNav } from "@/config/navigation";
 import { visibleModules } from "@/lib/access";
 import { requireGarage } from "@/server/auth/session";
+import { SupportBanner } from "@/features/platform/support/support-ui";
 
 // The session is read at request time, so it streams in behind Suspense (Cache Components).
 export default function GarageLayout({ children }: LayoutProps<"/">) {
@@ -36,6 +37,7 @@ async function GarageShell({ children }: { children: React.ReactNode }) {
       user={{ name: ctx.user.name, subtitle: ctx.staff.roleName ?? "Staff" }}
       switcher={<BranchSwitcher tone="sidebar" branches={ctx.branches} activeId={ctx.branch.id} />}
       notifications={<NotificationsBell tone="sidebar" />}
+      banner={ctx.support ? <SupportBanner garageName={ctx.garage.name} /> : undefined}
     >
       {children}
     </AppShell>

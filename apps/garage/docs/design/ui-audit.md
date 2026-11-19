@@ -311,7 +311,7 @@ Carried forward from `docs/plan/roadmap.md`:
 - **Storage:** file storage (S3-compatible) for job sheet photos and files, part images, PO attachments, garage logo and seal uploads, vehicle photo strip at the gate.
 - **Documents and money:** server-side PDF (print covers it today), refunds and credit notes, deleting drafts, payment gateway for plan upgrades (R2), branding seal on documents.
 - **Data and inventory:** CSV import, server-side part search in pickers, per-garage inspection and QC checklists, "Monitor" items as recommendations, inline vehicle form in Check-In, `use cache` for master-data reads, branch on `activity_log`, Payments branch filter for cross-branch Collect links, sparklines.
-- **Console:** support "log in as garage" (detail page is the read-only support view today).
+- **Console:** support mode (Open Garage) is built; see screens.md 8.1.
 - **CI:** push to a git remote so the CI workflow runs (typecheck, lint, tests, E2E, migrations).
 - **Pilot:** create Vercel and Neon (Mumbai) accounts and follow `docs/operations/runbook.md`, then onboard one garage and collect feedback.
 - **Found during this audit (fixed):** `scripts/demo-data.ts` stopped at step 35 ("H3: work complete", waiting for Cabin Air Filter (Nexon)) when run on the E2E database after the E2E fixtures, so the E2E stack cannot be filled with the full demo set; only 3 visits loaded. Worth making the demo script tolerate existing stock or documenting that it runs on a fresh seed only.

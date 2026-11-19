@@ -27,6 +27,8 @@ type Props = {
   switcher?: React.ReactNode;
   /** Beside the logo (sidebar) and in the phone top bar, e.g. the notifications bell. */
   notifications?: React.ReactNode;
+  /** A strip above the content surface, e.g. the CarVolf support-mode notice with Exit. */
+  banner?: React.ReactNode;
   children: React.ReactNode;
 };
 
@@ -57,7 +59,7 @@ function SidebarContent({ context, groups, switcher, notifications }: Pick<Props
  * The top bar is each page's PageHeader (title and description, so they render with the page);
  * the profile menu is pinned to its right edge here, at every width.
  */
-export function AppShell({ context, contextMenu, groups, user, switcher, notifications, children }: Props) {
+export function AppShell({ context, contextMenu, groups, user, switcher, notifications, banner, children }: Props) {
   return (
     <div className="flex min-h-screen flex-1 bg-ui-sidebar-bg">
       {/* First stop for keyboard users: past the sidebar's links straight to the page. */}
@@ -78,6 +80,7 @@ export function AppShell({ context, contextMenu, groups, user, switcher, notific
           <Logo variant="light" eager className="w-28" />
           {notifications ? <ShowAt media="(max-width: 767.98px)">{notifications}</ShowAt> : <span className="size-8" aria-hidden />}
         </header>
+        {banner && <div className="md:mt-2 md:mr-2">{banner}</div>}
         <main id="main-content" tabIndex={-1} className="flex flex-1 flex-col bg-ui-bg-subtle outline-none md:my-2 md:mr-2 md:rounded-surface">
           <div className="relative flex flex-1 flex-col p-4 md:px-8 md:pt-7 md:pb-8">
             <div data-profile className="absolute top-3 right-3 z-10 flex items-center gap-3 md:right-6">
