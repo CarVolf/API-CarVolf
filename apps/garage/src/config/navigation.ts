@@ -20,11 +20,18 @@ export type NavEntry = {
   /** Icon to show: a module's, or one of the extra nav icons. Defaults to the first module's. */
   icon?: NavIconKey;
   /**
-   * Section tabs, in order, when they differ from `modules`: may include another entry's
-   * module as a shortcut (Service Orders → Payments). Only `modules` decide the active item.
+   * Section tabs, in order, when they differ from `modules`. A tab can also be a screen of its
+   * own inside this section, guarded by another module (Service Orders → Payments, a page under
+   * /job-sheets that needs the payments module). Such a screen counts for the entry: it shows,
+   * links and lights up for anyone who can open it.
    */
-  tabs?: readonly ModuleKey[];
+  tabs?: readonly (ModuleKey | NavScreen)[];
 };
+
+/** A section screen guarded by `module`, at its own URL. */
+export type NavScreen = { module: ModuleKey; href: string; label: string };
+
+const screensOf = (e: NavEntry): NavScreen[] => (e.tabs ?? []).filter((t): t is NavScreen => typeof t !== "string");
 
 export const NAV_ENTRIES = [
   { key: "dashboard", label: "Dashboard", group: "operation", modules: ["dashboard"] },
@@ -36,7 +43,8 @@ export const NAV_ENTRIES = [
     label: "Service Orders",
     group: "service",
     modules: ["check_in", "inspections", "job_sheets", "qc", "delivery", "completed"],
-    tabs: ["check_in", "inspections", "job_sheets", "qc", "payments", "delivery", "completed"],
+    // Payments holds a completed vehicle until its bill is paid; it is part of this section.
+    tabs: ["check_in", "inspections", "job_sheets", "qc", { module: "payments", href: "/job-sheets/payments", label: "Payments" }, "delivery", "completed"],
     icon: "job_sheets",
   },
   { key: "estimates", label: "Estimates", group: "service", modules: ["estimates"] },
@@ -74,13 +82,14 @@ export function buildNav(visible: readonly ModuleDef[]): NavSection[] {
     for (const e of NAV_ENTRIES as readonly NavEntry[]) {
       if (e.group !== g.key) continue;
       const mods = e.modules.map((k) => byKey.get(k)).filter((m): m is ModuleDef => !!m);
-      if (mods.length === 0) continue;
+      const screens = screensOf(e).filter((sc) => byKey.has(sc.module));
+      if (mods.length === 0 && screens.length === 0) continue;
       items.push({
         key: e.key,
         label: e.label,
-        href: e.href ?? mods[0]!.href,
-        icon: e.icon ?? (mods[0]!.key as ModuleKey),
-        match: e.href ? [e.href] : mods.map((m) => m.href),
+        href: e.href ?? mods[0]?.href ?? screens[0]!.href,
+        icon: e.icon ?? ((mods[0]?.key ?? screens[0]!.module) as ModuleKey),
+        match: e.href ? [e.href] : [...mods.map((m) => m.href), ...screens.map((sc) => sc.href)],
       });
     }
     for (const m of visible) {
@@ -109,8 +118,9 @@ export function activeNavKey(items: readonly Pick<NavItem, "key" | "match">[], p
 export function sectionTabs(entry: NavEntryKey, visible: readonly ModuleDef[]): { href: string; label: string }[] {
   const e: NavEntry = NAV_ENTRIES.find((x) => x.key === entry)!;
   const byKey = new Map(visible.map((m) => [m.key, m]));
-  return (e.tabs ?? e.modules).flatMap((k) => {
-    const m = byKey.get(k);
+  return (e.tabs ?? e.modules).flatMap((t) => {
+    if (typeof t !== "string") return byKey.has(t.module) ? [{ href: t.href, label: t.label }] : [];
+    const m = byKey.get(t);
     return m ? [{ href: m.href, label: m.label }] : [];
   });
 }

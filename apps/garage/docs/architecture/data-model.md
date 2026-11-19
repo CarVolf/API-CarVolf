@@ -104,7 +104,7 @@ job.stage:  checked_in → inspection | estimate → in_service → quality_chec
 | QC | `qc_check` (attempt n) + items; pass → `completed` and `is_locked`; fail → back to `in_progress` with rework tasks |
 | Invoice | `invoice` + `invoice_line` from the job sheet lines; number assigned on issue |
 | Payment | `payment` + `payment_allocation`; `invoice.amount_paid` and `payment_status` updated |
-| Delivery | held under Payments (Awaiting Payment) until the invoice is issued and paid or `pay_later`; then the `delivery` checklist; gate pass only when every check is ticked and the invoice is paid or `pay_later` |
+| Delivery | held under Service Orders → Payments until the invoice is issued and paid or `pay_later`; then the `delivery` checklist; gate pass only when every check is ticked and the invoice is paid or `pay_later` |
 | Gate | `gate_pass` scan token or OTP verified → `delivery.delivered`, `job.stage = delivered`, `closed_at` |
 | RWR | `rwr_case` with stage and reason; a returning customer starts a new `job` with `reopened_from_job_id` |
 
