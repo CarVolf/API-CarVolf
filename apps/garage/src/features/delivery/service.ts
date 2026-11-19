@@ -99,6 +99,12 @@ export async function setChecklistItem(tx: Tx, ctx: ServiceActor, jobId: string,
   if (jobRow.stage !== "ready_for_delivery") throw new DeliveryError(`${jobRow.jobNumber} isn't ready for delivery.`);
   const d = await ensureDeliveryLocked(tx, ctx, jobRow);
   if (d.status !== "ready") throw new DeliveryError("The checklist is locked once a gate pass is issued. Reopen the job sheet to change it.");
+  if (value) {
+    // The vehicle is held under Payments until its bill is cleared; the handover starts after that.
+    const inv = await jobInvoiceForUpdate(tx, ctx.garage.id, jobRow.id);
+    if (!inv || inv.status !== "issued") throw new DeliveryError(`${jobRow.jobNumber} is waiting for payment. Issue its invoice first.`);
+    if (!isSettled(inv)) throw new DeliveryError(`${jobRow.jobNumber} is waiting for payment on ${inv.number}. Record the payment or allow Pay Later first.`);
+  }
   if (!!d.checklist[key] === value) return { label: checkLabel(key), value };
   const checklist: Record<string, boolean> = {};
   for (const k of MANUAL_CHECK_KEYS) checklist[k] = k === key ? value : !!d.checklist[k];

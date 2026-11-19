@@ -32,7 +32,7 @@ export default async function DeliveryPage({ searchParams }: PageProps<"/deliver
     <>
       <PageHeader
         title="Vehicle Delivery"
-        description={`Vehicles at ${ctx.branch.name} with a completed Service Order: settle the bill, run the handover checklist, issue the gate pass.`}
+        description={`Vehicles at ${ctx.branch.name} whose bill is paid or allowed Pay Later: run the handover checklist and issue the gate pass. Unpaid vehicles wait under Payments.`}
       />
       <TabsRow
         actions={

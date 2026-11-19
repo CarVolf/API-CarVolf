@@ -64,10 +64,10 @@ const columns: Columns<DeliveryRow> = [
 ];
 
 const EMPTY: Record<DeliveryTab, { title: string; description: string }> = {
-  ready: { title: "No vehicles waiting for delivery", description: "A vehicle appears here when it passes QC." },
+  ready: { title: "No vehicles waiting for delivery", description: "A vehicle appears here once its Service Order is completed and its bill is paid or allowed Pay Later." },
   gate_pass_issued: { title: "No gate passes waiting at the gate", description: "Issue a gate pass from a vehicle that's ready for delivery." },
   delivered: { title: "No vehicles delivered yet", description: "Vehicles show here once the gate verifies their pass." },
-  all: { title: "No deliveries at this branch", description: "A vehicle appears here when it passes QC." },
+  all: { title: "No deliveries at this branch", description: "A vehicle appears here once its Service Order is completed and its bill is paid or allowed Pay Later." },
 };
 
 export function DeliveryTable({ rows, filtered, tab }: { rows: DeliveryRow[]; filtered: boolean; tab: DeliveryTab }) {

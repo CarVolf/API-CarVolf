@@ -22,16 +22,26 @@ export const DELIVERY_SORT = ["job", "ready"] as const;
 /** When the visit last reached Ready for Delivery (from the timeline). */
 const readyAtSql = sql<Date | null>`(select max(${jobEvent.createdAt}) from ${jobEvent} where ${jobEvent.jobId} = ${job.id} and ${jobEvent.type} = 'stage_changed' and ${jobEvent.data}->>'to' = 'ready_for_delivery')`;
 
+/**
+ * The visit's bill is cleared: an issued invoice that is paid in full or allowed Pay Later.
+ * Until then a completed vehicle is held under Payments (Awaiting Payment) and doesn't reach
+ * the Delivery queue. Outer column fully qualified (see CLAUDE.md on correlated subqueries).
+ */
+export const billClearedSql = sql<boolean>`exists (select 1 from ${invoice} where ${invoice.jobId} = "job"."id" and ${invoice.garageId} = "job"."garage_id" and ${invoice.status} = 'issued' and (${invoice.paymentStatus} = 'paid' or ${invoice.payLater}))`;
+
+/** At Ready for Delivery with the bill cleared: the vehicles Delivery works on. */
+const releasable = and(eq(job.stage, "ready_for_delivery"), billClearedSql);
+
 function tabWhere(tab: DeliveryTab): SQL | undefined {
   switch (tab) {
     case "ready":
-      return and(eq(job.stage, "ready_for_delivery"), or(isNull(delivery.id), eq(delivery.status, "ready")));
+      return and(releasable, or(isNull(delivery.id), eq(delivery.status, "ready")));
     case "gate_pass_issued":
-      return and(eq(job.stage, "ready_for_delivery"), eq(delivery.status, "gate_pass_issued"));
+      return and(releasable, eq(delivery.status, "gate_pass_issued"));
     case "delivered":
       return and(eq(job.stage, "delivered"), eq(delivery.status, "delivered"));
     default:
-      return or(eq(job.stage, "ready_for_delivery"), and(eq(job.stage, "delivered"), eq(delivery.status, "delivered")));
+      return or(releasable, and(eq(job.stage, "delivered"), eq(delivery.status, "delivered")));
   }
 }
 
@@ -108,7 +118,7 @@ export async function listDeliveries(ctx: Ctx, params: ListParams, tab: Delivery
       })
       .from(job)
       .leftJoin(delivery, and(eq(delivery.jobId, job.id), eq(delivery.garageId, g)))
-      .where(and(scope, eq(job.stage, "ready_for_delivery"))),
+      .where(and(scope, releasable)),
   ]);
 
   const jobIds = rows.map((r) => r.jobId);

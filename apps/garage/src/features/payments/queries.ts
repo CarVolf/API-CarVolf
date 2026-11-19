@@ -1,7 +1,8 @@
 import "server-only";
 import { and, asc, count, desc, eq, gt, ilike, inArray, ne, or, sql, type SQL, type SQLWrapper } from "drizzle-orm";
 import { db } from "@/server/db";
-import { branch, customer, garage, invoice, payment, paymentAllocation, user, vehicle } from "@/server/db/schema";
+import { branch, customer, garage, invoice, job, jobEvent, payment, paymentAllocation, user, vehicle, workOrder } from "@/server/db/schema";
+import { billClearedSql } from "@/features/delivery/queries";
 import { requireModule } from "@/server/auth/session";
 import { offsetOf, type ListParams } from "@/lib/list-params";
 import { balanceOf, todayIST } from "@/features/invoices/billing";
@@ -24,6 +25,86 @@ const istStart = (d: string) => sql`(${d}::date::timestamp at time zone 'Asia/Ko
 const istNextDay = (d: string) => sql`((${d}::date + 1)::timestamp at time zone 'Asia/Kolkata')`;
 const inRange = (col: SQLWrapper, r: { from: string; to: string }) => sql`${col} >= ${istStart(r.from)} and ${col} < ${istStart(r.to)}`;
 const isUuid = (v: string) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v);
+
+// ---------- Awaiting Payment ----------
+
+export type AwaitingPaymentRow = {
+  jobId: string;
+  jobNumber: string;
+  customerName: string;
+  customerPhone: string;
+  vehicle: string;
+  registrationNo: string;
+  woNumber: string | null;
+  completedAt: string | null;
+  invoice: { id: string; number: string | null; status: "draft" | "issued"; total: number; amountPaid: number } | null;
+};
+
+/**
+ * Vehicles held for payment at the active branch: the Service Order is completed (visit Ready
+ * for Delivery) but the bill isn't cleared (issued and paid in full, or Pay Later). They move to
+ * Vehicle Delivery once it is. Oldest first, so the longest wait is at the top.
+ */
+export async function listAwaitingPayment() {
+  const ctx = await requireModule("payments");
+  const g = ctx.garage.id;
+  const completedAt = sql<Date | null>`(select max(${jobEvent.createdAt}) from ${jobEvent} where ${jobEvent.jobId} = "job"."id" and ${jobEvent.garageId} = "job"."garage_id" and ${jobEvent.type} = 'stage_changed' and ${jobEvent.data}->>'to' = 'ready_for_delivery')`;
+  const rows = await db
+    .select({
+      jobId: job.id,
+      jobNumber: job.jobNumber,
+      customerName: customer.name,
+      customerPhone: customer.phone,
+      make: vehicle.make,
+      model: vehicle.model,
+      registrationNo: vehicle.registrationNo,
+      completedAt,
+    })
+    .from(job)
+    .innerJoin(customer, eq(customer.id, job.customerId))
+    .innerJoin(vehicle, eq(vehicle.id, job.vehicleId))
+    .where(and(eq(job.garageId, g), eq(job.branchId, ctx.branch.id), eq(job.stage, "ready_for_delivery"), sql`not ${billClearedSql}`))
+    .orderBy(sql`${completedAt} asc nulls last`, asc(job.jobNumber))
+    .limit(200);
+
+  const jobIds = rows.map((r) => r.jobId);
+  const [invoices, sheets] = jobIds.length
+    ? await Promise.all([
+        db
+          .select({ id: invoice.id, jobId: invoice.jobId, number: invoice.number, status: invoice.status, total: invoice.total, amountPaid: invoice.amountPaid })
+          .from(invoice)
+          .where(and(eq(invoice.garageId, g), inArray(invoice.jobId, jobIds), ne(invoice.status, "void")))
+          .orderBy(sql`(${invoice.status} = 'issued') desc`, desc(invoice.createdAt)),
+        db
+          .select({ jobId: workOrder.jobId, number: workOrder.number })
+          .from(workOrder)
+          .where(and(eq(workOrder.garageId, g), inArray(workOrder.jobId, jobIds)))
+          .orderBy(desc(workOrder.createdAt)),
+      ])
+    : [[], []];
+  const first = <T extends { jobId: string | null }>(list: T[]) => {
+    const m = new Map<string, T>();
+    for (const x of list) if (x.jobId && !m.has(x.jobId)) m.set(x.jobId, x);
+    return m;
+  };
+  const invByJob = first(invoices);
+  const woByJob = first(sheets);
+
+  return rows.map((r): AwaitingPaymentRow => {
+    const inv = invByJob.get(r.jobId);
+    return {
+      jobId: r.jobId,
+      jobNumber: r.jobNumber,
+      customerName: r.customerName,
+      customerPhone: r.customerPhone,
+      vehicle: `${r.make} ${r.model}`,
+      registrationNo: r.registrationNo,
+      woNumber: woByJob.get(r.jobId)?.number ?? null,
+      completedAt: r.completedAt ? new Date(r.completedAt).toISOString() : null,
+      invoice: inv && inv.status !== "void" ? { id: inv.id, number: inv.number, status: inv.status, total: inv.total, amountPaid: inv.amountPaid } : null,
+    };
+  });
+}
 
 // ---------- Collections ----------
 

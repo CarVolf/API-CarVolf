@@ -6,6 +6,7 @@ import * as schema from "@/server/db/schema";
 import { issueInvoice, setPayLater, todayIST } from "@/features/invoices/billing";
 import { recordPayment } from "@/features/payments/service";
 import type { ServiceActor } from "@/features/jobs/service";
+import { listDeliveries } from "@/features/delivery/queries";
 import { DeliveryError, issueGatePass, reopenFromDelivery, returnWithoutRepairAtDelivery, setChecklistItem, verifyAtGate } from "@/features/delivery/service";
 import type { Access } from "@/lib/access";
 import { MANUAL_CHECK_KEYS, type GatePassInput } from "@/features/delivery/schemas";
@@ -93,27 +94,49 @@ describe.skipIf(!url)("vehicle delivery (integration)", () => {
     await pool.end();
   });
 
+  it("holds unpaid vehicles out of the delivery queue until the bill is paid or Pay Later", async () => {
+    const qctx = { garage: { ...ctx.garage }, branch: { id: branchId, name: "Test Branch", code: "T1" }, branches: [{ id: branchId, name: "Test Branch", code: "T1", isPrimary: true }] };
+    const params = { page: 1, size: 100 };
+    const queued = async () => (await listDeliveries(qctx, params, "ready")).rows.map((r) => r.jobId);
+    const unpaid = await readyJob();
+    const draft = await readyJob({ issue: false });
+    const credit = await readyJob();
+    expect(await queued()).not.toContain(unpaid.jobId);
+    expect(await queued()).not.toContain(draft.jobId);
+    await pay(unpaid.invoiceId, 1000_00);
+    expect(await queued()).not.toContain(unpaid.jobId);
+    await pay(unpaid.invoiceId, 1500_00);
+    await db.transaction((tx) => setPayLater(tx, ctx, credit.invoiceId, todayIST()));
+    const after = await queued();
+    expect(after).toContain(unpaid.jobId);
+    expect(after).toContain(credit.jobId);
+    expect(after).not.toContain(draft.jobId);
+  });
+
   it("refuses a gate pass with an unticked item or an unsettled bill", async () => {
     const { jobId, invoiceId } = await readyJob();
     await pay(invoiceId);
     for (const k of MANUAL_CHECK_KEYS.slice(0, 3)) await db.transaction((tx) => setChecklistItem(tx, ctx, jobId, k, true));
     await expect(issue(jobId)).rejects.toThrow(/keys and service documents/i);
 
+    // An unpaid vehicle is held under Payments: the handover can't start and no pass is issued.
     const other = await readyJob();
-    await tickAll(other.jobId);
-    await expect(issue(other.jobId)).rejects.toThrow(/isn't paid/);
-    await pay(other.invoiceId, 1000_00);
+    await expect(tickAll(other.jobId)).rejects.toThrow(/waiting for payment/);
     await expect(issue(other.jobId)).rejects.toThrow(DeliveryError);
+    await pay(other.invoiceId, 1000_00);
+    await expect(tickAll(other.jobId)).rejects.toThrow(/waiting for payment/);
 
     const draftOnly = await readyJob({ issue: false });
-    await tickAll(draftOnly.jobId);
-    await expect(issue(draftOnly.jobId)).rejects.toThrow(/Issue the invoice/);
+    await expect(tickAll(draftOnly.jobId)).rejects.toThrow(/Issue its invoice first/);
+    await expect(issue(draftOnly.jobId)).rejects.toThrow(DeliveryError);
+    // Clearing a tick is always allowed; only ticking waits for payment.
+    await db.transaction((tx) => setChecklistItem(tx, ctx, draftOnly.jobId, "washed", false));
   });
 
   it("allows Pay Later, validates the form and stores the OTP only as a hash", async () => {
     const { jobId, invoiceId } = await readyJob();
-    await tickAll(jobId);
     await db.transaction((tx) => setPayLater(tx, ctx, invoiceId, todayIST()));
+    await tickAll(jobId);
     await expect(issue(jobId, { ...pass, odometerOut: 45_000 })).rejects.toThrow(/Odometer out/);
     await expect(issue(jobId, { ...pass, idProofLast4: "123456789012" })).rejects.toThrow(/last 4/);
 
@@ -229,7 +252,7 @@ describe.skipIf(!url)("vehicle delivery (integration)", () => {
     expect((await getDelivery(jobId)).status).toBe("gate_pass_issued");
 
     const draft = await readyJob({ issue: false });
-    await db.transaction((tx) => setChecklistItem(tx, ctx, draft.jobId, "washed", true));
+    await db.transaction((tx) => setChecklistItem(tx, ctx, draft.jobId, "washed", false));
     await db.transaction((tx) => reopenFromDelivery(tx, { ...ctx, access: admin }, draft.jobId, "Brake noise on test drive"));
     expect(await getDelivery(draft.jobId)).toMatchObject({ status: "ready", checklist: {} });
     expect((await getJob(draft.jobId)).stage).toBe("in_service");
