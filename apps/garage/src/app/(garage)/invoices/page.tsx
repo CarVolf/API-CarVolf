@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { TabsRow } from "@/components/layout/tabs-row";
 import Link from "next/link";
 import { connection } from "next/server";
 import { Plus } from "lucide-react";
@@ -44,6 +45,8 @@ export default async function InvoicesPage({ searchParams }: Props) {
       <PageHeader
         title="Invoices"
         description={`Tax invoices and payment memos at ${ctx.branch.name}. Job invoices are drafted when QC passes.`}
+      />
+      <TabsRow
         actions={
           <>
             <ExportCsvButton href="/invoices/export" params={sp} access={ctx.access} module="invoices" />
@@ -55,8 +58,9 @@ export default async function InvoicesPage({ searchParams }: Props) {
             )}
           </>
         }
-      />
-      <SectionTabs entry="billing" access={ctx.access} label="Payments & Invoices" />
+      >
+        <SectionTabs entry="billing" access={ctx.access} label="Payments & Invoices" className="mb-0" />
+      </TabsRow>
       <div className="mb-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
         <StatCard label="Issued This Month" value={formatINR(stats.issued.value / 100)} hint={plural(stats.issued.n, "invoice")} />
         <StatCard label="Collected This Month" value={formatINR(stats.collected / 100)} />

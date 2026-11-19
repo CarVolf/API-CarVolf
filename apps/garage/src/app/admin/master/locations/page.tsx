@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { TabsRow } from "@/components/layout/tabs-row";
 import { Pagination } from "@/components/data-table/pagination";
 import { TableToolbar } from "@/components/data-table/table-toolbar";
 import { UrlSelectFilter } from "@/components/data-table/url-select-filter";
@@ -22,8 +23,10 @@ export default async function StatesPage({ searchParams }: PageProps<"/admin/mas
 
   return (
     <>
-      <PageHeader title="Locations" description={locationSummary(stats)} actions={<AddLocationButton kind="state" states={[]} />} />
-      <RouteTabs label="Locations" tabs={LOCATION_TABS} />
+      <PageHeader title="Locations" description={locationSummary(stats)} />
+      <TabsRow actions={<AddLocationButton kind="state" states={[]} />}>
+        <RouteTabs label="Locations" tabs={LOCATION_TABS} className="mb-0" />
+      </TabsRow>
       <Card className="gap-0 py-0">
         <TableToolbar placeholder="Name, RTO code or GST code">
           <UrlSelectFilter param="kind" label="Type" options={[{ value: "state", label: "States" }, { value: "ut", label: "Union Territories" }]} />

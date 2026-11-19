@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { TabsRow } from "@/components/layout/tabs-row";
 import { Pagination } from "@/components/data-table/pagination";
 import { TableToolbar } from "@/components/data-table/table-toolbar";
 import { UrlSelectFilter } from "@/components/data-table/url-select-filter";
@@ -21,8 +22,10 @@ export default async function PartBrandsPage({ searchParams }: PageProps<"/admin
   const [{ rows, total }, stats] = await Promise.all([listPartBrands(params, { oem }), partsMasterStats()]);
   return (
     <>
-      <PageHeader title="Parts Master" description={partsSummary(stats)} actions={<AddPartsMasterButton kind="brand" />} />
-      <RouteTabs label="Parts master" tabs={PARTS_TABS} />
+      <PageHeader title="Parts Master" description={partsSummary(stats)} />
+      <TabsRow actions={<AddPartsMasterButton kind="brand" />}>
+        <RouteTabs label="Parts master" tabs={PARTS_TABS} className="mb-0" />
+      </TabsRow>
       <Card className="gap-0 py-0">
         <TableToolbar placeholder="Brand name">
           <UrlSelectFilter param="type" label="Type" options={[{ value: "oem", label: "OEM" }, { value: "aftermarket", label: "Aftermarket" }]} />

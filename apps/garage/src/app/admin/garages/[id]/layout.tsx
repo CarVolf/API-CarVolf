@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import { TabsRow } from "@/components/layout/tabs-row";
 import { PageHeader } from "@/components/layout/page-header";
 import { RouteTabs } from "@/components/layout/route-tabs";
 import { Badge } from "@/components/ui/badge";
@@ -23,6 +24,8 @@ export default async function GarageDetailLayout({ children, params }: LayoutPro
       <PageHeader
         title={g.name}
         description={[g.code, g.planName ? `${g.planName}${g.cycle ? ` · ${CYCLE_LABELS[g.cycle]}` : ""}` : "No live plan"].join(" · ")}
+      />
+      <TabsRow
         actions={
           <>
             <Badge color={tag.color}>{tag.label}</Badge>
@@ -34,8 +37,8 @@ export default async function GarageDetailLayout({ children, params }: LayoutPro
             />
           </>
         }
-      />
-      <RouteTabs
+      >
+        <RouteTabs
         label="Garage sections"
         tabs={[
           { href: base, label: "Overview" },
@@ -43,8 +46,8 @@ export default async function GarageDetailLayout({ children, params }: LayoutPro
           { href: `${base}/usage`, label: "Usage" },
           { href: `${base}/services`, label: "Services" },
           { href: `${base}/team`, label: "Team" },
-        ]}
-      />
+        ]} className="mb-0" />
+      </TabsRow>
       {children}
     </>
   );

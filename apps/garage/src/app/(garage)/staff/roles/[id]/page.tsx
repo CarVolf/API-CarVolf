@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { TabsRow } from "@/components/layout/tabs-row";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, Users } from "lucide-react";
@@ -30,18 +31,22 @@ export default async function RolePage({ params }: PageProps<"/staff/roles/[id]"
       <PageHeader
         title={role.name}
         description={[role.isSystem ? "System role" : "Custom role", `${assigned.length} assigned`, role.description].filter(Boolean).join(" · ")}
-        actions={
-          <Button variant="transparent" nativeButton={false} render={<Link href="/staff/roles" />}>
-            <ArrowLeft />
-            Roles & Permissions
-          </Button>
-        }
       />
       <Tabs defaultValue="permissions">
-        <TabsList>
-          <TabsTrigger value="permissions">Permissions</TabsTrigger>
-          <TabsTrigger value="staff">Assigned Staff ({assigned.length})</TabsTrigger>
-        </TabsList>
+        <TabsRow
+          className="mb-0"
+          actions={
+            <Button variant="transparent" nativeButton={false} render={<Link href="/staff/roles" />}>
+              <ArrowLeft />
+              Roles & Permissions
+            </Button>
+        }
+        >
+          <TabsList>
+            <TabsTrigger value="permissions">Permissions</TabsTrigger>
+            <TabsTrigger value="staff">Assigned Staff ({assigned.length})</TabsTrigger>
+          </TabsList>
+        </TabsRow>
         <TabsContent value="permissions" className="mt-4">
           <RoleMatrix
             key={role.updatedAt.toISOString()}

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { TabsRow } from "@/components/layout/tabs-row";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ClipboardCheck } from "lucide-react";
@@ -36,6 +37,8 @@ export default async function QcChecklistPage({ params }: PageProps<"/qc/[id]">)
       <PageHeader
         title={`QC · ${wo.number}`}
         description={`Attempt ${data.checks.length + 1}${data.engineer ? ` · Engineer ${data.engineer}` : ""}${data.bayName ? ` · ${data.bayName}` : ""}`}
+      />
+      <TabsRow
         actions={
           can(ctx.access, "job_sheets", "view") ? (
             <Button variant="secondary" size="large" nativeButton={false} render={<Link href={`/job-sheets/${wo.id}`} />}>
@@ -43,8 +46,9 @@ export default async function QcChecklistPage({ params }: PageProps<"/qc/[id]">)
             </Button>
           ) : undefined
         }
-      />
-      <RouteTabs label="Quality control" tabs={[QC_TABS[0]!, { href: `/qc/${wo.id}`, label: "Checklist" }, QC_TABS[1]!]} />
+      >
+        <RouteTabs label="Quality control" tabs={[QC_TABS[0]!, { href: `/qc/${wo.id}`, label: "Checklist" }, QC_TABS[1]!]} className="mb-0" />
+      </TabsRow>
       <div className="mb-4">
         <JobStrip job={job} />
       </div>

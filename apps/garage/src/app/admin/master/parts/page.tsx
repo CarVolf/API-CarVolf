@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { TabsRow } from "@/components/layout/tabs-row";
 import { Pagination } from "@/components/data-table/pagination";
 import { TableToolbar } from "@/components/data-table/table-toolbar";
 import { PageHeader } from "@/components/layout/page-header";
@@ -18,8 +19,10 @@ export default async function PartCategoriesPage({ searchParams }: PageProps<"/a
   const [{ rows, total }, stats] = await Promise.all([listPartCategories(params), partsMasterStats()]);
   return (
     <>
-      <PageHeader title="Parts Master" description={partsSummary(stats)} actions={<AddPartsMasterButton kind="category" />} />
-      <RouteTabs label="Parts master" tabs={PARTS_TABS} />
+      <PageHeader title="Parts Master" description={partsSummary(stats)} />
+      <TabsRow actions={<AddPartsMasterButton kind="category" />}>
+        <RouteTabs label="Parts master" tabs={PARTS_TABS} className="mb-0" />
+      </TabsRow>
       <Card className="gap-0 py-0">
         <TableToolbar placeholder="Category name or HSN" />
         <PartCategoriesTable rows={rows} filtered={Boolean(params.q)} />

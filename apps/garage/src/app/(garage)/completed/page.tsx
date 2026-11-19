@@ -42,10 +42,8 @@ export default async function CompletedPage({ searchParams }: { searchParams: Pr
         title="Completed Services"
         description={`Vehicles delivered from ${ctx.branch.name}, with what was billed and what is still due.`}
       />
-      {/* One row: section tabs, then the filters and Export facing them (design system → TabsRow).
-          Four filters need the width: below 1280px they wrap under the tabs instead of hiding them. */}
+      {/* One row: section tabs, then the filters and Export facing them (design system → TabsRow). */}
       <TabsRow
-        className="md:flex-col md:items-stretch xl:flex-row xl:items-center"
         actions={
           <>
             <CompletedFilters years={options.years} currentYear={year} services={options.services} technicians={options.technicians} />

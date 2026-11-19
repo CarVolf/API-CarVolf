@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { TabsRow } from "@/components/layout/tabs-row";
 import { notFound } from "next/navigation";
 import { DetailList } from "@/components/layout/detail-list";
 import { PageHeader } from "@/components/layout/page-header";
@@ -41,42 +42,46 @@ export default async function BranchPage({ params }: PageProps<"/branches/[id]">
       <PageHeader
         title={b.name}
         description={[b.code, b.type, [data.cityName, data.stateName].filter(Boolean).join(", ")].filter(Boolean).join(" · ")}
-        actions={
-          canEdit ? (
-            <BranchEditButton
-              branchId={b.id}
-              isPrimary={b.isPrimary}
-              locations={locations}
-              maskedAccount={masked}
-              pending={{ gstin: pendingGstin, address: pendingAddress }}
-              defaults={{
-                name: b.name,
-                code: b.code,
-                type: b.type ?? "",
-                addressLine1: b.addressLine1 ?? "",
-                addressLine2: b.addressLine2 ?? "",
-                stateId: b.stateId ?? "",
-                cityId: b.cityId ?? "",
-                pincode: b.pincode ?? "",
-                phone: b.phone ? formatMobile(b.phone) : "",
-                email: b.email ?? "",
-                upiId: b.upiId ?? "",
-                gstin: b.gstin ?? "",
-                // The full account number never leaves the server; blank keeps it.
-                bank: { holder: bank.holder ?? "", bankName: bank.bankName ?? "", accountNumber: "", ifsc: bank.ifsc ?? "" },
-              }}
-            />
-          ) : undefined
-        }
       />
 
       <Tabs defaultValue="overview">
-        <TabsList>
-          <TabsTrigger value="overview">Overview</TabsTrigger>
-          <TabsTrigger value="bays">Bays ({data.bays.length})</TabsTrigger>
-          <TabsTrigger value="hours">Hours</TabsTrigger>
-          <TabsTrigger value="facilities">Facilities</TabsTrigger>
-        </TabsList>
+        <TabsRow
+          className="mb-0"
+          actions={
+            canEdit ? (
+              <BranchEditButton
+                branchId={b.id}
+                isPrimary={b.isPrimary}
+                locations={locations}
+                maskedAccount={masked}
+                pending={{ gstin: pendingGstin, address: pendingAddress }}
+                defaults={{
+                  name: b.name,
+                  code: b.code,
+                  type: b.type ?? "",
+                  addressLine1: b.addressLine1 ?? "",
+                  addressLine2: b.addressLine2 ?? "",
+                  stateId: b.stateId ?? "",
+                  cityId: b.cityId ?? "",
+                  pincode: b.pincode ?? "",
+                  phone: b.phone ? formatMobile(b.phone) : "",
+                  email: b.email ?? "",
+                  upiId: b.upiId ?? "",
+                  gstin: b.gstin ?? "",
+                  // The full account number never leaves the server; blank keeps it.
+                  bank: { holder: bank.holder ?? "", bankName: bank.bankName ?? "", accountNumber: "", ifsc: bank.ifsc ?? "" },
+                }}
+              />
+            ) : undefined
+        }
+        >
+          <TabsList>
+            <TabsTrigger value="overview">Overview</TabsTrigger>
+            <TabsTrigger value="bays">Bays ({data.bays.length})</TabsTrigger>
+            <TabsTrigger value="hours">Hours</TabsTrigger>
+            <TabsTrigger value="facilities">Facilities</TabsTrigger>
+          </TabsList>
+        </TabsRow>
 
         <TabsContent value="overview" className="mt-4 grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">
           <Card>

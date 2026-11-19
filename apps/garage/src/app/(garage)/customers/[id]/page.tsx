@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { TabsRow } from "@/components/layout/tabs-row";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
@@ -47,38 +48,6 @@ export default async function CustomerProfilePage({ params }: PageProps<"/custom
       <PageHeader
         title={c.name}
         description={[c.code, CUSTOMER_TYPE_LABELS[c.type], c.companyName, `prefers ${CHANNEL_LABELS[c.preferredChannel]}`, data.cityName].filter(Boolean).join(" · ")}
-        actions={
-          <CustomerProfileActions
-            customerId={c.id}
-            name={c.name}
-            whatsapp={c.whatsapp ?? c.phone}
-            locations={locations}
-            can={{
-              edit: can(ctx.access, "customers", "edit"),
-              archive: can(ctx.access, "customers", "delete"),
-              addVehicle: can(ctx.access, "vehicles", "create"),
-            }}
-            defaults={{
-              name: c.name,
-              phone: formatMobile(c.phone),
-              whatsapp: c.whatsapp ? formatMobile(c.whatsapp) : "",
-              email: c.email ?? "",
-              type: c.type,
-              companyName: c.companyName ?? "",
-              gstin: c.gstin ?? "",
-              dateOfBirth: c.dateOfBirth ?? "",
-              gender: (c.gender as never) ?? undefined,
-              addressLine1: c.addressLine1 ?? "",
-              addressLine2: c.addressLine2 ?? "",
-              stateId: c.stateId ?? "",
-              cityId: c.cityId ?? "",
-              pincode: c.pincode ?? "",
-              preferredChannel: c.preferredChannel,
-              tags: c.tags.join(", "),
-              notes: c.notes ?? "",
-            }}
-          />
-        }
       />
 
       <div className="mb-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
@@ -89,12 +58,48 @@ export default async function CustomerProfilePage({ params }: PageProps<"/custom
       </div>
 
       <Tabs defaultValue="overview">
-        <TabsList>
-          <TabsTrigger value="overview">Overview</TabsTrigger>
-          <TabsTrigger value="vehicles">Vehicles ({data.vehicles.length})</TabsTrigger>
-          <TabsTrigger value="history">Service History</TabsTrigger>
-          <TabsTrigger value="invoices">Invoices</TabsTrigger>
-        </TabsList>
+        <TabsRow
+          className="mb-0"
+          actions={
+            <CustomerProfileActions
+              customerId={c.id}
+              name={c.name}
+              whatsapp={c.whatsapp ?? c.phone}
+              locations={locations}
+              can={{
+                edit: can(ctx.access, "customers", "edit"),
+                archive: can(ctx.access, "customers", "delete"),
+                addVehicle: can(ctx.access, "vehicles", "create"),
+              }}
+              defaults={{
+                name: c.name,
+                phone: formatMobile(c.phone),
+                whatsapp: c.whatsapp ? formatMobile(c.whatsapp) : "",
+                email: c.email ?? "",
+                type: c.type,
+                companyName: c.companyName ?? "",
+                gstin: c.gstin ?? "",
+                dateOfBirth: c.dateOfBirth ?? "",
+                gender: (c.gender as never) ?? undefined,
+                addressLine1: c.addressLine1 ?? "",
+                addressLine2: c.addressLine2 ?? "",
+                stateId: c.stateId ?? "",
+                cityId: c.cityId ?? "",
+                pincode: c.pincode ?? "",
+                preferredChannel: c.preferredChannel,
+                tags: c.tags.join(", "),
+                notes: c.notes ?? "",
+              }}
+            />
+        }
+        >
+          <TabsList>
+            <TabsTrigger value="overview">Overview</TabsTrigger>
+            <TabsTrigger value="vehicles">Vehicles ({data.vehicles.length})</TabsTrigger>
+            <TabsTrigger value="history">Service History</TabsTrigger>
+            <TabsTrigger value="invoices">Invoices</TabsTrigger>
+          </TabsList>
+        </TabsRow>
 
         <TabsContent value="overview" className="mt-4 grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">
           <Card>

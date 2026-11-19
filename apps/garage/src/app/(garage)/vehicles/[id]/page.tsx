@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { TabsRow } from "@/components/layout/tabs-row";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
@@ -57,45 +58,6 @@ export default async function VehicleProfilePage({ params }: PageProps<"/vehicle
             </span>
           </>
         }
-        actions={
-          <VehicleProfileActions
-            vehicleId={v.id}
-            registrationNo={v.registrationNo}
-            status={v.status}
-            owner={data.owner}
-            hasOpenJob={data.openJobs > 0}
-            master={master}
-            can={{
-              edit: can(ctx.access, "vehicles", "edit"),
-              archive: can(ctx.access, "vehicles", "delete"),
-              createJob: can(ctx.access, "check_in", "create"),
-              createCustomer: can(ctx.access, "customers", "create"),
-            }}
-            defaults={{
-              registrationNo: v.registrationNo,
-              make: v.make,
-              model: v.model,
-              variant: v.variant ?? "",
-              variantId: v.variantId ?? "",
-              year: v.year != null ? String(v.year) : "",
-              fuel: v.fuel ?? undefined,
-              transmission: v.transmission ?? undefined,
-              colour: v.colour ?? "",
-              vin: v.vin ?? "",
-              engineNo: v.engineNo ?? "",
-              odometerKm: v.odometerKm != null ? String(v.odometerKm) : "",
-              insuranceProvider: v.insuranceProvider ?? "",
-              insurancePolicyNo: v.insurancePolicyNo ?? "",
-              insuranceExpiry: v.insuranceExpiry ?? "",
-              pucExpiry: v.pucExpiry ?? "",
-              rcExpiry: v.rcExpiry ?? "",
-              warrantyExpiry: v.warrantyExpiry ?? "",
-              nextServiceDue: v.nextServiceDue ?? "",
-              nextServiceKm: v.nextServiceKm != null ? String(v.nextServiceKm) : "",
-              notes: v.notes ?? "",
-            }}
-          />
-        }
       />
 
       <div className="mb-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
@@ -110,13 +72,56 @@ export default async function VehicleProfilePage({ params }: PageProps<"/vehicle
       </div>
 
       <Tabs defaultValue="overview">
-        <TabsList>
-          <TabsTrigger value="overview">Overview</TabsTrigger>
-          <TabsTrigger value="history">Service History</TabsTrigger>
-          <TabsTrigger value="reminders">Reminders</TabsTrigger>
-          <TabsTrigger value="documents">Documents & Photos</TabsTrigger>
-          <TabsTrigger value="notes">Notes</TabsTrigger>
-        </TabsList>
+        <TabsRow
+          className="mb-0"
+          actions={
+            <VehicleProfileActions
+              vehicleId={v.id}
+              registrationNo={v.registrationNo}
+              status={v.status}
+              owner={data.owner}
+              hasOpenJob={data.openJobs > 0}
+              master={master}
+              can={{
+                edit: can(ctx.access, "vehicles", "edit"),
+                archive: can(ctx.access, "vehicles", "delete"),
+                createJob: can(ctx.access, "check_in", "create"),
+                createCustomer: can(ctx.access, "customers", "create"),
+              }}
+              defaults={{
+                registrationNo: v.registrationNo,
+                make: v.make,
+                model: v.model,
+                variant: v.variant ?? "",
+                variantId: v.variantId ?? "",
+                year: v.year != null ? String(v.year) : "",
+                fuel: v.fuel ?? undefined,
+                transmission: v.transmission ?? undefined,
+                colour: v.colour ?? "",
+                vin: v.vin ?? "",
+                engineNo: v.engineNo ?? "",
+                odometerKm: v.odometerKm != null ? String(v.odometerKm) : "",
+                insuranceProvider: v.insuranceProvider ?? "",
+                insurancePolicyNo: v.insurancePolicyNo ?? "",
+                insuranceExpiry: v.insuranceExpiry ?? "",
+                pucExpiry: v.pucExpiry ?? "",
+                rcExpiry: v.rcExpiry ?? "",
+                warrantyExpiry: v.warrantyExpiry ?? "",
+                nextServiceDue: v.nextServiceDue ?? "",
+                nextServiceKm: v.nextServiceKm != null ? String(v.nextServiceKm) : "",
+                notes: v.notes ?? "",
+              }}
+            />
+        }
+        >
+          <TabsList>
+            <TabsTrigger value="overview">Overview</TabsTrigger>
+            <TabsTrigger value="history">Service History</TabsTrigger>
+            <TabsTrigger value="reminders">Reminders</TabsTrigger>
+            <TabsTrigger value="documents">Documents & Photos</TabsTrigger>
+            <TabsTrigger value="notes">Notes</TabsTrigger>
+          </TabsList>
+        </TabsRow>
 
         <TabsContent value="overview" className="mt-4 grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">
           <div className="flex flex-col gap-4">

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { TabsRow } from "@/components/layout/tabs-row";
 import { Pagination } from "@/components/data-table/pagination";
 import { TableToolbar } from "@/components/data-table/table-toolbar";
 import { UrlSelectFilter } from "@/components/data-table/url-select-filter";
@@ -29,8 +30,10 @@ export default async function VariantsPage({ searchParams }: PageProps<"/admin/m
 
   return (
     <>
-      <PageHeader title="Vehicle Master" description={vehicleSummary(stats)} actions={<AddVehicleMasterButton kind="variant" pickers={pickers} defaultParentId={modelId} />} />
-      <RouteTabs label="Vehicle master" tabs={VEHICLE_TABS} />
+      <PageHeader title="Vehicle Master" description={vehicleSummary(stats)} />
+      <TabsRow actions={<AddVehicleMasterButton kind="variant" pickers={pickers} defaultParentId={modelId} />}>
+        <RouteTabs label="Vehicle master" tabs={VEHICLE_TABS} className="mb-0" />
+      </TabsRow>
       <Card className="gap-0 py-0">
         <TableToolbar placeholder="Variant, model or manufacturer">
           <UrlComboboxFilter param="make" label="Manufacturer" resets={["model"]} options={pickers.makes.map((m) => ({ value: m.id, label: m.name }))} />

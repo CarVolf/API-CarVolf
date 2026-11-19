@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { TabsRow } from "@/components/layout/tabs-row";
 import { Pagination } from "@/components/data-table/pagination";
 import { TableToolbar } from "@/components/data-table/table-toolbar";
 import { UrlSelectFilter } from "@/components/data-table/url-select-filter";
@@ -26,8 +27,10 @@ export default async function ManufacturersPage({ searchParams }: PageProps<"/ad
 
   return (
     <>
-      <PageHeader title="Vehicle Master" description={vehicleSummary(stats)} actions={<AddVehicleMasterButton kind="make" pickers={pickers} />} />
-      <RouteTabs label="Vehicle master" tabs={VEHICLE_TABS} />
+      <PageHeader title="Vehicle Master" description={vehicleSummary(stats)} />
+      <TabsRow actions={<AddVehicleMasterButton kind="make" pickers={pickers} />}>
+        <RouteTabs label="Vehicle master" tabs={VEHICLE_TABS} className="mb-0" />
+      </TabsRow>
       <Card className="gap-0 py-0">
         <TableToolbar placeholder="Manufacturer or country">
           <UrlSelectFilter param="segment" label="Segment" options={SEGMENTS.map((s) => ({ value: s, label: SEGMENT_LABELS[s] }))} />

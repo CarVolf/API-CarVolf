@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { TabsRow } from "@/components/layout/tabs-row";
 import { Pagination } from "@/components/data-table/pagination";
 import { TableToolbar } from "@/components/data-table/table-toolbar";
 import { PageHeader } from "@/components/layout/page-header";
@@ -24,8 +25,10 @@ export default async function CitiesPage({ searchParams }: PageProps<"/admin/mas
 
   return (
     <>
-      <PageHeader title="Locations" description={locationSummary(stats)} actions={<AddLocationButton kind="city" states={states} defaultStateId={stateId} />} />
-      <RouteTabs label="Locations" tabs={LOCATION_TABS} />
+      <PageHeader title="Locations" description={locationSummary(stats)} />
+      <TabsRow actions={<AddLocationButton kind="city" states={states} defaultStateId={stateId} />}>
+        <RouteTabs label="Locations" tabs={LOCATION_TABS} className="mb-0" />
+      </TabsRow>
       <Card className="gap-0 py-0">
         <TableToolbar placeholder="City name">
           <UrlComboboxFilter param="state" label="State" options={states.map((s) => ({ value: s.id, label: s.name }))} />

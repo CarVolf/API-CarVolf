@@ -1,4 +1,5 @@
 import { RouteTabs } from "@/components/layout/route-tabs";
+import { TabsRow } from "@/components/layout/tabs-row";
 import { PageHeader } from "@/components/layout/page-header";
 import { StatCard } from "@/components/layout/stat-card";
 import { Card, CardDescription, CardHeader } from "@/components/ui/card";
@@ -11,7 +12,8 @@ export const QC_TABS = [
 
 /**
  * Header, stats and tabs shared by the Queue and History tabs. `sectionTabs` (the Service
- * Orders tabs) goes straight under the title, above the stats.
+ * Orders tabs) goes straight under the title, above the stats; the page actions share the
+ * first tab row.
  */
 export async function QcOverview({
   branchName,
@@ -25,8 +27,8 @@ export async function QcOverview({
   const stats = await qcStats();
   return (
     <>
-      <PageHeader title="Quality Control" description={`Pass/fail checks at ${branchName} before a vehicle is ready for delivery.`} actions={actions} />
-      {sectionTabs}
+      <PageHeader title="Quality Control" description={`Pass/fail checks at ${branchName} before a vehicle is ready for delivery.`} />
+      {sectionTabs && <TabsRow actions={actions}>{sectionTabs}</TabsRow>}
       <div className="mb-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
         <StatCard label="Pending QC" value={stats.pending} />
         <StatCard
@@ -53,7 +55,13 @@ export async function QcOverview({
           </CardHeader>
         </Card>
       </div>
-      <RouteTabs label="Quality control" tabs={QC_TABS} />
+      {sectionTabs ? (
+        <RouteTabs label="Quality control" tabs={QC_TABS} />
+      ) : (
+        <TabsRow actions={actions}>
+          <RouteTabs label="Quality control" tabs={QC_TABS} className="mb-0" />
+        </TabsRow>
+      )}
     </>
   );
 }
