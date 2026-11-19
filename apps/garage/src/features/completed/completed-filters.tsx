@@ -24,7 +24,7 @@ export function CompletedFilters({
 
   return (
     <>
-      <div className="w-36">
+      <div className="w-24">
         <SelectInput
           aria-label="Year"
           value={year}
@@ -38,9 +38,9 @@ export function CompletedFilters({
           }}
         />
       </div>
-      {services.length > 0 && <UrlSelectFilter param="service" label="Service" options={services} />}
-      {technicians.length > 0 && <UrlSelectFilter param="technician" label="Technician" options={technicians} />}
-      <UrlSelectFilter param="payment" label="Payment" options={PAYMENT_STATES.map((s) => ({ value: s.value, label: s.label }))} />
+      {services.length > 0 && <UrlSelectFilter param="service" label="Service" options={services} className="w-36" />}
+      {technicians.length > 0 && <UrlSelectFilter param="technician" label="Technician" options={technicians} className="w-40" />}
+      <UrlSelectFilter param="payment" label="Payment" options={PAYMENT_STATES.map((s) => ({ value: s.value, label: s.label }))} className="w-36" />
     </>
   );
 }

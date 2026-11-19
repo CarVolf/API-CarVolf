@@ -2,15 +2,16 @@
 
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { SelectInput } from "@/components/forms/fields";
+import { cn } from "@/lib/utils";
 
-/** A filter bound to one query param (?type=fleet). Resets pagination on change. */
-export function UrlSelectFilter({ param, label, options }: { param: string; label: string; options: { value: string; label: string }[] }) {
+/** A filter bound to one query param (?type=fleet). Resets pagination on change. `className` sets the width (default 192px). */
+export function UrlSelectFilter({ param, label, options, className }: { param: string; label: string; options: { value: string; label: string }[]; className?: string }) {
   const router = useRouter();
   const pathname = usePathname();
   const params = useSearchParams();
   const ALL = "__all";
   return (
-    <div className="w-48">
+    <div className={cn("w-48", className)}>
       <SelectInput
         aria-label={label}
         value={params.get(param) ?? ALL}

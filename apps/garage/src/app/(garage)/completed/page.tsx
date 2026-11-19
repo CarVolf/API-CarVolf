@@ -14,6 +14,7 @@ import { formatINR, formatNumber } from "@/lib/format";
 import { parseListParams } from "@/lib/list-params";
 import { requireModule } from "@/server/auth/session";
 import { SectionTabs } from "@/components/layout/section-tabs";
+import { TabsRow } from "@/components/layout/tabs-row";
 
 export const metadata: Metadata = { title: "Completed Services" };
 
@@ -40,11 +41,20 @@ export default async function CompletedPage({ searchParams }: { searchParams: Pr
       <PageHeader
         title="Completed Services"
         description={`Vehicles delivered from ${ctx.branch.name}, with what was billed and what is still due.`}
-        actions={
-          <ExportCsvButton href="/completed/export" params={new URLSearchParams(qs)} access={ctx.access} module="completed" />
-        }
       />
-      <SectionTabs entry="service_order" access={ctx.access} label="Service Orders" />
+      {/* One row: section tabs, then the filters and Export facing them (design system → TabsRow).
+          Four filters need the width: below 1280px they wrap under the tabs instead of hiding them. */}
+      <TabsRow
+        className="md:flex-col md:items-stretch xl:flex-row xl:items-center"
+        actions={
+          <>
+            <CompletedFilters years={options.years} currentYear={year} services={options.services} technicians={options.technicians} />
+            <ExportCsvButton href="/completed/export" params={new URLSearchParams(qs)} access={ctx.access} module="completed" />
+          </>
+        }
+      >
+        <SectionTabs entry="service_order" access={ctx.access} label="Service Orders" className="mb-0" />
+      </TabsRow>
       <div className="mb-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
         <StatCard label={`Completed (${period})`} value={stats.completed} />
         <StatCard label="Revenue" value={formatINR(stats.revenue / 100)} hint="Issued invoices on these jobs" />
@@ -56,9 +66,7 @@ export default async function CompletedPage({ searchParams }: { searchParams: Pr
         <StatCard label="Top Spending Customer" value={stats.topSpender?.name ?? "—"} hint={stats.topSpender ? formatINR(stats.topSpender.spent / 100) : undefined} />
       </div>
       <Card className="gap-0 py-0">
-        <TableToolbar placeholder="Job ID, customer, mobile or registration">
-          <CompletedFilters years={options.years} currentYear={year} services={options.services} technicians={options.technicians} />
-        </TableToolbar>
+        <TableToolbar placeholder="Job ID, customer, mobile or registration" />
         <CompletedTable rows={rows} filtered={Boolean(filters.q || filters.service || filters.technician || filters.payment) || filters.year !== null} />
         <Pagination total={total} page={params.page} size={params.size} />
       </Card>
