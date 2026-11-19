@@ -7,7 +7,7 @@ const only = (...keys: string[]) => MODULES.filter((m) => keys.includes(m.key));
 describe("Service Orders section", () => {
   it("puts Payments inside the section, between the order and delivery", () => {
     const tabs = sectionTabs("service_order", only("job_sheets", "payments", "delivery", "completed"));
-    expect(tabs.map((t) => t.label)).toEqual(["Service Orders", "Payments", "Vehicle Delivery", "Completed Services"]);
+    expect(tabs.map((t) => t.label)).toEqual(["Service Orders", "Payments", "Ready to Deliver", "Completed Services"]);
     expect(tabs[1]!.href).toBe("/job-sheets/payments");
   });
 

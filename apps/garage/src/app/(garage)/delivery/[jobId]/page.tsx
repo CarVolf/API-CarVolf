@@ -19,7 +19,7 @@ import { formatDateTime } from "@/lib/format";
 import { formatMobile } from "@/lib/validation";
 import { requireModule } from "@/server/auth/session";
 
-export const metadata: Metadata = { title: "Vehicle Delivery" };
+export const metadata: Metadata = { title: "Ready to Deliver" };
 
 export default async function DeliveryDetailPage({ params }: PageProps<"/delivery/[jobId]">) {
   const ctx = await requireModule("delivery");

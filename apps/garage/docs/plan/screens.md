@@ -23,7 +23,7 @@ Garage staff are the main audience, so the garage app uses root-level routes. Th
 | | Estimates | `/estimates` | ✓ |
 | | Job Sheets | `/job-sheets` | ✓ |
 | | Quality Control | `/qc` | ✓ |
-| | Vehicle Delivery | `/delivery` | ✓ |
+| | Ready to Deliver | `/delivery` | ✓ |
 | | RWR | `/rwr` | ✓ |
 | | Completed Services | `/completed` | ✓ |
 | | Pick & Drop · Appointments · Workshop Monitor | `/pick-drop` · `/appointments` · `/workshop` | R2 · R2 · R3 |
@@ -173,10 +173,10 @@ One list for both: each customer with the vehicles they own. A customer can own 
 
 ### 5.0 Service Orders section and workflow switches
 
-One sidebar entry, **Service Orders**, with tabs in flow order: Check-In* · Inspections* · **Service Orders** · Quality Control* · Payments · Vehicle Delivery · Completed Services (follows the reference prototype at carvolfgarage.vercel.app). Tabs marked * are optional steps a garage turns on in **Settings → Workflow** (stored in `garage_setting` key `workflow`; off by default; only steps the plan includes can be turned on). A step that is off is removed from the garage's modules for the session (`garageModules` in `src/lib/access.ts`), so its tab, pages, actions and notifications all disappear together. **Payments** (`/job-sheets/payments`, `payments` module) is a step of this section, not a link to Finance: it holds completed vehicles until their bill is cleared. Finance → Payments keeps Collections and Outstanding.
+One sidebar entry, **Service Orders**, with tabs in flow order: Check-In* · Inspections* · **Service Orders** · Quality Control* · Payments · Ready to Deliver · Completed Services (follows the reference prototype at carvolfgarage.vercel.app). Tabs marked * are optional steps a garage turns on in **Settings → Workflow** (stored in `garage_setting` key `workflow`; off by default; only steps the plan includes can be turned on). A step that is off is removed from the garage's modules for the session (`garageModules` in `src/lib/access.ts`), so its tab, pages, actions and notifications all disappear together. **Payments** (`/job-sheets/payments`, `payments` module) is a step of this section, not a link to Finance: it holds completed vehicles until their bill is cleared. Finance → Payments keeps Collections and Outstanding.
 
-- **Default flow (all optional steps off):** Create Service Order → add services and parts → Start Work → Work Complete (completes, locks, drafts the invoice; visit Ready for Delivery) → Payments → Vehicle Delivery → Completed Services.
-- **Payment hold:** a completed vehicle waits under Service Orders → Payments (Job ID · Customer & Vehicle · Service Order · Completed · Bill · Balance · Issue Invoice / Record Payment) until its invoice is issued and paid in full or allowed Pay Later. Only then does it appear in Vehicle Delivery's queue and counts; ticking the handover checklist is refused until then (`billClearedSql` in `src/features/delivery/queries.ts`, `setChecklistItem`).
+- **Default flow (all optional steps off):** Create Service Order → add services and parts → Start Work → Work Complete (completes, locks, drafts the invoice; visit Ready for Delivery) → Payments → Ready to Deliver → Completed Services.
+- **Payment hold:** a completed vehicle waits under Service Orders → Payments (Job ID · Customer & Vehicle · Service Order · Completed · Bill · Balance · Issue Invoice / Record Payment) until its invoice is issued and paid in full or allowed Pay Later. Only then does it appear in the Ready to Deliver queue and counts; ticking the handover checklist is refused until then (`billClearedSql` in `src/features/delivery/queries.ts`, `setChecklistItem`).
 - **With Check-In / Inspections / QC on:** the full journey below.
 
 ### 5.1 Check-In
@@ -271,7 +271,7 @@ One sidebar entry, **Service Orders**, with tabs in flow order: Check-In* · Ins
 - **Record Payment** (dialog, also from invoice, delivery, completed): Full / Partial / Pay Later; method UPI / Cash / Card / Bank Transfer / Cheque / Net Banking / Wallet; reference/UTR; date; allocates to one or more invoices; prints receipt.
 - **Data:** `payment`, `payment_allocation`, `invoice`.
 
-### 6.3 Vehicle Delivery
+### 6.3 Ready to Deliver
 *`/delivery` · `delivery` · service advisor, gate*
 
 - **Tabs:** Ready for Delivery · Gate Pass Issued · Delivered · All. **Search:** WO, customer, vehicle, gate pass.

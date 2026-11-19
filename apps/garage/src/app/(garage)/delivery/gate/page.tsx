@@ -31,7 +31,7 @@ export default async function GatePage({ searchParams }: PageProps<"/delivery/ga
         actions={
           <Button variant="secondary" size="large" nativeButton={false} render={<Link href="/delivery" />}>
             <ArrowLeft />
-            Vehicle Delivery
+            Ready to Deliver
           </Button>
         }
       />

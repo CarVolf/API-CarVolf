@@ -19,7 +19,7 @@ function billOf(inv: AwaitingPaymentRow["invoice"]) {
 
 /**
  * Completed vehicles held until their bill is cleared (issued and paid in full, or Pay Later).
- * Once it is, the vehicle leaves this list and appears in Vehicle Delivery.
+ * Once it is, the vehicle leaves this list and appears in Ready to Deliver.
  */
 export async function AwaitingPayment({ ctx }: { ctx: GarageContext }) {
   const rows = await listAwaitingPayment();
@@ -37,7 +37,7 @@ export async function AwaitingPayment({ ctx }: { ctx: GarageContext }) {
       <Card className="gap-0 pb-0">
         <CardHeader className="pb-3">
           <CardTitle>Awaiting Payment</CardTitle>
-          <p className="txt-compact-small text-ui-fg-subtle">A vehicle moves to Vehicle Delivery once its invoice is paid in full or allowed Pay Later.</p>
+          <p className="txt-compact-small text-ui-fg-subtle">A vehicle moves to Ready to Deliver once its invoice is paid in full or allowed Pay Later.</p>
         </CardHeader>
         {rows.length === 0 ? (
           <EmptyState icon={CircleCheck} title="No vehicles waiting for payment" description="Completed Service Orders appear here until their bill is paid." />

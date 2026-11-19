@@ -17,7 +17,7 @@ import { requireModule } from "@/server/auth/session";
 import { SectionTabs } from "@/components/layout/section-tabs";
 import { TabsRow } from "@/components/layout/tabs-row";
 
-export const metadata: Metadata = { title: "Vehicle Delivery" };
+export const metadata: Metadata = { title: "Ready to Deliver" };
 
 export default async function DeliveryPage({ searchParams }: PageProps<"/delivery">) {
   const ctx = await requireModule("delivery");
@@ -31,7 +31,7 @@ export default async function DeliveryPage({ searchParams }: PageProps<"/deliver
   return (
     <>
       <PageHeader
-        title="Vehicle Delivery"
+        title="Ready to Deliver"
         description={`Vehicles at ${ctx.branch.name} whose bill is paid or allowed Pay Later: run the handover checklist and issue the gate pass. Unpaid vehicles wait under Payments.`}
       />
       <TabsRow

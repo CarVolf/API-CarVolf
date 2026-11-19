@@ -62,7 +62,7 @@ export function WorkflowForm({ defaults, inPlan, canEdit }: { defaults: Workflow
   return (
     <form method="post" onSubmit={handleSubmit(submit)} className="flex max-w-[720px] flex-col gap-4" noValidate>
       <p className="txt-compact-small text-ui-fg-subtle">
-        Service Orders, Vehicle Delivery and Completed Services are always on. Turn on the extra steps your workshop uses; their tabs appear under Service Orders.
+        Service Orders, Ready to Deliver and Completed Services are always on. Turn on the extra steps your workshop uses; their tabs appear under Service Orders.
       </p>
       <div className="flex flex-col divide-y divide-ui-border-base overflow-hidden rounded-card hairline border-ui-border-base bg-ui-bg-base">
         {STEPS.map((s) => {

@@ -43,7 +43,7 @@ export type AwaitingPaymentRow = {
 /**
  * Vehicles held for payment at the active branch: the Service Order is completed (visit Ready
  * for Delivery) but the bill isn't cleared (issued and paid in full, or Pay Later). They move to
- * Vehicle Delivery once it is. Oldest first, so the longest wait is at the top.
+ * Ready to Deliver once it is. Oldest first, so the longest wait is at the top.
  */
 export async function listAwaitingPayment() {
   const ctx = await requireModule("payments");

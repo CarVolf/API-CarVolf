@@ -39,7 +39,7 @@ export const MODULES = [
   { key: "estimates", label: "Estimates", group: "service", href: "/estimates", release: 1 },
   { key: "job_sheets", label: "Service Orders", group: "service", href: "/job-sheets", release: 1 },
   { key: "qc", label: "Quality Control", group: "service", href: "/qc", release: 1 },
-  { key: "delivery", label: "Vehicle Delivery", group: "service", href: "/delivery", release: 1 },
+  { key: "delivery", label: "Ready to Deliver", group: "service", href: "/delivery", release: 1 },
   { key: "rwr", label: "RWR", group: "service", href: "/rwr", release: 1 },
   { key: "completed", label: "Completed Services", group: "service", href: "/completed", release: 1 },
   { key: "pick_drop", label: "Pick & Drop", group: "service", href: "/pick-drop", release: 2 },
