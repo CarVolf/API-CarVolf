@@ -9,7 +9,6 @@ import { PageHeader } from "@/components/layout/page-header";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { partAvailability, purchaseOrderStatus, workOrderStatus } from "@/config/status";
 import { JobStrip } from "@/features/jobs/job-strip";
 import { JobTimeline } from "@/features/jobs/job-timeline";
@@ -156,7 +155,14 @@ export default async function JobSheetPage({ params }: PageProps<"/job-sheets/[i
     <>
       <PageHeader
         title={wo.number}
-        description={`${job.vehicle.make} ${job.vehicle.model} · ${job.vehicle.registrationNo} · ${job.customer.name}`}
+        description={
+          <>
+            <Badge color={tag.color}>{tag.label}</Badge>
+            <span>
+              {job.vehicle.make} {job.vehicle.model} · {job.vehicle.registrationNo} · {job.customer.name}
+            </span>
+          </>
+        }
         actions={
           <SheetActions
             woId={wo.id}
@@ -175,13 +181,7 @@ export default async function JobSheetPage({ params }: PageProps<"/job-sheets/[i
         <Card>
           <CardContent className="flex flex-col gap-4">
             <SheetProgress status={wo.status} qc={qcOn} />
-            <dl className="grid grid-cols-2 gap-x-6 gap-y-3 sm:grid-cols-3 lg:grid-cols-6">
-              <div>
-                <dt className="txt-compact-xsmall text-ui-fg-muted">Status</dt>
-                <dd className="mt-0.5">
-                  <Badge color={tag.color}>{tag.label}</Badge>
-                </dd>
-              </div>
+            <dl className="grid grid-cols-2 gap-x-6 gap-y-3 sm:grid-cols-3 lg:grid-cols-5">
               <div>
                 <dt className="txt-compact-xsmall text-ui-fg-muted">Elapsed</dt>
                 <dd className="txt-compact-medium-plus txt-numeric">{elapsed != null ? formatDuration(elapsed) : "Not started"}</dd>
@@ -222,168 +222,90 @@ export default async function JobSheetPage({ params }: PageProps<"/job-sheets/[i
         )}
       </div>
 
+      {/* Layout follows the reference: the work on the left, assignment and notes on the right. */}
       <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_320px]">
-        <Tabs defaultValue="work" className="min-w-0">
-          <TabsList>
-            <TabsTrigger value="work">Services & Parts</TabsTrigger>
-            <TabsTrigger value="charges">Labour & Charges</TabsTrigger>
-            <TabsTrigger value="inspection">Inspection</TabsTrigger>
-            <TabsTrigger value="timeline">Timeline</TabsTrigger>
-            <TabsTrigger value="notes">Notes</TabsTrigger>
-            <TabsTrigger value="recommendations">Recommendations</TabsTrigger>
-          </TabsList>
-
-          <TabsContent value="work" className="mt-2 flex flex-col gap-4">
-            <Card className="gap-0 py-0">
-              <CardHeader className="py-4">
-                <CardTitle>Tasks</CardTitle>
-              </CardHeader>
-              <TaskList
-                woId={wo.id}
-                tasks={data.tasks}
-                editable={canEdit && !wo.isLocked && OPEN_STATUSES.includes(wo.status) && wo.status !== "paused"}
-                hint={wo.status === "paused" ? "Paused. Resume to update tasks." : wo.status === "received" && canEdit ? "Marking the first task done starts the work." : null}
-              />
-            </Card>
-            <Card className="gap-0 py-0">
-              <CardHeader className="py-4">
-                <CardTitle>Services</CardTitle>
-              </CardHeader>
-              {amountTable(serviceLines, { empty: "No services. Add one from Quick Actions." })}
-            </Card>
-            <Card className="gap-0 py-0">
-              <CardHeader className="py-4">
-                <CardTitle>Parts</CardTitle>
-                {pendingParts > 0 && editable && canCreatePo && (
-                  <CardAction>
-                    <CreatePoButton woId={wo.id} pendingCount={pendingParts} />
-                  </CardAction>
-                )}
-              </CardHeader>
-              {pendingParts > 0 && (
-                <p className="mx-4 mb-3 rounded-inner bg-ui-bg-subtle px-3 py-2 txt-compact-small text-ui-fg-subtle">
-                  {pendingParts} {pendingParts === 1 ? "part is" : "parts are"} short. {openPos.length ? `On order: ${openPos.map((p) => p.number).join(", ")}. ` : ""}
-                  Parts received against a PO are reserved for this Service Order automatically.
-                </p>
+        <div className="flex min-w-0 flex-col gap-4">
+          <Card className="gap-0 py-0">
+            <CardHeader className="py-4">
+              <CardTitle>Tasks</CardTitle>
+            </CardHeader>
+            <TaskList
+              woId={wo.id}
+              tasks={data.tasks}
+              editable={canEdit && !wo.isLocked && OPEN_STATUSES.includes(wo.status) && wo.status !== "paused"}
+              hint={wo.status === "paused" ? "Paused. Resume to update tasks." : wo.status === "received" && canEdit ? "Marking the first task done starts the work." : null}
+            />
+          </Card>
+          <Card className="gap-0 py-0">
+            <CardHeader className="py-4">
+              <CardTitle>Services</CardTitle>
+            </CardHeader>
+            {amountTable(serviceLines, { empty: "No services. Add one from Quick Actions." })}
+          </Card>
+          <Card className="gap-0 py-0">
+            <CardHeader className="py-4">
+              <CardTitle>Parts Used</CardTitle>
+              {pendingParts > 0 && editable && canCreatePo && (
+                <CardAction>
+                  <CreatePoButton woId={wo.id} pendingCount={pendingParts} />
+                </CardAction>
               )}
-              {amountTable(partLines, { parts: true, empty: "No parts. Add one from Quick Actions." })}
-            </Card>
-          </TabsContent>
-
-          <TabsContent value="charges" className="mt-2 flex flex-col gap-4">
-            <Card className="gap-0 py-0">
-              <CardHeader className="py-4">
-                <CardTitle>Labour & Other Charges</CardTitle>
-              </CardHeader>
-              {amountTable(otherLines, { empty: "No labour lines. Add labour from Quick Actions." })}
-            </Card>
-            <Card>
-              <CardHeader>
-                <CardTitle>All Charges</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <dl className="ml-auto flex max-w-xs flex-col gap-2 txt-compact-small">
-                  {[
-                    ["Services", serviceLines],
-                    ["Parts", partLines],
-                    ["Labour & Other", otherLines],
-                  ].map(([label, ls]) => (
-                    <div key={label as string} className="flex justify-between">
-                      <dt className="text-ui-fg-subtle">{label as string}</dt>
-                      <dd className="txt-numeric">{formatINR((ls as Line[]).reduce((n, l) => n + l.taxableAmount, 0) / 100)}</dd>
-                    </div>
-                  ))}
-                  {totals.discount > 0 && (
-                    <div className="flex justify-between">
-                      <dt className="text-ui-fg-subtle">Discounts (included)</dt>
-                      <dd className="txt-numeric">−{formatINR(totals.discount / 100)}</dd>
-                    </div>
-                  )}
-                  <div className="flex justify-between">
-                    <dt className="text-ui-fg-subtle">GST</dt>
-                    <dd className="txt-numeric">{formatINR(totals.taxTotal / 100)}</dd>
-                  </div>
-                  {totals.roundOff !== 0 && (
-                    <div className="flex justify-between">
-                      <dt className="text-ui-fg-subtle">Round Off</dt>
-                      <dd className="txt-numeric">{formatINR(totals.roundOff / 100)}</dd>
-                    </div>
-                  )}
-                  <div className="flex justify-between hairline-t border-ui-border-base pt-2 txt-compact-medium-plus">
-                    <dt>Estimated Total</dt>
-                    <dd className="txt-numeric">{formatINR(totals.total / 100)}</dd>
-                  </div>
-                  <p className="txt-compact-xsmall text-ui-fg-muted">GST shown as CGST + SGST on the invoice, or IGST for an inter-state customer.</p>
-                </dl>
-              </CardContent>
-            </Card>
-          </TabsContent>
-
-          <TabsContent value="inspection" className="mt-2">
-            <Card>
-              <CardContent>
-                {data.inspection ? (
-                  <p className="txt-compact-medium">
-                    Opened from inspection{" "}
-                    <Link href={`/inspections/${data.inspection.id}`} className="font-mono text-ui-fg-interactive hover:underline">
-                      {data.inspection.number}
-                    </Link>
-                    . Tasks marked with an action there became tasks on this Service Order.
-                  </p>
-                ) : (
-                  <EmptyState icon={ClipboardCheck} title="No inspection" description={wo.source === "estimate" ? "This Service Order was opened from an approved estimate." : wo.source === "manual" ? "This Service Order was created directly." : "This Service Order wasn't opened from an inspection."} />
-                )}
-              </CardContent>
-            </Card>
-          </TabsContent>
-
-          <TabsContent value="timeline" className="mt-2">
-            <Card>
-              <CardContent>
-                <JobTimeline events={data.timeline} />
-              </CardContent>
-            </Card>
-          </TabsContent>
-
-          <TabsContent value="notes" className="mt-2 flex flex-col gap-4">
-            <Card>
-              <CardHeader>
-                <CardTitle>Customer Complaint</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <p className="txt-small whitespace-pre-line">{job.complaint ?? "Not recorded."}</p>
-              </CardContent>
-            </Card>
-            <Card>
-              <CardContent>
-                <InstructionsForm woId={wo.id} value={wo.instructions ?? ""} editable={canEdit && !wo.isLocked && !["delivered", "rwr", "cancelled"].includes(wo.status)} />
-              </CardContent>
-            </Card>
-          </TabsContent>
-
-          <TabsContent value="recommendations" className="mt-2">
-            <Card>
-              <CardContent>
-                <Recommendations
-                  woId={wo.id}
-                  editable={canEdit && !["rwr", "cancelled"].includes(wo.status)}
-                  items={data.recommendations.map((r) => ({ id: r.id, text: r.text, priority: r.priority, dueKm: r.dueKm, dueDate: r.dueDate, author: r.author, resolved: !!r.resolvedJobId }))}
-                />
-              </CardContent>
-            </Card>
-          </TabsContent>
-        </Tabs>
-
-        <div className="flex flex-col gap-4">
+            </CardHeader>
+            {pendingParts > 0 && (
+              <p className="mx-4 mb-3 rounded-inner bg-ui-bg-subtle px-3 py-2 txt-compact-small text-ui-fg-subtle">
+                {pendingParts} {pendingParts === 1 ? "part is" : "parts are"} short. {openPos.length ? `On order: ${openPos.map((p) => p.number).join(", ")}. ` : ""}
+                Parts received against a PO are reserved for this Service Order automatically.
+              </p>
+            )}
+            {amountTable(partLines, { parts: true, empty: "No parts. Add one from Quick Actions." })}
+          </Card>
+          <Card className="gap-0 py-0">
+            <CardHeader className="py-4">
+              <CardTitle>Labour and Other Charges</CardTitle>
+            </CardHeader>
+            {amountTable(otherLines, { empty: "No labour lines. Add labour from Quick Actions." })}
+          </Card>
           <Card>
             <CardHeader>
               <CardTitle>Payment Summary</CardTitle>
             </CardHeader>
-            <CardContent>
+            <CardContent className="flex flex-col gap-4">
+              <dl className="flex flex-col gap-2 txt-compact-small">
+                {[
+                  ["Services", serviceLines],
+                  ["Parts", partLines],
+                  ["Labour & Other", otherLines],
+                ].map(([label, ls]) => (
+                  <div key={label as string} className="flex justify-between">
+                    <dt className="text-ui-fg-subtle">{label as string}</dt>
+                    <dd className="txt-numeric">{formatINR((ls as Line[]).reduce((n, l) => n + l.taxableAmount, 0) / 100)}</dd>
+                  </div>
+                ))}
+                {totals.discount > 0 && (
+                  <div className="flex justify-between">
+                    <dt className="text-ui-fg-subtle">Discounts (included)</dt>
+                    <dd className="txt-numeric">−{formatINR(totals.discount / 100)}</dd>
+                  </div>
+                )}
+                <div className="flex justify-between">
+                  <dt className="text-ui-fg-subtle">GST</dt>
+                  <dd className="txt-numeric">{formatINR(totals.taxTotal / 100)}</dd>
+                </div>
+                {totals.roundOff !== 0 && (
+                  <div className="flex justify-between">
+                    <dt className="text-ui-fg-subtle">Round Off</dt>
+                    <dd className="txt-numeric">{formatINR(totals.roundOff / 100)}</dd>
+                  </div>
+                )}
+                <div className="flex justify-between hairline-t border-ui-border-base pt-2 txt-compact-medium-plus">
+                  <dt>Estimated Total</dt>
+                  <dd className="txt-numeric">{formatINR(totals.total / 100)}</dd>
+                </div>
+                <p className="txt-compact-xsmall text-ui-fg-muted">GST shown as CGST + SGST on the invoice, or IGST for an inter-state customer.</p>
+              </dl>
               <DetailList
                 columns={1}
                 items={[
-                  ["Estimated Total", <span key="t" className="txt-numeric">{formatINR(wo.estimatedTotal / 100)}</span>],
                   [
                     "Billing",
                     data.invoice ? (data.invoice.status === "issued" ? `Invoice${data.invoice.number ? ` ${data.invoice.number}` : ""} issued` : "Draft invoice ready") : "Not billed",
@@ -392,19 +314,20 @@ export default async function JobSheetPage({ params }: PageProps<"/job-sheets/[i
               />
             </CardContent>
           </Card>
-          {editable && (
-            <Card>
-              <CardHeader>
-                <CardTitle>Quick Actions</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <QuickActions woId={wo.id} services={options.services} parts={options.parts} />
-              </CardContent>
-            </Card>
-          )}
           <Card>
             <CardHeader>
-              <CardTitle>Assignment</CardTitle>
+              <CardTitle>Timeline</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <JobTimeline events={data.timeline} />
+            </CardContent>
+          </Card>
+        </div>
+
+        <div className="flex flex-col gap-4">
+          <Card>
+            <CardHeader>
+              <CardTitle>Assign To</CardTitle>
               {canEdit && !["delivered", "rwr", "cancelled"].includes(wo.status) && (
                 <CardAction>
                   <AssignButton
@@ -439,6 +362,58 @@ export default async function JobSheetPage({ params }: PageProps<"/job-sheets/[i
                   ["Reopened", wo.reopenCount > 0 ? `${wo.reopenCount} ${wo.reopenCount === 1 ? "time" : "times"}` : null],
                 ]}
               />
+            </CardContent>
+          </Card>
+          {editable && (
+            <Card>
+              <CardHeader>
+                <CardTitle>Quick Actions</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <QuickActions woId={wo.id} services={options.services} parts={options.parts} />
+              </CardContent>
+            </Card>
+          )}
+          <Card>
+            <CardHeader>
+              <CardTitle>Inspection</CardTitle>
+            </CardHeader>
+            <CardContent>
+              {data.inspection ? (
+                <p className="txt-compact-medium">
+                  Opened from inspection{" "}
+                  <Link href={`/inspections/${data.inspection.id}`} className="font-mono text-ui-fg-interactive hover:underline">
+                    {data.inspection.number}
+                  </Link>
+                  . Tasks marked with an action there became tasks on this Service Order.
+                </p>
+              ) : (
+                <EmptyState icon={ClipboardCheck} title="No inspection" description={wo.source === "estimate" ? "This Service Order was opened from an approved estimate." : wo.source === "manual" ? "This Service Order was created directly." : "This Service Order wasn't opened from an inspection."} />
+              )}
+            </CardContent>
+          </Card>
+          <Card>
+            <CardHeader>
+              <CardTitle>Recommendations</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <Recommendations
+                woId={wo.id}
+                editable={canEdit && !["rwr", "cancelled"].includes(wo.status)}
+                items={data.recommendations.map((r) => ({ id: r.id, text: r.text, priority: r.priority, dueKm: r.dueKm, dueDate: r.dueDate, author: r.author, resolved: !!r.resolvedJobId }))}
+              />
+            </CardContent>
+          </Card>
+          <Card>
+            <CardHeader>
+              <CardTitle>Notes</CardTitle>
+            </CardHeader>
+            <CardContent className="flex flex-col gap-4">
+              <div>
+                <p className="txt-compact-xsmall text-ui-fg-muted">Work Requested</p>
+                <p className="mt-0.5 txt-small whitespace-pre-line">{job.complaint ?? "Not recorded."}</p>
+              </div>
+              <InstructionsForm woId={wo.id} value={wo.instructions ?? ""} editable={canEdit && !wo.isLocked && !["delivered", "rwr", "cancelled"].includes(wo.status)} />
             </CardContent>
           </Card>
         </div>

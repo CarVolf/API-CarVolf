@@ -232,8 +232,8 @@ One sidebar entry, **Service Orders**, with tabs in flow order: Check-In* · Ins
 - **Detail page:**
   - Progress bar: Received › In Progress › Quality Check (only with QC on) › Ready for Delivery › Completed.
   - Strip: elapsed time · est. remaining · checklist n/m · bay · engineer.
-  - Tabs: Services & Parts (tasks with done toggles; parts with availability Reserved/Issued/Pending and PO badge) · Labour & Charges · Inspection Sheet · Timeline · Notes · Files.
-  - Side: Payment Summary (estimated total, billing status), Quick Actions (Add Service, Add Part, Add Labour), Recommendations.
+  - Layout as in the reference, no tabs. Left: Tasks (done toggles) · Services · Parts Used (availability Reserved/Issued/Pending, PO badge) · Labour and Other Charges · Payment Summary (totals and billing status) · Timeline. Right: Assign To (engineer, bay, expected delivery) · Quick Actions (Add Service, Add Part, Add Labour) · Inspection · Recommendations · Notes (work requested and workshop instructions).
+  - Header: Service Order number with its status badge, vehicle and customer.
   - Header actions: Print, PDF, RWR, Pause/Resume, **Work Complete** (primary).
 - **Rules:** a part out of stock → Pending, enables "Pending for Parts" and "Create PO"; Work Complete → awaiting QC, or with QC off → completed, locked, invoice drafted, visit Ready for Delivery (job event `work_completed` with `qcSkipped`); a sheet left awaiting QC after QC is switched off gets **Mark Completed**; completed sheets lock; Reopen (reason, manager right) unlocks services and parts.
 - **Tablet view for engineers:** "My Jobs" filter default for Technicians, large task toggles.
