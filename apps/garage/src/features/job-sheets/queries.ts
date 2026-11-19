@@ -50,6 +50,7 @@ export type JobSheetRow = {
   number: string;
   jobNumber: string;
   customerName: string;
+  customerPhone: string;
   vehicle: string;
   registrationNo: string;
   engineer: string | null;
@@ -85,10 +86,10 @@ export async function listJobSheets(params: ListParams, filters: JobSheetFilters
   const q = params.q?.trim();
   const tabStatuses = TAB_STATUSES[filters.tab];
   const status = filters.status && (WO_STATUSES as readonly string[]).includes(filters.status) ? (filters.status as WoStatus) : undefined;
-  const where = and(
+  // Every filter but the tab, so each tab can show how many rows it holds.
+  const common = and(
     eq(workOrder.garageId, g),
     eq(job.branchId, ctx.branch.id),
-    tabStatuses ? inArray(workOrder.status, tabStatuses) : undefined,
     status ? eq(workOrder.status, status) : undefined,
     engineerFilter(filters.engineer, ctx.staff.id),
     dateFilter(filters.date),
@@ -102,6 +103,7 @@ export async function listJobSheets(params: ListParams, filters: JobSheetFilters
         )
       : undefined,
   );
+  const where = and(common, tabStatuses ? inArray(workOrder.status, tabStatuses) : undefined);
   const sortCol =
     { number: workOrder.number, started: workOrder.startedAt, expected: workOrder.expectedDeliveryAt, total: workOrder.estimatedTotal }[params.sort?.field ?? ""] ?? workOrder.createdAt;
   const order = params.sort ? (params.sort.dir === "desc" ? sql`${sortCol} desc nulls last` : sql`${sortCol} asc nulls last`) : desc(workOrder.createdAt);
@@ -112,6 +114,7 @@ export async function listJobSheets(params: ListParams, filters: JobSheetFilters
       number: workOrder.number,
       jobNumber: job.jobNumber,
       customerName: customer.name,
+      customerPhone: customer.phone,
       make: vehicle.make,
       model: vehicle.model,
       registrationNo: vehicle.registrationNo,
@@ -130,7 +133,8 @@ export async function listJobSheets(params: ListParams, filters: JobSheetFilters
     .leftJoin(staff, eq(staff.id, workOrder.engineerStaffId))
     .leftJoin(bay, eq(bay.id, workOrder.bayId));
 
-  const [rows, [{ total }]] = await Promise.all([
+  const inTab = (t: JobSheetTab) => sql<number>`count(*) filter (where ${workOrder.status} in (${sql.join(TAB_STATUSES[t]!.map((x) => sql`${x}`), sql`, `)}))::int`;
+  const [rows, [{ total }], [counts]] = await Promise.all([
     base.where(where).orderBy(order, desc(workOrder.id)).limit(params.size).offset(offsetOf(params)),
     // job.customer_id / vehicle_id are NOT NULL foreign keys: those joins only matter to the search.
     q
@@ -142,15 +146,24 @@ export async function listJobSheets(params: ListParams, filters: JobSheetFilters
           .innerJoin(vehicle, eq(vehicle.id, job.vehicleId))
           .where(where)
       : db.select({ total: count() }).from(workOrder).innerJoin(job, eq(job.id, workOrder.jobId)).where(where),
+    db
+      .select({ in_progress: inTab("in_progress"), awaiting_parts: inTab("awaiting_parts"), awaiting_qc: inTab("awaiting_qc"), all: sql<number>`count(*)::int` })
+      .from(workOrder)
+      .innerJoin(job, eq(job.id, workOrder.jobId))
+      .innerJoin(customer, eq(customer.id, job.customerId))
+      .innerJoin(vehicle, eq(vehicle.id, job.vehicleId))
+      .where(common),
   ]);
   return {
     total,
+    tabCounts: { in_progress: counts?.in_progress ?? 0, awaiting_parts: counts?.awaiting_parts ?? 0, awaiting_qc: counts?.awaiting_qc ?? 0, all: counts?.all ?? 0 } satisfies Record<JobSheetTab, number>,
     rows: rows.map(
       (r): JobSheetRow => ({
         id: r.id,
         number: r.number,
         jobNumber: r.jobNumber,
         customerName: r.customerName,
+        customerPhone: r.customerPhone,
         vehicle: `${r.make} ${r.model}`,
         registrationNo: r.registrationNo,
         engineer: r.engineer,

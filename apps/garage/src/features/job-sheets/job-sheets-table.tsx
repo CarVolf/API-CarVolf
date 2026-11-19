@@ -7,51 +7,59 @@ import { EmptyState } from "@/components/layout/empty-state";
 import { Badge } from "@/components/ui/badge";
 import { workOrderStatus } from "@/config/status";
 import { formatDate, formatDateTime, formatINR } from "@/lib/format";
+import { formatMobile } from "@/lib/validation";
 import type { JobSheetRow } from "./queries";
 import { ClearFiltersButton } from "@/components/data-table/clear-filters";
 
 const col = columnHelper<JobSheetRow>();
 
+// Columns follow the reference flow: Job ID · Customer · Vehicle · Status · Assigned To · Start Date · Amount.
 const columns: Columns<JobSheetRow> = [
-  col.accessor("number", { header: "WO No.", cell: ({ row }) => <span className="font-mono whitespace-nowrap">{row.original.number}</span> }),
-  col.accessor("jobNumber", { header: "Job ID", cell: ({ row }) => <span className="font-mono whitespace-nowrap">{row.original.jobNumber}</span> }),
-  col.accessor("customerName", {
-    header: "Customer & Vehicle",
+  col.accessor("jobNumber", {
+    header: "Job ID",
     cell: ({ row }) => (
-      <div className="min-w-40">
-        <div>{row.original.customerName}</div>
-        <div className="txt-compact-xsmall text-ui-fg-muted">
-          {row.original.vehicle} · <span className="font-mono">{row.original.registrationNo}</span>
-        </div>
+      <div className="whitespace-nowrap">
+        <div className="font-mono">{row.original.jobNumber}</div>
+        <div className="font-mono txt-compact-xsmall text-ui-fg-muted">{row.original.number}</div>
       </div>
     ),
   }),
-  col.accessor("engineer", { header: "Engineer", cell: ({ row }) => row.original.engineer ?? <span className="whitespace-nowrap text-ui-fg-muted">Not assigned</span> }),
-  col.accessor("bay", { header: "Bay", cell: ({ row }) => row.original.bay ?? <span className="text-ui-fg-muted">—</span> }),
-  col.accessor("startedAt", {
-    header: "Started",
-    cell: ({ row }) => <span className="whitespace-nowrap">{row.original.startedAt ? formatDateTime(row.original.startedAt) : <span className="text-ui-fg-muted">Not started</span>}</span>,
+  col.accessor("customerName", {
+    header: "Customer",
+    cell: ({ row }) => (
+      <div className="min-w-32">
+        <div>{row.original.customerName}</div>
+        <div className="txt-compact-xsmall txt-numeric text-ui-fg-muted">{formatMobile(row.original.customerPhone)}</div>
+      </div>
+    ),
   }),
-  col.accessor("expectedDeliveryAt", {
-    header: "Expected",
-    cell: ({ row }) =>
-      row.original.expectedDeliveryAt ? (
-        <span className={row.original.overdue ? "whitespace-nowrap text-ui-fg-error" : "whitespace-nowrap"}>
-          {formatDate(row.original.expectedDeliveryAt)}
-          {row.original.overdue && <span className="block txt-compact-xsmall">Overdue</span>}
-        </span>
-      ) : (
-        <span className="text-ui-fg-muted">—</span>
-      ),
+  col.accessor("vehicle", {
+    header: "Vehicle",
+    cell: ({ row }) => (
+      <div className="min-w-36">
+        <div>{row.original.vehicle}</div>
+        <div className="font-mono txt-compact-xsmall text-ui-fg-muted">{row.original.registrationNo}</div>
+      </div>
+    ),
   }),
   col.accessor("status", {
     header: "Status",
     cell: ({ row }) => {
       const tag = workOrderStatus[row.original.status];
-      return <Badge color={tag.color}>{tag.label}</Badge>;
+      return (
+        <div className="flex flex-col items-start gap-1">
+          <Badge color={tag.color}>{tag.label}</Badge>
+          {row.original.overdue && <span className="txt-compact-xsmall whitespace-nowrap text-ui-fg-error">Overdue{row.original.expectedDeliveryAt ? ` · due ${formatDate(row.original.expectedDeliveryAt)}` : ""}</span>}
+        </div>
+      );
     },
   }),
-  col.accessor("estimatedTotal", { header: "Est. Total", cell: ({ row }) => <span className="txt-numeric whitespace-nowrap">{formatINR(row.original.estimatedTotal / 100)}</span> }),
+  col.accessor("engineer", { header: "Assigned To", cell: ({ row }) => row.original.engineer ?? <span className="whitespace-nowrap text-ui-fg-muted">Not assigned</span> }),
+  col.accessor("startedAt", {
+    header: "Start Date",
+    cell: ({ row }) => <span className="whitespace-nowrap">{row.original.startedAt ? formatDateTime(row.original.startedAt) : <span className="text-ui-fg-muted">Not started</span>}</span>,
+  }),
+  col.accessor("estimatedTotal", { header: "Amount", cell: ({ row }) => <span className="txt-numeric whitespace-nowrap">{formatINR(row.original.estimatedTotal / 100)}</span> }),
 ];
 
 export function JobSheetsTable({ rows, filtered, mine, canCreate = false }: { rows: JobSheetRow[]; filtered: boolean; mine: boolean; canCreate?: boolean }) {
@@ -64,9 +72,8 @@ export function JobSheetsTable({ rows, filtered, mine, canCreate = false }: { ro
       onRowClick={(r) => router.push(`/job-sheets/${r.id}`)}
       caption="Service Orders"
       meta={{
-        number: { sortKey: "number" },
+        jobNumber: { sortKey: "number" },
         startedAt: { sortKey: "started" },
-        expectedDeliveryAt: { sortKey: "expected" },
         estimatedTotal: { align: "right", sortKey: "total" },
       }}
       empty={

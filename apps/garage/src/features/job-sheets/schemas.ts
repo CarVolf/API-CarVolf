@@ -12,7 +12,7 @@ export const JOB_SHEET_TABS = ["in_progress", "awaiting_parts", "awaiting_qc", "
 export type JobSheetTab = (typeof JOB_SHEET_TABS)[number];
 export const JOB_SHEET_TAB_LABELS: Record<JobSheetTab, string> = {
   in_progress: "In Progress",
-  awaiting_parts: "Awaiting Parts",
+  awaiting_parts: "Pending for Parts",
   awaiting_qc: "Awaiting QC",
   all: "All",
 };

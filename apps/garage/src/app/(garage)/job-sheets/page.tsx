@@ -33,7 +33,6 @@ export default async function JobSheetsPage({ searchParams }: PageProps<"/job-sh
   const qcOn = ctx.access.modules.includes("qc");
   const tabKeys = JOB_SHEET_TABS.filter((t) => qcOn || t !== "awaiting_qc");
   const tab: JobSheetTab = (tabKeys as readonly string[]).includes(str("tab") ?? "") ? (str("tab") as JobSheetTab) : "in_progress";
-  const TABS = tabKeys.map((t) => ({ value: t, label: JOB_SHEET_TAB_LABELS[t] }));
   const status = str("status");
   const date = str("date");
 
@@ -41,7 +40,8 @@ export default async function JobSheetsPage({ searchParams }: PageProps<"/job-sh
   const canCreate = can(ctx.access, "job_sheets", "create");
   const [assigned, engineers, stats] = await Promise.all([hasAssignedSheets(), engineerOptions(), jobSheetStats()]);
   const engineer = str("engineer") ?? (assigned ? "me" : "all");
-  const { rows, total } = await listJobSheets(params, { tab, status, engineer, date });
+  const { rows, total, tabCounts } = await listJobSheets(params, { tab, status, engineer, date });
+  const TABS = tabKeys.map((t) => ({ value: t, label: JOB_SHEET_TAB_LABELS[t], count: tabCounts[t] }));
   const filtered = Boolean(params.q || status || date || engineer !== "all");
 
   return (
