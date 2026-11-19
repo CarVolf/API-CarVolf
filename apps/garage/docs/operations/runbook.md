@@ -38,7 +38,7 @@ Sentry (optional) <── errors from server and browser
 | Fluid compute | On (default for new projects) | Instances are reused across requests, so the `pg` pool is reused too |
 | Build command | `npm run build` | Migrations are **not** part of the build (see [Deploying](#deploying)) |
 | Production branch | `main` | |
-| Preview deployments | Off: `vercel.json` `ignoreCommand` skips every build that isn't production | The Neon integration attaches the production `DATABASE_URL` to Preview too, so a preview would read and write live garage data. Turn previews on only with their own Neon branch and `BETTER_AUTH_URL` |
+| Preview deployments | Off: `vercel.json` `ignoreCommand` runs `scripts/vercel-ignore-build.sh`, which builds only production (`main`) | The Neon integration attaches the production `DATABASE_URL` to Preview too, so a preview would read and write live garage data. Turn previews on only with their own Neon branch and `BETTER_AUTH_URL` |
 | Deployment protection | On for preview deployments | Previews must not be public: they can point at a database branch with real data |
 
 ### Environment variables
