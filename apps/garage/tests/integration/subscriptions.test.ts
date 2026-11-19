@@ -51,6 +51,7 @@ describe.skipIf(!url)("subscriptions (integration)", () => {
     await db.insert(schema.user).values({ id: adminId, name: "CarVolf Admin", email: `${adminId}@example.test` });
     ctx = {
       user: { id: adminId, name: "CarVolf Admin", email: `${adminId}@example.test` },
+      mustChangePassword: false,
       platform: { role: "super_admin", areas: ["garages"] },
       memberships: [],
       garage: null,

@@ -346,6 +346,7 @@ Feed of staff events (checked in, sent to QC, invoice raised, payment received, 
   4. Preferences: require approval, welcome email, WhatsApp, custom memberships.
   5. Review & create.
 - **Detail tabs:** Overview · Subscription · Usage (vehicles, customers, job sheets, branches, staff vs limits) · Services · Team.
+- **Owner login (Team tab):** *New Owner Link* (one-time set-password link, while the owner has no password) and, for a Super Admin, *Set Temporary Password*. The temporary password is generated (three groups of four, no look-alike characters) and shown once. It replaces the owner's password, signs them out everywhere and voids unused links, and sets `user.must_change_password`. Until they choose their own password at `/change-password` (retyping the temporary one), every page guard redirects there and every action refuses. Refused for an owner who is also a CarVolf admin.
 - **Data:** `garage`, `branch`, `staff`, `role`, `garage_subscription`, `garage_service`.
 
 ### 8.2 Pending Approvals

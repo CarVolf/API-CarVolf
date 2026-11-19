@@ -17,6 +17,7 @@ import {
   role,
   staff,
   staffBranch,
+  user,
 } from "@/server/db/schema";
 import { can, garageModules, landingPath, sanitizePermissions, type Access } from "@/lib/access";
 import { parseWorkflowSettings } from "@/features/settings/settings-schemas";
@@ -32,6 +33,8 @@ export const BRANCH_COOKIE = "cv_branch";
 
 export type AppContext = {
   user: { id: string; name: string; email: string };
+  /** Signed in with a temporary password from CarVolf: only /change-password is open until it's replaced. */
+  mustChangePassword: boolean;
   platform: { role: "super_admin" | "admin"; areas: PlatformArea[] } | null;
   memberships: { garageId: string; garageName: string; garageCode: string }[];
   garage: { id: string; name: string; code: string; status: string } | null;
@@ -68,7 +71,9 @@ async function loadContext(): Promise<AppContext | null> {
 
   // Two parallel rounds instead of eight sequential queries: this runs on every request, and
   // each round trip to the database costs more than the queries themselves.
-  const [[admin], memberships] = await Promise.all([
+  // The flag is read from the table, not the session cookie cache, so it clears the moment
+  // the password is changed.
+  const [[admin], memberships, [flags]] = await Promise.all([
     db
       .select({ role: platformAdmin.role, areas: platformAdmin.areas })
       .from(platformAdmin)
@@ -79,10 +84,12 @@ async function loadContext(): Promise<AppContext | null> {
       .innerJoin(garage, eq(staff.garageId, garage.id))
       .where(and(eq(staff.userId, userId), eq(staff.status, "active"), isNull(staff.deletedAt), isNull(garage.deletedAt)))
       .orderBy(asc(garage.name)),
+    db.select({ mustChangePassword: user.mustChangePassword }).from(user).where(eq(user.id, userId)),
   ]);
 
   const base: AppContext = {
     user: { id: userId, name, email },
+    mustChangePassword: flags?.mustChangePassword ?? false,
     platform: admin
       ? {
           role: admin.role,
@@ -165,16 +172,21 @@ async function loadContext(): Promise<AppContext | null> {
 
 export const getContext = cache(loadContext);
 
+export const CHANGE_PASSWORD_PATH = "/change-password";
+
 /** Where a signed-in user lands. */
 export function homeFor(ctx: AppContext): string {
+  if (ctx.mustChangePassword) return CHANGE_PASSWORD_PATH;
   if (ctx.garage) return landingPath(ctx.access) ?? (ctx.platform ? "/admin" : "/no-access?reason=setup");
   if (ctx.platform) return "/admin";
   return "/no-access";
 }
 
+/** Signed in, and not still on a temporary password. Every page guard below starts here. */
 export async function requireUser(): Promise<AppContext> {
   const ctx = await getContext();
   if (!ctx) redirect("/login");
+  if (ctx.mustChangePassword) redirect(CHANGE_PASSWORD_PATH);
   return ctx;
 }
 
@@ -201,9 +213,12 @@ export class ForbiddenError extends Error {
   }
 }
 
+const TEMPORARY_PASSWORD = "Choose your own password first. Your temporary password only opens Change Password.";
+
 /** Server actions and route handlers that need a usable garage but no particular module: throw instead of redirecting. */
 export async function assertGarage(): Promise<GarageContext> {
   const ctx = await getContext();
+  if (ctx?.mustChangePassword) throw new ForbiddenError(TEMPORARY_PASSWORD);
   if (!ctx?.garage || !ctx.staff || !ctx.branch || !ctx.access || !USABLE_GARAGE.includes(ctx.garage.status)) {
     throw new ForbiddenError();
   }
@@ -230,6 +245,7 @@ export type PlatformContext = AppContext & { platform: NonNullable<AppContext["p
 /** Console server actions and route handlers: throw instead of redirecting. */
 export async function assertPlatform(area?: PlatformArea, opts: { superAdmin?: boolean } = {}): Promise<PlatformContext> {
   const ctx = await getContext();
+  if (ctx?.mustChangePassword) throw new ForbiddenError(TEMPORARY_PASSWORD);
   if (!ctx?.platform) throw new ForbiddenError();
   if (area && !ctx.platform.areas.includes(area)) throw new ForbiddenError();
   if (opts.superAdmin && ctx.platform.role !== "super_admin") throw new ForbiddenError("Only a Super Admin can do that.");

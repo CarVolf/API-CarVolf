@@ -105,6 +105,7 @@ describe.skipIf(!url)("platform garages (integration)", () => {
     await db.insert(schema.platformAdmin).values({ userId: adminId, role: "super_admin", status: "active" });
     ctx = {
       user: { id: adminId, name: "CarVolf Admin", email: `${adminId}@example.test` },
+      mustChangePassword: false,
       platform: { role: "super_admin", areas: ["garages"] },
       memberships: [],
       garage: null,
@@ -447,5 +448,42 @@ describe.skipIf(!url)("platform garages (integration)", () => {
     expect(log).toMatchObject({ garageId: null });
     expect(log!.summary).toMatch(new RegExp(`Erased .*\\(${code}\\)`));
     garageIds.splice(garageIds.indexOf(id), 1);
+  });
+
+  it("gives the owner a temporary password that only opens Change Password until it's replaced", async () => {
+    const r = await create(input({ owner: "temp" }));
+    if (!r.ok) throw new Error(JSON.stringify(r));
+    const id = r.result.garageId;
+    const [owner] = await db.select({ userId: schema.staff.userId }).from(schema.staff).where(and(eq(schema.staff.garageId, id), eq(schema.staff.employeeCode, "EMP-0001")));
+    const ownerId = owner!.userId!;
+    await db.insert(schema.session).values({ id: `s-${stamp}`, token: `t-${stamp}`, userId: ownerId, expiresAt: new Date(Date.now() + 86_400_000) });
+    expect(await db.select().from(schema.verification).where(eq(schema.verification.identifier, inviteIdentifier(ownerId)))).toHaveLength(1);
+
+    const issued = await db.transaction((tx) => service.setOwnerTemporaryPassword(tx, ctx, id, async (pw) => `hashed:${pw}`));
+    expect(issued.password).toMatch(/^[a-zA-Z2-9]{4}-[a-zA-Z2-9]{4}-[a-zA-Z2-9]{4}$/);
+    const [cred] = await db.select().from(schema.account).where(and(eq(schema.account.userId, ownerId), eq(schema.account.providerId, "credential")));
+    expect(cred!.password).toBe(`hashed:${issued.password}`);
+    const [u] = await db.select().from(schema.user).where(eq(schema.user.id, ownerId));
+    expect(u!.mustChangePassword).toBe(true);
+    expect(await db.select().from(schema.session).where(eq(schema.session.userId, ownerId))).toHaveLength(0);
+    expect(await db.select().from(schema.verification).where(eq(schema.verification.identifier, inviteIdentifier(ownerId)))).toHaveLength(0);
+    const [log] = await db.select().from(schema.activityLog).where(and(eq(schema.activityLog.garageId, id), eq(schema.activityLog.entityType, "staff")));
+    expect(log!.summary).toMatch(/temporary password/);
+    expect(JSON.stringify(log)).not.toContain(issued.password);
+
+    // Signed in with it: the garage resolves, but every guard refuses until the password is changed.
+    session.user = { id: ownerId, name: u!.name, email: u!.email };
+    const { assertGarage, assertCan, getContext, homeFor, ForbiddenError } = await import("@/server/auth/session");
+    const seen = await getContext();
+    expect(seen?.mustChangePassword).toBe(true);
+    expect(homeFor(seen!)).toBe("/change-password");
+    await expect(assertGarage()).rejects.toBeInstanceOf(ForbiddenError);
+    await expect(assertCan("job_sheets", "view")).rejects.toThrow(/Choose your own password first/);
+    session.user = null;
+
+    // A CarVolf admin's login is never reset through a garage.
+    await db.insert(schema.platformAdmin).values({ userId: ownerId, role: "admin", status: "active" });
+    await expect(db.transaction((tx) => service.setOwnerTemporaryPassword(tx, ctx, id, async (pw) => pw))).rejects.toThrow(/Admin Users/);
+    await db.delete(schema.platformAdmin).where(eq(schema.platformAdmin.userId, ownerId));
   });
 });

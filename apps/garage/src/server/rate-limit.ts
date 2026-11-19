@@ -141,8 +141,10 @@ export const RATE_LIMITS = {
   gateVerifyPass: { max: 10, windowSec: 10 * 60 },
   /** CSV exports. */
   exportUser: { max: 20, windowSec: 10 * 60 },
-  /** Issuing set-password links (staff, console admins, garage owners). */
+  /** Issuing set-password links and temporary passwords (staff, console admins, garage owners). */
   inviteUser: { max: 20, windowSec: 60 * 60 },
+  /** Replacing a temporary password: wrong guesses at the current one are capped. */
+  changePasswordUser: { max: 5, windowSec: 15 * 60 },
   /** Notification bell polling; generous. */
   notificationsUser: { max: 120, windowSec: 60 },
 } satisfies Record<string, LimitRule>;

@@ -1,6 +1,8 @@
 import "server-only";
+import { randomUUID } from "node:crypto";
 import { and, eq, inArray, isNotNull, isNull, sql } from "drizzle-orm";
 import {
+  account,
   branch,
   city,
   customer,
@@ -11,6 +13,7 @@ import {
   payment,
   platformAdmin,
   purchaseOrder,
+  session,
   staff,
   state,
   stockMovement,
@@ -18,6 +21,7 @@ import {
   user,
   vehicle,
   vehicleOwnership,
+  verification,
 } from "@/server/db/schema";
 import type { Tx } from "@/server/db/types";
 import { logPlatformActivity } from "@/server/platform-audit";
@@ -25,6 +29,9 @@ import type { PlatformContext } from "@/server/auth/session";
 import { garageStatusFor } from "@/features/subscription/rules";
 import { liveSubscription } from "@/features/subscription/usage";
 import { garageStatus } from "@/config/status";
+import { temporaryPassword } from "@/lib/temporary-password";
+import { inviteIdentifier } from "@/features/staff/invite-token";
+import { ownerStaff } from "@/features/platform/provision";
 import type { GarageDetailsValues } from "./schemas";
 
 /*
@@ -281,4 +288,50 @@ export async function eraseGarage(tx: Tx, ctx: PlatformContext, id: string, conf
     after: null,
   });
   return { name: g.name, code: g.code, logins: onlyHere.length };
+}
+
+// ---------- Temporary password ----------
+
+/**
+ * Gives the garage owner a temporary password that CarVolf reads out or sends to them. They
+ * must replace it at their next sign-in (user.must_change_password; every guard in
+ * session.ts enforces it). Existing sessions are signed out and any unused set-password link
+ * stops working. Refused for someone who is also a CarVolf admin: console logins are managed
+ * under Admin Users, not through a garage.
+ */
+export async function setOwnerTemporaryPassword(
+  tx: Tx,
+  ctx: PlatformContext,
+  garageId: string,
+  hash: (password: string) => Promise<string>,
+): Promise<{ name: string; email: string; password: string }> {
+  const [g] = await tx.select({ id: garage.id }).from(garage).where(and(eq(garage.id, garageId), isNull(garage.deletedAt)));
+  if (!g) throw new GarageStatusError("This garage no longer exists.");
+  const owner = await ownerStaff(tx, garageId);
+  if (!owner) throw new GarageStatusError("This garage has no active Garage Admin.");
+  if (!owner.userId) throw new GarageStatusError(`${owner.name} has no login yet. Use New Owner Link to create one first.`);
+  const [u] = await tx.select({ id: user.id, email: user.email }).from(user).where(eq(user.id, owner.userId)).for("update");
+  if (!u) throw new GarageStatusError(`${owner.name} has no login yet. Use New Owner Link to create one first.`);
+  const [consoleAdmin] = await tx.select({ id: platformAdmin.id }).from(platformAdmin).where(eq(platformAdmin.userId, u.id));
+  if (consoleAdmin) throw new GarageStatusError(`${owner.name} is also a CarVolf admin. Manage their login from Admin Users.`);
+
+  const password = temporaryPassword();
+  const hashed = await hash(password);
+  const [credential] = await tx
+    .select({ id: account.id })
+    .from(account)
+    .where(and(eq(account.userId, u.id), eq(account.providerId, "credential")));
+  if (credential) await tx.update(account).set({ password: hashed, updatedAt: new Date() }).where(eq(account.id, credential.id));
+  else await tx.insert(account).values({ id: randomUUID(), accountId: u.id, providerId: "credential", userId: u.id, password: hashed });
+  await tx.update(user).set({ mustChangePassword: true }).where(eq(user.id, u.id));
+  await tx.delete(session).where(eq(session.userId, u.id));
+  await tx.delete(verification).where(eq(verification.identifier, inviteIdentifier(u.id)));
+  // The garage sees who did this and when; the password itself is never stored or logged.
+  await logPlatformActivity(tx, ctx, garageId, {
+    action: "update",
+    entityType: "staff",
+    entityId: owner.id,
+    summary: `Set a temporary password for ${owner.name}; they must change it at next sign-in`,
+  });
+  return { name: owner.name, email: u.email, password };
 }

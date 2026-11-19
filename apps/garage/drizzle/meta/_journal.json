@@ -57,6 +57,13 @@
       "when": 1794753732376,
       "tag": "0007_garage_part_masters",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1795085959913,
+      "tag": "0008_user_must_change_password",
+      "breakpoints": true
     }
   ]
 }

@@ -13,6 +13,7 @@ import { hashInviteToken, INVITE_TTL_MS, inviteIdentifier, newInviteToken, setPa
 import { createGarage, ownerStaff, prepareLogins, rollbackLogins } from "@/features/platform/provision";
 import { cancelSubscription, changePlan, extendTrial, SubscriptionError } from "@/features/platform/subscriptions";
 import { betterAuthDirectory } from "./login-directory";
+import { auth } from "@/server/auth/auth";
 import {
   approvePendingGarage,
   archiveGarage,
@@ -22,6 +23,7 @@ import {
   GarageDetailsError,
   GarageStatusError,
   restoreGarage,
+  setOwnerTemporaryPassword,
   updateGarageDetails,
 } from "./service";
 import {
@@ -273,4 +275,24 @@ export async function resendOwnerInvite(id: string): Promise<ActionResult<Invite
     ok: true,
     data: { name: owner.name, email: owner.email ?? "", roleName: "Garage Admin", url: setPasswordUrl(env.BETTER_AUTH_URL, token, linkedUserId), message: INVITE_NOTE },
   };
+}
+
+/**
+ * A temporary password for the garage owner, returned once for CarVolf to pass on. The owner
+ * must replace it at next sign-in. Super Admin only: whoever sets it knows it until then.
+ */
+export async function setOwnerTemporaryPasswordAction(id: string): Promise<ActionResult<{ name: string; email: string; password: string }>> {
+  const ctx = await guard({ superAdmin: true });
+  if (denied(ctx)) return ctx;
+  const limited = await limitByUser("invite", ctx.user.id, RATE_LIMITS.inviteUser);
+  if (!limited.allowed) return { ok: false, message: tooManyMessage(limited.retryAfter, "password changes") };
+  if (!UUID.test(id)) return { ok: false, message: "This garage no longer exists." };
+  const c = await auth.$context;
+  try {
+    const r = await db.transaction((tx) => setOwnerTemporaryPassword(tx, ctx, id, (pw) => c.password.hash(pw)));
+    return { ok: true, data: r, message: `Temporary password set for ${r.name}.` };
+  } catch (err) {
+    if (err instanceof GarageStatusError) return { ok: false, message: err.message };
+    throw err;
+  }
 }

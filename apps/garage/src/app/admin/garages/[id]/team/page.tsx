@@ -6,6 +6,8 @@ import { Card, CardAction, CardDescription, CardHeader, CardTitle } from "@/comp
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { getGarageTeam } from "@/features/platform/garages/queries";
 import { OwnerInviteButton } from "@/features/platform/garages/owner-invite-button";
+import { TemporaryPasswordButton } from "@/features/platform/garages/temporary-password-button";
+import { requirePlatform } from "@/server/auth/session";
 import { loginState, recordStatus } from "@/config/status";
 import { formatMobile } from "@/lib/validation";
 
@@ -13,16 +15,20 @@ export const metadata: Metadata = { title: "Garage Team" };
 
 export default async function GarageTeamPage({ params }: PageProps<"/admin/garages/[id]/team">) {
   const { id } = await params;
-  const rows = await getGarageTeam(id);
+  const [ctx, rows] = await Promise.all([requirePlatform("garages"), getGarageTeam(id)]);
   const ownerPending = rows.some((r) => r.roleKey === "garage_admin" && r.status === "active" && r.login !== "active");
+  // A temporary password needs a login to put it on; New Owner Link creates one.
+  const owner = rows.find((r) => r.roleKey === "garage_admin" && r.status === "active" && r.login !== "none");
+  const superAdmin = ctx.platform.role === "super_admin";
   return (
     <Card className="gap-0 py-0">
       <CardHeader className="py-4">
         <CardTitle>Team</CardTitle>
-        <CardDescription>The garage manages its own staff. CarVolf can issue a new login link for the owner.</CardDescription>
-        {ownerPending && (
-          <CardAction>
-            <OwnerInviteButton garageId={id} />
+        <CardDescription>The garage manages its own staff. CarVolf can issue the owner a new login link or a temporary password.</CardDescription>
+        {(ownerPending || (superAdmin && owner)) && (
+          <CardAction className="flex flex-wrap justify-end gap-2">
+            {superAdmin && owner && <TemporaryPasswordButton garageId={id} ownerName={owner.name} />}
+            {ownerPending && <OwnerInviteButton garageId={id} />}
           </CardAction>
         )}
       </CardHeader>
