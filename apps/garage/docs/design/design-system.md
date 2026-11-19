@@ -10,8 +10,8 @@ Corner shapes follow the current concentric-radius guidance (Apple HIG, 2025) on
 
 | Where | What |
 | --- | --- |
-| `src/app/globals.css` | All tokens: primitives, semantic, shadcn aliases, Tailwind theme, type utilities |
-| `src/components/ui/*` | shadcn (Base UI) components restyled to this spec |
+| `src/app/globals.css` | All tokens: primitives, semantic, component aliases, Tailwind theme, type utilities |
+| `src/components/ui/*` | Base UI components styled to this spec |
 | `src/components/brand/logo.tsx` | The only way to render the wordmark |
 | `public/brand/` | Official brand assets (see [Brand assets](#brand-assets)) |
 | `src/config/status.ts` | Domain status → tag colour |
@@ -99,9 +99,9 @@ Six colours, each a set of `bg` / `text` / `icon` / `border`, with text at least
 | red | Blocked, lost, overdue | RWR, Rejected, Overdue, Out of Stock |
 | neutral | Inactive, not started, closed | Draft, Paused, Delivered, Cancelled, Unpaid |
 
-### shadcn aliases
+### Component aliases
 
-`globals.css` maps the shadcn names that Base UI primitives use onto CarVolf tokens, so a primitive that says `text-muted-foreground` or `border-input` still renders CarVolf colours. `--muted-foreground` maps to `fg-muted`, not `fg-subtle`: shadcn uses "muted" for placeholders, weekday labels and meta, which is exactly what `fg-muted` is for, so a placeholder looks the same in an `Input`, a `Textarea`, a `Select` and the calendar. Feature code never uses the shadcn names; it uses `ui-*` tokens.
+`globals.css` maps the generic token names the components use (`--background`, `--muted-foreground`, `--input`…) onto CarVolf tokens, so a primitive that says `text-muted-foreground` or `border-input` still renders CarVolf colours. `--muted-foreground` maps to `fg-muted`, not `fg-subtle`: the components use "muted" for placeholders, weekday labels and meta, which is exactly what `fg-muted` is for, so a placeholder looks the same in an `Input`, a `Textarea`, a `Select` and the calendar. Feature code never uses these alias names; it uses `ui-*` tokens.
 
 ### Charts
 

@@ -12,7 +12,7 @@ else is grey, and depth comes from a 0.6px hairline rather than a shadow.
 > **Component coverage — declared complete.** The mounted `.fig` contains 930
 > component families. **88 are implemented; the other 842 are intentionally
 > skipped** because they are third-party Figma libraries the file's author imported
-> for reference (Material 3, vendor button systems, shadcn charts, Apple/Android
+> for reference (Material 3, vendor button systems, web chart kits, Apple/Android
 > device chrome, animoji and 3D-render sheets, third-party brand logos) plus the
 > 1,520 `JinIcon/*` glyph symbols, which are served by a single `Icon` component as
 > an icon family should be. Rebuilding them would ship other vendors' design
@@ -49,7 +49,7 @@ the product screens draw inline (`Inform`, `Toast`, `Spinner`, `EmptyState`,
 | --- | --- |
 | Material 3 sets — `_field wrapper` (216 variants), `_input`, `_list/*`, `_chip/*`, `_module/*`, `_feedback/*`, `_inform`, `_unit/*`, `schemes-*` tokens | Google's Material library, imported wholesale. Rebuilding it would ship Material as Ghost-UI. Where a Ghost-UI screen needed the same job done, it is served by `TextField`, `Select`, `Chip`, `ListRow`, `SectionHeader` and `Inform` in this system's own visual language. |
 | `Brand button` / `Brand reverse button` / `Button/Brand` / `Button/Neutral` (345–360 variants each) | Another vendor's button system, unused in any scoped frame. Ghost-UI's real button is the pill in `/Buttons`. |
-| shadcn chart set — `Area Chart - *`, `Bar Chart - *`, ~60 families | A charting library reference sheet. The file's own chart is the pie/donut on `/Charts-Graphs`, which is built. |
+| Chart reference set — `Area Chart - *`, `Bar Chart - *`, ~60 families | A charting library reference sheet. The file's own chart is the pie/donut on `/Charts-Graphs`, which is built. |
 | Apple/Android device chrome — `BatteryIndicator` (32 variants), `Battery New/Old`, `Android Status Bar`, `Apple Watch` (27), `Apple TV`, `DynamicIsland*`, connectivity/privacy indicators | Platform chrome, not product UI. Represented by one `PhoneStatusBar`. |
 | `animoji` (116 variants ×3), `3D Avatar` (8 near-duplicate sets), `3D Character Atom` | Stock 3D render sheets. Represented by `Avatar`, which takes the source's real renders as images. |
 | Brand marks — `BMW Logo`, `Brand Logo`, `Apple Logo`, `apple`, `allah`, `al-aqsa-mosque` | Third-party logos and unrelated iconography. |

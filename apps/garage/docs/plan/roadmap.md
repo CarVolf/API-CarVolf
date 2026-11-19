@@ -95,7 +95,7 @@ Carried forward: SMS/WhatsApp provider for reminders, server-side PDF, refunds a
 
 ### Phase 6 · Dashboard and alerts · **done 14 Nov 2026**
 
-**Charts:** Recharts (v3) through shadcn/ui's `chart` component, themed from the CarVolf tokens (`--chart-1…5`: CarVolf blue, navy, orange, sky, periwinkle). Bars for trends (6-month revenue, monthly collections), stacked bars for workshop status, a donut only for part-to-whole with five or fewer slices (payment methods), sparklines in stat cards. Server components aggregate in SQL and pass small arrays; charts render client-side with accessible tables behind them. Large or real-time views (Workshop Monitor TV board, R3) can move to Apache ECharts if Recharts' SVG becomes the bottleneck.
+**Charts:** Recharts (v3) through the `chart` component in `src/components/ui`, themed from the CarVolf tokens (`--chart-1…5`: CarVolf blue, navy, orange, sky, periwinkle). Bars for trends (6-month revenue, monthly collections), stacked bars for workshop status, a donut only for part-to-whole with five or fewer slices (payment methods), sparklines in stat cards. Server components aggregate in SQL and pass small arrays; charts render client-side with accessible tables behind them. Large or real-time views (Workshop Monitor TV board, R3) can move to Apache ECharts if Recharts' SVG becomes the bottleneck.
 
 Overview (revenue, active jobs, in workshop, pending payments, 6-month trend, workshop status, pending-payments queue, recent activity, quick actions), engineer performance, in-app notifications and business alerts (low stock, overdue 30+ days, awaiting parts, plan limits).
 

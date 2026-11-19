@@ -1,6 +1,63 @@
 @import "tailwindcss";
 @import "tw-animate-css";
-@import "shadcn/tailwind.css";
+
+/*
+ * Data-attribute variants and helpers the components in src/components/ui use. Base UI sets
+ * data-* attributes on open/checked/disabled/active parts; these let a class say `data-open:…`.
+ */
+@custom-variant data-open {
+  &:where([data-state="open"]),
+  &:where([data-open]:not([data-open="false"])) {
+    @slot;
+  }
+}
+@custom-variant data-closed {
+  &:where([data-state="closed"]),
+  &:where([data-closed]:not([data-closed="false"])) {
+    @slot;
+  }
+}
+@custom-variant data-checked {
+  &:where([data-state="checked"]),
+  &:where([data-checked]:not([data-checked="false"])) {
+    @slot;
+  }
+}
+@custom-variant data-unchecked {
+  &:where([data-state="unchecked"]),
+  &:where([data-unchecked]:not([data-unchecked="false"])) {
+    @slot;
+  }
+}
+@custom-variant data-disabled {
+  &:where([data-disabled="true"]),
+  &:where([data-disabled]:not([data-disabled="false"])) {
+    @slot;
+  }
+}
+@custom-variant data-active {
+  &:where([data-state="active"]),
+  &:where([data-active]:not([data-active="false"])) {
+    @slot;
+  }
+}
+@custom-variant data-horizontal {
+  &:where([data-orientation="horizontal"]) {
+    @slot;
+  }
+}
+@custom-variant data-vertical {
+  &:where([data-orientation="vertical"]) {
+    @slot;
+  }
+}
+@utility no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
 
 /*
  * CarVolf UI theme: CarVolf identity (blue, matte-black sidebar, 8px corners, from the
@@ -10,7 +67,7 @@
  * Layers:
  *   1. Primitives   --cv-*, --gh-*    raw CarVolf + Ghost-UI palette, never used directly in components
  *   2. Semantic     --bg-*, --fg-*…   Medusa UI token names; light in :root, dark in .dark
- *   3. Aliases      --background…     shadcn names pointing at layer 2, so shadcn components inherit
+ *   3. Aliases      --background…     component token names pointing at layer 2, so the components inherit
  *   4. Tailwind     bg-ui-bg-base…    utilities generated from layer 2 (Medusa's `ui-` prefix)
  */
 
@@ -233,7 +290,7 @@
   --elevation-modal: 0 2px 6px rgb(0 0 0 / 0.5), 0 24px 48px -12px rgb(0 0 0 / 0.6);
 }
 
-/* ---------- 3. shadcn aliases ---------- */
+/* ---------- 3. Component aliases ---------- */
 :root,
 .dark {
   --background: var(--bg-base);
@@ -247,7 +304,7 @@
   --secondary: var(--bg-component);
   --secondary-foreground: var(--fg-base);
   --muted: var(--bg-subtle);
-  --muted-foreground: var(--fg-muted); /* shadcn "muted" = placeholders, meta, weekday labels: CarVolf fg-muted (design-system.md → Colour → shadcn aliases) */
+  --muted-foreground: var(--fg-muted); /* component "muted" = placeholders, meta, weekday labels: CarVolf fg-muted (design-system.md → Colour → Component aliases) */
   --accent: var(--bg-subtle-hover);
   --accent-foreground: var(--fg-base);
   --destructive: var(--fg-error);
@@ -372,7 +429,7 @@
 
   --ease-standard: var(--ease-standard);
 
-  /* shadcn compatibility */
+  /* component token compatibility */
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
