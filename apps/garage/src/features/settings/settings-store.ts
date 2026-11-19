@@ -1,9 +1,11 @@
 import "server-only";
-import { and, eq } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import { db } from "@/server/db";
-import { garageSetting } from "@/server/db/schema";
+import { garageModuleOverride, garageSetting, garageSubscription, planModule } from "@/server/db/schema";
+import { enabledModules, WORKFLOW_MODULES, type WorkflowModule } from "@/lib/access";
+import { LIVE_SUBSCRIPTION_STATUSES } from "@/features/subscription/rules";
 import type { DbOrTx } from "@/server/db/types";
-import { parseAlertSettings, parseDocumentSettings, type AlertSettings, type DocumentSettings } from "./settings-schemas";
+import { parseAlertSettings, parseDocumentSettings, parseWorkflowSettings, type AlertSettings, type DocumentSettings, type WorkflowSettings } from "./settings-schemas";
 
 /*
  * Read access to garage_setting rows for any phase (estimates read estimateValidityDays,
@@ -11,7 +13,7 @@ import { parseAlertSettings, parseDocumentSettings, type AlertSettings, type Doc
  * typed object: missing rows and fields fall back to the defaults in settings-schemas.ts.
  */
 
-export const SETTING_KEYS = { documents: "documents", alerts: "alerts" } as const;
+export const SETTING_KEYS = { documents: "documents", alerts: "alerts", workflow: "workflow" } as const;
 export type SettingKey = (typeof SETTING_KEYS)[keyof typeof SETTING_KEYS];
 
 async function readSetting(garageId: string, key: SettingKey, tx: DbOrTx = db): Promise<unknown> {
@@ -28,6 +30,25 @@ export async function getDocumentSettings(garageId: string, tx?: DbOrTx): Promis
 
 export async function getAlertSettings(garageId: string, tx?: DbOrTx): Promise<AlertSettings> {
   return parseAlertSettings(await readSetting(garageId, SETTING_KEYS.alerts, tx));
+}
+
+/** Optional service steps (Check-In, Inspections, QC) this garage has switched on. */
+export async function getWorkflowSettings(garageId: string, tx?: DbOrTx): Promise<WorkflowSettings> {
+  return parseWorkflowSettings(await readSetting(garageId, SETTING_KEYS.workflow, tx));
+}
+
+/** Workflow steps the garage's plan (with platform overrides) includes, so it may switch them on. */
+export async function workflowStepsInPlan(garageId: string, tx: DbOrTx = db): Promise<WorkflowModule[]> {
+  const [plan, overrides] = await Promise.all([
+    tx
+      .select({ key: planModule.moduleKey })
+      .from(garageSubscription)
+      .innerJoin(planModule, eq(planModule.planId, garageSubscription.planId))
+      .where(and(eq(garageSubscription.garageId, garageId), inArray(garageSubscription.status, [...LIVE_SUBSCRIPTION_STATUSES]))),
+    tx.select({ moduleKey: garageModuleOverride.moduleKey, enabled: garageModuleOverride.enabled }).from(garageModuleOverride).where(eq(garageModuleOverride.garageId, garageId)),
+  ]);
+  const has = enabledModules(plan.map((p) => p.key), overrides);
+  return WORKFLOW_MODULES.filter((m) => has.includes(m));
 }
 
 /** Upsert inside the caller's transaction. */

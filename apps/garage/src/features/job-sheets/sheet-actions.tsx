@@ -14,7 +14,7 @@ import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, Di
 import { Textarea } from "@/components/ui/textarea";
 import { RWR_REASONS } from "@/config/checklists";
 import type { ActionResult } from "@/lib/action";
-import { markWorkComplete, pauseWork, reopenSheet, resumeWork, returnWithoutRepairFromSheet, startWork } from "./actions";
+import { markCompletedWithoutQc, markWorkComplete, pauseWork, reopenSheet, resumeWork, returnWithoutRepairFromSheet, startWork } from "./actions";
 import { reasonSchema, rwrSchema, type ReasonInput, type RwrInput, type WoStatus } from "./schemas";
 import { Presence } from "@/components/ui/presence";
 
@@ -42,7 +42,8 @@ export function useSheetAction() {
 
 /**
  * Header actions by state: Print · RWR · Pause/Resume · Reopen (completed, settings right) ·
- * Start Work or Work Complete (primary).
+ * Start Work or Work Complete (primary); Mark Completed for a sheet left waiting for QC after
+ * the garage switched QC off.
  */
 export function SheetActions({
   woId,
@@ -51,6 +52,7 @@ export function SheetActions({
   isLocked,
   openTasks,
   pendingParts,
+  qc,
   can,
 }: {
   woId: string;
@@ -59,10 +61,13 @@ export function SheetActions({
   isLocked: boolean;
   openTasks: number;
   pendingParts: number;
+  /** The garage has Quality Control switched on: Work Complete sends the sheet to QC. */
+  qc: boolean;
   can: { edit: boolean; reopen: boolean; rwr: boolean };
 }) {
   const { pending, run } = useSheetAction();
   const [completeOpen, setCompleteOpen] = useState(false);
+  const [finishOpen, setFinishOpen] = useState(false);
   const [rwrOpen, setRwrOpen] = useState(false);
   const [reopenOpen, setReopenOpen] = useState(false);
   const open = !isLocked && ["received", "in_progress", "awaiting_parts", "paused"].includes(status);
@@ -111,15 +116,23 @@ export function SheetActions({
           Work Complete
         </Button>
       )}
+      {can.edit && !qc && status === "awaiting_qc" && (
+        <Button disabled={pending} onClick={() => setFinishOpen(true)}>
+          <CheckCheck />
+          Mark Completed
+        </Button>
+      )}
 
       <Dialog open={completeOpen} onOpenChange={setCompleteOpen}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle>{blocked ? `${number} isn't ready for QC` : `Send ${number} to QC?`}</DialogTitle>
+            <DialogTitle>{blocked ? `${number} isn't ready to complete` : qc ? `Send ${number} to QC?` : `Complete ${number}?`}</DialogTitle>
             <DialogDescription>
               {blocked
                 ? `${blocked} Finish or skip every task and wait for pending parts before marking work complete.`
-                : "Reserved parts are issued from stock and the job sheet waits for the QC inspector. Services and parts can't be changed after this."}
+                : qc
+                  ? "Reserved parts are issued from stock and the Service Order waits for the QC inspector. Services and parts can't be changed after this."
+                  : "Reserved parts are issued from stock, the Service Order is completed and locked, and its invoice is drafted. Services and parts can't be changed after this."}
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
@@ -129,6 +142,21 @@ export function SheetActions({
                 Work Complete
               </Button>
             )}
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={finishOpen} onOpenChange={setFinishOpen}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>{`Complete ${number} without QC?`}</DialogTitle>
+            <DialogDescription>Quality Control is switched off for this garage. The Service Order is completed and locked, and its invoice is drafted.</DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <DialogClose render={<Button variant="transparent" />}>Not Yet</DialogClose>
+            <Button disabled={pending} onClick={() => run(() => markCompletedWithoutQc(woId), () => setFinishOpen(false))}>
+              Mark Completed
+            </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

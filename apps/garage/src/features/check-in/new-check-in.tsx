@@ -19,20 +19,39 @@ import { createVehicle } from "@/features/vehicles/actions";
 import { OwnerPicker } from "@/features/vehicles/owner-picker";
 import { FUEL_LABELS, FUELS, type OwnerOption } from "@/features/vehicles/schemas";
 import { formatMobile } from "@/lib/validation";
+import { createServiceOrder } from "@/features/job-sheets/actions";
 import { checkIn, searchCheckInVehicles } from "./actions";
-import { checkInSchema, FUEL_KEYS, SOURCE_KEYS, type CheckInInput, type CheckInVehicleOption } from "./schemas";
+import { checkInSchema, FUEL_KEYS, serviceOrderSchema, SOURCE_KEYS, type CheckInVehicleOption, type ServiceOrderInput } from "./schemas";
 import { Presence } from "@/components/ui/presence";
 
 type Can = { createCustomer: boolean; createVehicle: boolean };
 type Staff = { id: string; name: string }[];
+/** check_in: New Check-In (creates the Job ID). service_order: Create Service Order (Job ID and its Service Order). */
+type Mode = "check_in" | "service_order";
 
-/** "New Check-In" in the page header; opens straight away for /check-in?vehicle=<id>. */
+const COPY: Record<Mode, { title: string; description: string; submit: string; pending: string }> = {
+  check_in: {
+    title: "New Check-In",
+    description: "Find the vehicle, record how it arrived and what the customer reports. Creates the Job ID.",
+    submit: "Check In Vehicle",
+    pending: "Checking In…",
+  },
+  service_order: {
+    title: "Create Service Order",
+    description: "Find the vehicle, record the odometer and the work requested. Services and parts are added on the Service Order next.",
+    submit: "Create Service Order",
+    pending: "Creating…",
+  },
+};
+
+/** The page-header button; opens straight away for ?vehicle=<id> (and ?new=1 from Quick Operations). */
 export function NewCheckInButton({
   staff,
   prefill,
   defaultAdvisorId,
   can,
   defaultOpen = false,
+  mode = "check_in",
 }: {
   staff: Staff;
   prefill: CheckInVehicleOption | null;
@@ -40,6 +59,7 @@ export function NewCheckInButton({
   can: Can;
   /** Open on arrival (?new=1 from Quick Operations). */
   defaultOpen?: boolean;
+  mode?: Mode;
 }) {
   const [open, setOpen] = useState(Boolean(prefill) || defaultOpen);
   const [dirty, setDirty] = useState(false);
@@ -49,13 +69,13 @@ export function NewCheckInButton({
     <>
       <Button onClick={() => setOpen(true)}>
         <Plus />
-        New Check-In
+        {COPY[mode].title}
       </Button>
       <Sheet open={open} onOpenChange={close}>
         <SheetContent className="w-full overflow-y-auto [--sheet-width:720px]">
           <SheetHeader>
-            <SheetTitle>New Check-In</SheetTitle>
-            <SheetDescription>Find the vehicle, record how it arrived and what the customer reports. Creates the Job ID.</SheetDescription>
+            <SheetTitle>{COPY[mode].title}</SheetTitle>
+            <SheetDescription>{COPY[mode].description}</SheetDescription>
           </SheetHeader>
           <Presence open={open}>
             {() => (
@@ -64,6 +84,7 @@ export function NewCheckInButton({
                 prefill={prefill}
                 defaultAdvisorId={defaultAdvisorId}
                 can={can}
+                mode={mode}
                 onDirtyChange={setDirty}
                 onCancel={() => close(false)}
                 onDone={() => setOpen(false)}
@@ -85,6 +106,7 @@ function CheckInForm({
   prefill,
   defaultAdvisorId,
   can,
+  mode,
   onDirtyChange,
   onCancel,
   onDone,
@@ -93,6 +115,7 @@ function CheckInForm({
   prefill: CheckInVehicleOption | null;
   defaultAdvisorId: string | null;
   can: Can;
+  mode: Mode;
   /** A vehicle picked or anything typed, and not being saved: closing asks first. */
   onDirtyChange: (dirty: boolean) => void;
   onCancel: () => void;
@@ -102,8 +125,8 @@ function CheckInForm({
   const [pending, startTransition] = useTransition();
   const [picked, setPicked] = useState<CheckInVehicleOption | null>(prefill);
   const [openJob, setOpenJob] = useState<string | null>(prefill?.openJob?.jobNumber ?? null);
-  const form = useForm<CheckInInput>({
-    resolver: zodResolver(checkInSchema, undefined, { raw: true }) as never,
+  const form = useForm<ServiceOrderInput>({
+    resolver: zodResolver(mode === "service_order" ? serviceOrderSchema : checkInSchema, undefined, { raw: true }) as never,
     defaultValues: {
       vehicleId: prefill?.id ?? "",
       odometerIn: "",
@@ -111,6 +134,7 @@ function CheckInForm({
       source: "walk_in",
       complaint: "",
       advisorStaffId: defaultAdvisorId && staff.some((s) => s.id === defaultAdvisorId) ? defaultAdvisorId : "",
+      engineerStaffId: "",
       allowSecondOpenJob: false,
     },
   });
@@ -130,11 +154,11 @@ function CheckInForm({
     setValue("allowSecondOpenJob", false);
   }
 
-  function submit(values: CheckInInput) {
+  function submit(values: ServiceOrderInput) {
     startTransition(async () => {
-      const r = await checkIn(values);
+      const r = mode === "service_order" ? await createServiceOrder(values) : await checkIn(values);
       if (!r.ok) {
-        for (const [field, messages] of Object.entries(r.fieldErrors ?? {})) setError(field as keyof CheckInInput, { message: messages[0] });
+        for (const [field, messages] of Object.entries(r.fieldErrors ?? {})) setError(field as keyof ServiceOrderInput, { message: messages[0] });
         toast.error(r.message);
         return;
       }
@@ -145,7 +169,8 @@ function CheckInForm({
       }
       toast.success(r.message);
       onDone();
-      router.replace(`/check-in?job=${r.data.id}`, { scroll: false });
+      if (mode === "service_order") router.push(`/job-sheets/${r.data.id}`);
+      else router.replace(`/check-in?job=${r.data.id}`, { scroll: false });
     });
   }
 
@@ -191,12 +216,25 @@ function CheckInForm({
             {(p) => <FormSelect {...p} control={control} name="source" options={SOURCE_OPTIONS} />}
           </FormField>
         </div>
-        <FormField label="Complaint" required error={errors.complaint?.message} help="In the customer's words: what, since when, and when it happens.">
-          {(p) => <Textarea {...p} {...register("complaint")} rows={3} maxLength={1000} placeholder="Grinding noise from the front when braking, since last week." />}
-        </FormField>
-        <FormField label="Service Advisor" error={errors.advisorStaffId?.message}>
-          {(p) => <FormSelect {...p} control={control} name="advisorStaffId" options={staffOptions} />}
-        </FormField>
+        {mode === "service_order" ? (
+          <FormField label="Work Requested" required error={errors.complaint?.message} help="What the customer wants done, and any complaint in their words.">
+            {(p) => <Textarea {...p} {...register("complaint")} rows={3} maxLength={1000} placeholder="Periodic service at 45,000 km. Front brakes squeal when stopping." />}
+          </FormField>
+        ) : (
+          <FormField label="Complaint" required error={errors.complaint?.message} help="In the customer's words: what, since when, and when it happens.">
+            {(p) => <Textarea {...p} {...register("complaint")} rows={3} maxLength={1000} placeholder="Grinding noise from the front when braking, since last week." />}
+          </FormField>
+        )}
+        <div className={mode === "service_order" ? "grid gap-5 sm:grid-cols-2" : "contents"}>
+          <FormField label="Service Advisor" error={errors.advisorStaffId?.message}>
+            {(p) => <FormSelect {...p} control={control} name="advisorStaffId" options={staffOptions} />}
+          </FormField>
+          {mode === "service_order" && (
+            <FormField label="Assigned Engineer" error={errors.engineerStaffId?.message}>
+              {(p) => <FormSelect {...p} control={control} name="engineerStaffId" options={staffOptions} />}
+            </FormField>
+          )}
+        </div>
       </fieldset>
 
       <SheetFooter className="sticky bottom-0 -mx-4 flex-row justify-end gap-2 hairline-t border-ui-border-base bg-ui-bg-base">
@@ -204,7 +242,7 @@ function CheckInForm({
           Cancel
         </Button>
         <Button type="submit" disabled={pending}>
-          {pending ? "Checking In…" : "Check In Vehicle"}
+          {pending ? COPY[mode].pending : COPY[mode].submit}
         </Button>
       </SheetFooter>
     </form>

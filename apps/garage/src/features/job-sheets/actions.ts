@@ -2,19 +2,23 @@
 
 import { and, eq, isNull } from "drizzle-orm";
 import { db } from "@/server/db";
-import { garageService, part } from "@/server/db/schema";
+import { garageService, part, staff, vehicle } from "@/server/db/schema";
+import { liveInGarage } from "@/server/db/scope";
+import { logActivity } from "@/server/audit";
 import { assertCan, ForbiddenError, type GarageContext } from "@/server/auth/session";
 import { StockError } from "@/server/inventory/stock";
 import { can } from "@/lib/access";
 import { fieldErrorsFrom, type ActionResult } from "@/lib/action";
 import type { ModuleKey, Right } from "@/config/modules";
-import { JobError } from "@/features/jobs/service";
+import { addJobEvent, checkInVehicle, findOpenJob, JobError, lockJob, setJobStage } from "@/features/jobs/service";
+import { serviceOrderSchema, type ServiceOrderInput } from "@/features/check-in/schemas";
 import { PurchaseOrderError } from "@/features/inventory/purchase-orders/service";
-import { WorkOrderError, type PricedLineDraft } from "./service";
+import { createWorkOrder, WorkOrderError, type PricedLineDraft } from "./service";
 import {
   addRecommendation,
   addSheetLine,
   assignWorkOrder,
+  completeAwaitingQc,
   completeWork,
   deleteRecommendation,
   pauseWorkOrder,
@@ -78,6 +82,69 @@ async function run<T>(module: ModuleKey, right: Right, id: string, work: (ctx: G
   }
 }
 
+type CreateServiceOrderResult = { id: string; number: string; jobNumber: string } | { openJob: { jobNumber: string } };
+
+/**
+ * Create Service Order: opens the visit (Job ID) and its Service Order in one transaction, for
+ * garages that don't check vehicles in first. The owner comes from the vehicle record. Services
+ * and parts are added on the Service Order, which reserves stock the usual way.
+ */
+export async function createServiceOrder(input: ServiceOrderInput): Promise<ActionResult<CreateServiceOrderResult>> {
+  const g = await guard("job_sheets", "create");
+  if (g.error) return g.error;
+  const ctx = g.ctx;
+  const parsed = serviceOrderSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, message: "Check the highlighted fields.", fieldErrors: fieldErrorsFrom(parsed.error) };
+  const v = parsed.data;
+  try {
+    const [veh] = await db
+      .select({ id: vehicle.id, customerId: vehicle.customerId, registrationNo: vehicle.registrationNo })
+      .from(vehicle)
+      .where(liveInGarage(vehicle, ctx.garage.id, eq(vehicle.id, v.vehicleId)));
+    if (!veh) return { ok: false, message: "This vehicle is no longer in your garage. Search again.", fieldErrors: { vehicleId: ["Find the vehicle again."] } };
+    if (v.engineerStaffId) {
+      const [eng] = await db
+        .select({ id: staff.id })
+        .from(staff)
+        .where(and(eq(staff.id, v.engineerStaffId), eq(staff.garageId, ctx.garage.id), eq(staff.status, "active"), isNull(staff.deletedAt)));
+      if (!eng) return { ok: false, message: "Check the highlighted fields.", fieldErrors: { engineerStaffId: ["Choose an engineer from the list."] } };
+    }
+    if (!v.allowSecondOpenJob) {
+      // Friendly warning before the transaction; checkInVehicle re-checks under a lock.
+      const open = await db.transaction((tx) => findOpenJob(tx, ctx.garage.id, veh.id));
+      if (open) return { ok: true, data: { openJob: { jobNumber: open.jobNumber } } };
+    }
+    const r = await db.transaction(async (tx) => {
+      const visit = await checkInVehicle(tx, ctx, {
+        branchId: ctx.branch.id,
+        customerId: veh.customerId,
+        vehicleId: veh.id,
+        source: v.source,
+        complaint: v.complaint,
+        odometerIn: v.odometerIn,
+        fuelIn: v.fuelIn ?? null,
+        advisorStaffId: v.advisorStaffId ?? null,
+        allowSecondOpenJob: v.allowSecondOpenJob,
+      });
+      const wo = await createWorkOrder(tx, ctx, {
+        jobId: visit.id,
+        source: "manual",
+        instructions: v.complaint,
+        engineerStaffId: v.engineerStaffId ?? null,
+        tasks: [],
+        lines: [],
+      });
+      await setJobStage(tx, ctx, await lockJob(tx, ctx.garage.id, visit.id), "in_service", `Service Order ${wo.number} created`);
+      await addJobEvent(tx, ctx, visit.id, "work_order_created", `Service Order ${wo.number} created`, { workOrderId: wo.id, source: "manual" });
+      await logActivity(tx, ctx, { action: "create", entityType: "work_order", entityId: wo.id, summary: `Created Service Order ${wo.number} for ${veh.registrationNo} (${visit.jobNumber})` });
+      return { id: wo.id, number: wo.number, jobNumber: visit.jobNumber };
+    });
+    return { ok: true, data: r, message: `Service Order ${r.number} created. Add its services and parts.` };
+  } catch (err) {
+    return known(err);
+  }
+}
+
 export async function startWork(id: string) {
   return run("job_sheets", "edit", id, (ctx) => db.transaction((tx) => startWorkOrder(tx, ctx, id)), (r) => `Work started on ${r.number}.`);
 }
@@ -95,14 +162,25 @@ export async function resumeWork(id: string) {
   return run("job_sheets", "edit", id, (ctx) => db.transaction((tx) => resumeWorkOrder(tx, ctx, id)), (r) => `${r.number} resumed.`);
 }
 
+/** QC is on for the garage when its session has the module (plan, overrides and Settings → Workflow). */
+const qcOn = (ctx: GarageContext) => ctx.access.modules.includes("qc");
+
 export async function markWorkComplete(id: string) {
   return run(
     "job_sheets",
     "edit",
     id,
-    (ctx) => db.transaction((tx) => completeWork(tx, ctx, id)),
-    (r) => `${r.number} is waiting for QC${r.issued ? `; ${r.issued} ${r.issued === 1 ? "part" : "parts"} issued from stock` : ""}.`,
+    (ctx) => db.transaction((tx) => completeWork(tx, ctx, id, { qc: qcOn(ctx) })),
+    (r) => {
+      const parts = r.issued ? `; ${r.issued} ${r.issued === 1 ? "part" : "parts"} issued from stock` : "";
+      return r.completed ? `${r.number} completed and its invoice drafted${parts}.` : `${r.number} is waiting for QC${parts}.`;
+    },
   );
+}
+
+/** Complete a sheet still waiting for QC after the garage switched QC off. */
+export async function markCompletedWithoutQc(id: string) {
+  return run("job_sheets", "edit", id, (ctx) => db.transaction((tx) => completeAwaitingQc(tx, ctx, id, { qc: qcOn(ctx) })), (r) => `${r.number} completed and its invoice drafted.`);
 }
 
 /** A PO is an inventory document: needs Inventory "create" as well as seeing the sheet. */

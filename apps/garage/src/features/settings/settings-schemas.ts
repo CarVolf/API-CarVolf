@@ -90,6 +90,17 @@ export function parseDocumentSettings(value: unknown): DocumentSettings {
   return mergeFields(documentSettingsSchema, DEFAULT_DOCUMENT_SETTINGS, value);
 }
 
+// ---------- Workflow setting (optional service steps) ----------
+
+/** Keys match WORKFLOW_MODULES in src/lib/access.ts. Missing or bad values read as off. */
+export const workflowSettingsSchema = z.object({ check_in: z.boolean(), inspections: z.boolean(), qc: z.boolean() });
+export type WorkflowSettings = z.output<typeof workflowSettingsSchema>;
+export const DEFAULT_WORKFLOW_SETTINGS: WorkflowSettings = { check_in: false, inspections: false, qc: false };
+
+export function parseWorkflowSettings(value: unknown): WorkflowSettings {
+  return mergeFields(workflowSettingsSchema, DEFAULT_WORKFLOW_SETTINGS, value);
+}
+
 // ---------- Alerts setting ----------
 
 export const ALERT_EVENTS = [

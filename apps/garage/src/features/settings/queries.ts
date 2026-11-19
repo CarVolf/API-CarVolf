@@ -8,7 +8,7 @@ import { requireModule } from "@/server/auth/session";
 import { sequencePeriod } from "@/lib/numbering";
 import { NUMBERING_SERIES, numberingRows } from "./numbering";
 import { pendingChanges } from "./change-requests";
-import { getAlertSettings, getDocumentSettings } from "./settings-store";
+import { getAlertSettings, getDocumentSettings, getWorkflowSettings, workflowStepsInPlan } from "./settings-store";
 
 /** Live parts of this garage filed under a garage category / brand (correlated, outer table qualified). */
 const partsUsing = (column: "garage_category_id" | "garage_brand_id", outer: string) =>
@@ -46,7 +46,7 @@ export async function getSettingsData() {
   const now = new Date();
   const periods = [...new Set(NUMBERING_SERIES.map((s) => sequencePeriod(s.kind, now)))];
 
-  const [[company], rates, counters, pending, documents, alerts, parts] = await Promise.all([
+  const [[company], rates, counters, pending, documents, alerts, parts, workflow, workflowInPlan] = await Promise.all([
     db
       .select({ id: garage.id, code: garage.code, name: garage.name, legalName: garage.legalName, gstin: garage.gstin, pan: garage.pan, phone: garage.phone, email: garage.email, website: garage.website })
       .from(garage)
@@ -64,6 +64,8 @@ export async function getSettingsData() {
     getDocumentSettings(g),
     getAlertSettings(g),
     partsMaster(g),
+    getWorkflowSettings(g),
+    workflowStepsInPlan(g),
   ]);
 
   return {
@@ -75,5 +77,7 @@ export async function getSettingsData() {
     documents,
     alerts,
     parts,
+    workflow,
+    workflowInPlan,
   };
 }

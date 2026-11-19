@@ -14,7 +14,8 @@ import {
 const perms = (key: string) => roleTemplate(key)!.permissions;
 const person = (userId: string, roleKey: string, branchIds: string[] = []): RecipientCandidate => ({ userId, roleKey, permissions: perms(roleKey), branchIds });
 
-const garage = { planModules: ["check_in", "qc", "inventory", "invoices", "payments", "rwr", "job_sheets"], overrides: [] };
+const ALL_STEPS = { check_in: true, inspections: true, qc: true };
+const garage = { planModules: ["check_in", "qc", "inventory", "invoices", "payments", "rwr", "job_sheets"], overrides: [], workflow: ALL_STEPS };
 const team = [
   person("admin", "garage_admin", ["b2"]),
   person("advisor", "service_advisor"),
@@ -31,9 +32,15 @@ describe("selectRecipients", () => {
   });
 
   it("needs the module enabled for the garage (plan, then overrides)", () => {
-    expect(selectRecipients(team, { planModules: ["check_in"], overrides: [] }, { module: "qc" })).toEqual([]);
-    expect(selectRecipients(team, { planModules: ["check_in"], overrides: [{ moduleKey: "qc", enabled: true }] }, { module: "qc" }).sort()).toEqual(["admin", "qc"]);
+    expect(selectRecipients(team, { planModules: ["check_in"], overrides: [], workflow: ALL_STEPS }, { module: "qc" })).toEqual([]);
+    expect(selectRecipients(team, { planModules: ["check_in"], overrides: [{ moduleKey: "qc", enabled: true }], workflow: ALL_STEPS }, { module: "qc" }).sort()).toEqual(["admin", "qc"]);
     expect(selectRecipients(team, { ...garage, overrides: [{ moduleKey: "qc", enabled: false }] }, { module: "qc" })).toEqual([]);
+  });
+
+  it("skips workflow steps the garage left off in Settings", () => {
+    expect(selectRecipients(team, { ...garage, workflow: { ...ALL_STEPS, qc: false } }, { module: "qc" })).toEqual([]);
+    expect(selectRecipients(team, { ...garage, workflow: undefined }, { module: "check_in" })).toEqual([]);
+    expect(selectRecipients(team, { ...garage, workflow: undefined }, { module: "inventory" })).toContain("tech");
   });
 
   it("limits to people who can see the branch; admins and unassigned staff see all", () => {

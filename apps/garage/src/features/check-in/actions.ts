@@ -27,10 +27,20 @@ function known(err: unknown): ActionResult<never> {
   throw err;
 }
 
-/** Vehicle search for the New Check-In sheet: registration, owner mobile or owner name. */
+/** Check-In "create", or Service Orders "create" (Create Service Order uses the same vehicle search). */
+async function assertCanOpenVisit() {
+  try {
+    return await assertCan("check_in", "create");
+  } catch (err) {
+    if (!(err instanceof ForbiddenError)) throw err;
+    return assertCan("job_sheets", "create");
+  }
+}
+
+/** Vehicle search for New Check-In and Create Service Order: registration, owner mobile or owner name. */
 export async function searchCheckInVehicles(q: string): Promise<ActionResult<CheckInVehicleOption[]>> {
   try {
-    const ctx = await assertCan("check_in", "create");
+    const ctx = await assertCanOpenVisit();
     if (typeof q !== "string") return { ok: true, data: [] };
     return { ok: true, data: await searchVehicles(ctx.garage.id, q) };
   } catch (err) {

@@ -171,8 +171,15 @@ One list for both: each customer with the vehicles they own. A customer can own 
 
 ## 5. Phase 4 · Service journey
 
+### 5.0 Service Orders section and workflow switches
+
+One sidebar entry, **Service Orders**, with tabs in flow order: Check-In* · Inspections* · **Service Orders** · Quality Control* · Payments · Vehicle Delivery · Completed Services (follows the reference prototype at carvolfgarage.vercel.app). Tabs marked * are optional steps a garage turns on in **Settings → Workflow** (stored in `garage_setting` key `workflow`; off by default; only steps the plan includes can be turned on). A step that is off is removed from the garage's modules for the session (`garageModules` in `src/lib/access.ts`), so its tab, pages, actions and notifications all disappear together. Payments is a shortcut to `/payments` in Finance.
+
+- **Default flow (all optional steps off):** Create Service Order → add services and parts → Start Work → Work Complete (completes, locks, drafts the invoice; visit Ready for Delivery) → Payments → Vehicle Delivery → Completed Services.
+- **With Check-In / Inspections / QC on:** the full journey below.
+
 ### 5.1 Check-In
-*`/check-in` · `check_in` · service advisor, front desk*
+*`/check-in` · `check_in` · service advisor, front desk · optional (Settings → Workflow)*
 
 - **Purpose:** first stop for every vehicle; the customer decides inspection, estimate or return.
 - **Layout:** list on the left, selected job panel on the right (sheet on tablet/phone).
@@ -215,23 +222,24 @@ One list for both: each customer with the vehicles they own. A customer can own 
 - **Rules:** valid 15 days (setting); editing sent/approved → new version, status back to Draft; approve creates or updates the job sheet; reject → RWR (stage estimate).
 - **Data:** `estimate`, `estimate_line`, `work_order*`, `rwr_case`.
 
-### 5.4 Job Sheets
+### 5.4 Service Orders (job sheets)
 *`/job-sheets`, `/job-sheets/[id]` · `job_sheets` · advisors, engineers, manager*
 
-- **List tabs:** In Progress · Awaiting Parts · Awaiting QC · All. **Filters:** date, engineer, status. **Stats:** Active · Completed Today · Overdue · Awaiting Parts.
+- **Create Service Order** (sheet, `job_sheets` create): the New Check-In vehicle/customer step plus Work Requested and Assigned Engineer. Opens the visit (Job ID) and an empty Service Order (source `manual`) in one transaction, then lands on it to add services and parts.
+- **List tabs:** In Progress · Awaiting Parts · Awaiting QC (only with QC on) · All. **Filters:** date, engineer, status. **Stats:** Active · Completed Today · Overdue · Awaiting Parts.
 - **Table:** WO No. · Job ID · Customer & Vehicle · Engineer · Bay · Started · Expected · Status · Est. Total.
 - **Detail page:**
-  - Progress bar: Received › In Progress › Quality Check › Ready for Delivery › Completed.
+  - Progress bar: Received › In Progress › Quality Check (only with QC on) › Ready for Delivery › Completed.
   - Strip: elapsed time · est. remaining · checklist n/m · bay · engineer.
   - Tabs: Services & Parts (tasks with done toggles; parts with availability Reserved/Issued/Pending and PO badge) · Labour & Charges · Inspection Sheet · Timeline · Notes · Files.
   - Side: Payment Summary (estimated total, billing status), Quick Actions (Add Service, Add Part, Add Labour), Recommendations.
   - Header actions: Print, PDF, RWR, Pause/Resume, **Work Complete** (primary).
-- **Rules:** a part out of stock → Pending, enables "Pending for Parts" and "Create PO"; Work Complete → awaiting QC; completed sheets lock; Reopen (reason, manager right) unlocks services and parts.
+- **Rules:** a part out of stock → Pending, enables "Pending for Parts" and "Create PO"; Work Complete → awaiting QC, or with QC off → completed, locked, invoice drafted, visit Ready for Delivery (job event `work_completed` with `qcSkipped`); a sheet left awaiting QC after QC is switched off gets **Mark Completed**; completed sheets lock; Reopen (reason, manager right) unlocks services and parts.
 - **Tablet view for engineers:** "My Jobs" filter default for Technicians, large task toggles.
 - **Data:** `work_order`, `work_order_task`, `work_order_line`, `work_order_recommendation`, `stock_level`, `stock_movement`, `purchase_order`, `job_event`.
 
 ### 5.5 Quality Control
-*`/qc` · `qc` · QC inspector*
+*`/qc` · `qc` · QC inspector · optional (Settings → Workflow)*
 
 - **Tabs:** Queue · Checklist (opened from the queue) · History.
 - **Stats:** Pending QC · 7-day pass rate · Ready for Delivery · Common Failure Points (top 5).

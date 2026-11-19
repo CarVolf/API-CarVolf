@@ -27,7 +27,7 @@ import { documentTotals } from "@/lib/money";
 import { formatQty, toMilli } from "@/lib/quantity";
 import { requireModule } from "@/server/auth/session";
 
-export const metadata: Metadata = { title: "Job Sheet" };
+export const metadata: Metadata = { title: "Service Order" };
 
 type Line = JobSheetDetail["lines"][number];
 
@@ -54,6 +54,7 @@ export default async function JobSheetPage({ params }: PageProps<"/job-sheets/[i
   const now = new Date();
 
   const canEdit = can(ctx.access, "job_sheets", "edit");
+  const qcOn = ctx.access.modules.includes("qc");
   const editable = canEdit && !wo.isLocked && OPEN_STATUSES.includes(wo.status);
   const canCreatePo = can(ctx.access, "inventory", "create");
   const canSeePo = can(ctx.access, "inventory", "view");
@@ -164,6 +165,7 @@ export default async function JobSheetPage({ params }: PageProps<"/job-sheets/[i
             isLocked={wo.isLocked}
             openTasks={openTasks}
             pendingParts={pendingParts}
+            qc={qcOn}
             can={{ edit: canEdit, reopen: can(ctx.access, "job_sheets", "settings"), rwr: can(ctx.access, "rwr", "create") }}
           />
         }
@@ -172,7 +174,7 @@ export default async function JobSheetPage({ params }: PageProps<"/job-sheets/[i
       <div className="mb-4 flex flex-col gap-4">
         <Card>
           <CardContent className="flex flex-col gap-4">
-            <SheetProgress status={wo.status} />
+            <SheetProgress status={wo.status} qc={qcOn} />
             <dl className="grid grid-cols-2 gap-x-6 gap-y-3 sm:grid-cols-3 lg:grid-cols-6">
               <div>
                 <dt className="txt-compact-xsmall text-ui-fg-muted">Status</dt>
@@ -209,7 +211,7 @@ export default async function JobSheetPage({ params }: PageProps<"/job-sheets/[i
         {wo.isLocked && (
           <p className="flex items-center gap-2 rounded-inner bg-ui-bg-component px-3 py-2 txt-compact-small text-ui-fg-subtle">
             <Lock className="size-4 text-ui-fg-icon" aria-hidden />
-            Completed {wo.completedAt ? formatDateTime(wo.completedAt) : ""} and locked. Reopening needs the Job Sheets settings right.
+            Completed {wo.completedAt ? formatDateTime(wo.completedAt) : ""} and locked. Reopening needs the Service Orders settings right.
           </p>
         )}
         {wo.status === "awaiting_qc" && (
@@ -261,7 +263,7 @@ export default async function JobSheetPage({ params }: PageProps<"/job-sheets/[i
               {pendingParts > 0 && (
                 <p className="mx-4 mb-3 rounded-inner bg-ui-bg-subtle px-3 py-2 txt-compact-small text-ui-fg-subtle">
                   {pendingParts} {pendingParts === 1 ? "part is" : "parts are"} short. {openPos.length ? `On order: ${openPos.map((p) => p.number).join(", ")}. ` : ""}
-                  Parts received against a PO are reserved for this job sheet automatically.
+                  Parts received against a PO are reserved for this Service Order automatically.
                 </p>
               )}
               {amountTable(partLines, { parts: true, empty: "No parts. Add one from Quick Actions." })}
@@ -326,10 +328,10 @@ export default async function JobSheetPage({ params }: PageProps<"/job-sheets/[i
                     <Link href={`/inspections/${data.inspection.id}`} className="font-mono text-ui-fg-interactive hover:underline">
                       {data.inspection.number}
                     </Link>
-                    . Tasks marked with an action there became tasks on this job sheet.
+                    . Tasks marked with an action there became tasks on this Service Order.
                   </p>
                 ) : (
-                  <EmptyState icon={ClipboardCheck} title="No inspection" description={wo.source === "estimate" ? "This job sheet was opened from an approved estimate." : "This job sheet wasn't opened from an inspection."} />
+                  <EmptyState icon={ClipboardCheck} title="No inspection" description={wo.source === "estimate" ? "This Service Order was opened from an approved estimate." : wo.source === "manual" ? "This Service Order was created directly." : "This Service Order wasn't opened from an inspection."} />
                 )}
               </CardContent>
             </Card>

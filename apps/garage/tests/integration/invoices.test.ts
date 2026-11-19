@@ -208,7 +208,7 @@ describe.skipIf(!url)("invoices (integration)", () => {
     const edited = await get(jobInvoiceId);
     expect(edited).toMatchObject({ customerId, vehicleId, jobId, taxableAmount: 1000_00, total: 1180_00, status: "draft" });
 
-    await expect(db.transaction((tx) => issueDraftInvoice(tx, ctx, jobInvoiceId))).rejects.toThrow(/QC/);
+    await expect(db.transaction((tx) => issueDraftInvoice(tx, ctx, jobInvoiceId))).rejects.toThrow(/isn't completed yet/);
     await db.update(schema.job).set({ stage: "ready_for_delivery" }).where(eq(schema.job.id, jobId));
     const before = (await level()).onHand;
     const { number } = await db.transaction((tx) => issueDraftInvoice(tx, ctx, jobInvoiceId));

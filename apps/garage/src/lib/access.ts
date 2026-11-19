@@ -20,6 +20,20 @@ export function enabledModules(planModules: readonly string[], overrides: readon
   return [...set];
 }
 
+/**
+ * Service steps a garage turns on for itself in Settings → Workflow. Off by default: a new
+ * garage creates Service Orders directly and completes them without QC. A step can only be
+ * switched on if the plan (with overrides) includes it.
+ */
+export const WORKFLOW_MODULES = ["check_in", "inspections", "qc"] as const satisfies readonly ModuleKey[];
+export type WorkflowModule = (typeof WORKFLOW_MODULES)[number];
+export type WorkflowSwitches = Record<WorkflowModule, boolean>;
+
+/** Modules a garage uses: what it has (enabledModules) minus the workflow steps it left off. */
+export function garageModules(planModules: readonly string[], overrides: readonly ModuleOverride[] = [], workflow?: Partial<WorkflowSwitches> | null): ModuleKey[] {
+  return enabledModules(planModules, overrides).filter((m) => !(WORKFLOW_MODULES as readonly string[]).includes(m) || workflow?.[m as WorkflowModule] === true);
+}
+
 /** Drop unknown modules/rights from stored role JSON so bad data can't grant anything. */
 export function sanitizePermissions(raw: unknown): Permissions {
   if (!raw || typeof raw !== "object") return {};

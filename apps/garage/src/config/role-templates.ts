@@ -41,10 +41,12 @@ export const ROLE_TEMPLATES: RoleTemplate[] = [
   {
     key: "service_advisor",
     name: "Service Advisor",
-    description: "Checks vehicles in, raises estimates, talks to customers, follows up returns.",
+    description: "Creates Service Orders, checks vehicles in, raises estimates, talks to customers, follows up returns.",
     permissions: {
       ...grant(["check_in", "inspections", "estimates", "rwr", "vehicles", "customers", "appointments", "pick_drop", "leads"], VCE),
-      ...grant(["dashboard", "job_sheets", "delivery", "completed", "invoices", "inventory", "reports"], VIEW),
+      ...grant(["dashboard", "delivery", "completed", "invoices", "inventory", "reports"], VIEW),
+      // Create Service Order opens the visit and its sheet; technicians do the work (edit).
+      job_sheets: ["view", "create"],
       delivery: VCE,
       payments: ["view", "create"],
     },

@@ -19,13 +19,26 @@ export type NavEntry = {
   href?: string;
   /** Icon to show: a module's, or one of the extra nav icons. Defaults to the first module's. */
   icon?: NavIconKey;
+  /**
+   * Section tabs, in order, when they differ from `modules`: may include another entry's
+   * module as a shortcut (Service Orders → Payments). Only `modules` decide the active item.
+   */
+  tabs?: readonly ModuleKey[];
 };
 
 export const NAV_ENTRIES = [
   { key: "dashboard", label: "Dashboard", group: "operation", modules: ["dashboard"] },
   { key: "records", label: "Vehicles & Customers", group: "operation", modules: ["vehicles", "customers"] },
 
-  { key: "service_order", label: "Service Orders", group: "service", modules: ["check_in", "inspections", "job_sheets", "qc", "delivery", "completed"], icon: "job_sheets" },
+  // Check-In, Inspections and QC show only when the garage turns them on (Settings → Workflow).
+  {
+    key: "service_order",
+    label: "Service Orders",
+    group: "service",
+    modules: ["check_in", "inspections", "job_sheets", "qc", "delivery", "completed"],
+    tabs: ["check_in", "inspections", "job_sheets", "qc", "payments", "delivery", "completed"],
+    icon: "job_sheets",
+  },
   { key: "estimates", label: "Estimates", group: "service", modules: ["estimates"] },
   { key: "rwr", label: "RWR", group: "service", modules: ["rwr"] },
 
@@ -94,9 +107,9 @@ export function activeNavKey(items: readonly Pick<NavItem, "key" | "match">[], p
 
 /** Tabs across the pages one sidebar entry covers, limited to those this person can open. */
 export function sectionTabs(entry: NavEntryKey, visible: readonly ModuleDef[]): { href: string; label: string }[] {
-  const e = NAV_ENTRIES.find((x) => x.key === entry)!;
+  const e: NavEntry = NAV_ENTRIES.find((x) => x.key === entry)!;
   const byKey = new Map(visible.map((m) => [m.key, m]));
-  return e.modules.flatMap((k) => {
+  return (e.tabs ?? e.modules).flatMap((k) => {
     const m = byKey.get(k);
     return m ? [{ href: m.href, label: m.label }] : [];
   });

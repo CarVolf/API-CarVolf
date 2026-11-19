@@ -7,17 +7,19 @@ import { logActivity } from "@/server/audit";
 import { assertCan, ForbiddenError } from "@/server/auth/session";
 import { fieldErrorsFrom, type ActionResult } from "@/lib/action";
 import { fileChangeRequest, PendingChangeError } from "./change-requests";
-import { SETTING_KEYS, getAlertSettings, getDocumentSettings, writeSetting } from "./settings-store";
+import { SETTING_KEYS, getAlertSettings, getDocumentSettings, getWorkflowSettings, workflowStepsInPlan, writeSetting } from "./settings-store";
 import {
   alertSettingsSchema,
   companySchema,
   documentSettingsSchema,
   formatRateBp,
   taxRateSchema,
+  workflowSettingsSchema,
   type AlertSettings,
   type CompanyInput,
   type DocumentSettingsInput,
   type TaxRateInput,
+  type WorkflowSettings,
 } from "./settings-schemas";
 
 function forbidden(err: unknown): ActionResult<never> {
@@ -177,4 +179,28 @@ export async function saveAlertSettings(input: AlertSettings): Promise<ActionRes
     await logActivity(tx, ctx, { action: "update", entityType: "garage_setting", entityId: SETTING_KEYS.alerts, summary: "Updated alert settings", ...diff(before, v) });
   });
   return { ok: true, data: undefined, message: "Alert settings saved." };
+}
+
+const STEP_LABELS = { check_in: "Check-In", inspections: "Inspections", qc: "Quality Control" } as const;
+
+/** Workflow tab: which optional service steps (Check-In, Inspections, QC) this garage uses. */
+export async function saveWorkflowSettings(input: WorkflowSettings): Promise<ActionResult> {
+  let ctx;
+  try {
+    ctx = await assertCan("settings", "settings");
+  } catch (err) {
+    return forbidden(err);
+  }
+  const parsed = workflowSettingsSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, message: CHECK_FIELDS, fieldErrors: fieldErrorsFrom(parsed.error) };
+  const v = parsed.data;
+  const inPlan = await workflowStepsInPlan(ctx.garage.id);
+  const missing = (Object.keys(STEP_LABELS) as (keyof typeof STEP_LABELS)[]).filter((k) => v[k] && !inPlan.includes(k));
+  if (missing.length) return { ok: false, message: `${missing.map((k) => STEP_LABELS[k]).join(" and ")} ${missing.length === 1 ? "isn't" : "aren't"} in your plan.` };
+  await db.transaction(async (tx) => {
+    const before = await getWorkflowSettings(ctx.garage.id, tx);
+    await writeSetting(tx, ctx.garage.id, SETTING_KEYS.workflow, v, ctx.user.id);
+    await logActivity(tx, ctx, { action: "update", entityType: "garage_setting", entityId: SETTING_KEYS.workflow, summary: "Updated service workflow", ...diff(before, v) });
+  });
+  return { ok: true, data: undefined, message: "Service workflow saved." };
 }

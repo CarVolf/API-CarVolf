@@ -40,7 +40,8 @@ const NEXT: Record<JobStage, JobStage[]> = {
   checked_in: ["inspection", "estimate", "in_service"],
   inspection: ["estimate", "in_service"],
   estimate: ["in_service", "inspection"],
-  in_service: ["quality_check", "estimate"],
+  // Straight to ready_for_delivery when the garage has QC switched off.
+  in_service: ["quality_check", "ready_for_delivery", "estimate"],
   quality_check: ["ready_for_delivery", "in_service"],
   ready_for_delivery: ["delivered", "in_service"],
   delivered: [],

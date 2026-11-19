@@ -10,6 +10,7 @@ import { DocumentsForm } from "@/features/settings/documents-form";
 import { PartsMaster } from "@/features/settings/parts-master";
 import { getSettingsData } from "@/features/settings/queries";
 import { TaxRatesTable } from "@/features/settings/tax-rates";
+import { WorkflowForm } from "@/features/settings/workflow-form";
 import { can } from "@/lib/access";
 import { requireModule } from "@/server/auth/session";
 import { SectionTabs } from "@/components/layout/section-tabs";
@@ -26,11 +27,12 @@ export default async function SettingsPage() {
 
   return (
     <>
-      <PageHeader title="Settings" description="Company details, GST rates, document numbering, part categories and alerts for this garage." />
+      <PageHeader title="Settings" description="Company details, service workflow, GST rates, document numbering, part categories and alerts for this garage." />
       <SectionTabs entry="settings" access={ctx.access} label="Settings" />
       <Tabs defaultValue="company">
         <TabsList>
           <TabsTrigger value="company">Company</TabsTrigger>
+          <TabsTrigger value="workflow">Workflow</TabsTrigger>
           <TabsTrigger value="tax">Tax</TabsTrigger>
           <TabsTrigger value="numbering">Numbering</TabsTrigger>
           <TabsTrigger value="documents">Documents</TabsTrigger>
@@ -55,6 +57,10 @@ export default async function SettingsPage() {
               />
             </CardContent>
           </Card>
+        </TabsContent>
+
+        <TabsContent value="workflow" className="mt-4">
+          <WorkflowForm defaults={data.workflow} inPlan={data.workflowInPlan} canEdit={canConfigure} />
         </TabsContent>
 
         <TabsContent value="tax" className="mt-4">

@@ -11,6 +11,7 @@ import { checkInVehicle, type ServiceActor } from "@/features/jobs/service";
 import { createWorkOrder, WorkOrderError } from "@/features/job-sheets/service";
 import {
   addSheetLine,
+  completeAwaitingQc,
   completeWork,
   pauseWorkOrder,
   raisePurchaseOrderForShortages,
@@ -198,5 +199,31 @@ describe.skipIf(!url)("job sheets workflow (integration)", () => {
     await db.transaction((tx) => reopenWorkOrder(tx, { ...ctx, access: admin }, woId, "Customer reports noise"));
     expect(await sheet()).toMatchObject({ status: "in_progress", isLocked: false, reopenCount: 1, completedAt: null });
     expect(await stage()).toBe("in_service");
+  });
+
+  const invoices = () => db.select().from(schema.invoice).where(eq(schema.invoice.jobId, jobId));
+
+  it("QC switched off: a sheet left waiting for QC is completed and invoiced", async () => {
+    await db.transaction((tx) => completeWork(tx, ctx, woId, { qc: true }));
+    expect((await sheet()).status).toBe("awaiting_qc");
+    await expect(db.transaction((tx) => completeAwaitingQc(tx, ctx, woId, { qc: true }))).rejects.toThrow(/Complete the QC check/);
+    const r = await db.transaction((tx) => completeAwaitingQc(tx, ctx, woId, { qc: false }));
+    expect(r.invoiceId).toBeTruthy();
+    expect(await sheet()).toMatchObject({ status: "completed", isLocked: true });
+    expect(await stage()).toBe("ready_for_delivery");
+    expect((await invoices()).map((i) => i.status)).toEqual(["draft"]);
+  });
+
+  it("QC switched off: Work Complete completes the sheet, readies the visit and drafts one invoice", async () => {
+    await db.transaction((tx) => reopenWorkOrder(tx, { ...ctx, access: admin }, woId, "Add wiper blades"));
+    const r = await db.transaction((tx) => completeWork(tx, ctx, woId, { qc: false }));
+    expect(r).toMatchObject({ completed: true });
+    expect(await sheet()).toMatchObject({ status: "completed", isLocked: true });
+    expect(await stage()).toBe("ready_for_delivery");
+    const done = await events("work_completed");
+    expect(done.filter((e) => (e.data as { qcSkipped?: boolean } | null)?.qcSkipped)).toHaveLength(2);
+    // Same visit, same draft: re-completing replaces its lines instead of adding a second invoice.
+    expect(await invoices()).toHaveLength(1);
+    await expect(db.transaction((tx) => completeAwaitingQc(tx, ctx, woId, { qc: false }))).rejects.toThrow(/only sheets waiting for QC/);
   });
 });

@@ -37,7 +37,7 @@ export const MODULES = [
   { key: "check_in", label: "Check-In", group: "service", href: "/check-in", release: 1 },
   { key: "inspections", label: "Inspections", group: "service", href: "/inspections", release: 1 },
   { key: "estimates", label: "Estimates", group: "service", href: "/estimates", release: 1 },
-  { key: "job_sheets", label: "Job Sheets", group: "service", href: "/job-sheets", release: 1 },
+  { key: "job_sheets", label: "Service Orders", group: "service", href: "/job-sheets", release: 1 },
   { key: "qc", label: "Quality Control", group: "service", href: "/qc", release: 1 },
   { key: "delivery", label: "Vehicle Delivery", group: "service", href: "/delivery", release: 1 },
   { key: "rwr", label: "RWR", group: "service", href: "/rwr", release: 1 },
@@ -51,7 +51,7 @@ export const MODULES = [
   { key: "leads", label: "Leads", group: "customers", href: "/leads", release: 2 },
 
   { key: "invoices", label: "Invoices", group: "finance", href: "/invoices", release: 1 },
-  { key: "payments", label: "Payments & Outstanding", group: "finance", href: "/payments", release: 1 },
+  { key: "payments", label: "Payments", group: "finance", href: "/payments", release: 1 },
 
   { key: "inventory", label: "Inventory", group: "inventory", href: "/inventory", release: 1 },
   { key: "reports", label: "Reports", group: "inventory", href: "/reports", release: 2 },

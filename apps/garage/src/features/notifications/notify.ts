@@ -4,7 +4,7 @@ import { garageModuleOverride, garageSetting, garageSubscription, notification, 
 import type { DbOrTx } from "@/server/db/types";
 import type { ModuleKey } from "@/config/modules";
 import type { ModuleOverride } from "@/lib/access";
-import { parseAlertSettings } from "@/features/settings/settings-schemas";
+import { parseAlertSettings, parseWorkflowSettings } from "@/features/settings/settings-schemas";
 import type { SettingKey } from "@/features/settings/settings-store";
 import { pushEnabled, selectRecipients, type NotifyEvent, type Severity } from "./rules";
 
@@ -32,6 +32,7 @@ export type NotifyInput = {
 
 // Type-only import above: settings-store loads the app's db pool, which stock.ts must not pull in.
 const ALERTS_KEY: SettingKey = "alerts";
+const WORKFLOW_KEY: SettingKey = "workflow";
 
 /** Active, login-holding staff of the garage (minus the actor) with the garage-level facts the rules need. */
 async function loadCandidates(tx: DbOrTx, garageId: string, actorId: string | null) {
@@ -44,6 +45,7 @@ async function loadCandidates(tx: DbOrTx, garageId: string, actorId: string | nu
       planModules: sql<string[]>`coalesce((select array_agg(${planModule.moduleKey}) from ${planModule} inner join ${garageSubscription} on ${garageSubscription.planId} = ${planModule.planId} where ${garageSubscription.garageId} = ${garageId} and ${garageSubscription.status} in ('trialing', 'active', 'past_due')), '{}'::text[])`,
       overrides: sql<ModuleOverride[]>`coalesce((select json_agg(json_build_object('moduleKey', ${garageModuleOverride.moduleKey}, 'enabled', ${garageModuleOverride.enabled})) from ${garageModuleOverride} where ${garageModuleOverride.garageId} = ${garageId}), '[]'::json)`,
       alerts: sql<unknown>`(select ${garageSetting.value} from ${garageSetting} where ${garageSetting.garageId} = ${garageId} and ${garageSetting.key} = ${ALERTS_KEY})`,
+      workflow: sql<unknown>`(select ${garageSetting.value} from ${garageSetting} where ${garageSetting.garageId} = ${garageId} and ${garageSetting.key} = ${WORKFLOW_KEY})`,
     })
     .from(staff)
     .leftJoin(role, and(eq(role.id, staff.roleId), eq(role.garageId, garageId)))
@@ -68,7 +70,7 @@ export async function notify(tx: DbOrTx, ctx: NotifyActor, input: NotifyInput): 
   if (!pushEnabled(parseAlertSettings(first.alerts), input.event)) return 0;
   const userIds = selectRecipients(
     rows.map((r) => ({ userId: r.userId!, roleKey: r.roleKey, permissions: r.permissions, branchIds: r.branchIds ?? [] })),
-    { planModules: first.planModules ?? [], overrides: first.overrides ?? [] },
+    { planModules: first.planModules ?? [], overrides: first.overrides ?? [], workflow: parseWorkflowSettings(first.workflow) },
     { module: input.module, branchId: input.branchId, actorId },
   );
   if (userIds.length === 0) return 0;

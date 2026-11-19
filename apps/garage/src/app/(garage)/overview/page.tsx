@@ -160,7 +160,7 @@ export default async function OverviewPage({
             />
           </Suspense>
           <p className="hairline-t border-ui-border-base px-4 py-3 txt-compact-xsmall text-ui-fg-muted">
-            Jobs Completed counts job sheets that passed QC{" "}
+            Jobs Completed counts Service Orders completed{" "}
             {PERIOD_PHRASE[f.period]}. Avg. Turnaround runs from work started to
             work marked complete, before QC (the QC pass time when no completion
             was recorded). Rework Rate is failed QC attempts out of all QC

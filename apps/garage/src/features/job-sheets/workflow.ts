@@ -8,6 +8,7 @@ import { fromMilli, toMilli } from "@/lib/quantity";
 import { workOrderStatus as WO_TAGS } from "@/config/status";
 import { addJobEvent, canMoveStage, lockJob, returnWithoutRepair, setJobStage, type JobRow, type RwrReason, type ServiceActor } from "@/features/jobs/service";
 import { createPurchaseOrderDraft } from "@/features/inventory/purchase-orders/service";
+import { createDraftInvoiceFromWorkOrder } from "@/features/invoices/service";
 import { notify } from "@/features/notifications/notify";
 import {
   addWorkOrderLines,
@@ -173,11 +174,49 @@ export async function raisePurchaseOrderForShortages(tx: Tx, ctx: ServiceActor, 
 }
 
 /**
- * Work complete: every part fitted or reserved (none pending) and every task done or skipped.
- * Reserved parts are issued (ledger: used_in_service), the sheet waits for QC and the visit
- * moves to Quality Check.
+ * Finish a sheet without a QC check (the garage has QC switched off): completed and locked,
+ * visit Ready for Delivery, draft invoice created, the same outcome as a QC pass. The job
+ * event records qcSkipped so reports can tell the two apart.
  */
-export async function completeWork(tx: Tx, ctx: ServiceActor, woId: string) {
+async function finishWithoutQc(tx: Tx, ctx: ServiceActor, wo: WorkOrderRow, jobRow: JobRow, issued: number) {
+  await tx
+    .update(workOrder)
+    .set({ status: "completed", completedAt: sql`now()`, isLocked: true, updatedAt: sql`now()` })
+    .where(and(eq(workOrder.id, wo.id), eq(workOrder.garageId, ctx.garage.id)));
+  await setJobStage(tx, ctx, jobRow, "ready_for_delivery", `${wo.number} completed without QC`);
+  await addJobEvent(tx, ctx, jobRow.id, "work_completed", `${wo.number} completed without QC${issued ? ` (${issued} ${issued === 1 ? "part" : "parts"} fitted)` : ""}`, {
+    workOrderId: wo.id,
+    issued,
+    qcSkipped: true,
+  });
+  const inv = await createDraftInvoiceFromWorkOrder(tx, ctx, wo.id);
+  await logActivity(tx, ctx, {
+    action: "status_change",
+    entityType: "work_order",
+    entityId: wo.id,
+    summary: `Completed ${wo.number} without QC`,
+    before: { status: wo.status },
+    after: { status: "completed", qcSkipped: true, issued },
+  });
+  await notify(tx, ctx, {
+    event: "vehicle_ready",
+    module: "delivery",
+    branchId: jobRow.branchId,
+    title: `${jobRow.jobNumber} ready for delivery`,
+    body: `${wo.number} completed`,
+    entityType: "job",
+    entityId: jobRow.id,
+  });
+  return inv.id;
+}
+
+/**
+ * Work complete: every part fitted or reserved (none pending) and every task done or skipped.
+ * Reserved parts are issued (ledger: used_in_service). With QC on, the sheet waits for QC and
+ * the visit moves to Quality Check; with QC off it is completed and invoiced straight away.
+ * `qc` comes from the garage's modules in the caller's session, never from the client.
+ */
+export async function completeWork(tx: Tx, ctx: ServiceActor, woId: string, opts: { qc: boolean } = { qc: true }) {
   const { wo, job: jobRow } = await lockSheet(tx, ctx, woId);
   assertOpen(wo);
   if (wo.status === "paused") throw new WorkOrderError(`${wo.number} is paused. Resume it first.`);
@@ -200,6 +239,10 @@ export async function completeWork(tx: Tx, ctx: ServiceActor, woId: string) {
     );
   }
   const issued = await issueReservedParts(tx, ctx, wo.id);
+  if (!opts.qc) {
+    const invoiceId = await finishWithoutQc(tx, ctx, wo, await ensureInService(tx, ctx, jobRow), issued);
+    return { number: wo.number, issued, completed: true as const, invoiceId };
+  }
   await tx.update(workOrder).set({ status: "awaiting_qc", updatedAt: sql`now()` }).where(and(eq(workOrder.id, wo.id), eq(workOrder.garageId, ctx.garage.id)));
   const inService = await ensureInService(tx, ctx, jobRow);
   await setJobStage(tx, ctx, inService, "quality_check", `Work complete on ${wo.number}; waiting for QC`);
@@ -214,7 +257,19 @@ export async function completeWork(tx: Tx, ctx: ServiceActor, woId: string) {
     entityType: "work_order",
     entityId: wo.id,
   });
-  return { number: wo.number, issued };
+  return { number: wo.number, issued, completed: false as const, invoiceId: null };
+}
+
+/**
+ * A sheet left waiting for QC after the garage switched QC off: complete it the same way
+ * Work Complete does without QC. Refused while QC is on (the QC check decides then).
+ */
+export async function completeAwaitingQc(tx: Tx, ctx: ServiceActor, woId: string, opts: { qc: boolean }) {
+  if (opts.qc) throw new WorkOrderError("Quality Control is on for this garage. Complete the QC check instead.");
+  const { wo, job: jobRow } = await lockSheet(tx, ctx, woId);
+  if (wo.status !== "awaiting_qc") throw new WorkOrderError(`${wo.number} is ${label(wo.status)}; only sheets waiting for QC can be completed here.`);
+  const invoiceId = await finishWithoutQc(tx, ctx, wo, jobRow, 0);
+  return { number: wo.number, invoiceId };
 }
 
 /** Unlock a completed sheet (settings right on Job Sheets). Blocked once the invoice is issued. */

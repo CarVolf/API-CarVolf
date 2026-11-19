@@ -85,11 +85,13 @@ verification                     │       │       │              ├─ wor
 ```
 job.stage:  checked_in → inspection | estimate → in_service → quality_check
             → ready_for_delivery → delivered            (rwr / cancelled from any open stage)
+            in_service → ready_for_delivery directly when the garage has QC switched off
 ```
 
 | Step | Writes |
 | --- | --- |
 | Check-in | `job` (number from `document_sequence` kind `job`), `job_event` |
+| Create Service Order | `job` and `work_order` (source `manual`) in one transaction; visit straight to `in_service` (garages without Check-In) |
 | Inspection | `inspection`, `inspection_item` (+ photos in `attachment`) |
 | Complete inspection | `work_order` (source `inspection`), one `work_order_task` per item with an action, a `work_order_line` per "Replace" with a part |
 | Estimate | `estimate` + `estimate_line`; editing a sent/approved estimate inserts a new version (`version` + 1, `is_current` moves) |
@@ -98,7 +100,7 @@ job.stage:  checked_in → inspection | estimate → in_service → quality_chec
 | Fit part | `stock_movement` (`used_in_service`, −qty), `stock_level.on_hand` −= qty, `reserved` −= qty, line `issued` |
 | Recommend future work | `work_order_recommendation` (per vehicle; resolved by a later job) |
 | Extra repair found mid-job | new `estimate` version on the same job; approval updates the job sheet |
-| Work complete | `work_order.status = awaiting_qc` |
+| Work complete | `work_order.status = awaiting_qc`; with QC switched off (Settings → Workflow): `completed` + `is_locked`, draft invoice, `job_event` `work_completed` with `qcSkipped: true` |
 | QC | `qc_check` (attempt n) + items; pass → `completed` and `is_locked`; fail → back to `in_progress` with rework tasks |
 | Invoice | `invoice` + `invoice_line` from the job sheet lines; number assigned on issue |
 | Payment | `payment` + `payment_allocation`; `invoice.amount_paid` and `payment_status` updated |
@@ -106,7 +108,7 @@ job.stage:  checked_in → inspection | estimate → in_service → quality_chec
 | Gate | `gate_pass` scan token or OTP verified → `delivery.delivered`, `job.stage = delivered`, `closed_at` |
 | RWR | `rwr_case` with stage and reason; a returning customer starts a new `job` with `reopened_from_job_id` |
 
-Rules enforced in the service layer (not just the UI): invoice only after QC pass; delivery only when paid or Pay Later; gate pass only with a complete checklist; vehicle released only on a matching scan or OTP; RWR at delivery only before exit; a PO linked to a job sheet can't be deleted.
+Rules enforced in the service layer (not just the UI): invoice only once the job sheet is completed (QC pass, or Work Complete with QC switched off); delivery only when paid or Pay Later; gate pass only with a complete checklist; vehicle released only on a matching scan or OTP; RWR at delivery only before exit; a PO linked to a job sheet can't be deleted.
 
 ---
 

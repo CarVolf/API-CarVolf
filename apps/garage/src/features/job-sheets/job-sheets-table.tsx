@@ -54,7 +54,7 @@ const columns: Columns<JobSheetRow> = [
   col.accessor("estimatedTotal", { header: "Est. Total", cell: ({ row }) => <span className="txt-numeric whitespace-nowrap">{formatINR(row.original.estimatedTotal / 100)}</span> }),
 ];
 
-export function JobSheetsTable({ rows, filtered, mine }: { rows: JobSheetRow[]; filtered: boolean; mine: boolean }) {
+export function JobSheetsTable({ rows, filtered, mine, canCreate = false }: { rows: JobSheetRow[]; filtered: boolean; mine: boolean; canCreate?: boolean }) {
   const router = useRouter();
   return (
     <DataTable
@@ -62,7 +62,7 @@ export function JobSheetsTable({ rows, filtered, mine }: { rows: JobSheetRow[]; 
       data={rows}
       getRowId={(r) => r.id}
       onRowClick={(r) => router.push(`/job-sheets/${r.id}`)}
-      caption="Job sheets"
+      caption="Service Orders"
       meta={{
         number: { sortKey: "number" },
         startedAt: { sortKey: "started" },
@@ -73,11 +73,15 @@ export function JobSheetsTable({ rows, filtered, mine }: { rows: JobSheetRow[]; 
         filtered ? (
           <EmptyState
             icon={Wrench}
-            title={mine ? "None of your job sheets match" : "No job sheets match"}
+            title={mine ? "None of your Service Orders match" : "No Service Orders match"}
             description="Try a WO number, Job ID, registration number or customer name, or clear the filters." action={<ClearFiltersButton />}
           />
         ) : (
-          <EmptyState icon={Wrench} title="No job sheets here" description="A job sheet opens when an inspection is completed or an estimate is approved." />
+          <EmptyState
+            icon={Wrench}
+            title="No Service Orders here"
+            description={canCreate ? "Use Create Service Order for a vehicle in the workshop. Completed inspections and approved estimates open one too." : "A Service Order opens when one is created, an inspection is completed or an estimate is approved."}
+          />
         )
       }
     />

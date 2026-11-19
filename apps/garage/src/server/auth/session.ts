@@ -10,6 +10,7 @@ import {
   branch,
   garage,
   garageModuleOverride,
+  garageSetting,
   garageSubscription,
   planModule,
   platformAdmin,
@@ -17,7 +18,8 @@ import {
   staff,
   staffBranch,
 } from "@/server/db/schema";
-import { can, enabledModules, landingPath, sanitizePermissions, type Access } from "@/lib/access";
+import { can, garageModules, landingPath, sanitizePermissions, type Access } from "@/lib/access";
+import { parseWorkflowSettings } from "@/features/settings/settings-schemas";
 import { isModuleKey, PLATFORM_AREAS, type ModuleKey, type PlatformArea, type Right } from "@/config/modules";
 
 /**
@@ -101,7 +103,7 @@ async function loadContext(): Promise<AppContext | null> {
 
   // The person's staff record in this garage is unique (staff_garage_user_uq), so branch
   // assignments are read through it in the same round as everything else.
-  const [[member], allBranches, assigned, planModuleRows, overrides] = await Promise.all([
+  const [[member], allBranches, assigned, planModuleRows, overrides, [workflowRow]] = await Promise.all([
     db
       .select({ id: staff.id, name: staff.name, roleKey: role.key, roleName: role.name, permissions: role.permissions })
       .from(staff)
@@ -127,6 +129,10 @@ async function loadContext(): Promise<AppContext | null> {
       .select({ moduleKey: garageModuleOverride.moduleKey, enabled: garageModuleOverride.enabled })
       .from(garageModuleOverride)
       .where(eq(garageModuleOverride.garageId, active.garageId)),
+    db
+      .select({ value: garageSetting.value })
+      .from(garageSetting)
+      .where(and(eq(garageSetting.garageId, active.garageId), eq(garageSetting.key, "workflow"))),
   ]);
   if (!member) return base;
   // Garage Admins and staff without explicit assignments see every branch.
@@ -151,7 +157,7 @@ async function loadContext(): Promise<AppContext | null> {
     branches,
     branch: activeBranch ? { id: activeBranch.id, name: activeBranch.name, code: activeBranch.code } : null,
     access: {
-      modules: enabledModules(planModules, overrides),
+      modules: garageModules(planModules, overrides, parseWorkflowSettings(workflowRow?.value)),
       permissions: sanitizePermissions(member.permissions),
     },
   };

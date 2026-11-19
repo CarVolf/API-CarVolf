@@ -113,6 +113,8 @@ describe.skipIf(!url)("notifications (integration)", () => {
     garageId = g!.id;
     const now = new Date();
     await db.insert(schema.garageSubscription).values({ garageId, planId, status: "active", currentPeriodStart: now, currentPeriodEnd: new Date(now.getTime() + 30 * 864e5) });
+    // Check-In and QC are optional steps (Settings → Workflow); this garage uses both.
+    await db.insert(schema.garageSetting).values({ garageId, key: "workflow", value: { check_in: true, inspections: true, qc: true } });
     const [x, y] = await db
       .insert(schema.branch)
       .values([

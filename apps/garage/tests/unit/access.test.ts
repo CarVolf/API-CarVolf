@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { ALWAYS_ON, MODULE_KEYS, PLAN_MODULE_DEFAULTS } from "@/config/modules";
 import { ROLE_TEMPLATES, roleTemplate } from "@/config/role-templates";
-import { can, enabledModules, landingPath, sanitizePermissions, visibleModules } from "@/lib/access";
+import { can, enabledModules, garageModules, landingPath, sanitizePermissions, visibleModules } from "@/lib/access";
 
 describe("enabledModules", () => {
   it("adds always-on modules to the plan", () => {
@@ -20,6 +20,22 @@ describe("enabledModules", () => {
 
   it("ignores unknown module keys", () => {
     expect(enabledModules(["nope"], [{ moduleKey: "also_nope", enabled: true }])).not.toContain("nope");
+  });
+});
+
+describe("garageModules", () => {
+  const plan = ["check_in", "inspections", "qc", "job_sheets", "delivery"];
+  it("leaves Check-In, Inspections and QC off until the garage switches them on", () => {
+    const mods = garageModules(plan);
+    expect(mods).toContain("job_sheets");
+    expect(mods).not.toContain("check_in");
+    expect(mods).not.toContain("inspections");
+    expect(mods).not.toContain("qc");
+    expect(garageModules(plan, [], { qc: true })).toContain("qc");
+  });
+  it("never switches on a step the plan doesn't include", () => {
+    expect(garageModules(["job_sheets"], [], { check_in: true, inspections: true, qc: true })).not.toContain("qc");
+    expect(garageModules(["job_sheets"], [{ moduleKey: "qc", enabled: true }], { qc: true })).toContain("qc");
   });
 });
 
