@@ -44,7 +44,7 @@ export default async function PrintPurchaseOrderPage({ params }: PageProps<"/inv
           </>
         }
       />
-      <DocumentSheet label={`Purchase order ${po.number}`}>
+      <DocumentSheet label={`Purchase order ${po.number}`} signatures={<DocumentSignatures issuerName={issuer.legalName ?? issuer.name} customer={false} />}>
         <DocumentHeader
           issuer={issuer}
           title="Purchase Order"
@@ -101,7 +101,7 @@ export default async function PrintPurchaseOrderPage({ params }: PageProps<"/inv
                 <td className="num">{formatQty(l.quantityOrdered, l.unit)}</td>
                 <td className="num">{l.unitCost != null ? formatINR(l.unitCost / 100) : <span className="blank" aria-label="To be filled by supplier" />}</td>
                 <td className="num">{formatRateBp(l.taxRate)}</td>
-                <td className="num">{l.unitCost != null ? formatINR(lineGross(l.quantityOrdered, l.unitCost) / 100) : <span className="blank" />}</td>
+                <td className="num amount">{l.unitCost != null ? formatINR(lineGross(l.quantityOrdered, l.unitCost) / 100) : <span className="blank" />}</td>
               </tr>
             ))}
           </tbody>
@@ -148,7 +148,6 @@ export default async function PrintPurchaseOrderPage({ params }: PageProps<"/inv
           {po.notes && <p className="mt-3 whitespace-pre-line">{po.notes}</p>}
         </section>
 
-        <DocumentSignatures issuerName={issuer.legalName ?? issuer.name} />
       </DocumentSheet>
     </>
   );

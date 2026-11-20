@@ -121,8 +121,9 @@ describe.skipIf(!url)("create job card (integration)", () => {
     expect(wo!.expectedDeliveryAt).not.toBeNull();
     const [j] = await db.select().from(schema.job).where(eq(schema.job.id, wo!.jobId));
     expect(j).toMatchObject({ stage: "in_service", odometerIn: 45_210, fuelIn: "half" });
-    // One Job ID per visit: the Job Card carries the visit's Job number.
-    expect(wo!.number).toBe(j!.jobNumber);
+    // Job cards have their own JC series; the Job ID stays the garage code + number.
+    expect(wo!.number).toMatch(/^JC-\d{4}$/);
+    expect(j!.jobNumber).toMatch(/_\d{4}$/);
     // The km received becomes the vehicle's saved reading, and the next visit's picker starts from it.
     const [veh] = await db.select({ km: schema.vehicle.odometerKm }).from(schema.vehicle).where(eq(schema.vehicle.id, vehicleIds[0]!));
     expect(veh!.km).toBe(45_210);

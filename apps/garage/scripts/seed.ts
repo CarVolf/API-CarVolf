@@ -91,14 +91,14 @@ async function main() {
   const roleId = (key: string) => roles.find((r) => r.key === key)!.id;
 
   const TEAM = [
-    { key: "garage_admin", email, name: process.env.SEED_OWNER_NAME ?? "Test Owner", code: "CVG001_0001", designation: "Owner" },
-    { key: "manager", email: `manager@${domain}`, name: "Test Manager", code: "CVG001_0002", designation: "Workshop Manager" },
-    { key: "service_advisor", email: `advisor@${domain}`, name: "Test Service Advisor", code: "CVG001_0003", designation: "Service Advisor" },
-    { key: "technician", email: `technician@${domain}`, name: "Test Technician", code: "CVG001_0004", designation: "Sr. Engineer" },
-    { key: "qc_inspector", email: `qc@${domain}`, name: "Test QC Inspector", code: "CVG001_0005", designation: "QC Lead" },
-    { key: "receptionist", email: `reception@${domain}`, name: "Test Receptionist", code: "CVG001_0006", designation: "Front Desk" },
-    { key: "store_keeper", email: `store@${domain}`, name: "Test Store Keeper", code: "CVG001_0007", designation: "Store Keeper" },
-    { key: "accountant", email: `accounts@${domain}`, name: "Test Accountant", code: "CVG001_0008", designation: "Accountant" },
+    { key: "garage_admin", email, name: process.env.SEED_OWNER_NAME ?? "Test Owner", code: "EMP-0001", designation: "Owner" },
+    { key: "manager", email: `manager@${domain}`, name: "Test Manager", code: "EMP-0002", designation: "Workshop Manager" },
+    { key: "service_advisor", email: `advisor@${domain}`, name: "Test Service Advisor", code: "EMP-0003", designation: "Service Advisor" },
+    { key: "technician", email: `technician@${domain}`, name: "Test Technician", code: "EMP-0004", designation: "Sr. Engineer" },
+    { key: "qc_inspector", email: `qc@${domain}`, name: "Test QC Inspector", code: "EMP-0005", designation: "QC Lead" },
+    { key: "receptionist", email: `reception@${domain}`, name: "Test Receptionist", code: "EMP-0006", designation: "Front Desk" },
+    { key: "store_keeper", email: `store@${domain}`, name: "Test Store Keeper", code: "EMP-0007", designation: "Store Keeper" },
+    { key: "accountant", email: `accounts@${domain}`, name: "Test Accountant", code: "EMP-0008", designation: "Accountant" },
   ];
   for (const m of TEAM) {
     const userId = await ensureUser(m.email, m.name);
@@ -110,7 +110,7 @@ async function main() {
     await db.insert(s.staffBranch).values({ staffId: st!.id, branchId: mainBranch!.id, isHome: true }).onConflictDoNothing();
   }
   // A driver without a login (staff records don't need accounts).
-  await db.insert(s.staff).values({ garageId, employeeCode: "CVG001_0009", name: "Ramesh Kumar", phone: "+919811122233", designation: "Driver", isDriver: true }).onConflictDoNothing();
+  await db.insert(s.staff).values({ garageId, employeeCode: "EMP-0009", name: "Ramesh Kumar", phone: "+919811122233", designation: "Driver", isDriver: true }).onConflictDoNothing();
 
   // Garage service catalogue from the master.
   const masters = await db

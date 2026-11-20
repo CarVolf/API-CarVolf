@@ -71,7 +71,8 @@ export default async function GatePassPrintPage({ params }: PageProps<"/delivery
           <header className="flex items-start justify-between gap-3">
             <div className="min-w-0">
               <Logo className="w-24" />
-              <p className="mt-1.5 text-[12px] font-semibold">{[lh.issuer.legalName ?? lh.issuer.name, lh.branchName].filter(Boolean).join(" · ")}</p>
+              <p className="mt-1.5 text-[12px] font-semibold">{lh.issuer.name}</p>
+              {lh.branchName && <p className="muted">{lh.branchName}</p>}
               {address && <p className="muted">{address}</p>}
               {phone && <p className="muted">Phone {formatMobile(phone)}</p>}
             </div>

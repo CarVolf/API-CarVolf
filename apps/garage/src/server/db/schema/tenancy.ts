@@ -262,6 +262,8 @@ export const staff = pgTable(
     /** Monthly salary in paise. Visible only with the staff "settings" right. */
     salary: money(),
     skills: text().array().notNull().default([]),
+    /** Per-person View / Edit / Delete that replace the role's rights for those modules: { [moduleKey]: ["view","edit","delete"] }. */
+    permissionOverrides: jsonb().$type<Record<string, string[]>>(),
     isDriver: boolean().notNull().default(false),
     emergencyContact: jsonb().$type<{ name?: string; phone?: string; relation?: string }>(),
     avatarKey: text(),

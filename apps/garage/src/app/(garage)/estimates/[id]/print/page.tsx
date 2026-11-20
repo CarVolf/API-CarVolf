@@ -50,7 +50,7 @@ function Section({ title, lines, withGst, detail }: { title: string; lines: Esti
               </td>
               <td className="num">{formatINR(l.unitPrice / 100)}</td>
               {withGst && <td className="num">{formatRateBp(l.taxRate)}</td>}
-              <td className="num">{formatINR(lineGross(l) / 100)}</td>
+              <td className="num amount">{formatINR(lineGross(l) / 100)}</td>
             </tr>
           ))}
         </tbody>
@@ -90,7 +90,7 @@ export default async function PrintEstimatePage({ params }: Props) {
           </>
         }
       />
-      <DocumentSheet label={`Estimate ${label}`}>
+      <DocumentSheet label={`Estimate ${label}`} signatures={<DocumentSignatures issuerName={issuer.legalName ?? issuer.name} />}>
         <DocumentHeader
           issuer={issuer}
           title="Estimate"
@@ -137,7 +137,6 @@ export default async function PrintEstimatePage({ params }: Props) {
           )}
         </section>
 
-        <DocumentSignatures issuerName={issuer.legalName ?? issuer.name} customer />
       </DocumentSheet>
     </>
   );

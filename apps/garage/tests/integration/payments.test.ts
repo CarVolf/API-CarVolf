@@ -81,7 +81,7 @@ describe.skipIf(!url)("payments and outstanding (integration)", () => {
       { invoiceId: newer.id, amount: 500_00 },
     ]);
     const r = await db.transaction((tx) => recordPayment(tx, ctx, { customerId, method: "bank_transfer", reference: "UTR8812345", amount, allocations }));
-    expect(r.receiptNumber).toMatch(/^[A-Z0-9-]+-0001$/);
+    expect(r.receiptNumber).toMatch(/^(INV|RCT)-0001$/);
     const [a, b] = await Promise.all([older, newer].map(async (i) => (await db.select().from(schema.invoice).where(eq(schema.invoice.id, i.id)))[0]!));
     expect(a).toMatchObject({ amountPaid: 1000_00, paymentStatus: "paid" });
     expect(b).toMatchObject({ amountPaid: 500_00, paymentStatus: "partial" });

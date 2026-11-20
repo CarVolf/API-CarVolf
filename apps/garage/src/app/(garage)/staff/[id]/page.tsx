@@ -9,7 +9,9 @@ import { getStaff, staffFormOptions } from "@/features/staff/queries";
 import { canManageRole } from "@/features/staff/rules";
 import { EMPLOYMENT_TYPE_LABELS } from "@/features/staff/schemas";
 import { StaffProfileActions } from "@/features/staff/staff-actions";
-import { can } from "@/lib/access";
+import { StaffPermissions } from "@/features/staff/staff-permissions";
+import { ADMIN_ROLE_KEY } from "@/features/staff/rules";
+import { can, sanitizeOverrides, sanitizePermissions, staffPermissions } from "@/lib/access";
 import { formatDate, formatINR, formatRelativeDate } from "@/lib/format";
 import { formatMobile } from "@/lib/validation";
 import { requireModule } from "@/server/auth/session";
@@ -28,6 +30,12 @@ export default async function StaffProfilePage({ params }: PageProps<"/staff/[id
   const rights = { settings, assignableRoleIds: options.roles.filter((r) => canManageRole(actor, r.permissions)).map((r) => r.id) };
   const home = data.branches.find((b) => b.isHome) ?? data.branches[0];
   const ec = s.emergencyContact;
+  const locked =
+    data.roleKey === ADMIN_ROLE_KEY
+      ? "Garage Admins always have every right, so the garage can never lock itself out."
+      : s.id === ctx.staff.id
+        ? "You can't change your own permissions. Ask another admin."
+        : null;
 
   return (
     <>
@@ -45,8 +53,9 @@ export default async function StaffProfilePage({ params }: PageProps<"/staff/[id
             rights={rights}
             can={{
               edit: can(ctx.access, "staff", "edit"),
+              delete: can(ctx.access, "staff", "delete") && s.id !== ctx.staff.id,
               access: settings,
-              manage: canManageRole(actor, data.rolePermissions),
+              manage: canManageRole(actor, staffPermissions(data.roleKey, data.rolePermissions, s.permissionOverrides)),
             }}
             defaults={{
               name: s.name,
@@ -125,6 +134,26 @@ export default async function StaffProfilePage({ params }: PageProps<"/staff/[id
           </CardContent>
         </Card>
       </div>
+
+      {settings && data.roleKey && (
+        <Card className="mt-4">
+          <CardHeader>
+            <CardTitle>Permissions</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <StaffPermissions
+              key={JSON.stringify(s.permissionOverrides ?? null)}
+              staffId={s.id}
+              name={s.name}
+              roleName={data.roleName ?? "their"}
+              rolePermissions={sanitizePermissions(data.rolePermissions)}
+              overrides={sanitizeOverrides(s.permissionOverrides)}
+              modules={ctx.access.modules}
+              locked={locked}
+            />
+          </CardContent>
+        </Card>
+      )}
     </>
   );
 }

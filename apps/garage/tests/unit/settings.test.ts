@@ -79,7 +79,9 @@ describe("numbering rows", () => {
   it("shows next numbers from counters, or 1", () => {
     const rows = numberingRows("CVG001", [{ kind: "invoice", period: "", nextValue: 419 }, { kind: "job", period: "", nextValue: 142 }], now);
     const by = Object.fromEntries(rows.map((r) => [r.kind, r]));
-    expect(by.invoice!.nextNumber).toBe("CVG001-0419");
+    expect(by.invoice!.nextNumber).toBe("INV-0419");
+    expect(by.invoice!.prefix).toBe("INV");
+    expect(by.job!.prefix).toBeNull();
     expect(by.job!.nextNumber).toBe("CVG001_0142");
     expect(by.gate_pass!.period).toBe("");
     expect(by.estimate!.next).toBe(1);

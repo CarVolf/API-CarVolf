@@ -2,7 +2,7 @@ import "server-only";
 import { and, asc, eq, inArray, isNull, notInArray, sql } from "drizzle-orm";
 import { garageService, job, part, workOrder, workOrderLine, workOrderTask } from "@/server/db/schema";
 
-import { visitNumber } from "@/server/db/visit-number";
+import { allocateNumber } from "@/server/db/sequence";
 import type { Tx } from "@/server/db/types";
 import { logActivity } from "@/server/audit";
 import { addJobEvent } from "@/features/jobs/events";
@@ -224,7 +224,7 @@ export async function createWorkOrder(tx: Tx, ctx: Actor, input: CreateWorkOrder
   const existing = await findWorkOrderForJob(tx, g, input.jobId);
   if (existing) throw new WorkOrderError(`${j.jobNumber} already has job card ${existing.number}.`);
   const lines = await resolveCatalogue(tx, g, input.lines);
-  const number = await visitNumber(tx, "work_order", g, j.jobNumber);
+  const number = await allocateNumber(tx, { garageId: g, garageCode: ctx.garage.code, kind: "work_order" });
   const [wo] = await tx
     .insert(workOrder)
     .values({

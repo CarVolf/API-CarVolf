@@ -80,7 +80,7 @@ describe.skipIf(!url)("check-in → inspection → job card (integration)", () =
   it("sends a checked-in job to inspection with the default checklist", async () => {
     const j = await checkIn(swift);
     const ins = await db.transaction((tx) => startInspection(tx, ctx, j.id, { type: "pre_service", priority: "medium" }));
-    expect(ins.number).toMatch(/^[A-Z0-9-]+_\d{4}$/);
+    expect(ins.number).toMatch(/^INS-\d{4}$/);
     const rows = await items(ins.id);
     expect(rows).toHaveLength(defaultCount);
     expect(rows.every((r) => r.result === null)).toBe(true);

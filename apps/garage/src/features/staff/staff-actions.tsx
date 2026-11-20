@@ -3,12 +3,12 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { Copy, KeyRound, Pencil, Plus, Power, PowerOff } from "lucide-react";
+import { Copy, KeyRound, Pencil, Plus, Power, PowerOff, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Presence } from "@/components/ui/presence";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
-import { giveLoginAccess, setStaffStatus } from "./actions";
+import { deleteStaff, giveLoginAccess, setStaffStatus } from "./actions";
 import type { StaffFormOptions } from "./queries";
 import type { LoginLink, StaffInput } from "./schemas";
 import { StaffForm, type StaffFormRights } from "./staff-form";
@@ -111,12 +111,13 @@ export function StaffProfileActions({
   defaults: Partial<StaffInput>;
   options: StaffFormOptions;
   rights: StaffFormRights;
-  can: { edit: boolean; access: boolean; manage: boolean };
+  can: { edit: boolean; access: boolean; manage: boolean; delete: boolean };
 }) {
   const router = useRouter();
   const [editOpen, setEditOpen] = useState(false);
   const [statusOpen, setStatusOpen] = useState(false);
   const [accessOpen, setAccessOpen] = useState(false);
+  const [deleteOpen, setDeleteOpen] = useState(false);
   const [link, setLink] = useState<LoginLink | null>(null);
   const [pending, startTransition] = useTransition();
   const active = status === "active";
@@ -135,6 +136,19 @@ export function StaffProfileActions({
     });
   }
 
+  function runDelete() {
+    startTransition(async () => {
+      const r = await deleteStaff(staffId);
+      if (!r.ok) {
+        setDeleteOpen(false);
+        toast.error(r.message);
+        return;
+      }
+      toast.success(r.message);
+      router.push("/staff");
+    });
+  }
+
   function runStatus() {
     startTransition(async () => {
       const r = await setStaffStatus(staffId, active ? "disabled" : "active");
@@ -150,6 +164,12 @@ export function StaffProfileActions({
 
   return (
     <>
+      {can.delete && can.manage && (
+        <Button variant="ghost" onClick={() => setDeleteOpen(true)}>
+          <Trash2 />
+          Delete
+        </Button>
+      )}
       {can.edit && can.manage && (
         <Button variant="ghost" onClick={() => setStatusOpen(true)}>
           {active ? <PowerOff /> : <Power />}
@@ -216,6 +236,22 @@ export function StaffProfileActions({
             <DialogClose asChild><Button variant="ghost">Cancel</Button></DialogClose>
             <Button variant={active ? "destructive" : "default"} disabled={pending} onClick={runStatus}>
               {active ? "Deactivate Staff" : "Activate Staff"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+      <Dialog open={deleteOpen} onOpenChange={setDeleteOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Delete {name}?</DialogTitle>
+            <DialogDescription>
+              They leave the staff list, can&apos;t sign in to this garage and stop counting toward your plan. Job cards and other records they worked on still show their name. This can&apos;t be undone here.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <DialogClose asChild><Button variant="ghost">Cancel</Button></DialogClose>
+            <Button variant="destructive" disabled={pending} onClick={runDelete}>
+              Delete Staff
             </Button>
           </DialogFooter>
         </DialogContent>

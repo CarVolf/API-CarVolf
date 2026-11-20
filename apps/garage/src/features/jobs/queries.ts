@@ -25,6 +25,7 @@ export type JobSummary = {
     name: string;
     phone: string;
     gstin: string | null;
+    type: string;
     email: string | null;
     dateOfBirth: string | null;
     gender: string | null;
@@ -63,6 +64,7 @@ export async function getJobSummary(garageId: string, jobId: string): Promise<Jo
       customerName: customer.name,
       customerPhone: customer.phone,
       customerGstin: customer.gstin,
+      customerType: customer.type,
       customerEmail: customer.email,
       customerDob: customer.dateOfBirth,
       customerGender: customer.gender,
@@ -106,6 +108,7 @@ export async function getJobSummary(garageId: string, jobId: string): Promise<Jo
       name: row.customerName,
       phone: row.customerPhone,
       gstin: row.customerGstin,
+      type: row.customerType,
       email: row.customerEmail,
       dateOfBirth: row.customerDob,
       gender: row.customerGender,

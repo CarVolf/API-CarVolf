@@ -64,10 +64,11 @@ verification                     │       │       │              ├─ wor
 
 - **`platform_admin`** marks a user as CarVolf Super Admin or Admin, with the console areas an Admin may open (`garages`, `plans`, `branding`, `vehicle_master`, `service_master`, `platform_settings`).
 - **`role`** is per garage. Onboarding copies the system templates (Garage Admin, Manager, Service Advisor, Technician, QC Inspector, Receptionist, Store Keeper, Accountant) into the garage; the owner can then edit, duplicate or add roles. `permissions` is `{ moduleKey: ["view","create","edit","delete","export","settings"] }`, the same six rights as the prototype's matrix.
+- **`staff.permission_overrides`** (nullable jsonb) holds per-person View / Edit / Delete for the modules where one person differs from their role: `{ moduleKey: ["view","edit","delete"] }`, with `[]` meaning no access. Edit grants create + edit; Export and Settings stay as the role has them while View stays on. Only modules that differ from the role are stored, and null means "same as the role". Set from Staff → a person → Permissions with the staff Settings right; never on a Garage Admin or on your own record (`src/features/staff/permission-actions.ts`).
 - **`staff`** is a person who works at the garage, with an **optional** `user_id`. Technicians and drivers who never sign in can still be assigned jobs and marked present. A login maps to at most one staff record per garage; one user can work at several garages.
 - **`staff_branch`** decides which branches a person can see (the header branch switcher).
 
-**Effective access** for a request = the user's staff role permissions ∩ the modules the garage has (plan ∩ overrides, below). The DAL computes it once per request and every query and action checks it.
+**Effective access** for a request = the user's staff role permissions, with their per-person overrides applied (`staffPermissions` in `src/lib/access.ts`), ∩ the modules the garage has (plan ∩ overrides, below). The DAL computes it once per request and every query and action checks it.
 
 **Transitional columns:** `user.role` and `user.garage_id` belong to the baseline login built before the product document arrived. Plan phase 1 moves garage roles to `staff`/`role`, makes `user.role` platform-only, and drops `user.garage_id`.
 
@@ -126,17 +127,16 @@ UPDATE document_sequence SET next_value = next_value + 1
 
 The row lock serialises concurrent issuers; a rolled-back transaction releases its number.
 
-Every number starts with the garage code and runs as one count per garage per kind (period `""`), so it never repeats. Older numbers (`INV/2026-27/0418`, `WO-2026-0214`, `EST-0387`…) were rewritten to these formats by migration `0009`, keeping their running numbers.
+Document numbers are a prefix and one running count per garage per kind (period `""`), so they never repeat: `INV-0052`. The Job ID is the garage code + `_` + number (`CVG001_0062`). A CarVolf Super Admin can change each prefix and next number per garage in Settings → Numbering (support mode only; stored in `garage_setting` key `numbering`); the next number must be above every number already used with that prefix, and two series can't share a prefix. Migrations `0009` and `0010` rewrote older numbers to this format, keeping their running numbers.
 
-| Kind | Format | Why |
+| Kind | Default | Notes |
 | --- | --- | --- |
-| job (Job ID) | `CVG001_0142` | garage code + `_` + 4+ digits |
-| job card (work order) | the visit's Job ID, `CVG001_0142` | one visit, one number; a second job card for a visit gets `/2` |
-| estimate, inspection, gate pass, PO, customer, employee | `CVG001_0012` | own running series per kind |
-| tax invoice, receipt | `CVG001-0418` | GST allows only letters, digits, `-` and `/` on an invoice (no `_`) and needs a running series |
-| payment memo | `CVG001/0003` | shares the invoice table with tax invoices, so it needs its own shape to stay unique |
-
-Keep garage codes to 11 characters or fewer so invoice numbers stay within GST's 16-character limit.
+| job (Job ID) | `CVG001_0142` | garage code, not editable |
+| job card (work order) | `JC-0062` | |
+| estimate, inspection | `EST-0012`, `INS-0003` | |
+| tax invoice, payment memo, receipt | `INV-0052`, `PM-0003`, `RCT-0048` | GST: letters, digits and `-` only, running in order |
+| gate pass, purchase order | `GP-0043`, `PO-0004` | |
+| customer, employee | `CU-0086`, `EMP-0002` | |
 
 GST requires invoice numbers to be unique and consecutive within a financial year and at most 16 characters, which is why invoices reset each April. The product document's `INV-YYYY-` uses calendar years; see open questions.
 

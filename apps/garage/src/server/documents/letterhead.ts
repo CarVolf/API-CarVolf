@@ -44,6 +44,7 @@ export async function letterhead(garageId: string, branchId: string) {
   const issuer = {
     name: g!.name,
     legalName: g!.legalName,
+    branch: br?.name ?? null,
     address,
     phone: br?.phone ?? g!.phone,
     email: br?.email ?? g!.email,
@@ -58,15 +59,5 @@ export async function letterhead(garageId: string, branchId: string) {
     pan: g!.pan,
     upiId: br?.upiId?.trim() || null,
     settings,
-  };
-}
-
-/** Issuer line for branch documents (job card, RWR report): "Garage · Branch". */
-export function branchIssuer(lh: Letterhead): DocumentIssuer {
-  const suffix = lh.branchName ? ` · ${lh.branchName}` : "";
-  return {
-    ...lh.issuer,
-    name: `${lh.issuer.name}${suffix}`,
-    legalName: lh.issuer.legalName ? `${lh.issuer.legalName}${suffix}` : null,
   };
 }

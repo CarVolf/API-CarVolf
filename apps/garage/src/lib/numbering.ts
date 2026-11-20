@@ -34,22 +34,46 @@ export function sequencePeriod(_kind: SequenceKind, _date: Date): string {
 
 const pad = (n: number, width = 4) => String(n).padStart(width, "0");
 
-/**
- * Every number starts with the garage code: CVG001_0001. Tax invoices and receipts use a
- * hyphen (CVG001-0001) and payment memos a slash (CVG001/0001): GST allows only letters,
- * digits, "-" and "/" on an invoice, and memos share the invoice table, so they need their own
- * shape to stay unique.
- */
-export function formatDocumentNumber(kind: SequenceKind, n: number, opts: { garageCode: string; period?: string }): string {
-  switch (kind) {
-    case "invoice":
-    case "receipt":
-      return `${opts.garageCode}-${pad(n)}`;
-    case "payment_memo":
-      return `${opts.garageCode}/${pad(n)}`;
-    default:
-      return `${opts.garageCode}_${pad(n)}`;
+/** Every series except the Job ID has a prefix (Super Admin can change it per garage). */
+export type PrefixedKind = Exclude<SequenceKind, "job">;
+
+export const DEFAULT_PREFIXES: Record<PrefixedKind, string> = {
+  work_order: "JC",
+  estimate: "EST",
+  inspection: "INS",
+  invoice: "INV",
+  payment_memo: "PM",
+  receipt: "RCT",
+  gate_pass: "GP",
+  purchase_order: "PO",
+  customer: "CU",
+  employee: "EMP",
+};
+
+/** Prefix rule: 1–6 of A–Z and 0–9 (GST allows only letters, digits, "-" and "/" on an invoice). */
+export const PREFIX_PATTERN = /^[A-Z0-9]{1,6}$/;
+
+export type NumberPrefixes = Record<PrefixedKind, string>;
+
+/** Stored overrides (garage_setting "numbering") merged over the defaults; bad values fall back. */
+export function parsePrefixes(raw: unknown): NumberPrefixes {
+  const src = raw && typeof raw === "object" ? ((raw as { prefixes?: unknown }).prefixes as Record<string, unknown> | undefined) : undefined;
+  const out = { ...DEFAULT_PREFIXES };
+  for (const k of Object.keys(DEFAULT_PREFIXES) as PrefixedKind[]) {
+    const v = src?.[k];
+    if (typeof v === "string" && PREFIX_PATTERN.test(v)) out[k] = v;
   }
+  return out;
+}
+
+/**
+ * Document numbers: prefix + "-" + running number (INV-0052, JC-0062, CU-0086). The Job ID is
+ * the garage code + "_" + number (CVG001_0062). Each series is one running count per garage.
+ */
+export function formatDocumentNumber(kind: SequenceKind, n: number, opts: { garageCode: string; prefixes?: Partial<NumberPrefixes>; period?: string }): string {
+  if (kind === "job") return `${opts.garageCode}_${pad(n)}`;
+  const prefix = opts.prefixes?.[kind] ?? DEFAULT_PREFIXES[kind];
+  return `${prefix}-${pad(n)}`;
 }
 
 /** Garage code rule: 3–16 of A–Z, 0–9 and "-". Default is CVG + zero-padded garage number. */

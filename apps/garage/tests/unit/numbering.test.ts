@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { defaultGarageCode, financialYear, formatDocumentNumber, GARAGE_CODE_PATTERN, registrationKey, sequencePeriod } from "@/lib/numbering";
+import { defaultGarageCode, financialYear, formatDocumentNumber, GARAGE_CODE_PATTERN, parsePrefixes, registrationKey, sequencePeriod } from "@/lib/numbering";
 
 describe("financialYear", () => {
   it("runs April to March", () => {
@@ -13,11 +13,14 @@ describe("document numbers", () => {
   const opts = { garageCode: "CVG001", period: "2026-27" };
   it("formats each series", () => {
     expect(formatDocumentNumber("job", 142, opts)).toBe("CVG001_0142");
-    expect(formatDocumentNumber("invoice", 418, opts)).toBe("CVG001-0418");
-    expect(formatDocumentNumber("receipt", 7, opts)).toBe("CVG001-0007");
-    expect(formatDocumentNumber("payment_memo", 3, opts)).toBe("CVG001/0003");
-    expect(formatDocumentNumber("estimate", 12, opts)).toBe("CVG001_0012");
-    expect(formatDocumentNumber("work_order", 214, opts)).toBe("CVG001_0214");
+    expect(formatDocumentNumber("invoice", 418, opts)).toBe("INV-0418");
+    expect(formatDocumentNumber("receipt", 7, opts)).toBe("RCT-0007");
+    expect(formatDocumentNumber("payment_memo", 3, opts)).toBe("PM-0003");
+    expect(formatDocumentNumber("estimate", 12, opts)).toBe("EST-0012");
+    expect(formatDocumentNumber("work_order", 214, opts)).toBe("JC-0214");
+    expect(formatDocumentNumber("customer", 86, opts)).toBe("CU-0086");
+    // Super Admin can change a prefix per garage.
+    expect(formatDocumentNumber("invoice", 5, { ...opts, prefixes: { invoice: "TAX" } })).toBe("TAX-0005");
     expect(formatDocumentNumber("job", 12345, opts)).toBe("CVG001_12345");
   });
 
@@ -31,6 +34,13 @@ describe("document numbers", () => {
     expect(sequencePeriod("invoice", d)).toBe("");
     expect(sequencePeriod("gate_pass", d)).toBe("");
     expect(sequencePeriod("job", d)).toBe("");
+  });
+});
+
+describe("number prefixes", () => {
+  it("merges stored prefixes over the defaults and ignores bad values", () => {
+    expect(parsePrefixes(null).invoice).toBe("INV");
+    expect(parsePrefixes({ prefixes: { invoice: "TAX", estimate: "bad prefix!", customer: 7 } })).toMatchObject({ invoice: "TAX", estimate: "EST", customer: "CU" });
   });
 });
 

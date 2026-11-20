@@ -140,7 +140,7 @@ describe.skipIf(!url)("vehicle delivery (integration)", () => {
     await expect(issue(jobId, { ...pass, idProofLast4: "123456789012" })).rejects.toThrow(/last 4/);
 
     const gp = await issue(jobId);
-    expect(gp.number).toMatch(/^[A-Z0-9-]+_\d{4}$/);
+    expect(gp.number).toMatch(/^GP-\d{4}$/);
     expect(gp.otp).toMatch(/^\d{6}$/);
     const row = await getPass(gp.id);
     expect(row.otpHash).not.toContain(gp.otp);

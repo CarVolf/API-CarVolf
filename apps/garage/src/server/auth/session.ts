@@ -19,7 +19,7 @@ import {
   staffBranch,
   user,
 } from "@/server/db/schema";
-import { can, garageModules, landingPath, sanitizePermissions, type Access } from "@/lib/access";
+import { can, garageModules, landingPath, staffPermissions, type Access } from "@/lib/access";
 import { parseWorkflowSettings } from "@/features/settings/settings-schemas";
 import { SUPPORT_STAFF_ID } from "@/lib/support";
 import { isModuleKey, PLATFORM_AREAS, type ModuleKey, type PlatformArea, type Right } from "@/config/modules";
@@ -130,11 +130,11 @@ async function loadContext(): Promise<AppContext | null> {
     supported
       ? // Support mode acts with the garage's own Garage Admin role, without a staff record.
         db
-          .select({ id: sql<string>`${SUPPORT_STAFF_ID}`, name: sql<string>`${name}`, roleKey: role.key, roleName: sql<string>`'CarVolf Support'`, permissions: role.permissions })
+          .select({ id: sql<string>`${SUPPORT_STAFF_ID}`, name: sql<string>`${name}`, roleKey: role.key, roleName: sql<string>`'CarVolf Support'`, permissions: role.permissions, overrides: sql<unknown>`null` })
           .from(role)
           .where(and(eq(role.garageId, active.garageId), eq(role.key, "garage_admin")))
       : db
-          .select({ id: staff.id, name: staff.name, roleKey: role.key, roleName: role.name, permissions: role.permissions })
+          .select({ id: staff.id, name: staff.name, roleKey: role.key, roleName: role.name, permissions: role.permissions, overrides: staff.permissionOverrides })
           .from(staff)
           .leftJoin(role, eq(staff.roleId, role.id))
           .where(and(eq(staff.garageId, active.garageId), eq(staff.userId, userId))),
@@ -187,7 +187,7 @@ async function loadContext(): Promise<AppContext | null> {
     branch: activeBranch ? { id: activeBranch.id, name: activeBranch.name, code: activeBranch.code } : null,
     access: {
       modules: garageModules(planModules, overrides, parseWorkflowSettings(workflowRow?.value)),
-      permissions: sanitizePermissions(member.permissions),
+      permissions: staffPermissions(member.roleKey, member.permissions, member.overrides),
     },
     support: Boolean(supported),
   };

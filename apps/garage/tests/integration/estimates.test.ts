@@ -99,7 +99,7 @@ describe.skipIf(!url)("estimates (integration)", () => {
     jobId = (await newJob()).id;
     const created = await db.transaction((tx) => createEstimate(tx, ctx, jobId, draft(lines("2"), "300")));
     v1 = created.id;
-    expect(created.number).toEqual(expect.stringMatching(/_0001$/));
+    expect(created.number).toEqual("EST-0001");
     expect(created.version).toBe(1);
     expect((await jobRow(jobId)).stage).toBe("estimate");
 
@@ -158,11 +158,11 @@ describe.skipIf(!url)("estimates (integration)", () => {
       ),
     );
     v2 = r.id;
-    expect(r).toMatchObject({ number: expect.stringMatching(/_0001$/), version: 2, revised: true });
+    expect(r).toMatchObject({ number: "EST-0001", version: 2, revised: true });
     expect(v2).not.toBe(v1);
     const old = await estimateRow(v1);
     expect(old).toMatchObject({ isCurrent: false, status: "approved" });
-    expect(await estimateRow(v2)).toMatchObject({ isCurrent: true, status: "draft", number: expect.stringMatching(/_0001$/), version: 2 });
+    expect(await estimateRow(v2)).toMatchObject({ isCurrent: true, status: "draft", number: "EST-0001", version: 2 });
     // Old versions are read-only.
     await expect(db.transaction((tx) => updateEstimate(tx, ctx, v1, draft(lines("1"))))).rejects.toThrow(EstimateError);
 
@@ -198,7 +198,7 @@ describe.skipIf(!url)("estimates (integration)", () => {
   it("rejects before service: the job is returned without repair", async () => {
     const j = await newJob();
     const e = await db.transaction((tx) => createEstimate(tx, ctx, j.id, draft(lines("1")), true));
-    expect(e.number).toEqual(expect.stringMatching(/_0002$/));
+    expect(e.number).toEqual("EST-0002");
     await expect(db.transaction((tx) => rejectEstimate(tx, ctx, e.id, { reason: "other" }))).rejects.toThrow(EstimateError);
     const out = await db.transaction((tx) => rejectEstimate(tx, ctx, e.id, { reason: "other", note: "Getting it done at the dealer" }));
     expect(out.rwr).toBe(true);

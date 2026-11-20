@@ -37,7 +37,15 @@ export function InvoiceDocument({
   const slabs = taxBySlab(lines);
 
   return (
-    <DocumentSheet label={`${memo ? "Payment memo" : "Tax invoice"} ${label}`}>
+    <DocumentSheet
+      label={`${memo ? "Payment memo" : "Tax invoice"} ${label}`}
+      signatures={
+        <DocumentSignatures
+          issuerName={issuer.legalName ?? issuer.name}
+          pay={upi ? <DocumentScanToPay svg={upi.svg} amount={upi.amount} upiId={upi.upiId} /> : undefined}
+        />
+      }
+    >
       <DocumentHeader
         issuer={issuer}
         title={memo ? "Payment Memo" : "Tax Invoice"}
@@ -55,8 +63,7 @@ export function InvoiceDocument({
           rows: customerRows({
             name: inv.customerName,
             phone: data.customer.phone,
-            email: data.customer.email,
-            dateOfBirth: data.customer.dateOfBirth,
+            type: data.customer.type,
             gender: data.customer.gender,
             address,
             gstin: inv.customerGstin,
@@ -98,7 +105,7 @@ export function InvoiceDocument({
                 <td className="num">{l.discount ? formatINR(l.discount / 100) : "—"}</td>
                 {withGst && <td className="num">{formatINR(l.taxableAmount / 100)}</td>}
                 {withGst && <td className="num">{formatRateBp(l.taxRate)}</td>}
-                <td className="num">{formatINR((withGst ? l.total : lineGross(l) - l.discount) / 100)}</td>
+                <td className="num amount">{formatINR((withGst ? l.total : lineGross(l) - l.discount) / 100)}</td>
               </tr>
             ))}
           </tbody>
@@ -167,11 +174,6 @@ export function InvoiceDocument({
         </section>
       )}
 
-      <DocumentSignatures
-        issuerName={issuer.legalName ?? issuer.name}
-        customer
-        pay={upi ? <DocumentScanToPay svg={upi.svg} amount={upi.amount} upiId={upi.upiId} /> : undefined}
-      />
       {footerLine && <p className="muted text-center">{footerLine}</p>}
     </DocumentSheet>
   );

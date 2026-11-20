@@ -1,8 +1,9 @@
+import { NumberingForm } from "@/features/settings/numbering-form";
 import type { Metadata } from "next";
 import { formatMobile } from "@/lib/validation";
 import { PageHeader } from "@/components/layout/page-header";
 import { Card, CardContent } from "@/components/ui/card";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { AlertsForm } from "@/features/settings/alerts-form";
 import { CompanyForm } from "@/features/settings/company-form";
@@ -26,14 +27,14 @@ export default async function SettingsPage() {
 
   return (
     <>
-      <PageHeader title="Settings" description="Company details, service workflow, GST rates, document numbering and alerts for this garage." />
+      <PageHeader title="Settings" description="Company details, service workflow, GST rates, documents and alerts for this garage." />
       <SectionTabs entry="settings" access={ctx.access} label="Settings" />
       <Tabs defaultValue="company">
         <TabsList>
           <TabsTrigger value="company">Company</TabsTrigger>
           <TabsTrigger value="workflow">Workflow</TabsTrigger>
           <TabsTrigger value="tax">Tax</TabsTrigger>
-          <TabsTrigger value="numbering">Numbering</TabsTrigger>
+          {ctx.support && <TabsTrigger value="numbering">Numbering</TabsTrigger>}
           <TabsTrigger value="documents">Documents</TabsTrigger>
           <TabsTrigger value="alerts">Alerts</TabsTrigger>
         </TabsList>
@@ -65,33 +66,14 @@ export default async function SettingsPage() {
           <TaxRatesTable rows={data.rates} canEdit={canConfigure} />
         </TabsContent>
 
-        <TabsContent value="numbering" className="mt-4 flex flex-col gap-3">
-          <p className="text-sm text-muted-foreground">
-            Numbers are issued in order and never reused. Invoice, payment memo and receipt series restart each financial year; work orders and gate passes each calendar year.
-          </p>
-          <div className="overflow-hidden rounded-xl border border-border bg-card">
-            <Table label="Document numbering">
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Document</TableHead>
-                  <TableHead>Format</TableHead>
-                  <TableHead>Current Period</TableHead>
-                  <TableHead>Next Number</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {data.numbering.map((n) => (
-                  <TableRow key={n.kind}>
-                    <TableCell>{n.label}</TableCell>
-                    <TableCell className="font-mono whitespace-nowrap text-muted-foreground">{n.example}</TableCell>
-                    <TableCell className="tabular-nums">{n.period || "Lifetime"}</TableCell>
-                    <TableCell className="font-mono whitespace-nowrap">{n.nextNumber}</TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </div>
-        </TabsContent>
+        {ctx.support && (
+          <TabsContent value="numbering" className="mt-4 flex flex-col gap-3">
+            <p className="text-sm text-muted-foreground">
+              CarVolf Super Admin only. Each series issues numbers in order and never reuses one; the next number must be above every number already used with that prefix.
+            </p>
+            <NumberingForm rows={data.numbering} garageCode={ctx.garage.code} />
+          </TabsContent>
+        )}
 
         <TabsContent value="documents" className="mt-4">
           <Card>

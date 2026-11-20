@@ -187,8 +187,8 @@ describe.skipIf(!url)("platform garages (integration)", () => {
       .where(eq(schema.staff.garageId, garageId))
       .orderBy(schema.staff.employeeCode);
     expect(team.map((t) => [t.code, t.roleKey])).toEqual([
-      [expect.stringMatching(/_0001$/), "garage_admin"],
-      [expect.stringMatching(/_0002$/), "technician"],
+      ["EMP-0001", "garage_admin"],
+      ["EMP-0002", "technician"],
     ]);
     const owner = team[0]!;
     expect(owner.userId).toBeTruthy();

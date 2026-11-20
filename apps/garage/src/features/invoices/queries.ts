@@ -218,6 +218,7 @@ export async function getInvoice(id: string) {
       customerCurrentGstin: customer.gstin,
       customerStateId: customer.stateId,
       customerDob: customer.dateOfBirth,
+      customerType: customer.type,
       customerGender: customer.gender,
       vehicleRegistration: vehicle.registrationNo,
       vehicleVin: vehicle.vin,
@@ -301,7 +302,7 @@ export async function getInvoice(id: string) {
   return {
     invoice: inv,
     job: inv.jobId ? { id: inv.jobId, jobNumber: row.jobNumber!, stage: row.jobStage!, odometerIn: row.odometerIn } : null,
-    customer: { id: inv.customerId, code: row.customerCode, phone: row.customerPhone, email: row.customerEmail, gstin: row.customerCurrentGstin, stateId: row.customerStateId, dateOfBirth: row.customerDob, gender: row.customerGender },
+    customer: { id: inv.customerId, code: row.customerCode, phone: row.customerPhone, email: row.customerEmail, gstin: row.customerCurrentGstin, stateId: row.customerStateId, dateOfBirth: row.customerDob, gender: row.customerGender, type: row.customerType },
     vehicle: row.vehicleRegistration
       ? {
           registrationNo: row.vehicleRegistration,

@@ -36,7 +36,7 @@ export default async function ReceiptPage({ params }: Props) {
           </>
         }
       />
-      <DocumentSheet label={`Payment receipt ${p.receiptNumber}`}>
+      <DocumentSheet label={`Payment receipt ${p.receiptNumber}`} signatures={<DocumentSignatures issuerName={r.print.issuer.legalName ?? r.print.issuer.name} />}>
         <DocumentHeader
           issuer={r.print.issuer}
           title="Payment Receipt"
@@ -103,7 +103,6 @@ export default async function ReceiptPage({ params }: Props) {
           </p>
         )}
 
-        <DocumentSignatures issuerName={r.print.issuer.legalName ?? r.print.issuer.name} />
         {r.print.settings.footerLine && <p className="muted mt-6 text-center">{r.print.settings.footerLine}</p>}
       </DocumentSheet>
     </>

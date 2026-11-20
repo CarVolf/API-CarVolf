@@ -93,7 +93,7 @@ describe.skipIf(!url)("service journey core (integration)", () => {
         ],
       }),
     );
-    expect(wo.number).toMatch(/^[A-Z0-9-]+_0001$/);
+    expect(wo.number).toBe("JC-0001");
     expect(wo.status).toBe("awaiting_parts");
     expect(wo.pending).toBe(1);
     const ls = await lines(wo.id);

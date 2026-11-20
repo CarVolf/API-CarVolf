@@ -46,7 +46,7 @@ export default async function PrintInspectionPage({ params }: { params: Promise<
           </>
         }
       />
-      <DocumentSheet label={`Inspection report ${data.number}`}>
+      <DocumentSheet label={`Inspection report ${data.number}`} signatures={<DocumentSignatures issuerName={issuer.legalName ?? issuer.name} />}>
         <DocumentHeader
           issuer={issuer}
           title="Inspection Report"
@@ -125,7 +125,6 @@ export default async function PrintInspectionPage({ params }: { params: Promise<
           </p>
         </section>
 
-        <DocumentSignatures issuerName={issuer.legalName ?? issuer.name} customer />
       </DocumentSheet>
     </>
   );

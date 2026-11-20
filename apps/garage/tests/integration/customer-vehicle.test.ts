@@ -107,7 +107,7 @@ describe.skipIf(!url)("add customer & vehicle (integration)", () => {
     const { createCustomerWithVehicle } = await import("@/features/customers/customer-vehicle-actions");
     const r = await createCustomerWithVehicle(input());
     if (!r.ok || !("vehicleId" in r.data)) throw new Error(JSON.stringify(r));
-    expect(r.data).toMatchObject({ customerName: "Karan Patil", customerCode: `CV${stamp}_0001`, registrationNo: "MH-12-AB-3456", make: "Hyundai" });
+    expect(r.data).toMatchObject({ customerName: "Karan Patil", customerCode: "CU-0001", registrationNo: "MH-12-AB-3456", make: "Hyundai" });
 
     const [c] = await db.select().from(schema.customer).where(eq(schema.customer.id, r.data.customerId));
     expect(c).toMatchObject({ phone: "+919820125533", whatsapp: "+919820125533", stateId, cityId, pincode: "411045", gender: "male", dateOfBirth: "1990-04-12" });

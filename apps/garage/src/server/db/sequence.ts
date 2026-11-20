@@ -1,8 +1,8 @@
 import "server-only";
 import { and, eq, sql } from "drizzle-orm";
-import { documentSequence } from "./schema";
-import type { Tx } from "./types";
-import { formatDocumentNumber, sequencePeriod, type SequenceKind } from "@/lib/numbering";
+import { documentSequence, garageSetting } from "./schema";
+import type { DbOrTx, Tx } from "./types";
+import { formatDocumentNumber, parsePrefixes, sequencePeriod, type SequenceKind } from "@/lib/numbering";
 
 /**
  * Gap-free counter. Must run inside the business transaction: the UPDATE row lock
@@ -19,12 +19,22 @@ export async function nextSequenceValue(tx: Tx, garageId: string, kind: Sequence
   return Number(row.value);
 }
 
-/** Allocate and format the next document number, e.g. CVG001_0143 or INV/2026-27/0419. */
+/** The garage's number prefixes (Settings → Numbering, Super Admin), over the defaults. */
+export async function numberPrefixes(tx: DbOrTx, garageId: string) {
+  const [row] = await tx
+    .select({ value: garageSetting.value })
+    .from(garageSetting)
+    .where(and(eq(garageSetting.garageId, garageId), eq(garageSetting.key, "numbering")));
+  return parsePrefixes(row?.value);
+}
+
+/** Allocate and format the next document number, e.g. INV-0419, JC-0062 or the Job ID CVG001_0143. */
 export async function allocateNumber(
   tx: Tx,
   opts: { garageId: string; garageCode: string; kind: SequenceKind; date?: Date },
 ): Promise<string> {
   const period = sequencePeriod(opts.kind, opts.date ?? new Date());
   const n = await nextSequenceValue(tx, opts.garageId, opts.kind, period);
-  return formatDocumentNumber(opts.kind, n, { garageCode: opts.garageCode, period });
+  const prefixes = opts.kind === "job" ? undefined : await numberPrefixes(tx, opts.garageId);
+  return formatDocumentNumber(opts.kind, n, { garageCode: opts.garageCode, prefixes });
 }

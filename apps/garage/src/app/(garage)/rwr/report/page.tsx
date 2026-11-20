@@ -5,7 +5,7 @@ import { PageHeader } from "@/components/layout/page-header";
 import { PrintButton } from "@/components/layout/print-button";
 import { RWR_REASONS } from "@/config/checklists";
 import { RWR_EXPORT_LIMIT, rwrCasesForExport, rwrStats } from "@/features/rwr/queries";
-import { branchIssuer, letterhead } from "@/server/documents/letterhead";
+import { letterhead } from "@/server/documents/letterhead";
 import { rwrHref } from "@/features/rwr/rwr-nav";
 import { FOLLOW_UP_LABELS, parseRwrFilters, periodLabel, RWR_STAGE_LABELS, RWR_TABS } from "@/features/rwr/schemas";
 import { formatDate, formatDateTime } from "@/lib/format";
@@ -63,7 +63,7 @@ export default async function RwrReportPage({ searchParams }: { searchParams: Pr
       />
       <DocumentSheet label="Return without repair report">
         <DocumentHeader
-          issuer={branchIssuer(lh)}
+          issuer={lh.issuer}
           title="Return Without Repair"
           number={periodLabel(filters.period)}
           meta={[

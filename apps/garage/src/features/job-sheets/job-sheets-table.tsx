@@ -19,8 +19,8 @@ const columns: Columns<JobSheetRow> = [
     header: "Job Card No.",
     cell: ({ row }) => (
       <div className="whitespace-nowrap">
-        <div className="font-mono">{row.original.jobNumber}</div>
-        {row.original.number !== row.original.jobNumber && <div className="font-mono text-xs text-muted-foreground">{row.original.number}</div>}
+        <div className="font-mono">{row.original.number}</div>
+        <div className="font-mono text-xs text-muted-foreground">{row.original.jobNumber}</div>
       </div>
     ),
   }),

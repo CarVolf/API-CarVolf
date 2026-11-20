@@ -9,7 +9,7 @@ import { allocateNumber } from "@/server/db/sequence";
 import { logActivity } from "@/server/audit";
 import { auth } from "@/server/auth/auth";
 import { assertCan, ForbiddenError, type GarageContext } from "@/server/auth/session";
-import { can, sanitizePermissions } from "@/lib/access";
+import { can, sanitizePermissions, staffPermissions } from "@/lib/access";
 import { fieldErrorsFrom, type ActionResult } from "@/lib/action";
 import { env } from "@/env";
 import { hashInviteToken, INVITE_TTL_MS, inviteIdentifier, newInviteToken, setPasswordUrl } from "./invite-token";
@@ -150,13 +150,13 @@ export async function updateStaff(id: string, input: StaffInput): Promise<Action
   const g = ctx.garage.id;
 
   const [before] = await db
-    .select({ staff, rolePermissions: role.permissions })
+    .select({ staff, roleKey: role.key, rolePermissions: role.permissions })
     .from(staff)
     .leftJoin(role, eq(staff.roleId, role.id))
     .where(and(eq(staff.id, id), eq(staff.garageId, g), isNull(staff.deletedAt)));
   if (!before) return { ok: false, message: "This staff member no longer exists." };
   const prevRow = before.staff;
-  if (!canManageRole(actor, sanitizePermissions(before.rolePermissions))) return { ok: false, message: "This person's role has rights you don't have, so you can't edit them." };
+  if (!canManageRole(actor, staffPermissions(before.roleKey, before.rolePermissions, before.staff.permissionOverrides))) return { ok: false, message: "This person's role has rights you don't have, so you can't edit them." };
 
   const { errors, role: r } = await checkReferences(g, v, id);
   if (v.roleId !== prevRow.roleId && !actor.hasStaffSettings) errors.roleId = ["Changing a role needs the staff settings right."];
@@ -197,12 +197,12 @@ export async function setStaffStatus(id: string, status: "active" | "disabled"):
   if (status !== "active" && status !== "disabled") return { ok: false, message: "Unknown status." };
   const g = ctx.garage.id;
   const [row] = await db
-    .select({ name: staff.name, code: staff.employeeCode, status: staff.status, rolePermissions: role.permissions })
+    .select({ name: staff.name, code: staff.employeeCode, status: staff.status, roleKey: role.key, rolePermissions: role.permissions, overrides: staff.permissionOverrides })
     .from(staff)
     .leftJoin(role, eq(staff.roleId, role.id))
     .where(and(eq(staff.id, id), eq(staff.garageId, g), isNull(staff.deletedAt)));
   if (!row) return { ok: false, message: "This staff member no longer exists." };
-  if (!canManageRole(actorOf(ctx), sanitizePermissions(row.rolePermissions))) return { ok: false, message: "This person's role has rights you don't have." };
+  if (!canManageRole(actorOf(ctx), staffPermissions(row.roleKey, row.rolePermissions, row.overrides))) return { ok: false, message: "This person's role has rights you don't have." };
   if (row.status === status) return { ok: true, data: undefined };
   if (status === "disabled" && id === ctx.staff.id) return { ok: false, message: "You can't deactivate yourself." };
 
@@ -226,6 +226,46 @@ export async function setStaffStatus(id: string, status: "active" | "disabled"):
   });
   if (outcome) return { ok: false, message: outcome };
   return { ok: true, data: undefined, message: `${row.name} ${status === "active" ? "activated" : "deactivated"}.` };
+}
+
+/**
+ * Delete a staff member. Their record is kept out of sight (soft delete) so job cards, estimates
+ * and the activity log still show who did the work; they leave every list, lose sign-in to this
+ * garage and stop counting toward the plan. The login is detached so the same person can be
+ * added again later.
+ */
+export async function deleteStaff(id: string): Promise<ActionResult> {
+  let ctx;
+  try {
+    ctx = await assertCan("staff", "delete");
+  } catch (err) {
+    return forbidden(err);
+  }
+  const g = ctx.garage.id;
+  if (id === ctx.staff.id) return { ok: false, message: "You can't delete yourself." };
+  const [row] = await db
+    .select({ name: staff.name, code: staff.employeeCode, status: staff.status, userId: staff.userId, roleKey: role.key, rolePermissions: role.permissions, overrides: staff.permissionOverrides })
+    .from(staff)
+    .leftJoin(role, eq(staff.roleId, role.id))
+    .where(and(eq(staff.id, id), eq(staff.garageId, g), isNull(staff.deletedAt)));
+  if (!row) return { ok: false, message: "This staff member no longer exists." };
+  if (!canManageRole(actorOf(ctx), staffPermissions(row.roleKey, row.rolePermissions, row.overrides))) return { ok: false, message: "This person's role has rights you don't have." };
+
+  const outcome = await db.transaction(async (tx) => {
+    if (breaksLastAdmin(await adminCandidates(tx, g), id, { archived: true })) return LAST_ADMIN;
+    await tx.update(staff).set({ deletedAt: new Date(), status: "disabled", userId: null }).where(and(eq(staff.id, id), eq(staff.garageId, g)));
+    await logActivity(tx, ctx, {
+      action: "delete",
+      entityType: "staff",
+      entityId: id,
+      summary: `Deleted ${row.name} (${row.code})`,
+      before: { status: row.status, userId: row.userId },
+      after: { deleted: true },
+    });
+    return null;
+  });
+  if (outcome) return { ok: false, message: outcome };
+  return { ok: true, data: undefined, message: `${row.name} deleted.` };
 }
 
 /** Give Login Access / Reset Access. Returns a one-time link to send over WhatsApp, or none when they already have a password. */

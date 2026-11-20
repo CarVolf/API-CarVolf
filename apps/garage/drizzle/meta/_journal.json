@@ -71,6 +71,20 @@
       "when": 1795168811197,
       "tag": "0009_cvid_numbers",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1795171231594,
+      "tag": "0010_prefix_numbers",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1795173010388,
+      "tag": "0011_staff_permission_overrides",
+      "breakpoints": true
     }
   ]
 }
