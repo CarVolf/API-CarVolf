@@ -369,48 +369,6 @@ function VehicleFormBody({ master, vehicleId, defaults, owner, onSaved, footer, 
   );
 }
 
-/** Full-page create form on /vehicles/new. */
-export function NewVehicleForm({
-  master,
-  initialOwner,
-  canCreateCustomer,
-}: {
-  master: VehicleMasterOptions;
-  initialOwner: OwnerOption | null;
-  canCreateCustomer: boolean;
-}) {
-  const router = useRouter();
-  const [owner, setOwner] = useState<OwnerOption | null>(initialOwner);
-  const [dirty, setDirty] = useState(false);
-  const unsaved = useUnsavedChanges(dirty);
-  return (
-    <>
-      <VehicleFormBody
-        master={master}
-        owner={{ value: owner, onChange: setOwner, canCreateCustomer }}
-        onDirtyChange={setDirty}
-        onSaved={({ id }) => {
-          unsaved.markSaved();
-          router.push(`/vehicles/${id}`);
-        }}
-        sectioned
-        className="flex max-w-4xl flex-col gap-4"
-        footer={(pending) => (
-          <div className="flex justify-end gap-2">
-            <Button type="button" variant="transparent" onClick={() => router.back()}>
-              Cancel
-            </Button>
-            <Button type="submit" disabled={pending}>
-              {pending ? "Saving…" : "Add Vehicle"}
-            </Button>
-          </div>
-        )}
-      />
-      {unsaved.dialog}
-    </>
-  );
-}
-
 /** Edit sheet on the profile page. */
 export function EditVehicleSheet({
   open,

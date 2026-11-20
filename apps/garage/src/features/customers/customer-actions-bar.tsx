@@ -12,20 +12,6 @@ import { CustomerForm } from "./customer-form";
 import type { CustomerInput } from "./schemas";
 import { Presence } from "@/components/ui/presence";
 
-/** "Add Customer" on Vehicles & Customers, for a customer with no vehicle yet (e.g. a counter sale). `defaultOpen` opens it on arrival (?new=1). */
-export function AddCustomerButton({ locations, defaultOpen = false, variant = "primary" }: { locations: LocationOptions; defaultOpen?: boolean; variant?: "primary" | "secondary" }) {
-  const [open, setOpen] = useState(defaultOpen);
-  return (
-    <>
-      <Button variant={variant} onClick={() => setOpen(true)}>
-        <Plus />
-        Add Customer
-      </Button>
-      <Presence open={open}>{(o) => <CustomerForm open={o} onOpenChange={setOpen} locations={locations} />}</Presence>
-    </>
-  );
-}
-
 /** Profile header actions: WhatsApp, Edit, Add Vehicle, Archive — each shown only with the right. */
 export function CustomerProfileActions({
   customerId,

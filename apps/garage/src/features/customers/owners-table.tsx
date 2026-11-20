@@ -184,12 +184,12 @@ export function OwnersTable({ rows, filtered, canViewVehicles, canAddVehicle }: 
           <EmptyState
             icon={Users}
             title="No customers or vehicles yet"
-            description={canAddVehicle ? "Add a vehicle with its owner, or add them during check-in." : "Customers and their vehicles appear here once the front desk adds them."}
+            description={canAddVehicle ? "Add a customer with their vehicle, or during check-in." : "Customers and their vehicles appear here once the front desk adds them."}
             action={
               canAddVehicle ? (
                 <Button variant="secondary" nativeButton={false} render={<Link href="/vehicles/new" />}>
                   <Plus />
-                  Add Vehicle & Owner
+                  Add Customer & Vehicle
                 </Button>
               ) : undefined
             }

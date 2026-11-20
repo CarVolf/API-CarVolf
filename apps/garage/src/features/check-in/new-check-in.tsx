@@ -15,9 +15,7 @@ import { FormField } from "@/components/forms/form-field";
 import { useUnsavedChanges } from "@/components/forms/use-unsaved-changes";
 import { FormSelect, SelectInput } from "@/components/forms/fields";
 import { FUEL_LEVELS, JOB_SOURCES } from "@/config/checklists";
-import { createVehicle } from "@/features/vehicles/actions";
-import { OwnerPicker } from "@/features/vehicles/owner-picker";
-import { FUEL_LABELS, FUELS, type OwnerOption } from "@/features/vehicles/schemas";
+import { CustomerVehicleSheet } from "@/features/customers/customer-vehicle-shells";
 import { formatMobile } from "@/lib/validation";
 import { checkIn, searchCheckInVehicles } from "./actions";
 import { checkInSchema, FUEL_KEYS, SOURCE_KEYS, type CheckInInput, type CheckInVehicleOption } from "./schemas";
@@ -210,10 +208,10 @@ function CheckInForm({
   );
 }
 
-// ---------- Vehicle: find by registration or mobile, or add one inline ----------
+// ---------- Vehicle: find by registration or mobile, or add a customer and vehicle ----------
 
 export function VehiclePicker({ value, onChange, can, error }: { value: CheckInVehicleOption | null; onChange: (v: CheckInVehicleOption | null) => void; can: Can; error?: string }) {
-  const [mode, setMode] = useState<"search" | "new">("search");
+  const [adding, setAdding] = useState(false);
 
   if (value) {
     return (
@@ -233,10 +231,32 @@ export function VehiclePicker({ value, onChange, can, error }: { value: CheckInV
       </div>
     );
   }
-  return mode === "search" ? (
-    <VehicleSearch onPick={onChange} onNew={can.createVehicle ? () => setMode("new") : undefined} error={error} />
-  ) : (
-    <NewVehicle canCreateCustomer={can.createCustomer} onCreated={onChange} onCancel={() => setMode("search")} />
+  return (
+    <>
+      <VehicleSearch onPick={onChange} onNew={can.createVehicle ? () => setAdding(true) : undefined} error={error} />
+      {/* A new arrival is added with the same Add Customer & Vehicle form used everywhere. */}
+      <Presence open={adding}>
+        {(o) => (
+          <CustomerVehicleSheet
+            open={o}
+            onOpenChange={setAdding}
+            canCreateCustomer={can.createCustomer}
+            onSaved={(r) =>
+              onChange({
+                id: r.vehicleId,
+                registrationNo: r.registrationNo,
+                make: r.make,
+                model: r.model,
+                customerId: r.customerId,
+                customerName: r.customerName,
+                customerPhone: r.customerPhone,
+                openJob: null,
+              })
+            }
+          />
+        )}
+      </Presence>
+    </>
   );
 }
 
@@ -288,7 +308,7 @@ function VehicleSearch({ onPick, onNew, error }: { onPick: (v: CheckInVehicleOpt
             {onNew && (
               <Button type="button" variant="secondary" onClick={onNew}>
                 <CarFront />
-                New Vehicle
+                Add Customer &amp; Vehicle
               </Button>
             )}
           </div>
@@ -298,7 +318,7 @@ function VehicleSearch({ onPick, onNew, error }: { onPick: (v: CheckInVehicleOpt
         <div id="check-in-vehicle-results" className="rounded-inner hairline border-ui-border-base" aria-live="polite">
           {results.length === 0 ? (
             <p className="px-3 py-2.5 txt-compact-small text-ui-fg-muted">
-              {pending ? "Searching…" : onNew ? "No vehicle matches. Add it as a new vehicle." : "No vehicle matches."}
+              {pending ? "Searching…" : onNew ? "No vehicle matches. Use Add Customer & Vehicle." : "No vehicle matches."}
             </p>
           ) : (
             <ul role="listbox" className="max-h-72 overflow-y-auto">
@@ -329,102 +349,6 @@ function VehicleSearch({ onPick, onNew, error }: { onPick: (v: CheckInVehicleOpt
           )}
         </div>
       )}
-    </div>
-  );
-}
-
-const VEHICLE_FUEL_OPTIONS = [{ value: "", label: "Not specified" }, ...FUELS.map((f) => ({ value: f, label: FUEL_LABELS[f] }))];
-
-/**
- * Minimal vehicle record for the counter: owner, registration, make, model, fuel. Saved with
- * the Vehicles module's own action and validation; the full profile can be completed later.
- */
-function NewVehicle({ canCreateCustomer, onCreated, onCancel }: { canCreateCustomer: boolean; onCreated: (v: CheckInVehicleOption) => void; onCancel: () => void }) {
-  const [owner, setOwner] = useState<OwnerOption | null>(null);
-  const [values, setValues] = useState({ registrationNo: "", make: "", model: "", fuel: "" });
-  const [errors, setErrors] = useState<Record<string, string | undefined>>({});
-  const [existing, setExisting] = useState<{ registrationNo: string; ownerName: string } | null>(null);
-  const [pending, startTransition] = useTransition();
-  const set = (k: keyof typeof values) => (v: string) => setValues((s) => ({ ...s, [k]: v }));
-
-  async function pickByRegistration(registration: string, id?: string) {
-    const r = await searchCheckInVehicles(registration);
-    const match = r.ok ? (id ? r.data.find((v) => v.id === id) : r.data[0]) : undefined;
-    if (match) onCreated(match);
-    else toast.error("Search for the vehicle to pick it.");
-  }
-
-  function create() {
-    startTransition(async () => {
-      const r = await createVehicle({
-        customerId: owner?.id ?? "",
-        registrationNo: values.registrationNo,
-        make: values.make,
-        model: values.model,
-        fuel: (values.fuel || undefined) as never,
-      });
-      if (!r.ok) {
-        const f = r.fieldErrors ?? {};
-        setErrors({ customerId: f.customerId?.[0], registrationNo: f.registrationNo?.[0], make: f.make?.[0], model: f.model?.[0], fuel: f.fuel?.[0] });
-        toast.error(r.message);
-        return;
-      }
-      setErrors({});
-      if ("existing" in r.data) {
-        setExisting({ registrationNo: r.data.existing.registrationNo, ownerName: r.data.existing.ownerName });
-        return;
-      }
-      toast.success(r.message);
-      await pickByRegistration(values.registrationNo, r.data.id);
-    });
-  }
-
-  return (
-    <div
-      className="flex flex-col gap-4 rounded-inner hairline border-ui-border-base p-3"
-      onKeyDown={(e) => {
-        // These inputs sit inside the check-in form: Enter adds the vehicle, not the job.
-        // Skip when an inner control (the owner picker) already handled it.
-        if (e.key === "Enter" && !e.defaultPrevented && e.target instanceof HTMLInputElement) {
-          e.preventDefault();
-          create();
-        }
-      }}
-    >
-      <p className="txt-compact-small-plus text-ui-fg-base">New Vehicle</p>
-      <OwnerPicker value={owner} onChange={setOwner} canCreateCustomer={canCreateCustomer} error={errors.customerId} />
-      <div className="grid gap-4 sm:grid-cols-2">
-        <FormField label="Registration Number" required error={errors.registrationNo}>
-          {(p) => <Input {...p} value={values.registrationNo} onChange={(e) => set("registrationNo")(e.target.value)} autoComplete="off" placeholder="MH 12 AB 3456" className="font-mono uppercase" />}
-        </FormField>
-        <FormField label="Fuel" error={errors.fuel}>
-          {(p) => <SelectInput {...p} value={values.fuel} onChange={set("fuel")} options={VEHICLE_FUEL_OPTIONS} />}
-        </FormField>
-        <FormField label="Make" required error={errors.make}>
-          {(p) => <Input {...p} value={values.make} onChange={(e) => set("make")(e.target.value)} autoComplete="off" placeholder="Maruti Suzuki" />}
-        </FormField>
-        <FormField label="Model" required error={errors.model}>
-          {(p) => <Input {...p} value={values.model} onChange={(e) => set("model")(e.target.value)} autoComplete="off" placeholder="Swift" />}
-        </FormField>
-      </div>
-      {existing && (
-        <div role="alert" className="flex flex-wrap items-center justify-between gap-2 rounded-inner hairline border-ui-tag-orange-border bg-ui-tag-orange-bg p-3 txt-compact-small text-ui-tag-orange-text">
-          <span>
-            <span className="font-mono">{existing.registrationNo}</span> is already in your garage, owned by {existing.ownerName}.
-          </span>
-          <Button type="button" size="small" variant="secondary" onClick={() => startTransition(() => pickByRegistration(existing.registrationNo))}>
-            Use This Vehicle
-          </Button>
-        </div>
-      )}
-      <div className="flex justify-end gap-2">
-        <Button type="button" variant="transparent" onClick={onCancel}>
-          Cancel
-        </Button>
-        <Button type="button" variant="secondary" onClick={create} disabled={pending}>
-          {pending ? "Adding…" : "Add Vehicle"}
-        </Button>
-      </div>
     </div>
   );
 }

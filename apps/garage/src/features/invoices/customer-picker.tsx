@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useState, useTransition } from "react";
-import Link from "next/link";
 import { toast } from "sonner";
 import { Search, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -9,6 +8,8 @@ import { Input } from "@/components/ui/input";
 import { FormField } from "@/components/forms/form-field";
 import type { OwnerOption } from "@/features/vehicles/schemas";
 import { formatMobile } from "@/lib/validation";
+import { Presence } from "@/components/ui/presence";
+import { CustomerVehicleSheet } from "@/features/customers/customer-vehicle-shells";
 import { getBillingCustomer, searchBillingCustomers } from "./actions";
 import type { BillingCustomer } from "./queries";
 
@@ -31,6 +32,7 @@ export function CustomerPicker({
   const [results, setResults] = useState<OwnerOption[] | null>(null);
   const [searching, startSearch] = useTransition();
   const [loading, startLoad] = useTransition();
+  const [adding, setAdding] = useState(false);
 
   useEffect(() => {
     const term = q.trim();
@@ -112,10 +114,9 @@ export function CustomerPicker({
               ) : canCreateCustomer ? (
                 <>
                   No customer matches.{" "}
-                  <Link href="/vehicles?new=1" target="_blank" className="text-ui-fg-interactive hover:underline">
-                    Add them in Vehicles &amp; Customers
-                  </Link>{" "}
-                  first.
+                  <button type="button" onClick={() => setAdding(true)} className="text-ui-fg-interactive hover:underline">
+                    Add Customer &amp; Vehicle
+                  </button>
                 </>
               ) : (
                 "No customer matches."
@@ -142,6 +143,24 @@ export function CustomerPicker({
           )}
         </div>
       )}
+      {canCreateCustomer && (
+        <div>
+          <Button type="button" size="small" variant="secondary" onClick={() => setAdding(true)}>
+            Add Customer &amp; Vehicle
+          </Button>
+        </div>
+      )}
+      {/* The same form used everywhere; the new customer is picked as soon as it's saved. */}
+      <Presence open={adding}>
+        {(o) => (
+          <CustomerVehicleSheet
+            open={o}
+            onOpenChange={setAdding}
+            canCreateCustomer={canCreateCustomer}
+            onSaved={(r) => pick({ id: r.customerId, name: r.customerName, code: r.customerCode, phone: r.customerPhone })}
+          />
+        )}
+      </Presence>
     </div>
   );
 }

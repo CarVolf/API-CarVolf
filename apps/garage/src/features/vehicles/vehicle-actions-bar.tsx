@@ -14,13 +14,12 @@ import { EditVehicleSheet } from "./vehicle-form";
 import type { OwnerOption, VehicleInput } from "./schemas";
 import { Presence } from "@/components/ui/presence";
 
-/** "Add Vehicle" on the list page. */
-/** Opens Add Vehicle, which asks for the owner first (an existing customer or a new one). */
+/** The list page's primary action: a customer always comes in with their vehicle. */
 export function AddVehicleButton() {
   return (
     <Button render={<Link href="/vehicles/new" />} nativeButton={false}>
       <Plus />
-      Add Vehicle & Owner
+      Add Customer & Vehicle
     </Button>
   );
 }

@@ -8,9 +8,7 @@ import { UrlSelectFilter } from "@/components/data-table/url-select-filter";
 import { PageHeader } from "@/components/layout/page-header";
 import { StatCard } from "@/components/layout/stat-card";
 import { Card } from "@/components/ui/card";
-import { AddCustomerButton } from "@/features/customers/customer-actions-bar";
 import { OwnersTable } from "@/features/customers/owners-table";
-import { getLocationOptions } from "@/features/master/locations";
 import { CUSTOMER_SORT, customerStats, listCustomers } from "@/features/customers/queries";
 import { CUSTOMER_TYPE_LABELS, CUSTOMER_TYPES } from "@/features/customers/schemas";
 import { AddVehicleButton } from "@/features/vehicles/vehicle-actions-bar";
@@ -44,12 +42,9 @@ async function OwnersAndVehicles({ ctx, sp }: { ctx: GarageContext; sp: SP }) {
   const params = parseListParams(sp, CUSTOMER_SORT);
   const type = typeof sp.type === "string" ? sp.type : undefined;
   const canAddVehicle = can(ctx.access, "vehicles", "create");
-  const canAddCustomer = can(ctx.access, "customers", "create");
-  const [{ rows, total }, stats, locations] = await Promise.all([
-    listCustomers(params, { type, withVehicles: true }, ctx),
-    customerStats(),
-    canAddCustomer ? getLocationOptions() : null,
-  ]);
+  // Customers are always added with their vehicle; the old ?new=1 link opens that form.
+  if (sp.new === "1" && canAddVehicle) redirect("/vehicles/new");
+  const [{ rows, total }, stats] = await Promise.all([listCustomers(params, { type, withVehicles: true }, ctx), customerStats()]);
 
   return (
     <>
@@ -59,8 +54,6 @@ async function OwnersAndVehicles({ ctx, sp }: { ctx: GarageContext; sp: SP }) {
         actions={
           <>
             <ExportCsvButton href="/customers/export" params={sp} access={ctx.access} module="customers" iconOnly />
-            {/* Secondary: a customer with no vehicle yet, such as a counter-sale buyer. */}
-            {locations && <AddCustomerButton locations={locations} variant="secondary" defaultOpen={sp.new === "1"} />}
             {canAddVehicle && <AddVehicleButton />}
           </>
         }
