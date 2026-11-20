@@ -56,8 +56,8 @@ export function estimateToInput(
         taxRate: rate(l),
       })),
     parts: lines
-      .filter((l) => l.kind === "part" && l.partId)
-      .map((l) => ({ partId: l.partId!, description: l.description, quantity: l.quantity, unitPrice: paiseToInput(l.unitPrice), taxRate: rate(l) })),
+      .filter((l) => l.kind === "part")
+      .map((l) => ({ partId: l.partId ?? "", description: l.description, quantity: l.quantity, unitPrice: paiseToInput(l.unitPrice), taxRate: rate(l) })),
     charges: lines
       .filter((l) => l.kind === "labour" || l.kind === "other")
       .map((l) => ({ kind: l.kind as "labour" | "other", description: l.description, unitPrice: paiseToInput(l.unitPrice), taxRate: rate(l) })),

@@ -92,13 +92,18 @@ export const serviceLineSchema = z
     if (!v.description) ctx.addIssue({ code: "custom", path: ["description"], message: "Enter the service name." });
   });
 
-export const partLineSchema = z.object({
-  partId: z.uuid("Choose a part from inventory."),
-  description,
-  quantity: positiveQty,
-  unitPrice: rupees("price"),
-  taxRate: taxRateBp,
-});
+/** A catalogue part (partId), or an outside part typed by name (partId ""): billed, not taken from stock. */
+export const partLineSchema = z
+  .object({
+    partId: z.union([z.uuid("Choose a part from the list, or type its name."), z.literal("")]),
+    description,
+    quantity: positiveQty,
+    unitPrice: rupees("price"),
+    taxRate: taxRateBp,
+  })
+  .superRefine((v, ctx) => {
+    if (!v.partId && !v.description) ctx.addIssue({ code: "custom", path: ["partId"], message: "Choose a part, or type its name." });
+  });
 
 export const CHARGE_KINDS = ["labour", "other"] as const;
 export const CHARGE_KIND_LABELS: Record<(typeof CHARGE_KINDS)[number], string> = { labour: "Labour", other: "Other" };
@@ -140,8 +145,9 @@ export function checkLines(v: LinesShapeValues, ctx: z.RefinementCtx, opts: { no
     seen.add(key);
   });
   v.parts.forEach((p, i) => {
-    if (seen.has(`part:${p.partId}`)) ctx.addIssue({ code: "custom", path: ["parts", i, "partId"], message: `This part is already on the ${noun}. Change that line's quantity instead.` });
-    seen.add(`part:${p.partId}`);
+    const key = p.partId ? `part:${p.partId}` : `partdesc:${p.description.toLowerCase()}`;
+    if (seen.has(key)) ctx.addIssue({ code: "custom", path: ["parts", i, "partId"], message: `This part is already on the ${noun}. Change that line's quantity instead.` });
+    seen.add(key);
   });
   v.charges.forEach((c, i) => {
     const key = `${c.kind}:${c.description.toLowerCase()}`;
@@ -225,7 +231,7 @@ export function formLines(v: Pick<EstimateValues, "services" | "parts" | "charge
     ...v.parts.map((p) => ({
       kind: "part" as const,
       garageServiceId: null,
-      partId: p.partId,
+      partId: p.partId || null,
       description: p.description,
       quantity: p.quantity,
       unitPrice: p.unitPrice,

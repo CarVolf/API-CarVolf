@@ -127,7 +127,6 @@ async function resolveCatalogue(tx: Tx, garageId: string, lines: PricedLineDraft
       throw new WorkOrderError(`Quantity for ${l.description} isn't a number.`);
     }
     if (q <= 0) throw new WorkOrderError(`Quantity for ${l.description} must be more than zero.`);
-    if (l.kind === "part" && !l.partId) throw new WorkOrderError(`${l.description}: choose the part from inventory.`);
     const p = l.partId ? pById.get(l.partId) : undefined;
     if (l.partId && !p) throw new WorkOrderError(`${l.description} isn't in the parts catalogue.`);
     const s = l.garageServiceId ? sById.get(l.garageServiceId) : undefined;

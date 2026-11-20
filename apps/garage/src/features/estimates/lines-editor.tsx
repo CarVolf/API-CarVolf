@@ -66,6 +66,9 @@ function rateOptions(current: string | undefined) {
   return rates.sort((a, b) => a - b).map((bp) => ({ value: String(bp), label: formatRateBp(bp) }));
 }
 
+/** Combobox value standing for a name typed in, not picked from the catalogue. */
+const TYPED = "__typed__";
+
 export function Err({ message }: { message?: string }) {
   return message ? <p className="text-sm text-destructive">{message}</p> : null;
 }
@@ -168,35 +171,43 @@ export function LineCards({
             return (
               <li key={f.id} className={`grid grid-cols-2 gap-3 border-t border-border px-4 py-3 2xl:items-start ${SERVICE_COLS}`}>
                 <div className="col-span-2 flex flex-col gap-1 2xl:col-span-1">
-                  <CellLabel>{custom ? "Custom Service" : "Service"}</CellLabel>
-                  {custom ? (
-                    <Input aria-label={`Service name, line ${i + 1}`} aria-invalid={e?.description ? true : undefined} {...register(`services.${i}.description`)} placeholder="e.g. Underbody coating" />
-                  ) : (
-                    <Controller
-                      control={control}
-                      name={`services.${i}.garageServiceId`}
-                      render={({ field }) => (
+                  <CellLabel>Service</CellLabel>
+                  <Controller
+                    control={control}
+                    name={`services.${i}.garageServiceId`}
+                    render={({ field }) => {
+                      // A typed name that isn't in the catalogue is kept as a custom service line.
+                      const name = l?.description ?? f.description;
+                      const typed = custom && name ? [{ value: TYPED, label: name }] : [];
+                      return (
                         <ComboboxInput
                           aria-label={`Service, line ${i + 1}`}
-                          aria-invalid={e?.garageServiceId ? true : undefined}
-                          value={field.value}
+                          aria-invalid={e?.garageServiceId || e?.description ? true : undefined}
+                          value={custom ? (name ? TYPED : "") : field.value}
                           onBlur={field.onBlur}
                           onChange={(v) => {
+                            if (v === TYPED) return;
                             field.onChange(v);
+                            setValue(`services.${i}.custom`, false);
                             const s = svcById.get(v);
+                            setValue(`services.${i}.description`, s?.name ?? "");
                             if (!s) return;
-                            setValue(`services.${i}.description`, s.name);
                             setValue(`services.${i}.unitPrice`, paiseToInput(s.unitPrice));
                             setValue(`services.${i}.minutes`, String(s.minutes));
                             setValue(`services.${i}.taxRate`, String(s.taxRate));
                           }}
-                          options={serviceOptions.map((o) => ({ ...o, disabled: o.value !== field.value && chosenSvc.has(o.value) }))}
-                          placeholder="Search the service catalogue"
-                          emptyText="No service by that name. Add a custom service instead."
+                          onCreate={(text) => {
+                            field.onChange("");
+                            setValue(`services.${i}.custom`, true);
+                            setValue(`services.${i}.description`, text, { shouldValidate: formState.isSubmitted });
+                          }}
+                          options={[...typed, ...serviceOptions.map((o) => ({ ...o, disabled: o.value !== field.value && chosenSvc.has(o.value) }))]}
+                          placeholder="Search a service, or type a new one"
+                          emptyText="Type the service name to add it."
                         />
-                      )}
-                    />
-                  )}
+                      );
+                    }}
+                  />
                   <Err message={e?.garageServiceId?.message ?? e?.description?.message} />
                   {!custom && l?.minutes && /^\d+$/.test(l.minutes) && <p className="text-xs text-muted-foreground 2xl:hidden">About {formatDuration(Number(l.minutes))}</p>}
                 </div>
@@ -228,15 +239,9 @@ export function LineCards({
           })}
         </ul>
         <div className="flex flex-wrap items-center gap-2 border-t border-border px-4 pt-3">
-          {serviceOptions.length > 0 && (
-            <Button type="button" variant="outline" size="sm" onClick={() => services.append({ custom: false, garageServiceId: "", description: "", minutes: "", unitPrice: "", taxRate: "1800" })}>
-              <Plus />
-              Add Service
-            </Button>
-          )}
-          <Button type="button" variant="ghost" size="sm" onClick={() => services.append({ custom: true, garageServiceId: "", description: "", minutes: "", unitPrice: "", taxRate: "1800" })}>
+          <Button type="button" variant="outline" size="sm" onClick={() => services.append({ custom: false, garageServiceId: "", description: "", minutes: "", unitPrice: "", taxRate: "1800" })}>
             <Plus />
-            Add Custom Service
+            Add Service
           </Button>
           <Err message={arrayMessage(errors.services)} />
         </div>
@@ -262,27 +267,38 @@ export function LineCards({
                   <Controller
                     control={control}
                     name={`parts.${i}.partId`}
-                    render={({ field }) => (
-                      <ComboboxInput
-                        aria-label={`Part, line ${i + 1}`}
-                        aria-invalid={e?.partId ? true : undefined}
-                        value={field.value}
-                        onBlur={field.onBlur}
-                        onChange={(v) => {
-                          field.onChange(v);
-                          const chosen = partById.get(v);
-                          if (!chosen) return;
-                          setValue(`parts.${i}.description`, chosen.name);
-                          setValue(`parts.${i}.unitPrice`, paiseToInput(chosen.sellingPrice));
-                          setValue(`parts.${i}.taxRate`, String(chosen.taxRate));
-                        }}
-                        options={partOptions.map((o) => ({ ...o, disabled: o.value !== field.value && chosenParts.has(o.value) }))}
-                        placeholder="Search part no. or name"
-                        emptyText="No part matches. Add it in the Parts Catalogue first."
-                      />
-                    )}
+                    render={({ field }) => {
+                      // A typed name that isn't in the catalogue is an outside part: billed, not taken from stock.
+                      const name = l?.description ?? f.description;
+                      const outside = !field.value && Boolean(name);
+                      return (
+                        <ComboboxInput
+                          aria-label={`Part, line ${i + 1}`}
+                          aria-invalid={e?.partId || e?.description ? true : undefined}
+                          value={outside ? TYPED : field.value}
+                          onBlur={field.onBlur}
+                          onChange={(v) => {
+                            if (v === TYPED) return;
+                            field.onChange(v);
+                            const chosen = partById.get(v);
+                            setValue(`parts.${i}.description`, chosen?.name ?? "");
+                            if (!chosen) return;
+                            setValue(`parts.${i}.unitPrice`, paiseToInput(chosen.sellingPrice));
+                            setValue(`parts.${i}.taxRate`, String(chosen.taxRate));
+                          }}
+                          onCreate={(text) => {
+                            field.onChange("");
+                            setValue(`parts.${i}.description`, text, { shouldValidate: formState.isSubmitted });
+                          }}
+                          options={[...(outside ? [{ value: TYPED, label: name! }] : []), ...partOptions.map((o) => ({ ...o, disabled: o.value !== field.value && chosenParts.has(o.value) }))]}
+                          placeholder="Search part no. or name, or type a new one"
+                          emptyText="Type the part name to add it."
+                        />
+                      );
+                    }}
                   />
-                  <Err message={e?.partId?.message} />
+                  <Err message={e?.partId?.message ?? e?.description?.message} />
+                  {!l?.partId && l?.description && <p className="text-xs text-muted-foreground">Outside part: billed, not taken from stock</p>}
                   {p &&
                     want > 0 &&
                     (have >= want ? (

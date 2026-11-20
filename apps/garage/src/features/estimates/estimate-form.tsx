@@ -69,7 +69,7 @@ export function EstimateForm({
             form={lines}
             options={options}
             keep={{ services: defaults.services.map((d) => d.garageServiceId).filter(Boolean), parts: defaults.parts.map((d) => d.partId).filter(Boolean) }}
-            partsHint="Parts come from inventory so the Service Order can reserve them."
+            partsHint="Parts picked from inventory are reserved by the Service Order; a typed name is an outside part, billed but not taken from stock."
           />
           <Card>
             <CardContent>

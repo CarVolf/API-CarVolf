@@ -163,7 +163,7 @@ export function CreateServiceOrderForm({
             </CardContent>
           </Card>
 
-          <LineCards form={lines} options={options} partsHint="Parts come from inventory; the Service Order reserves them as soon as it is created." />
+          <LineCards form={lines} options={options} partsHint="Parts picked from inventory are reserved when the Service Order is created; a typed name is an outside part, billed but not taken from stock." />
 
           <Card>
             <CardContent>

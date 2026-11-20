@@ -7,7 +7,6 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { AlertsForm } from "@/features/settings/alerts-form";
 import { CompanyForm } from "@/features/settings/company-form";
 import { DocumentsForm } from "@/features/settings/documents-form";
-import { PartsMaster } from "@/features/settings/parts-master";
 import { getSettingsData } from "@/features/settings/queries";
 import { TaxRatesTable } from "@/features/settings/tax-rates";
 import { WorkflowForm } from "@/features/settings/workflow-form";
@@ -27,7 +26,7 @@ export default async function SettingsPage() {
 
   return (
     <>
-      <PageHeader title="Settings" description="Company details, service workflow, GST rates, document numbering, part categories and alerts for this garage." />
+      <PageHeader title="Settings" description="Company details, service workflow, GST rates, document numbering and alerts for this garage." />
       <SectionTabs entry="settings" access={ctx.access} label="Settings" />
       <Tabs defaultValue="company">
         <TabsList>
@@ -36,7 +35,6 @@ export default async function SettingsPage() {
           <TabsTrigger value="tax">Tax</TabsTrigger>
           <TabsTrigger value="numbering">Numbering</TabsTrigger>
           <TabsTrigger value="documents">Documents</TabsTrigger>
-          <TabsTrigger value="parts">Parts Master</TabsTrigger>
           <TabsTrigger value="alerts">Alerts</TabsTrigger>
         </TabsList>
 
@@ -101,10 +99,6 @@ export default async function SettingsPage() {
               <DocumentsForm defaults={data.documents} canEdit={canConfigure} />
             </CardContent>
           </Card>
-        </TabsContent>
-
-        <TabsContent value="parts" className="mt-4">
-          <PartsMaster categories={data.parts.categories} brands={data.parts.brands} shared={data.parts.shared} canEdit={canConfigure} />
         </TabsContent>
 
         <TabsContent value="alerts" className="mt-4">

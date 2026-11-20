@@ -138,9 +138,8 @@ One list for both: each customer with the vehicles they own. A customer can own 
   - **Tax:** category rows with HSN/SAC and rate; place of supply defaults; reverse charge.
   - **Numbering:** read-only formats + next numbers.
   - **Documents:** invoice terms, estimate validity (default 15 days), footer line, signature.
-  - **Parts Master:** the garage's own part categories (name, HSN, default GST) and brands, with how many parts use each. They show up in the part drawer beside the shared CarVolf lists; a category's HSN and rate fill in as defaults. Names can't repeat within the garage or repeat a shared one. Renaming updates the parts filed under it; delete only when no part uses it. `settings.settings` right.
   - **Alerts:** event × channel toggles, quiet hours (stored now, sent in R2).
-- **Data:** `garage`, `garage_setting`, `tax_rate`, `document_sequence`, `garage_part_category`, `garage_part_brand`.
+- **Data:** `garage`, `garage_setting`, `tax_rate`, `document_sequence`.
 
 ### 3.6 Garage Profile
 *`/garage` · `garage_profile` · owner*

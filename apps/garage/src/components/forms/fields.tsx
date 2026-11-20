@@ -28,6 +28,8 @@ import { cn } from "@/lib/utils";
 export type Option = { value: string; label: string; disabled?: boolean };
 
 const EMPTY_OPTION = "__empty__";
+const CREATE_OPTION = "__create__";
+const addLabel = (text: string) => `Add “${text}”`;
 
 type A11y = { id?: string; "aria-label"?: string; "aria-invalid"?: true; "aria-describedby"?: string; required?: boolean };
 
@@ -97,6 +99,8 @@ export function ComboboxInput({
   disabled,
   className,
   onBlur,
+  onCreate,
+  createLabel = addLabel,
   ...a11y
 }: A11y & {
   value: string | undefined | null;
@@ -107,16 +111,29 @@ export function ComboboxInput({
   disabled?: boolean;
   className?: string;
   onBlur?: () => void;
+  /** Lets the user keep what they typed when it isn't in the list: the last option becomes "Add “…”". */
+  onCreate?: (text: string) => void;
+  createLabel?: (text: string) => string;
 }) {
-  const items = useMemo(
-    () => ComboboxPrimitive.createItems(options, { getValue: (o) => o.value, getLabel: (o) => o.label }),
-    [options],
-  );
+  const [query, setQuery] = useState("");
+  const text = query.trim();
+  const canCreate = Boolean(onCreate) && text.length > 0 && !options.some((o) => o.label.toLowerCase() === text.toLowerCase());
+  const items = useMemo(() => {
+    const all = canCreate ? [...options, { value: CREATE_OPTION, label: createLabel(text) }] : options;
+    return ComboboxPrimitive.createItems(all, { getValue: (o) => o.value, getLabel: (o) => o.label });
+  }, [options, canCreate, text, createLabel]);
   return (
     <Combobox
       items={items}
       value={value ? value : null}
-      onValueChange={(v) => onChange(v == null ? "" : String(v))}
+      onValueChange={(v) => {
+        if (v === CREATE_OPTION) {
+          onCreate?.(text);
+          return;
+        }
+        onChange(v == null ? "" : String(v));
+      }}
+      onInputValueChange={(v) => setQuery(v)}
       disabled={disabled}
     >
       <ComboboxInputPrimitive

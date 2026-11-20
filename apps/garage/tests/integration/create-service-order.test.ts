@@ -161,4 +161,24 @@ describe.skipIf(!url)("create service order (integration)", () => {
     const foreign = await createServiceOrder({ ...base(vehicleIds[1]!), allowSecondOpenJob: true, parts: [{ ...base("x").parts[0]!, partId: "00000000-0000-7000-8000-000000000001" }] });
     expect(foreign.ok).toBe(false);
   });
+
+  it("keeps a typed service and an outside part, billed but not taken from stock", async () => {
+    auth.rights = new Set(["job_sheets.create"]);
+    const [before] = await db.select().from(schema.stockLevel).where(eq(schema.stockLevel.partId, oil));
+    const r = await createServiceOrder({
+      ...base(vehicleIds[1]!),
+      allowSecondOpenJob: true,
+      services: [{ custom: true, garageServiceId: "", description: "Underbody coating", minutes: "", unitPrice: "1500", taxRate: "1800" }],
+      parts: [{ partId: "", description: "Wiper blade (customer brand)", quantity: "2", unitPrice: "350", taxRate: "1800" }],
+      charges: [],
+      discountValue: "",
+    });
+    if (!r.ok || "openJob" in r.data) throw new Error(JSON.stringify(r));
+    const lines = await db.select().from(schema.workOrderLine).where(eq(schema.workOrderLine.workOrderId, r.data.id));
+    const outside = lines.find((l) => l.description === "Wiper blade (customer brand)")!;
+    expect(outside).toMatchObject({ kind: "part", partId: null, availability: null, unitPrice: 350_00 });
+    expect(lines.find((l) => l.description === "Underbody coating")).toMatchObject({ kind: "service", garageServiceId: null });
+    const [after] = await db.select().from(schema.stockLevel).where(eq(schema.stockLevel.partId, oil));
+    expect(after!.reserved).toBe(before!.reserved);
+  });
 });

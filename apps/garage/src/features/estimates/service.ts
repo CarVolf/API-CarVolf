@@ -115,7 +115,12 @@ async function resolveLines(tx: Tx, garageId: string, branchId: string, lines: E
   return lines.map((l) => {
     if (!Number.isInteger(l.unitPrice) || l.unitPrice < 0) throw new EstimateError(`Price for ${l.description || "a line"} isn't valid.`);
     if (l.kind === "part") {
-      const p = l.partId ? pById.get(l.partId) : undefined;
+      if (!l.partId) {
+        // An outside part, typed by name: billed, not taken from stock.
+        if (!l.description.trim()) throw new EstimateError("Every part needs a name.");
+        return { ...l, description: l.description.trim(), hsnSac: null, unit: "nos" };
+      }
+      const p = pById.get(l.partId);
       if (!p) throw new EstimateError(`${l.description || "A part"} isn't in the parts catalogue. Choose the part from inventory.`);
       return { ...l, description: l.description.trim() || p.name, hsnSac: p.hsnCode, unit: p.unit };
     }
