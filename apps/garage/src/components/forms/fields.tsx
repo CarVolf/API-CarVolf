@@ -16,7 +16,7 @@ import {
   ComboboxList,
 } from "@/components/ui/combobox";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Select, SelectContent, SelectItem, SelectTrigger } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
 
 /**
@@ -55,12 +55,11 @@ export function SelectInput({
   // travels under a sentinel inside the select and maps back to "" for the form.
   const hasEmpty = options.some((o) => o.value === "");
   const toInner = (v: string) => (v === "" ? EMPTY_OPTION : v);
-  const items = useMemo(() => options.map((o) => ({ value: toInner(o.value), label: o.label })), [options]);
+  const selected = options.find((o) => o.value === (value ?? ""));
   return (
     <Select
-      items={items}
-      value={value ? value : hasEmpty ? EMPTY_OPTION : null}
-      onValueChange={(v) => onChange(v == null || v === EMPTY_OPTION ? "" : String(v))}
+      value={value ? value : hasEmpty ? EMPTY_OPTION : ""}
+      onValueChange={(v) => onChange(v === EMPTY_OPTION ? "" : v)}
       disabled={disabled}
     >
       <SelectTrigger
@@ -69,16 +68,16 @@ export function SelectInput({
         aria-invalid={a11y["aria-invalid"]}
         aria-describedby={a11y["aria-describedby"]}
         onBlur={onBlur}
-        className={cn(
-          "w-full justify-between rounded-control hairline border-ui-border-field bg-ui-bg-field px-3.5 txt-compact-medium text-ui-fg-base hover:bg-ui-bg-field-hover data-[popup-open]:border-ui-border-interactive data-[popup-open]:bg-ui-bg-base aria-invalid:border-ui-border-error [&_svg]:text-ui-fg-icon",
-          className,
-        )}
+        className={cn("w-full", className)}
       >
-        <SelectValue placeholder={<span className="text-ui-fg-muted">{placeholder}</span>} />
+        {/* The label is rendered here, not by Radix's SelectValue, so server and client HTML match. */}
+        <span data-slot="select-value" className={cn("truncate", !selected && "text-muted-foreground")}>
+          {selected?.label ?? placeholder}
+        </span>
       </SelectTrigger>
-      <SelectContent className="max-h-80 min-w-(--anchor-width) rounded-menu p-1 shadow-elevation-flyout">
+      <SelectContent>
         {options.map((o) => (
-          <SelectItem key={o.value || EMPTY_OPTION} value={toInner(o.value)} disabled={o.disabled} className="txt-compact-medium">
+          <SelectItem key={o.value || EMPTY_OPTION} value={toInner(o.value)} disabled={o.disabled}>
             {o.label}
           </SelectItem>
         ))}
@@ -130,11 +129,11 @@ export function ComboboxInput({
         showClear={Boolean(value)}
         className={cn("w-full", className)}
       />
-      <ComboboxContent className="rounded-menu p-1 shadow-elevation-flyout">
-        <ComboboxEmpty className="px-3 py-2 txt-compact-small text-ui-fg-muted">{emptyText}</ComboboxEmpty>
+      <ComboboxContent className="rounded-lg p-1 shadow-md">
+        <ComboboxEmpty className="px-3 py-2 text-sm text-muted-foreground">{emptyText}</ComboboxEmpty>
         <ComboboxList className="max-h-72">
           {(o: Option) => (
-            <ComboboxItem key={o.value} value={o.value} disabled={o.disabled} className="txt-compact-medium">
+            <ComboboxItem key={o.value} value={o.value} disabled={o.disabled} className="text-sm">
               {o.label}
             </ComboboxItem>
           )}
@@ -185,20 +184,20 @@ export function DatePickerInput({
           disabled={disabled}
           onBlur={onBlur}
           className={cn(
-            "flex h-10 w-full items-center gap-2 rounded-control hairline border-ui-border-field bg-ui-bg-field px-3.5 text-left txt-compact-medium text-ui-fg-base outline-none hover:bg-ui-bg-field-hover focus-visible:border-ui-border-interactive disabled:cursor-not-allowed disabled:opacity-40 aria-invalid:border-ui-border-error data-[popup-open]:border-ui-border-interactive data-[popup-open]:bg-ui-bg-base",
+            "flex h-10 w-full items-center gap-2 rounded-lg border border-input bg-card px-3.5 text-left text-sm text-foreground outline-none hover:bg-accent focus-visible:border-ring disabled:cursor-not-allowed disabled:opacity-40 aria-invalid:border-destructive data-[popup-open]:border-ring data-[popup-open]:bg-card",
             className,
           )}
         >
-          <CalendarDays className="size-4 shrink-0 text-ui-fg-icon" aria-hidden />
-          <span className={cn("flex-1 truncate", !selected && "text-ui-fg-muted")}>
+          <CalendarDays className="size-4 shrink-0 text-muted-foreground" aria-hidden />
+          <span className={cn("flex-1 truncate", !selected && "text-muted-foreground")}>
             {selected ? format(selected, "d MMM yyyy") : placeholder}
           </span>
         </PopoverTrigger>
         {selected && !disabled && (
           <Button
             type="button"
-            variant="transparent"
-            size="icon-small"
+            variant="ghost"
+            size="icon-sm"
             aria-label="Clear date"
             className="absolute top-1/2 right-1 -translate-y-1/2"
             onClick={() => onChange("")}
@@ -207,7 +206,7 @@ export function DatePickerInput({
           </Button>
         )}
       </div>
-      <PopoverContent align="start" className="w-auto rounded-menu p-2 shadow-elevation-flyout">
+      <PopoverContent align="start" className="w-auto rounded-lg p-2 shadow-md">
         <CalendarPanel
           selected={selected}
           fromYear={fromYear}

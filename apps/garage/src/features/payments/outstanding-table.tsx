@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { BellRing, IndianRupee, Wallet } from "lucide-react";
 import { columnHelper, DataTable, type Columns } from "@/components/data-table/data-table";
 import { EmptyState } from "@/components/layout/empty-state";
-import { Badge } from "@/components/ui/badge";
+import { StatusBadge } from "@/components/carvolf/status-badge";
 import { Button } from "@/components/ui/button";
 import { PresenceFor } from "@/components/ui/presence-for";
 import { formatDate, formatINR } from "@/lib/format";
@@ -42,13 +42,13 @@ export function OutstandingTable({
       cell: ({ row }) => (
         <div className="min-w-0">
           <div>{row.original.customerName}</div>
-          <div className="txt-compact-xsmall text-ui-fg-muted">
+          <div className="text-xs text-muted-foreground">
             {row.original.registrationNo ? (
               <>
                 {row.original.vehicle} · <span className="font-mono">{row.original.registrationNo}</span>
               </>
             ) : (
-              <span className="txt-numeric">{formatMobile(row.original.customerPhone)}</span>
+              <span className="tabular-nums">{formatMobile(row.original.customerPhone)}</span>
             )}
           </div>
         </div>
@@ -57,7 +57,7 @@ export function OutstandingTable({
     col.accessor("number", {
       header: "Invoice",
       cell: ({ row }) => (
-        <Link href={`/invoices/${row.original.id}`} className="font-mono whitespace-nowrap text-ui-fg-interactive hover:underline">
+        <Link href={`/invoices/${row.original.id}`} className="font-mono whitespace-nowrap text-primary hover:underline">
           {row.original.number}
         </Link>
       ),
@@ -67,13 +67,13 @@ export function OutstandingTable({
       cell: ({ row }) => (
         <span className="inline-flex flex-wrap items-center gap-1 whitespace-nowrap">
           {row.original.dueDate ? formatDate(row.original.dueDate) : "—"}
-          {row.original.payLater && <Badge color={invoiceTag.pay_later.color}>{invoiceTag.pay_later.label}</Badge>}
+          {row.original.payLater && <StatusBadge tone={invoiceTag.pay_later.color}>{invoiceTag.pay_later.label}</StatusBadge>}
         </span>
       ),
     }),
     col.accessor("daysOverdue", {
       header: "Days Overdue",
-      cell: ({ row }) => (row.original.daysOverdue > 0 ? <span className="text-ui-fg-error">{row.original.daysOverdue}</span> : <span className="text-ui-fg-muted">Not due</span>),
+      cell: ({ row }) => (row.original.daysOverdue > 0 ? <span className="text-destructive">{row.original.daysOverdue}</span> : <span className="text-muted-foreground">Not due</span>),
     }),
     col.accessor("due", { header: "Amount Due", cell: ({ row }) => formatINR(row.original.due / 100) }),
     col.display({
@@ -82,12 +82,12 @@ export function OutstandingTable({
       cell: ({ row }) => (
         <div className="flex justify-end gap-1" onClick={(e) => e.stopPropagation()}>
           {canCollect && (
-            <Button size="small" variant="secondary" onClick={() => setCollect(row.original)}>
+            <Button size="sm" variant="outline" onClick={() => setCollect(row.original)}>
               <IndianRupee />
               Collect
             </Button>
           )}
-          <Button size="small" variant="transparent" disabled aria-describedby={REMIND_NOTE_ID}>
+          <Button size="sm" variant="ghost" disabled aria-describedby={REMIND_NOTE_ID}>
             <BellRing />
             Remind
           </Button>
@@ -107,8 +107,8 @@ export function OutstandingTable({
         meta={{
           customerName: { sortKey: "customer" },
           dueDate: { sortKey: "due" },
-          daysOverdue: { align: "right", className: "txt-numeric" },
-          due: { align: "right", sortKey: "amount", className: "txt-numeric" },
+          daysOverdue: { align: "right", className: "tabular-nums" },
+          due: { align: "right", sortKey: "amount", className: "tabular-nums" },
           actions: { align: "right" },
         }}
         empty={

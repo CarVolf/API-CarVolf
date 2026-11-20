@@ -42,12 +42,12 @@ export function PartsMaster({
   canEdit: boolean;
 }) {
   return (
-    <div className="flex flex-col gap-6">
-      <p className="txt-compact-small text-ui-fg-subtle">
+    <div className="flex flex-col gap-4">
+      <p className="text-sm text-muted-foreground">
         Add the categories and brands your garage uses that aren&apos;t in the CarVolf lists ({plural(shared.categories, "category", "categories")}, {plural(shared.brands, "brand")}). They show up
         beside them when adding a part.
       </p>
-      <div className="grid items-start gap-6 lg:grid-cols-2">
+      <div className="grid items-start gap-4 lg:grid-cols-2">
         <CategoriesSection rows={categories} canEdit={canEdit} />
         <BrandsSection rows={brands} canEdit={canEdit} />
       </div>
@@ -58,13 +58,13 @@ export function PartsMaster({
 function SectionHeader({ title, action }: { title: string; action?: React.ReactNode }) {
   return (
     <div className="flex min-h-10 items-center justify-between gap-3">
-      <h2 className="h3-core text-ui-fg-base">{title}</h2>
+      <h2 className="text-base font-semibold text-foreground">{title}</h2>
       {action}
     </div>
   );
 }
 
-const Parts = ({ n }: { n: number }) => <span className="txt-numeric text-ui-fg-subtle">{formatNumber(n)}</span>;
+const Parts = ({ n }: { n: number }) => <span className="tabular-nums text-muted-foreground">{formatNumber(n)}</span>;
 
 function CategoriesSection({ rows, canEdit }: { rows: GaragePartCategoryRow[]; canEdit: boolean }) {
   const { editing, setEditing, removing, setRemoving } = useEditing<GaragePartCategoryRow>();
@@ -74,14 +74,14 @@ function CategoriesSection({ rows, canEdit }: { rows: GaragePartCategoryRow[]; c
         title="Categories"
         action={
           canEdit && (
-            <Button variant="secondary" onClick={() => setEditing("new")}>
+            <Button variant="outline" onClick={() => setEditing("new")}>
               <Plus />
               Add Category
             </Button>
           )
         }
       />
-      <div className="overflow-hidden rounded-card hairline border-ui-border-base bg-ui-bg-base">
+      <div className="overflow-hidden rounded-xl border border-border bg-card">
         {rows.length === 0 ? (
           <EmptyState icon={Tags} title="No categories of your own" description="The CarVolf categories cover most parts. Add one here when yours isn't listed." />
         ) : (
@@ -102,9 +102,9 @@ function CategoriesSection({ rows, canEdit }: { rows: GaragePartCategoryRow[]; c
             <TableBody>
               {rows.map((r) => (
                 <TableRow key={r.id}>
-                  <TableCell className="txt-compact-small-plus">{r.name}</TableCell>
+                  <TableCell className="text-sm font-medium">{r.name}</TableCell>
                   <TableCell className="font-mono">{r.hsnCode ?? "—"}</TableCell>
-                  <TableCell className="text-right txt-numeric">{formatRate(r.defaultTaxRate)}</TableCell>
+                  <TableCell className="text-right tabular-nums">{formatRate(r.defaultTaxRate)}</TableCell>
                   <TableCell className="text-right">
                     <Parts n={r.parts} />
                   </TableCell>
@@ -137,14 +137,14 @@ function BrandsSection({ rows, canEdit }: { rows: GaragePartBrandRow[]; canEdit:
         title="Brands"
         action={
           canEdit && (
-            <Button variant="secondary" onClick={() => setEditing("new")}>
+            <Button variant="outline" onClick={() => setEditing("new")}>
               <Plus />
               Add Brand
             </Button>
           )
         }
       />
-      <div className="overflow-hidden rounded-card hairline border-ui-border-base bg-ui-bg-base">
+      <div className="overflow-hidden rounded-xl border border-border bg-card">
         {rows.length === 0 ? (
           <EmptyState icon={Tag} title="No brands of your own" description="Add a local or private-label brand you stock often, so it's one pick instead of typing it each time." />
         ) : (
@@ -163,7 +163,7 @@ function BrandsSection({ rows, canEdit }: { rows: GaragePartBrandRow[]; canEdit:
             <TableBody>
               {rows.map((r) => (
                 <TableRow key={r.id}>
-                  <TableCell className="txt-compact-small-plus">{r.name}</TableCell>
+                  <TableCell className="text-sm font-medium">{r.name}</TableCell>
                   <TableCell className="text-right">
                     <Parts n={r.parts} />
                   </TableCell>

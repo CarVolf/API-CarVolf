@@ -16,7 +16,7 @@ A subscription platform for car service garages in India: the service journey fr
 | Framework | Next.js 16 (App Router, Turbopack, Cache Components, partial prerendering), React 19, TypeScript | Server components and server actions keep data access on the server |
 | Database | PostgreSQL + Drizzle ORM | Relational data with transactions (invoices, stock ledger, numbering); typed, close to SQL |
 | Identity | Better Auth (email + password) | Sessions in our own database; authorisation is ours (below) |
-| UI | CarVolf UI on Base UI + Tailwind CSS v4, Google Sans Flex, lucide | Components live in the repo |
+| UI | Ghost-UI (Radix UI + Tailwind CSS v4), SJ Pro, lucide | Components live in the repo (`src/components/ui`, `src/components/carvolf`) |
 | Lists & forms | TanStack Table v9 (server-driven), React Hook Form + Zod | One validation schema for form and server action |
 | Tests | Vitest (unit + Postgres integration), GitHub Actions CI | Typecheck, lint, test, build on every PR |
 | Charts (phase 6) | Recharts through the `chart` component in `src/components/ui`, themed with CarVolf tokens | Composable React/SVG, works with server-aggregated data, matches the component library |
@@ -55,7 +55,7 @@ src/
     db/seed/data/*.json           Master data extracted from the original prototype
   features/<module>/              Module code: queries.ts, actions.ts, schemas.ts, components
   components/
-    ui/                           Base UI components styled to CarVolf UI
+    ui/                           Ghost-UI components (Radix), CarVolf charts and helpers
     data-table/                   DataTable, toolbar (search), pagination
     forms/                        FormField
     layout/                       App shell, nav, branch switcher, page header, empty and planned states

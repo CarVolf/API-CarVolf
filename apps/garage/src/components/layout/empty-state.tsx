@@ -24,9 +24,9 @@ export function EmptyState({
   const compact = size === "compact";
   return (
     <div data-slot="empty-state" className={cn("flex flex-col items-center gap-2 text-center", compact ? "px-4 py-8" : "px-6 py-12")}>
-      <Icon className={cn("text-ui-fg-icon", compact ? "size-6" : "size-10")} aria-hidden />
-      <Title className={cn("text-ui-fg-base", compact ? "txt-compact-small-plus" : "txt-compact-medium-plus")}>{title}</Title>
-      {description && <p className={cn("txt-small text-ui-fg-subtle", compact ? "max-w-64" : "max-w-sm")}>{description}</p>}
+      <Icon className={cn("text-muted-foreground", compact ? "size-6" : "size-10")} aria-hidden />
+      <Title className={cn("text-foreground", compact ? "text-sm font-medium" : "text-sm font-medium")}>{title}</Title>
+      {description && <p className={cn("text-sm text-muted-foreground", compact ? "max-w-64" : "max-w-sm")}>{description}</p>}
       {action && <div className="mt-2">{action}</div>}
     </div>
   );

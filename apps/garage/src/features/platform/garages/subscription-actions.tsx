@@ -23,12 +23,12 @@ export function SubscriptionActions({
   return (
     <div className="flex flex-wrap gap-2">
       {live && (
-        <Button variant="transparent" onClick={() => setOpen("cancel")}>
+        <Button variant="ghost" onClick={() => setOpen("cancel")}>
           Cancel Subscription
         </Button>
       )}
       {live?.status === "trialing" && (
-        <Button variant="secondary" onClick={() => setOpen("trial")}>
+        <Button variant="outline" onClick={() => setOpen("trial")}>
           Extend Trial
         </Button>
       )}

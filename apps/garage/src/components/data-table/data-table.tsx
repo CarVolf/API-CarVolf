@@ -92,14 +92,14 @@ export function DataTable<T extends RowData>({ columns, data, meta = {}, getRowI
   return (
     <div data-slot="data-table">
       <ScrollRegion label={caption ?? "Table"}>
-        <table className="w-full txt-compact-medium">
+        <table className="w-full text-sm">
           {caption && <caption className="sr-only">{caption}</caption>}
           {/* Sticky header: sticks to the page while the table fits the width (ScrollRegion drops its scroll box then). */}
-          <thead className="sticky top-0 z-10 bg-ui-bg-base text-left text-ui-fg-subtle">
+          <thead className="sticky top-0 z-10 bg-card text-left text-muted-foreground">
             {table.getHeaderGroups().map((group) => (
               <tr key={group.id}>
                 {expandable && (
-                  <th scope="col" className="w-12 py-3 pr-0 pl-4 shadow-[inset_0_calc(var(--hairline)*-1)_0_var(--color-ui-border-base)]">
+                  <th scope="col" className="w-12 py-3 pr-0 pl-5 shadow-[inset_0_-1px_0_var(--color-border)]">
                     <span className="sr-only">Expand</span>
                   </th>
                 )}
@@ -113,7 +113,7 @@ export function DataTable<T extends RowData>({ columns, data, meta = {}, getRowI
                       aria-sort={sorted === "asc" ? "ascending" : sorted === "desc" ? "descending" : undefined}
                       // Inset shadow, not a border: a collapsed border stays behind when the header sticks.
                       className={cn(
-                        "px-4 py-3 txt-compact-small-plus whitespace-nowrap shadow-[inset_0_calc(var(--hairline)*-1)_0_var(--color-ui-border-base)]",
+                        "px-5 py-3 text-sm font-medium whitespace-nowrap shadow-[inset_0_-1px_0_var(--color-border)]",
                         m.align === "right" && "text-right",
                         m.className,
                       )}
@@ -122,10 +122,10 @@ export function DataTable<T extends RowData>({ columns, data, meta = {}, getRowI
                         <button
                           type="button"
                           onClick={() => toggleSort(m.sortKey!)}
-                          className={cn("inline-flex items-center gap-1 hover:text-ui-fg-base", m.align === "right" && "flex-row-reverse")}
+                          className={cn("inline-flex items-center gap-1 hover:text-foreground", m.align === "right" && "flex-row-reverse")}
                         >
                           <table.FlexRender header={header} />
-                          {sorted === "asc" ? <ArrowUp className="size-3.5" /> : sorted === "desc" ? <ArrowDown className="size-3.5" /> : <ChevronsUpDown className="size-3.5 text-ui-fg-icon" />}
+                          {sorted === "asc" ? <ArrowUp className="size-3.5" /> : sorted === "desc" ? <ArrowDown className="size-3.5" /> : <ChevronsUpDown className="size-3.5 text-muted-foreground" />}
                         </button>
                       ) : (
                         <table.FlexRender header={header} />
@@ -165,13 +165,13 @@ export function DataTable<T extends RowData>({ columns, data, meta = {}, getRowI
                           : undefined
                       }
                       className={cn(
-                        "hairline-b border-ui-border-base last:border-0 hover:bg-ui-bg-base-hover",
-                      open && "border-transparent bg-ui-bg-subtle",
-                        onRowClick && "cursor-pointer focus-visible:bg-ui-bg-base-hover focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ui-border-interactive",
+                        "border-b border-border last:border-0 hover:bg-accent",
+                      open && "border-transparent bg-background",
+                        onRowClick && "cursor-pointer focus-visible:bg-accent focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring",
                       )}
                     >
                       {expandable && (
-                        <td className="py-3 pr-0 pl-4 align-top">
+                        <td className="py-3 pr-0 pl-5 align-top">
                           {sub != null && (
                             <button
                               type="button"
@@ -179,9 +179,9 @@ export function DataTable<T extends RowData>({ columns, data, meta = {}, getRowI
                               aria-controls={open ? subId : undefined}
                               aria-label={expandable.label(row.original, open)}
                               onClick={() => toggleRow(row.id)}
-                              className="flex size-8 items-center justify-center rounded-control hairline border-ui-border-base text-ui-fg-subtle outline-none hover:bg-ui-bg-base-hover hover:text-ui-fg-base focus-visible:ring-2 focus-visible:ring-ui-border-interactive"
+                              className="flex size-8 items-center justify-center rounded-lg border border-border text-muted-foreground outline-none hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
                             >
-                              <ChevronRight aria-hidden className={cn("size-4 transition-transform duration-[120ms] ease-standard motion-reduce:transition-none", open && "rotate-90")} />
+                              <ChevronRight aria-hidden className={cn("size-4 transition-transform duration-[120ms] ease-out motion-reduce:transition-none", open && "rotate-90")} />
                             </button>
                           )}
                         </td>
@@ -189,15 +189,15 @@ export function DataTable<T extends RowData>({ columns, data, meta = {}, getRowI
                       {row.getAllCells().map((cell) => {
                         const m = meta[cell.column.id] ?? {};
                         return (
-                          <td key={cell.id} className={cn("px-4 py-3 align-middle", m.align === "right" && "text-right txt-numeric", m.className)}>
+                          <td key={cell.id} className={cn("px-5 py-3 align-middle", m.align === "right" && "text-right tabular-nums", m.className)}>
                             <table.FlexRender cell={cell} />
                           </td>
                         );
                       })}
                     </tr>
                     {open && (
-                      <tr id={subId} className="hairline-b border-ui-border-base bg-ui-bg-subtle last:border-0">
-                        <td colSpan={row.getAllCells().length + 1} className="px-4 pt-0 pb-4">
+                      <tr id={subId} className="border-b border-border bg-background last:border-0">
+                        <td colSpan={row.getAllCells().length + 1} className="px-5 pt-0 pb-5">
                           {sub}
                         </td>
                       </tr>

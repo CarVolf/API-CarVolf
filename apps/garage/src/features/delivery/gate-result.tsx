@@ -12,15 +12,15 @@ export function GateResult({ released, title, detail, size = "base" }: { release
       role={released ? "status" : "alert"}
       aria-live={released ? "polite" : "assertive"}
       className={cn(
-        "flex items-start gap-3 rounded-card hairline",
-        released ? "border-ui-tag-green-border bg-ui-tag-green-bg text-ui-tag-green-text" : "border-ui-tag-red-border bg-ui-tag-red-bg text-ui-tag-red-text",
+        "flex items-start gap-3 rounded-xl border",
+        released ? "border-success/30 bg-success-subtle text-success-text" : "border-error/30 bg-error-subtle text-error-text",
         size === "large" ? "p-6" : "p-4",
       )}
     >
-      <Icon className={cn("shrink-0", size === "large" ? "size-10" : "size-6", released ? "text-ui-tag-green-icon" : "text-ui-tag-red-icon")} aria-hidden />
+      <Icon className={cn("shrink-0", size === "large" ? "size-10" : "size-6", released ? "text-success" : "text-error")} aria-hidden />
       <div className="min-w-0">
-        <p className={size === "large" ? "h1-core" : "txt-compact-large-plus"}>{title ?? (released ? "Release the vehicle" : "Do not release the vehicle.")}</p>
-        {detail && <p className={cn("mt-1", size === "large" ? "txt-large" : "txt-compact-medium")}>{detail}</p>}
+        <p className={size === "large" ? "text-2xl font-semibold" : "text-base font-medium"}>{title ?? (released ? "Release the vehicle" : "Do not release the vehicle.")}</p>
+        {detail && <p className={cn("mt-1", size === "large" ? "text-base" : "text-sm")}>{detail}</p>}
       </div>
     </div>
   );

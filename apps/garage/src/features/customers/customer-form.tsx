@@ -112,7 +112,7 @@ export function CustomerForm({ open, onOpenChange, locations, customerId, defaul
               {(p) => (
                 <div className="flex flex-col gap-1.5">
                   <Input {...p} {...register("whatsapp")} inputMode="tel" disabled={sameWhatsapp} placeholder={sameWhatsapp ? "Same as mobile" : ""} />
-                  <label className="flex items-center gap-2 txt-compact-xsmall text-ui-fg-subtle">
+                  <label className="flex items-center gap-2 text-xs text-muted-foreground">
                     <Checkbox aria-label="WhatsApp same as mobile" checked={sameWhatsapp} onCheckedChange={(v) => setSameWhatsapp(Boolean(v))} />
                     Same as mobile
                   </label>
@@ -122,8 +122,8 @@ export function CustomerForm({ open, onOpenChange, locations, customerId, defaul
           </div>
 
           {duplicates && (
-            <div role="alert" className="flex flex-col gap-2 rounded-inner hairline border-ui-tag-orange-border bg-ui-tag-orange-bg p-3 txt-compact-small text-ui-tag-orange-text">
-              <p className="flex items-center gap-2 txt-compact-small-plus">
+            <div role="alert" className="flex flex-col gap-2 rounded-md border border-warning/30 bg-warning-subtle p-3 text-sm text-warning-text">
+              <p className="flex items-center gap-2 text-sm font-medium">
                 <AlertTriangle className="size-4" /> This mobile number is already used
               </p>
               <ul className="flex flex-col gap-1">
@@ -136,10 +136,10 @@ export function CustomerForm({ open, onOpenChange, locations, customerId, defaul
                 ))}
               </ul>
               <div className="flex gap-2">
-                <Button type="button" size="small" variant="secondary" onClick={() => setDuplicates(null)}>
+                <Button type="button" size="sm" variant="outline" onClick={() => setDuplicates(null)}>
                   Change Number
                 </Button>
-                <Button type="button" size="small" onClick={handleSubmit((v) => submit(v, true))} disabled={pending}>
+                <Button type="button" size="sm" onClick={handleSubmit((v) => submit(v, true))} disabled={pending}>
                   {customerId ? "Save Anyway" : "Create Anyway"}
                 </Button>
               </div>
@@ -252,8 +252,8 @@ export function CustomerForm({ open, onOpenChange, locations, customerId, defaul
             {(p) => <Textarea {...p} {...register("notes")} rows={3} />}
           </FormField>
         </form>
-        <SheetFooter className="flex-row justify-end gap-2 hairline-t border-ui-border-base">
-          <Button type="button" variant="transparent" onClick={() => close(false)}>
+        <SheetFooter className="flex-row justify-end gap-2 border-t border-border">
+          <Button type="button" variant="ghost" onClick={() => close(false)}>
             Cancel
           </Button>
           <Button type="submit" form="customer-form" disabled={pending}>

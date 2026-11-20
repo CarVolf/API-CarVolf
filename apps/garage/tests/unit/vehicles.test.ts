@@ -57,11 +57,11 @@ describe("display helpers", () => {
 describe("reminderTag", () => {
   const today = "2027-01-10";
   it("labels expired, due soon, OK and missing dates", () => {
-    expect(reminderTag("2027-01-09", today)).toMatchObject({ label: "Expired", color: "red" });
-    expect(reminderTag("2027-01-10", today)).toMatchObject({ label: "Due Today", color: "orange" });
-    expect(reminderTag("2027-01-11", today)).toMatchObject({ label: "Due in 1 day", color: "orange" });
-    expect(reminderTag("2027-02-09", today)).toMatchObject({ label: "Due in 30 days", color: "orange" });
-    expect(reminderTag("2027-02-10", today)).toMatchObject({ label: "OK", color: "green" });
+    expect(reminderTag("2027-01-09", today)).toMatchObject({ label: "Expired", color: "error" });
+    expect(reminderTag("2027-01-10", today)).toMatchObject({ label: "Due Today", color: "warning" });
+    expect(reminderTag("2027-01-11", today)).toMatchObject({ label: "Due in 1 day", color: "warning" });
+    expect(reminderTag("2027-02-09", today)).toMatchObject({ label: "Due in 30 days", color: "warning" });
+    expect(reminderTag("2027-02-10", today)).toMatchObject({ label: "OK", color: "success" });
     expect(reminderTag(null, today)).toMatchObject({ label: "Not Set", color: "neutral" });
   });
 

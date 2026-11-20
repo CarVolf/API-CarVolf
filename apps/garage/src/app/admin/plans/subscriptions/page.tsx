@@ -8,7 +8,7 @@ import { TableToolbar } from "@/components/data-table/table-toolbar";
 import { UrlSelectFilter } from "@/components/data-table/url-select-filter";
 import { EmptyState } from "@/components/layout/empty-state";
 import { StatCard } from "@/components/layout/stat-card";
-import { Badge } from "@/components/ui/badge";
+import { StatusBadge } from "@/components/carvolf/status-badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { formatDate, formatINR, formatNumber } from "@/lib/format";
 import { parseListParams } from "@/lib/list-params";
@@ -47,7 +47,7 @@ export default async function SubscriptionsPage({ searchParams }: PageProps<"/ad
     <>
       <PlansHeader canEdit={ctx.platform.role === "super_admin"} description="Every garage's plan, billing cycle and renewal. Change a garage's plan from Garages." />
 
-      <div className="mb-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
+      <div className="mb-4 grid grid-cols-2 gap-4 lg:grid-cols-4">
         <StatCard label="MRR" value={inr(totals.mrr)} hint={totals.unpriced ? `Plus ${totals.unpriced} contact-sales garages without a price` : "Active and past-due subscriptions"} />
         <StatCard label="Live Subscriptions" value={totals.live} />
         <StatCard label="On Trial" value={totals.trialing} />
@@ -63,7 +63,7 @@ export default async function SubscriptionsPage({ searchParams }: PageProps<"/ad
         options={SUBSCRIPTION_FILTERS.status.map((s) => ({ value: s, label: STATUS_LABELS[s] }))}
       />
 
-      <div className="overflow-hidden rounded-card hairline border-ui-border-base bg-ui-bg-base">
+      <div className="overflow-hidden rounded-xl border border-border bg-card">
         <TableToolbar placeholder="Search garage or code">
           <UrlSelectFilter param="plan" label="Plan" options={plans.map((p) => ({ value: p.id, label: p.name }))} />
           <UrlSelectFilter param="cycle" label="Cycle" options={[{ value: "monthly", label: "Monthly" }, { value: "yearly", label: "Yearly" }]} />
@@ -78,7 +78,7 @@ export default async function SubscriptionsPage({ searchParams }: PageProps<"/ad
         ) : (
           <Table label="Subscriptions">
             <TableHeader>
-              <TableRow className="hairline-t">
+              <TableRow className="border-t">
                 <TableHead>Garage</TableHead>
                 <TableHead>Plan</TableHead>
                 <TableHead>Cycle</TableHead>
@@ -97,24 +97,24 @@ export default async function SubscriptionsPage({ searchParams }: PageProps<"/ad
                 return (
                   <TableRow key={r.id}>
                     <TableCell>
-                      <Link href={`/admin/garages/${r.garage.id}/subscription`} className="hover:text-ui-fg-interactive">
+                      <Link href={`/admin/garages/${r.garage.id}/subscription`} className="hover:text-primary">
                         {r.garage.name}
                       </Link>
-                      <span className="block font-mono txt-compact-xsmall text-ui-fg-muted">{r.garage.code}</span>
+                      <span className="block font-mono text-xs text-muted-foreground">{r.garage.code}</span>
                     </TableCell>
                     <TableCell>{r.planName}</TableCell>
                     <TableCell>{r.cycle === "yearly" ? "Yearly" : "Monthly"}</TableCell>
-                    <TableCell className="text-right txt-numeric whitespace-nowrap">{r.mrr == null ? <span className="text-ui-fg-muted">No price</span> : inr(r.mrr)}</TableCell>
+                    <TableCell className="text-right tabular-nums whitespace-nowrap">{r.mrr == null ? <span className="text-muted-foreground">No price</span> : inr(r.mrr)}</TableCell>
                     <TableCell className="whitespace-nowrap">
                       {r.status === "trialing" ? "Trial ends " : live ? "Renews " : "Ended "}
                       {formatDate(ends)}
-                      {r.lapsed && <span className="block txt-compact-xsmall text-ui-fg-error">Past the period end</span>}
+                      {r.lapsed && <span className="block text-xs text-destructive">Past the period end</span>}
                     </TableCell>
-                    <TableCell className={cn("text-right txt-numeric whitespace-nowrap", overSeats && "text-ui-fg-error")}>
+                    <TableCell className={cn("text-right tabular-nums whitespace-nowrap", overSeats && "text-destructive")}>
                       {formatNumber(r.seatsUsed)} / {r.maxStaff == null ? "Unlimited" : formatNumber(r.maxStaff)}
                     </TableCell>
                     <TableCell>
-                      <Badge color={tag.color}>{tag.label}</Badge>
+                      <StatusBadge tone={tag.color}>{tag.label}</StatusBadge>
                     </TableCell>
                   </TableRow>
                 );

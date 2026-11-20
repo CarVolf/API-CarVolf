@@ -87,10 +87,7 @@ export default async function PrintEstimatePage({ params }: Props) {
         description="A4. Use your browser's print dialog to print or save as PDF for the customer."
         actions={
           <>
-            <Button variant="secondary" nativeButton={false} render={<Link href={`/estimates/${e.id}`} />}>
-              <ArrowLeft />
-              Back to Estimate
-            </Button>
+            <Button variant="outline" asChild><Link href={`/estimates/${e.id}`}><ArrowLeft />Back to Estimate</Link></Button>
             <PrintButton label="Print Estimate" />
           </>
         }

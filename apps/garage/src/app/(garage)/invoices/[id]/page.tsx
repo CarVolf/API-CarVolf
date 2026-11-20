@@ -69,7 +69,7 @@ export default async function InvoicePage({ params }: Props) {
       />
 
       {inv.status === "void" && (
-        <div role="status" className="mb-4 rounded-card hairline border-ui-tag-red-border bg-ui-tag-red-bg px-4 py-3 txt-compact-small text-ui-tag-red-text">
+        <div role="status" className="mb-4 rounded-xl border border-error/30 bg-error-subtle px-4 py-3 text-sm text-error-text">
           Voided {inv.voidedAt ? formatDateTime(inv.voidedAt) : ""}
           {inv.voidReason ? `: ${inv.voidReason}` : ""}. The number is kept on record.{" "}
           {data.rebilled ? (
@@ -82,7 +82,7 @@ export default async function InvoicePage({ params }: Props) {
         </div>
       )}
       {inv.status === "draft" && (
-        <div role="status" className="mb-4 rounded-card hairline border-ui-border-base bg-ui-bg-component px-4 py-3 txt-compact-small text-ui-fg-subtle">
+        <div role="status" className="mb-4 rounded-xl border border-border bg-muted px-4 py-3 text-sm text-muted-foreground">
           Draft: totals are worked out when you save; the number is assigned when it is issued.
         </div>
       )}
@@ -97,33 +97,33 @@ export default async function InvoicePage({ params }: Props) {
             <CardHeader>
               <CardTitle>Payment</CardTitle>
             </CardHeader>
-            <CardContent className="flex flex-col gap-3 txt-compact-small">
+            <CardContent className="flex flex-col gap-3 text-sm">
               <div>
                 <InvoiceStatusBadge status={invoiceDisplay(inv)} overdue={overdue} payLater={inv.payLater} />
               </div>
               <dl className="flex flex-col gap-2">
                 <div className="flex justify-between">
-                  <dt className="text-ui-fg-subtle">Total</dt>
-                  <dd className="txt-numeric">{formatINR(inv.total / 100)}</dd>
+                  <dt className="text-muted-foreground">Total</dt>
+                  <dd className="tabular-nums">{formatINR(inv.total / 100)}</dd>
                 </div>
                 <div className="flex justify-between">
-                  <dt className="text-ui-fg-subtle">Paid</dt>
-                  <dd className="txt-numeric">{formatINR(inv.amountPaid / 100)}</dd>
+                  <dt className="text-muted-foreground">Paid</dt>
+                  <dd className="tabular-nums">{formatINR(inv.amountPaid / 100)}</dd>
                 </div>
-                <div className="flex justify-between hairline-t border-ui-border-base pt-2 txt-compact-medium-plus">
+                <div className="flex justify-between border-t border-border pt-2 text-sm font-medium">
                   <dt>Balance</dt>
-                  <dd className="txt-numeric">{formatINR((inv.status === "issued" ? balance : 0) / 100)}</dd>
+                  <dd className="tabular-nums">{formatINR((inv.status === "issued" ? balance : 0) / 100)}</dd>
                 </div>
               </dl>
               {inv.status === "issued" && inv.dueDate && balance > 0 && (
-                <p className="text-ui-fg-subtle">
+                <p className="text-muted-foreground">
                   Due {formatDate(inv.dueDate)}
                   {overdue ? `, ${daysPastDue(inv.dueDate, today)} days overdue` : ""}
                   {inv.payLater ? ". Vehicle released on Pay Later." : "."}
                 </p>
               )}
               {inv.status === "issued" && !upi && balance > 0 && !print.upiId && (
-                <p className="txt-compact-xsmall text-ui-fg-muted">Add a UPI ID to the branch to print a Scan to Pay QR code.</p>
+                <p className="text-xs text-muted-foreground">Add a UPI ID to the branch to print a Scan to Pay QR code.</p>
               )}
             </CardContent>
           </Card>
@@ -134,21 +134,21 @@ export default async function InvoicePage({ params }: Props) {
             </CardHeader>
             <CardContent>
               {data.payments.length === 0 ? (
-                <p className="txt-compact-small text-ui-fg-muted">{inv.status === "issued" ? "No payments recorded yet." : "Payments are recorded once the invoice is issued."}</p>
+                <p className="text-sm text-muted-foreground">{inv.status === "issued" ? "No payments recorded yet." : "Payments are recorded once the invoice is issued."}</p>
               ) : (
                 <ul className="flex flex-col gap-3">
                   {data.payments.map((p) => (
-                    <li key={p.id} className="flex items-start justify-between gap-3 txt-compact-small">
+                    <li key={p.id} className="flex items-start justify-between gap-3 text-sm">
                       <div className="min-w-0">
-                        <Link href={`/payments/receipts/${p.id}`} className="font-mono text-ui-fg-interactive hover:underline">
+                        <Link href={`/payments/receipts/${p.id}`} className="font-mono text-primary hover:underline">
                           {p.receiptNumber}
                         </Link>
-                        <p className="txt-compact-xsmall text-ui-fg-muted">
+                        <p className="text-xs text-muted-foreground">
                           {PAYMENT_METHODS[p.method]}
                           {p.reference ? ` · ${p.reference}` : ""} · {formatDate(p.receivedAt)}
                         </p>
                       </div>
-                      <span className="txt-numeric">{formatINR(p.amount / 100)}</span>
+                      <span className="tabular-nums">{formatINR(p.amount / 100)}</span>
                     </li>
                   ))}
                 </ul>
@@ -169,7 +169,7 @@ export default async function InvoicePage({ params }: Props) {
                   [
                     "Job ID",
                     data.job ? (
-                      <Link href={`/job-sheets?q=${encodeURIComponent(data.job.jobNumber)}`} className="font-mono text-ui-fg-interactive hover:underline">
+                      <Link href={`/job-sheets?q=${encodeURIComponent(data.job.jobNumber)}`} className="font-mono text-primary hover:underline">
                         {data.job.jobNumber}
                       </Link>
                     ) : (
@@ -189,13 +189,13 @@ export default async function InvoicePage({ params }: Props) {
             </CardHeader>
             <CardContent>
               {data.activity.length === 0 ? (
-                <p className="txt-compact-small text-ui-fg-muted">Nothing yet.</p>
+                <p className="text-sm text-muted-foreground">Nothing yet.</p>
               ) : (
                 <ol className="flex flex-col gap-3">
                   {data.activity.map((a) => (
-                    <li key={a.id} className="txt-compact-small">
-                      <p className="text-ui-fg-base">{a.summary}</p>
-                      <p className="txt-compact-xsmall text-ui-fg-muted">
+                    <li key={a.id} className="text-sm">
+                      <p className="text-foreground">{a.summary}</p>
+                      <p className="text-xs text-muted-foreground">
                         {a.actor} · {formatRelativeDate(a.at, now)}
                       </p>
                     </li>

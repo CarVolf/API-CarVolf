@@ -4,7 +4,7 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { Check } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
+import { StatusBadge } from "@/components/carvolf/status-badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -70,7 +70,7 @@ export function PlanPicker({
   return (
     <section className="flex flex-col gap-4" aria-labelledby="plans-heading">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 id="plans-heading" className="h2-core text-ui-fg-base">
+        <h2 id="plans-heading" className="text-lg font-semibold text-foreground">
           Plans
         </h2>
         <div role="radiogroup" aria-label="Billing cycle" className={segmentedTrack}>
@@ -84,7 +84,7 @@ export function PlanPicker({
               className={cn(segmentedItem, cycle === c && segmentedItemActive)}
             >
               {CYCLE_LABELS[c]}
-              {c === "yearly" && saving ? <span className="txt-compact-xsmall text-ui-tag-green-text">Save up to {saving}%</span> : null}
+              {c === "yearly" && saving ? <span className="text-xs text-success-text">Save up to {saving}%</span> : null}
             </button>
           ))}
         </div>
@@ -98,22 +98,22 @@ export function PlanPicker({
           const isCurrent = kind === "same";
           const planSaving = cycle === "yearly" ? yearlySavingPercent(p) : null;
           return (
-            <Card key={p.id} className={cn(isCurrent && "border-ui-border-interactive")}>
+            <Card key={p.id} className={cn(isCurrent && "border-ring")}>
               <CardHeader>
                 <CardTitle className="flex items-center justify-between gap-2">
                   {p.name}
-                  {isCurrent ? <Badge color={planBadge.current.color}>{planBadge.current.label}</Badge> : p.isPopular ? <Badge color={planBadge.popular.color}>{planBadge.popular.label}</Badge> : null}
+                  {isCurrent ? <StatusBadge tone={planBadge.current.color}>{planBadge.current.label}</StatusBadge> : p.isPopular ? <StatusBadge tone={planBadge.popular.color}>{planBadge.popular.label}</StatusBadge> : null}
                 </CardTitle>
                 <div>
                   {month == null ? (
-                    <p className="h2-core text-ui-fg-base">Custom</p>
+                    <p className="text-lg font-semibold text-foreground">Custom</p>
                   ) : (
-                    <p className="h2-core txt-numeric text-ui-fg-base">
+                    <p className="text-lg font-semibold tabular-nums text-foreground">
                       {month === 0 ? "Free" : rupees(month)}
-                      {month > 0 && <span className="txt-compact-small text-ui-fg-muted"> / month</span>}
+                      {month > 0 && <span className="text-sm text-muted-foreground"> / month</span>}
                     </p>
                   )}
-                  <p className="txt-compact-xsmall text-ui-fg-muted">
+                  <p className="text-xs text-muted-foreground">
                     {month == null
                       ? "Priced for your garage"
                       : cycle === "yearly" && month > 0
@@ -125,25 +125,25 @@ export function PlanPicker({
                 </div>
               </CardHeader>
               <CardContent className="flex flex-1 flex-col gap-3">
-                <p className="txt-compact-small text-ui-fg-subtle">
+                <p className="text-sm text-muted-foreground">
                   {planLimitsText(p)}
                 </p>
                 <ul className="flex flex-col gap-1.5">
                   {p.modules.slice(0, MODULES_SHOWN).map((m) => (
-                    <li key={m} className="flex items-center gap-2 txt-compact-small text-ui-fg-base">
-                      <Check className="size-3.5 text-ui-fg-interactive" aria-hidden />
+                    <li key={m} className="flex items-center gap-2 text-sm text-foreground">
+                      <Check className="size-3.5 text-primary" aria-hidden />
                       {m}
                     </li>
                   ))}
-                  {p.modules.length > MODULES_SHOWN && <li className="txt-compact-small text-ui-fg-muted">and {p.modules.length - MODULES_SHOWN} more</li>}
+                  {p.modules.length > MODULES_SHOWN && <li className="text-sm text-muted-foreground">and {p.modules.length - MODULES_SHOWN} more</li>}
                 </ul>
-                {breaches.length > 0 && <p className="txt-compact-xsmall text-ui-fg-error">Over this plan&apos;s limits: {breaches.join(", ")}.</p>}
+                {breaches.length > 0 && <p className="text-xs text-destructive">Over this plan&apos;s limits: {breaches.join(", ")}.</p>}
               </CardContent>
               {canSwitch && (
                 <CardFooter>
                   <Button
                     className="w-full"
-                    variant={isCurrent ? "secondary" : kind === "request" ? "primary" : "secondary"}
+                    variant={isCurrent ? "outline" : kind === "request" ? "default" : "outline"}
                     disabled={isCurrent || breaches.length > 0}
                     onClick={() => !isCurrent && setConfirm({ plan: p, kind: kind as "immediate" | "request" })}
                   >
@@ -185,13 +185,13 @@ export function PlanPicker({
             }}
           >
             {error && (
-              <p role="alert" className="txt-compact-small text-ui-fg-error">
+              <p role="alert" className="text-sm text-destructive">
                 {error}
               </p>
             )}
           </form>
           <DialogFooter>
-            <DialogClose render={<Button variant="transparent" />}>Cancel</DialogClose>
+            <DialogClose asChild><Button variant="ghost">Cancel</Button></DialogClose>
             <Button type="submit" form="switch-plan-form" disabled={pending}>
               {keptConfirm?.kind === "request" ? "Send Request" : "Switch Plan"}
             </Button>

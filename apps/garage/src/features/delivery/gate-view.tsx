@@ -75,11 +75,11 @@ export function GateView({ mode, lookup, token, searched }: { mode: "scan" | "ot
             detail={outcome.released ? `${lookup?.registrationNo ?? outcome.jobNumber} · ${outcome.number} verified. The visit is closed.` : outcome.message}
           />
           {outcome.released ? (
-            <Button size="large" className="h-14" onClick={nextVehicle}>
+            <Button size="lg" className="h-14" onClick={nextVehicle}>
               Next Vehicle
             </Button>
           ) : (
-            <Button size="large" variant="secondary" onClick={() => setOutcome(null)}>
+            <Button size="lg" variant="outline" onClick={() => setOutcome(null)}>
               Back
             </Button>
           )}
@@ -94,47 +94,47 @@ export function GateView({ mode, lookup, token, searched }: { mode: "scan" | "ot
             <Card>
               <CardContent className="flex flex-col gap-4">
                 <div className="flex flex-wrap items-baseline justify-between gap-2">
-                  <p className="font-mono h1-core">{lookup.registrationNo}</p>
-                  <p className="font-mono txt-compact-medium text-ui-fg-subtle">{lookup.number}</p>
+                  <p className="font-mono text-2xl font-semibold">{lookup.registrationNo}</p>
+                  <p className="font-mono text-sm text-muted-foreground">{lookup.number}</p>
                 </div>
                 <dl className="grid gap-x-6 gap-y-3 sm:grid-cols-2">
                   <div>
-                    <dt className="txt-compact-small text-ui-fg-muted">Vehicle</dt>
-                    <dd className="txt-large">
+                    <dt className="text-sm text-muted-foreground">Vehicle</dt>
+                    <dd className="text-base">
                       {lookup.vehicle}
                       {lookup.colour ? ` · ${lookup.colour}` : ""}
                     </dd>
                   </div>
                   <div>
-                    <dt className="txt-compact-small text-ui-fg-muted">Owner</dt>
-                    <dd className="txt-large">{lookup.customerName}</dd>
+                    <dt className="text-sm text-muted-foreground">Owner</dt>
+                    <dd className="text-base">{lookup.customerName}</dd>
                   </div>
                   <div>
-                    <dt className="txt-compact-small text-ui-fg-muted">Receiver</dt>
-                    <dd className="txt-large">
+                    <dt className="text-sm text-muted-foreground">Receiver</dt>
+                    <dd className="text-base">
                       {lookup.receiverName} · {RELATION_LABELS[lookup.relation]}
                     </dd>
                   </div>
                   <div>
-                    <dt className="txt-compact-small text-ui-fg-muted">Check ID</dt>
-                    <dd className="txt-large">
+                    <dt className="text-sm text-muted-foreground">Check ID</dt>
+                    <dd className="text-base">
                       {ID_PROOF_LABELS[lookup.idProofType]}
                       {lookup.idProofLast4 ? <> ending <span className="font-mono">{lookup.idProofLast4}</span></> : null}
                     </dd>
                   </div>
                   <div>
-                    <dt className="txt-compact-small text-ui-fg-muted">Mobile</dt>
-                    <dd className="txt-large txt-numeric">{formatMobile(lookup.receiverPhone)}</dd>
+                    <dt className="text-sm text-muted-foreground">Mobile</dt>
+                    <dd className="text-base tabular-nums">{formatMobile(lookup.receiverPhone)}</dd>
                   </div>
                   <div>
-                    <dt className="txt-compact-small text-ui-fg-muted">Job ID</dt>
-                    <dd className="txt-large font-mono">{lookup.jobNumber}</dd>
+                    <dt className="text-sm text-muted-foreground">Job ID</dt>
+                    <dd className="text-base font-mono">{lookup.jobNumber}</dd>
                   </div>
                 </dl>
-                <p className="txt-compact-small text-ui-fg-muted">Match the registration plate and the receiver&apos;s ID before releasing.</p>
+                <p className="text-sm text-muted-foreground">Match the registration plate and the receiver&apos;s ID before releasing.</p>
 
                 {lookup.state === "active" && mode === "scan" && token && (
-                  <Button size="large" className="h-16 txt-compact-large-plus" disabled={pending} onClick={() => release(() => verifyScanAction(token))}>
+                  <Button size="lg" className="h-16 text-base font-medium" disabled={pending} onClick={() => release(() => verifyScanAction(token))}>
                     Release Vehicle
                   </Button>
                 )}
@@ -159,10 +159,10 @@ export function GateView({ mode, lookup, token, searched }: { mode: "scan" | "ot
                         help={`${MAX_OTP_ATTEMPTS - lookup.otpAttempts} attempts left · valid until ${formatDateTime(lookup.otpExpiresAt)}`}
                       >
                         {(p) => (
-                          <Input {...p} {...otpForm.register("otp")} inputMode="numeric" maxLength={6} autoComplete="one-time-code" className="h-14 font-mono h1-core tracking-[0.4em]" placeholder="••••••" />
+                          <Input {...p} {...otpForm.register("otp")} inputMode="numeric" maxLength={6} autoComplete="one-time-code" className="h-14 font-mono text-2xl font-semibold tracking-[0.4em]" placeholder="••••••" />
                         )}
                       </FormField>
-                      <Button type="submit" size="large" className="h-16 txt-compact-large-plus" disabled={pending}>
+                      <Button type="submit" size="lg" className="h-16 text-base font-medium" disabled={pending}>
                         <KeyRound />
                         Release Vehicle
                       </Button>
@@ -177,9 +177,9 @@ export function GateView({ mode, lookup, token, searched }: { mode: "scan" | "ot
             <CardContent>
               <form method="post" noValidate onSubmit={find} className="flex flex-col gap-3 sm:flex-row sm:items-end">
                 <FormField label="Gate Pass Number" className="flex-1" help="Or scan the QR on the printed pass with the tablet camera.">
-                  {(p) => <Input {...p} value={query} onChange={(e) => setQuery(e.target.value)} autoComplete="off" className="h-12 font-mono uppercase txt-compact-large" placeholder="GP-2026-0077" />}
+                  {(p) => <Input {...p} value={query} onChange={(e) => setQuery(e.target.value)} autoComplete="off" className="h-12 font-mono uppercase text-base" placeholder="GP-2026-0077" />}
                 </FormField>
-                <Button type="submit" size="large" variant={lookup ? "secondary" : "primary"} className="sm:mb-7">
+                <Button type="submit" size="lg" variant={lookup ? "outline" : "default"} className="sm:mb-7">
                   <Search />
                   Find Pass
                 </Button>

@@ -21,8 +21,6 @@ export function ClearFiltersButton({ keep = VIEW_PARAMS }: { keep?: string[] }) 
   }
   const qs = next.toString();
   return (
-    <Button variant="secondary" nativeButton={false} render={<Link href={qs ? `${pathname}?${qs}` : pathname} replace scroll={false} />}>
-      Clear Filters
-    </Button>
+    <Button variant="outline" asChild><Link href={qs ? `${pathname}?${qs}` : pathname} replace scroll={false}>Clear Filters</Link></Button>
   );
 }

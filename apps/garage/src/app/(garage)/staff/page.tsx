@@ -49,7 +49,7 @@ export default async function StaffPage({ searchParams }: PageProps<"/staff">) {
           <>
             <ExportCsvButton href="/staff/export" params={sp} access={ctx.access} module="staff" />
             {settings && (
-              <Link href="/staff/roles" className={buttonVariants({ variant: "secondary" })}>
+              <Link href="/staff/roles" className={buttonVariants({ variant: "outline" })}>
                 <ShieldCheck />
                 Roles & Permissions
               </Link>
@@ -59,11 +59,11 @@ export default async function StaffPage({ searchParams }: PageProps<"/staff">) {
         }
       />
       {canCreate && atLimit && (
-        <div role="status" className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-card hairline border-ui-tag-orange-border bg-ui-tag-orange-bg px-4 py-3 txt-compact-small text-ui-tag-orange-text">
+        <div role="status" className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-warning/30 bg-warning-subtle px-4 py-3 text-sm text-warning-text">
           <span>
             Your {head.planName ?? "current"} plan allows {head.maxStaff} active staff. Upgrade the plan or deactivate someone to add more.
           </span>
-          <Link href="/subscription" className="txt-compact-small-plus underline underline-offset-2">
+          <Link href="/subscription" className="text-sm font-medium underline underline-offset-2">
             View Plans
           </Link>
         </div>
@@ -78,7 +78,7 @@ export default async function StaffPage({ searchParams }: PageProps<"/staff">) {
           rows={rows}
           filtered={Boolean(params.q || filters.roleId || filters.status || filters.login)}
           canCreate={canCreate}
-          createAction={<AddStaffButton options={options} rights={rights} disabled={atLimit} variant="secondary" />}
+          createAction={<AddStaffButton options={options} rights={rights} disabled={atLimit} variant="outline" />}
         />
         <Pagination total={total} page={params.page} size={params.size} />
       </Card>

@@ -4,7 +4,7 @@ import { useCallback, useMemo } from "react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Undo2 } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
+import { StatusBadge } from "@/components/carvolf/status-badge";
 import { columnHelper, DataTable, type Columns } from "@/components/data-table/data-table";
 import { EmptyState } from "@/components/layout/empty-state";
 import { RWR_REASONS } from "@/config/checklists";
@@ -42,7 +42,7 @@ export function RwrTable({ rows, now, selectedId, filtered }: { rows: RwrRow[]; 
             replace
             scroll={false}
             aria-current={row.original.id === selectedId ? "true" : undefined}
-            className={cn("font-mono whitespace-nowrap hover:underline", row.original.id === selectedId && "font-semibold text-ui-fg-interactive")}
+            className={cn("font-mono whitespace-nowrap hover:underline", row.original.id === selectedId && "font-semibold text-primary")}
           >
             {row.original.jobNumber}
           </Link>
@@ -52,8 +52,8 @@ export function RwrTable({ rows, now, selectedId, filtered }: { rows: RwrRow[]; 
         header: "Customer & Vehicle",
         cell: ({ row }) => (
           <div className="min-w-0">
-            <div className="txt-compact-small-plus">{row.original.customer}</div>
-            <div className="txt-compact-xsmall text-ui-fg-muted">
+            <div className="text-sm font-medium">{row.original.customer}</div>
+            <div className="text-xs text-muted-foreground">
               {row.original.vehicle} · <span className="font-mono">{row.original.registrationNo}</span>
             </div>
           </div>
@@ -75,11 +75,11 @@ export function RwrTable({ rows, now, selectedId, filtered }: { rows: RwrRow[]; 
           <div className="whitespace-nowrap">
             <div>{FOLLOW_UP_LABELS[row.original.followUpStatus]}</div>
             {row.original.followUpStatus === "returned" && row.original.returnedJobNumber ? (
-              <div className="txt-compact-xsmall text-ui-fg-muted">
+              <div className="text-xs text-muted-foreground">
                 as <span className="font-mono">{row.original.returnedJobNumber}</span>
               </div>
             ) : row.original.followUpAt ? (
-              <div className="txt-compact-xsmall text-ui-fg-muted">{formatDate(row.original.followUpAt)}</div>
+              <div className="text-xs text-muted-foreground">{formatDate(row.original.followUpAt)}</div>
             ) : null}
           </div>
         ),
@@ -89,7 +89,7 @@ export function RwrTable({ rows, now, selectedId, filtered }: { rows: RwrRow[]; 
         header: "Status",
         cell: ({ row }) => {
           const t = rwrCaseStatus[row.original.handedBackAt ? "handed_back" : "awaiting"];
-          return <Badge color={t.color}>{t.label}</Badge>;
+          return <StatusBadge tone={t.color}>{t.label}</StatusBadge>;
         },
       }),
     ];

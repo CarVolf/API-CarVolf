@@ -5,7 +5,7 @@ import { notFound } from "next/navigation";
 import { ArrowLeft, Users } from "lucide-react";
 import { EmptyState } from "@/components/layout/empty-state";
 import { PageHeader } from "@/components/layout/page-header";
-import { Badge } from "@/components/ui/badge";
+import { StatusBadge } from "@/components/carvolf/status-badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -36,10 +36,7 @@ export default async function RolePage({ params }: PageProps<"/staff/roles/[id]"
         <TabsRow
           className="mb-0"
           actions={
-            <Button variant="transparent" nativeButton={false} render={<Link href="/staff/roles" />}>
-              <ArrowLeft />
-              Roles & Permissions
-            </Button>
+            <Button variant="ghost" asChild><Link href="/staff/roles"><ArrowLeft />Roles & Permissions</Link></Button>
         }
         >
           <TabsList>
@@ -74,13 +71,13 @@ export default async function RolePage({ params }: PageProps<"/staff/roles/[id]"
                   {assigned.map((s) => (
                     <TableRow key={s.id}>
                       <TableCell>
-                        <Link href={`/staff/${s.id}`} className="txt-compact-small-plus hover:underline">{s.name}</Link>
-                        <div className="font-mono txt-compact-xsmall text-ui-fg-muted">{s.employeeCode}</div>
+                        <Link href={`/staff/${s.id}`} className="text-sm font-medium hover:underline">{s.name}</Link>
+                        <div className="font-mono text-xs text-muted-foreground">{s.employeeCode}</div>
                       </TableCell>
-                      <TableCell className="text-ui-fg-subtle">{s.designation ?? "—"}</TableCell>
+                      <TableCell className="text-muted-foreground">{s.designation ?? "—"}</TableCell>
                       <TableCell className="whitespace-nowrap">{LOGIN_STATE_LABELS[s.login]}</TableCell>
                       <TableCell>
-                        <Badge color={recordStatus[s.status].color}>{recordStatus[s.status].label}</Badge>
+                        <StatusBadge tone={recordStatus[s.status].color}>{recordStatus[s.status].label}</StatusBadge>
                       </TableCell>
                     </TableRow>
                   ))}

@@ -15,7 +15,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { FormField } from "@/components/forms/form-field";
 import { FormDatePicker, FormSelect } from "@/components/forms/fields";
 import { useUnsavedChanges } from "@/components/forms/use-unsaved-changes";
-import { FUEL_OPTIONS, SOURCE_OPTIONS, VehiclePicker, type Can } from "@/features/check-in/new-check-in";
+import { SOURCE_OPTIONS, VehiclePicker, type Can } from "@/features/check-in/new-check-in";
 import type { CheckInVehicleOption } from "@/features/check-in/schemas";
 import { LineCards, SummaryFields, type LinesForm } from "@/features/estimates/lines-editor";
 import type { EstimateFormOptions } from "@/features/estimates/queries";
@@ -50,8 +50,7 @@ export function CreateServiceOrderForm({
     resolver: zodResolver(createServiceOrderSchema, undefined, { raw: true }) as never,
     defaultValues: {
       vehicleId: prefill?.id ?? "",
-      odometerIn: "",
-      fuelIn: "",
+      odometerIn: prefill?.lastOdometerKm != null ? String(prefill.lastOdometerKm) : "",
       source: "walk_in",
       complaint: "",
       advisorStaffId: defaultAdvisorId && staff.some((s) => s.id === defaultAdvisorId) ? defaultAdvisorId : "",
@@ -78,6 +77,8 @@ export function CreateServiceOrderForm({
     setOpenJob(v?.openJob?.jobNumber ?? null);
     setValue("vehicleId", v?.id ?? "", { shouldDirty: true, shouldValidate: formState.isSubmitted });
     setValue("allowSecondOpenJob", false);
+    // Start from the last saved km; the advisor corrects it to what the meter shows now.
+    setValue("odometerIn", v?.lastOdometerKm != null ? String(v.lastOdometerKm) : "", { shouldDirty: true, shouldValidate: formState.isSubmitted });
   }
 
   function submit(values: CreateServiceOrderInput) {
@@ -110,7 +111,7 @@ export function CreateServiceOrderForm({
             <CardContent className="flex flex-col gap-4">
               <VehiclePicker value={picked} onChange={pick} can={can} error={errors.vehicleId?.message} />
               {picked && openJob && (
-                <div role="alert" className="flex flex-col gap-3 rounded-inner hairline border-ui-tag-orange-border bg-ui-tag-orange-bg p-3 txt-compact-small text-ui-tag-orange-text">
+                <div role="alert" className="flex flex-col gap-3 rounded-md border border-warning/30 bg-warning-subtle p-3 text-sm text-warning-text">
                   <p className="flex items-start gap-2">
                     <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden />
                     <span>
@@ -121,7 +122,7 @@ export function CreateServiceOrderForm({
                     control={control}
                     name="allowSecondOpenJob"
                     render={({ field }) => (
-                      <label className="flex items-center gap-2 txt-compact-small-plus">
+                      <label className="flex items-center gap-2 text-sm font-medium">
                         <Checkbox checked={Boolean(field.value)} onCheckedChange={(v) => field.onChange(Boolean(v))} />
                         Start a second job for this vehicle
                       </label>
@@ -137,12 +138,9 @@ export function CreateServiceOrderForm({
               <CardTitle>Visit</CardTitle>
             </CardHeader>
             <CardContent className="flex flex-col gap-5">
-              <div className="grid gap-5 sm:grid-cols-3">
-                <FormField label="Odometer (km)" required error={errors.odometerIn?.message}>
-                  {(p) => <Input {...p} {...register("odometerIn")} inputMode="numeric" autoComplete="off" placeholder="45210" className="txt-numeric" />}
-                </FormField>
-                <FormField label="Fuel" error={errors.fuelIn?.message}>
-                  {(p) => <FormSelect {...p} control={control} name="fuelIn" options={FUEL_OPTIONS} />}
+              <div className="grid gap-5 sm:grid-cols-2">
+                <FormField label="Odometer (km)" required error={errors.odometerIn?.message} help={picked?.lastOdometerKm != null ? `Last saved: ${picked.lastOdometerKm.toLocaleString("en-IN")} km` : undefined}>
+                  {(p) => <Input {...p} {...register("odometerIn")} inputMode="numeric" autoComplete="off" placeholder="45210" className="tabular-nums" />}
                 </FormField>
                 <FormField label="Source" required error={errors.source?.message}>
                   {(p) => <FormSelect {...p} control={control} name="source" options={SOURCE_OPTIONS} />}
@@ -187,11 +185,9 @@ export function CreateServiceOrderForm({
                 <Button type="submit" disabled={pending}>
                   {pending ? "Creating…" : "Create Service Order"}
                 </Button>
-                <Button variant="transparent" nativeButton={false} render={<Link href="/job-sheets" />}>
-                  Cancel
-                </Button>
+                <Button variant="ghost" asChild><Link href="/job-sheets">Cancel</Link></Button>
               </div>
-              <p className="txt-compact-xsmall text-ui-fg-muted">Creates the Job ID and the Service Order. Services and parts can still be changed until work is complete.</p>
+              <p className="text-xs text-muted-foreground">Creates the Job ID and the Service Order. Services and parts can still be changed until work is complete.</p>
             </CardContent>
           </Card>
         </div>

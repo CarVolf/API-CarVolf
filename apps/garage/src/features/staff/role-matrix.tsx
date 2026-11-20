@@ -4,7 +4,7 @@ import { useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { ChevronRight, RotateCcw, Save, Trash2 } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
+import { StatusBadge } from "@/components/carvolf/status-badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -92,13 +92,12 @@ export function RoleMatrix({ role, enabledModules, assignedCount, isAdminRole }:
             <label className="flex items-center gap-2">
               <Checkbox
                 aria-label={`All rights for ${m.label}`}
-                checked={all}
-                indeterminate={some && !all}
+                checked={some && !all ? "indeterminate" : all}
                 disabled={locked}
                 onCheckedChange={(on) => setRow(m.key, Boolean(on))}
               />
-              <span className="txt-compact-small-plus text-ui-fg-base">{m.label}</span>
-              {!enabledModules.includes(m.key) && <Badge color={markerColor}>Not in Plan</Badge>}
+              <span className="text-sm font-medium text-foreground">{m.label}</span>
+              {!enabledModules.includes(m.key) && <StatusBadge tone={markerColor}>Not in Plan</StatusBadge>}
             </label>
           </th>
           {RIGHTS.map((r) => (
@@ -144,12 +143,12 @@ export function RoleMatrix({ role, enabledModules, assignedCount, isAdminRole }:
         </div>
       )}
       {isAdminRole && (
-        <p className="rounded-inner bg-ui-bg-subtle p-3 txt-compact-small text-ui-fg-subtle">
+        <p className="rounded-md bg-background p-3 text-sm text-muted-foreground">
           Garage Admin always has every right, so the garage can never lock itself out.
         </p>
       )}
 
-      <div className="overflow-hidden rounded-card hairline border-ui-border-base bg-ui-bg-base">
+      <div className="overflow-hidden rounded-xl border border-border bg-card">
         <Table label={`Permissions for ${role.name}`}>
           <caption className="sr-only">Permissions for {role.name}</caption>
           {head}
@@ -158,8 +157,8 @@ export function RoleMatrix({ role, enabledModules, assignedCount, isAdminRole }:
             if (!mods.length) return null;
             return (
               <TableBody key={g.key}>
-                <TableRow className="bg-ui-bg-subtle [tbody_&]:hover:bg-ui-bg-subtle">
-                  <th colSpan={RIGHTS.length + 1} scope="colgroup" className="px-4 py-2 text-left txt-compact-xsmall-plus text-ui-fg-muted">
+                <TableRow className="bg-background [tbody_&]:hover:bg-background">
+                  <th colSpan={RIGHTS.length + 1} scope="colgroup" className="px-4 py-2 text-left text-xs font-medium text-muted-foreground">
                     {g.label}
                   </th>
                 </TableRow>
@@ -171,13 +170,13 @@ export function RoleMatrix({ role, enabledModules, assignedCount, isAdminRole }:
       </div>
 
       {later.length > 0 && (
-        <details className="group rounded-card hairline border-ui-border-base bg-ui-bg-base">
-          <summary className="flex cursor-pointer list-none items-center gap-2 px-4 py-3 txt-compact-small-plus text-ui-fg-base">
+        <details className="group rounded-xl border border-border bg-card">
+          <summary className="flex cursor-pointer list-none items-center gap-2 px-4 py-3 text-sm font-medium text-foreground">
             <ChevronRight className="size-4 transition-transform group-open:rotate-90" aria-hidden />
             Later Releases
-            <span className="txt-compact-small text-ui-fg-muted">{later.length} modules not built yet</span>
+            <span className="text-sm text-muted-foreground">{later.length} modules not built yet</span>
           </summary>
-          <div className="hairline-t border-ui-border-base">
+          <div className="border-t border-border">
             <Table label="Permissions for modules in later releases">
               <caption className="sr-only">Permissions for modules in later releases</caption>
               {head}
@@ -190,14 +189,14 @@ export function RoleMatrix({ role, enabledModules, assignedCount, isAdminRole }:
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex gap-2">
           {role.isSystem && !isAdminRole && (
-            <Button variant="secondary" disabled={pending} onClick={() => setConfirm("reset")}>
+            <Button variant="outline" disabled={pending} onClick={() => setConfirm("reset")}>
               <RotateCcw />
               Reset to Template
             </Button>
           )}
           {!role.isSystem && (
             <Button
-              variant="transparent"
+              variant="ghost"
               disabled={pending || assignedCount > 0}
               title={assignedCount > 0 ? "Move assigned staff to another role first." : undefined}
               onClick={() => setConfirm("delete")}
@@ -231,10 +230,10 @@ export function RoleMatrix({ role, enabledModules, assignedCount, isAdminRole }:
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
-            <DialogClose render={<Button variant="transparent" />}>Cancel</DialogClose>
+            <DialogClose asChild><Button variant="ghost">Cancel</Button></DialogClose>
             {keptConfirm === "delete" ? (
               <Button
-                variant="danger"
+                variant="destructive"
                 disabled={pending}
                 onClick={() =>
                   run(

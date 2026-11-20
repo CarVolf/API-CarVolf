@@ -42,7 +42,7 @@ export function TemporaryPasswordButton({ garageId, ownerName }: { garageId: str
 
   return (
     <>
-      <Button variant="secondary" onClick={() => setConfirming(true)}>
+      <Button variant="outline" onClick={() => setConfirming(true)}>
         <KeySquare />
         Set Temporary Password
       </Button>
@@ -62,13 +62,13 @@ export function TemporaryPasswordButton({ garageId, ownerName }: { garageId: str
             </DialogDescription>
           </DialogHeader>
           {error && (
-            <p role="alert" className="txt-compact-small text-ui-fg-error">
+            <p role="alert" className="text-sm text-destructive">
               {error}
             </p>
           )}
           <DialogFooter>
-            <DialogClose render={<Button variant="transparent" />}>Cancel</DialogClose>
-            <Button variant="danger" disabled={pending} onClick={issue}>
+            <DialogClose asChild><Button variant="ghost">Cancel</Button></DialogClose>
+            <Button variant="destructive" disabled={pending} onClick={issue}>
               {pending ? "Setting…" : "Set Temporary Password"}
             </Button>
           </DialogFooter>
@@ -82,16 +82,16 @@ export function TemporaryPasswordButton({ garageId, ownerName }: { garageId: str
             <DialogTitle>Temporary Password for {shown?.name}</DialogTitle>
             <DialogDescription>Send it to them privately, for example on WhatsApp. They sign in with their email and this password, then choose their own.</DialogDescription>
           </DialogHeader>
-          <dl className="grid grid-cols-[max-content_1fr] gap-x-4 gap-y-3 txt-compact-small">
-            <dt className="text-ui-fg-muted">Sign In At</dt>
-            <dd className="text-ui-fg-base">{typeof window === "undefined" ? "" : `${window.location.origin}/login`}</dd>
-            <dt className="text-ui-fg-muted">Email</dt>
-            <dd className="text-ui-fg-base">{shown?.email}</dd>
+          <dl className="grid grid-cols-[max-content_1fr] gap-x-4 gap-y-3 text-sm">
+            <dt className="text-muted-foreground">Sign In At</dt>
+            <dd className="text-foreground">{typeof window === "undefined" ? "" : `${window.location.origin}/login`}</dd>
+            <dt className="text-muted-foreground">Email</dt>
+            <dd className="text-foreground">{shown?.email}</dd>
           </dl>
           <div className="flex gap-2">
             <Input aria-label="Temporary password" readOnly value={shown?.password ?? ""} className="font-mono" onFocus={(e) => e.currentTarget.select()} />
             <Button
-              variant="secondary"
+              variant="outline"
               onClick={async () => {
                 try {
                   await navigator.clipboard.writeText(shown?.password ?? "");
@@ -105,9 +105,9 @@ export function TemporaryPasswordButton({ garageId, ownerName }: { garageId: str
               Copy
             </Button>
           </div>
-          <p className="txt-compact-xsmall text-ui-fg-muted">It isn&apos;t shown again. If it&apos;s lost, set a new one.</p>
+          <p className="text-xs text-muted-foreground">It isn&apos;t shown again. If it&apos;s lost, set a new one.</p>
           <DialogFooter>
-            <DialogClose render={<Button />}>Done</DialogClose>
+            <DialogClose asChild><Button>Done</Button></DialogClose>
           </DialogFooter>
         </DialogContent>
       </Dialog>

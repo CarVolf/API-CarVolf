@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { Controller, useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "sonner";
-import { Badge } from "@/components/ui/badge";
+import { StatusBadge } from "@/components/carvolf/status-badge";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { useUnsavedChanges } from "@/components/forms/use-unsaved-changes";
@@ -61,10 +61,10 @@ export function WorkflowForm({ defaults, inPlan, canEdit }: { defaults: Workflow
 
   return (
     <form method="post" onSubmit={handleSubmit(submit)} className="flex max-w-[720px] flex-col gap-4" noValidate>
-      <p className="txt-compact-small text-ui-fg-subtle">
+      <p className="text-sm text-muted-foreground">
         Service Orders, Ready to Deliver and Completed Services are always on. Turn on the extra steps your workshop uses; their tabs appear under Service Orders.
       </p>
-      <div className="flex flex-col divide-y divide-ui-border-base overflow-hidden rounded-card hairline border-ui-border-base bg-ui-bg-base">
+      <div className="flex flex-col divide-y divide-border overflow-hidden rounded-xl border border-border bg-card">
         {STEPS.map((s) => {
           const available = inPlan.includes(s.key);
           return (
@@ -75,11 +75,11 @@ export function WorkflowForm({ defaults, inPlan, canEdit }: { defaults: Workflow
               render={({ field }) => (
                 <label className="flex items-center justify-between gap-4 p-4">
                   <span className="min-w-0">
-                    <span className="flex items-center gap-2 txt-compact-small-plus text-ui-fg-base">
+                    <span className="flex items-center gap-2 text-sm font-medium text-foreground">
                       {s.label}
-                      {!available && <Badge color={markerColor}>Not in Plan</Badge>}
+                      {!available && <StatusBadge tone={markerColor}>Not in Plan</StatusBadge>}
                     </span>
-                    <span className="block txt-compact-small text-ui-fg-subtle">{values[s.key] ? s.on : s.off}</span>
+                    <span className="block text-sm text-muted-foreground">{values[s.key] ? s.on : s.off}</span>
                   </span>
                   <Switch checked={field.value} onCheckedChange={field.onChange} disabled={!canEdit || (!available && !field.value)} aria-label={s.label} />
                 </label>

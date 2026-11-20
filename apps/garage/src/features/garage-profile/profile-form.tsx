@@ -89,7 +89,7 @@ export function GarageProfileForm({
                 {(p) => <Input {...p} {...register("website")} placeholder="www.example.in" />}
               </FormField>
               <FormField label="Established" error={errors.establishedYear?.message}>
-                {(p) => <Input {...p} {...register("establishedYear")} inputMode="numeric" maxLength={4} placeholder="2012" className="txt-numeric" />}
+                {(p) => <Input {...p} {...register("establishedYear")} inputMode="numeric" maxLength={4} placeholder="2012" className="tabular-nums" />}
               </FormField>
             </div>
           </CardContent>
@@ -116,10 +116,10 @@ export function GarageProfileForm({
                         disabled={!canEdit}
                         onClick={() => field.onChange(on ? field.value.filter((x) => x !== s) : SERVICES_OFFERED.filter((x) => x === s || field.value.includes(x)))}
                         className={cn(
-                          "inline-flex h-8 items-center gap-1.5 rounded-control hairline px-3 txt-compact-small transition-colors duration-[120ms] disabled:cursor-not-allowed disabled:opacity-60",
+                          "inline-flex h-8 items-center gap-1.5 rounded-lg border px-3 text-sm transition-colors duration-[120ms] disabled:cursor-not-allowed disabled:opacity-60",
                           on
-                            ? "border-ui-border-interactive bg-ui-bg-highlight text-ui-fg-interactive"
-                            : "border-ui-border-base bg-ui-bg-base text-ui-fg-subtle hover:bg-ui-bg-base-hover",
+                            ? "border-ring bg-info-subtle text-primary"
+                            : "border-border bg-card text-muted-foreground hover:bg-accent",
                         )}
                       >
                         {on && <Check className="size-3.5" aria-hidden />}
@@ -130,7 +130,7 @@ export function GarageProfileForm({
                 </div>
               )}
             />
-            {errors.services?.message && <p className="mt-2 txt-compact-xsmall text-ui-fg-error">{errors.services.message}</p>}
+            {errors.services?.message && <p className="mt-2 text-xs text-destructive">{errors.services.message}</p>}
           </CardContent>
         </Card>
 
@@ -171,10 +171,10 @@ export function GarageProfileForm({
                 control={control}
                 name={`preferences.${key}`}
                 render={({ field }) => (
-                  <label className="flex items-center justify-between gap-4 py-2.5 hairline-b border-ui-border-base last:border-0">
+                  <label className="flex items-center justify-between gap-4 py-2.5 border-b border-border last:border-0">
                     <span>
-                      <span className="block txt-compact-small-plus text-ui-fg-base">{label}</span>
-                      <span className="block txt-compact-xsmall text-ui-fg-muted">{help}</span>
+                      <span className="block text-sm font-medium text-foreground">{label}</span>
+                      <span className="block text-xs text-muted-foreground">{help}</span>
                     </span>
                     <Switch checked={field.value} onCheckedChange={field.onChange} disabled={!canEdit} aria-label={label} />
                   </label>

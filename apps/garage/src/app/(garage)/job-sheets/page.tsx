@@ -55,17 +55,14 @@ export default async function JobSheetsPage({ searchParams }: PageProps<"/job-sh
           <>
             <ExportCsvButton href="/job-sheets/export" params={{ ...sp, tab, engineer }} access={ctx.access} module="job_sheets" />
             {canCreate && (
-              <Button nativeButton={false} render={<Link href="/job-sheets/new" />}>
-                <Plus />
-                Create Service Order
-              </Button>
+              <Button asChild><Link href="/job-sheets/new"><Plus />Create Service Order</Link></Button>
             )}
           </>
         }
       >
         <SectionTabs entry="service_order" access={ctx.access} label="Service Orders" className="mb-0" />
       </TabsRow>
-      <div className="mb-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
+      <div className="mb-4 grid grid-cols-2 gap-4 lg:grid-cols-4">
         <StatCard label="Active" value={stats.active} />
         <StatCard label="Completed Today" value={stats.completedToday} />
         <StatCard label="Overdue" value={stats.overdue} hint="Expected delivery has passed" />

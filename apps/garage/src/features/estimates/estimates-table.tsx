@@ -19,7 +19,7 @@ const columns: Columns<EstimateListRow> = [
     cell: ({ row }) => (
       <span className="whitespace-nowrap">
         <span className="font-mono">{row.original.number}</span>
-        {row.original.version > 1 && <span className="ml-1 txt-compact-xsmall text-ui-fg-muted">v{row.original.version}</span>}
+        {row.original.version > 1 && <span className="ml-1 text-xs text-muted-foreground">v{row.original.version}</span>}
       </span>
     ),
   }),
@@ -29,7 +29,7 @@ const columns: Columns<EstimateListRow> = [
     cell: ({ row }) => (
       <div className="min-w-0">
         <div>{row.original.customerName}</div>
-        <div className="txt-compact-xsmall text-ui-fg-muted">
+        <div className="text-xs text-muted-foreground">
           {row.original.vehicle} · <span className="font-mono">{row.original.registrationNo}</span>
         </div>
       </div>
@@ -71,9 +71,7 @@ export function EstimatesTable({ rows, filtered, canCreate }: { rows: EstimateLi
             description={canCreate ? "Create one for a checked-in vehicle, or use Send to Estimate on the check-in." : "Estimates appear here once service advisors raise them."}
             action={
               canCreate ? (
-                <Button variant="secondary" nativeButton={false} render={<Link href="/estimates/new" />}>
-                  Create Estimate
-                </Button>
+                <Button variant="outline" asChild><Link href="/estimates/new">Create Estimate</Link></Button>
               ) : undefined
             }
           />

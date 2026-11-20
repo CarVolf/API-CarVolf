@@ -7,7 +7,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "sonner";
 import { Pencil, Plus, Trash2, Warehouse } from "lucide-react";
 import { EmptyState } from "@/components/layout/empty-state";
-import { Badge } from "@/components/ui/badge";
+import { StatusBadge } from "@/components/carvolf/status-badge";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { PresenceFor, useKept } from "@/components/ui/presence-for";
@@ -34,17 +34,17 @@ export function BaysTable({ branchId, rows, canEdit }: { branchId: string; rows:
   return (
     <div className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="txt-compact-small text-ui-fg-subtle">
+        <p className="text-sm text-muted-foreground">
           {rows.filter((r) => r.isActive).length} active of {rows.length} bays. Job cards are assigned to active bays.
         </p>
         {canEdit && (
-          <Button variant="secondary" onClick={() => setEditing("new")}>
+          <Button variant="outline" onClick={() => setEditing("new")}>
             <Plus />
             Add Bay
           </Button>
         )}
       </div>
-      <div className="overflow-hidden rounded-card hairline border-ui-border-base bg-ui-bg-base">
+      <div className="overflow-hidden rounded-xl border border-border bg-card">
         {rows.length === 0 ? (
           <EmptyState icon={Warehouse} title="No bays yet" description="Add the lifts and flat bays in this branch so job cards can be assigned to them." />
         ) : (
@@ -65,18 +65,18 @@ export function BaysTable({ branchId, rows, canEdit }: { branchId: string; rows:
             <TableBody>
               {rows.map((r) => (
                 <TableRow key={r.id}>
-                  <TableCell className="w-16 text-right txt-numeric text-ui-fg-subtle">{r.sortOrder}</TableCell>
-                  <TableCell className="txt-compact-medium-plus">{r.name}</TableCell>
+                  <TableCell className="w-16 text-right tabular-nums text-muted-foreground">{r.sortOrder}</TableCell>
+                  <TableCell className="text-sm font-medium">{r.name}</TableCell>
                   <TableCell>{BAY_TYPE_LABELS[r.type]}</TableCell>
                   <TableCell>
-                    <Badge color={activeState[r.isActive ? "active" : "inactive"].color}>{activeState[r.isActive ? "active" : "inactive"].label}</Badge>
+                    <StatusBadge tone={activeState[r.isActive ? "active" : "inactive"].color}>{activeState[r.isActive ? "active" : "inactive"].label}</StatusBadge>
                   </TableCell>
                   {canEdit && (
                     <TableCell className="py-1.5 text-right whitespace-nowrap">
-                      <Button size="icon-small" variant="transparent" aria-label={`Edit ${r.name}`} onClick={() => setEditing(r)}>
+                      <Button size="icon-sm" variant="ghost" aria-label={`Edit ${r.name}`} onClick={() => setEditing(r)}>
                         <Pencil />
                       </Button>
-                      <Button size="icon-small" variant="transparent" aria-label={`Delete ${r.name}`} onClick={() => setRemoving(r)}>
+                      <Button size="icon-sm" variant="ghost" aria-label={`Delete ${r.name}`} onClick={() => setRemoving(r)}>
                         <Trash2 />
                       </Button>
                     </TableCell>
@@ -97,9 +97,9 @@ export function BaysTable({ branchId, rows, canEdit }: { branchId: string; rows:
             <DialogDescription>Bays already used on work orders can only be marked inactive.</DialogDescription>
           </DialogHeader>
           <DialogFooter>
-            <DialogClose render={<Button variant="transparent" />}>Cancel</DialogClose>
+            <DialogClose asChild><Button variant="ghost">Cancel</Button></DialogClose>
             <Button
-              variant="danger"
+              variant="destructive"
               disabled={pending}
               onClick={() =>
                 removing &&
@@ -163,7 +163,7 @@ function BayDialog({ branchId, row, nextOrder, open, onClose }: { branchId: stri
               {(p) => <Input {...p} {...register("name")} placeholder="Lift 2" />}
             </FormField>
             <FormField label="Order" required error={errors.sortOrder?.message}>
-              {(p) => <Input {...p} {...register("sortOrder")} type="number" inputMode="numeric" min={0} max={999} className="txt-numeric" />}
+              {(p) => <Input {...p} {...register("sortOrder")} type="number" inputMode="numeric" min={0} max={999} className="tabular-nums" />}
             </FormField>
           </div>
           <FormField label="Type" required error={errors.type?.message}>
@@ -173,19 +173,19 @@ function BayDialog({ branchId, row, nextOrder, open, onClose }: { branchId: stri
             control={control}
             name="isActive"
             render={({ field }) => (
-              <label className="flex items-center justify-between gap-4 txt-compact-small text-ui-fg-base">
+              <label className="flex items-center justify-between gap-4 text-sm text-foreground">
                 <span>
                   Active
-                  <span className="block txt-compact-xsmall text-ui-fg-muted">Inactive bays can&apos;t be assigned to new job cards.</span>
+                  <span className="block text-xs text-muted-foreground">Inactive bays can&apos;t be assigned to new job cards.</span>
                 </span>
                 <Switch checked={field.value} onCheckedChange={field.onChange} aria-label="Bay active" />
               </label>
             )}
           />
-          {errors.isActive?.message && <p className="txt-compact-xsmall text-ui-fg-error">{errors.isActive.message}</p>}
+          {errors.isActive?.message && <p className="text-xs text-destructive">{errors.isActive.message}</p>}
         </form>
         <DialogFooter>
-          <DialogClose render={<Button variant="transparent" />}>Cancel</DialogClose>
+          <DialogClose asChild><Button variant="ghost">Cancel</Button></DialogClose>
           <Button type="submit" form="bay-form" disabled={pending}>
             {pending ? "Saving…" : row ? "Save Bay" : "Add Bay"}
           </Button>

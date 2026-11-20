@@ -6,7 +6,7 @@ import { ClipboardCheck, Lock } from "lucide-react";
 import { DetailList } from "@/components/layout/detail-list";
 import { EmptyState } from "@/components/layout/empty-state";
 import { PageHeader } from "@/components/layout/page-header";
-import { Badge } from "@/components/ui/badge";
+import { StatusBadge } from "@/components/carvolf/status-badge";
 import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { partAvailability, purchaseOrderStatus, workOrderStatus } from "@/config/status";
@@ -77,11 +77,11 @@ export default async function JobSheetPage({ params }: PageProps<"/job-sheets/[i
 
   const amountTable = (lines: Line[], opts: { parts?: boolean; empty: string }) =>
     lines.length === 0 ? (
-      <p className="px-4 pb-4 txt-compact-small text-ui-fg-muted">{opts.empty}</p>
+      <p className="px-4 pb-4 text-sm text-muted-foreground">{opts.empty}</p>
     ) : (
       <Table label={opts.parts ? "Parts" : "Services and labour"}>
           <TableHeader>
-            <TableRow className="hairline-t">
+            <TableRow className="border-t">
               <TableHead>{opts.parts ? "Part" : "Description"}</TableHead>
               {opts.parts && <TableHead>Availability</TableHead>}
               <TableHead className="text-right">Qty</TableHead>
@@ -102,9 +102,9 @@ export default async function JobSheetPage({ params }: PageProps<"/job-sheets/[i
               return (
                 <TableRow key={l.id}>
                   <TableCell>
-                    <div className="txt-compact-small-plus">{l.description}</div>
+                    <div className="text-sm font-medium">{l.description}</div>
                     {(l.partNumber || l.hsnSac) && (
-                      <div className="txt-compact-xsmall text-ui-fg-muted">
+                      <div className="text-xs text-muted-foreground">
                         {l.partNumber && <span className="font-mono">{l.partNumber}</span>}
                         {l.partNumber && l.hsnSac && " · "}
                         {l.hsnSac && <>HSN/SAC <span className="font-mono">{l.hsnSac}</span></>}
@@ -114,32 +114,30 @@ export default async function JobSheetPage({ params }: PageProps<"/job-sheets/[i
                   {opts.parts && (
                     <TableCell>
                       <div className="flex flex-wrap items-center gap-1.5">
-                        {av ? <Badge color={av.color}>{av.label}</Badge> : <span className="text-ui-fg-muted">Released</span>}
+                        {av ? <StatusBadge tone={av.color}>{av.label}</StatusBadge> : <span className="text-muted-foreground">Released</span>}
                         {pos.map((p) =>
                           canSeePo ? (
-                            <Badge key={p.id} color={purchaseOrderStatus[p.status].color} render={<Link href={`/inventory/purchase-orders/${p.id}`} />}>
-                              {p.number}
-                            </Badge>
+                            <StatusBadge key={p.id} tone={purchaseOrderStatus[p.status].color} asChild><Link href={`/inventory/purchase-orders/${p.id}`}>{p.number}</Link></StatusBadge>
                           ) : (
-                            <Badge key={p.id} color={purchaseOrderStatus[p.status].color}>
+                            <StatusBadge key={p.id} tone={purchaseOrderStatus[p.status].color}>
                               {p.number}
-                            </Badge>
+                            </StatusBadge>
                           ),
                         )}
                       </div>
                       {l.availability === "pending" && (
-                        <p className="mt-1 txt-compact-xsmall text-ui-fg-muted">
+                        <p className="mt-1 text-xs text-muted-foreground">
                           Reserved {formatQty(l.reservedQuantity)} of {formatQty(l.quantity, l.unit)}
                         </p>
                       )}
                     </TableCell>
                   )}
-                  <TableCell className="text-right txt-numeric whitespace-nowrap">{formatQty(l.quantity, l.unit)}</TableCell>
-                  <TableCell className="text-right txt-numeric whitespace-nowrap">{formatINR(l.unitPrice / 100)}</TableCell>
-                  <TableCell className="text-right txt-numeric">{formatRateBp(l.taxRate)}</TableCell>
-                  <TableCell className="text-right txt-numeric whitespace-nowrap">
+                  <TableCell className="text-right tabular-nums whitespace-nowrap">{formatQty(l.quantity, l.unit)}</TableCell>
+                  <TableCell className="text-right tabular-nums whitespace-nowrap">{formatINR(l.unitPrice / 100)}</TableCell>
+                  <TableCell className="text-right tabular-nums">{formatRateBp(l.taxRate)}</TableCell>
+                  <TableCell className="text-right tabular-nums whitespace-nowrap">
                     {formatINR(l.total / 100)}
-                    {l.discount > 0 && <div className="txt-compact-xsmall text-ui-fg-muted">incl. −{formatINR(l.discount / 100)}</div>}
+                    {l.discount > 0 && <div className="text-xs text-muted-foreground">incl. −{formatINR(l.discount / 100)}</div>}
                   </TableCell>
                   {editable && (
                     <TableCell className="px-2 py-1 text-right">{l.availability !== "issued" && <RemoveLineButton woId={wo.id} lineId={l.id} description={l.description} />}</TableCell>
@@ -157,7 +155,7 @@ export default async function JobSheetPage({ params }: PageProps<"/job-sheets/[i
         title={wo.number}
         description={
           <>
-            <Badge color={tag.color}>{tag.label}</Badge>
+            <StatusBadge tone={tag.color}>{tag.label}</StatusBadge>
             <span>
               {job.vehicle.make} {job.vehicle.model} · {job.vehicle.registrationNo} · {job.customer.name}
             </span>
@@ -183,40 +181,40 @@ export default async function JobSheetPage({ params }: PageProps<"/job-sheets/[i
             <SheetProgress status={wo.status} qc={qcOn} />
             <dl className="grid grid-cols-2 gap-x-6 gap-y-3 sm:grid-cols-3 lg:grid-cols-5">
               <div>
-                <dt className="txt-compact-xsmall text-ui-fg-muted">Elapsed</dt>
-                <dd className="txt-compact-medium-plus txt-numeric">{elapsed != null ? formatDuration(elapsed) : "Not started"}</dd>
+                <dt className="text-xs text-muted-foreground">Elapsed</dt>
+                <dd className="text-sm font-medium tabular-nums">{elapsed != null ? formatDuration(elapsed) : "Not started"}</dd>
               </div>
               <div>
-                <dt className="txt-compact-xsmall text-ui-fg-muted">Est. Remaining</dt>
-                <dd className="txt-compact-medium-plus txt-numeric">{openTasks === 0 ? "—" : remainingMinutes > 0 ? formatDuration(remainingMinutes) : "Not estimated"}</dd>
+                <dt className="text-xs text-muted-foreground">Est. Remaining</dt>
+                <dd className="text-sm font-medium tabular-nums">{openTasks === 0 ? "—" : remainingMinutes > 0 ? formatDuration(remainingMinutes) : "Not estimated"}</dd>
               </div>
               <div>
-                <dt className="txt-compact-xsmall text-ui-fg-muted">Checklist</dt>
-                <dd className="txt-compact-medium-plus txt-numeric">
+                <dt className="text-xs text-muted-foreground">Checklist</dt>
+                <dd className="text-sm font-medium tabular-nums">
                   {tasksDone}/{data.tasks.length}
                 </dd>
               </div>
               <div>
-                <dt className="txt-compact-xsmall text-ui-fg-muted">Bay</dt>
-                <dd className="txt-compact-medium-plus">{data.bayName ?? "—"}</dd>
+                <dt className="text-xs text-muted-foreground">Bay</dt>
+                <dd className="text-sm font-medium">{data.bayName ?? "—"}</dd>
               </div>
               <div>
-                <dt className="txt-compact-xsmall text-ui-fg-muted">Engineer</dt>
-                <dd className="txt-compact-medium-plus">{data.engineer ?? "Not assigned"}</dd>
+                <dt className="text-xs text-muted-foreground">Engineer</dt>
+                <dd className="text-sm font-medium">{data.engineer ?? "Not assigned"}</dd>
               </div>
             </dl>
           </CardContent>
         </Card>
         <JobStrip job={job} />
         {wo.isLocked && (
-          <p className="flex items-center gap-2 rounded-inner bg-ui-bg-component px-3 py-2 txt-compact-small text-ui-fg-subtle">
-            <Lock className="size-4 text-ui-fg-icon" aria-hidden />
+          <p className="flex items-center gap-2 rounded-md bg-muted px-3 py-2 text-sm text-muted-foreground">
+            <Lock className="size-4 text-muted-foreground" aria-hidden />
             Completed {wo.completedAt ? formatDateTime(wo.completedAt) : ""} and locked. Reopening needs the Service Orders settings right.
           </p>
         )}
         {wo.status === "awaiting_qc" && (
-          <p className="flex items-center gap-2 rounded-inner bg-ui-bg-component px-3 py-2 txt-compact-small text-ui-fg-subtle">
-            <ClipboardCheck className="size-4 text-ui-fg-icon" aria-hidden />
+          <p className="flex items-center gap-2 rounded-md bg-muted px-3 py-2 text-sm text-muted-foreground">
+            <ClipboardCheck className="size-4 text-muted-foreground" aria-hidden />
             Work is complete and waiting for the QC inspector.
           </p>
         )}
@@ -252,7 +250,7 @@ export default async function JobSheetPage({ params }: PageProps<"/job-sheets/[i
               )}
             </CardHeader>
             {pendingParts > 0 && (
-              <p className="mx-4 mb-3 rounded-inner bg-ui-bg-subtle px-3 py-2 txt-compact-small text-ui-fg-subtle">
+              <p className="mx-4 mb-3 rounded-md bg-background px-3 py-2 text-sm text-muted-foreground">
                 {pendingParts} {pendingParts === 1 ? "part is" : "parts are"} short. {openPos.length ? `On order: ${openPos.map((p) => p.number).join(", ")}. ` : ""}
                 Parts received against a PO are reserved for this Service Order automatically.
               </p>
@@ -270,38 +268,38 @@ export default async function JobSheetPage({ params }: PageProps<"/job-sheets/[i
               <CardTitle>Payment Summary</CardTitle>
             </CardHeader>
             <CardContent className="flex flex-col gap-4">
-              <dl className="flex flex-col gap-2 txt-compact-small">
+              <dl className="flex flex-col gap-2 text-sm">
                 {[
                   ["Services", serviceLines],
                   ["Parts", partLines],
                   ["Labour & Other", otherLines],
                 ].map(([label, ls]) => (
                   <div key={label as string} className="flex justify-between">
-                    <dt className="text-ui-fg-subtle">{label as string}</dt>
-                    <dd className="txt-numeric">{formatINR((ls as Line[]).reduce((n, l) => n + l.taxableAmount, 0) / 100)}</dd>
+                    <dt className="text-muted-foreground">{label as string}</dt>
+                    <dd className="tabular-nums">{formatINR((ls as Line[]).reduce((n, l) => n + l.taxableAmount, 0) / 100)}</dd>
                   </div>
                 ))}
                 {totals.discount > 0 && (
                   <div className="flex justify-between">
-                    <dt className="text-ui-fg-subtle">Discounts (included)</dt>
-                    <dd className="txt-numeric">−{formatINR(totals.discount / 100)}</dd>
+                    <dt className="text-muted-foreground">Discounts (included)</dt>
+                    <dd className="tabular-nums">−{formatINR(totals.discount / 100)}</dd>
                   </div>
                 )}
                 <div className="flex justify-between">
-                  <dt className="text-ui-fg-subtle">GST</dt>
-                  <dd className="txt-numeric">{formatINR(totals.taxTotal / 100)}</dd>
+                  <dt className="text-muted-foreground">GST</dt>
+                  <dd className="tabular-nums">{formatINR(totals.taxTotal / 100)}</dd>
                 </div>
                 {totals.roundOff !== 0 && (
                   <div className="flex justify-between">
-                    <dt className="text-ui-fg-subtle">Round Off</dt>
-                    <dd className="txt-numeric">{formatINR(totals.roundOff / 100)}</dd>
+                    <dt className="text-muted-foreground">Round Off</dt>
+                    <dd className="tabular-nums">{formatINR(totals.roundOff / 100)}</dd>
                   </div>
                 )}
-                <div className="flex justify-between hairline-t border-ui-border-base pt-2 txt-compact-medium-plus">
+                <div className="flex justify-between border-t border-border pt-2 text-sm font-medium">
                   <dt>Estimated Total</dt>
-                  <dd className="txt-numeric">{formatINR(totals.total / 100)}</dd>
+                  <dd className="tabular-nums">{formatINR(totals.total / 100)}</dd>
                 </div>
-                <p className="txt-compact-xsmall text-ui-fg-muted">GST shown as CGST + SGST on the invoice, or IGST for an inter-state customer.</p>
+                <p className="text-xs text-muted-foreground">GST shown as CGST + SGST on the invoice, or IGST for an inter-state customer.</p>
               </dl>
               <DetailList
                 columns={1}
@@ -349,7 +347,7 @@ export default async function JobSheetPage({ params }: PageProps<"/job-sheets/[i
                   [
                     "Expected Delivery",
                     wo.expectedDeliveryAt ? (
-                      <span key="e" className={overdue ? "text-ui-fg-error" : undefined}>
+                      <span key="e" className={overdue ? "text-destructive" : undefined}>
                         {formatDateTime(wo.expectedDeliveryAt)}
                         {overdue && " · Overdue"}
                       </span>
@@ -380,9 +378,9 @@ export default async function JobSheetPage({ params }: PageProps<"/job-sheets/[i
             </CardHeader>
             <CardContent>
               {data.inspection ? (
-                <p className="txt-compact-medium">
+                <p className="text-sm">
                   Opened from inspection{" "}
-                  <Link href={`/inspections/${data.inspection.id}`} className="font-mono text-ui-fg-interactive hover:underline">
+                  <Link href={`/inspections/${data.inspection.id}`} className="font-mono text-primary hover:underline">
                     {data.inspection.number}
                   </Link>
                   . Tasks marked with an action there became tasks on this Service Order.
@@ -410,8 +408,8 @@ export default async function JobSheetPage({ params }: PageProps<"/job-sheets/[i
             </CardHeader>
             <CardContent className="flex flex-col gap-4">
               <div>
-                <p className="txt-compact-xsmall text-ui-fg-muted">Work Requested</p>
-                <p className="mt-0.5 txt-small whitespace-pre-line">{job.complaint ?? "Not recorded."}</p>
+                <p className="text-xs text-muted-foreground">Work Requested</p>
+                <p className="mt-0.5 text-sm whitespace-pre-line">{job.complaint ?? "Not recorded."}</p>
               </div>
               <InstructionsForm woId={wo.id} value={wo.instructions ?? ""} editable={canEdit && !wo.isLocked && !["delivered", "rwr", "cancelled"].includes(wo.status)} />
             </CardContent>

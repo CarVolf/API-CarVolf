@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Badge } from "@/components/ui/badge";
+import { StatusBadge } from "@/components/carvolf/status-badge";
 import { jobStage } from "@/config/status";
 import { FUEL_LEVELS } from "@/config/checklists";
 import { formatKm } from "@/lib/format";
@@ -29,16 +29,16 @@ export function JobStrip({ job, showStage = true }: { job: JobSummary; showStage
     ["Fuel", job.fuelIn ? FUEL_LEVELS[job.fuelIn] : "—"],
   ];
   return (
-    <div className="flex flex-wrap items-center gap-x-6 gap-y-3 rounded-card hairline border-ui-border-base bg-ui-bg-base px-4 py-3">
+    <div className="flex flex-wrap items-center gap-x-6 gap-y-3 rounded-xl border border-border bg-card px-5 py-3">
       <dl className="flex flex-1 flex-wrap gap-x-6 gap-y-2">
         {items.map(([label, value]) => (
           <div key={label} className="min-w-0">
-            <dt className="txt-compact-xsmall text-ui-fg-muted">{label}</dt>
-            <dd className="txt-compact-small text-ui-fg-base">{value}</dd>
+            <dt className="text-xs text-muted-foreground">{label}</dt>
+            <dd className="text-sm text-foreground">{value}</dd>
           </div>
         ))}
       </dl>
-      {showStage && <Badge color={tag.color}>{tag.label}</Badge>}
+      {showStage && <StatusBadge tone={tag.color}>{tag.label}</StatusBadge>}
     </div>
   );
 }

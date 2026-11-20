@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { ArrowLeft, RotateCcw } from "lucide-react";
 import { PageHeader } from "@/components/layout/page-header";
-import { Badge } from "@/components/ui/badge";
+import { StatusBadge } from "@/components/carvolf/status-badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -28,11 +28,11 @@ type Line = CompletedJobDetail["lines"][number];
 type Doc = { key: string; kind: string; number: string; meta: React.ReactNode; view: string | null; print: string | null };
 
 function LineTable({ lines, empty, parts }: { lines: Line[]; empty: string; parts?: boolean }) {
-  if (lines.length === 0) return <p className="px-4 pb-4 txt-compact-small text-ui-fg-muted">{empty}</p>;
+  if (lines.length === 0) return <p className="px-4 pb-4 text-sm text-muted-foreground">{empty}</p>;
   return (
     <Table label={parts ? "Parts" : "Services and labour"}>
       <TableHeader>
-        <TableRow className="hairline-t">
+        <TableRow className="border-t">
           <TableHead>{parts ? "Part" : "Service"}</TableHead>
           <TableHead className="text-right">Qty</TableHead>
           <TableHead className="text-right">Rate</TableHead>
@@ -43,12 +43,12 @@ function LineTable({ lines, empty, parts }: { lines: Line[]; empty: string; part
         {lines.map((l) => (
           <TableRow key={l.id}>
             <TableCell>
-              <div className="txt-compact-small-plus">{l.description}</div>
-              {l.partNumber && <div className="font-mono txt-compact-xsmall whitespace-nowrap text-ui-fg-muted">{l.partNumber}</div>}
+              <div className="text-sm font-medium">{l.description}</div>
+              {l.partNumber && <div className="font-mono text-xs whitespace-nowrap text-muted-foreground">{l.partNumber}</div>}
             </TableCell>
-            <TableCell className="text-right txt-numeric whitespace-nowrap">{formatQty(l.quantity, l.unit)}</TableCell>
-            <TableCell className="text-right txt-numeric whitespace-nowrap">{money(l.unitPrice)}</TableCell>
-            <TableCell className="text-right txt-numeric whitespace-nowrap">{money(l.total)}</TableCell>
+            <TableCell className="text-right tabular-nums whitespace-nowrap">{formatQty(l.quantity, l.unit)}</TableCell>
+            <TableCell className="text-right tabular-nums whitespace-nowrap">{money(l.unitPrice)}</TableCell>
+            <TableCell className="text-right tabular-nums whitespace-nowrap">{money(l.total)}</TableCell>
           </TableRow>
         ))}
       </TableBody>
@@ -70,7 +70,7 @@ export default async function CompletedJobPage({ params }: { params: Promise<{ j
       key: i.id,
       kind: "Inspection",
       number: i.number,
-      meta: <Badge color={inspectionStatus[i.status].color}>{inspectionStatus[i.status].label}</Badge>,
+      meta: <StatusBadge tone={inspectionStatus[i.status].color}>{inspectionStatus[i.status].label}</StatusBadge>,
       view: can(a, "inspections") ? `/inspections/${i.id}` : null,
       print: can(a, "inspections") ? `/inspections/${i.id}/print` : null,
     })),
@@ -80,8 +80,8 @@ export default async function CompletedJobPage({ params }: { params: Promise<{ j
       number: e.number,
       meta: (
         <span className="flex items-center gap-2">
-          <Badge color={estimateStatus[e.status].color}>{estimateStatus[e.status].label}</Badge>
-          <span className="txt-numeric">{money(e.total)}</span>
+          <StatusBadge tone={estimateStatus[e.status].color}>{estimateStatus[e.status].label}</StatusBadge>
+          <span className="tabular-nums">{money(e.total)}</span>
         </span>
       ),
       view: can(a, "estimates") ? `/estimates/${e.id}` : null,
@@ -91,7 +91,7 @@ export default async function CompletedJobPage({ params }: { params: Promise<{ j
       key: s.id,
       kind: "Job Sheet",
       number: s.number,
-      meta: <Badge color={workOrderStatus[s.status].color}>{workOrderStatus[s.status].label}</Badge>,
+      meta: <StatusBadge tone={workOrderStatus[s.status].color}>{workOrderStatus[s.status].label}</StatusBadge>,
       view: can(a, "job_sheets") ? `/job-sheets/${s.id}` : null,
       print: can(a, "job_sheets") ? `/job-sheets/${s.id}/print` : null,
     })),
@@ -103,8 +103,8 @@ export default async function CompletedJobPage({ params }: { params: Promise<{ j
         number: i.number ?? "—",
         meta: (
           <span className="flex items-center gap-2">
-            {tag ? <Badge color={tag.color}>{tag.label}</Badge> : <span className="text-ui-fg-muted">Void</span>}
-            <span className="txt-numeric">{money(i.total)}</span>
+            {tag ? <StatusBadge tone={tag.color}>{tag.label}</StatusBadge> : <span className="text-muted-foreground">Void</span>}
+            <span className="tabular-nums">{money(i.total)}</span>
           </span>
         ),
         view: can(a, "invoices") ? `/invoices/${i.id}` : null,
@@ -138,15 +138,9 @@ export default async function CompletedJobPage({ params }: { params: Promise<{ j
         description={`Delivered${data.delivery?.deliveredAt ? ` ${formatDate(data.delivery.deliveredAt)}` : ""} · ${job.customer.name}`}
         actions={
           <>
-            <Button variant="secondary" nativeButton={false} render={<Link href="/completed" />}>
-              <ArrowLeft />
-              Completed Services
-            </Button>
+            <Button variant="outline" asChild><Link href="/completed"><ArrowLeft />Completed Services</Link></Button>
             {canCheckIn && (
-              <Button variant="secondary" nativeButton={false} render={<Link href={`/check-in?vehicle=${job.vehicle.id}`} />}>
-                <RotateCcw />
-                Check In Again
-              </Button>
+              <Button variant="outline" asChild><Link href={`/check-in?vehicle=${job.vehicle.id}`}><RotateCcw />Check In Again</Link></Button>
             )}
             {canPay && <LatePaymentButton customerId={job.customer.id} customerName={job.customer.name} invoices={data.payable} canPayLater={can(a, "payments", "edit")} />}
           </>
@@ -178,26 +172,24 @@ export default async function CompletedJobPage({ params }: { params: Promise<{ j
               <CardTitle>Documents</CardTitle>
             </CardHeader>
             {docs.length === 0 ? (
-              <p className="px-4 pb-4 txt-compact-small text-ui-fg-muted">No documents on this visit.</p>
+              <p className="px-4 pb-4 text-sm text-muted-foreground">No documents on this visit.</p>
             ) : (
               <ul>
                 {docs.map((d) => (
-                  <li key={d.key} className="flex flex-wrap items-center gap-x-4 gap-y-2 hairline-t border-ui-border-base px-4 py-3">
+                  <li key={d.key} className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-border px-4 py-3">
                     <div className="min-w-40 flex-1">
-                      <p className="txt-compact-xsmall text-ui-fg-muted">{d.kind}</p>
+                      <p className="text-xs text-muted-foreground">{d.kind}</p>
                       {d.view ? (
-                        <Link href={d.view} className="font-mono txt-compact-small-plus hover:underline">
+                        <Link href={d.view} className="font-mono text-sm font-medium hover:underline">
                           {d.number}
                         </Link>
                       ) : (
-                        <p className="font-mono txt-compact-small-plus">{d.number}</p>
+                        <p className="font-mono text-sm font-medium">{d.number}</p>
                       )}
                     </div>
-                    <div className="txt-compact-small">{d.meta}</div>
+                    <div className="text-sm">{d.meta}</div>
                     {d.print && (
-                      <Button variant="transparent" size="small" nativeButton={false} render={<Link href={d.print} />}>
-                        Print
-                      </Button>
+                      <Button variant="ghost" size="sm" asChild><Link href={d.print}>Print</Link></Button>
                     )}
                   </li>
                 ))}
@@ -210,11 +202,11 @@ export default async function CompletedJobPage({ params }: { params: Promise<{ j
               <CardTitle>Payments Received</CardTitle>
             </CardHeader>
             {data.payments.length === 0 ? (
-              <p className="px-4 pb-4 txt-compact-small text-ui-fg-muted">No payments recorded against this job&apos;s invoices.</p>
+              <p className="px-4 pb-4 text-sm text-muted-foreground">No payments recorded against this job&apos;s invoices.</p>
             ) : (
               <Table label="Payments received">
                 <TableHeader>
-                  <TableRow className="hairline-t">
+                  <TableRow className="border-t">
                     <TableHead>Receipt</TableHead>
                     <TableHead>Received</TableHead>
                     <TableHead>Method</TableHead>
@@ -227,15 +219,15 @@ export default async function CompletedJobPage({ params }: { params: Promise<{ j
                     <TableRow key={p.id}>
                       <TableCell className="font-mono whitespace-nowrap">
                         {p.receiptNumber}
-                        {p.status !== "received" && <span className="ml-2 font-sans txt-compact-xsmall text-ui-fg-error">{p.status === "bounced" ? "Bounced" : "Refunded"}</span>}
+                        {p.status !== "received" && <span className="ml-2 font-sans text-xs text-destructive">{p.status === "bounced" ? "Bounced" : "Refunded"}</span>}
                       </TableCell>
                       <TableCell className="whitespace-nowrap">{formatDate(p.receivedAt)}</TableCell>
                       <TableCell>
                         {methodLabel(p.method)}
-                        {p.reference && <div className="font-mono txt-compact-xsmall text-ui-fg-muted">{p.reference}</div>}
+                        {p.reference && <div className="font-mono text-xs text-muted-foreground">{p.reference}</div>}
                       </TableCell>
                       <TableCell className="font-mono whitespace-nowrap">{p.invoiceNumber ?? "—"}</TableCell>
-                      <TableCell className="text-right txt-numeric whitespace-nowrap">{money(p.amount)}</TableCell>
+                      <TableCell className="text-right tabular-nums whitespace-nowrap">{money(p.amount)}</TableCell>
                     </TableRow>
                   ))}
                 </TableBody>
@@ -250,15 +242,15 @@ export default async function CompletedJobPage({ params }: { params: Promise<{ j
               <CardTitle>Bill</CardTitle>
             </CardHeader>
             <CardContent>
-              <dl className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-2 txt-compact-small">
-                <dt className="text-ui-fg-subtle">Invoiced</dt>
-                <dd className="text-right txt-numeric">{money(totals.total)}</dd>
-                <dt className="text-ui-fg-subtle">Paid</dt>
-                <dd className="text-right txt-numeric">{money(totals.paid)}</dd>
-                <dt className="hairline-t border-ui-border-base pt-2 txt-compact-small-plus text-ui-fg-base">Balance Due</dt>
-                <dd className="hairline-t border-ui-border-base pt-2 text-right txt-compact-small-plus txt-numeric">{money(totals.balance)}</dd>
+              <dl className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-2 text-sm">
+                <dt className="text-muted-foreground">Invoiced</dt>
+                <dd className="text-right tabular-nums">{money(totals.total)}</dd>
+                <dt className="text-muted-foreground">Paid</dt>
+                <dd className="text-right tabular-nums">{money(totals.paid)}</dd>
+                <dt className="border-t border-border pt-2 text-sm font-medium text-foreground">Balance Due</dt>
+                <dd className="border-t border-border pt-2 text-right text-sm font-medium tabular-nums">{money(totals.balance)}</dd>
               </dl>
-              {data.invoices.every((i) => i.status !== "issued") && <p className="mt-3 txt-compact-small text-ui-fg-muted">No invoice was issued for this visit.</p>}
+              {data.invoices.every((i) => i.status !== "issued") && <p className="mt-3 text-sm text-muted-foreground">No invoice was issued for this visit.</p>}
             </CardContent>
           </Card>
           <Card>

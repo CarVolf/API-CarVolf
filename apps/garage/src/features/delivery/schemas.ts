@@ -1,5 +1,4 @@
 import { z } from "zod";
-import { FUEL_LEVELS } from "@/config/checklists";
 
 import { indianMobile } from "@/lib/validation";
 
@@ -58,7 +57,6 @@ export const ID_PROOF_OPTIONS = [
 ] as const;
 export const ID_PROOF_LABELS = Object.fromEntries(ID_PROOF_OPTIONS.map((o) => [o.value, o.label])) as Record<(typeof ID_PROOF_OPTIONS)[number]["value"], string>;
 
-export const FUEL_OPTIONS = Object.entries(FUEL_LEVELS).map(([value, label]) => ({ value, label }));
 
 const enumOf = <T extends readonly { value: string }[]>(opts: T) => opts.map((o) => o.value) as [T[number]["value"], ...T[number]["value"][]];
 
@@ -84,7 +82,6 @@ export const gatePassSchema = z.object({
     .transform((v) => v.replace(/[,\s]/g, ""))
     .refine((v) => /^\d{1,7}$/.test(v), "Enter the odometer reading in km.")
     .transform(Number),
-  fuelOut: z.enum(Object.keys(FUEL_LEVELS) as [keyof typeof FUEL_LEVELS, ...(keyof typeof FUEL_LEVELS)[]], { error: "Choose the fuel level." }),
   remarks: z.string().trim().max(300, "Keep remarks under 300 characters.").optional(),
 });
 export type GatePassFormInput = z.input<typeof gatePassSchema>;

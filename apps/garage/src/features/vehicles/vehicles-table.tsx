@@ -4,7 +4,7 @@ import { useMemo } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Car } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
+import { StatusBadge } from "@/components/carvolf/status-badge";
 import { columnHelper, DataTable, type Columns } from "@/components/data-table/data-table";
 import { EmptyState } from "@/components/layout/empty-state";
 import { formatRelativeDate } from "@/lib/format";
@@ -20,7 +20,7 @@ const col = columnHelper<VehicleRow>();
 const buildColumns = (linkOwner: boolean): Columns<VehicleRow> => [
   col.accessor("registrationNo", {
     header: "Registration",
-    cell: ({ row }) => <span className="font-mono txt-compact-small-plus">{row.original.registrationNo}</span>,
+    cell: ({ row }) => <span className="font-mono text-sm font-medium">{row.original.registrationNo}</span>,
   }),
   col.accessor("model", { header: "Vehicle", cell: ({ row }) => vehicleTitle(row.original) }),
   col.accessor("year", { header: "Year", cell: ({ row }) => row.original.year ?? "—" }),
@@ -32,14 +32,14 @@ const buildColumns = (linkOwner: boolean): Columns<VehicleRow> => [
         {linkOwner ? (
         <Link
           href={`/customers/${row.original.ownerId}`}
-          className="txt-compact-small-plus text-ui-fg-interactive hover:underline"
+          className="text-sm font-medium text-primary hover:underline"
         >
           {row.original.ownerName}
         </Link>
         ) : (
-          <span className="txt-compact-small-plus">{row.original.ownerName}</span>
+          <span className="text-sm font-medium">{row.original.ownerName}</span>
         )}
-        <div className="txt-compact-xsmall text-ui-fg-muted txt-numeric">{formatMobile(row.original.ownerPhone)}</div>
+        <div className="text-xs text-muted-foreground tabular-nums">{formatMobile(row.original.ownerPhone)}</div>
       </div>
     ),
   }),
@@ -51,7 +51,7 @@ const buildColumns = (linkOwner: boolean): Columns<VehicleRow> => [
     header: "Status",
     cell: ({ row }) => {
       const tag = vehicleStatus[row.original.status];
-      return <Badge color={tag.color}>{tag.label}</Badge>;
+      return <StatusBadge tone={tag.color}>{tag.label}</StatusBadge>;
     },
   }),
 ];
@@ -91,9 +91,7 @@ export function VehiclesTable({
             description={canCreate ? "Add a vehicle here, or from a customer's profile." : "Vehicles appear here once the front desk adds them."}
             action={
               canCreate ? (
-                <Button variant="secondary" nativeButton={false} render={<Link href="/vehicles/new" />}>
-                  Add Vehicle
-                </Button>
+                <Button variant="outline" asChild><Link href="/vehicles/new">Add Vehicle</Link></Button>
               ) : undefined
             }
           />

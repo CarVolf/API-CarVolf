@@ -13,7 +13,7 @@ export function OpenGarageButton({ garageId }: { garageId: string }) {
   const [pending, startTransition] = useTransition();
   return (
     <Button
-      variant="secondary"
+      variant="outline"
       disabled={pending}
       onClick={() =>
         startTransition(async () => {
@@ -41,17 +41,17 @@ export function SupportBanner({ garageName }: { garageName: string }) {
   return (
     <div
       role="status"
-      className="flex flex-wrap items-center justify-between gap-2 hairline border-ui-tag-orange-border bg-ui-tag-orange-bg px-4 py-2 txt-compact-small text-ui-tag-orange-text md:rounded-surface"
+      className="flex flex-wrap items-center justify-between gap-2 border border-warning/30 bg-warning-subtle px-4 py-2 text-sm text-warning-text md:rounded-[20px]"
     >
       <p className="flex items-center gap-2">
         <LifeBuoy aria-hidden className="size-4 shrink-0" />
         <span>
-          <span className="txt-compact-small-plus">Support mode</span> · You&apos;re working in {garageName} as CarVolf, with Garage Admin rights. Every change is logged.
+          <span className="text-sm font-medium">Support mode</span> · You&apos;re working in {garageName} as CarVolf, with Garage Admin rights. Every change is logged.
         </span>
       </p>
       <Button
-        size="small"
-        variant="secondary"
+        size="sm"
+        variant="outline"
         disabled={pending}
         onClick={() =>
           startTransition(async () => {

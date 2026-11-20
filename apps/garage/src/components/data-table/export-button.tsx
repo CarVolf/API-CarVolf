@@ -28,11 +28,12 @@ export function ExportCsvButton({
 }) {
   if (module && !can(access, module, "export")) return null;
   const qs = exportQuery(params);
-  const link = <a href={qs ? `${href}?${qs}` : href} download aria-label={iconOnly ? "Export CSV" : undefined} title={iconOnly ? "Export CSV" : undefined} />;
   return (
-    <Button variant="secondary" size={iconOnly ? "icon" : undefined} nativeButton={false} render={link}>
-      <Download />
-      {!iconOnly && "Export CSV"}
+    <Button variant="outline" size={iconOnly ? "icon" : undefined} asChild>
+      <a href={qs ? `${href}?${qs}` : href} download aria-label={iconOnly ? "Export CSV" : undefined} title={iconOnly ? "Export CSV" : undefined}>
+        <Download />
+        {!iconOnly && "Export CSV"}
+      </a>
     </Button>
   );
 }

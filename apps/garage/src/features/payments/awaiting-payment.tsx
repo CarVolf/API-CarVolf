@@ -2,7 +2,7 @@ import Link from "next/link";
 import { CircleCheck } from "lucide-react";
 import { EmptyState } from "@/components/layout/empty-state";
 import { StatCard } from "@/components/layout/stat-card";
-import { Badge } from "@/components/ui/badge";
+import { StatusBadge } from "@/components/carvolf/status-badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -29,7 +29,7 @@ export async function AwaitingPayment({ ctx }: { ctx: GarageContext }) {
 
   return (
     <>
-      <div className="mb-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
+      <div className="mb-4 grid grid-cols-2 gap-4 lg:grid-cols-4">
         <StatCard label="Vehicles Held" value={formatNumber(rows.length)} hint="Completed, waiting for payment" />
         <StatCard label="Amount Due" value={formatINR(due / 100)} hint="On these vehicles, incl. GST" />
         <StatCard label="Invoices Not Issued" value={formatNumber(notIssued)} hint="Issue them to take payment" />
@@ -37,7 +37,7 @@ export async function AwaitingPayment({ ctx }: { ctx: GarageContext }) {
       <Card className="gap-0 pb-0">
         <CardHeader className="pb-3">
           <CardTitle>Awaiting Payment</CardTitle>
-          <p className="txt-compact-small text-ui-fg-subtle">A vehicle moves to Ready to Deliver once its invoice is paid in full or allowed Pay Later.</p>
+          <p className="text-sm text-muted-foreground">A vehicle moves to Ready to Deliver once its invoice is paid in full or allowed Pay Later.</p>
         </CardHeader>
         {rows.length === 0 ? (
           <EmptyState icon={CircleCheck} title="No vehicles waiting for payment" description="Completed Service Orders appear here until their bill is paid." />
@@ -65,21 +65,19 @@ export async function AwaitingPayment({ ctx }: { ctx: GarageContext }) {
                     <TableCell className="font-mono whitespace-nowrap">{r.jobNumber}</TableCell>
                     <TableCell>
                       {r.customerName}
-                      <div className="txt-compact-xsmall text-ui-fg-muted">
+                      <div className="text-xs text-muted-foreground">
                         {r.vehicle} · <span className="font-mono">{r.registrationNo}</span>
                       </div>
                     </TableCell>
                     <TableCell className="font-mono whitespace-nowrap">{r.woNumber ?? "—"}</TableCell>
                     <TableCell className="whitespace-nowrap">{r.completedAt ? formatDateTime(r.completedAt) : "—"}</TableCell>
                     <TableCell>
-                      <Badge color={tag.color}>{tag.label}</Badge>
+                      <StatusBadge tone={tag.color}>{tag.label}</StatusBadge>
                     </TableCell>
-                    <TableCell className="text-right txt-numeric">{r.invoice ? formatINR((r.invoice.total - r.invoice.amountPaid) / 100) : "—"}</TableCell>
+                    <TableCell className="text-right tabular-nums">{r.invoice ? formatINR((r.invoice.total - r.invoice.amountPaid) / 100) : "—"}</TableCell>
                     <TableCell className="text-right">
                       {r.invoice && canOpenInvoice ? (
-                        <Button size="small" variant="secondary" nativeButton={false} render={<Link href={`/invoices/${r.invoice.id}`} />}>
-                          {issued ? "Record Payment" : "Issue Invoice"}
-                        </Button>
+                        <Button size="sm" variant="outline" asChild><Link href={`/invoices/${r.invoice.id}`}>{issued ? "Record Payment" : "Issue Invoice"}</Link></Button>
                       ) : null}
                     </TableCell>
                   </TableRow>

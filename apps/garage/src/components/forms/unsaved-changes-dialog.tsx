@@ -16,16 +16,22 @@ export function UnsavedChangesDialog({ open, onAnswer, title = "Discard changes?
   const keepRef = useRef<HTMLButtonElement>(null);
   return (
     <Dialog open={open} onOpenChange={(next) => !next && onAnswer(false)}>
-      <DialogContent initialFocus={keepRef} showCloseButton={false}>
+      <DialogContent
+        showCloseButton={false}
+        onOpenAutoFocus={(e) => {
+          e.preventDefault();
+          keepRef.current?.focus();
+        }}
+      >
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>
           <DialogDescription>{description}</DialogDescription>
         </DialogHeader>
         <DialogFooter>
-          <Button ref={keepRef} variant="secondary" onClick={() => onAnswer(false)}>
+          <Button ref={keepRef} variant="outline" onClick={() => onAnswer(false)}>
             Keep Editing
           </Button>
-          <Button variant="danger" onClick={() => onAnswer(true)}>
+          <Button variant="destructive" onClick={() => onAnswer(true)}>
             Discard Changes
           </Button>
         </DialogFooter>

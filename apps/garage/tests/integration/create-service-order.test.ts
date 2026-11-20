@@ -121,6 +121,11 @@ describe.skipIf(!url)("create service order (integration)", () => {
     expect(wo!.expectedDeliveryAt).not.toBeNull();
     const [j] = await db.select().from(schema.job).where(eq(schema.job.id, wo!.jobId));
     expect(j).toMatchObject({ stage: "in_service", odometerIn: 45_210, fuelIn: "half" });
+    // The km received becomes the vehicle's saved reading, and the next visit's picker starts from it.
+    const [veh] = await db.select({ km: schema.vehicle.odometerKm }).from(schema.vehicle).where(eq(schema.vehicle.id, vehicleIds[0]!));
+    expect(veh!.km).toBe(45_210);
+    const { getVehicleOption } = await import("@/features/check-in/queries");
+    expect((await getVehicleOption(garageId, vehicleIds[0]!))?.lastOdometerKm).toBe(45_210);
 
     const lines = await db.select().from(schema.workOrderLine).where(eq(schema.workOrderLine.workOrderId, wo!.id)).orderBy(asc(schema.workOrderLine.sortOrder));
     expect(lines.map((l) => l.kind)).toEqual(["service", "part", "labour"]);

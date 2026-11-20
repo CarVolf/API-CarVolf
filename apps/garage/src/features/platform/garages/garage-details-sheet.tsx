@@ -27,7 +27,7 @@ export function EditGarageDetailsButton(props: Props) {
   const [open, setOpen] = useState(false);
   return (
     <>
-      <Button variant="secondary" size="small" onClick={() => setOpen(true)}>
+      <Button variant="outline" size="sm" onClick={() => setOpen(true)}>
         <Pencil />
         Edit Details
       </Button>
@@ -119,7 +119,7 @@ function GarageDetailsSheet({ garageId, garageCode, defaults, locations, open, o
           </FormField>
 
           <fieldset className="flex flex-col gap-4">
-            <legend className="mb-1 txt-compact-small-plus text-ui-fg-base">Primary Branch Address</legend>
+            <legend className="mb-1 text-sm font-medium text-foreground">Primary Branch Address</legend>
             <FormField label="Address" required error={errors.addressLine1?.message}>
               {(p) => <Input {...p} {...register("addressLine1")} placeholder="Plot 14, Tonk Road" />}
             </FormField>
@@ -166,13 +166,13 @@ function GarageDetailsSheet({ garageId, garageCode, defaults, locations, open, o
                 )}
               </FormField>
               <FormField label="PIN Code" error={errors.pincode?.message}>
-                {(p) => <Input {...p} {...register("pincode")} inputMode="numeric" maxLength={6} className="txt-numeric" />}
+                {(p) => <Input {...p} {...register("pincode")} inputMode="numeric" maxLength={6} className="tabular-nums" />}
               </FormField>
             </div>
           </fieldset>
         </form>
-        <SheetFooter className="flex-row justify-end gap-2 hairline-t border-ui-border-base">
-          <Button type="button" variant="transparent" onClick={() => close(false)}>
+        <SheetFooter className="flex-row justify-end gap-2 border-t border-border">
+          <Button type="button" variant="ghost" onClick={() => close(false)}>
             Cancel
           </Button>
           <Button type="submit" form="garage-details-form" disabled={pending}>

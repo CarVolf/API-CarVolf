@@ -7,7 +7,7 @@ import { TableToolbar } from "@/components/data-table/table-toolbar";
 import { UrlSelectFilter } from "@/components/data-table/url-select-filter";
 import { DetailList } from "@/components/layout/detail-list";
 import { PageHeader } from "@/components/layout/page-header";
-import { Badge } from "@/components/ui/badge";
+import { StatusBadge } from "@/components/carvolf/status-badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { formatRate } from "@/features/platform/masters/schemas";
@@ -41,10 +41,7 @@ export default async function MasterServicePage({ params, searchParams }: PagePr
         description={service.categoryName}
         actions={
           <>
-            <Button variant="transparent" nativeButton={false} render={<Link href="/admin/master/services" />}>
-              <ArrowLeft />
-              Service Master
-            </Button>
+            <Button variant="ghost" asChild><Link href="/admin/master/services"><ArrowLeft />Service Master</Link></Button>
             <EditServiceButton row={service} categories={categories} />
           </>
         }
@@ -52,8 +49,8 @@ export default async function MasterServicePage({ params, searchParams }: PagePr
       <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">
         <Card className="order-2 gap-0 py-0 lg:order-1">
           <div className="flex flex-wrap items-baseline justify-between gap-2 px-4 pt-4">
-            <h2 className="h3-core">Garage Overrides</h2>
-            <p className="txt-compact-small text-ui-fg-subtle">
+            <h2 className="text-base font-semibold">Garage Overrides</h2>
+            <p className="text-sm text-muted-foreground">
               {formatNumber(service.overrides)} of {formatNumber(service.garages)} garages changed price or time
             </p>
           </div>
@@ -71,15 +68,15 @@ export default async function MasterServicePage({ params, searchParams }: PagePr
             <DetailList
               columns={1}
               items={[
-                ["Default Price", <span key="price" className="txt-numeric">{formatINR(service.defaultPrice / 100)}</span>],
+                ["Default Price", <span key="price" className="tabular-nums">{formatINR(service.defaultPrice / 100)}</span>],
                 ["Time", formatDuration(service.defaultMinutes)],
                 ["GST", formatRate(service.taxRate)],
                 ["SAC", <span key="sac" className="font-mono">{service.sacCode ?? "—"}</span>],
-                ["Status", <Badge key="status" color={masterStatus[service.status].color}>{masterStatus[service.status].label}</Badge>],
+                ["Status", <StatusBadge key="status" tone={masterStatus[service.status].color}>{masterStatus[service.status].label}</StatusBadge>],
                 ["Plans", inPlans.length ? inPlans.join(", ") : "Not in any plan"],
               ]}
             />
-            {service.description && <p className="mt-4 txt-small text-ui-fg-subtle">{service.description}</p>}
+            {service.description && <p className="mt-4 text-sm text-muted-foreground">{service.description}</p>}
           </CardContent>
         </Card>
       </div>

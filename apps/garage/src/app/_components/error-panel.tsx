@@ -46,18 +46,18 @@ export function ErrorPanel({
 
   return (
     <div role="alert" className="flex flex-col items-center gap-2 px-6 py-12 text-center">
-      <TriangleAlert className="size-10 text-ui-fg-icon" aria-hidden />
-      <h1 className="txt-compact-medium-plus text-ui-fg-base">This page couldn&apos;t load</h1>
-      <p className="max-w-sm txt-small text-ui-fg-subtle">Try again. If it keeps happening, send the reference below to CarVolf support.</p>
-      {devMessage && <p className="max-w-md font-mono txt-compact-xsmall break-words text-ui-fg-error">{devMessage}</p>}
+      <TriangleAlert className="size-10 text-muted-foreground" aria-hidden />
+      <h1 className="text-sm font-medium text-foreground">This page couldn&apos;t load</h1>
+      <p className="max-w-sm text-sm text-muted-foreground">Try again. If it keeps happening, send the reference below to CarVolf support.</p>
+      {devMessage && <p className="max-w-md font-mono text-xs break-words text-destructive">{devMessage}</p>}
       {reference && (
-        <p className="txt-compact-xsmall text-ui-fg-muted">
-          Reference <span className="font-mono text-ui-fg-subtle select-all">{reference}</span>
+        <p className="text-xs text-muted-foreground">
+          Reference <span className="font-mono text-muted-foreground select-all">{reference}</span>
         </p>
       )}
       <div className="mt-2 flex gap-2">
         <Button onClick={() => retry()}>Try Again</Button>
-        <Link href={home.href} className={buttonVariants({ variant: "secondary" })}>
+        <Link href={home.href} className={buttonVariants({ variant: "outline" })}>
           {home.label}
         </Link>
       </div>

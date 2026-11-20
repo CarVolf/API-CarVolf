@@ -19,8 +19,8 @@ export default function LoginPage() {
   const defaults = devLoginDefaults();
   return (
     <>
-      <h1 className="h1-core text-ui-fg-base">Sign In</h1>
-      <p className="mt-1 mb-8 txt-small text-ui-fg-subtle">
+      <h1 className="text-2xl font-semibold text-foreground">Sign In</h1>
+      <p className="mt-1 mb-8 text-sm text-muted-foreground">
         {defaults
           ? "Test owner account filled in (development only)."
           : "Use the email your garage or CarVolf registered for you."}

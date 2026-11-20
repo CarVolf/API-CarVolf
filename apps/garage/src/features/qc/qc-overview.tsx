@@ -29,7 +29,7 @@ export async function QcOverview({
     <>
       <PageHeader title="Quality Control" description={`Pass/fail checks at ${branchName} before a vehicle is ready for delivery.`} />
       {sectionTabs && <TabsRow actions={actions}>{sectionTabs}</TabsRow>}
-      <div className="mb-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
+      <div className="mb-4 grid grid-cols-2 gap-4 lg:grid-cols-4">
         <StatCard label="Pending QC" value={stats.pending} />
         <StatCard
           label="7-Day Pass Rate"
@@ -41,13 +41,13 @@ export async function QcOverview({
           <CardHeader>
             <CardDescription>Common Failure Points</CardDescription>
             {stats.failures.length === 0 ? (
-              <p className="txt-compact-small text-ui-fg-muted">No failed items in 30 days.</p>
+              <p className="text-sm text-muted-foreground">No failed items in 30 days.</p>
             ) : (
               <ol className="flex flex-col gap-1">
                 {stats.failures.map((f) => (
-                  <li key={`${f.section}:${f.item}`} className="flex justify-between gap-2 txt-compact-small">
+                  <li key={`${f.section}:${f.item}`} className="flex justify-between gap-2 text-sm">
                     <span className="truncate">{f.item}</span>
-                    <span className="txt-numeric text-ui-fg-muted">{f.n}</span>
+                    <span className="tabular-nums text-muted-foreground">{f.n}</span>
                   </li>
                 ))}
               </ol>

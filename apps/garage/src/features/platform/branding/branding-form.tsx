@@ -24,11 +24,11 @@ export function SealPreview({ variant, text }: { variant: SealVariant; text: str
   if (variant === "wordmark")
     return (
       <div className="flex items-center gap-2">
-        <span className="txt-compact-xsmall text-ui-fg-muted">Powered by</span>
+        <span className="text-xs text-muted-foreground">Powered by</span>
         <Logo className="w-28" />
       </div>
     );
-  return <span className="txt-compact-xsmall text-ui-fg-muted">{text}</span>;
+  return <span className="text-xs text-muted-foreground">{text}</span>;
 }
 
 export function BrandingForm({ defaults, canEdit }: { defaults: BrandingInput; canEdit: boolean }) {
@@ -77,12 +77,12 @@ export function BrandingForm({ defaults, canEdit }: { defaults: BrandingInput; c
                 {(p) => <Input {...p} {...register("text")} maxLength={40} />}
               </FormField>
               <div className="flex flex-col gap-1">
-                <span className="txt-compact-medium-plus text-ui-fg-base">Show On</span>
+                <span className="text-sm font-medium text-foreground">Show On</span>
                 <Controller
                   control={control}
                   name="showOnDocuments"
                   render={({ field }) => (
-                    <label className="flex min-h-10 items-center gap-2 txt-compact-medium">
+                    <label className="flex min-h-10 items-center gap-2 text-sm">
                       <Checkbox checked={Boolean(field.value)} disabled={!canEdit} onCheckedChange={(v) => field.onChange(Boolean(v))} />
                       Invoices, estimates, job sheets and receipts
                     </label>
@@ -92,7 +92,7 @@ export function BrandingForm({ defaults, canEdit }: { defaults: BrandingInput; c
                   control={control}
                   name="showOnPublicPages"
                   render={({ field }) => (
-                    <label className="flex min-h-10 items-center gap-2 txt-compact-medium">
+                    <label className="flex min-h-10 items-center gap-2 text-sm">
                       <Checkbox checked={Boolean(field.value)} disabled={!canEdit} onCheckedChange={(v) => field.onChange(Boolean(v))} />
                       Public pages (vehicle QR page, shared invoice links)
                     </label>
@@ -100,7 +100,7 @@ export function BrandingForm({ defaults, canEdit }: { defaults: BrandingInput; c
                 />
               </div>
             </fieldset>
-            <p className="rounded-inner bg-ui-bg-subtle px-3 py-2 txt-compact-small text-ui-fg-subtle">
+            <p className="rounded-md bg-background px-3 py-2 text-sm text-muted-foreground">
               Uploading a new seal file isn&apos;t available yet: CarVolf has no file storage. The seal uses the approved artwork in the brand folder.
             </p>
             {canEdit && (
@@ -120,22 +120,22 @@ export function BrandingForm({ defaults, canEdit }: { defaults: BrandingInput; c
           <CardDescription>Foot of an invoice, with sample garage details.</CardDescription>
         </CardHeader>
         <CardContent>
-          <div className="rounded-inner hairline border-ui-border-base bg-ui-bg-base p-4">
-            <div className="flex items-start justify-between gap-4 hairline-b border-ui-border-base pb-3">
+          <div className="rounded-md border border-border bg-card p-4">
+            <div className="flex items-start justify-between gap-4 border-b border-border pb-3">
               <div>
-                <p className="txt-compact-small-plus text-ui-fg-base">Shree Ganesh Auto Works</p>
-                <p className="txt-compact-xsmall text-ui-fg-muted">12 Tonk Road, Jaipur · GSTIN 08ABCDE1234F1Z0</p>
+                <p className="text-sm font-medium text-foreground">Shree Ganesh Auto Works</p>
+                <p className="text-xs text-muted-foreground">12 Tonk Road, Jaipur · GSTIN 08ABCDE1234F1Z0</p>
               </div>
               <div className="text-right">
-                <p className="txt-compact-xsmall text-ui-fg-muted">Grand Total</p>
-                <p className="txt-compact-medium-plus txt-numeric text-ui-fg-base">₹12,450.00</p>
+                <p className="text-xs text-muted-foreground">Grand Total</p>
+                <p className="text-sm font-medium tabular-nums text-foreground">₹12,450.00</p>
               </div>
             </div>
             <div className="flex min-h-16 items-center justify-center pt-3">
               {live.showOnDocuments ? (
                 <SealPreview variant={(live.variant ?? "seal") as SealVariant} text={text} />
               ) : (
-                <span className="txt-compact-xsmall text-ui-fg-muted">Seal hidden on documents</span>
+                <span className="text-xs text-muted-foreground">Seal hidden on documents</span>
               )}
             </div>
           </div>

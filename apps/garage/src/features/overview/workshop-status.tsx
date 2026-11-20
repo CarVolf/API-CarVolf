@@ -11,10 +11,10 @@ import type { WorkshopStage } from "./queries";
  * Waiting = inspection or estimate, i.e. the customer or advisor still has to decide.
  */
 const GROUPS = [
-  { key: "checked_in", label: "Checked In", color: "var(--color-ui-border-strong)", stages: ["checked_in"] },
-  { key: "waiting", label: "Waiting", color: "var(--color-ui-tag-orange-icon)", stages: ["inspection", "estimate"] },
+  { key: "checked_in", label: "Checked In", color: "var(--color-input)", stages: ["checked_in"] },
+  { key: "waiting", label: "Waiting", color: "var(--color-warning)", stages: ["inspection", "estimate"] },
   { key: "in_progress", label: "In Progress", color: "var(--chart-1)", stages: ["in_service", "quality_check"] },
-  { key: "ready", label: "Ready for Delivery", color: "var(--color-ui-tag-green-icon)", stages: ["ready_for_delivery"] },
+  { key: "ready", label: "Ready for Delivery", color: "var(--color-success)", stages: ["ready_for_delivery"] },
 ] as const satisfies readonly { key: string; label: string; color: string; stages: readonly WorkshopStage[] }[];
 
 const config = Object.fromEntries(GROUPS.map((g) => [g.key, { label: g.label, color: g.color }])) satisfies ChartConfig;
@@ -47,7 +47,7 @@ export function WorkshopStatus({ stages }: { stages: { stage: WorkshopStage; n: 
                 outerRadius={76}
                 startAngle={90}
                 endAngle={-270}
-                stroke="var(--color-ui-bg-base)"
+                stroke="var(--color-card)"
                 strokeWidth={2}
                 {...chartMotion(0)}
               >
@@ -58,28 +58,28 @@ export function WorkshopStatus({ stages }: { stages: { stage: WorkshopStage; n: 
             </PieChart>
           </ChartContainer>
           <div aria-hidden className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
-            <span className="txt-compact-small text-ui-fg-subtle">Total Jobs</span>
-            <span className="h1-core txt-numeric text-ui-fg-base">{formatNumber(total)}</span>
+            <span className="text-sm text-muted-foreground">Total Jobs</span>
+            <span className="text-2xl font-semibold tabular-nums text-foreground">{formatNumber(total)}</span>
           </div>
         </div>
         <ul aria-label="Vehicles in the workshop by stage" className="flex min-w-40 flex-1 flex-col gap-3">
           {groups.map((g) => (
-            <li key={g.key} className="flex items-center gap-2.5 txt-compact-medium">
-              <span aria-hidden className="size-2.5 shrink-0 rounded-full" style={{ background: g.color }} />
-              <span className="text-ui-fg-base">{g.label}</span>
-              <span className="ml-auto txt-numeric text-ui-fg-subtle">{formatNumber(g.n)}</span>
+            <li key={g.key} className="flex items-center gap-2.5 text-sm">
+              <span aria-hidden className="size-2.5 shrink-0 rounded-md" style={{ background: g.color }} />
+              <span className="text-foreground">{g.label}</span>
+              <span className="ml-auto tabular-nums text-muted-foreground">{formatNumber(g.n)}</span>
             </li>
           ))}
         </ul>
       </div>
-      <dl className="grid grid-cols-2 rounded-card hairline border-ui-border-base">
+      <dl className="grid grid-cols-2 rounded-xl border border-border">
         <div className="flex flex-col-reverse px-4 py-3">
-          <dt className="mt-0.5 txt-compact-small text-ui-fg-subtle">Vehicles in Workshop</dt>
-          <dd className="h2-core txt-numeric text-ui-fg-base">{formatNumber(total)}</dd>
+          <dt className="mt-0.5 text-sm text-muted-foreground">Vehicles in Workshop</dt>
+          <dd className="text-lg font-semibold tabular-nums text-foreground">{formatNumber(total)}</dd>
         </div>
-        <div className="hairline-l border-ui-border-base flex flex-col-reverse px-4 py-3">
-          <dt className="mt-0.5 txt-compact-small text-ui-fg-subtle">Ready for Delivery</dt>
-          <dd className="h2-core txt-numeric text-ui-fg-base">{formatNumber(ready)}</dd>
+        <div className="border-l border-border flex flex-col-reverse px-4 py-3">
+          <dt className="mt-0.5 text-sm text-muted-foreground">Ready for Delivery</dt>
+          <dd className="text-lg font-semibold tabular-nums text-foreground">{formatNumber(ready)}</dd>
         </div>
       </dl>
     </div>

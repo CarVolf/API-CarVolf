@@ -168,7 +168,6 @@ export async function issueGatePass(tx: Tx, ctx: ServiceActor, jobId: string, in
     idProofType: input.idProofType,
     idProofLast4: input.idProofLast4,
     odometerOut: input.odometerOut,
-    fuelOut: input.fuelOut,
     remarks: input.remarks?.trim() || null,
     scanToken: newScanToken(),
     otpHash: hashOtp(id, otp),

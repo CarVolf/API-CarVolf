@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { DetailList } from "@/components/layout/detail-list";
 import { PageHeader } from "@/components/layout/page-header";
-import { Badge } from "@/components/ui/badge";
+import { StatusBadge } from "@/components/carvolf/status-badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { getStaff, staffFormOptions } from "@/features/staff/queries";
 import { canManageRole } from "@/features/staff/rules";
@@ -82,22 +82,22 @@ export default async function StaffProfilePage({ params }: PageProps<"/staff/[id
             <DetailList
               items={[
                 ["Employee Code", <span key="code" className="font-mono">{s.employeeCode}</span>],
-                ["Status", <Badge key="status" color={recordStatus[s.status].color}>{recordStatus[s.status].label}</Badge>],
-                ["Mobile", s.phone ? <span key="phone" className="txt-numeric">{formatMobile(s.phone)}</span> : null],
+                ["Status", <StatusBadge key="status" tone={recordStatus[s.status].color}>{recordStatus[s.status].label}</StatusBadge>],
+                ["Mobile", s.phone ? <span key="phone" className="tabular-nums">{formatMobile(s.phone)}</span> : null],
                 ["Email", s.email],
                 ["Role", data.roleName],
-                ["Login", <Badge key="login" color={loginState[data.login].color}>{loginState[data.login].label}</Badge>],
+                ["Login", <StatusBadge key="login" tone={loginState[data.login].color}>{loginState[data.login].label}</StatusBadge>],
                 ["Designation", s.designation],
                 ["Department", s.department],
                 ["Branches", data.branches.map((b) => (b.isHome ? `${b.name} (home)` : b.name)).join(", ")],
-                ["Reporting Manager", data.manager ? <Link key="mgr" href={`/staff/${data.manager.id}`} className="text-ui-fg-interactive hover:underline">{data.manager.name}</Link> : null],
+                ["Reporting Manager", data.manager ? <Link key="mgr" href={`/staff/${data.manager.id}`} className="text-primary hover:underline">{data.manager.name}</Link> : null],
                 ["Joining Date", s.joiningDate ? formatDate(s.joiningDate) : null],
                 ["Employment Type", EMPLOYMENT_TYPE_LABELS[s.employmentType]],
                 ["Shift", s.shift],
                 ["Driver", s.isDriver ? "Yes" : "No"],
                 ["Skills", s.skills.length ? s.skills.join(", ") : null],
                 ["Emergency Contact", ec ? [ec.name, ec.relation, formatMobile(ec.phone)].filter(Boolean).join(" · ") : null],
-                ...(settings ? ([["Monthly Salary", s.salary != null ? <span key="salary" className="txt-numeric">{formatINR(s.salary / 100)}</span> : null]] as [string, React.ReactNode][]) : []),
+                ...(settings ? ([["Monthly Salary", s.salary != null ? <span key="salary" className="tabular-nums">{formatINR(s.salary / 100)}</span> : null]] as [string, React.ReactNode][]) : []),
                 ["Added", formatDate(s.createdAt)],
               ]}
             />
@@ -109,13 +109,13 @@ export default async function StaffProfilePage({ params }: PageProps<"/staff/[id
           </CardHeader>
           <CardContent>
             {data.activity.length === 0 ? (
-              <p className="txt-compact-small text-ui-fg-muted">No changes recorded yet.</p>
+              <p className="text-sm text-muted-foreground">No changes recorded yet.</p>
             ) : (
               <ol className="flex flex-col gap-3">
                 {data.activity.map((a) => (
-                  <li key={a.id} className="txt-compact-small">
-                    <p className="text-ui-fg-base">{a.summary}</p>
-                    <p className="txt-compact-xsmall text-ui-fg-muted">
+                  <li key={a.id} className="text-sm">
+                    <p className="text-foreground">{a.summary}</p>
+                    <p className="text-xs text-muted-foreground">
                       {a.actor} · {formatRelativeDate(a.at)}
                     </p>
                   </li>

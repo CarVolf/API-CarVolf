@@ -37,10 +37,7 @@ export default async function PrintJobSheetPage({ params }: PageProps<"/job-shee
         description="A4 job sheet for the workshop: tasks to tick, parts and labour, signatures."
         actions={
           <>
-            <Button variant="secondary" nativeButton={false} render={<Link href={`/job-sheets/${wo.id}`} />}>
-              <ArrowLeft />
-              Back to Job Sheet
-            </Button>
+            <Button variant="outline" asChild><Link href={`/job-sheets/${wo.id}`}><ArrowLeft />Back to Job Sheet</Link></Button>
             <PrintButton label="Print Job Sheet" />
           </>
         }

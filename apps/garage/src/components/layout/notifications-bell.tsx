@@ -117,30 +117,22 @@ export function NotificationsBell({ tone = "surface" }: { tone?: "surface" | "si
   return (
     <>
       <Popover open={open} onOpenChange={onOpenChange}>
-        <PopoverTrigger
-          render={
-            <Button
-              variant="transparent"
+        <PopoverTrigger asChild><Button
+              variant="ghost"
               size="icon"
               aria-label={unreadLabel(unread)}
-              className={tone === "sidebar" ? "relative text-ui-sidebar-icon hover:bg-ui-sidebar-hover hover:text-ui-sidebar-fg-strong" : "relative"}
-            />
-          }
-        >
-          <Bell />
-          {unread > 0 && (
+              className={tone === "sidebar" ? "relative text-sidebar-icon hover:bg-sidebar-hover hover:text-sidebar-fg-strong" : "relative"}><Bell />{unread > 0 && (
             <span
               aria-hidden
-              className="absolute top-1 right-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-ui-bg-interactive px-1 txt-compact-xsmall-plus text-ui-fg-on-color txt-numeric"
+              className="absolute top-1 right-1 flex h-4 min-w-4 items-center justify-center rounded-md bg-primary px-1 text-xs font-medium text-primary-foreground tabular-nums"
             >
               {badge}
             </span>
-          )}
-        </PopoverTrigger>
+          )}</Button></PopoverTrigger>
         <PopoverContent align={tone === "sidebar" ? "start" : "end"} className="w-96 max-w-[calc(100vw-2rem)] gap-0 p-0">
-          <div className="flex items-center justify-between gap-2 hairline-b border-ui-border-base px-4 py-2">
-            <PopoverTitle className="txt-compact-small-plus text-ui-fg-base">Notifications</PopoverTitle>
-            <Button variant="transparent" size="small" onClick={markAll} disabled={unread === 0}>
+          <div className="flex items-center justify-between gap-2 border-b border-border px-4 py-2">
+            <PopoverTitle className="text-sm font-medium text-foreground">Notifications</PopoverTitle>
+            <Button variant="ghost" size="sm" onClick={markAll} disabled={unread === 0}>
               Mark All Read
             </Button>
           </div>
@@ -148,14 +140,14 @@ export function NotificationsBell({ tone = "surface" }: { tone?: "surface" | "si
             <div className="px-4 pt-3 pb-2">
               <TabsList className="w-full">
                 <TabsTrigger value="activity" className="flex-1">
-                  Activity{unread > 0 && <span className="txt-numeric text-ui-fg-subtle"> {badge}</span>}
+                  Activity{unread > 0 && <span className="tabular-nums text-muted-foreground"> {badge}</span>}
                 </TabsTrigger>
                 <TabsTrigger value="alerts" className="flex-1">
-                  Alerts{alertCount > 0 && <span className="txt-numeric text-ui-fg-subtle"> {alertCount}</span>}
+                  Alerts{alertCount > 0 && <span className="tabular-nums text-muted-foreground"> {alertCount}</span>}
                 </TabsTrigger>
               </TabsList>
             </div>
-            <div className="max-h-[min(28rem,70vh)] overflow-y-auto hairline-t border-ui-border-base" aria-busy={state === "loading"}>
+            <div className="max-h-[min(28rem,70vh)] overflow-y-auto border-t border-border" aria-busy={state === "loading"}>
               <TabsContent value="activity">
                 {state === "error" ? (
                   <FeedError onRetry={loadFeed} />

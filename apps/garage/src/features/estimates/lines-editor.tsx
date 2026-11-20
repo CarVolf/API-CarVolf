@@ -67,12 +67,12 @@ function rateOptions(current: string | undefined) {
 }
 
 export function Err({ message }: { message?: string }) {
-  return message ? <p className="txt-compact-small text-ui-fg-error">{message}</p> : null;
+  return message ? <p className="text-sm text-destructive">{message}</p> : null;
 }
 
 function CellLabel({ children }: { children: React.ReactNode }) {
   return (
-    <span aria-hidden className="txt-compact-small-plus text-ui-fg-subtle 2xl:hidden">
+    <span aria-hidden className="text-sm font-medium text-muted-foreground 2xl:hidden">
       {children}
     </span>
   );
@@ -80,7 +80,7 @@ function CellLabel({ children }: { children: React.ReactNode }) {
 
 function ColumnHeads({ cols, labels }: { cols: string; labels: string[] }) {
   return (
-    <div aria-hidden className={`hidden gap-3 px-4 pb-2 txt-compact-small-plus text-ui-fg-subtle 2xl:grid ${cols}`}>
+    <div aria-hidden className={`hidden gap-3 px-4 pb-2 text-sm font-medium text-muted-foreground 2xl:grid ${cols}`}>
       {labels.map((l, i) => (
         <span key={i} className={l === "Amount" ? "text-right" : undefined}>
           {l}
@@ -166,7 +166,7 @@ export function LineCards({
             const l = values.services?.[i];
             const custom = l?.custom ?? f.custom;
             return (
-              <li key={f.id} className={`grid grid-cols-2 gap-3 hairline-t border-ui-border-base px-4 py-3 2xl:items-start ${SERVICE_COLS}`}>
+              <li key={f.id} className={`grid grid-cols-2 gap-3 border-t border-border px-4 py-3 2xl:items-start ${SERVICE_COLS}`}>
                 <div className="col-span-2 flex flex-col gap-1 2xl:col-span-1">
                   <CellLabel>{custom ? "Custom Service" : "Service"}</CellLabel>
                   {custom ? (
@@ -198,16 +198,16 @@ export function LineCards({
                     />
                   )}
                   <Err message={e?.garageServiceId?.message ?? e?.description?.message} />
-                  {!custom && l?.minutes && /^\d+$/.test(l.minutes) && <p className="txt-compact-xsmall text-ui-fg-muted 2xl:hidden">About {formatDuration(Number(l.minutes))}</p>}
+                  {!custom && l?.minutes && /^\d+$/.test(l.minutes) && <p className="text-xs text-muted-foreground 2xl:hidden">About {formatDuration(Number(l.minutes))}</p>}
                 </div>
                 <div className="flex flex-col gap-1">
                   <CellLabel>Time (min)</CellLabel>
-                  <Input aria-label={`Time in minutes, line ${i + 1}`} aria-invalid={e?.minutes ? true : undefined} {...register(`services.${i}.minutes`)} inputMode="numeric" className="txt-numeric" placeholder="—" />
+                  <Input aria-label={`Time in minutes, line ${i + 1}`} aria-invalid={e?.minutes ? true : undefined} {...register(`services.${i}.minutes`)} inputMode="numeric" className="tabular-nums" placeholder="—" />
                   <Err message={e?.minutes?.message} />
                 </div>
                 <div className="flex flex-col gap-1">
                   <CellLabel>Price (₹)</CellLabel>
-                  <Input aria-label={`Price in rupees, line ${i + 1}`} aria-invalid={e?.unitPrice ? true : undefined} {...register(`services.${i}.unitPrice`)} inputMode="decimal" className="txt-numeric" placeholder="0" />
+                  <Input aria-label={`Price in rupees, line ${i + 1}`} aria-invalid={e?.unitPrice ? true : undefined} {...register(`services.${i}.unitPrice`)} inputMode="decimal" className="tabular-nums" placeholder="0" />
                   <Err message={e?.unitPrice?.message} />
                 </div>
                 <div className="flex flex-col gap-1">
@@ -219,22 +219,22 @@ export function LineCards({
                   />
                   <Err message={e?.taxRate?.message} />
                 </div>
-                <p className="flex h-10 items-center self-end txt-compact-medium txt-numeric 2xl:justify-end 2xl:self-auto">{formatINR(money(l?.unitPrice) / 100)}</p>
-                <Button type="button" variant="transparent" size="icon-small" className="mt-1 justify-self-end" aria-label={`Remove service line ${i + 1}`} onClick={() => services.remove(i)}>
+                <p className="flex h-10 items-center self-end text-sm tabular-nums 2xl:justify-end 2xl:self-auto">{formatINR(money(l?.unitPrice) / 100)}</p>
+                <Button type="button" variant="ghost" size="icon-sm" className="mt-1 justify-self-end" aria-label={`Remove service line ${i + 1}`} onClick={() => services.remove(i)}>
                   <Trash2 />
                 </Button>
               </li>
             );
           })}
         </ul>
-        <div className="flex flex-wrap items-center gap-2 hairline-t border-ui-border-base px-4 pt-3">
+        <div className="flex flex-wrap items-center gap-2 border-t border-border px-4 pt-3">
           {serviceOptions.length > 0 && (
-            <Button type="button" variant="secondary" size="small" onClick={() => services.append({ custom: false, garageServiceId: "", description: "", minutes: "", unitPrice: "", taxRate: "1800" })}>
+            <Button type="button" variant="outline" size="sm" onClick={() => services.append({ custom: false, garageServiceId: "", description: "", minutes: "", unitPrice: "", taxRate: "1800" })}>
               <Plus />
               Add Service
             </Button>
           )}
-          <Button type="button" variant="transparent" size="small" onClick={() => services.append({ custom: true, garageServiceId: "", description: "", minutes: "", unitPrice: "", taxRate: "1800" })}>
+          <Button type="button" variant="ghost" size="sm" onClick={() => services.append({ custom: true, garageServiceId: "", description: "", minutes: "", unitPrice: "", taxRate: "1800" })}>
             <Plus />
             Add Custom Service
           </Button>
@@ -256,7 +256,7 @@ export function LineCards({
             const want = toMilli(qty(l?.quantity));
             const have = p ? Math.max(toMilli(p.available), 0) : 0;
             return (
-              <li key={f.id} className={`grid grid-cols-2 gap-3 hairline-t border-ui-border-base px-4 py-3 2xl:items-start ${PART_COLS}`}>
+              <li key={f.id} className={`grid grid-cols-2 gap-3 border-t border-border px-4 py-3 2xl:items-start ${PART_COLS}`}>
                 <div className="col-span-2 flex flex-col gap-1 2xl:col-span-1">
                   <CellLabel>Part</CellLabel>
                   <Controller
@@ -286,21 +286,21 @@ export function LineCards({
                   {p &&
                     want > 0 &&
                     (have >= want ? (
-                      <p className="txt-compact-xsmall text-ui-fg-muted">{formatQty(p.available, p.unit)} available</p>
+                      <p className="text-xs text-muted-foreground">{formatQty(p.available, p.unit)} available</p>
                     ) : have === 0 ? (
-                      <p className="txt-compact-xsmall text-ui-tag-orange-text">Out of stock, will be ordered</p>
+                      <p className="text-xs text-warning-text">Out of stock, will be ordered</p>
                     ) : (
-                      <p className="txt-compact-xsmall text-ui-tag-orange-text">Only {formatQty(p.available, p.unit)} available; the rest will be ordered</p>
+                      <p className="text-xs text-warning-text">Only {formatQty(p.available, p.unit)} available; the rest will be ordered</p>
                     ))}
                 </div>
                 <div className="flex flex-col gap-1">
                   <CellLabel>Quantity</CellLabel>
-                  <Input aria-label={`Quantity, line ${i + 1}`} aria-invalid={e?.quantity ? true : undefined} {...register(`parts.${i}.quantity`)} inputMode="decimal" className="txt-numeric" placeholder={p?.unit ?? "Qty"} />
+                  <Input aria-label={`Quantity, line ${i + 1}`} aria-invalid={e?.quantity ? true : undefined} {...register(`parts.${i}.quantity`)} inputMode="decimal" className="tabular-nums" placeholder={p?.unit ?? "Qty"} />
                   <Err message={e?.quantity?.message} />
                 </div>
                 <div className="flex flex-col gap-1">
                   <CellLabel>Unit Price (₹)</CellLabel>
-                  <Input aria-label={`Unit price in rupees, line ${i + 1}`} aria-invalid={e?.unitPrice ? true : undefined} {...register(`parts.${i}.unitPrice`)} inputMode="decimal" className="txt-numeric" placeholder="0" />
+                  <Input aria-label={`Unit price in rupees, line ${i + 1}`} aria-invalid={e?.unitPrice ? true : undefined} {...register(`parts.${i}.unitPrice`)} inputMode="decimal" className="tabular-nums" placeholder="0" />
                   <Err message={e?.unitPrice?.message} />
                 </div>
                 <div className="flex flex-col gap-1">
@@ -312,22 +312,22 @@ export function LineCards({
                   />
                   <Err message={e?.taxRate?.message} />
                 </div>
-                <p className="flex h-10 items-center self-end txt-compact-medium txt-numeric 2xl:justify-end 2xl:self-auto">
+                <p className="flex h-10 items-center self-end text-sm tabular-nums 2xl:justify-end 2xl:self-auto">
                   {formatINR(lineGross({ quantity: qty(l?.quantity), unitPrice: money(l?.unitPrice) }) / 100)}
                 </p>
-                <Button type="button" variant="transparent" size="icon-small" className="mt-1 justify-self-end" aria-label={`Remove part line ${i + 1}`} onClick={() => parts.remove(i)}>
+                <Button type="button" variant="ghost" size="icon-sm" className="mt-1 justify-self-end" aria-label={`Remove part line ${i + 1}`} onClick={() => parts.remove(i)}>
                   <Trash2 />
                 </Button>
               </li>
             );
           })}
         </ul>
-        <div className="flex flex-wrap items-center gap-2 hairline-t border-ui-border-base px-4 pt-3">
-          <Button type="button" variant="secondary" size="small" onClick={() => parts.append({ partId: "", description: "", quantity: "1", unitPrice: "", taxRate: "1800" })}>
+        <div className="flex flex-wrap items-center gap-2 border-t border-border px-4 pt-3">
+          <Button type="button" variant="outline" size="sm" onClick={() => parts.append({ partId: "", description: "", quantity: "1", unitPrice: "", taxRate: "1800" })}>
             <Plus />
             Add Part
           </Button>
-          <p className="txt-compact-xsmall text-ui-fg-muted">{partsHint}</p>
+          <p className="text-xs text-muted-foreground">{partsHint}</p>
         </div>
       </Card>
 
@@ -342,7 +342,7 @@ export function LineCards({
             const e = errors.charges?.[i];
             const l = values.charges?.[i];
             return (
-              <li key={f.id} className={`grid grid-cols-2 gap-3 hairline-t border-ui-border-base px-4 py-3 2xl:items-start ${CHARGE_COLS}`}>
+              <li key={f.id} className={`grid grid-cols-2 gap-3 border-t border-border px-4 py-3 2xl:items-start ${CHARGE_COLS}`}>
                 <div className="flex flex-col gap-1">
                   <CellLabel>Type</CellLabel>
                   <Controller
@@ -366,7 +366,7 @@ export function LineCards({
                 </div>
                 <div className="flex flex-col gap-1">
                   <CellLabel>Amount (₹)</CellLabel>
-                  <Input aria-label={`Amount in rupees, line ${i + 1}`} aria-invalid={e?.unitPrice ? true : undefined} {...register(`charges.${i}.unitPrice`)} inputMode="decimal" className="txt-numeric" placeholder="0" />
+                  <Input aria-label={`Amount in rupees, line ${i + 1}`} aria-invalid={e?.unitPrice ? true : undefined} {...register(`charges.${i}.unitPrice`)} inputMode="decimal" className="tabular-nums" placeholder="0" />
                   <Err message={e?.unitPrice?.message} />
                 </div>
                 <div className="flex flex-col gap-1">
@@ -377,16 +377,16 @@ export function LineCards({
                     render={({ field }) => <SelectInput aria-label={`GST rate, line ${i + 1}`} value={field.value} onChange={field.onChange} onBlur={field.onBlur} options={rateOptions(field.value)} disabled={!withGst} />}
                   />
                 </div>
-                <p className="flex h-10 items-center self-end txt-compact-medium txt-numeric 2xl:justify-end 2xl:self-auto">{formatINR(money(l?.unitPrice) / 100)}</p>
-                <Button type="button" variant="transparent" size="icon-small" className="mt-1 justify-self-end" aria-label={`Remove charge line ${i + 1}`} onClick={() => charges.remove(i)}>
+                <p className="flex h-10 items-center self-end text-sm tabular-nums 2xl:justify-end 2xl:self-auto">{formatINR(money(l?.unitPrice) / 100)}</p>
+                <Button type="button" variant="ghost" size="icon-sm" className="mt-1 justify-self-end" aria-label={`Remove charge line ${i + 1}`} onClick={() => charges.remove(i)}>
                   <Trash2 />
                 </Button>
               </li>
             );
           })}
         </ul>
-        <div className="flex flex-wrap items-center gap-2 hairline-t border-ui-border-base px-4 pt-3">
-          <Button type="button" variant="secondary" size="small" onClick={() => charges.append({ kind: "labour", description: "", unitPrice: "", taxRate: "1800" })}>
+        <div className="flex flex-wrap items-center gap-2 border-t border-border px-4 pt-3">
+          <Button type="button" variant="outline" size="sm" onClick={() => charges.append({ kind: "labour", description: "", unitPrice: "", taxRate: "1800" })}>
             <Plus />
             Add Charge
           </Button>
@@ -403,9 +403,9 @@ export function SummaryFields({ form, interState }: { form: LinesForm; interStat
   const { withGst, discountOk, summary } = useLinesSummary(form, interState);
   const t = summary.totals;
   const row = (label: string, paise: number, opts?: { strong?: boolean; negative?: boolean }) => (
-    <div className={opts?.strong ? "flex justify-between hairline-t border-ui-border-base pt-2 txt-compact-medium-plus" : "flex justify-between"}>
-      <dt className={opts?.strong ? undefined : "text-ui-fg-subtle"}>{label}</dt>
-      <dd className="txt-numeric">{formatINR((opts?.negative ? -paise : paise) / 100)}</dd>
+    <div className={opts?.strong ? "flex justify-between border-t border-border pt-2 text-sm font-medium" : "flex justify-between"}>
+      <dt className={opts?.strong ? undefined : "text-muted-foreground"}>{label}</dt>
+      <dd className="tabular-nums">{formatINR((opts?.negative ? -paise : paise) / 100)}</dd>
     </div>
   );
 
@@ -433,12 +433,12 @@ export function SummaryFields({ form, interState }: { form: LinesForm; interStat
               />
             )}
           />
-          <Input id="discount-value" aria-invalid={errors.discountValue || !discountOk ? true : undefined} {...register("discountValue")} inputMode="decimal" className="txt-numeric" placeholder="0" />
+          <Input id="discount-value" aria-invalid={errors.discountValue || !discountOk ? true : undefined} {...register("discountValue")} inputMode="decimal" className="tabular-nums" placeholder="0" />
         </div>
         <Err message={errors.discountValue?.message} />
       </div>
 
-      <dl className="flex flex-col gap-2 hairline-t border-ui-border-base pt-4 txt-compact-small">
+      <dl className="flex flex-col gap-2 border-t border-border pt-4 text-sm">
         {row("Labour", summary.buckets.labour)}
         {row("Parts", summary.buckets.parts)}
         {row("Other", summary.buckets.other)}
@@ -455,7 +455,7 @@ export function SummaryFields({ form, interState }: { form: LinesForm; interStat
         {t.roundOff !== 0 && row("Round Off", t.roundOff)}
         {row("Grand Total", t.total, { strong: true })}
       </dl>
-      {!withGst && <p className="txt-compact-xsmall text-ui-fg-muted">Without GST: every line is charged at 0%.</p>}
+      {!withGst && <p className="text-xs text-muted-foreground">Without GST: every line is charged at 0%.</p>}
     </>
   );
 }

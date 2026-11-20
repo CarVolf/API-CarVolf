@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { ClipboardCheck } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
+import { StatusBadge } from "@/components/carvolf/status-badge";
 import { columnHelper, DataTable, type Columns } from "@/components/data-table/data-table";
 import { EmptyState } from "@/components/layout/empty-state";
 import { INSPECTION_TYPES } from "@/config/checklists";
@@ -19,19 +19,19 @@ const columns: Columns<InspectionListRow> = [
     header: "Vehicle",
     cell: ({ row }) => (
       <div>
-        <div className="font-mono txt-compact-small-plus whitespace-nowrap">{row.original.registrationNo}</div>
-        <div className="txt-compact-xsmall text-ui-fg-muted">{row.original.vehicle}</div>
+        <div className="font-mono text-sm font-medium whitespace-nowrap">{row.original.registrationNo}</div>
+        <div className="text-xs text-muted-foreground">{row.original.vehicle}</div>
       </div>
     ),
   }),
   col.accessor("customer", { header: "Customer" }),
-  col.accessor("inspector", { header: "Inspector", cell: ({ row }) => row.original.inspector ?? <span className="whitespace-nowrap text-ui-fg-muted">Not assigned</span> }),
+  col.accessor("inspector", { header: "Inspector", cell: ({ row }) => row.original.inspector ?? <span className="whitespace-nowrap text-muted-foreground">Not assigned</span> }),
   col.accessor("type", { header: "Type", cell: ({ row }) => <span className="whitespace-nowrap">{INSPECTION_TYPES[row.original.type]}</span> }),
   col.accessor("priority", {
     header: "Priority",
     cell: ({ row }) => {
       const t = priorityTag[row.original.priority];
-      return <Badge color={t.color}>{t.label}</Badge>;
+      return <StatusBadge tone={t.color}>{t.label}</StatusBadge>;
     },
   }),
   col.accessor("issues", {
@@ -39,7 +39,7 @@ const columns: Columns<InspectionListRow> = [
     cell: ({ row }) => (
       <span title={`${row.original.issues} issue, ${row.original.attention} attention`}>
         {row.original.issues}
-        {row.original.attention > 0 && <span className="text-ui-fg-muted"> +{row.original.attention}</span>}
+        {row.original.attention > 0 && <span className="text-muted-foreground"> +{row.original.attention}</span>}
       </span>
     ),
   }),
@@ -47,7 +47,7 @@ const columns: Columns<InspectionListRow> = [
     header: "Status",
     cell: ({ row }) => {
       const t = inspectionStatus[row.original.status];
-      return <Badge color={t.color}>{t.label}</Badge>;
+      return <StatusBadge tone={t.color}>{t.label}</StatusBadge>;
     },
   }),
 ];

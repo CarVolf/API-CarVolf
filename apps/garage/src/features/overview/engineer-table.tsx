@@ -81,13 +81,13 @@ export function EngineerTable({
                   scroll={false}
                   replace
                   className={cn(
-                    "inline-flex items-center gap-1 hover:text-ui-fg-base",
+                    "inline-flex items-center gap-1 hover:text-foreground",
                     c.numeric && "flex-row-reverse",
                   )}
                 >
                   {c.label}
                   <Icon
-                    className={cn("size-3.5", !active && "text-ui-fg-icon")}
+                    className={cn("size-3.5", !active && "text-muted-foreground")}
                     aria-hidden
                   />
                 </Link>
@@ -101,25 +101,25 @@ export function EngineerTable({
           const rate = reworkRate(r);
           return (
             <TableRow key={r.staffId}>
-              <TableCell className="text-ui-fg-base">{r.name}</TableCell>
-              <TableCell className="text-right txt-numeric">
+              <TableCell className="text-foreground">{r.name}</TableCell>
+              <TableCell className="text-right tabular-nums">
                 {formatNumber(r.completed)}
               </TableCell>
-              <TableCell className="text-right txt-numeric">
+              <TableCell className="text-right tabular-nums">
                 {formatNumber(r.active)}
               </TableCell>
-              <TableCell className="text-right txt-numeric">
+              <TableCell className="text-right tabular-nums">
                 {r.turnaroundMinutes == null
                   ? "—"
                   : formatDuration(r.turnaroundMinutes)}
               </TableCell>
-              <TableCell className="text-right txt-numeric">
+              <TableCell className="text-right tabular-nums">
                 {rate == null ? (
                   "—"
                 ) : (
                   <>
                     {pct(rate)}
-                    <span className="ml-1 txt-compact-xsmall text-ui-fg-muted">
+                    <span className="ml-1 text-xs text-muted-foreground">
                       ({r.qcFails}/{r.qcAttempts})
                     </span>
                   </>

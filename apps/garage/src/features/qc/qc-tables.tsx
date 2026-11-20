@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { ClipboardCheck, History } from "lucide-react";
 import { columnHelper, DataTable, type Columns } from "@/components/data-table/data-table";
 import { EmptyState } from "@/components/layout/empty-state";
-import { Badge } from "@/components/ui/badge";
+import { StatusBadge } from "@/components/carvolf/status-badge";
 import { qcResult } from "@/config/status";
 import { formatAgo, formatDateTime } from "@/lib/format";
 import type { QcHistoryRow, QcQueueRow } from "./queries";
@@ -21,7 +21,7 @@ export function QcQueueTable({ rows, now }: { rows: QcQueueRow[]; now: string })
     q.accessor("number", {
       header: "WO No.",
       cell: ({ row }) => (
-        <Link href={`/qc/${row.original.id}`} className="font-mono whitespace-nowrap text-ui-fg-interactive hover:underline">
+        <Link href={`/qc/${row.original.id}`} className="font-mono whitespace-nowrap text-primary hover:underline">
           {row.original.number}
         </Link>
       ),
@@ -33,14 +33,14 @@ export function QcQueueTable({ rows, now }: { rows: QcQueueRow[]; now: string })
           <div>
             {row.original.vehicle} · <span className="font-mono">{row.original.registrationNo}</span>
           </div>
-          <div className="txt-compact-xsmall text-ui-fg-muted">
+          <div className="text-xs text-muted-foreground">
             {row.original.customerName} · <span className="font-mono">{row.original.jobNumber}</span>
           </div>
         </div>
       ),
     }),
-    q.accessor("engineer", { header: "Engineer", cell: ({ row }) => row.original.engineer ?? <span className="whitespace-nowrap text-ui-fg-muted">Not assigned</span> }),
-    q.accessor("bay", { header: "Bay", cell: ({ row }) => row.original.bay ?? <span className="text-ui-fg-muted">—</span> }),
+    q.accessor("engineer", { header: "Engineer", cell: ({ row }) => row.original.engineer ?? <span className="whitespace-nowrap text-muted-foreground">Not assigned</span> }),
+    q.accessor("bay", { header: "Bay", cell: ({ row }) => row.original.bay ?? <span className="text-muted-foreground">—</span> }),
     q.accessor("waitingSince", {
       header: "Waiting Since",
       cell: ({ row }) => (
@@ -52,9 +52,9 @@ export function QcQueueTable({ rows, now }: { rows: QcQueueRow[]; now: string })
     q.accessor("attempt", {
       header: "Attempt",
       cell: ({ row }) => (
-        <span className="txt-numeric whitespace-nowrap">
+        <span className="tabular-nums whitespace-nowrap">
           {row.original.attempt}
-          {row.original.attempt > 1 && <span className="txt-compact-xsmall text-ui-fg-muted"> · recheck</span>}
+          {row.original.attempt > 1 && <span className="text-xs text-muted-foreground"> · recheck</span>}
         </span>
       ),
     }),
@@ -81,24 +81,24 @@ const historyColumns: Columns<QcHistoryRow> = [
     cell: ({ row }) => (
       <div className="min-w-36">
         <div>{row.original.vehicle}</div>
-        <div className="font-mono txt-compact-xsmall text-ui-fg-muted">{row.original.registrationNo}</div>
+        <div className="font-mono text-xs text-muted-foreground">{row.original.registrationNo}</div>
       </div>
     ),
   }),
-  h.accessor("attempt", { header: "Attempt", cell: ({ row }) => <span className="txt-numeric">{row.original.attempt}</span> }),
+  h.accessor("attempt", { header: "Attempt", cell: ({ row }) => <span className="tabular-nums">{row.original.attempt}</span> }),
   h.accessor("result", {
     header: "Result",
     cell: ({ row }) => {
       const tag = qcResult[row.original.result];
-      return <Badge color={tag.color}>{tag.label}</Badge>;
+      return <StatusBadge tone={tag.color}>{tag.label}</StatusBadge>;
     },
   }),
-  h.accessor("score", { header: "Score", cell: ({ row }) => <span className="txt-numeric">{row.original.score}</span> }),
+  h.accessor("score", { header: "Score", cell: ({ row }) => <span className="tabular-nums">{row.original.score}</span> }),
   h.accessor("failedItems", {
     header: "Failed Items",
-    cell: ({ row }) => (row.original.failedItems.length ? <span className="txt-compact-small">{row.original.failedItems.join(", ")}</span> : <span className="text-ui-fg-muted">—</span>),
+    cell: ({ row }) => (row.original.failedItems.length ? <span className="text-sm">{row.original.failedItems.join(", ")}</span> : <span className="text-muted-foreground">—</span>),
   }),
-  h.accessor("inspector", { header: "Inspector", cell: ({ row }) => row.original.inspector ?? <span className="text-ui-fg-muted">—</span> }),
+  h.accessor("inspector", { header: "Inspector", cell: ({ row }) => row.original.inspector ?? <span className="text-muted-foreground">—</span> }),
 ];
 
 export function QcHistoryTable({ rows, filtered }: { rows: QcHistoryRow[]; filtered: boolean }) {

@@ -36,7 +36,7 @@ export function BranchEditButton(props: Props) {
   const [open, setOpen] = useState(false);
   return (
     <>
-      <Button variant="secondary" onClick={() => setOpen(true)}>
+      <Button variant="outline" onClick={() => setOpen(true)}>
         <Pencil />
         Edit Branch
       </Button>
@@ -158,7 +158,7 @@ function BranchEditSheet({ branchId, isPrimary, locations, defaults, maskedAccou
           </div>
 
           <Separator />
-          <p className="txt-compact-small-plus text-ui-fg-base">Bank Details</p>
+          <p className="text-sm font-medium text-foreground">Bank Details</p>
           <div className="grid gap-4 sm:grid-cols-2">
             <FormField label="Account Holder" error={errors.bank?.holder?.message}>
               {(p) => <Input {...p} {...register("bank.holder")} />}
@@ -180,8 +180,8 @@ function BranchEditSheet({ branchId, isPrimary, locations, defaults, maskedAccou
             </FormField>
           </div>
         </form>
-        <SheetFooter className="flex-row justify-end gap-2 hairline-t border-ui-border-base">
-          <Button type="button" variant="transparent" onClick={() => close(false)}>
+        <SheetFooter className="flex-row justify-end gap-2 border-t border-border">
+          <Button type="button" variant="ghost" onClick={() => close(false)}>
             Cancel
           </Button>
           <Button type="submit" form="branch-form" disabled={saving}>

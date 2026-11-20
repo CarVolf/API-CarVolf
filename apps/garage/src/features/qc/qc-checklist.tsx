@@ -124,24 +124,24 @@ export function QcChecklist({
       <Card>
         <CardContent className="flex flex-wrap items-end gap-x-8 gap-y-4">
           <div>
-            <p className="txt-compact-xsmall text-ui-fg-muted">Score</p>
-            <p className="h1-core txt-numeric" aria-live="polite">
+            <p className="text-xs text-muted-foreground">Score</p>
+            <p className="text-2xl font-semibold tabular-nums" aria-live="polite">
               {score}
-              <span className="txt-compact-medium text-ui-fg-muted">/100</span>
+              <span className="text-sm text-muted-foreground">/100</span>
             </p>
           </div>
           <div>
-            <p className="txt-compact-xsmall text-ui-fg-muted">Checked</p>
-            <p className="txt-compact-medium-plus txt-numeric">
+            <p className="text-xs text-muted-foreground">Checked</p>
+            <p className="text-sm font-medium tabular-nums">
               {answered.length} of {all.length}
             </p>
           </div>
           <div>
-            <p className="txt-compact-xsmall text-ui-fg-muted">Failed</p>
+            <p className="text-xs text-muted-foreground">Failed</p>
             <p
               className={cn(
-                "txt-compact-medium-plus txt-numeric",
-                failed.length > 0 && "text-ui-fg-error",
+                "text-sm font-medium tabular-nums",
+                failed.length > 0 && "text-destructive",
               )}
             >
               {failed.length}
@@ -163,8 +163,8 @@ export function QcChecklist({
           </div>
           {canSubmit && (
             <Button
-              variant="secondary"
-              size="large"
+              variant="outline"
+              size="lg"
               onClick={passAll}
               disabled={pending}
             >
@@ -183,9 +183,9 @@ export function QcChecklist({
           <Card key={s.key} className="gap-0 py-0">
             <CardHeader className="py-4">
               <CardTitle>{s.label}</CardTitle>
-              <CardAction className="txt-compact-small text-ui-fg-muted">
+              <CardAction className="text-sm text-muted-foreground">
                 {sectionFailed > 0 ? (
-                  <span className="text-ui-fg-error">
+                  <span className="text-destructive">
                     {sectionFailed} failed
                   </span>
                 ) : (
@@ -199,9 +199,9 @@ export function QcChecklist({
                 return (
                   <li
                     key={item}
-                    className="flex flex-col gap-3 hairline-t border-ui-border-base px-4 py-3 xl:flex-row xl:items-center"
+                    className="flex flex-col gap-3 border-t border-border px-4 py-3 xl:flex-row xl:items-center"
                   >
-                    <p className="txt-compact-medium-plus xl:min-w-0 xl:flex-1">
+                    <p className="text-sm font-medium xl:min-w-0 xl:flex-1">
                       {item}
                     </p>
                     <div className="flex flex-wrap gap-2">
@@ -211,8 +211,8 @@ export function QcChecklist({
                         className="flex gap-2"
                       >
                         <Button
-                          size="large"
-                          variant={a?.passed === true ? "primary" : "secondary"}
+                          size="lg"
+                          variant={a?.passed === true ? "default" : "outline"}
                           aria-pressed={a?.passed === true}
                           disabled={!canSubmit || pending}
                           onClick={() => set(s.key, item, { passed: true })}
@@ -221,8 +221,8 @@ export function QcChecklist({
                           Pass
                         </Button>
                         <Button
-                          size="large"
-                          variant={a?.passed === false ? "danger" : "secondary"}
+                          size="lg"
+                          variant={a?.passed === false ? "destructive" : "outline"}
                           aria-pressed={a?.passed === false}
                           disabled={!canSubmit || pending}
                           onClick={() => set(s.key, item, { passed: false })}
@@ -264,18 +264,18 @@ export function QcChecklist({
                   onChange={(e) => setNotes(e.target.value)}
                   rows={3}
                   maxLength={1000}
-                  className="rounded-control hairline border-ui-border-field bg-ui-bg-field px-3.5 py-2.5 txt-compact-medium focus-visible:bg-ui-bg-base"
+                  className="rounded-lg border border-input bg-card px-3.5 py-2.5 text-sm focus-visible:bg-card"
                 />
               )}
             </FormField>
             <div className="flex flex-wrap items-center justify-end gap-3">
               {!complete && (
-                <p className="txt-compact-small text-ui-fg-muted">
+                <p className="text-sm text-muted-foreground">
                   {all.length - answered.length} items left to check.
                 </p>
               )}
               <Button
-                size="large"
+                size="lg"
                 disabled={!complete || !inspector || pending}
                 onClick={() => setConfirm(true)}
               >
@@ -301,11 +301,9 @@ export function QcChecklist({
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
-            <DialogClose render={<Button variant="transparent" />}>
-              Back to Checklist
-            </DialogClose>
+            <DialogClose asChild><Button variant="ghost">Back to Checklist</Button></DialogClose>
             <Button
-              variant={failed.length ? "danger" : "primary"}
+              variant={failed.length ? "destructive" : "default"}
               disabled={pending}
               onClick={submit}
             >

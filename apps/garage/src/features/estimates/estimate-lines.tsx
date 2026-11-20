@@ -20,16 +20,16 @@ export function EstimateLines({ lines, withGst }: { lines: EstimateLineRow[]; wi
         if (rows.length === 0) return null;
         const sum = rows.reduce((t, l) => t + lineGross(l), 0);
         return (
-          <section key={s.key} className="hairline-t border-ui-border-base first:border-t-0">
+          <section key={s.key} className="border-t border-border first:border-t-0">
             <div className="flex items-center justify-between px-4 py-3">
-              <h2 className="txt-compact-medium-plus text-ui-fg-base">
-                {s.title} <span className="txt-compact-small text-ui-fg-muted">({rows.length})</span>
+              <h2 className="text-sm font-medium text-foreground">
+                {s.title} <span className="text-sm text-muted-foreground">({rows.length})</span>
               </h2>
-              <span className="txt-compact-small txt-numeric text-ui-fg-subtle">{formatINR(sum / 100)}</span>
+              <span className="text-sm tabular-nums text-muted-foreground">{formatINR(sum / 100)}</span>
             </div>
             <Table label={s.title}>
                 <TableHeader>
-                  <TableRow className="hairline-t">
+                  <TableRow className="border-t">
                     <TableHead>Description</TableHead>
                     <TableHead className="text-right">{s.key === "parts" ? "Qty" : s.key === "services" ? "Time" : "Type"}</TableHead>
                     <TableHead className="text-right">Price</TableHead>
@@ -41,15 +41,15 @@ export function EstimateLines({ lines, withGst }: { lines: EstimateLineRow[]; wi
                   {rows.map((l) => (
                     <TableRow key={l.id}>
                       <TableCell>
-                        <div className="txt-compact-small-plus">{l.description}</div>
-                        <div className="txt-compact-xsmall text-ui-fg-muted">
+                        <div className="text-sm font-medium">{l.description}</div>
+                        <div className="text-xs text-muted-foreground">
                           {l.partNumber && <span className="font-mono">{l.partNumber}</span>}
                           {l.partNumber && l.hsnSac ? " · " : ""}
                           {l.hsnSac && `${l.kind === "part" ? "HSN" : "SAC"} ${l.hsnSac}`}
                           {!l.partNumber && !l.hsnSac && l.kind === "service" && !l.garageServiceId ? "Custom service" : ""}
                         </div>
                       </TableCell>
-                      <TableCell className="text-right txt-numeric whitespace-nowrap">
+                      <TableCell className="text-right tabular-nums whitespace-nowrap">
                         {s.key === "parts"
                           ? formatQty(l.quantity, l.unit)
                           : s.key === "services"
@@ -58,9 +58,9 @@ export function EstimateLines({ lines, withGst }: { lines: EstimateLineRow[]; wi
                               : "—"
                             : CHARGE_KIND_LABELS[l.kind as "labour" | "other"]}
                       </TableCell>
-                      <TableCell className="text-right txt-numeric whitespace-nowrap">{formatINR(l.unitPrice / 100)}</TableCell>
-                      {withGst && <TableCell className="text-right txt-numeric">{formatRateBp(l.taxRate)}</TableCell>}
-                      <TableCell className="text-right txt-numeric whitespace-nowrap">{formatINR(lineGross(l) / 100)}</TableCell>
+                      <TableCell className="text-right tabular-nums whitespace-nowrap">{formatINR(l.unitPrice / 100)}</TableCell>
+                      {withGst && <TableCell className="text-right tabular-nums">{formatRateBp(l.taxRate)}</TableCell>}
+                      <TableCell className="text-right tabular-nums whitespace-nowrap">{formatINR(lineGross(l) / 100)}</TableCell>
                     </TableRow>
                   ))}
                 </TableBody>

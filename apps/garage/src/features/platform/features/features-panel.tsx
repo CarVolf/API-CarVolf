@@ -4,7 +4,7 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { Lock } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
+import { StatusBadge } from "@/components/carvolf/status-badge";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { PresenceFor } from "@/components/ui/presence-for";
@@ -33,19 +33,19 @@ export function FeaturesPanel({ garage, planName, rows }: { garage: { id: string
   return (
     <div className="flex flex-col gap-4">
       {groups.map((g) => (
-        <section key={g.key} aria-labelledby={`group-${g.key}`} className="rounded-card hairline border-ui-border-base bg-ui-bg-base">
-          <h3 id={`group-${g.key}`} className="hairline-b border-ui-border-base px-4 py-3 h3-core text-ui-fg-base">
+        <section key={g.key} aria-labelledby={`group-${g.key}`} className="rounded-xl border border-border bg-card">
+          <h3 id={`group-${g.key}`} className="border-b border-border px-4 py-3 text-base font-semibold text-foreground">
             {g.label}
           </h3>
           <ul>
             {g.rows.map((r) => (
-              <li key={r.key} className="flex flex-col gap-3 hairline-b border-ui-border-base px-4 py-3 last:border-0 sm:flex-row sm:items-center">
+              <li key={r.key} className="flex flex-col gap-3 border-b border-border px-4 py-3 last:border-0 sm:flex-row sm:items-center">
                 <div className="min-w-0 flex-1">
-                  <p className="flex flex-wrap items-center gap-2 txt-compact-medium-plus text-ui-fg-base">
+                  <p className="flex flex-wrap items-center gap-2 text-sm font-medium text-foreground">
                     {r.label}
-                    {r.release > CURRENT_RELEASE && <Badge>Release {r.release}</Badge>}
+                    {r.release > CURRENT_RELEASE && <StatusBadge>Release {r.release}</StatusBadge>}
                   </p>
-                  <p className="txt-compact-small text-ui-fg-muted">
+                  <p className="text-sm text-muted-foreground">
                     {r.alwaysOn ? "Every garage has this module." : r.planDefault ? `In ${planName ?? "plan"}` : planName ? `Not in ${planName}` : "No live plan"}
                     {r.override && (
                       <>
@@ -58,16 +58,16 @@ export function FeaturesPanel({ garage, planName, rows }: { garage: { id: string
                 </div>
                 <div className="flex items-center gap-3">
                   {r.alwaysOn ? (
-                    <span className="flex items-center gap-1.5 txt-compact-small text-ui-fg-subtle">
-                      <Lock className="size-4 text-ui-fg-icon" aria-hidden />
+                    <span className="flex items-center gap-1.5 text-sm text-muted-foreground">
+                      <Lock className="size-4 text-muted-foreground" aria-hidden />
                       Always On
                     </span>
                   ) : (
                     <OverrideControl row={r} onPick={(to) => setChanging({ row: r, to })} />
                   )}
-                  <Badge color={switchState[r.effective ? "on" : "off"].color} className="w-12 justify-center">
+                  <StatusBadge tone={switchState[r.effective ? "on" : "off"].color} className="w-12 justify-center">
                     {switchState[r.effective ? "on" : "off"].label}
-                  </Badge>
+                  </StatusBadge>
                 </div>
               </li>
             ))}
@@ -82,7 +82,7 @@ export function FeaturesPanel({ garage, planName, rows }: { garage: { id: string
 function OverrideControl({ row, onPick }: { row: FeatureRow; onPick: (to: OverrideState) => void }) {
   const current: OverrideState = row.override ? (row.override.enabled ? "on" : "off") : "plan";
   return (
-    <div role="group" aria-label={`${row.label} setting`} className="flex gap-0.5 rounded-control-lg bg-ui-bg-component p-0.5">
+    <div role="group" aria-label={`${row.label} setting`} className="flex gap-0.5 rounded-lg bg-muted p-0.5">
       {OPTIONS.map((o) => {
         const active = o.value === current;
         return (
@@ -92,8 +92,8 @@ function OverrideControl({ row, onPick }: { row: FeatureRow; onPick: (to: Overri
             aria-pressed={active}
             onClick={() => !active && onPick(o.value)}
             className={cn(
-              "h-8 rounded-control px-3 txt-compact-small-plus text-ui-fg-subtle outline-none hover:text-ui-fg-base focus-visible:ring-2 focus-visible:ring-ui-border-interactive",
-              active && "bg-ui-bg-base text-ui-fg-base hairline border-ui-border-base",
+              "h-8 rounded-lg px-3 text-sm font-medium text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring",
+              active && "bg-card text-foreground border border-border",
             )}
           >
             {o.label}
@@ -153,11 +153,11 @@ function ChangeDialog({ garage, planName, pending, open, onClose }: { garage: { 
               {(p) => <Textarea {...p} value={reason} onChange={(e) => setReason(e.target.value)} maxLength={300} rows={2} placeholder="Pilot of Workshop Monitor agreed with the owner" />}
             </FormField>
           ) : (
-            error && <p className="txt-compact-small text-ui-fg-error" role="alert">{error}</p>
+            error && <p className="text-sm text-destructive" role="alert">{error}</p>
           )}
         </form>
         <DialogFooter>
-          <DialogClose render={<Button variant="transparent" />}>Cancel</DialogClose>
+          <DialogClose asChild><Button variant="ghost">Cancel</Button></DialogClose>
           <Button type="submit" form="override-form" disabled={busy}>
             {busy ? "Saving…" : reset ? "Reset to Plan" : `Turn ${to === "on" ? "On" : "Off"}`}
           </Button>

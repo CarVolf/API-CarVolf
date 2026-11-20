@@ -103,7 +103,7 @@ function CheckInForm({
     resolver: zodResolver(checkInSchema, undefined, { raw: true }) as never,
     defaultValues: {
       vehicleId: prefill?.id ?? "",
-      odometerIn: "",
+      odometerIn: prefill?.lastOdometerKm != null ? String(prefill.lastOdometerKm) : "",
       fuelIn: "",
       source: "walk_in",
       complaint: "",
@@ -125,6 +125,8 @@ function CheckInForm({
     setOpenJob(v?.openJob?.jobNumber ?? null);
     setValue("vehicleId", v?.id ?? "", { shouldDirty: true, shouldValidate: formState.isSubmitted });
     setValue("allowSecondOpenJob", false);
+    // Start from the last saved km; the advisor corrects it to what the meter shows now.
+    setValue("odometerIn", v?.lastOdometerKm != null ? String(v.lastOdometerKm) : "", { shouldDirty: true, shouldValidate: formState.isSubmitted });
   }
 
   function submit(values: CheckInInput) {
@@ -147,12 +149,12 @@ function CheckInForm({
   }
 
   return (
-    <form method="post" onSubmit={handleSubmit(submit)} className="flex flex-col gap-6 px-4" noValidate>
+    <form method="post" onSubmit={handleSubmit(submit)} className="flex flex-col gap-4 px-4" noValidate>
       <fieldset className="flex flex-col gap-4">
-        <legend className="mb-1 txt-compact-small-plus text-ui-fg-subtle">Vehicle</legend>
+        <legend className="mb-1 text-sm font-medium text-muted-foreground">Vehicle</legend>
         <VehiclePicker value={picked} onChange={pick} can={can} error={errors.vehicleId?.message} />
         {picked && openJob && (
-          <div role="alert" className="flex flex-col gap-3 rounded-inner hairline border-ui-tag-orange-border bg-ui-tag-orange-bg p-3 txt-compact-small text-ui-tag-orange-text">
+          <div role="alert" className="flex flex-col gap-3 rounded-md border border-warning/30 bg-warning-subtle p-3 text-sm text-warning-text">
             <p className="flex items-start gap-2">
               <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden />
               <span>
@@ -165,7 +167,7 @@ function CheckInForm({
               control={control}
               name="allowSecondOpenJob"
               render={({ field }) => (
-                <label className="flex items-center gap-2 txt-compact-small-plus">
+                <label className="flex items-center gap-2 text-sm font-medium">
                   <Checkbox checked={Boolean(field.value)} onCheckedChange={(v) => field.onChange(Boolean(v))} />
                   Start a second job for this vehicle
                 </label>
@@ -176,9 +178,9 @@ function CheckInForm({
       </fieldset>
 
       <fieldset className="flex flex-col gap-4">
-        <legend className="mb-1 txt-compact-small-plus text-ui-fg-subtle">Visit</legend>
+        <legend className="mb-1 text-sm font-medium text-muted-foreground">Visit</legend>
         <div className="grid gap-5 sm:grid-cols-3">
-          <FormField label="Odometer (km)" required error={errors.odometerIn?.message}>
+          <FormField label="Odometer (km)" required error={errors.odometerIn?.message} help={picked?.lastOdometerKm != null ? `Last saved: ${picked.lastOdometerKm.toLocaleString("en-IN")} km` : undefined}>
             {(p) => <Input {...p} {...register("odometerIn")} inputMode="numeric" autoComplete="off" placeholder="45210" />}
           </FormField>
           <FormField label="Fuel" error={errors.fuelIn?.message}>
@@ -196,8 +198,8 @@ function CheckInForm({
         </FormField>
       </fieldset>
 
-      <SheetFooter className="sticky bottom-0 -mx-4 flex-row justify-end gap-2 hairline-t border-ui-border-base bg-ui-bg-base">
-        <Button type="button" variant="transparent" onClick={onCancel}>
+      <SheetFooter className="sticky bottom-0 -mx-4 flex-row justify-end gap-2 border-t border-border bg-card">
+        <Button type="button" variant="ghost" onClick={onCancel}>
           Cancel
         </Button>
         <Button type="submit" disabled={pending}>
@@ -215,16 +217,16 @@ export function VehiclePicker({ value, onChange, can, error }: { value: CheckInV
 
   if (value) {
     return (
-      <div className="flex items-center justify-between gap-3 rounded-inner hairline border-ui-border-base bg-ui-bg-subtle px-3 py-2">
+      <div className="flex items-center justify-between gap-3 rounded-md border border-border bg-background px-3 py-2">
         <div className="min-w-0">
-          <p className="truncate txt-compact-small-plus text-ui-fg-base">
+          <p className="truncate text-sm font-medium text-foreground">
             <span className="font-mono">{value.registrationNo}</span> · {value.make} {value.model}
           </p>
-          <p className="txt-compact-xsmall text-ui-fg-muted">
-            {value.customerName} · <span className="txt-numeric">{formatMobile(value.customerPhone)}</span>
+          <p className="text-xs text-muted-foreground">
+            {value.customerName} · <span className="tabular-nums">{formatMobile(value.customerPhone)}</span>
           </p>
         </div>
-        <Button type="button" size="small" variant="transparent" onClick={() => onChange(null)}>
+        <Button type="button" size="sm" variant="ghost" onClick={() => onChange(null)}>
           <X />
           Change
         </Button>
@@ -250,6 +252,7 @@ export function VehiclePicker({ value, onChange, can, error }: { value: CheckInV
                 customerId: r.customerId,
                 customerName: r.customerName,
                 customerPhone: r.customerPhone,
+                lastOdometerKm: r.odometerKm,
                 openJob: null,
               })
             }
@@ -289,7 +292,7 @@ function VehicleSearch({ onPick, onNew, error }: { onPick: (v: CheckInVehicleOpt
         {(p) => (
           <div className="flex gap-2">
             <div className="relative flex-1">
-              <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-ui-fg-icon" aria-hidden />
+              <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
               <Input
                 {...p}
                 value={q}
@@ -306,7 +309,7 @@ function VehicleSearch({ onPick, onNew, error }: { onPick: (v: CheckInVehicleOpt
               />
             </div>
             {onNew && (
-              <Button type="button" variant="secondary" onClick={onNew}>
+              <Button type="button" variant="outline" onClick={onNew}>
                 <CarFront />
                 Add Customer &amp; Vehicle
               </Button>
@@ -315,30 +318,30 @@ function VehicleSearch({ onPick, onNew, error }: { onPick: (v: CheckInVehicleOpt
         )}
       </FormField>
       {showResults && (
-        <div id="check-in-vehicle-results" className="rounded-inner hairline border-ui-border-base" aria-live="polite">
+        <div id="check-in-vehicle-results" className="rounded-md border border-border" aria-live="polite">
           {results.length === 0 ? (
-            <p className="px-3 py-2.5 txt-compact-small text-ui-fg-muted">
+            <p className="px-3 py-2.5 text-sm text-muted-foreground">
               {pending ? "Searching…" : onNew ? "No vehicle matches. Use Add Customer & Vehicle." : "No vehicle matches."}
             </p>
           ) : (
             <ul role="listbox" className="max-h-72 overflow-y-auto">
               {results.map((v) => (
-                <li key={v.id} role="option" aria-selected={false} className="hairline-b border-ui-border-base last:border-0">
+                <li key={v.id} role="option" aria-selected={false} className="border-b border-border last:border-0">
                   <button
                     type="button"
                     onClick={() => onPick(v)}
-                    className="flex min-h-12 w-full items-center justify-between gap-3 px-3 py-2 text-left hover:bg-ui-bg-base-hover focus-visible:bg-ui-bg-base-hover focus-visible:outline-none"
+                    className="flex min-h-12 w-full items-center justify-between gap-3 px-3 py-2 text-left hover:bg-accent focus-visible:bg-accent focus-visible:outline-none"
                   >
                     <span className="min-w-0">
-                      <span className="block truncate txt-compact-small-plus text-ui-fg-base">
+                      <span className="block truncate text-sm font-medium text-foreground">
                         <span className="font-mono">{v.registrationNo}</span> · {v.make} {v.model}
                       </span>
-                      <span className="block truncate txt-compact-xsmall text-ui-fg-muted">
-                        {v.customerName} · <span className="txt-numeric">{formatMobile(v.customerPhone)}</span>
+                      <span className="block truncate text-xs text-muted-foreground">
+                        {v.customerName} · <span className="tabular-nums">{formatMobile(v.customerPhone)}</span>
                       </span>
                     </span>
                     {v.openJob && (
-                      <span className="shrink-0 txt-compact-xsmall text-ui-tag-orange-text">
+                      <span className="shrink-0 text-xs text-warning-text">
                         Open job <span className="font-mono">{v.openJob.jobNumber}</span>
                       </span>
                     )}

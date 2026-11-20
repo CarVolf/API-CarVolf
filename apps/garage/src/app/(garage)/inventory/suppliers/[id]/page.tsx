@@ -5,7 +5,7 @@ import { ClipboardList } from "lucide-react";
 import { DetailList } from "@/components/layout/detail-list";
 import { EmptyState } from "@/components/layout/empty-state";
 import { PageHeader } from "@/components/layout/page-header";
-import { Badge } from "@/components/ui/badge";
+import { StatusBadge } from "@/components/carvolf/status-badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { PoStatusBadge } from "@/features/inventory/purchase-orders/status-badge";
@@ -76,7 +76,7 @@ export default async function SupplierPage({ params }: PageProps<"/inventory/sup
           ) : (
             <Table label="Purchase orders">
               <TableHeader>
-                <TableRow className="hairline-t">
+                <TableRow className="border-t">
                   <TableHead>PO No.</TableHead>
                   <TableHead>Date</TableHead>
                   <TableHead>Expected</TableHead>
@@ -88,13 +88,13 @@ export default async function SupplierPage({ params }: PageProps<"/inventory/sup
                 {data.orders.map((o) => (
                   <TableRow key={o.id}>
                     <TableCell className="whitespace-nowrap">
-                      <Link href={`/inventory/purchase-orders/${o.id}`} className="font-mono text-ui-fg-interactive hover:underline">
+                      <Link href={`/inventory/purchase-orders/${o.id}`} className="font-mono text-primary hover:underline">
                         {o.number}
                       </Link>
                     </TableCell>
                     <TableCell className="whitespace-nowrap">{formatDate(o.createdAt)}</TableCell>
                     <TableCell className="whitespace-nowrap">{o.expectedDate ? formatDate(o.expectedDate) : "—"}</TableCell>
-                    <TableCell className="text-right txt-numeric whitespace-nowrap">{formatINR(o.total / 100)}</TableCell>
+                    <TableCell className="text-right tabular-nums whitespace-nowrap">{formatINR(o.total / 100)}</TableCell>
                     <TableCell>
                       <PoStatusBadge status={o.status} />
                     </TableCell>
@@ -115,14 +115,14 @@ export default async function SupplierPage({ params }: PageProps<"/inventory/sup
                 columns={1}
                 items={[
                   ["Contact Person", s.contactPerson],
-                  ["Phone", s.phone ? <span key="p" className="txt-numeric">{formatMobile(s.phone)}</span> : null],
+                  ["Phone", s.phone ? <span key="p" className="tabular-nums">{formatMobile(s.phone)}</span> : null],
                   ["Email", s.email],
                   ["GSTIN", s.gstin ? <span key="g" className="font-mono">{s.gstin}</span> : null],
                   ["PAN", s.pan ? <span key="n" className="font-mono">{s.pan}</span> : null],
                   ["Address", s.address ? <span key="a" className="whitespace-pre-line">{s.address}</span> : null],
                   ["Payment Terms", paymentTermsLabel(s.paymentTermsDays)],
                   ["Credit Limit", s.creditLimit != null ? formatINR(s.creditLimit / 100) : "No limit"],
-                  ["Status", <Badge key="s" color={activeState[s.isActive ? "active" : "inactive"].color}>{activeState[s.isActive ? "active" : "inactive"].label}</Badge>],
+                  ["Status", <StatusBadge key="s" tone={activeState[s.isActive ? "active" : "inactive"].color}>{activeState[s.isActive ? "active" : "inactive"].label}</StatusBadge>],
                 ]}
               />
             </CardContent>
@@ -143,7 +143,7 @@ export default async function SupplierPage({ params }: PageProps<"/inventory/sup
                   ]}
                 />
               ) : (
-                <p className="txt-compact-small text-ui-fg-muted">Not added.</p>
+                <p className="text-sm text-muted-foreground">Not added.</p>
               )}
             </CardContent>
           </Card>

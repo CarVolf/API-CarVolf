@@ -79,8 +79,8 @@ function Section({ title, description, action, compact, children }: { title: str
       <section className="flex flex-col gap-4">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <h3 className="txt-compact-medium-plus text-ui-fg-base">{title}</h3>
-            <p className="txt-compact-small text-ui-fg-subtle">{description}</p>
+            <h3 className="text-sm font-medium text-foreground">{title}</h3>
+            <p className="text-sm text-muted-foreground">{description}</p>
           </div>
           {action}
         </div>
@@ -297,15 +297,15 @@ export function CustomerVehicleForm({ master, locations, initialCustomer = null,
           action={picked ? undefined : typeToggle}
         >
           {picked ? (
-            <div className="flex items-center justify-between gap-3 rounded-inner hairline border-ui-border-base bg-ui-bg-subtle px-3 py-2.5">
+            <div className="flex items-center justify-between gap-3 rounded-md border border-border bg-background px-3 py-2.5">
               <div className="min-w-0">
-                <p className="truncate txt-compact-small-plus text-ui-fg-base">{picked.name}</p>
-                <p className="txt-compact-xsmall text-ui-fg-muted">
-                  <span className="font-mono">{picked.code}</span> · <span className="txt-numeric">{formatMobile(picked.phone)}</span>
+                <p className="truncate text-sm font-medium text-foreground">{picked.name}</p>
+                <p className="text-xs text-muted-foreground">
+                  <span className="font-mono">{picked.code}</span> · <span className="tabular-nums">{formatMobile(picked.phone)}</span>
                 </p>
               </div>
               {canCreateCustomer && (
-                <Button type="button" size="small" variant="transparent" onClick={() => pickCustomer(null)}>
+                <Button type="button" size="sm" variant="ghost" onClick={() => pickCustomer(null)}>
                   <X />
                   New Customer Instead
                 </Button>
@@ -318,7 +318,7 @@ export function CustomerVehicleForm({ master, locations, initialCustomer = null,
                   <FormField label="Customer Name" required error={ce.name?.message}>
                     {(p) => (
                       <div className="relative">
-                        <Search aria-hidden className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-ui-fg-icon" />
+                        <Search aria-hidden className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
                         <Input
                           {...p}
                           {...register("customer.name")}
@@ -335,8 +335,8 @@ export function CustomerVehicleForm({ master, locations, initialCustomer = null,
                     )}
                   </FormField>
                   {nameFocused && matches && matches.length > 0 && name.trim().length >= 2 && (
-                    <div className="absolute inset-x-0 top-full z-20 mt-1 rounded-menu hairline border-ui-border-base bg-ui-bg-base p-1 shadow-elevation-flyout">
-                      <p className="px-2 py-1 txt-compact-xsmall text-ui-fg-muted">Existing customers</p>
+                    <div className="absolute inset-x-0 top-full z-20 mt-1 rounded-lg border border-border bg-card p-1 shadow-md">
+                      <p className="px-2 py-1 text-xs text-muted-foreground">Existing customers</p>
                       <ul>
                         {matches.map((o) => (
                           <li key={o.id}>
@@ -344,11 +344,11 @@ export function CustomerVehicleForm({ master, locations, initialCustomer = null,
                               type="button"
                               onMouseDown={(e) => e.preventDefault()}
                               onClick={() => pickCustomer(o)}
-                              className="flex w-full items-center justify-between gap-3 rounded-control px-2 py-2 text-left hover:bg-ui-bg-base-hover"
+                              className="flex w-full items-center justify-between gap-3 rounded-lg px-2 py-2 text-left hover:bg-accent"
                             >
-                              <span className="truncate txt-compact-small-plus text-ui-fg-base">{o.name}</span>
-                              <span className="shrink-0 txt-compact-xsmall text-ui-fg-muted">
-                                <span className="font-mono">{o.code}</span> · <span className="txt-numeric">{formatMobile(o.phone)}</span>
+                              <span className="truncate text-sm font-medium text-foreground">{o.name}</span>
+                              <span className="shrink-0 text-xs text-muted-foreground">
+                                <span className="font-mono">{o.code}</span> · <span className="tabular-nums">{formatMobile(o.phone)}</span>
                               </span>
                             </button>
                           </li>
@@ -461,7 +461,7 @@ export function CustomerVehicleForm({ master, locations, initialCustomer = null,
                   )}
                 </FormField>
                 <FormField label="PIN Code" required error={ce.pincode?.message}>
-                  {(p) => <Input {...p} {...register("customer.pincode")} inputMode="numeric" maxLength={6} autoComplete="off" placeholder="Enter PIN code" className="txt-numeric" />}
+                  {(p) => <Input {...p} {...register("customer.pincode")} inputMode="numeric" maxLength={6} autoComplete="off" placeholder="Enter PIN code" className="tabular-nums" />}
                 </FormField>
               </div>
             </>
@@ -498,9 +498,9 @@ export function CustomerVehicleForm({ master, locations, initialCustomer = null,
           </div>
 
           <div className="flex items-center gap-3" aria-hidden>
-            <span className="h-px flex-1 bg-ui-border-base" />
-            <span className="txt-compact-xsmall-plus tracking-wide text-ui-fg-muted uppercase">Or enter details manually</span>
-            <span className="h-px flex-1 bg-ui-border-base" />
+            <span className="h-px flex-1 bg-border" />
+            <span className="text-xs font-medium tracking-wide text-muted-foreground uppercase">Or enter details manually</span>
+            <span className="h-px flex-1 bg-border" />
           </div>
 
           <div className={grid}>
@@ -522,7 +522,7 @@ export function CustomerVehicleForm({ master, locations, initialCustomer = null,
                 )}
               </FormField>
               {duplicateReg && (
-                <p role="alert" className="mt-1.5 flex items-start gap-1.5 txt-compact-xsmall text-ui-tag-orange-text">
+                <p role="alert" className="mt-1.5 flex items-start gap-1.5 text-xs text-warning-text">
                   <AlertTriangle aria-hidden className="mt-0.5 size-3.5 shrink-0" />
                   <span>
                     Already in your garage: {duplicateReg.make} {duplicateReg.model}, owned by {duplicateReg.ownerName}.
@@ -570,12 +570,12 @@ export function CustomerVehicleForm({ master, locations, initialCustomer = null,
               {(p) => <Input {...p} {...register("vehicle.colour")} autoComplete="off" placeholder="e.g. Silver" />}
             </FormField>
             <FormField label="Year" error={ve.year?.message}>
-              {(p) => <Input {...p} {...register("vehicle.year")} inputMode="numeric" maxLength={4} autoComplete="off" placeholder="e.g. 2022" className="txt-numeric" />}
+              {(p) => <Input {...p} {...register("vehicle.year")} inputMode="numeric" maxLength={4} autoComplete="off" placeholder="e.g. 2022" className="tabular-nums" />}
             </FormField>
             <FormField label="Odometer" required error={ve.odometerKm?.message} help="Current reading.">
               {(p) => (
                 <InputGroup>
-                  <InputGroupInput {...p} {...register("vehicle.odometerKm")} inputMode="numeric" autoComplete="off" placeholder="e.g. 42,500" className="txt-numeric" />
+                  <InputGroupInput {...p} {...register("vehicle.odometerKm")} inputMode="numeric" autoComplete="off" placeholder="e.g. 42,500" className="tabular-nums" />
                   <InputGroupAddon align="inline-end">
                     <InputGroupText>km</InputGroupText>
                   </InputGroupAddon>
@@ -596,7 +596,7 @@ export function CustomerVehicleForm({ master, locations, initialCustomer = null,
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
-            <DialogClose render={<Button variant="transparent" />}>Go Back</DialogClose>
+            <DialogClose asChild><Button variant="ghost">Go Back</Button></DialogClose>
             <Button
               disabled={pending}
               onClick={() => {

@@ -6,7 +6,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "sonner";
 import { CopyPlus, Plus, ShieldCheck } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
+import { StatusBadge } from "@/components/carvolf/status-badge";
 import { Button } from "@/components/ui/button";
 import { columnHelper, DataTable, type Columns } from "@/components/data-table/data-table";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -26,8 +26,8 @@ function DuplicateButton({ role }: { role: RoleRow }) {
   const [pending, startTransition] = useTransition();
   return (
     <Button
-      size="small"
-      variant="transparent"
+      size="sm"
+      variant="ghost"
       disabled={pending}
       aria-label={`Duplicate ${role.name}`}
       onClick={(e) => {
@@ -54,14 +54,14 @@ const columns: Columns<RoleRow> = [
     header: "Role",
     cell: ({ row }) => (
       <div>
-        <div className="txt-compact-small-plus">{row.original.name}</div>
-        {row.original.description && <div className="max-w-md truncate txt-compact-xsmall text-ui-fg-muted">{row.original.description}</div>}
+        <div className="text-sm font-medium">{row.original.name}</div>
+        {row.original.description && <div className="max-w-md truncate text-xs text-muted-foreground">{row.original.description}</div>}
       </div>
     ),
   }),
   col.accessor("isSystem", {
     header: "Type",
-    cell: ({ row }) => <Badge color={roleType[row.original.isSystem ? "system" : "custom"].color}>{roleType[row.original.isSystem ? "system" : "custom"].label}</Badge>,
+    cell: ({ row }) => <StatusBadge tone={roleType[row.original.isSystem ? "system" : "custom"].color}>{roleType[row.original.isSystem ? "system" : "custom"].label}</StatusBadge>,
   }),
   col.accessor("moduleCount", { header: "Modules" }),
   col.accessor("staffCount", { header: "Assigned Staff" }),
@@ -140,7 +140,7 @@ export function NewRoleButton({ roles }: { roles: { id: string; name: string }[]
             </FormField>
           </form>
           <DialogFooter>
-            <DialogClose render={<Button variant="transparent" />}>Cancel</DialogClose>
+            <DialogClose asChild><Button variant="ghost">Cancel</Button></DialogClose>
             <Button type="submit" form="role-form" disabled={pending}>
               {pending ? "Creating…" : "Create Role"}
             </Button>

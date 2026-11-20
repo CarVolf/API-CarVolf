@@ -145,6 +145,7 @@ export async function createCustomerWithVehicle(input: CustomerVehicleInput): Pr
         registrationNo: v.registrationNo,
         make: v.make,
         model: v.model,
+        odometerKm: v.odometerKm,
       } satisfies CustomerVehicleResult;
     });
     return {

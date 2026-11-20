@@ -19,7 +19,7 @@ export function SidebarNav({ groups }: { groups: NavGroup[] }) {
     <nav aria-label="Main" className="flex flex-1 flex-col gap-4 overflow-y-auto px-3 pb-4">
       {groups.map((group) => (
         <div key={group.label} className="flex flex-col gap-0.5">
-          <p className="px-3 pb-1 txt-compact-xsmall-plus tracking-wide text-ui-sidebar-label uppercase">{group.label}</p>
+          <p className="px-3 pb-1 text-xs font-medium tracking-wide text-sidebar-label uppercase">{group.label}</p>
           {group.items.map((item) => (
             <NavLink key={item.key} href={item.href} icon={item.icon} active={item.match ? item.key === activeKey : undefined}>
               {item.label}

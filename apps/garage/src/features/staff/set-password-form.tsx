@@ -40,11 +40,11 @@ export function SetPasswordForm({ uid, token }: { uid: string; token: string }) 
         {(p) => <Input {...p} {...register("confirm")} type="password" autoComplete="new-password" />}
       </FormField>
       {formError && (
-        <p role="alert" className="txt-compact-small text-ui-fg-error">
+        <p role="alert" className="text-sm text-destructive">
           {formError}
         </p>
       )}
-      <Button type="submit" size="large" disabled={pending}>
+      <Button type="submit" size="lg" disabled={pending}>
         {pending ? "Saving…" : "Set Password"}
       </Button>
     </form>

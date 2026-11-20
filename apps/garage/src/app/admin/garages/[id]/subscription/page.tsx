@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { DetailList } from "@/components/layout/detail-list";
-import { Badge } from "@/components/ui/badge";
+import { StatusBadge } from "@/components/carvolf/status-badge";
 import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { getGarageHeader, getGarageSubscription, plansForConsole } from "@/features/platform/garages/queries";
@@ -42,16 +42,16 @@ export default async function GarageSubscriptionPage({ params }: PageProps<"/adm
               items={[
                 ["Plan", live.planName],
                 ["Cycle", CYCLE_LABELS[live.cycle]],
-                ["Status", <Badge key="s" color={subscriptionStatus[live.status]!.color}>{subscriptionStatus[live.status]!.label}</Badge>],
+                ["Status", <StatusBadge key="s" tone={subscriptionStatus[live.status]!.color}>{subscriptionStatus[live.status]!.label}</StatusBadge>],
                 ["Period", `${formatDate(live.currentPeriodStart)} – ${formatDate(live.currentPeriodEnd)}`],
-                ["Price This Period", <span key="p" className="txt-numeric">{price(live.price)}</span>],
+                ["Price This Period", <span key="p" className="tabular-nums">{price(live.price)}</span>],
                 ["Trial Ends", live.trialEndsAt ? `${formatDate(live.trialEndsAt)}${daysLeft != null ? (daysLeft > 0 ? ` · ${daysLeft} days left` : " · ended") : ""}` : null],
               ]}
             />
           ) : (
-            <p className="txt-compact-small text-ui-fg-subtle">No live plan. The garage has only Overview, Profile, Settings and Subscription until a plan starts.</p>
+            <p className="text-sm text-muted-foreground">No live plan. The garage has only Overview, Profile, Settings and Subscription until a plan starts.</p>
           )}
-          <p className="mt-4 txt-compact-xsmall text-ui-fg-muted">Online payment arrives in R2. Collect payment outside CarVolf, then change the plan here.</p>
+          <p className="mt-4 text-xs text-muted-foreground">Online payment arrives in R2. Collect payment outside CarVolf, then change the plan here.</p>
         </CardContent>
       </Card>
 
@@ -61,7 +61,7 @@ export default async function GarageSubscriptionPage({ params }: PageProps<"/adm
         </CardHeader>
         <Table label="Subscription history">
           <TableHeader>
-            <TableRow className="hairline-t">
+            <TableRow className="border-t">
               <TableHead>Plan</TableHead>
               <TableHead>Cycle</TableHead>
               <TableHead>Status</TableHead>
@@ -78,17 +78,17 @@ export default async function GarageSubscriptionPage({ params }: PageProps<"/adm
                   <TableCell>{h.planName}</TableCell>
                   <TableCell>{CYCLE_LABELS[h.cycle]}</TableCell>
                   <TableCell>
-                    <Badge color={tag.color}>{tag.label}</Badge>
+                    <StatusBadge tone={tag.color}>{tag.label}</StatusBadge>
                   </TableCell>
                   <TableCell className="whitespace-nowrap">{formatDate(h.start)}</TableCell>
                   <TableCell className="whitespace-nowrap">{h.cancelledAt ? `Cancelled ${formatDate(h.cancelledAt)}` : formatDate(h.end)}</TableCell>
-                  <TableCell className="text-right txt-numeric whitespace-nowrap">{price(h.price)}</TableCell>
+                  <TableCell className="text-right tabular-nums whitespace-nowrap">{price(h.price)}</TableCell>
                 </TableRow>
               );
             })}
             {history.length === 0 && (
               <TableRow>
-                <TableCell colSpan={6} className="py-6 text-center txt-compact-small text-ui-fg-muted">
+                <TableCell colSpan={6} className="py-6 text-center text-sm text-muted-foreground">
                   No subscriptions yet.
                 </TableCell>
               </TableRow>

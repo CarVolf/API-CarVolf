@@ -122,6 +122,7 @@ export async function searchVehicles(garageId: string, q: string): Promise<Check
       customerId: customer.id,
       customerName: customer.name,
       customerPhone: customer.phone,
+      odometerKm: vehicle.odometerKm,
     })
     .from(vehicle)
     .innerJoin(customer, eq(customer.id, vehicle.customerId))
@@ -155,6 +156,7 @@ export async function getVehicleOption(garageId: string, id: string | undefined)
       customerId: customer.id,
       customerName: customer.name,
       customerPhone: customer.phone,
+      odometerKm: vehicle.odometerKm,
     })
     .from(vehicle)
     .innerJoin(customer, eq(customer.id, vehicle.customerId))
@@ -163,16 +165,29 @@ export async function getVehicleOption(garageId: string, id: string | undefined)
   return row ?? null;
 }
 
-async function withOpenJobs(garageId: string, rows: Omit<CheckInVehicleOption, "openJob">[]): Promise<CheckInVehicleOption[]> {
+type VehicleRow = Omit<CheckInVehicleOption, "openJob" | "lastOdometerKm"> & { odometerKm: number | null };
+
+async function withOpenJobs(garageId: string, rows: VehicleRow[]): Promise<CheckInVehicleOption[]> {
   if (!rows.length) return [];
+  const ids = rows.map((r) => r.id);
+  // Highest km recorded at any check-in, for vehicles whose record was never updated.
+  const readings = await db
+    .select({ vehicleId: job.vehicleId, km: sql<number | null>`max(${job.odometerIn})` })
+    .from(job)
+    .where(and(eq(job.garageId, garageId), inArray(job.vehicleId, ids)))
+    .groupBy(job.vehicleId);
+  const lastJobKm = new Map(readings.map((r) => [r.vehicleId, r.km == null ? null : Number(r.km)]));
   const open = await db
     .select({ id: job.id, jobNumber: job.jobNumber, vehicleId: job.vehicleId })
     .from(job)
-    .where(and(eq(job.garageId, garageId), inArray(job.vehicleId, rows.map((r) => r.id)), notInArray(job.stage, CLOSED_STAGES)))
+    .where(and(eq(job.garageId, garageId), inArray(job.vehicleId, ids), notInArray(job.stage, CLOSED_STAGES)))
     .orderBy(desc(job.checkedInAt));
   const byVehicle = new Map<string, { id: string; jobNumber: string }>();
   for (const o of open) if (!byVehicle.has(o.vehicleId)) byVehicle.set(o.vehicleId, { id: o.id, jobNumber: o.jobNumber });
-  return rows.map((r) => ({ ...r, openJob: byVehicle.get(r.id) ?? null }));
+  return rows.map(({ odometerKm, ...r }) => {
+    const known = [odometerKm, lastJobKm.get(r.id)].filter((k): k is number => k != null);
+    return { ...r, lastOdometerKm: known.length ? Math.max(...known) : null, openJob: byVehicle.get(r.id) ?? null };
+  });
 }
 
 /** Everything the selected-job panel shows. */

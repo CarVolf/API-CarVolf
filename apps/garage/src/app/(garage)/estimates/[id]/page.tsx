@@ -41,9 +41,9 @@ export default async function EstimatePage({ params }: Props) {
   const current = versions.find((v) => v.isCurrent);
 
   const row = (labelText: string, paise: number, strong = false) => (
-    <div className={strong ? "flex justify-between hairline-t border-ui-border-base pt-2 txt-compact-medium-plus" : "flex justify-between"}>
-      <dt className={strong ? undefined : "text-ui-fg-subtle"}>{labelText}</dt>
-      <dd className="txt-numeric">{formatINR(paise / 100)}</dd>
+    <div className={strong ? "flex justify-between border-t border-border pt-2 text-sm font-medium" : "flex justify-between"}>
+      <dt className={strong ? undefined : "text-muted-foreground"}>{labelText}</dt>
+      <dd className="tabular-nums">{formatINR(paise / 100)}</dd>
     </div>
   );
 
@@ -66,7 +66,7 @@ export default async function EstimatePage({ params }: Props) {
       />
 
       {!e.isCurrent && current && (
-        <div role="status" className="mb-4 rounded-card hairline border-ui-tag-orange-border bg-ui-tag-orange-bg px-4 py-3 txt-compact-small text-ui-tag-orange-text">
+        <div role="status" className="mb-4 rounded-xl border border-warning/30 bg-warning-subtle px-4 py-3 text-sm text-warning-text">
           You&apos;re viewing version {e.version}, kept for the record.{" "}
           <Link href={`/estimates/${current.id}`} className="underline">
             Open the current version ({estimateLabel(e.number, current.version)})
@@ -82,8 +82,8 @@ export default async function EstimatePage({ params }: Props) {
         <div className="flex min-w-0 flex-col gap-4">
           <Card className="gap-0 py-0">
             <EstimateLines lines={lines} withGst={e.withGst} />
-            <div className="flex justify-end hairline-t border-ui-border-base p-4">
-              <dl className="flex w-full max-w-xs flex-col gap-2 txt-compact-small">
+            <div className="flex justify-end border-t border-border p-4">
+              <dl className="flex w-full max-w-xs flex-col gap-2 text-sm">
                 {row("Labour", buckets.labour)}
                 {row("Parts", buckets.parts)}
                 {buckets.other > 0 && row("Other", buckets.other)}
@@ -99,7 +99,7 @@ export default async function EstimatePage({ params }: Props) {
                   ))}
                 {totals.roundOff !== 0 && row("Round Off", totals.roundOff)}
                 {row("Grand Total", totals.total, true)}
-                {!e.withGst && <p className="txt-compact-xsmall text-ui-fg-muted">Estimate without GST.</p>}
+                {!e.withGst && <p className="text-xs text-muted-foreground">Estimate without GST.</p>}
               </dl>
             </div>
           </Card>
@@ -109,7 +109,7 @@ export default async function EstimatePage({ params }: Props) {
                 <CardTitle>Notes</CardTitle>
               </CardHeader>
               <CardContent>
-                <p className="txt-small whitespace-pre-line text-ui-fg-subtle">{e.notes}</p>
+                <p className="text-sm whitespace-pre-line text-muted-foreground">{e.notes}</p>
               </CardContent>
             </Card>
           )}
@@ -120,22 +120,22 @@ export default async function EstimatePage({ params }: Props) {
             <CardHeader>
               <CardTitle>Customer Decision</CardTitle>
             </CardHeader>
-            <CardContent className="flex flex-col gap-3 txt-compact-small">
+            <CardContent className="flex flex-col gap-3 text-sm">
               <div>
                 <EstimateStatusBadge status={status} />
               </div>
               {!e.isCurrent ? (
-                <p className="text-ui-fg-subtle">Superseded by a later version.</p>
+                <p className="text-muted-foreground">Superseded by a later version.</p>
               ) : status === "draft" ? (
-                <p className="text-ui-fg-subtle">Send the estimate before recording the customer&apos;s decision.</p>
+                <p className="text-muted-foreground">Send the estimate before recording the customer&apos;s decision.</p>
               ) : status === "sent" ? (
-                <p className="text-ui-fg-subtle">Waiting for the customer. Valid until {formatDate(e.validUntil!)}.</p>
+                <p className="text-muted-foreground">Waiting for the customer. Valid until {formatDate(e.validUntil!)}.</p>
               ) : status === "expired" ? (
-                <p className="text-ui-fg-subtle">Expired on {formatDate(e.validUntil!)}. Revise it to confirm prices and send it again, or record a rejection.</p>
+                <p className="text-muted-foreground">Expired on {formatDate(e.validUntil!)}. Revise it to confirm prices and send it again, or record a rejection.</p>
               ) : status === "approved" ? (
-                <p className="text-ui-fg-subtle">Approved {e.decidedAt ? `on ${formatDateTime(e.decidedAt)}` : ""}.</p>
+                <p className="text-muted-foreground">Approved {e.decidedAt ? `on ${formatDateTime(e.decidedAt)}` : ""}.</p>
               ) : (
-                <p className="text-ui-fg-subtle">
+                <p className="text-muted-foreground">
                   Rejected {e.decidedAt ? `on ${formatDateTime(e.decidedAt)}` : ""}
                   {e.rejectionReason ? `: ${RWR_REASONS[e.rejectionReason].toLowerCase()}` : ""}.
                   {job.stage === "rwr" ? " The vehicle was returned without repair." : ""}
@@ -147,7 +147,7 @@ export default async function EstimatePage({ params }: Props) {
               {workOrder && (
                 <p>
                   Job sheet{" "}
-                  <Link href={`/job-sheets/${workOrder.id}`} className="font-mono text-ui-fg-interactive hover:underline">
+                  <Link href={`/job-sheets/${workOrder.id}`} className="font-mono text-primary hover:underline">
                     {workOrder.number}
                   </Link>
                 </p>
@@ -181,16 +181,16 @@ export default async function EstimatePage({ params }: Props) {
               <CardContent>
                 <ol className="flex flex-col gap-3">
                   {versions.map((v) => (
-                    <li key={v.id} className="flex items-center justify-between gap-3 txt-compact-small">
+                    <li key={v.id} className="flex items-center justify-between gap-3 text-sm">
                       <div className="min-w-0">
                         {v.id === e.id ? (
-                          <span className="txt-compact-small-plus">Version {v.version} (viewing)</span>
+                          <span className="text-sm font-medium">Version {v.version} (viewing)</span>
                         ) : (
-                          <Link href={`/estimates/${v.id}`} className="text-ui-fg-interactive hover:underline">
+                          <Link href={`/estimates/${v.id}`} className="text-primary hover:underline">
                             Version {v.version}
                           </Link>
                         )}
-                        <p className="txt-compact-xsmall text-ui-fg-muted">
+                        <p className="text-xs text-muted-foreground">
                           {formatDate(v.createdAt)} · {formatINR(v.total / 100)}
                         </p>
                       </div>
@@ -208,13 +208,13 @@ export default async function EstimatePage({ params }: Props) {
             </CardHeader>
             <CardContent>
               {data.activity.length === 0 ? (
-                <p className="txt-compact-small text-ui-fg-muted">Nothing yet.</p>
+                <p className="text-sm text-muted-foreground">Nothing yet.</p>
               ) : (
                 <ol className="flex flex-col gap-3">
                   {data.activity.map((a) => (
-                    <li key={a.id} className="txt-compact-small">
-                      <p className="text-ui-fg-base">{a.summary}</p>
-                      <p className="txt-compact-xsmall text-ui-fg-muted">
+                    <li key={a.id} className="text-sm">
+                      <p className="text-foreground">{a.summary}</p>
+                      <p className="text-xs text-muted-foreground">
                         {a.actor} · {formatRelativeDate(a.at, now)}
                       </p>
                     </li>

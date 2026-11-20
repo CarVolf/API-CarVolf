@@ -7,7 +7,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "sonner";
 import { PackagePlus, Pencil, Plus, Trash2 } from "lucide-react";
 import { EmptyState } from "@/components/layout/empty-state";
-import { Badge } from "@/components/ui/badge";
+import { StatusBadge } from "@/components/carvolf/status-badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -36,13 +36,13 @@ export function AddonsTable({ rows, canEdit }: { rows: AddonItem[]; canEdit: boo
     <div className="flex flex-col gap-3">
       {canEdit && (
         <div className="flex justify-end">
-          <Button variant="secondary" onClick={() => setEditing("new")}>
+          <Button variant="outline" onClick={() => setEditing("new")}>
             <Plus />
             Add Add-on
           </Button>
         </div>
       )}
-      <div className="overflow-hidden rounded-card hairline border-ui-border-base bg-ui-bg-base">
+      <div className="overflow-hidden rounded-xl border border-border bg-card">
         {rows.length === 0 ? (
           <EmptyState icon={PackagePlus} title="No add-ons yet" description="Add extras garages can buy on top of a plan, such as an extra branch or WhatsApp Business." />
         ) : (
@@ -66,20 +66,20 @@ export function AddonsTable({ rows, canEdit }: { rows: AddonItem[]; canEdit: boo
                 <TableRow key={r.id}>
                   <TableCell>
                     {r.name}
-                    <span className="block font-mono txt-compact-xsmall text-ui-fg-muted">{r.code}</span>
+                    <span className="block font-mono text-xs text-muted-foreground">{r.code}</span>
                   </TableCell>
                   <TableCell>{ADDON_UNIT_LABELS[r.unit] ?? r.unit}</TableCell>
-                  <TableCell className="text-right txt-numeric whitespace-nowrap">{formatINR(r.price / 100)}</TableCell>
-                  <TableCell className="text-right txt-numeric">{formatNumber(r.garages)}</TableCell>
+                  <TableCell className="text-right tabular-nums whitespace-nowrap">{formatINR(r.price / 100)}</TableCell>
+                  <TableCell className="text-right tabular-nums">{formatNumber(r.garages)}</TableCell>
                   <TableCell>
-                    <Badge color={activeState[r.isActive ? "active" : "inactive"].color}>{activeState[r.isActive ? "active" : "inactive"].label}</Badge>
+                    <StatusBadge tone={activeState[r.isActive ? "active" : "inactive"].color}>{activeState[r.isActive ? "active" : "inactive"].label}</StatusBadge>
                   </TableCell>
                   {canEdit && (
                     <TableCell className="py-1.5 text-right whitespace-nowrap">
-                      <Button size="icon-small" variant="transparent" aria-label={`Edit ${r.name}`} onClick={() => setEditing(r)}>
+                      <Button size="icon-sm" variant="ghost" aria-label={`Edit ${r.name}`} onClick={() => setEditing(r)}>
                         <Pencil />
                       </Button>
-                      <Button size="icon-small" variant="transparent" aria-label={`Delete ${r.name}`} onClick={() => setRemoving(r)}>
+                      <Button size="icon-sm" variant="ghost" aria-label={`Delete ${r.name}`} onClick={() => setRemoving(r)}>
                         <Trash2 />
                       </Button>
                     </TableCell>
@@ -102,9 +102,9 @@ export function AddonsTable({ rows, canEdit }: { rows: AddonItem[]; canEdit: boo
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
-            <DialogClose render={<Button variant="transparent" />}>Cancel</DialogClose>
+            <DialogClose asChild><Button variant="ghost">Cancel</Button></DialogClose>
             <Button
-              variant="danger"
+              variant="destructive"
               disabled={pending || Boolean(removing && removing.garages > 0)}
               onClick={() =>
                 removing &&
@@ -174,14 +174,14 @@ function AddonDialog({ row, open, onClose }: { row: AddonItem | null; open: bool
               {(p) => <FormSelect {...p} control={control} name="unit" options={UNIT_OPTIONS} />}
             </FormField>
             <FormField label="Price (₹)" required error={errors.price?.message}>
-              {(p) => <Input {...p} {...register("price")} inputMode="decimal" className="txt-numeric" placeholder="999" />}
+              {(p) => <Input {...p} {...register("price")} inputMode="decimal" className="tabular-nums" placeholder="999" />}
             </FormField>
           </div>
           <Controller
             control={control}
             name="isActive"
             render={({ field }) => (
-              <label className="flex items-center gap-2 txt-compact-small text-ui-fg-base">
+              <label className="flex items-center gap-2 text-sm text-foreground">
                 <Checkbox checked={Boolean(field.value)} onCheckedChange={(v) => field.onChange(Boolean(v))} />
                 Active: garages can buy it
               </label>
@@ -189,7 +189,7 @@ function AddonDialog({ row, open, onClose }: { row: AddonItem | null; open: bool
           />
         </form>
         <DialogFooter>
-          <DialogClose render={<Button variant="transparent" />}>Cancel</DialogClose>
+          <DialogClose asChild><Button variant="ghost">Cancel</Button></DialogClose>
           <Button type="submit" form="addon-form" disabled={pending}>
             {pending ? "Saving…" : row ? "Save Add-on" : "Add Add-on"}
           </Button>

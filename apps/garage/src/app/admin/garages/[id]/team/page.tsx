@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Users } from "lucide-react";
 import { EmptyState } from "@/components/layout/empty-state";
-import { Badge } from "@/components/ui/badge";
+import { StatusBadge } from "@/components/carvolf/status-badge";
 import { Card, CardAction, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { getGarageRoles, getGarageTeam } from "@/features/platform/garages/queries";
@@ -38,7 +38,7 @@ export default async function GarageTeamPage({ params }: PageProps<"/admin/garag
       ) : (
         <Table label="Team">
           <TableHeader>
-            <TableRow className="hairline-t">
+            <TableRow className="border-t">
               <TableHead>Name</TableHead>
               <TableHead>Role</TableHead>
               <TableHead>Contact</TableHead>
@@ -55,19 +55,19 @@ export default async function GarageTeamPage({ params }: PageProps<"/admin/garag
             {rows.map((s) => (
               <TableRow key={s.id}>
                 <TableCell>
-                  <div className="txt-compact-small-plus">{s.name}</div>
-                  <div className="font-mono txt-compact-xsmall text-ui-fg-muted">{s.code}</div>
+                  <div className="text-sm font-medium">{s.name}</div>
+                  <div className="font-mono text-xs text-muted-foreground">{s.code}</div>
                 </TableCell>
                 <TableCell>{s.roleName ?? "—"}</TableCell>
                 <TableCell>
-                  <div className="txt-compact-small">{s.email ?? "—"}</div>
-                  {s.phone && <div className="txt-compact-xsmall text-ui-fg-muted txt-numeric">{formatMobile(s.phone)}</div>}
+                  <div className="text-sm">{s.email ?? "—"}</div>
+                  {s.phone && <div className="text-xs text-muted-foreground tabular-nums">{formatMobile(s.phone)}</div>}
                 </TableCell>
                 <TableCell>
-                  <Badge color={loginState[s.login].color}>{loginState[s.login].label}</Badge>
+                  <StatusBadge tone={loginState[s.login].color}>{loginState[s.login].label}</StatusBadge>
                 </TableCell>
                 <TableCell>
-                  <Badge color={recordStatus[s.status].color}>{recordStatus[s.status].label}</Badge>
+                  <StatusBadge tone={recordStatus[s.status].color}>{recordStatus[s.status].label}</StatusBadge>
                 </TableCell>
                 {superAdmin && (
                   <TableCell className="text-right">

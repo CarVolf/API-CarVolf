@@ -76,7 +76,7 @@ function Section({ title, sectioned, children }: { title: string; sectioned?: bo
     </Card>
   ) : (
     <fieldset className="flex flex-col gap-4">
-      <legend className="mb-1 txt-compact-small-plus text-ui-fg-subtle">{title}</legend>
+      <legend className="mb-1 text-sm font-medium text-muted-foreground">{title}</legend>
       {children}
     </fieldset>
   );
@@ -215,16 +215,14 @@ function VehicleFormBody({ master, vehicleId, defaults, owner, onSaved, footer, 
           )}
         </FormField>
         {duplicate && (
-          <div role="alert" className="flex flex-wrap items-center justify-between gap-2 rounded-inner hairline border-ui-tag-orange-border bg-ui-tag-orange-bg p-3 txt-compact-small text-ui-tag-orange-text">
+          <div role="alert" className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-warning/30 bg-warning-subtle p-3 text-sm text-warning-text">
             <p className="flex items-center gap-2">
               <AlertTriangle className="size-4 shrink-0" />
               <span>
                 <span className="font-mono">{duplicate.registrationNo}</span> is already registered: {duplicate.make} {duplicate.model}, owned by {duplicate.ownerName}.
               </span>
             </p>
-            <Button size="small" variant="secondary" render={<Link href={`/vehicles/${duplicate.id}`} />} nativeButton={false}>
-              Open Existing Vehicle
-            </Button>
+            <Button size="sm" variant="outline" asChild><Link href={`/vehicles/${duplicate.id}`}>Open Existing Vehicle</Link></Button>
           </div>
         )}
 
@@ -403,10 +401,10 @@ export function EditVehicleSheet({
             onOpenChange(false);
             router.refresh();
           }}
-          className="flex flex-col gap-6 px-4"
+          className="flex flex-col gap-4 px-4"
           footer={(pending) => (
-            <SheetFooter className="sticky bottom-0 -mx-4 flex-row justify-end gap-2 hairline-t border-ui-border-base bg-ui-bg-base">
-              <Button type="button" variant="transparent" onClick={() => close(false)}>
+            <SheetFooter className="sticky bottom-0 -mx-4 flex-row justify-end gap-2 border-t border-border bg-card">
+              <Button type="button" variant="ghost" onClick={() => close(false)}>
                 Cancel
               </Button>
               <Button type="submit" disabled={pending}>

@@ -94,15 +94,13 @@ export function EstimateForm({
                     Save &amp; Send
                   </Button>
                 )}
-                <Button type="submit" variant="secondary" disabled={pending}>
+                <Button type="submit" variant="outline" disabled={pending}>
                   {pending ? "Saving…" : "Save as Draft"}
                 </Button>
-                <Button variant="transparent" nativeButton={false} render={<Link href={cancelHref} />}>
-                  Cancel
-                </Button>
+                <Button variant="ghost" asChild><Link href={cancelHref}>Cancel</Link></Button>
               </div>
               {canSend && (
-                <p className="txt-compact-xsmall text-ui-fg-muted">
+                <p className="text-xs text-muted-foreground">
                   Sending marks the estimate as sent and starts its {validityDays}-day validity. Messages to customers aren&apos;t available yet; print it or save it as a PDF.
                 </p>
               )}

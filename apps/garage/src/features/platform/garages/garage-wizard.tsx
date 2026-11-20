@@ -133,13 +133,13 @@ export function GarageWizard({ plans, services, locations }: Props) {
     return (
       <Card className="flex max-w-[720px] flex-col gap-5 p-6">
         <div>
-          <h2 className="h2-core text-ui-fg-base">
+          <h2 className="text-lg font-semibold text-foreground">
             {created.name} created as <span className="font-mono">{created.code}</span>
           </h2>
-          <p className="mt-1 txt-compact-small text-ui-fg-subtle">Send each person their own link on WhatsApp. Links work once and expire in 72 hours.</p>
+          <p className="mt-1 text-sm text-muted-foreground">Send each person their own link on WhatsApp. Links work once and expire in 72 hours.</p>
         </div>
-        {created.invites.length > 0 ? <InviteLinkList invites={created.invites} /> : <p className="txt-compact-small text-ui-fg-subtle">No logins to send.</p>}
-        <p className="txt-compact-xsmall text-ui-fg-muted">These links aren&apos;t shown again. Issue a new one from the garage&apos;s Team tab if one is lost.</p>
+        {created.invites.length > 0 ? <InviteLinkList invites={created.invites} /> : <p className="text-sm text-muted-foreground">No logins to send.</p>}
+        <p className="text-xs text-muted-foreground">These links aren&apos;t shown again. Issue a new one from the garage&apos;s Team tab if one is lost.</p>
         <div className="flex justify-end">
           <Button
             onClick={() => {
@@ -171,12 +171,12 @@ export function GarageWizard({ plans, services, locations }: Props) {
               onClick={() => i < step && setStep(i)}
               aria-current={i === step ? "step" : undefined}
               className={cn(
-                "flex h-8 items-center gap-2 rounded-control px-3 txt-compact-small-plus text-ui-fg-muted",
-                i === step && "bg-ui-bg-base text-ui-fg-base hairline border-ui-border-base",
-                i < step && "text-ui-fg-subtle hover:text-ui-fg-base",
+                "flex h-8 items-center gap-2 rounded-lg px-3 text-sm font-medium text-muted-foreground",
+                i === step && "bg-card text-foreground border border-border",
+                i < step && "text-muted-foreground hover:text-foreground",
               )}
             >
-              <span className={cn("flex size-5 items-center justify-center rounded-full txt-compact-xsmall-plus", i < step ? "bg-ui-bg-interactive text-ui-fg-on-color" : "bg-ui-bg-component")}>
+              <span className={cn("flex size-5 items-center justify-center rounded-md text-xs font-medium", i < step ? "bg-primary text-primary-foreground" : "bg-muted")}>
                 {i < step ? <Check className="size-3" /> : i + 1}
               </span>
               {s.label}
@@ -268,15 +268,15 @@ export function GarageWizard({ plans, services, locations }: Props) {
                   {(p) => <Input {...p} {...register("basic.pincode")} inputMode="numeric" maxLength={6} />}
                 </FormField>
               </div>
-              <p className="txt-compact-small text-ui-fg-muted">Logo upload arrives with file storage. The garage can add one from Garage Profile later.</p>
+              <p className="text-sm text-muted-foreground">Logo upload arrives with file storage. The garage can add one from Garage Profile later.</p>
             </>
           )}
 
           {step === 1 && (
             <>
               <div>
-                <h2 className="txt-compact-medium-plus text-ui-fg-base">Owner</h2>
-                <p className="txt-compact-small text-ui-fg-subtle">Gets the Garage Admin role. The email becomes their sign-in ID.</p>
+                <h2 className="text-sm font-medium text-foreground">Owner</h2>
+                <p className="text-sm text-muted-foreground">Gets the Garage Admin role. The email becomes their sign-in ID.</p>
               </div>
               <FormField label="Owner Name" required error={errors.team?.owner?.name?.message}>
                 {(p) => <Input {...p} {...register("team.owner.name")} autoComplete="off" />}
@@ -290,19 +290,19 @@ export function GarageWizard({ plans, services, locations }: Props) {
                 </FormField>
               </div>
 
-              <div className="flex items-end justify-between gap-4 hairline-t border-ui-border-base pt-5">
+              <div className="flex items-end justify-between gap-4 border-t border-border pt-5">
                 <div>
-                  <h2 className="txt-compact-medium-plus text-ui-fg-base">Team</h2>
-                  <p className="txt-compact-small text-ui-fg-subtle">Optional. People with an email get a login link; others are added as staff without one.</p>
+                  <h2 className="text-sm font-medium text-foreground">Team</h2>
+                  <p className="text-sm text-muted-foreground">Optional. People with an email get a login link; others are added as staff without one.</p>
                 </div>
-                <Button type="button" variant="secondary" size="small" onClick={() => members.append({ name: "", email: "", phone: "", roleKey: "service_advisor" })}>
+                <Button type="button" variant="outline" size="sm" onClick={() => members.append({ name: "", email: "", phone: "", roleKey: "service_advisor" })}>
                   <Plus />
                   Add Member
                 </Button>
               </div>
-              {errors.team?.members?.message && <p className="txt-compact-small text-ui-fg-error">{errors.team.members.message}</p>}
+              {errors.team?.members?.message && <p className="text-sm text-destructive">{errors.team.members.message}</p>}
               {members.fields.map((f, i) => (
-                <div key={f.id} className="grid gap-3 rounded-inner bg-ui-bg-subtle p-3 sm:grid-cols-2">
+                <div key={f.id} className="grid gap-3 rounded-md bg-background p-3 sm:grid-cols-2">
                   <FormField label="Name" required error={errors.team?.members?.[i]?.name?.message}>
                     {(p) => <Input {...p} {...register(`team.members.${i}.name`)} autoComplete="off" />}
                   </FormField>
@@ -316,7 +316,7 @@ export function GarageWizard({ plans, services, locations }: Props) {
                     {(p) => (
                       <div className="flex gap-2">
                         <Input {...p} {...register(`team.members.${i}.phone`)} inputMode="tel" />
-                        <Button type="button" variant="transparent" size="icon" aria-label={`Remove member ${i + 1}`} onClick={() => members.remove(i)}>
+                        <Button type="button" variant="ghost" size="icon" aria-label={`Remove member ${i + 1}`} onClick={() => members.remove(i)}>
                           <Trash2 />
                         </Button>
                       </div>
@@ -331,8 +331,8 @@ export function GarageWizard({ plans, services, locations }: Props) {
             <>
               <div className="flex flex-wrap items-end justify-between gap-4">
                 <div>
-                  <h2 className="txt-compact-medium-plus text-ui-fg-base">Plan</h2>
-                  {errors.plan?.planId?.message && <p className="txt-compact-small text-ui-fg-error">{errors.plan.planId.message}</p>}
+                  <h2 className="text-sm font-medium text-foreground">Plan</h2>
+                  {errors.plan?.planId?.message && <p className="text-sm text-destructive">{errors.plan.planId.message}</p>}
                 </div>
                 <div className="w-44">
                   <FormSelect aria-label="Billing cycle" control={control} name="plan.cycle" options={BILLING_CYCLES.map((c) => ({ value: c, label: CYCLE_LABELS[c] }))} />
@@ -350,19 +350,19 @@ export function GarageWizard({ plans, services, locations }: Props) {
                       aria-checked={active}
                       onClick={() => pickPlan(p.id)}
                       className={cn(
-                        "flex flex-col gap-1 rounded-inner hairline border-ui-border-base p-4 text-left hover:bg-ui-bg-base-hover",
-                        active && "border-ui-border-interactive bg-ui-bg-highlight",
+                        "flex flex-col gap-1 rounded-md border border-border p-4 text-left hover:bg-accent",
+                        active && "border-ring bg-info-subtle",
                       )}
                     >
-                      <span className="txt-compact-medium-plus text-ui-fg-base">
+                      <span className="text-sm font-medium text-foreground">
                         {p.name}
-                        {!p.isPublic && <span className="txt-compact-small text-ui-fg-muted"> · private</span>}
+                        {!p.isPublic && <span className="text-sm text-muted-foreground"> · private</span>}
                       </span>
-                      <span className="txt-compact-small text-ui-fg-subtle">
+                      <span className="text-sm text-muted-foreground">
                         {planPriceText(p, cycle)}
                         {saving ? ` · saves ${saving}%` : ""}
                       </span>
-                      <span className="txt-compact-xsmall text-ui-fg-muted">
+                      <span className="text-xs text-muted-foreground">
                         {planLimitsText(p)}
                       </span>
                     </button>
@@ -374,7 +374,7 @@ export function GarageWizard({ plans, services, locations }: Props) {
                   control={control}
                   name="plan.startTrial"
                   render={({ field }) => (
-                    <label className="flex items-center gap-2 txt-compact-small text-ui-fg-base">
+                    <label className="flex items-center gap-2 text-sm text-foreground">
                       <Checkbox checked={field.value} onCheckedChange={(c) => field.onChange(Boolean(c))} />
                       Start with a {selectedPlan.trialDays}-day free trial
                     </label>
@@ -382,45 +382,45 @@ export function GarageWizard({ plans, services, locations }: Props) {
                 />
               )}
 
-              <div className="flex flex-wrap items-end justify-between gap-4 hairline-t border-ui-border-base pt-5">
+              <div className="flex flex-wrap items-end justify-between gap-4 border-t border-border pt-5">
                 <div>
-                  <h2 className="txt-compact-medium-plus text-ui-fg-base">Services Offered</h2>
-                  <p className="txt-compact-small text-ui-fg-subtle">
+                  <h2 className="text-sm font-medium text-foreground">Services Offered</h2>
+                  <p className="text-sm text-muted-foreground">
                     {serviceIds.length} of {offered.size} master services. Copied into the garage&apos;s catalogue with default prices.
                   </p>
-                  {errors.plan?.serviceIds?.message && <p className="txt-compact-small text-ui-fg-error">{errors.plan.serviceIds.message}</p>}
+                  {errors.plan?.serviceIds?.message && <p className="text-sm text-destructive">{errors.plan.serviceIds.message}</p>}
                 </div>
                 <div className="flex gap-2">
-                  <Button type="button" size="small" variant="transparent" onClick={() => toggleServices([...offered], true)}>
+                  <Button type="button" size="sm" variant="ghost" onClick={() => toggleServices([...offered], true)}>
                     Select All
                   </Button>
-                  <Button type="button" size="small" variant="transparent" onClick={() => toggleServices([...offered], false)}>
+                  <Button type="button" size="sm" variant="ghost" onClick={() => toggleServices([...offered], false)}>
                     Clear
                   </Button>
                 </div>
               </div>
               {categories.length === 0 ? (
-                <p className="txt-compact-small text-ui-fg-muted">No active master services for this plan. Add them in Service Master.</p>
+                <p className="text-sm text-muted-foreground">No active master services for this plan. Add them in Service Master.</p>
               ) : (
-                <div className="flex max-h-96 flex-col gap-4 overflow-y-auto rounded-inner hairline border-ui-border-base p-4">
+                <div className="flex max-h-96 flex-col gap-4 overflow-y-auto rounded-md border border-border p-4">
                   {categories.map(([category, list]) => {
                     const on = list.filter((s) => serviceIds.includes(s.id)).length;
                     return (
                       <fieldset key={category} className="flex flex-col gap-2">
-                        <legend className="flex w-full items-center justify-between txt-compact-small-plus text-ui-fg-base">
+                        <legend className="flex w-full items-center justify-between text-sm font-medium text-foreground">
                           <span>
-                            {category} <span className="text-ui-fg-muted">· {on}/{list.length}</span>
+                            {category} <span className="text-muted-foreground">· {on}/{list.length}</span>
                           </span>
-                          <Button type="button" size="small" variant="link" onClick={() => toggleServices(list.map((s) => s.id), on < list.length)}>
+                          <Button type="button" size="sm" variant="link" onClick={() => toggleServices(list.map((s) => s.id), on < list.length)}>
                             {on < list.length ? "Select All" : "Clear"}
                           </Button>
                         </legend>
                         <div className="grid gap-1 sm:grid-cols-2">
                           {list.map((s) => (
-                            <label key={s.id} className="flex items-center gap-2 txt-compact-small text-ui-fg-base">
+                            <label key={s.id} className="flex items-center gap-2 text-sm text-foreground">
                               <Checkbox checked={serviceIds.includes(s.id)} onCheckedChange={(c) => toggleServices([s.id], Boolean(c))} />
                               <span className="min-w-0 truncate">{s.name}</span>
-                              <span className="ml-auto txt-numeric text-ui-fg-muted">{formatINR(s.price / 100)}</span>
+                              <span className="ml-auto tabular-nums text-muted-foreground">{formatINR(s.price / 100)}</span>
                             </label>
                           ))}
                         </div>
@@ -440,8 +440,8 @@ export function GarageWizard({ plans, services, locations }: Props) {
                 render={({ field }) => (
                   <div className="flex items-start justify-between gap-4">
                     <div>
-                      <p className="txt-compact-medium-plus text-ui-fg-base">Require Approval</p>
-                      <p className="txt-compact-small text-ui-fg-subtle">The garage starts as Pending Approval and nobody can use it until someone approves it here.</p>
+                      <p className="text-sm font-medium text-foreground">Require Approval</p>
+                      <p className="text-sm text-muted-foreground">The garage starts as Pending Approval and nobody can use it until someone approves it here.</p>
                     </div>
                     <Switch checked={field.value} onCheckedChange={field.onChange} aria-label="Require approval" />
                   </div>
@@ -452,10 +452,10 @@ export function GarageWizard({ plans, services, locations }: Props) {
                 ["WhatsApp Notifications", "Sends job and invoice updates to customers on WhatsApp. Needs WhatsApp Business."],
                 ["Custom Memberships", "Lets the garage sell its own membership plans. Arrives with Membership in R2."],
               ].map(([label, help]) => (
-                <div key={label} className="flex items-start justify-between gap-4 hairline-t border-ui-border-base pt-4">
+                <div key={label} className="flex items-start justify-between gap-4 border-t border-border pt-4">
                   <div>
-                    <p className="txt-compact-medium-plus text-ui-fg-muted">{label}</p>
-                    <p className="txt-compact-small text-ui-fg-muted">{help} Not available yet.</p>
+                    <p className="text-sm font-medium text-muted-foreground">{label}</p>
+                    <p className="text-sm text-muted-foreground">{help} Not available yet.</p>
                   </div>
                   <Switch checked={false} disabled aria-label={`${label} (not available yet)`} />
                 </div>
@@ -464,7 +464,7 @@ export function GarageWizard({ plans, services, locations }: Props) {
           )}
 
           {step === 4 && (
-            <div className="flex flex-col gap-6">
+            <div className="flex flex-col gap-4">
               <ReviewSection title="Basic Info" onEdit={() => setStep(0)}>
                 <DetailList
                   items={[
@@ -506,7 +506,7 @@ export function GarageWizard({ plans, services, locations }: Props) {
           )}
 
           {formError && (
-            <p role="alert" className="txt-compact-small text-ui-fg-error">
+            <p role="alert" className="text-sm text-destructive">
               {formError}
             </p>
           )}
@@ -515,11 +515,9 @@ export function GarageWizard({ plans, services, locations }: Props) {
 
       <div className="flex items-center justify-between gap-2">
         {step === 0 ? (
-          <Button variant="transparent" nativeButton={false} render={<Link href="/admin/garages" />}>
-            Cancel
-          </Button>
+          <Button variant="ghost" asChild><Link href="/admin/garages">Cancel</Link></Button>
         ) : (
-          <Button variant="transparent" onClick={() => setStep((s) => s - 1)} disabled={pending}>
+          <Button variant="ghost" onClick={() => setStep((s) => s - 1)} disabled={pending}>
             Back
           </Button>
         )}
@@ -544,8 +542,8 @@ function ReviewSection({ title, onEdit, children }: { title: string; onEdit: () 
   return (
     <section className="flex flex-col gap-3">
       <div className="flex items-center justify-between">
-        <h2 className="txt-compact-medium-plus text-ui-fg-base">{title}</h2>
-        <Button type="button" variant="link" size="small" onClick={onEdit}>
+        <h2 className="text-sm font-medium text-foreground">{title}</h2>
+        <Button type="button" variant="link" size="sm" onClick={onEdit}>
           Edit
         </Button>
       </div>

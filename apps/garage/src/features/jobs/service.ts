@@ -170,6 +170,11 @@ export async function checkInVehicle(tx: Tx, ctx: ServiceActor, input: CheckInIn
     })
     .returning({ id: job.id });
   const jobId = row!.id;
+  // The km received is now the vehicle's saved reading (prefills the next visit).
+  await tx
+    .update(vehicle)
+    .set({ odometerKm: input.odometerIn })
+    .where(and(eq(vehicle.id, v.id), eq(vehicle.garageId, g)));
   if (rwr) {
     await tx
       .update(rwrCase)

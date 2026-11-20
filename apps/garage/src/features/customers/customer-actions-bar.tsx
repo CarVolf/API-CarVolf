@@ -37,22 +37,16 @@ export function CustomerProfileActions({
     <>
       {whatsapp && (
         <Button
-          variant="secondary"
-          nativeButton={false}
-          render={<a href={`https://wa.me/${whatsapp.replace(/^\+/, "")}`} target="_blank" rel="noreferrer" />}
-        >
-          <MessageCircle />
-          WhatsApp
-        </Button>
+          variant="outline" asChild><a href={`https://wa.me/${whatsapp.replace(/^\+/, "")}`} target="_blank" rel="noreferrer"><MessageCircle />WhatsApp</a></Button>
       )}
       {can.archive && (
-        <Button variant="transparent" onClick={() => setArchiveOpen(true)}>
+        <Button variant="ghost" onClick={() => setArchiveOpen(true)}>
           <Archive />
           Archive
         </Button>
       )}
       {can.edit && (
-        <Button variant="secondary" onClick={() => setEditOpen(true)}>
+        <Button variant="outline" onClick={() => setEditOpen(true)}>
           <Pencil />
           Edit
         </Button>
@@ -73,9 +67,9 @@ export function CustomerProfileActions({
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
-            <DialogClose render={<Button variant="transparent" />}>Cancel</DialogClose>
+            <DialogClose asChild><Button variant="ghost">Cancel</Button></DialogClose>
             <Button
-              variant="danger"
+              variant="destructive"
               disabled={pending}
               onClick={() =>
                 startTransition(async () => {

@@ -57,13 +57,13 @@ export function DeliveryActions({
   return (
     <>
       {can.rwr && (
-        <Button variant="secondary" onClick={() => setRwrOpen(true)}>
+        <Button variant="outline" onClick={() => setRwrOpen(true)}>
           <Undo2 />
           RWR
         </Button>
       )}
       {can.reopen && (
-        <Button variant="secondary" onClick={() => setReopenOpen(true)}>
+        <Button variant="outline" onClick={() => setReopenOpen(true)}>
           <RotateCcw />
           Reopen Job Sheet
         </Button>
@@ -96,8 +96,8 @@ function RwrDialog({ jobId, jobNumber, activePass, open, onOpenChange }: { jobId
           </FormField>
         </form>
         <DialogFooter>
-          <DialogClose render={<Button variant="transparent" />}>Keep for Delivery</DialogClose>
-          <Button type="submit" form="delivery-rwr-form" variant="danger" disabled={pending}>
+          <DialogClose asChild><Button variant="ghost">Keep for Delivery</Button></DialogClose>
+          <Button type="submit" form="delivery-rwr-form" variant="destructive" disabled={pending}>
             Mark RWR
           </Button>
         </DialogFooter>
@@ -142,7 +142,7 @@ function ReopenDialog({
           </form>
         )}
         <DialogFooter>
-          <DialogClose render={<Button variant="transparent" />}>{invoiceIssued ? "Close" : "Cancel"}</DialogClose>
+          <DialogClose asChild><Button variant="ghost">{invoiceIssued ? "Close" : "Cancel"}</Button></DialogClose>
           {!invoiceIssued && (
             <Button type="submit" form="delivery-reopen-form" disabled={pending}>
               Reopen Job Sheet

@@ -43,15 +43,12 @@ export default async function EstimatesPage({ searchParams }: Props) {
           <>
             <ExportCsvButton href="/estimates/export" params={sp} access={ctx.access} module="estimates" />
             {canCreate && (
-              <Button nativeButton={false} render={<Link href="/estimates/new" />}>
-                <Plus />
-                Create Estimate
-              </Button>
+              <Button asChild><Link href="/estimates/new"><Plus />Create Estimate</Link></Button>
             )}
           </>
         }
       />
-      <div className="mb-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
+      <div className="mb-4 grid grid-cols-2 gap-4 lg:grid-cols-4">
         <StatCard label="Open" value={stats.open} hint="Drafts and sent, on open jobs" />
         <StatCard label="Awaiting Approval" value={stats.awaiting} />
         <StatCard label="Approved (30 Days)" value={stats.approved30} />

@@ -39,15 +39,15 @@ export function DecisionActions({ jobId, jobNumber, staff }: { jobId: string; jo
 
   return (
     <div className="flex flex-col gap-2">
-      <Button size="large" variant="secondary" className="justify-start" onClick={() => setInspectOpen(true)} disabled={pending}>
+      <Button size="lg" variant="outline" className="justify-start" onClick={() => setInspectOpen(true)} disabled={pending}>
         <ClipboardCheck />
         Send to Inspection
       </Button>
-      <Button size="large" variant="secondary" className="justify-start" onClick={estimate} disabled={pending}>
+      <Button size="lg" variant="outline" className="justify-start" onClick={estimate} disabled={pending}>
         <FileText />
         {pending ? "Moving…" : "Send to Estimate"}
       </Button>
-      <Button size="large" variant="secondary" className="justify-start" onClick={() => setRwrOpen(true)} disabled={pending}>
+      <Button size="lg" variant="outline" className="justify-start" onClick={() => setRwrOpen(true)} disabled={pending}>
         <Undo2 />
         Return Without Repair
       </Button>
@@ -120,7 +120,7 @@ function StartInspectionDialog({
             {(p) => <SelectInput {...p} value={values.inspectorStaffId ?? ""} onChange={(v) => setValues((s) => ({ ...s, inspectorStaffId: v }))} options={staffOptions} />}
           </FormField>
           <DialogFooter>
-            <DialogClose render={<Button type="button" variant="transparent" />}>Cancel</DialogClose>
+            <DialogClose asChild><Button type="button" variant="ghost">Cancel</Button></DialogClose>
             <Button type="submit" disabled={pending}>
               {pending ? "Starting…" : "Start Inspection"}
             </Button>

@@ -51,17 +51,14 @@ export default async function InvoicesPage({ searchParams }: Props) {
           <>
             <ExportCsvButton href="/invoices/export" params={sp} access={ctx.access} module="invoices" />
             {canCreate && (
-              <Button nativeButton={false} render={<Link href="/invoices/new" />}>
-                <Plus />
-                Create Counter Sale
-              </Button>
+              <Button asChild><Link href="/invoices/new"><Plus />Create Counter Sale</Link></Button>
             )}
           </>
         }
       >
         <SectionTabs entry="billing" access={ctx.access} label="Payments & Invoices" className="mb-0" />
       </TabsRow>
-      <div className="mb-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
+      <div className="mb-4 grid grid-cols-2 gap-4 lg:grid-cols-4">
         <StatCard label="Issued This Month" value={formatINR(stats.issued.value / 100)} hint={plural(stats.issued.n, "invoice")} />
         <StatCard label="Collected This Month" value={formatINR(stats.collected / 100)} />
         <StatCard label="Outstanding" value={formatINR(stats.outstanding.value / 100)} hint={plural(stats.outstanding.n, "invoice")} />

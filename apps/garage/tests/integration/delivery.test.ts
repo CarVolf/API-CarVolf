@@ -31,7 +31,6 @@ describe.skipIf(!url)("vehicle delivery (integration)", () => {
     idProofType: "driving_licence",
     idProofLast4: "4821",
     odometerOut: 45_230,
-    fuelOut: "half",
   };
 
   /** A job ready for delivery with a completed job sheet and an issued invoice for ₹2,500. */

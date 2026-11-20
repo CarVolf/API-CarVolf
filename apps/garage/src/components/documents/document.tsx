@@ -36,8 +36,8 @@ export function DocumentStyles() {
 export function DocumentSheet({ children, label }: { children: ReactNode; label: string }) {
   return (
     // Focusable so keyboard users can scroll the A4 sheet on narrow screens.
-    <div tabIndex={0} role="region" aria-label={`${label}, scrollable`} className="relative overflow-x-auto rounded-card outline-none focus-visible:ring-2 focus-visible:ring-ui-border-interactive">
-      <article aria-label={label} data-print-document className="cv-doc mx-auto w-[210mm] max-w-full min-w-[640px] rounded-card hairline border-ui-border-base p-[12mm]">
+    <div tabIndex={0} role="region" aria-label={`${label}, scrollable`} className="relative overflow-x-auto rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-ring">
+      <article aria-label={label} data-print-document className="cv-doc mx-auto w-[210mm] max-w-full min-w-[640px] rounded-xl border border-border p-[12mm]">
         {children}
       </article>
     </div>

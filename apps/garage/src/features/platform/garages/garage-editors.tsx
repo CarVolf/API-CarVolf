@@ -39,7 +39,7 @@ export function EditMemberButton({
   const [open, setOpen] = useState(false);
   return (
     <>
-      <Button variant="transparent" size="icon-small" aria-label={`Edit ${defaults.name}`} onClick={() => setOpen(true)}>
+      <Button variant="ghost" size="icon-sm" aria-label={`Edit ${defaults.name}`} onClick={() => setOpen(true)}>
         <Pencil />
       </Button>
       <Presence open={open}>
@@ -130,13 +130,13 @@ function MemberDialog({
             {(p) => <FormSelect {...p} control={control} name="roleId" options={roles.map((r) => ({ value: r.id, label: r.name }))} />}
           </FormField>
           {error && (
-            <p role="alert" className="txt-compact-small text-ui-fg-error">
+            <p role="alert" className="text-sm text-destructive">
               {error}
             </p>
           )}
         </form>
         <DialogFooter>
-          <DialogClose render={<Button variant="transparent" />}>Cancel</DialogClose>
+          <DialogClose asChild><Button variant="ghost">Cancel</Button></DialogClose>
           <Button type="submit" form="garage-member-form" disabled={pending}>
             {pending ? "Saving…" : "Save Changes"}
           </Button>
@@ -153,7 +153,7 @@ export function EditBranchButton(props: { garageId: string; branchId: string; lo
   const [open, setOpen] = useState(false);
   return (
     <>
-      <Button variant="transparent" size="icon-small" aria-label={`Edit ${props.defaults.name}`} onClick={() => setOpen(true)}>
+      <Button variant="ghost" size="icon-sm" aria-label={`Edit ${props.defaults.name}`} onClick={() => setOpen(true)}>
         <Pencil />
       </Button>
       <Presence open={open}>{(o) => <BranchSheet {...props} open={o} onOpenChange={setOpen} />}</Presence>
@@ -270,12 +270,12 @@ function BranchSheet({
               )}
             </FormField>
             <FormField label="PIN Code" error={errors.pincode?.message}>
-              {(p) => <Input {...p} {...register("pincode")} inputMode="numeric" maxLength={6} className="txt-numeric" />}
+              {(p) => <Input {...p} {...register("pincode")} inputMode="numeric" maxLength={6} className="tabular-nums" />}
             </FormField>
           </div>
         </form>
-        <SheetFooter className="flex-row justify-end gap-2 hairline-t border-ui-border-base">
-          <Button type="button" variant="transparent" onClick={() => close(false)}>
+        <SheetFooter className="flex-row justify-end gap-2 border-t border-border">
+          <Button type="button" variant="ghost" onClick={() => close(false)}>
             Cancel
           </Button>
           <Button type="submit" form="garage-branch-form" disabled={pending}>

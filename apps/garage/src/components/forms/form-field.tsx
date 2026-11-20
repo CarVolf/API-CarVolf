@@ -29,13 +29,13 @@ export function FormField({
     <div className={cn("flex flex-col gap-2", className)}>
       <Label htmlFor={id}>
         {label}
-        {required && <span className="text-ui-fg-error" aria-hidden>*</span>}
+        {required && <span className="text-destructive" aria-hidden>*</span>}
       </Label>
       {children({ id, "aria-invalid": error ? true : undefined, "aria-describedby": describedBy, required })}
       {error ? (
-        <p id={`${id}-error`} className="txt-compact-small text-ui-fg-error">{error}</p>
+        <p id={`${id}-error`} className="text-sm text-destructive">{error}</p>
       ) : help ? (
-        <p id={`${id}-help`} className="txt-compact-small text-ui-fg-muted">{help}</p>
+        <p id={`${id}-help`} className="text-sm text-muted-foreground">{help}</p>
       ) : null}
     </div>
   );

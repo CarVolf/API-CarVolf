@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { ArrowRight, History } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
+import { StatusBadge } from "@/components/carvolf/status-badge";
 import { Button } from "@/components/ui/button";
 import { DetailList } from "@/components/layout/detail-list";
 import { FUEL_LEVELS, JOB_SOURCES, RWR_REASONS } from "@/config/checklists";
@@ -15,8 +15,8 @@ type PanelData = NonNullable<Awaited<ReturnType<typeof getCheckInPanel>>>;
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <section className="flex flex-col gap-3 hairline-t border-ui-border-base pt-4">
-      <h3 className="txt-compact-small-plus text-ui-fg-subtle">{title}</h3>
+    <section className="flex flex-col gap-3 border-t border-border pt-4">
+      <h3 className="text-sm font-medium text-muted-foreground">{title}</h3>
       {children}
     </section>
   );
@@ -41,19 +41,19 @@ export function CheckInPanel({
     <div className="flex flex-col gap-4">
       <header className="flex flex-col gap-1 pr-10">
         <div className="flex flex-wrap items-center gap-2">
-          <h2 className="h3-core font-mono text-ui-fg-base">{job.jobNumber}</h2>
-          <Badge color={tag.color}>{tag.label}</Badge>
+          <h2 className="text-base font-semibold font-mono text-foreground">{job.jobNumber}</h2>
+          <StatusBadge tone={tag.color}>{tag.label}</StatusBadge>
         </div>
-        <p className="txt-compact-small text-ui-fg-subtle">
+        <p className="text-sm text-muted-foreground">
           {job.vehicle.make} {job.vehicle.model} · <span className="font-mono">{job.vehicle.registrationNo}</span>
         </p>
-        <p className="txt-compact-small text-ui-fg-subtle">
-          {job.customer.name} · <span className="txt-numeric">{formatMobile(job.customer.phone)}</span>
+        <p className="text-sm text-muted-foreground">
+          {job.customer.name} · <span className="tabular-nums">{formatMobile(job.customer.phone)}</span>
         </p>
       </header>
 
       {reopenedFrom && (
-        <p className="flex items-start gap-2 rounded-inner hairline border-ui-tag-blue-border bg-ui-tag-blue-bg px-3 py-2 txt-compact-small text-ui-tag-blue-text">
+        <p className="flex items-start gap-2 rounded-md border border-info/30 bg-info-subtle px-3 py-2 text-sm text-info-text">
           <History className="mt-0.5 size-4 shrink-0" aria-hidden />
           <span>
             Returning after RWR on <span className="font-mono">{reopenedFrom.jobNumber}</span>. The earlier visit stays on the vehicle&apos;s history.
@@ -66,28 +66,24 @@ export function CheckInPanel({
           can.decide ? (
             <DecisionActions jobId={job.id} jobNumber={job.jobNumber} staff={staff} />
           ) : (
-            <p className="txt-compact-small text-ui-fg-muted">Waiting for the service advisor to choose inspection, estimate or return.</p>
+            <p className="text-sm text-muted-foreground">Waiting for the service advisor to choose inspection, estimate or return.</p>
           )
         ) : job.stage === "inspection" && inspection ? (
           <div className="flex flex-col gap-2">
-            <p className="flex items-center gap-2 txt-compact-small">
+            <p className="flex items-center gap-2 text-sm">
               Inspection <span className="font-mono">{inspection.number}</span>
-              <Badge color={inspectionStatus[inspection.status].color}>{inspectionStatus[inspection.status].label}</Badge>
+              <StatusBadge tone={inspectionStatus[inspection.status].color}>{inspectionStatus[inspection.status].label}</StatusBadge>
             </p>
             {can.viewInspections && (
-              <Button variant="secondary" nativeButton={false} render={<Link href={`/inspections/${inspection.id}`} />}>
-                Open Inspection
-                <ArrowRight />
-              </Button>
+              <Button variant="outline" asChild><Link href={`/inspections/${inspection.id}`}>Open Inspection
+                <ArrowRight /></Link></Button>
             )}
           </div>
         ) : job.stage === "estimate" ? (
           <div className="flex flex-col gap-2">
-            <p className="txt-compact-small text-ui-fg-subtle">Waiting on the estimate and the customer&apos;s approval.</p>
-            <Button variant="secondary" nativeButton={false} render={<Link href={`/estimates/new?job=${job.id}`} />}>
-              Open Estimate
-              <ArrowRight />
-            </Button>
+            <p className="text-sm text-muted-foreground">Waiting on the estimate and the customer&apos;s approval.</p>
+            <Button variant="outline" asChild><Link href={`/estimates/new?job=${job.id}`}>Open Estimate
+              <ArrowRight /></Link></Button>
           </div>
         ) : job.stage === "rwr" && rwr ? (
           <DetailList
@@ -99,7 +95,7 @@ export function CheckInPanel({
             ]}
           />
         ) : (
-          <p className="txt-compact-small text-ui-fg-subtle">This job has moved on from check-in ({tag.label.toLowerCase()}).</p>
+          <p className="text-sm text-muted-foreground">This job has moved on from check-in ({tag.label.toLowerCase()}).</p>
         )}
       </Section>
 
@@ -109,7 +105,7 @@ export function CheckInPanel({
           items={[
             ["Checked In", <time key="t" dateTime={job.checkedInAt.toISOString()} title={formatDateTime(job.checkedInAt)}>{formatAgo(job.checkedInAt, now)}</time>],
             ["Source", JOB_SOURCES[job.source]],
-            ["Odometer", job.odometerIn != null ? <span key="o" className="txt-numeric">{formatKm(job.odometerIn)}</span> : null],
+            ["Odometer", job.odometerIn != null ? <span key="o" className="tabular-nums">{formatKm(job.odometerIn)}</span> : null],
             ["Fuel", job.fuelIn ? FUEL_LEVELS[job.fuelIn] : null],
             ["Service Advisor", job.advisor?.name ?? null],
           ]}
@@ -117,7 +113,7 @@ export function CheckInPanel({
       </Section>
 
       <Section title="Complaint">
-        <p className="txt-small whitespace-pre-line text-ui-fg-base">{job.complaint ?? "—"}</p>
+        <p className="text-sm whitespace-pre-line text-foreground">{job.complaint ?? "—"}</p>
       </Section>
 
       <Section title="Timeline">

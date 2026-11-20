@@ -10,19 +10,12 @@ export function MobileNav({ children }: { children: React.ReactNode }) {
   const [open, setOpen] = useState(false);
   return (
     <Sheet open={open} onOpenChange={setOpen}>
-      <SheetTrigger
-        render={
-          <Button
-            variant="transparent"
+      <SheetTrigger asChild><Button
+            variant="ghost"
             size="icon"
             aria-label="Open navigation"
-            className="text-ui-sidebar-fg hover:bg-ui-sidebar-hover hover:text-ui-sidebar-fg-strong"
-          />
-        }
-      >
-        <Menu />
-      </SheetTrigger>
-      <SheetContent side="left" className="w-72 bg-ui-sidebar-bg p-0" data-sidebar onClick={() => setOpen(false)}>
+            className="text-sidebar-fg hover:bg-sidebar-hover hover:text-sidebar-fg-strong"><Menu /></Button></SheetTrigger>
+      <SheetContent side="left" className="w-72 bg-sidebar p-0" data-sidebar onClick={() => setOpen(false)}>
         <SheetTitle className="sr-only">Navigation</SheetTitle>
         {children}
       </SheetContent>

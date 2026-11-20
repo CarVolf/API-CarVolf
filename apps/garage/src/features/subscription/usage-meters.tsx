@@ -23,25 +23,25 @@ export function UsageMeters({ usage, limits }: { usage: Usage; limits: PlanLimit
         return (
           <li key={r.label} className="flex flex-col gap-1.5">
             <div className="flex items-baseline justify-between gap-2">
-              <span className="txt-compact-small-plus text-ui-fg-base">{r.label}</span>
-              <span className={cn("txt-compact-small txt-numeric", over ? "text-ui-fg-error" : "text-ui-fg-subtle")}>
+              <span className="text-sm font-medium text-foreground">{r.label}</span>
+              <span className={cn("text-sm tabular-nums", over ? "text-destructive" : "text-muted-foreground")}>
                 {formatNumber(r.used)}
                 {limited ? ` of ${formatNumber(r.limit!)}` : limits && r.limit === null ? " · no limit" : ""}
               </span>
             </div>
             {limited && (
               <div
-                className="h-1.5 overflow-hidden rounded-full bg-ui-bg-component"
+                className="h-1.5 overflow-hidden rounded-md bg-muted"
                 role="meter"
                 aria-label={r.label}
                 aria-valuemin={0}
                 aria-valuemax={r.limit!}
                 aria-valuenow={r.used}
               >
-                <div className={cn("cv-grow-x h-full rounded-full", over ? "bg-ui-fg-error" : pct >= 80 ? "bg-ui-tag-orange-icon" : "bg-ui-bg-interactive")} style={{ width: `${pct}%`, ["--cv-i" as string]: idx }} />
+                <div className={cn("cv-grow-x h-full rounded-md", over ? "bg-destructive" : pct >= 80 ? "bg-warning" : "bg-primary")} style={{ width: `${pct}%`, ["--cv-i" as string]: idx }} />
               </div>
             )}
-            {(r.note || over) && <span className={cn("txt-compact-xsmall", over ? "text-ui-fg-error" : "text-ui-fg-muted")}>{over ? "Over the plan limit" : r.note}</span>}
+            {(r.note || over) && <span className={cn("text-xs", over ? "text-destructive" : "text-muted-foreground")}>{over ? "Over the plan limit" : r.note}</span>}
           </li>
         );
       })}

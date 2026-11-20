@@ -32,25 +32,25 @@ export function ProfileMenu({ user }: { user: { name: string; subtitle: string; 
     <DropdownMenu>
       <DropdownMenuTrigger
         aria-label={`Account: ${user.name}, ${user.subtitle}`}
-        className="flex h-10 items-center gap-2.5 rounded-control-lg px-1.5 text-left outline-none transition-colors duration-[120ms] ease-standard hover:bg-ui-bg-base-hover focus-visible:ring-2 focus-visible:ring-ui-border-interactive data-popup-open:bg-ui-bg-base-hover md:pr-2.5"
+        className="flex h-10 items-center gap-2.5 rounded-lg px-1.5 text-left outline-none transition-colors duration-[120ms] ease-out hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring data-open:bg-accent md:pr-2.5"
       >
         <span
           aria-hidden
-          className="flex size-8 shrink-0 items-center justify-center rounded-full bg-ui-bg-interactive txt-compact-xsmall-plus text-ui-fg-on-color"
+          className="flex size-8 shrink-0 items-center justify-center rounded-md bg-primary text-xs font-medium text-primary-foreground"
         >
           {initials(user.name)}
         </span>
         <span className="hidden max-w-44 min-w-0 md:block">
-          <span className="block truncate txt-compact-small-plus text-ui-fg-base">{user.name}</span>
-          <span className="block truncate txt-compact-xsmall text-ui-fg-subtle">{user.subtitle}</span>
+          <span className="block truncate text-sm font-medium text-foreground">{user.name}</span>
+          <span className="block truncate text-xs text-muted-foreground">{user.subtitle}</span>
         </span>
-        <ChevronDown aria-hidden className="hidden size-4 text-ui-fg-muted md:block" />
+        <ChevronDown aria-hidden className="hidden size-4 text-muted-foreground md:block" />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-56">
         <DropdownMenuGroup>
           <DropdownMenuLabel className="flex flex-col gap-0.5 px-2 py-1.5">
-            <span className="truncate txt-compact-small-plus text-ui-fg-base">{user.name}</span>
-            <span className="truncate txt-compact-xsmall text-ui-fg-subtle">{user.subtitle}</span>
+            <span className="truncate text-sm font-medium text-foreground">{user.name}</span>
+            <span className="truncate text-xs text-muted-foreground">{user.subtitle}</span>
           </DropdownMenuLabel>
         </DropdownMenuGroup>
         <DropdownMenuSeparator />

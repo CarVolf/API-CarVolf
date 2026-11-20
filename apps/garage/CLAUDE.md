@@ -3,7 +3,7 @@
 # CV Garage — working notes for Claude
 
 - Read `README.md` → "Architecture" before adding a module, then the screen's spec in `docs/plan/screens.md` and the tables in `docs/architecture/data-model.md`.
-- Load the `taste` skill (`.claude/skills/taste`) before writing any UI, copy, docs or commit text, and follow `docs/design/design-system.md` (CarVolf UI: CarVolf identity on Ghost-UI foundations, Medusa UI structure) for every screen.
+- Load the `taste` skill (`.claude/skills/taste`) before writing any UI, copy, docs or commit text, and follow `docs/design/design-system.md` (Ghost-UI components and tokens, with the CarVolf matte sidebar and 16px corners) for every screen. Run `npm run check:design` (no pill shapes, 1px strokes).
 - Modules are defined only in `src/config/modules.ts`; role templates in `src/config/role-templates.ts`; access rules in `src/lib/access.ts`. Never check a role key inline for feature access: pages call `requireModule(module, right)`, actions call `assertCan(module, right)`, UI uses `can()`.
 - Every protected page, server action and route handler calls the DAL in `src/server/auth/session.ts`. `src/proxy.ts` is a convenience redirect, not a security check. Platform console pages call `requirePlatform(area)`.
 - Every operational table carries `garageId`; every query filters by it (`inGarage` / `liveInGarage` in `src/server/db/scope.ts`). Document numbers come from `allocateNumber` inside the business transaction; changes write `logActivity` in the same transaction. Money is paise via `src/lib/money.ts`.

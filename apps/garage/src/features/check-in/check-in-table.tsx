@@ -4,7 +4,7 @@ import { useCallback, useMemo } from "react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { CarFront } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
+import { StatusBadge } from "@/components/carvolf/status-badge";
 import { columnHelper, DataTable, type Columns } from "@/components/data-table/data-table";
 import { EmptyState } from "@/components/layout/empty-state";
 import { JOB_SOURCES } from "@/config/checklists";
@@ -41,7 +41,7 @@ export function CheckInTable({ rows, now, selectedId, filtered, canCreate }: { r
             replace
             scroll={false}
             aria-current={row.original.id === selectedId ? "true" : undefined}
-            className={cn("font-mono whitespace-nowrap hover:underline", row.original.id === selectedId && "font-semibold text-ui-fg-interactive")}
+            className={cn("font-mono whitespace-nowrap hover:underline", row.original.id === selectedId && "font-semibold text-primary")}
           >
             {row.original.jobNumber}
           </Link>
@@ -51,8 +51,8 @@ export function CheckInTable({ rows, now, selectedId, filtered, canCreate }: { r
         header: "Customer & Vehicle",
         cell: ({ row }) => (
           <div className="min-w-0">
-            <div className="txt-compact-small-plus">{row.original.customer}</div>
-            <div className="txt-compact-xsmall text-ui-fg-muted">
+            <div className="text-sm font-medium">{row.original.customer}</div>
+            <div className="text-xs text-muted-foreground">
               {row.original.vehicle} · <span className="font-mono">{row.original.registrationNo}</span>
             </div>
           </div>
@@ -60,7 +60,7 @@ export function CheckInTable({ rows, now, selectedId, filtered, canCreate }: { r
       }),
       col.accessor("complaint", {
         header: "Complaint",
-        cell: ({ row }) => <span className="line-clamp-2 max-w-64 txt-compact-small text-ui-fg-subtle">{row.original.complaint ?? "—"}</span>,
+        cell: ({ row }) => <span className="line-clamp-2 max-w-64 text-sm text-muted-foreground">{row.original.complaint ?? "—"}</span>,
       }),
       col.accessor("source", { header: "Source", cell: ({ row }) => <span className="whitespace-nowrap">{JOB_SOURCES[row.original.source]}</span> }),
       col.accessor("checkedInAt", {
@@ -75,7 +75,7 @@ export function CheckInTable({ rows, now, selectedId, filtered, canCreate }: { r
         header: "Status",
         cell: ({ row }) => {
           const t = jobStage[row.original.stage];
-          return <Badge color={t.color}>{t.label}</Badge>;
+          return <StatusBadge tone={t.color}>{t.label}</StatusBadge>;
         },
       }),
     ];

@@ -31,7 +31,7 @@ export default async function AdminUsersPage({ searchParams }: PageProps<"/admin
         description={canManage ? "Who can open the platform console, and which areas each Admin sees." : "Who can open the platform console. Only Super Admins change access."}
         actions={canManage ? <InviteAdminButton /> : undefined}
       />
-      <div className="mb-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
+      <div className="mb-4 grid grid-cols-2 gap-4 lg:grid-cols-4">
         <StatCard label="Total" value={stats.total} />
         <StatCard label="Super Admins" value={stats.superAdmins} hint="Active" />
         <StatCard label="Admins" value={stats.admins} hint="Active" />

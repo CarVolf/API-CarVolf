@@ -10,7 +10,7 @@ import { columnHelper, DataTable, type Columns } from "@/components/data-table/d
 import { FormSelect } from "@/components/forms/fields";
 import { FormField } from "@/components/forms/form-field";
 import { EmptyState } from "@/components/layout/empty-state";
-import { Badge } from "@/components/ui/badge";
+import { StatusBadge } from "@/components/carvolf/status-badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -42,7 +42,7 @@ function InviteLinkDialog({ name, link, onClose }: { name: string; link: InviteL
           <div className="flex gap-2">
             <Input aria-label="Set-password keptLink" readOnly value={keptLink.url} className="font-mono" onFocus={(e) => e.currentTarget.select()} />
             <Button
-              variant="secondary"
+              variant="outline"
               onClick={async () => {
                 try {
                   await navigator.clipboard.writeText(keptLink.url!);
@@ -57,9 +57,9 @@ function InviteLinkDialog({ name, link, onClose }: { name: string; link: InviteL
             </Button>
           </div>
         )}
-        {keptLink?.url && <p className="txt-compact-xsmall text-ui-fg-muted">The keptLink isn&apos;t shown again. Use Resend Invite for a new one.</p>}
+        {keptLink?.url && <p className="text-xs text-muted-foreground">The keptLink isn&apos;t shown again. Use Resend Invite for a new one.</p>}
         <DialogFooter>
-          <DialogClose render={<Button />}>Done</DialogClose>
+          <DialogClose asChild><Button>Done</Button></DialogClose>
         </DialogFooter>
       </DialogContent>
     </Dialog>
@@ -76,7 +76,7 @@ function AreaPicker({ control, disabled }: { control: Control<{ areas: PlatformA
           {PLATFORM_AREAS.map((a) => {
             const checked = disabled || (field.value ?? []).includes(a.key);
             return (
-              <label key={a.key} className="flex min-h-10 items-center gap-2 txt-compact-medium text-ui-fg-base">
+              <label key={a.key} className="flex min-h-10 items-center gap-2 text-sm text-foreground">
                 <Checkbox
                   checked={checked}
                   disabled={disabled}
@@ -106,9 +106,9 @@ function AccessFields({ control, error }: { control: Control<InviteAdminInput> |
         {(p) => <FormSelect {...p} control={c} name="role" options={ROLE_OPTIONS} />}
       </FormField>
       <fieldset className="flex flex-col gap-2">
-        <legend className="mb-2 txt-compact-medium-plus text-ui-fg-base">Areas</legend>
+        <legend className="mb-2 text-sm font-medium text-foreground">Areas</legend>
         <AreaPicker control={c as unknown as Control<{ areas: PlatformArea[] }>} disabled={role === "super_admin"} />
-        {error && <p className="txt-compact-small text-ui-fg-error">{error}</p>}
+        {error && <p className="text-sm text-destructive">{error}</p>}
       </fieldset>
     </>
   );
@@ -173,7 +173,7 @@ export function InviteAdminButton() {
             <AccessFields control={control} error={e.areas?.message} />
           </form>
           <DialogFooter>
-            <DialogClose render={<Button variant="transparent" />}>Cancel</DialogClose>
+            <DialogClose asChild><Button variant="ghost">Cancel</Button></DialogClose>
             <Button type="submit" form="invite-admin-form" disabled={pending}>
               {pending ? "Inviting…" : "Invite Admin"}
             </Button>
@@ -221,7 +221,7 @@ function EditAccessDialog({ row, open, onClose }: { row: AdminRow; open: boolean
           <AccessFields control={control} error={formState.errors.areas?.message} />
         </form>
         <DialogFooter>
-          <DialogClose render={<Button variant="transparent" />}>Cancel</DialogClose>
+          <DialogClose asChild><Button variant="ghost">Cancel</Button></DialogClose>
           <Button type="submit" form="edit-admin-form" disabled={pending}>
             {pending ? "Saving…" : "Save Access"}
           </Button>
@@ -249,9 +249,9 @@ function StatusDialog({ row, open, onClose }: { row: AdminRow; open: boolean; on
           </DialogDescription>
         </DialogHeader>
         <DialogFooter>
-          <DialogClose render={<Button variant="transparent" />}>Cancel</DialogClose>
+          <DialogClose asChild><Button variant="ghost">Cancel</Button></DialogClose>
           <Button
-            variant={disabling ? "danger" : "primary"}
+            variant={disabling ? "destructive" : "default"}
             disabled={pending}
             onClick={() =>
               startTransition(async () => {
@@ -300,11 +300,11 @@ export function AdminsTable({ rows, filtered, canManage, selfUserId }: { rows: A
         header: "Name",
         cell: ({ row }) => (
           <div>
-            <div className="flex items-center gap-2 txt-compact-small-plus">
+            <div className="flex items-center gap-2 text-sm font-medium">
               {row.original.name}
-              {row.original.userId === selfUserId && <Badge color={markerColor}>You</Badge>}
+              {row.original.userId === selfUserId && <StatusBadge tone={markerColor}>You</StatusBadge>}
             </div>
-            <div className="txt-compact-xsmall text-ui-fg-muted">{row.original.email}</div>
+            <div className="text-xs text-muted-foreground">{row.original.email}</div>
           </div>
         ),
       }),
@@ -313,13 +313,13 @@ export function AdminsTable({ rows, filtered, canManage, selfUserId }: { rows: A
         header: "Areas",
         cell: ({ row }) =>
           row.original.role === "super_admin" ? (
-            <span className="text-ui-fg-subtle">All areas</span>
+            <span className="text-muted-foreground">All areas</span>
           ) : (
             <div className="flex max-w-md flex-wrap gap-1">
               {row.original.areas.map((a) => (
-                <Badge key={a} color={markerColor}>
+                <StatusBadge key={a} tone={markerColor}>
                   {AREA_LABELS[a] ?? a}
-                </Badge>
+                </StatusBadge>
               ))}
             </div>
           ),
@@ -328,8 +328,8 @@ export function AdminsTable({ rows, filtered, canManage, selfUserId }: { rows: A
         header: "Status",
         cell: ({ row }) => (
           <div>
-            <Badge color={recordStatus[row.original.status].color}>{recordStatus[row.original.status].label}</Badge>
-            {row.original.status === "invited" && row.original.hasPassword && <div className="mt-1 txt-compact-xsmall text-ui-fg-muted">Password set</div>}
+            <StatusBadge tone={recordStatus[row.original.status].color}>{recordStatus[row.original.status].label}</StatusBadge>
+            {row.original.status === "invited" && row.original.hasPassword && <div className="mt-1 text-xs text-muted-foreground">Password set</div>}
           </div>
         ),
       }),
@@ -337,8 +337,8 @@ export function AdminsTable({ rows, filtered, canManage, selfUserId }: { rows: A
         header: "Added",
         cell: ({ row }) => (
           <div>
-            <div className="txt-numeric">{formatDate(row.original.createdAt)}</div>
-            {row.original.invitedByName && <div className="txt-compact-xsmall text-ui-fg-muted">by {row.original.invitedByName}</div>}
+            <div className="tabular-nums">{formatDate(row.original.createdAt)}</div>
+            {row.original.invitedByName && <div className="text-xs text-muted-foreground">by {row.original.invitedByName}</div>}
           </div>
         ),
       }),
@@ -356,9 +356,7 @@ export function AdminsTable({ rows, filtered, canManage, selfUserId }: { rows: A
           return (
             <div className="flex justify-end">
               <DropdownMenu>
-                <DropdownMenuTrigger render={<Button variant="transparent" size="icon-small" aria-label={`Actions for ${r.name}`} />}>
-                  <MoreHorizontal />
-                </DropdownMenuTrigger>
+                <DropdownMenuTrigger asChild><Button variant="ghost" size="icon-sm" aria-label={`Actions for ${r.name}`}><MoreHorizontal /></Button></DropdownMenuTrigger>
                 <DropdownMenuContent align="end">
                   <DropdownMenuItem onClick={() => setEditing(r)}>Edit Access</DropdownMenuItem>
                   {r.status === "invited" && <DropdownMenuItem onClick={() => resend(r)}>{r.hasPassword ? "Activate Access" : "Resend Invite"}</DropdownMenuItem>}

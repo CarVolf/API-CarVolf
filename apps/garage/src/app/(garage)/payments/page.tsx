@@ -69,10 +69,10 @@ async function Collections({ sp }: { sp: SP }) {
   return (
     <>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-        <p className="txt-compact-small text-ui-fg-subtle">Showing {label.toLowerCase()} for this branch.</p>
+        <p className="text-sm text-muted-foreground">Showing {label.toLowerCase()} for this branch.</p>
         <PeriodSelect value={period} />
       </div>
-      <div className="mb-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
+      <div className="mb-4 grid grid-cols-2 gap-4 lg:grid-cols-4">
         <StatCard label="Total Collected" value={formatINR(o.collected.value / 100)} hint={`${label} · ${plural(o.collected.n, "receipt")}`} />
         <StatCard label="Today" value={formatINR(o.today.value / 100)} hint={plural(o.today.n, "receipt")} />
         <StatCard
@@ -89,7 +89,7 @@ async function Collections({ sp }: { sp: SP }) {
           </CardHeader>
           <CardContent>
             {o.trend.every((t) => t.value === 0) ? (
-              <p className="txt-compact-small text-ui-fg-muted">No payments in the last six months.</p>
+              <p className="text-sm text-muted-foreground">No payments in the last six months.</p>
             ) : (
               <TrendChart
                 label="Collected in each of the last six months"
@@ -136,18 +136,18 @@ async function Collections({ sp }: { sp: SP }) {
               {o.recent.map((p) => (
                 <TableRow key={p.id}>
                   <TableCell>
-                    <Link href={`/payments/receipts/${p.id}`} className="font-mono whitespace-nowrap text-ui-fg-interactive hover:underline">
+                    <Link href={`/payments/receipts/${p.id}`} className="font-mono whitespace-nowrap text-primary hover:underline">
                       {p.receiptNumber}
                     </Link>
                   </TableCell>
                   <TableCell>{p.customerName}</TableCell>
-                  <TableCell className="font-mono txt-compact-small">{p.invoices.join(", ")}</TableCell>
+                  <TableCell className="font-mono text-sm">{p.invoices.join(", ")}</TableCell>
                   <TableCell>
                     {PAYMENT_METHODS[p.method]}
-                    {p.reference && <div className="txt-compact-xsmall text-ui-fg-muted">{p.reference}</div>}
+                    {p.reference && <div className="text-xs text-muted-foreground">{p.reference}</div>}
                   </TableCell>
                   <TableCell className="whitespace-nowrap">{formatDateTime(p.receivedAt)}</TableCell>
-                  <TableCell className="text-right txt-numeric">{formatINR(p.amount / 100)}</TableCell>
+                  <TableCell className="text-right tabular-nums">{formatINR(p.amount / 100)}</TableCell>
                 </TableRow>
               ))}
             </TableBody>
@@ -165,7 +165,7 @@ async function Outstanding({ sp, ctx }: { sp: SP; ctx: GarageContext }) {
 
   return (
     <>
-      <div className="mb-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
+      <div className="mb-4 grid grid-cols-2 gap-4 lg:grid-cols-4">
         {ageing.map((a) => (
           <StatCard key={a.bucket} label={AGE_BUCKET_LABELS[a.bucket]} value={formatINR(a.value / 100)} hint={`${plural(a.n, "invoice")}${a.bucket === "0-30" ? ", incl. not yet due" : " past due"}`} />
         ))}
@@ -182,7 +182,7 @@ async function Outstanding({ sp, ctx }: { sp: SP; ctx: GarageContext }) {
           canPayLater={can(ctx.access, "payments", "edit")}
         />
         <Pagination total={total} page={params.page} size={params.size} />
-        <p id={REMIND_NOTE_ID} className="hairline-t border-ui-border-base px-4 py-3 txt-compact-xsmall text-ui-fg-muted">
+        <p id={REMIND_NOTE_ID} className="border-t border-border px-4 py-3 text-xs text-muted-foreground">
           WhatsApp reminders arrive in a later release. Ageing counts days past each invoice&apos;s due date.
         </p>
       </Card>

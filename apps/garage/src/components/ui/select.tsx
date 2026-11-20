@@ -1,30 +1,70 @@
 "use client"
 
 import * as React from "react"
-import { Select as SelectPrimitive } from "@base-ui/react/select"
 import { cn } from "@/lib/utils"
-import { ChevronDownIcon, CheckIcon, ChevronUpIcon } from "lucide-react"
+import { Select as SelectPrimitive } from "radix-ui"
+import { CheckIcon, ChevronDownIcon, ChevronUpIcon, SearchIcon, XIcon } from "lucide-react"
 
-const Select = SelectPrimitive.Root
+// Ghost-UI: Select lists with more than 12 items get a search field that filters them by text.
+// Items that don't match stay mounted but hidden and disabled, so the chosen value keeps
+// showing in the trigger and keyboard navigation skips them.
+const SelectSearchContext = React.createContext("")
+/** The search field appears when a list has more than this many items. */
+const SEARCH_MIN_ITEMS = 12
 
-function SelectGroup({ className, ...props }: SelectPrimitive.Group.Props) {
+function selectTextOf(node: React.ReactNode): string {
+  if (node == null || typeof node === "boolean") return ""
+  if (typeof node === "string" || typeof node === "number") return String(node)
+  if (Array.isArray(node)) return node.map(selectTextOf).join(" ")
+  if (React.isValidElement<{ children?: React.ReactNode }>(node)) return selectTextOf(node.props.children)
+  return ""
+}
+
+function selectMatches(query: string, text: string) {
+  return text.toLowerCase().includes(query.trim().toLowerCase())
+}
+
+/** Texts of every SelectItem inside `node`, looking through groups and wrappers. */
+function selectItemTexts(node: React.ReactNode): string[] {
+  return React.Children.toArray(node).flatMap((child) => {
+    if (!React.isValidElement<{ children?: React.ReactNode; textValue?: string }>(child)) return []
+    if (child.type === SelectItem) return [child.props.textValue ?? selectTextOf(child.props.children)]
+    return selectItemTexts(child.props.children)
+  })
+}
+
+const SELECT_VISIBLE_ITEM = "[data-slot=select-item]:not([hidden]):not([data-disabled])"
+
+
+function Select({
+  ...props
+}: React.ComponentProps<typeof SelectPrimitive.Root>) {
+  return <SelectPrimitive.Root data-slot="select" {...props} />
+}
+
+function SelectGroup({
+  className,
+  children,
+  ...props
+}: React.ComponentProps<typeof SelectPrimitive.Group>) {
+  const query = React.useContext(SelectSearchContext)
+  const empty = query.trim() !== "" && !selectItemTexts(children).some((t) => selectMatches(query, t))
   return (
     <SelectPrimitive.Group
       data-slot="select-group"
-      className={cn("scroll-my-1 p-1", className)}
+      className={cn("cn-select-group", className)}
+      hidden={empty || undefined}
       {...props}
-    />
+    >
+      {children}
+    </SelectPrimitive.Group>
   )
 }
 
-function SelectValue({ className, ...props }: SelectPrimitive.Value.Props) {
-  return (
-    <SelectPrimitive.Value
-      data-slot="select-value"
-      className={cn("flex flex-1 text-left", className)}
-      {...props}
-    />
-  )
+function SelectValue({
+  ...props
+}: React.ComponentProps<typeof SelectPrimitive.Value>) {
+  return <SelectPrimitive.Value data-slot="select-value" {...props} />
 }
 
 function SelectTrigger({
@@ -32,7 +72,7 @@ function SelectTrigger({
   size = "default",
   children,
   ...props
-}: SelectPrimitive.Trigger.Props & {
+}: React.ComponentProps<typeof SelectPrimitive.Trigger> & {
   size?: "sm" | "default"
 }) {
   return (
@@ -40,17 +80,17 @@ function SelectTrigger({
       data-slot="select-trigger"
       data-size={size}
       className={cn(
-        "flex w-fit items-center justify-between gap-1.5 rounded-control border border-input bg-transparent py-2 pr-2 pl-2.5 text-sm whitespace-nowrap transition-colors outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 data-placeholder:text-muted-foreground data-[size=default]:h-10 data-[size=sm]:h-8 data-[size=sm]:rounded-[min(var(--radius-md),10px)] *:data-[slot=select-value]:line-clamp-1 *:data-[slot=select-value]:flex *:data-[slot=select-value]:items-center *:data-[slot=select-value]:gap-1.5 dark:bg-input/30 dark:hover:bg-input/50 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+        "cn-select-trigger flex w-fit items-center justify-between whitespace-nowrap outline-none disabled:cursor-not-allowed disabled:opacity-50 *:data-[slot=select-value]:line-clamp-1 *:data-[slot=select-value]:flex *:data-[slot=select-value]:items-center [&_svg]:pointer-events-none [&_svg]:shrink-0",
         className
       )}
       {...props}
     >
       {children}
-      <SelectPrimitive.Icon
-        render={
-          <ChevronDownIcon className="pointer-events-none size-4 text-muted-foreground" />
-        }
-      />
+      <SelectPrimitive.Icon asChild>
+        <ChevronDownIcon
+          className="cn-select-trigger-icon pointer-events-none"
+        />
+      </SelectPrimitive.Icon>
     </SelectPrimitive.Trigger>
   )
 }
@@ -58,38 +98,139 @@ function SelectTrigger({
 function SelectContent({
   className,
   children,
+  // Ghost-UI: the list is a dropdown that always opens below the box, at least as wide as it,
+  // and scrolls when there is not enough room (never covers the box or flips above it).
+  position = "popper",
   side = "bottom",
-  sideOffset = 4,
-  align = "center",
-  alignOffset = 0,
-  alignItemWithTrigger = true,
+  align = "start",
+  avoidCollisions = false,
+  searchable = "auto",
+  searchPlaceholder = "Search…",
+  emptyMessage = "No results",
+  onKeyDown,
+  onCloseAutoFocus,
   ...props
-}: SelectPrimitive.Popup.Props &
-  Pick<
-    SelectPrimitive.Positioner.Props,
-    "align" | "alignOffset" | "side" | "sideOffset" | "alignItemWithTrigger"
-  >) {
+}: React.ComponentProps<typeof SelectPrimitive.Content> & {
+  /** Search field that filters the list. "auto" shows it only when there are more than 12 items. @default "auto" */
+  searchable?: boolean | "auto"
+  /** @default "Search…" */
+  searchPlaceholder?: string
+  /** Shown when nothing matches the search. @default "No results" */
+  emptyMessage?: React.ReactNode
+}) {
+  const [query, setQuery] = React.useState("")
+  const showSearch = searchable === true || (searchable === "auto" && selectItemTexts(children).length > SEARCH_MIN_ITEMS)
+  const searchRef = React.useRef<HTMLInputElement>(null)
+  const contentRef = React.useRef<HTMLDivElement>(null)
+  const active = showSearch ? query : ""
+  const noMatches = active.trim() !== "" && !selectItemTexts(children).some((t) => selectMatches(active, t))
+
+  // If the search hides the focused item, move focus to the first visible one.
+  React.useEffect(() => {
+    const content = contentRef.current
+    const focused = document.activeElement as HTMLElement | null
+    if (!content || !focused || !content.contains(focused) || focused === searchRef.current) return
+    if (focused === content || focused.hidden) content.querySelector<HTMLElement>(SELECT_VISIBLE_ITEM)?.focus()
+  }, [active])
+
+  // Typing anywhere in the open list goes into the search field.
+  const handleKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
+    onKeyDown?.(event)
+    if (!showSearch || event.defaultPrevented || event.target === searchRef.current) return
+    const printable = event.key.length === 1 && !event.ctrlKey && !event.metaKey && !event.altKey
+    if (printable && !(event.key === " " && query === "")) {
+      event.preventDefault()
+      setQuery((q) => q + event.key)
+    } else if (event.key === "Backspace" && query) {
+      event.preventDefault()
+      setQuery((q) => q.slice(0, -1))
+    }
+  }
+
   return (
     <SelectPrimitive.Portal>
-      <SelectPrimitive.Positioner
+      <SelectPrimitive.Content
+        data-slot="select-content"
+        data-align-trigger={position === "item-aligned"}
+        className={cn(
+          "cn-select-content cn-menu-target cn-menu-translucent relative z-50 max-h-(--radix-select-content-available-height) origin-(--radix-select-content-transform-origin) overflow-x-hidden overflow-y-auto data-[align-trigger=true]:animate-none",
+          position === "popper" &&
+            "data-[side=bottom]:translate-y-1 data-[side=left]:-translate-x-1 data-[side=right]:translate-x-1 data-[side=top]:-translate-y-1",
+          className
+        )}
+        position={position}
         side={side}
-        sideOffset={sideOffset}
         align={align}
-        alignOffset={alignOffset}
-        alignItemWithTrigger={alignItemWithTrigger}
-        className="isolate z-50"
+        avoidCollisions={avoidCollisions}
+        {...props}
+        ref={contentRef}
+        onKeyDown={handleKeyDown}
+        onCloseAutoFocus={(event) => {
+          setQuery("")
+          onCloseAutoFocus?.(event)
+        }}
       >
-        <SelectPrimitive.Popup
-          data-slot="select-content"
-          data-align-trigger={alignItemWithTrigger}
-          className={cn("relative isolate z-50 max-h-(--available-height) w-(--anchor-width) min-w-36 origin-(--transform-origin) overflow-x-hidden overflow-y-auto rounded-menu bg-popover text-popover-foreground shadow-md ring-1 ring-foreground/10", className )}
-          {...props}
+        {showSearch && (
+          <div
+            data-slot="select-search"
+            className="cn-select-search flex shrink-0 items-center gap-2 border-b border-border px-2.5 py-2"
+          >
+            <SearchIcon className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+            <input
+              ref={searchRef}
+              type="search"
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.key === "Enter") {
+                  // Enter picks the first match.
+                  event.preventDefault()
+                  const first = contentRef.current?.querySelector<HTMLElement>(SELECT_VISIBLE_ITEM)
+                  first?.focus()
+                  first?.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }))
+                  return
+                }
+                // Let arrows, Escape and Tab reach the list; keep text-editing keys in the field.
+                if (!["ArrowDown", "ArrowUp", "Escape", "Tab"].includes(event.key)) event.stopPropagation()
+              }}
+              placeholder={searchPlaceholder}
+              aria-label={searchPlaceholder}
+              autoComplete="off"
+              spellCheck={false}
+              className="h-6 min-w-0 flex-1 bg-transparent text-sm text-foreground outline-none placeholder:text-muted-foreground"
+            />
+            {query && (
+              <button
+                type="button"
+                aria-label="Clear search"
+                onClick={() => {
+                  setQuery("")
+                  searchRef.current?.focus()
+                }}
+                className="grid size-5 shrink-0 place-items-center rounded-sm text-muted-foreground outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
+              >
+                <XIcon className="size-3.5" aria-hidden="true" />
+              </button>
+            )}
+          </div>
+        )}
+        <SelectScrollUpButton />
+        <SelectPrimitive.Viewport
+          data-position={position}
+          className={cn(
+            "cn-select-viewport p-2 scroll-py-2 data-[position=popper]:h-(--radix-select-trigger-height) data-[position=popper]:w-full data-[position=popper]:min-w-(--radix-select-trigger-width)",
+            position === "popper" && ""
+          )}
         >
-          <SelectScrollUpButton />
-          <SelectPrimitive.List>{children}</SelectPrimitive.List>
-          <SelectScrollDownButton />
-        </SelectPrimitive.Popup>
-      </SelectPrimitive.Positioner>
+          <SelectSearchContext.Provider value={active}>{children}</SelectSearchContext.Provider>
+          {noMatches && (
+            <div data-slot="select-empty" className="cn-select-empty px-2 py-6 text-center text-sm text-muted-foreground">
+              {emptyMessage}
+            </div>
+          )}
+        </SelectPrimitive.Viewport>
+        <SelectScrollDownButton />
+      </SelectPrimitive.Content>
     </SelectPrimitive.Portal>
   )
 }
@@ -97,11 +238,11 @@ function SelectContent({
 function SelectLabel({
   className,
   ...props
-}: SelectPrimitive.GroupLabel.Props) {
+}: React.ComponentProps<typeof SelectPrimitive.Label>) {
   return (
-    <SelectPrimitive.GroupLabel
+    <SelectPrimitive.Label
       data-slot="select-label"
-      className={cn("px-1.5 py-1 text-xs text-muted-foreground", className)}
+      className={cn("cn-select-label", className)}
       {...props}
     />
   )
@@ -110,27 +251,30 @@ function SelectLabel({
 function SelectItem({
   className,
   children,
+  disabled,
   ...props
-}: SelectPrimitive.Item.Props) {
+}: React.ComponentProps<typeof SelectPrimitive.Item>) {
+  const query = React.useContext(SelectSearchContext)
+  const hiddenBySearch = query.trim() !== "" && !selectMatches(query, props.textValue ?? selectTextOf(children))
   return (
     <SelectPrimitive.Item
       data-slot="select-item"
+      disabled={disabled || hiddenBySearch}
+      hidden={hiddenBySearch || undefined}
       className={cn(
-        "relative flex w-full cursor-default items-center gap-1.5 min-h-9 rounded-inner py-2 pr-8 pl-2.5 text-sm outline-hidden select-none focus:bg-accent focus:text-accent-foreground not-data-[variant=destructive]:focus:**:text-accent-foreground data-disabled:pointer-events-none data-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 *:[span]:last:flex *:[span]:last:items-center *:[span]:last:gap-2",
+        "cn-select-item relative flex w-full cursor-default items-center outline-hidden select-none data-disabled:pointer-events-none data-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0",
         className
       )}
       {...props}
     >
-      <SelectPrimitive.ItemText className="flex flex-1 shrink-0 gap-2 whitespace-nowrap">
-        {children}
-      </SelectPrimitive.ItemText>
-      <SelectPrimitive.ItemIndicator
-        render={
-          <span className="pointer-events-none absolute right-2 flex size-4 items-center justify-center" />
-        }
-      >
-        <CheckIcon className="pointer-events-none" />
-      </SelectPrimitive.ItemIndicator>
+      <span className="cn-select-item-indicator">
+        <SelectPrimitive.ItemIndicator>
+          <CheckIcon
+            className="cn-select-item-indicator-icon pointer-events-none"
+          />
+        </SelectPrimitive.ItemIndicator>
+      </span>
+      <SelectPrimitive.ItemText>{children}</SelectPrimitive.ItemText>
     </SelectPrimitive.Item>
   )
 }
@@ -138,11 +282,13 @@ function SelectItem({
 function SelectSeparator({
   className,
   ...props
-}: SelectPrimitive.Separator.Props) {
+}: React.ComponentProps<typeof SelectPrimitive.Separator>) {
+  const query = React.useContext(SelectSearchContext)
   return (
     <SelectPrimitive.Separator
       data-slot="select-separator"
-      className={cn("pointer-events-none -mx-1 my-1 h-px bg-border", className)}
+      hidden={query.trim() !== "" || undefined}
+      className={cn("cn-select-separator pointer-events-none", className)}
       {...props}
     />
   )
@@ -151,38 +297,32 @@ function SelectSeparator({
 function SelectScrollUpButton({
   className,
   ...props
-}: React.ComponentProps<typeof SelectPrimitive.ScrollUpArrow>) {
+}: React.ComponentProps<typeof SelectPrimitive.ScrollUpButton>) {
   return (
-    <SelectPrimitive.ScrollUpArrow
+    <SelectPrimitive.ScrollUpButton
       data-slot="select-scroll-up-button"
-      className={cn(
-        "top-0 z-10 flex w-full cursor-default items-center justify-center bg-popover py-1 [&_svg:not([class*='size-'])]:size-4",
-        className
-      )}
+      className={cn("cn-select-scroll-up-button", className)}
       {...props}
     >
       <ChevronUpIcon
       />
-    </SelectPrimitive.ScrollUpArrow>
+    </SelectPrimitive.ScrollUpButton>
   )
 }
 
 function SelectScrollDownButton({
   className,
   ...props
-}: React.ComponentProps<typeof SelectPrimitive.ScrollDownArrow>) {
+}: React.ComponentProps<typeof SelectPrimitive.ScrollDownButton>) {
   return (
-    <SelectPrimitive.ScrollDownArrow
+    <SelectPrimitive.ScrollDownButton
       data-slot="select-scroll-down-button"
-      className={cn(
-        "bottom-0 z-10 flex w-full cursor-default items-center justify-center bg-popover py-1 [&_svg:not([class*='size-'])]:size-4",
-        className
-      )}
+      className={cn("cn-select-scroll-down-button", className)}
       {...props}
     >
       <ChevronDownIcon
       />
-    </SelectPrimitive.ScrollDownArrow>
+    </SelectPrimitive.ScrollDownButton>
   )
 }
 

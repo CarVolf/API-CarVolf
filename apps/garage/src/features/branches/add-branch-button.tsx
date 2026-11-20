@@ -28,7 +28,7 @@ export function AddBranchButton({ locations, allowance }: { locations: LocationO
           <Plus />
           Add Branch
         </Button>
-        <span className="txt-compact-xsmall text-ui-fg-muted">
+        <span className="text-xs text-muted-foreground">
           Your plan allows {allowance.max} branch{allowance.max === 1 ? "" : "es"}.
         </span>
       </div>
@@ -123,8 +123,8 @@ function NewBranchSheet({ open, onOpenChange, locations }: { open: boolean; onOp
             </FormField>
           </div>
         </form>
-        <SheetFooter className="flex-row justify-end gap-2 hairline-t border-ui-border-base">
-          <Button type="button" variant="transparent" onClick={() => close(false)}>
+        <SheetFooter className="flex-row justify-end gap-2 border-t border-border">
+          <Button type="button" variant="ghost" onClick={() => close(false)}>
             Cancel
           </Button>
           <Button type="submit" form="new-branch-form" disabled={pending}>

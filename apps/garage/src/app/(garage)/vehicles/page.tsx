@@ -58,7 +58,7 @@ async function OwnersAndVehicles({ ctx, sp }: { ctx: GarageContext; sp: SP }) {
           </>
         }
       />
-      <div className="mb-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
+      <div className="mb-4 grid grid-cols-2 gap-4 lg:grid-cols-4">
         <StatCard label="Total Customers" value={stats.total} icon={Users} />
         <StatCard label="In Workshop" value={stats.inWorkshop} hint="Customers with an open job" icon={Wrench} />
         <StatCard label="Vehicles" value={stats.vehicles} icon={CarFront} />
@@ -99,7 +99,7 @@ async function VehicleList({ ctx, sp }: { ctx: GarageContext; sp: SP }) {
           </>
         }
       />
-      <div className="mb-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
+      <div className="mb-4 grid grid-cols-2 gap-4 lg:grid-cols-4">
         <StatCard label="Total Vehicles" value={stats.total} />
         <StatCard label="In Workshop" value={stats.inWorkshop} />
         <StatCard label="Insurance Due" value={stats.insuranceDue} hint="Expired or due within 30 days" />

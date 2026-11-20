@@ -66,7 +66,7 @@ export default async function PurchaseOrderPage({ params }: PageProps<"/inventor
             </CardHeader>
             <Table label="Order items">
               <TableHeader>
-                <TableRow className="hairline-t">
+                <TableRow className="border-t">
                   <TableHead>Part</TableHead>
                   <TableHead className="text-right">Ordered</TableHead>
                   <TableHead className="text-right">Received</TableHead>
@@ -80,58 +80,58 @@ export default async function PurchaseOrderPage({ params }: PageProps<"/inventor
                 {lines.map((l) => (
                   <TableRow key={l.id}>
                     <TableCell>
-                      <div className="txt-compact-small-plus">{l.partName}</div>
-                      <div className="font-mono txt-compact-xsmall whitespace-nowrap text-ui-fg-muted">{l.partNumber}</div>
+                      <div className="text-sm font-medium">{l.partName}</div>
+                      <div className="font-mono text-xs whitespace-nowrap text-muted-foreground">{l.partNumber}</div>
                     </TableCell>
-                    <TableCell className="text-right txt-numeric whitespace-nowrap">{formatQty(l.quantityOrdered, l.unit)}</TableCell>
-                    <TableCell className="text-right txt-numeric whitespace-nowrap">{formatQty(l.quantityReceived)}</TableCell>
-                    <TableCell className="text-right txt-numeric whitespace-nowrap">{formatQty(remainingQty(l))}</TableCell>
-                    <TableCell className="text-right txt-numeric whitespace-nowrap">
-                      {l.unitCost != null ? formatINR(l.unitCost / 100) : <span className="text-ui-fg-muted">Not priced</span>}
+                    <TableCell className="text-right tabular-nums whitespace-nowrap">{formatQty(l.quantityOrdered, l.unit)}</TableCell>
+                    <TableCell className="text-right tabular-nums whitespace-nowrap">{formatQty(l.quantityReceived)}</TableCell>
+                    <TableCell className="text-right tabular-nums whitespace-nowrap">{formatQty(remainingQty(l))}</TableCell>
+                    <TableCell className="text-right tabular-nums whitespace-nowrap">
+                      {l.unitCost != null ? formatINR(l.unitCost / 100) : <span className="text-muted-foreground">Not priced</span>}
                     </TableCell>
-                    <TableCell className="text-right txt-numeric">{formatRateBp(l.taxRate)}</TableCell>
-                    <TableCell className="text-right txt-numeric whitespace-nowrap">
+                    <TableCell className="text-right tabular-nums">{formatRateBp(l.taxRate)}</TableCell>
+                    <TableCell className="text-right tabular-nums whitespace-nowrap">
                       {l.unitCost != null ? formatINR(lineGross(l.quantityOrdered, l.unitCost) / 100) : "—"}
                     </TableCell>
                   </TableRow>
                 ))}
               </TableBody>
             </Table>
-            <div className="flex justify-end hairline-t border-ui-border-base p-4">
-              <dl className="flex w-full max-w-xs flex-col gap-2 txt-compact-small">
+            <div className="flex justify-end border-t border-border p-4">
+              <dl className="flex w-full max-w-xs flex-col gap-2 text-sm">
                 <div className="flex justify-between">
-                  <dt className="text-ui-fg-subtle">Subtotal</dt>
-                  <dd className="txt-numeric">{formatINR(totals.taxableAmount / 100)}</dd>
+                  <dt className="text-muted-foreground">Subtotal</dt>
+                  <dd className="tabular-nums">{formatINR(totals.taxableAmount / 100)}</dd>
                 </div>
                 {interState ? (
                   <div className="flex justify-between">
-                    <dt className="text-ui-fg-subtle">IGST</dt>
-                    <dd className="txt-numeric">{formatINR(totals.igst / 100)}</dd>
+                    <dt className="text-muted-foreground">IGST</dt>
+                    <dd className="tabular-nums">{formatINR(totals.igst / 100)}</dd>
                   </div>
                 ) : (
                   <>
                     <div className="flex justify-between">
-                      <dt className="text-ui-fg-subtle">CGST</dt>
-                      <dd className="txt-numeric">{formatINR(totals.cgst / 100)}</dd>
+                      <dt className="text-muted-foreground">CGST</dt>
+                      <dd className="tabular-nums">{formatINR(totals.cgst / 100)}</dd>
                     </div>
                     <div className="flex justify-between">
-                      <dt className="text-ui-fg-subtle">SGST</dt>
-                      <dd className="txt-numeric">{formatINR(totals.sgst / 100)}</dd>
+                      <dt className="text-muted-foreground">SGST</dt>
+                      <dd className="tabular-nums">{formatINR(totals.sgst / 100)}</dd>
                     </div>
                   </>
                 )}
                 {totals.roundOff !== 0 && (
                   <div className="flex justify-between">
-                    <dt className="text-ui-fg-subtle">Round Off</dt>
-                    <dd className="txt-numeric">{formatINR(totals.roundOff / 100)}</dd>
+                    <dt className="text-muted-foreground">Round Off</dt>
+                    <dd className="tabular-nums">{formatINR(totals.roundOff / 100)}</dd>
                   </div>
                 )}
-                <div className="flex justify-between hairline-t border-ui-border-base pt-2 txt-compact-medium-plus">
+                <div className="flex justify-between border-t border-border pt-2 text-sm font-medium">
                   <dt>Total</dt>
-                  <dd className="txt-numeric">{formatINR(totals.total / 100)}</dd>
+                  <dd className="tabular-nums">{formatINR(totals.total / 100)}</dd>
                 </div>
                 {unpriced > 0 && (
-                  <p className="txt-compact-xsmall text-ui-fg-muted">
+                  <p className="text-xs text-muted-foreground">
                     {unpriced} item{unpriced === 1 ? "" : "s"} not priced yet; counted as ₹0.
                   </p>
                 )}
@@ -144,7 +144,7 @@ export default async function PurchaseOrderPage({ params }: PageProps<"/inventor
                 <CardTitle>Notes</CardTitle>
               </CardHeader>
               <CardContent>
-                <p className="txt-small whitespace-pre-line text-ui-fg-subtle">{po.notes}</p>
+                <p className="text-sm whitespace-pre-line text-muted-foreground">{po.notes}</p>
               </CardContent>
             </Card>
           )}
@@ -162,7 +162,7 @@ export default async function PurchaseOrderPage({ params }: PageProps<"/inventor
                   ["Status", <PoStatusBadge key="s" status={po.status} />],
                   [
                     "Supplier",
-                    <Link key="sup" href={`/inventory/suppliers/${supplier.id}`} className="text-ui-fg-interactive hover:underline">
+                    <Link key="sup" href={`/inventory/suppliers/${supplier.id}`} className="text-primary hover:underline">
                       {supplier.name}
                     </Link>,
                   ],
@@ -181,13 +181,13 @@ export default async function PurchaseOrderPage({ params }: PageProps<"/inventor
             </CardHeader>
             <CardContent>
               {data.activity.length === 0 ? (
-                <p className="txt-compact-small text-ui-fg-muted">Nothing yet.</p>
+                <p className="text-sm text-muted-foreground">Nothing yet.</p>
               ) : (
                 <ol className="flex flex-col gap-3">
                   {data.activity.map((a) => (
-                    <li key={a.id} className="txt-compact-small">
-                      <p className="text-ui-fg-base">{a.summary}</p>
-                      <p className="txt-compact-xsmall text-ui-fg-muted">
+                    <li key={a.id} className="text-sm">
+                      <p className="text-foreground">{a.summary}</p>
+                      <p className="text-xs text-muted-foreground">
                         {a.actor} · {formatRelativeDate(a.at)}
                       </p>
                     </li>

@@ -30,14 +30,14 @@ export function TableToolbar({ placeholder = "Search…", title, children }: { p
 
   const search = (
     <div className="relative w-full max-w-xs">
-      <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-ui-fg-icon" />
+      <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
       <Input aria-label="Search" value={value} onChange={(e) => setValue(e.target.value)} placeholder={placeholder} className="pl-9" />
     </div>
   );
   if (title) {
     return (
-      <div className="flex flex-wrap items-center justify-between gap-3 p-4">
-        <h2 className="txt-compact-large-plus text-ui-fg-base">{title}</h2>
+      <div className="flex flex-wrap items-center justify-between gap-3 p-5">
+        <h2 className="text-base font-medium text-foreground">{title}</h2>
         <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto sm:justify-end">
           {search}
           {children}

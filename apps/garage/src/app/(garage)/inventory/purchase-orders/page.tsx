@@ -41,17 +41,14 @@ export default async function PurchaseOrdersPage({ searchParams }: PageProps<"/i
           <>
             <ExportCsvButton href="/inventory/purchase-orders/export" params={sp} access={ctx.access} module="inventory" />
             {canCreate && (
-              <Button nativeButton={false} render={<Link href="/inventory/purchase-orders/new" />}>
-                <Plus />
-                Create PO
-              </Button>
+              <Button asChild><Link href="/inventory/purchase-orders/new"><Plus />Create PO</Link></Button>
             )}
           </>
         }
       >
         <InventoryTabs className="mb-0" />
       </TabsRow>
-      <div className="mb-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
+      <div className="mb-4 grid grid-cols-2 gap-4 lg:grid-cols-4">
         <StatCard label="Open POs" value={stats.open} />
         <StatCard label="Awaiting Receipt" value={formatINR(stats.awaitingValue / 100)} hint="Outstanding quantity at ordered cost, incl. GST" />
         <StatCard label="Received This Month" value={stats.receivedThisMonth} />

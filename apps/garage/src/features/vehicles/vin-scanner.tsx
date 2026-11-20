@@ -15,7 +15,7 @@ export function ScanVinButton({ onScan }: { onScan: (vin: string) => void }) {
   const [open, setOpen] = useState(false);
   return (
     <>
-      <Button type="button" variant="transparent" size="icon-small" aria-label="Scan VIN barcode" onClick={() => setOpen(true)}>
+      <Button type="button" variant="ghost" size="icon-sm" aria-label="Scan VIN barcode" onClick={() => setOpen(true)}>
         <ScanBarcode />
       </Button>
       <Presence open={open}>
@@ -79,14 +79,14 @@ function ScanDialog({ open, onOpenChange, onScan }: { open: boolean; onOpenChang
           <DialogDescription>Point the camera at the VIN barcode on the windscreen sticker, door pillar or RC.</DialogDescription>
         </DialogHeader>
         {problem ? (
-          <p role="alert" className="txt-compact-small text-ui-fg-subtle">
+          <p role="alert" className="text-sm text-muted-foreground">
             {problem}
           </p>
         ) : (
-          <video ref={video} muted playsInline className="aspect-video w-full rounded-inner bg-ui-bg-component object-cover" />
+          <video ref={video} muted playsInline className="aspect-video w-full rounded-md bg-muted object-cover" />
         )}
         <DialogFooter>
-          <DialogClose render={<Button variant="secondary" />}>Close</DialogClose>
+          <DialogClose asChild><Button variant="outline">Close</Button></DialogClose>
         </DialogFooter>
       </DialogContent>
     </Dialog>

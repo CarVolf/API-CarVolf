@@ -60,6 +60,8 @@ export type CheckInVehicleOption = {
   customerId: string;
   customerName: string;
   customerPhone: string;
+  /** The last km saved for this vehicle (its record or its latest check-in), to prefill the odometer. */
+  lastOdometerKm: number | null;
   openJob: { id: string; jobNumber: string } | null;
 };
 

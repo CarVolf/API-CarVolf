@@ -20,10 +20,10 @@ type Branch = { id: string; name: string };
 function Label({ garageName, branchName }: { garageName: string; branchName?: string }) {
   return (
     <>
-      <Store aria-hidden className="size-4 shrink-0 text-ui-fg-muted" />
+      <Store aria-hidden className="size-4 shrink-0 text-muted-foreground" />
       <span className="min-w-0 text-left">
-        <span className="block truncate txt-compact-small-plus text-ui-fg-base">{garageName}</span>
-        {branchName && <span className="block truncate txt-compact-xsmall text-ui-fg-subtle">{branchName}</span>}
+        <span className="block truncate text-sm font-medium text-foreground">{garageName}</span>
+        {branchName && <span className="block truncate text-xs text-muted-foreground">{branchName}</span>}
       </span>
     </>
   );
@@ -52,16 +52,16 @@ export function GarageSwitcher({ garageName, branches, activeId }: { garageName:
         disabled={pending}
         aria-label={`Branch: ${active?.name ?? "none"}. Switch branch`}
         className={cn(
-          "flex h-10 max-w-52 items-center gap-2 rounded-control-lg px-1.5 pr-2.5 outline-none transition-colors duration-[120ms] ease-standard hover:bg-ui-bg-base-hover focus-visible:ring-2 focus-visible:ring-ui-border-interactive data-popup-open:bg-ui-bg-base-hover",
+          "flex h-10 max-w-52 items-center gap-2 rounded-lg px-1.5 pr-2.5 outline-none transition-colors duration-[120ms] ease-out hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring data-open:bg-accent",
           pending && "opacity-60",
         )}
       >
         <Label garageName={garageName} branchName={active?.name} />
-        <ChevronDown aria-hidden className="size-4 shrink-0 text-ui-fg-muted" />
+        <ChevronDown aria-hidden className="size-4 shrink-0 text-muted-foreground" />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-64">
         <DropdownMenuGroup>
-          <DropdownMenuLabel className="px-2 py-1.5 txt-compact-xsmall-plus text-ui-fg-subtle">Switch Branch</DropdownMenuLabel>
+          <DropdownMenuLabel className="px-2 py-1.5 text-xs font-medium text-muted-foreground">Switch Branch</DropdownMenuLabel>
           <DropdownMenuRadioGroup
             value={active?.id}
             onValueChange={(value) => {

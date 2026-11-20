@@ -59,10 +59,7 @@ export default async function RwrPage({ searchParams }: { searchParams: Promise<
           canExport ? (
             <>
               <ExportCsvButton href="/rwr/export" params={new URLSearchParams(qs)} />
-              <Button variant="secondary" nativeButton={false} render={<Link href={`/rwr/report${qs ? `?${qs}` : ""}`} />}>
-                <Printer />
-                Print Report
-              </Button>
+              <Button variant="outline" asChild><Link href={`/rwr/report${qs ? `?${qs}` : ""}`}><Printer />Print Report</Link></Button>
             </>
           ) : undefined
         }
@@ -77,7 +74,7 @@ export default async function RwrPage({ searchParams }: { searchParams: Promise<
         />
       </TabsRow>
 
-      <div className="mb-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
+      <div className="mb-4 grid grid-cols-2 gap-4 lg:grid-cols-4">
         <StatCard label="Total RWR" value={stats.total} hint={periodLabel(filters.period)} />
         <StatCard label="Awaiting Handover" value={stats.awaiting} />
         <StatCard label="Rejected Estimates" value={stats.rejectedEstimates} hint="Walked away at the estimate" />
@@ -151,10 +148,7 @@ export default async function RwrPage({ searchParams }: { searchParams: Promise<
         <Card className="gap-0 py-0">
           <TableToolbar placeholder="Job ID, customer, mobile or registration">
             {filters.reason && (
-              <Button variant="secondary" size="small" nativeButton={false} render={<Link href={rwrHref({ ...filters, reason: undefined })} replace scroll={false} />}>
-                Reason: {RWR_REASONS[filters.reason]}
-                <X aria-label="Clear reason filter" />
-              </Button>
+              <Button variant="outline" size="sm" asChild><Link href={rwrHref({ ...filters, reason: undefined })} replace scroll={false}>Reason: {RWR_REASONS[filters.reason]}<X aria-label="Clear reason filter" /></Link></Button>
             )}
           </TableToolbar>
           <RwrTable

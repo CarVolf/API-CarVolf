@@ -45,11 +45,11 @@ export function ChangePasswordForm() {
         {(p) => <Input {...p} {...register("confirm")} type="password" autoComplete="new-password" />}
       </FormField>
       {formError && (
-        <p role="alert" className="txt-compact-small text-ui-fg-error">
+        <p role="alert" className="text-sm text-destructive">
           {formError}
         </p>
       )}
-      <Button type="submit" size="large" disabled={pending}>
+      <Button type="submit" size="lg" disabled={pending}>
         {pending ? "Saving…" : "Save Password"}
       </Button>
     </form>
@@ -61,7 +61,7 @@ export function SignOutLink() {
   const router = useRouter();
   return (
     <Button
-      variant="transparent"
+      variant="ghost"
       onClick={async () => {
         await signOut();
         router.replace("/login");

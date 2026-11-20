@@ -97,7 +97,7 @@ export function ChangePasswordForm() {
         </FormField>
       </div>
       <div className="flex items-center justify-between gap-3">
-        <p className="txt-compact-xsmall text-ui-fg-muted">Other devices are signed out; this one stays signed in.</p>
+        <p className="text-xs text-muted-foreground">Other devices are signed out; this one stays signed in.</p>
         <Button type="submit" disabled={pending}>
           {pending ? "Saving…" : "Change Password"}
         </Button>
@@ -113,8 +113,8 @@ export function SignOutOthersButton({ count }: { count: number }) {
   const [left, setLeft] = useState(count);
   return (
     <Button
-      variant="secondary"
-      size="small"
+      variant="outline"
+      size="sm"
       disabled={pending || left === 0}
       onClick={() =>
         startTransition(async () => {

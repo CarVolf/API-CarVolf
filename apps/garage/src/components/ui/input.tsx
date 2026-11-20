@@ -1,19 +1,40 @@
+"use client";
+
 import * as React from "react"
-import { Input as InputPrimitive } from "@base-ui/react/input"
+import { EyeIcon, EyeOffIcon } from "lucide-react"
 import { cn } from "@/lib/utils"
 
+const inputClassName =
+  "cn-input w-full min-w-0 outline-none file:inline-flex file:border-0 file:bg-transparent file:text-foreground placeholder:text-muted-foreground disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50"
+
 function Input({ className, type, ...props }: React.ComponentProps<"input">) {
-  return (
-    <InputPrimitive
-      type={type}
-      data-slot="input"
-      className={cn(
-        "h-10 w-full min-w-0 rounded-control hairline border-ui-border-field bg-ui-bg-field px-3.5 txt-compact-medium text-ui-fg-base transition-colors duration-[120ms] ease-standard outline-none placeholder:text-ui-fg-muted hover:bg-ui-bg-field-hover focus-visible:border-ui-border-interactive focus-visible:bg-ui-bg-base disabled:cursor-not-allowed disabled:opacity-40 aria-invalid:border-ui-border-error file:inline-flex file:h-6 file:border-0 file:bg-transparent file:txt-compact-small-plus file:text-ui-fg-base",
-        className
-      )}
-      {...props}
-    />
-  )
+  // Ghost-UI: password inputs get a show/hide (eye) button.
+  const [revealed, setRevealed] = React.useState(false)
+  if (type === "password") {
+    return (
+      <div data-slot="input-password" className="relative w-full min-w-0">
+        <input
+          type={revealed ? "text" : "password"}
+          data-slot="input"
+          className={cn(inputClassName, "pr-10", className)}
+          {...props}
+        />
+        <button
+          type="button"
+          data-slot="input-password-toggle"
+          onClick={() => setRevealed((r) => !r)}
+          disabled={props.disabled}
+          aria-label={revealed ? "Hide password" : "Show password"}
+          aria-pressed={revealed}
+          aria-controls={props.id}
+          className="absolute inset-y-0 right-0 flex w-10 items-center justify-center rounded-r-lg text-muted-foreground outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50 [&_svg]:size-4"
+        >
+          {revealed ? <EyeOffIcon aria-hidden="true" /> : <EyeIcon aria-hidden="true" />}
+        </button>
+      </div>
+    )
+  }
+  return <input type={type} data-slot="input" className={cn(inputClassName, className)} {...props} />
 }
 
 export { Input }

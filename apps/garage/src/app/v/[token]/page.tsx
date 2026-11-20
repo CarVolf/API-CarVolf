@@ -13,7 +13,7 @@ export const metadata: Metadata = { title: "Service History", robots: { index: f
 /** Public page behind the windscreen QR sticker. No login; no prices, owner name or phone. */
 export default function PublicVehiclePage({ params }: PageProps<"/v/[token]">) {
   return (
-    <div className="flex flex-1 flex-col bg-ui-bg-subtle">
+    <div className="flex flex-1 flex-col bg-background">
     <main className="mx-auto flex w-full max-w-md flex-col gap-6 px-4 py-8">
       <Logo className="w-36" eager />
       <Suspense fallback={<HistorySkeleton />}>
@@ -30,9 +30,9 @@ async function VehicleHistory({ params }: { params: Promise<{ token: string }> }
   const allowed = await limitByIp("public-vehicle", RATE_LIMITS.publicVehicleIp);
   if (!allowed.allowed) {
     return (
-      <section role="alert" className="rounded-card hairline border-ui-border-base bg-ui-bg-base p-4">
-        <h1 className="txt-compact-medium-plus text-ui-fg-base">Service History Unavailable</h1>
-        <p className="mt-1 txt-compact-small text-ui-fg-subtle">{tooManyMessage(allowed.retryAfter, "requests from this network")}</p>
+      <section role="alert" className="rounded-xl border border-border bg-card p-5">
+        <h1 className="text-sm font-medium text-foreground">Service History Unavailable</h1>
+        <p className="mt-1 text-sm text-muted-foreground">{tooManyMessage(allowed.retryAfter, "requests from this network")}</p>
       </section>
     );
   }
@@ -41,32 +41,32 @@ async function VehicleHistory({ params }: { params: Promise<{ token: string }> }
 
   return (
     <>
-      <section className="rounded-card hairline border-ui-border-base bg-ui-bg-base p-4">
-        <p className="txt-compact-xsmall text-ui-fg-muted">Serviced at {v.garageName}</p>
-        <h1 className="mt-1 font-mono h2-core text-ui-fg-base">{v.registrationNo}</h1>
-        <p className="mt-0.5 txt-compact-small text-ui-fg-subtle">{vehicleTitle(v)}</p>
-        <dl className="mt-4 hairline-t border-ui-border-base pt-3">
-          <dt className="txt-compact-xsmall text-ui-fg-muted">Next Service</dt>
-          <dd className="mt-0.5 txt-compact-small-plus text-ui-fg-base">{v.nextServiceDue ? formatDate(v.nextServiceDue) : "Not scheduled"}</dd>
+      <section className="rounded-xl border border-border bg-card p-5">
+        <p className="text-xs text-muted-foreground">Serviced at {v.garageName}</p>
+        <h1 className="mt-1 font-mono text-lg font-semibold text-foreground">{v.registrationNo}</h1>
+        <p className="mt-0.5 text-sm text-muted-foreground">{vehicleTitle(v)}</p>
+        <dl className="mt-4 border-t border-border pt-3">
+          <dt className="text-xs text-muted-foreground">Next Service</dt>
+          <dd className="mt-0.5 text-sm font-medium text-foreground">{v.nextServiceDue ? formatDate(v.nextServiceDue) : "Not scheduled"}</dd>
         </dl>
       </section>
 
-      <section className="rounded-card hairline border-ui-border-base bg-ui-bg-base">
-        <h2 className="px-4 pt-4 pb-2 txt-compact-medium-plus text-ui-fg-base">Recent Visits</h2>
+      <section className="rounded-xl border border-border bg-card">
+        <h2 className="px-4 pt-4 pb-2 text-sm font-medium text-foreground">Recent Visits</h2>
         {v.visits.length === 0 ? (
-          <p className="px-4 pb-4 txt-compact-small text-ui-fg-muted">No visits recorded yet.</p>
+          <p className="px-4 pb-4 text-sm text-muted-foreground">No visits recorded yet.</p>
         ) : (
           <ol>
             {v.visits.map((j) => (
-              <li key={j.id} className="flex items-center justify-between gap-3 hairline-t border-ui-border-base px-4 py-2.5 txt-compact-small">
-                <span className="text-ui-fg-base">{formatDate(j.checkedInAt)}</span>
-                <span className="font-mono text-ui-fg-subtle">{j.jobNumber}</span>
+              <li key={j.id} className="flex items-center justify-between gap-3 border-t border-border px-4 py-2.5 text-sm">
+                <span className="text-foreground">{formatDate(j.checkedInAt)}</span>
+                <span className="font-mono text-muted-foreground">{j.jobNumber}</span>
               </li>
             ))}
           </ol>
         )}
       </section>
-      <p className="txt-compact-xsmall text-ui-fg-muted">For invoices and service details, contact {v.garageName}.</p>
+      <p className="text-xs text-muted-foreground">For invoices and service details, contact {v.garageName}.</p>
     </>
   );
 }
@@ -74,8 +74,8 @@ async function VehicleHistory({ params }: { params: Promise<{ token: string }> }
 function HistorySkeleton() {
   return (
     <div role="status" className="flex flex-col gap-4" aria-busy="true" aria-label="Loading service history">
-      <Skeleton className="h-36 w-full rounded-card" />
-      <Skeleton className="h-48 w-full rounded-card" />
+      <Skeleton className="h-36 w-full rounded-xl" />
+      <Skeleton className="h-48 w-full rounded-xl" />
     </div>
   );
 }

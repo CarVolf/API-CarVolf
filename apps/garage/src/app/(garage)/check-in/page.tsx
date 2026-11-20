@@ -63,7 +63,7 @@ export default async function CheckInPage({ searchParams }: { searchParams: Prom
       >
         <SectionTabs entry="service_order" access={ctx.access} label="Service Orders" className="mb-0" />
       </TabsRow>
-      <div className="mb-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
+      <div className="mb-4 grid grid-cols-2 gap-4 lg:grid-cols-4">
         <StatCard label="Awaiting Decision" value={stats.awaiting} />
         <StatCard label="Estimates Sent" value={stats.estimatesSent} />
         <StatCard label="Checked In Today" value={stats.today} />

@@ -9,7 +9,7 @@ import { columnHelper, DataTable, type Columns } from "@/components/data-table/d
 import { FormCombobox } from "@/components/forms/fields";
 import { FormField } from "@/components/forms/form-field";
 import { EmptyState } from "@/components/layout/empty-state";
-import { Badge } from "@/components/ui/badge";
+import { StatusBadge } from "@/components/carvolf/status-badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
@@ -58,7 +58,7 @@ function StateDialog({ row, open, onClose }: { row: StateRow | null; open: boole
         control={control}
         name="isUnionTerritory"
         render={({ field }) => (
-          <label className="flex items-center gap-2 txt-compact-medium text-ui-fg-base">
+          <label className="flex items-center gap-2 text-sm text-foreground">
             <Checkbox checked={Boolean(field.value)} onCheckedChange={(v) => field.onChange(Boolean(v))} />
             Union territory
           </label>
@@ -119,8 +119,8 @@ export function StatesTable({ rows, filtered }: { rows: StateRow[]; filtered: bo
         header: "State",
         cell: ({ row }) => (
           <div className="flex flex-wrap items-center gap-2">
-            <span className="txt-compact-small-plus">{row.original.name}</span>
-            {row.original.isUnionTerritory && <Badge color={markerColor}>Union Territory</Badge>}
+            <span className="text-sm font-medium">{row.original.name}</span>
+            {row.original.isUnionTerritory && <StatusBadge tone={markerColor}>Union Territory</StatusBadge>}
           </div>
         ),
       }),
@@ -129,12 +129,12 @@ export function StatesTable({ rows, filtered }: { rows: StateRow[]; filtered: bo
       stateCol.accessor("cities", {
         header: "Cities",
         cell: ({ row }) => (
-          <Link href={`/admin/master/locations/cities?state=${row.original.id}`} className="txt-numeric text-ui-fg-interactive hover:underline">
+          <Link href={`/admin/master/locations/cities?state=${row.original.id}`} className="tabular-nums text-primary hover:underline">
             {formatNumber(row.original.cities)}
           </Link>
         ),
       }),
-      stateCol.accessor("used", { header: "Used By", cell: ({ row }) => <span className="txt-numeric text-ui-fg-subtle">{formatNumber(row.original.used)}</span> }),
+      stateCol.accessor("used", { header: "Used By", cell: ({ row }) => <span className="tabular-nums text-muted-foreground">{formatNumber(row.original.used)}</span> }),
       stateCol.display({
         id: "actions",
         header: () => <span className="sr-only">Actions</span>,
@@ -183,9 +183,9 @@ export function CitiesTable({ rows, filtered, states }: { rows: CityRow[]; filte
   const { editing, setEditing, removing, setRemoving } = useEditing<CityRow>();
   const columns = useMemo<Columns<CityRow>>(
     () => [
-      cityCol.accessor("name", { header: "City", cell: ({ row }) => <span className="txt-compact-small-plus">{row.original.name}</span> }),
+      cityCol.accessor("name", { header: "City", cell: ({ row }) => <span className="text-sm font-medium">{row.original.name}</span> }),
       cityCol.accessor("stateName", { header: "State" }),
-      cityCol.accessor("used", { header: "Used By", cell: ({ row }) => <span className="txt-numeric text-ui-fg-subtle">{formatNumber(row.original.used)}</span> }),
+      cityCol.accessor("used", { header: "Used By", cell: ({ row }) => <span className="tabular-nums text-muted-foreground">{formatNumber(row.original.used)}</span> }),
       cityCol.display({
         id: "actions",
         header: () => <span className="sr-only">Actions</span>,

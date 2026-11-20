@@ -9,7 +9,7 @@ import { columnHelper, DataTable, type Columns } from "@/components/data-table/d
 import { FormCombobox, FormSelect } from "@/components/forms/fields";
 import { FormField } from "@/components/forms/form-field";
 import { EmptyState } from "@/components/layout/empty-state";
-import { Badge } from "@/components/ui/badge";
+import { StatusBadge } from "@/components/carvolf/status-badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { formatNumber } from "@/lib/format";
@@ -28,14 +28,14 @@ const BODY_OPTIONS = [{ value: "", label: "Not specified" }, ...BODY_TYPES.map((
 const FUEL_OPTIONS = FUELS.map((f) => ({ value: f, label: FUEL_LABELS[f] }));
 const TX_OPTIONS = TRANSMISSIONS.map((t) => ({ value: t, label: TRANSMISSION_LABELS[t] }));
 
-const StatusTag = ({ status }: { status: keyof typeof masterStatus }) => <Badge color={masterStatus[status].color}>{masterStatus[status].label}</Badge>;
+const StatusTag = ({ status }: { status: keyof typeof masterStatus }) => <StatusBadge tone={masterStatus[status].color}>{masterStatus[status].label}</StatusBadge>;
 const Count = ({ n, href }: { n: number; href?: string }) =>
   href && n > 0 ? (
-    <Link href={href} className="txt-numeric text-ui-fg-interactive hover:underline">
+    <Link href={href} className="tabular-nums text-primary hover:underline">
       {formatNumber(n)}
     </Link>
   ) : (
-    <span className="txt-numeric text-ui-fg-subtle">{formatNumber(n)}</span>
+    <span className="tabular-nums text-muted-foreground">{formatNumber(n)}</span>
   );
 
 // ---------- Dialogs ----------
@@ -108,7 +108,7 @@ function ModelDialog({ row, pickers, defaultMakeId, open, onClose }: { row: Mode
           {(p) => <FormSelect {...p} control={control} name="bodyType" options={BODY_OPTIONS} />}
         </FormField>
         <FormField label="Launch Year" error={e.launchYear?.message}>
-          {(p) => <Input {...p} {...register("launchYear")} inputMode="numeric" maxLength={4} placeholder="2024" className="txt-numeric" />}
+          {(p) => <Input {...p} {...register("launchYear")} inputMode="numeric" maxLength={4} placeholder="2024" className="tabular-nums" />}
         </FormField>
       </div>
       <FormField label="Status" required error={e.status?.message}>
@@ -153,7 +153,7 @@ function VariantDialog({ row, pickers, defaultModelId, open, onClose }: { row: V
           {(p) => <FormSelect {...p} control={control} name="transmission" options={TX_OPTIONS} />}
         </FormField>
         <FormField label="Engine (cc)" error={e.engineCc?.message}>
-          {(p) => <Input {...p} {...register("engineCc")} inputMode="numeric" maxLength={5} placeholder="1197" className="txt-numeric" />}
+          {(p) => <Input {...p} {...register("engineCc")} inputMode="numeric" maxLength={5} placeholder="1197" className="tabular-nums" />}
         </FormField>
         <FormField label="Status" required error={e.status?.message}>
           {(p) => <FormSelect {...p} control={control} name="status" options={STATUS_OPTIONS} />}
@@ -196,7 +196,7 @@ export function MakesTable({ rows, filtered }: { rows: MakeRow[]; filtered: bool
   const { editing, setEditing, removing, setRemoving } = useEditing<MakeRow>();
   const columns = useMemo<Columns<MakeRow>>(
     () => [
-      makeCol.accessor("name", { header: "Manufacturer", cell: ({ row }) => <span className="txt-compact-small-plus">{row.original.name}</span> }),
+      makeCol.accessor("name", { header: "Manufacturer", cell: ({ row }) => <span className="text-sm font-medium">{row.original.name}</span> }),
       makeCol.accessor("segment", { header: "Segment", cell: ({ row }) => SEGMENT_LABELS[row.original.segment] }),
       makeCol.accessor("country", { header: "Country", cell: ({ row }) => row.original.country ?? "—" }),
       makeCol.accessor("models", { header: "Models", cell: ({ row }) => <Count n={row.original.models} href={`/admin/master/vehicles/models?make=${row.original.id}`} /> }),
@@ -261,13 +261,13 @@ export function ModelsTable({ rows, filtered, pickers }: { rows: ModelRow[]; fil
         header: "Model",
         cell: ({ row }) => (
           <div>
-            <div className="txt-compact-small-plus">{row.original.name}</div>
-            <div className="txt-compact-xsmall text-ui-fg-muted">{row.original.makeName}</div>
+            <div className="text-sm font-medium">{row.original.name}</div>
+            <div className="text-xs text-muted-foreground">{row.original.makeName}</div>
           </div>
         ),
       }),
       modelCol.accessor("bodyType", { header: "Body Type", cell: ({ row }) => bodyTypeLabel(row.original.bodyType) }),
-      modelCol.accessor("launchYear", { header: "Launched", cell: ({ row }) => <span className="txt-numeric">{row.original.launchYear ?? "—"}</span> }),
+      modelCol.accessor("launchYear", { header: "Launched", cell: ({ row }) => <span className="tabular-nums">{row.original.launchYear ?? "—"}</span> }),
       modelCol.accessor("variants", { header: "Variants", cell: ({ row }) => <Count n={row.original.variants} href={`/admin/master/vehicles/variants?model=${row.original.id}`} /> }),
       modelCol.accessor("vehicles", { header: "Vehicles", cell: ({ row }) => <Count n={row.original.vehicles} /> }),
       modelCol.accessor("status", { header: "Status", cell: ({ row }) => <StatusTag status={row.original.status} /> }),
@@ -328,8 +328,8 @@ export function VariantsTable({ rows, filtered, pickers }: { rows: VariantRow[];
         header: "Variant",
         cell: ({ row }) => (
           <div>
-            <div className="txt-compact-small-plus">{row.original.name}</div>
-            <div className="txt-compact-xsmall text-ui-fg-muted">
+            <div className="text-sm font-medium">{row.original.name}</div>
+            <div className="text-xs text-muted-foreground">
               {row.original.makeName} {row.original.modelName}
             </div>
           </div>

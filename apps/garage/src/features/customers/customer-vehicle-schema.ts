@@ -123,4 +123,5 @@ export type CustomerVehicleResult = {
   registrationNo: string;
   make: string;
   model: string;
+  odometerKm: number;
 };

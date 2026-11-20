@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { History } from "lucide-react";
 import { DetailList } from "@/components/layout/detail-list";
 import { EmptyState } from "@/components/layout/empty-state";
-import { Badge } from "@/components/ui/badge";
+import { StatusBadge } from "@/components/carvolf/status-badge";
 import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { getLocationOptions } from "@/features/master/locations";
 import { EditGarageDetailsButton } from "@/features/platform/garages/garage-details-sheet";
@@ -75,17 +75,17 @@ export default async function GarageOverviewPage({ params }: PageProps<"/admin/g
           </CardHeader>
           <ul>
             {branches.map((b) => (
-              <li key={b.id} className="flex flex-wrap items-start justify-between gap-2 hairline-t border-ui-border-base px-4 py-3">
+              <li key={b.id} className="flex flex-wrap items-start justify-between gap-2 border-t border-border px-4 py-3">
                 <div className="min-w-0">
-                  <p className="txt-compact-small-plus text-ui-fg-base">
-                    {b.name} <span className="font-mono txt-compact-xsmall text-ui-fg-muted">{b.code}</span>
+                  <p className="text-sm font-medium text-foreground">
+                    {b.name} <span className="font-mono text-xs text-muted-foreground">{b.code}</span>
                   </p>
-                  <p className="txt-compact-small text-ui-fg-subtle">{[b.addressLine1, b.addressLine2, b.city, b.state, b.pincode].filter(Boolean).join(", ") || "No address"}</p>
-                  {b.gstin && <p className="font-mono txt-compact-xsmall text-ui-fg-muted">{b.gstin}</p>}
+                  <p className="text-sm text-muted-foreground">{[b.addressLine1, b.addressLine2, b.city, b.state, b.pincode].filter(Boolean).join(", ") || "No address"}</p>
+                  {b.gstin && <p className="font-mono text-xs text-muted-foreground">{b.gstin}</p>}
                 </div>
                 <div className="flex items-center gap-1">
-                  {b.isPrimary && <Badge color={markerColor}>Primary</Badge>}
-                  {b.status !== "active" && <Badge color={recordStatus[b.status].color}>{recordStatus[b.status].label}</Badge>}
+                  {b.isPrimary && <StatusBadge tone={markerColor}>Primary</StatusBadge>}
+                  {b.status !== "active" && <StatusBadge tone={recordStatus[b.status].color}>{recordStatus[b.status].label}</StatusBadge>}
                   <EditBranchButton
                     garageId={g.id}
                     branchId={b.id}
@@ -117,7 +117,7 @@ export default async function GarageOverviewPage({ params }: PageProps<"/admin/g
             {owner ? (
               <DetailList columns={1} items={[["Name", owner.name], ["Email", owner.email], ["Mobile", formatMobile(owner.phone)]]} />
             ) : (
-              <p className="txt-compact-small text-ui-fg-muted">No active Garage Admin.</p>
+              <p className="text-sm text-muted-foreground">No active Garage Admin.</p>
             )}
           </CardContent>
         </Card>
@@ -130,9 +130,9 @@ export default async function GarageOverviewPage({ params }: PageProps<"/admin/g
           ) : (
             <ol>
               {history.map((h) => (
-                <li key={h.id} className="hairline-t border-ui-border-base px-4 py-3">
-                  <p className="txt-compact-small text-ui-fg-base">{h.summary ?? h.action}</p>
-                  <p className="txt-compact-xsmall text-ui-fg-muted">
+                <li key={h.id} className="border-t border-border px-4 py-3">
+                  <p className="text-sm text-foreground">{h.summary ?? h.action}</p>
+                  <p className="text-xs text-muted-foreground">
                     {formatDateTime(h.at)}
                     {h.actor ? ` · ${h.actor}` : ""}
                   </p>

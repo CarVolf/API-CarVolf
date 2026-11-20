@@ -8,7 +8,7 @@ import { columnHelper, DataTable, type Columns } from "@/components/data-table/d
 import { FormSelect } from "@/components/forms/fields";
 import { FormField } from "@/components/forms/form-field";
 import { EmptyState } from "@/components/layout/empty-state";
-import { Badge } from "@/components/ui/badge";
+import { StatusBadge } from "@/components/carvolf/status-badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
@@ -82,7 +82,7 @@ function BrandDialog({ row, open, onClose }: { row: PartBrandRow | null; open: b
         control={control}
         name="isOem"
         render={({ field }) => (
-          <label className="flex items-center gap-2 txt-compact-medium text-ui-fg-base">
+          <label className="flex items-center gap-2 text-sm text-foreground">
             <Checkbox checked={Boolean(field.value)} onCheckedChange={(v) => field.onChange(Boolean(v))} />
             OEM (vehicle maker&apos;s genuine parts)
           </label>
@@ -106,14 +106,14 @@ export function AddPartsMasterButton({ kind }: { kind: "category" | "brand" }) {
   );
 }
 
-const Parts = ({ n }: { n: number }) => <span className="txt-numeric text-ui-fg-subtle">{formatNumber(n)}</span>;
+const Parts = ({ n }: { n: number }) => <span className="tabular-nums text-muted-foreground">{formatNumber(n)}</span>;
 
 const catCol = columnHelper<PartCategoryRow>();
 export function PartCategoriesTable({ rows, filtered }: { rows: PartCategoryRow[]; filtered: boolean }) {
   const { editing, setEditing, removing, setRemoving } = useEditing<PartCategoryRow>();
   const columns = useMemo<Columns<PartCategoryRow>>(
     () => [
-      catCol.accessor("name", { header: "Category", cell: ({ row }) => <span className="txt-compact-small-plus">{row.original.name}</span> }),
+      catCol.accessor("name", { header: "Category", cell: ({ row }) => <span className="text-sm font-medium">{row.original.name}</span> }),
       catCol.accessor("hsnCode", { header: "HSN", cell: ({ row }) => <span className="font-mono">{row.original.hsnCode ?? "—"}</span> }),
       catCol.accessor("defaultTaxRate", { header: "Default GST", cell: ({ row }) => formatRate(row.original.defaultTaxRate) }),
       catCol.accessor("parts", { header: "Parts in Garages", cell: ({ row }) => <Parts n={row.original.parts} /> }),
@@ -158,8 +158,8 @@ export function PartBrandsTable({ rows, filtered }: { rows: PartBrandRow[]; filt
   const { editing, setEditing, removing, setRemoving } = useEditing<PartBrandRow>();
   const columns = useMemo<Columns<PartBrandRow>>(
     () => [
-      brandCol.accessor("name", { header: "Brand", cell: ({ row }) => <span className="txt-compact-small-plus">{row.original.name}</span> }),
-      brandCol.accessor("isOem", { header: "Type", cell: ({ row }) => <Badge color={markerColor}>{row.original.isOem ? "OEM" : "Aftermarket"}</Badge> }),
+      brandCol.accessor("name", { header: "Brand", cell: ({ row }) => <span className="text-sm font-medium">{row.original.name}</span> }),
+      brandCol.accessor("isOem", { header: "Type", cell: ({ row }) => <StatusBadge tone={markerColor}>{row.original.isOem ? "OEM" : "Aftermarket"}</StatusBadge> }),
       brandCol.accessor("parts", { header: "Parts in Garages", cell: ({ row }) => <Parts n={row.original.parts} /> }),
       brandCol.display({
         id: "actions",

@@ -21,10 +21,7 @@ export default async function RolesPage() {
         description="What each role can open and change. At least one Garage Admin must remain."
         actions={
           <>
-            <Button variant="transparent" nativeButton={false} render={<Link href="/staff" />}>
-              <ArrowLeft />
-              Staff
-            </Button>
+            <Button variant="ghost" asChild><Link href="/staff"><ArrowLeft />Staff</Link></Button>
             <NewRoleButton roles={roles.map((r) => ({ id: r.id, name: r.name }))} />
           </>
         }

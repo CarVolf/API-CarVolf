@@ -1,27 +1,24 @@
 /**
- * The one tab switcher style (docs/design/design-system.md → Tabs): a `bg-component` track holding
- * 36px items with 16px side padding and 4px between them; the active item sits on a white pill
- * with a hairline that slides from tab to tab (`segmentedPill`). Used by <Tabs> (in-page
- * panels), RouteTabs and QueryTabs (URL tabs) and any other tab bar, so every page switches
- * views the same way. Tracks use `useSegmentedTrack({ pill: true })` (sliding pill, active tab
- * scrolled into view, edge fade).
+ * URL tab bars (RouteTabs, QueryTabs, plan picker) drawn exactly like Ghost-UI <Tabs>
+ * (src/components/ui/tabs.tsx, `.cn-tabs-*` in src/styles/ghost-ui-style.css): a 40px `bg-muted`
+ * track with 3px inset, `rounded-md` items, the active item on a white card with a soft shadow
+ * that slides from tab to tab (`segmentedPill`, useSegmentedTrack). A track wider than its column
+ * scrolls, with the active tab kept in view.
  */
-export const segmentedTrack = "relative flex w-fit max-w-full items-center gap-1 overflow-x-auto rounded-control-lg bg-ui-bg-component p-1";
+export const segmentedTrack =
+  "relative flex h-10 w-fit max-w-full items-center overflow-x-auto no-scrollbar rounded-lg bg-muted p-[3px] text-muted-foreground";
 
 export const segmentedItem =
-  "relative inline-flex h-9 shrink-0 items-center justify-center gap-2 rounded-control border border-transparent px-4 txt-compact-medium-plus whitespace-nowrap text-ui-fg-subtle outline-none hover:text-ui-fg-base focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ui-border-interactive disabled:pointer-events-none disabled:opacity-50 [&_svg]:size-4 [&_svg]:shrink-0";
+  "relative inline-flex h-full shrink-0 items-center justify-center gap-1.5 rounded-md border border-transparent px-3 text-sm font-medium whitespace-nowrap text-foreground/60 outline-none hover:text-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50 [&_svg:not([class*='size-'])]:size-4 [&_svg]:shrink-0";
 
 /**
- * Active tab. Pair with aria-current / aria-selected; <Tabs> applies it via data-active. It paints
- * its own pill until the sliding pill is placed (server render, no JS), then the pill takes over.
+ * Active tab. Pair with aria-current / aria-selected. It paints its own highlight until the
+ * sliding pill is placed (server render, no JS), then the pill takes over.
  */
-export const segmentedItemActive = "bg-ui-bg-base text-ui-fg-base hairline border-ui-border-base";
+export const segmentedItemActive = "bg-card text-foreground shadow-sm";
 
-/**
- * The sliding pill: first child of a track using `useSegmentedTrack({ pill: true })`. Hidden until
- * measured; motion lives in globals.css (`[data-slot="segmented-pill"]`).
- */
-export const segmentedPill = "pointer-events-none absolute inset-y-1 left-0 rounded-control hairline border-ui-border-base bg-ui-bg-base";
+/** The sliding highlight: first child of a track using `useSegmentedTrack({ pill: true })`. */
+export const segmentedPill = "pointer-events-none absolute inset-y-[3px] left-0 rounded-md bg-card shadow-sm";
 
 /** Space between a tab bar and what follows it. */
-export const segmentedGap = "mb-6";
+export const segmentedGap = "mb-4";

@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { AlertTriangle, Check, X } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
+import { StatusBadge } from "@/components/carvolf/status-badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -21,7 +21,7 @@ import type { ApprovalCard as Card, DisplayValue } from "./queries";
 
 function Value({ v, strong }: { v: DisplayValue; strong?: boolean }) {
   return (
-    <span className={cn(v.empty ? "text-ui-fg-muted" : strong ? "text-ui-fg-base txt-compact-medium-plus" : "text-ui-fg-base", v.mono && !v.empty && "font-mono")}>
+    <span className={cn(v.empty ? "text-muted-foreground" : strong ? "text-foreground text-sm font-medium" : "text-foreground", v.mono && !v.empty && "font-mono")}>
       {v.text}
     </span>
   );
@@ -32,8 +32,8 @@ function Notice({ tone, children }: { tone: "warning" | "error"; children: React
     <div
       role={tone === "error" ? "alert" : "status"}
       className={cn(
-        "flex items-start gap-2 rounded-inner hairline px-3 py-2 txt-compact-small",
-        tone === "error" ? "border-ui-tag-red-border bg-ui-tag-red-bg text-ui-tag-red-text" : "border-ui-tag-orange-border bg-ui-tag-orange-bg text-ui-tag-orange-text",
+        "flex items-start gap-2 rounded-md border px-3 py-2 text-sm",
+        tone === "error" ? "border-error/30 bg-error-subtle text-error-text" : "border-warning/30 bg-warning-subtle text-warning-text",
       )}
     >
       <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden />
@@ -49,26 +49,26 @@ export function ApprovalCard({ card }: { card: Card }) {
   const blocked = Boolean(card.invalid) || card.targetMissing;
 
   return (
-    <article className="flex flex-col gap-4 rounded-card hairline border-ui-border-base bg-ui-bg-base p-4" aria-labelledby={`req-${card.id}`}>
+    <article className="flex flex-col gap-4 rounded-xl border border-border bg-card p-5" aria-labelledby={`req-${card.id}`}>
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
-          <h2 id={`req-${card.id}`} className="h3-core text-ui-fg-base">
-            <Link href={`/admin/garages/${card.garage.id}`} className="hover:text-ui-fg-interactive">
+          <h2 id={`req-${card.id}`} className="text-base font-semibold text-foreground">
+            <Link href={`/admin/garages/${card.garage.id}`} className="hover:text-primary">
               {card.garage.name}
             </Link>
-            {card.branchName && <span className="text-ui-fg-subtle"> · {card.branchName}</span>}
+            {card.branchName && <span className="text-muted-foreground"> · {card.branchName}</span>}
           </h2>
-          <p className="mt-0.5 txt-compact-small text-ui-fg-muted">
+          <p className="mt-0.5 text-sm text-muted-foreground">
             <span className="font-mono">{card.garage.code}</span> · Requested by {card.requestedBy ?? "a former staff member"} on {formatDateTime(card.createdAt)}
           </p>
         </div>
         <div className="flex items-center gap-2">
-          <Badge>{card.type}</Badge>
-          <Badge color={tag.color}>{tag.label}</Badge>
+          <StatusBadge>{card.type}</StatusBadge>
+          <StatusBadge tone={tag.color}>{tag.label}</StatusBadge>
         </div>
       </header>
 
-      <div className="overflow-hidden rounded-inner hairline border-ui-border-base">
+      <div className="overflow-hidden rounded-md border border-border">
         <Table label="Requested change">
           <TableHeader>
             <TableRow>
@@ -79,7 +79,7 @@ export function ApprovalCard({ card }: { card: Card }) {
           </TableHeader>
           <TableBody>
             <TableRow className="[tbody_&]:hover:bg-transparent">
-              <th scope="row" className="px-4 py-3 text-left align-middle font-normal text-ui-fg-subtle">
+              <th scope="row" className="px-4 py-3 text-left align-middle font-normal text-muted-foreground">
                 {card.label}
               </th>
               <TableCell>
@@ -103,12 +103,12 @@ export function ApprovalCard({ card }: { card: Card }) {
       {pending && card.warnings.map((w) => <Notice key={w} tone="warning">{w}</Notice>)}
 
       {!pending && (
-        <p className="txt-compact-small text-ui-fg-subtle">
+        <p className="text-sm text-muted-foreground">
           {tag.label} by {card.reviewedBy ?? "CarVolf"}
           {card.reviewedAt ? ` on ${formatDateTime(card.reviewedAt)}` : ""}
           {card.reviewNote ? (
             <>
-              : <span className="text-ui-fg-base">{card.reviewNote}</span>
+              : <span className="text-foreground">{card.reviewNote}</span>
             </>
           ) : null}
         </p>
@@ -116,7 +116,7 @@ export function ApprovalCard({ card }: { card: Card }) {
 
       {pending && (
         <footer className="flex flex-wrap items-center justify-end gap-2">
-          <Button variant="secondary" onClick={() => setDialog("reject")}>
+          <Button variant="outline" onClick={() => setDialog("reject")}>
             <X />
             Reject
           </Button>
@@ -172,7 +172,7 @@ function ApproveDialog({ card, open, onClose }: { card: Card; open: boolean; onC
         </DialogHeader>
         <form id={`approve-${card.id}`} method="post" onSubmit={submit} className="flex flex-col gap-4" noValidate>
           {card.stale && (
-            <label className="flex items-start gap-2 txt-compact-small text-ui-fg-base">
+            <label className="flex items-start gap-2 text-sm text-foreground">
               <Checkbox className="mt-0.5" checked={acknowledged} onCheckedChange={(v) => setAcknowledged(Boolean(v))} />
               <span>
                 Replace the current value <Value v={card.current} />, which changed after the request was filed.
@@ -182,10 +182,10 @@ function ApproveDialog({ card, open, onClose }: { card: Card; open: boolean; onC
           <FormField label="Note" help="Optional. Kept with the request.">
             {(p) => <Textarea {...p} value={note} onChange={(e) => setNote(e.target.value)} maxLength={500} rows={2} />}
           </FormField>
-          {error && <p className="txt-compact-small text-ui-fg-error" role="alert">{error}</p>}
+          {error && <p className="text-sm text-destructive" role="alert">{error}</p>}
         </form>
         <DialogFooter>
-          <DialogClose render={<Button variant="transparent" />}>Cancel</DialogClose>
+          <DialogClose asChild><Button variant="ghost">Cancel</Button></DialogClose>
           <Button type="submit" form={`approve-${card.id}`} disabled={pending}>
             {pending ? "Approving…" : "Approve Change"}
           </Button>
@@ -234,7 +234,7 @@ function RejectDialog({ card, open, onClose }: { card: Card; open: boolean; onCl
           </FormField>
         </form>
         <DialogFooter>
-          <DialogClose render={<Button variant="transparent" />}>Cancel</DialogClose>
+          <DialogClose asChild><Button variant="ghost">Cancel</Button></DialogClose>
           <Button type="submit" form={`reject-${card.id}`} disabled={pending}>
             {pending ? "Rejecting…" : "Reject Change"}
           </Button>

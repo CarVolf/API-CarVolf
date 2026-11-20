@@ -53,7 +53,7 @@ export default async function CompletedPage({ searchParams }: { searchParams: Pr
       >
         <SectionTabs entry="service_order" access={ctx.access} label="Service Orders" className="mb-0" />
       </TabsRow>
-      <div className="mb-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
+      <div className="mb-4 grid grid-cols-2 gap-4 lg:grid-cols-4">
         <StatCard label={`Completed (${period})`} value={stats.completed} />
         <StatCard label="Revenue" value={formatINR(stats.revenue / 100)} hint="Issued invoices on these jobs" />
         <StatCard

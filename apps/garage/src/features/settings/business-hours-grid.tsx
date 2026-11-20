@@ -32,9 +32,9 @@ export function BusinessHoursGrid({
         const d = value[day];
         const err = errors?.[day]?.to?.message ?? errors?.[day]?.from?.message;
         return (
-          <div key={day} className="grid grid-cols-[110px_auto_1fr] items-center gap-x-4 gap-y-1 py-2 hairline-b border-ui-border-base last:border-0">
-            <span className="txt-compact-small-plus text-ui-fg-base">{DAY_LABELS[day]}</span>
-            <label className="flex items-center gap-2 txt-compact-small text-ui-fg-subtle">
+          <div key={day} className="grid grid-cols-[110px_auto_1fr] items-center gap-x-4 gap-y-1 py-2 border-b border-border last:border-0">
+            <span className="text-sm font-medium text-foreground">{DAY_LABELS[day]}</span>
+            <label className="flex items-center gap-2 text-sm text-muted-foreground">
               <Switch checked={d.open} onCheckedChange={(open) => set(day, { open })} disabled={disabled} aria-label={`Open on ${DAY_LABELS[day]}`} />
               <span className="w-12">{d.open ? "Open" : "Closed"}</span>
             </label>
@@ -48,9 +48,9 @@ export function BusinessHoursGrid({
                   disabled={disabled}
                   aria-label={`${DAY_LABELS[day]} opens at`}
                   aria-invalid={err ? true : undefined}
-                  className="w-32 txt-numeric"
+                  className="w-32 tabular-nums"
                 />
-                <span className="txt-compact-small text-ui-fg-muted">to</span>
+                <span className="text-sm text-muted-foreground">to</span>
                 <SelectInput
                   value={d.to}
                   onChange={(to) => set(day, { to })}
@@ -59,13 +59,13 @@ export function BusinessHoursGrid({
                   disabled={disabled}
                   aria-label={`${DAY_LABELS[day]} closes at`}
                   aria-invalid={err ? true : undefined}
-                  className="w-32 txt-numeric"
+                  className="w-32 tabular-nums"
                 />
               </div>
             ) : (
               <span />
             )}
-            {err && <p className="col-start-3 txt-compact-xsmall text-ui-fg-error">{err}</p>}
+            {err && <p className="col-start-3 text-xs text-destructive">{err}</p>}
           </div>
         );
       })}

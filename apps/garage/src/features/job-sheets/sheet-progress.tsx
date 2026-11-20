@@ -54,8 +54,8 @@ export function SheetProgress({ status, qc = true }: { status: WoStatus; qc?: bo
         const active = current === i && current !== last;
         return (
           <li key={key} aria-current={active ? "step" : undefined} className="flex min-w-0 flex-col gap-2">
-            <span className={cn("h-1.5 rounded-tag", done ? "bg-ui-bg-interactive" : active ? "bg-ui-bg-interactive/40" : "bg-ui-bg-component")} />
-            <span className={cn("flex items-center gap-1 truncate txt-compact-xsmall-plus", done || active ? "text-ui-fg-base" : "text-ui-fg-muted")}>
+            <span className={cn("h-1.5 rounded-md", done ? "bg-primary" : active ? "bg-primary/40" : "bg-muted")} />
+            <span className={cn("flex items-center gap-1 truncate text-xs font-medium", done || active ? "text-foreground" : "text-muted-foreground")}>
               {done && <Check className="size-3 shrink-0" aria-hidden />}
               <span className="truncate">{label}</span>
               {done && <span className="sr-only">(done)</span>}

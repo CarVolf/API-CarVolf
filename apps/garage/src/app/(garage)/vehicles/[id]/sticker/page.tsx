@@ -42,10 +42,7 @@ export default async function VehicleStickerPage({ params }: PageProps<"/vehicle
         description={`${v.registrationNo} · ${vehicleTitle(v)}. Print at 100% scale on a 600 × 300 px label.`}
         actions={
           <>
-            <Button variant="secondary" render={<Link href={`/vehicles/${v.id}`} />} nativeButton={false}>
-              <ArrowLeft />
-              Back to Vehicle
-            </Button>
+            <Button variant="outline" asChild><Link href={`/vehicles/${v.id}`}><ArrowLeft />Back to Vehicle</Link></Button>
             <PrintButton label="Print Sticker" />
           </>
         }
@@ -53,7 +50,7 @@ export default async function VehicleStickerPage({ params }: PageProps<"/vehicle
       <div className="relative overflow-x-auto">
         <div
           id="vehicle-sticker"
-          className="flex shrink-0 items-center gap-6 rounded-card hairline border-ui-border-base p-6"
+          className="flex shrink-0 items-center gap-6 rounded-xl border border-border p-6"
           style={{ width: 600, height: 300 }}
         >
           <div className="flex h-full min-w-0 flex-1 flex-col justify-between">
@@ -71,7 +68,7 @@ export default async function VehicleStickerPage({ params }: PageProps<"/vehicle
           <div className="size-[220px] shrink-0 [&>svg]:size-full" aria-label={`QR code for ${url}`} role="img" dangerouslySetInnerHTML={{ __html: svg }} />
         </div>
       </div>
-      <p className="mt-3 txt-compact-small text-ui-fg-muted">
+      <p className="mt-3 text-sm text-muted-foreground">
         Opens <span className="font-mono">{url}</span>
       </p>
     </>

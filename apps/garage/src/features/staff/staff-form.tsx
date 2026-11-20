@@ -166,12 +166,12 @@ export function StaffForm({ open, onOpenChange, options, rights, staffId, defaul
 
           <FormField label="Branches" required error={errors.branchIds?.message}>
             {(p) => (
-              <div id={p.id} aria-describedby={p["aria-describedby"]} className="flex flex-col gap-2 rounded-inner hairline border-ui-border-base p-3">
+              <div id={p.id} aria-describedby={p["aria-describedby"]} className="flex flex-col gap-2 rounded-md border border-border p-3">
                 {options.branches.map((b) => (
-                  <label key={b.id} className="flex items-center gap-2 txt-compact-small">
+                  <label key={b.id} className="flex items-center gap-2 text-sm">
                     <Checkbox aria-label={`${b.name} branch`} checked={branchIds.includes(b.id)} onCheckedChange={(on) => toggleBranch(b.id, Boolean(on))} />
                     {b.name}
-                    <span className="font-mono txt-compact-xsmall text-ui-fg-muted">{b.code}</span>
+                    <span className="font-mono text-xs text-muted-foreground">{b.code}</span>
                   </label>
                 ))}
               </div>
@@ -215,16 +215,16 @@ export function StaffForm({ open, onOpenChange, options, rights, staffId, defaul
             control={control}
             name="isDriver"
             render={({ field }) => (
-              <label className="flex items-center gap-2 txt-compact-small">
+              <label className="flex items-center gap-2 text-sm">
                 <Checkbox aria-label="Mark as Driver" checked={Boolean(field.value)} onCheckedChange={(on) => field.onChange(Boolean(on))} />
                 Mark as Driver
-                <span className="text-ui-fg-muted">for pick-up and drop assignments</span>
+                <span className="text-muted-foreground">for pick-up and drop assignments</span>
               </label>
             )}
           />
 
           <fieldset className="flex flex-col gap-3">
-            <legend className="mb-2 txt-compact-small-plus text-ui-fg-base">Emergency Contact</legend>
+            <legend className="mb-2 text-sm font-medium text-foreground">Emergency Contact</legend>
             <div className="grid gap-4 sm:grid-cols-3">
               <FormField label="Name" error={errors.emergencyName?.message}>
                 {(p) => <Input {...p} {...register("emergencyName")} />}
@@ -240,7 +240,7 @@ export function StaffForm({ open, onOpenChange, options, rights, staffId, defaul
 
           {rights.settings && (
             <FormField label="Monthly Salary (₹)" error={errors.salary?.message} help="Visible only to people with the staff settings right.">
-              {(p) => <Input {...p} {...register("salary")} inputMode="decimal" className="txt-numeric" placeholder="25000" />}
+              {(p) => <Input {...p} {...register("salary")} inputMode="decimal" className="tabular-nums" placeholder="25000" />}
             </FormField>
           )}
 
@@ -249,19 +249,19 @@ export function StaffForm({ open, onOpenChange, options, rights, staffId, defaul
               control={control}
               name="giveLogin"
               render={({ field }) => (
-                <label className="flex items-start gap-2 rounded-inner hairline border-ui-border-base p-3 txt-compact-small">
+                <label className="flex items-start gap-2 rounded-md border border-border p-3 text-sm">
                   <Checkbox aria-label="Give Login Access" className="mt-0.5" checked={Boolean(field.value)} onCheckedChange={(on) => field.onChange(Boolean(on))} />
                   <span>
-                    <span className="block txt-compact-small-plus">Give Login Access</span>
-                    <span className="text-ui-fg-subtle">You get a one-time link to send them on WhatsApp to set a password.</span>
+                    <span className="block text-sm font-medium">Give Login Access</span>
+                    <span className="text-muted-foreground">You get a one-time link to send them on WhatsApp to set a password.</span>
                   </span>
                 </label>
               )}
             />
           )}
         </form>
-        <SheetFooter className="flex-row justify-end gap-2 hairline-t border-ui-border-base">
-          <Button type="button" variant="transparent" onClick={() => close(false)}>
+        <SheetFooter className="flex-row justify-end gap-2 border-t border-border">
+          <Button type="button" variant="ghost" onClick={() => close(false)}>
             Cancel
           </Button>
           <Button type="submit" form="staff-form" disabled={pending}>

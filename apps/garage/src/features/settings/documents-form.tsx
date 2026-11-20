@@ -43,10 +43,10 @@ export function DocumentsForm({ defaults, canEdit }: { defaults: DocumentSetting
       <fieldset disabled={!canEdit} className="flex flex-col gap-4">
         <div className="grid gap-4 sm:grid-cols-2">
           <FormField label="Estimate Validity (Days)" required error={errors.estimateValidityDays?.message} help="Estimates expire after this many days.">
-            {(p) => <Input {...p} {...register("estimateValidityDays")} type="number" inputMode="numeric" min={1} max={90} className="txt-numeric" />}
+            {(p) => <Input {...p} {...register("estimateValidityDays")} type="number" inputMode="numeric" min={1} max={90} className="tabular-nums" />}
           </FormField>
           <FormField label="Gate Pass OTP Validity (Minutes)" required error={errors.gatePassOtpMinutes?.message}>
-            {(p) => <Input {...p} {...register("gatePassOtpMinutes")} type="number" inputMode="numeric" min={5} max={240} className="txt-numeric" />}
+            {(p) => <Input {...p} {...register("gatePassOtpMinutes")} type="number" inputMode="numeric" min={5} max={240} className="tabular-nums" />}
           </FormField>
         </div>
         <FormField label="Invoice Terms" error={errors.invoiceTerms?.message} help="Printed at the bottom of every tax invoice.">

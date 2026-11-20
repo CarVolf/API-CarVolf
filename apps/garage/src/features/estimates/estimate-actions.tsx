@@ -55,15 +55,9 @@ export function EstimateHeaderActions({
 
   return (
     <>
-      <Button variant="secondary" nativeButton={false} render={<Link href={`/estimates/${estimateId}/print`} />}>
-        <Printer />
-        Print
-      </Button>
+      <Button variant="outline" asChild><Link href={`/estimates/${estimateId}/print`}><Printer />Print</Link></Button>
       {editable && (
-        <Button variant="secondary" nativeButton={false} render={<Link href={`/estimates/${estimateId}/edit`} />}>
-          <Pencil />
-          {status === "draft" ? "Edit" : "Revise"}
-        </Button>
+        <Button variant="outline" asChild><Link href={`/estimates/${estimateId}/edit`}><Pencil />{status === "draft" ? "Edit" : "Revise"}</Link></Button>
       )}
       {editable && status === "draft" && (
         <Button onClick={() => setSendOpen(true)}>
@@ -81,7 +75,7 @@ export function EstimateHeaderActions({
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
-            <DialogClose render={<Button variant="transparent" />}>Not Yet</DialogClose>
+            <DialogClose asChild><Button variant="ghost">Not Yet</Button></DialogClose>
             <Button disabled={pending} onClick={send}>
               Mark as Sent
             </Button>
@@ -134,7 +128,7 @@ export function EstimateDecisionButtons({
             Approve
           </Button>
         )}
-        <Button variant="secondary" onClick={() => setRejectOpen(true)}>
+        <Button variant="outline" onClick={() => setRejectOpen(true)}>
           <X />
           Reject
         </Button>
@@ -151,7 +145,7 @@ export function EstimateDecisionButtons({
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
-            <DialogClose render={<Button variant="transparent" />}>Cancel</DialogClose>
+            <DialogClose asChild><Button variant="ghost">Cancel</Button></DialogClose>
             <Button disabled={pending} onClick={approve}>
               {pending ? "Approving…" : "Approve Estimate"}
             </Button>
@@ -230,8 +224,8 @@ function RejectDialog({
           </FormField>
         </form>
         <DialogFooter>
-          <DialogClose render={<Button variant="transparent" />}>Cancel</DialogClose>
-          <Button type="submit" form="reject-form" variant="danger" disabled={pending}>
+          <DialogClose asChild><Button variant="ghost">Cancel</Button></DialogClose>
+          <Button type="submit" form="reject-form" variant="destructive" disabled={pending}>
             {pending ? "Saving…" : "Reject Estimate"}
           </Button>
         </DialogFooter>

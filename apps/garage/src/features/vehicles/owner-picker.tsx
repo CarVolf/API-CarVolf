@@ -27,14 +27,14 @@ export function OwnerPicker({ value, onChange, canCreateCustomer, error, exclude
 
   if (value) {
     return (
-      <div className="flex items-center justify-between gap-3 rounded-inner hairline border-ui-border-base bg-ui-bg-subtle px-3 py-2">
+      <div className="flex items-center justify-between gap-3 rounded-md border border-border bg-background px-3 py-2">
         <div className="min-w-0">
-          <p className="truncate txt-compact-small-plus text-ui-fg-base">{value.name}</p>
-          <p className="txt-compact-xsmall text-ui-fg-muted">
-            <span className="font-mono">{value.code}</span> · <span className="txt-numeric">{formatMobile(value.phone)}</span>
+          <p className="truncate text-sm font-medium text-foreground">{value.name}</p>
+          <p className="text-xs text-muted-foreground">
+            <span className="font-mono">{value.code}</span> · <span className="tabular-nums">{formatMobile(value.phone)}</span>
           </p>
         </div>
-        <Button type="button" size="small" variant="transparent" onClick={() => onChange(null)}>
+        <Button type="button" size="sm" variant="ghost" onClick={() => onChange(null)}>
           <X />
           Change
         </Button>
@@ -83,7 +83,7 @@ function OwnerSearch({ onPick, onNew, error, excludeId }: { onPick: (o: OwnerOpt
         {(p) => (
           <div className="flex gap-2">
             <div className="relative flex-1">
-              <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-ui-fg-icon" aria-hidden />
+              <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
               <Input
                 {...p}
                 value={q}
@@ -97,7 +97,7 @@ function OwnerSearch({ onPick, onNew, error, excludeId }: { onPick: (o: OwnerOpt
               />
             </div>
             {onNew && (
-              <Button type="button" variant="secondary" onClick={onNew}>
+              <Button type="button" variant="outline" onClick={onNew}>
                 <UserPlus />
                 New Customer
               </Button>
@@ -106,23 +106,23 @@ function OwnerSearch({ onPick, onNew, error, excludeId }: { onPick: (o: OwnerOpt
         )}
       </FormField>
       {showResults && (
-        <div className="rounded-inner hairline border-ui-border-base" aria-live="polite">
+        <div className="rounded-md border border-border" aria-live="polite">
           {results.length === 0 ? (
-            <p className="px-3 py-2.5 txt-compact-small text-ui-fg-muted">
+            <p className="px-3 py-2.5 text-sm text-muted-foreground">
               {pending ? "Searching…" : onNew ? "No customer matches. Add them as a new customer." : "No customer matches."}
             </p>
           ) : (
             <ul className="max-h-64 overflow-y-auto">
               {results.map((o) => (
-                <li key={o.id} className="hairline-b border-ui-border-base last:border-0">
+                <li key={o.id} className="border-b border-border last:border-0">
                   <button
                     type="button"
                     onClick={() => onPick(o)}
-                    className="flex w-full items-center justify-between gap-3 px-3 py-2 text-left hover:bg-ui-bg-base-hover focus-visible:bg-ui-bg-base-hover focus-visible:outline-none"
+                    className="flex w-full items-center justify-between gap-3 px-3 py-2 text-left hover:bg-accent focus-visible:bg-accent focus-visible:outline-none"
                   >
-                    <span className="truncate txt-compact-small-plus text-ui-fg-base">{o.name}</span>
-                    <span className="shrink-0 txt-compact-xsmall text-ui-fg-muted">
-                      <span className="font-mono">{o.code}</span> · <span className="txt-numeric">{formatMobile(o.phone)}</span>
+                    <span className="truncate text-sm font-medium text-foreground">{o.name}</span>
+                    <span className="shrink-0 text-xs text-muted-foreground">
+                      <span className="font-mono">{o.code}</span> · <span className="tabular-nums">{formatMobile(o.phone)}</span>
                     </span>
                   </button>
                 </li>
@@ -162,7 +162,7 @@ function NewOwner({ onCreated, onCancel }: { onCreated: (o: OwnerOption) => void
 
   return (
     <div
-      className="flex flex-col gap-3 rounded-inner hairline border-ui-border-base p-3"
+      className="flex flex-col gap-3 rounded-md border border-border p-3"
       onKeyDown={(e) => {
         // These inputs sit inside the vehicle form: Enter adds the customer, not the vehicle.
         if (e.key === "Enter" && e.target instanceof HTMLInputElement) {
@@ -171,7 +171,7 @@ function NewOwner({ onCreated, onCancel }: { onCreated: (o: OwnerOption) => void
         }
       }}
     >
-      <p className="txt-compact-small-plus text-ui-fg-base">New Customer</p>
+      <p className="text-sm font-medium text-foreground">New Customer</p>
       <div className="grid gap-3 sm:grid-cols-2">
         <FormField label="Full Name" required error={errors.name}>
           {(p) => <Input {...p} value={name} onChange={(e) => setName(e.target.value)} autoComplete="off" />}
@@ -181,8 +181,8 @@ function NewOwner({ onCreated, onCancel }: { onCreated: (o: OwnerOption) => void
         </FormField>
       </div>
       {duplicates && (
-        <div role="alert" className="flex flex-col gap-2 rounded-inner hairline border-ui-tag-orange-border bg-ui-tag-orange-bg p-3 txt-compact-small text-ui-tag-orange-text">
-          <p className="flex items-center gap-2 txt-compact-small-plus">
+        <div role="alert" className="flex flex-col gap-2 rounded-md border border-warning/30 bg-warning-subtle p-3 text-sm text-warning-text">
+          <p className="flex items-center gap-2 text-sm font-medium">
             <AlertTriangle className="size-4" /> This mobile number is already used
           </p>
           <ul className="flex flex-col gap-1.5">
@@ -193,8 +193,8 @@ function NewOwner({ onCreated, onCancel }: { onCreated: (o: OwnerOption) => void
                 </Link>
                 <Button
                   type="button"
-                  size="small"
-                  variant="secondary"
+                  size="sm"
+                  variant="outline"
                   onClick={() => onCreated({ id: d.id, name: d.name, code: d.code, phone: normalisedPhone(phone) })}
                 >
                   Use This Customer
@@ -203,14 +203,14 @@ function NewOwner({ onCreated, onCancel }: { onCreated: (o: OwnerOption) => void
             ))}
           </ul>
           <div>
-            <Button type="button" size="small" onClick={() => create(true)} disabled={pending}>
+            <Button type="button" size="sm" onClick={() => create(true)} disabled={pending}>
               Create Anyway
             </Button>
           </div>
         </div>
       )}
       <div className="flex justify-end gap-2">
-        <Button type="button" variant="transparent" onClick={onCancel}>
+        <Button type="button" variant="ghost" onClick={onCancel}>
           Cancel
         </Button>
         <Button type="button" onClick={() => create(false)} disabled={pending}>

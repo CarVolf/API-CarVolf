@@ -41,10 +41,7 @@ export default async function PrintPurchaseOrderPage({ params }: PageProps<"/inv
         description="A4. Prices left blank are for the supplier to fill in."
         actions={
           <>
-            <Button variant="secondary" nativeButton={false} render={<Link href={`/inventory/purchase-orders/${po.id}`} />}>
-              <ArrowLeft />
-              Back to PO
-            </Button>
+            <Button variant="outline" asChild><Link href={`/inventory/purchase-orders/${po.id}`}><ArrowLeft />Back to PO</Link></Button>
             <PrintButton label="Print PO" />
           </>
         }

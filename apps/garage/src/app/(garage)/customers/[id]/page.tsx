@@ -8,7 +8,7 @@ import { DetailList } from "@/components/layout/detail-list";
 import { EmptyState } from "@/components/layout/empty-state";
 import { PageHeader } from "@/components/layout/page-header";
 import { StatCard } from "@/components/layout/stat-card";
-import { Badge } from "@/components/ui/badge";
+import { StatusBadge } from "@/components/carvolf/status-badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -50,7 +50,7 @@ export default async function CustomerProfilePage({ params }: PageProps<"/custom
         description={[c.code, CUSTOMER_TYPE_LABELS[c.type], c.companyName, `prefers ${CHANNEL_LABELS[c.preferredChannel]}`, data.cityName].filter(Boolean).join(" · ")}
       />
 
-      <div className="mb-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
+      <div className="mb-4 grid grid-cols-2 gap-4 lg:grid-cols-4">
         <StatCard label="Vehicles" value={data.vehicles.length} />
         <StatCard label="Total Jobs" value={data.jobs.length} />
         <StatCard label="Total Spent" value={formatINR(data.totalSpent / 100)} />
@@ -109,8 +109,8 @@ export default async function CustomerProfilePage({ params }: PageProps<"/custom
             <CardContent>
               <DetailList
                 items={[
-                  ["Mobile", <span key="m" className="txt-numeric">{formatMobile(c.phone)}</span>],
-                  ["WhatsApp", <span key="w" className="txt-numeric">{formatMobile(c.whatsapp ?? c.phone)}</span>],
+                  ["Mobile", <span key="m" className="tabular-nums">{formatMobile(c.phone)}</span>],
+                  ["WhatsApp", <span key="w" className="tabular-nums">{formatMobile(c.whatsapp ?? c.phone)}</span>],
                   ["Email", c.email],
                   ["GSTIN", c.gstin ? <span key="g" className="font-mono">{c.gstin}</span> : null],
                   ["Date of Birth", c.dateOfBirth ? formatDate(c.dateOfBirth) : null],
@@ -121,7 +121,7 @@ export default async function CustomerProfilePage({ params }: PageProps<"/custom
                   ["Customer Since", formatDate(c.createdAt)],
                 ]}
               />
-              {c.notes && <p className="mt-4 rounded-inner bg-ui-bg-subtle p-3 txt-small whitespace-pre-line text-ui-fg-subtle">{c.notes}</p>}
+              {c.notes && <p className="mt-4 rounded-md bg-background p-3 text-sm whitespace-pre-line text-muted-foreground">{c.notes}</p>}
             </CardContent>
           </Card>
           <Card>
@@ -130,13 +130,13 @@ export default async function CustomerProfilePage({ params }: PageProps<"/custom
             </CardHeader>
             <CardContent>
               {data.activity.length === 0 ? (
-                <p className="txt-compact-small text-ui-fg-muted">Nothing yet.</p>
+                <p className="text-sm text-muted-foreground">Nothing yet.</p>
               ) : (
                 <ol className="flex flex-col gap-3">
                   {data.activity.map((a) => (
-                    <li key={a.id} className="txt-compact-small">
-                      <p className="text-ui-fg-base">{a.summary}</p>
-                      <p className="txt-compact-xsmall text-ui-fg-muted">
+                    <li key={a.id} className="text-sm">
+                      <p className="text-foreground">{a.summary}</p>
+                      <p className="text-xs text-muted-foreground">
                         {a.actor} · {formatRelativeDate(a.at)}
                       </p>
                     </li>
@@ -158,13 +158,13 @@ export default async function CustomerProfilePage({ params }: PageProps<"/custom
                 const ins = expiryTag(v.insuranceExpiry);
                 const puc = expiryTag(v.pucExpiry);
                 return (
-                  <Link key={v.id} href={`/vehicles/${v.id}`} className="rounded-card hairline border-ui-border-base bg-ui-bg-base p-4 transition-colors hover:bg-ui-bg-base-hover">
-                    <p className="txt-compact-small-plus">{[v.make, v.model, v.variant].filter(Boolean).join(" ")}</p>
-                    <p className="mt-0.5 font-mono txt-compact-small text-ui-fg-subtle">{v.registrationNo}</p>
+                  <Link key={v.id} href={`/vehicles/${v.id}`} className="rounded-xl border border-border bg-card p-5 transition-colors hover:bg-accent">
+                    <p className="text-sm font-medium">{[v.make, v.model, v.variant].filter(Boolean).join(" ")}</p>
+                    <p className="mt-0.5 font-mono text-sm text-muted-foreground">{v.registrationNo}</p>
                     <div className="mt-3 flex flex-wrap gap-1.5">
-                      <Badge color={activeState[v.status === "active" ? "active" : "inactive"].color}>{activeState[v.status === "active" ? "active" : "inactive"].label}</Badge>
-                      {ins && <Badge color={ins.color}>Insurance {ins.label}</Badge>}
-                      {puc && <Badge color={puc.color}>PUC {puc.label}</Badge>}
+                      <StatusBadge tone={activeState[v.status === "active" ? "active" : "inactive"].color}>{activeState[v.status === "active" ? "active" : "inactive"].label}</StatusBadge>
+                      {ins && <StatusBadge tone={ins.color}>Insurance {ins.label}</StatusBadge>}
+                      {puc && <StatusBadge tone={puc.color}>PUC {puc.label}</StatusBadge>}
                     </div>
                   </Link>
                 );
@@ -192,9 +192,9 @@ export default async function CustomerProfilePage({ params }: PageProps<"/custom
                     <TableRow key={j.id}>
                       <TableCell className="font-mono whitespace-nowrap">{j.jobNumber}</TableCell>
                       <TableCell className="whitespace-nowrap">{formatDate(j.checkedInAt)}</TableCell>
-                      <TableCell className="text-ui-fg-subtle">{j.complaint ?? "—"}</TableCell>
+                      <TableCell className="text-muted-foreground">{j.complaint ?? "—"}</TableCell>
                       <TableCell>
-                        <Badge color={STAGE_TAG[j.stage]!.color}>{STAGE_TAG[j.stage]!.label}</Badge>
+                        <StatusBadge tone={STAGE_TAG[j.stage]!.color}>{STAGE_TAG[j.stage]!.label}</StatusBadge>
                       </TableCell>
                     </TableRow>
                   ))}

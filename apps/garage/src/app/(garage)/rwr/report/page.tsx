@@ -60,10 +60,7 @@ export default async function RwrReportPage({ searchParams }: { searchParams: Pr
         description={`${periodLabel(filters.period)} at ${ctx.branch.name}. Print or save as PDF from the print dialog.`}
         actions={
           <>
-            <Button variant="secondary" nativeButton={false} render={<Link href={rwrHref(filters)} />}>
-              <ArrowLeft />
-              Back to RWR
-            </Button>
+            <Button variant="outline" asChild><Link href={rwrHref(filters)}><ArrowLeft />Back to RWR</Link></Button>
             <PrintButton label="Print Report" />
           </>
         }

@@ -43,15 +43,15 @@ export function QuickActions({ woId, services, parts }: { woId: string; services
   return (
     <>
       <div className="flex flex-col gap-2">
-        <Button variant="secondary" size="large" className="justify-start" onClick={() => setMode("service")}>
+        <Button variant="outline" size="lg" className="justify-start" onClick={() => setMode("service")}>
           <Wrench />
           Add Service
         </Button>
-        <Button variant="secondary" size="large" className="justify-start" onClick={() => setMode("part")}>
+        <Button variant="outline" size="lg" className="justify-start" onClick={() => setMode("part")}>
           <Package />
           Add Part
         </Button>
-        <Button variant="secondary" size="large" className="justify-start" onClick={() => setMode("labour")}>
+        <Button variant="outline" size="lg" className="justify-start" onClick={() => setMode("labour")}>
           <Hammer />
           Add Labour
         </Button>
@@ -143,13 +143,13 @@ function AddLineForm({ mode, woId, services, parts, onDone }: { mode: Mode; woId
         )}
         <div className="grid grid-cols-2 gap-4">
           <FormField label={mode === "labour" ? "Hours" : "Quantity"} required error={err("quantity")} help={selectedPart ? `Unit: ${selectedPart.unit}` : undefined}>
-            {(p) => <Input {...p} value={quantity} onChange={(e) => setQuantity(e.target.value)} inputMode="decimal" className="txt-numeric" />}
+            {(p) => <Input {...p} value={quantity} onChange={(e) => setQuantity(e.target.value)} inputMode="decimal" className="tabular-nums" />}
           </FormField>
           <FormField label={mode === "labour" ? "Rate per Hour (₹)" : "Unit Price (₹)"} required error={err("unitPrice")} help="Before GST">
-            {(p) => <Input {...p} value={unitPrice} onChange={(e) => setUnitPrice(e.target.value)} inputMode="decimal" className="txt-numeric" />}
+            {(p) => <Input {...p} value={unitPrice} onChange={(e) => setUnitPrice(e.target.value)} inputMode="decimal" className="tabular-nums" />}
           </FormField>
           <FormField label="Discount (₹)" error={err("discount")} help="On the whole line">
-            {(p) => <Input {...p} value={discount} onChange={(e) => setDiscount(e.target.value)} inputMode="decimal" className="txt-numeric" placeholder="0" />}
+            {(p) => <Input {...p} value={discount} onChange={(e) => setDiscount(e.target.value)} inputMode="decimal" className="tabular-nums" placeholder="0" />}
           </FormField>
           {mode === "labour" && (
             <FormField label="GST" required error={err("taxRate")}>
@@ -158,13 +158,13 @@ function AddLineForm({ mode, woId, services, parts, onDone }: { mode: Mode; woId
           )}
         </div>
         {selectedPart && shortBy > 0 && (
-          <p className="rounded-inner bg-ui-bg-subtle px-3 py-2 txt-compact-small text-ui-fg-subtle">
+          <p className="rounded-md bg-background px-3 py-2 text-sm text-muted-foreground">
             Only {formatQty(selectedPart.available, selectedPart.unit)} available at this branch. The rest will be pending; raise a PO from the parts list.
           </p>
         )}
       </form>
       <SheetFooter className="flex-row justify-end gap-2 p-0 pt-6">
-        <Button variant="transparent" type="button" onClick={onDone}>
+        <Button variant="ghost" type="button" onClick={onDone}>
           Cancel
         </Button>
         <Button type="submit" form="add-line-form" disabled={pending}>

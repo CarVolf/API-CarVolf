@@ -4,7 +4,7 @@ import { useMemo } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { FilePlus2, Truck } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
+import { StatusBadge } from "@/components/carvolf/status-badge";
 import { Button } from "@/components/ui/button";
 import { columnHelper, DataTable, type Columns } from "@/components/data-table/data-table";
 import { EmptyState } from "@/components/layout/empty-state";
@@ -23,16 +23,16 @@ function buildColumns(canCreatePo: boolean): Columns<SupplierRow> {
       cell: ({ row }) => (
         <div>
           <div className="flex items-center gap-2">
-            <span className="txt-compact-small-plus">{row.original.name}</span>
-            {row.original.isDefault && <Badge color={markerColor}>Default</Badge>}
-            {!row.original.isActive && <Badge color={activeState.inactive.color}>{activeState.inactive.label}</Badge>}
+            <span className="text-sm font-medium">{row.original.name}</span>
+            {row.original.isDefault && <StatusBadge tone={markerColor}>Default</StatusBadge>}
+            {!row.original.isActive && <StatusBadge tone={activeState.inactive.color}>{activeState.inactive.label}</StatusBadge>}
           </div>
-          <div className="txt-compact-xsmall text-ui-fg-muted">{row.original.type ?? "—"}</div>
+          <div className="text-xs text-muted-foreground">{row.original.type ?? "—"}</div>
         </div>
       ),
     }),
     col.accessor("contactPerson", { header: "Contact", cell: ({ row }) => row.original.contactPerson ?? "—" }),
-    col.accessor("phone", { header: "Phone", cell: ({ row }) => <span className="txt-numeric whitespace-nowrap">{formatMobile(row.original.phone) || "—"}</span> }),
+    col.accessor("phone", { header: "Phone", cell: ({ row }) => <span className="tabular-nums whitespace-nowrap">{formatMobile(row.original.phone) || "—"}</span> }),
     col.accessor("gstin", { header: "GSTIN", cell: ({ row }) => (row.original.gstin ? <span className="font-mono">{row.original.gstin}</span> : "—") }),
     col.accessor("paymentTermsDays", { header: "Terms", cell: ({ row }) => paymentTermsLabel(row.original.paymentTermsDays) }),
     col.accessor("openPos", { header: "Open POs" }),
@@ -42,14 +42,9 @@ function buildColumns(canCreatePo: boolean): Columns<SupplierRow> {
       cell: ({ row }) =>
         canCreatePo && row.original.isActive ? (
           <Button
-            variant="transparent"
-            size="icon-small"
-            aria-label={`Create purchase order for ${row.original.name}`}
-            nativeButton={false}
-            render={<Link href={`/inventory/purchase-orders/new?supplier=${row.original.id}`} />}
-          >
-            <FilePlus2 />
-          </Button>
+            variant="ghost"
+            size="icon-sm"
+            aria-label={`Create purchase order for ${row.original.name}`} asChild><Link href={`/inventory/purchase-orders/new?supplier=${row.original.id}`}><FilePlus2 /></Link></Button>
         ) : null,
     }),
   ];

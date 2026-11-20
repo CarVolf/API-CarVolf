@@ -39,7 +39,7 @@ export default async function ApprovalsPage({ searchParams }: PageProps<"/admin/
         options={CHANGE_STATUSES.map((s) => ({ value: s, label: CHANGE_STATUS_LABELS[s], count: counts[s] }))}
       />
       {rows.length === 0 ? (
-        <div className="rounded-card hairline border-ui-border-base bg-ui-bg-base">
+        <div className="rounded-xl border border-border bg-card">
           <EmptyState icon={ClipboardCheck} title={EMPTY[status].title} description={EMPTY[status].description} />
         </div>
       ) : (
@@ -48,7 +48,7 @@ export default async function ApprovalsPage({ searchParams }: PageProps<"/admin/
             <ApprovalCard key={r.id} card={r} />
           ))}
           {total > size && (
-            <div className="rounded-card hairline border-ui-border-base bg-ui-bg-base">
+            <div className="rounded-xl border border-border bg-card">
               <Pagination total={total} page={page} size={size} />
             </div>
           )}

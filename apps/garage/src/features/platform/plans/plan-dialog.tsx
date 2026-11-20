@@ -85,11 +85,11 @@ function PlanDialog({ plan, nextSortOrder, open }: { plan: EditablePlan | null; 
       control={control}
       name={name}
       render={({ field }) => (
-        <label className="flex items-start gap-2 txt-compact-small text-ui-fg-base">
+        <label className="flex items-start gap-2 text-sm text-foreground">
           <Checkbox className="mt-0.5" checked={Boolean(field.value)} onCheckedChange={(v) => field.onChange(Boolean(v))} />
           <span>
-            <span className="txt-compact-small-plus">{label}</span>
-            <span className="block text-ui-fg-muted">{help}</span>
+            <span className="text-sm font-medium">{label}</span>
+            <span className="block text-muted-foreground">{help}</span>
           </span>
         </label>
       )}
@@ -117,29 +117,29 @@ function PlanDialog({ plan, nextSortOrder, open }: { plan: EditablePlan | null; 
           </FormField>
           <div className="grid gap-4 sm:grid-cols-2">
             <FormField label="Monthly Price (₹)" error={errors.priceMonthly?.message}>
-              {(p) => <Input {...p} {...register("priceMonthly")} inputMode="decimal" className="txt-numeric" placeholder="2999" />}
+              {(p) => <Input {...p} {...register("priceMonthly")} inputMode="decimal" className="tabular-nums" placeholder="2999" />}
             </FormField>
             <FormField label="Yearly Price (₹ per month)" error={errors.priceYearly?.message} help="Monthly rate when billed yearly.">
-              {(p) => <Input {...p} {...register("priceYearly")} inputMode="decimal" className="txt-numeric" placeholder="2490" />}
+              {(p) => <Input {...p} {...register("priceYearly")} inputMode="decimal" className="tabular-nums" placeholder="2490" />}
             </FormField>
           </div>
           <div className="grid gap-4 sm:grid-cols-3">
             <FormField label="Branches" error={errors.maxBranches?.message}>
-              {(p) => <Input {...p} {...register("maxBranches")} inputMode="numeric" className="txt-numeric" placeholder="Unlimited" />}
+              {(p) => <Input {...p} {...register("maxBranches")} inputMode="numeric" className="tabular-nums" placeholder="Unlimited" />}
             </FormField>
             <FormField label="Staff Logins" error={errors.maxStaff?.message}>
-              {(p) => <Input {...p} {...register("maxStaff")} inputMode="numeric" className="txt-numeric" placeholder="Unlimited" />}
+              {(p) => <Input {...p} {...register("maxStaff")} inputMode="numeric" className="tabular-nums" placeholder="Unlimited" />}
             </FormField>
             <FormField label="Vehicles per Month" error={errors.maxVehiclesPerMonth?.message}>
-              {(p) => <Input {...p} {...register("maxVehiclesPerMonth")} inputMode="numeric" className="txt-numeric" placeholder="Unlimited" />}
+              {(p) => <Input {...p} {...register("maxVehiclesPerMonth")} inputMode="numeric" className="tabular-nums" placeholder="Unlimited" />}
             </FormField>
           </div>
           <div className="grid gap-4 sm:grid-cols-3">
             <FormField label="Trial Days" required error={errors.trialDays?.message}>
-              {(p) => <Input {...p} {...register("trialDays")} inputMode="numeric" className="txt-numeric" />}
+              {(p) => <Input {...p} {...register("trialDays")} inputMode="numeric" className="tabular-nums" />}
             </FormField>
             <FormField label="Display Order" required error={errors.sortOrder?.message}>
-              {(p) => <Input {...p} {...register("sortOrder")} inputMode="numeric" className="txt-numeric" />}
+              {(p) => <Input {...p} {...register("sortOrder")} inputMode="numeric" className="tabular-nums" />}
             </FormField>
           </div>
           <div className="grid gap-3 sm:grid-cols-3">
@@ -149,7 +149,7 @@ function PlanDialog({ plan, nextSortOrder, open }: { plan: EditablePlan | null; 
           </div>
         </form>
         <DialogFooter>
-          <DialogClose render={<Button variant="transparent" />}>Cancel</DialogClose>
+          <DialogClose asChild><Button variant="ghost">Cancel</Button></DialogClose>
           <Button type="submit" form="plan-form" disabled={pending}>
             {pending ? "Saving…" : plan ? "Save Plan" : "Create Plan"}
           </Button>

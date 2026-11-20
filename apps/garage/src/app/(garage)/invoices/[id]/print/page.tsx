@@ -35,10 +35,7 @@ export default async function PrintInvoicePage({ params }: Props) {
         description="A4. Use your browser's print dialog to print or save as PDF for the customer."
         actions={
           <>
-            <Button variant="secondary" nativeButton={false} render={<Link href={`/invoices/${inv.id}`} />}>
-              <ArrowLeft />
-              Back to Invoice
-            </Button>
+            <Button variant="outline" asChild><Link href={`/invoices/${inv.id}`}><ArrowLeft />Back to Invoice</Link></Button>
             <PrintButton label={memo ? "Print Payment Memo" : "Print Invoice"} />
           </>
         }

@@ -26,14 +26,14 @@ export function FieldsDemo() {
       <FormField label="Insurance Expiry">{(p) => <DatePickerInput {...p} value={date} onChange={setDate} />}</FormField>
       <div className="flex gap-2 md:col-span-3">
         <DropdownMenu>
-          <DropdownMenuTrigger render={<Button variant="secondary" />}>Row Actions</DropdownMenuTrigger>
+          <DropdownMenuTrigger asChild><Button variant="outline">Row Actions</Button></DropdownMenuTrigger>
           <DropdownMenuContent>
             <DropdownMenuItem>View</DropdownMenuItem>
             <DropdownMenuItem>Edit</DropdownMenuItem>
             <DropdownMenuItem>Archive</DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
-        <Button variant="secondary" onClick={() => setOpen(true)}>Open Drawer</Button>
+        <Button variant="outline" onClick={() => setOpen(true)}>Open Drawer</Button>
         <Sheet open={open} onOpenChange={setOpen}>
           <SheetContent className="[--sheet-width:720px]">
             <SheetHeader>

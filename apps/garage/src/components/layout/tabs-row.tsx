@@ -9,7 +9,7 @@ import { cn } from "@/lib/utils";
  */
 export function TabsRow({ children, actions, className }: { children?: React.ReactNode; actions?: React.ReactNode; className?: string }) {
   return (
-    <div className={cn("mb-6 flex flex-wrap items-center justify-between gap-3 md:flex-nowrap", className)}>
+    <div className={cn("mb-4 flex flex-wrap items-center justify-between gap-3 md:flex-nowrap", className)}>
       <div className="min-w-0 md:flex-1">{children}</div>
       {actions && <div className="ml-auto flex flex-wrap items-center justify-end gap-2 md:shrink-0 md:flex-nowrap">{actions}</div>}
     </div>

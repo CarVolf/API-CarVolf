@@ -17,20 +17,20 @@ export function GarageList({ garages, selectedId }: { garages: FeatureGarage[]; 
 
   const item = (active: boolean) =>
     cn(
-      "flex items-center justify-between gap-3 rounded-inner px-3 py-2 hover:bg-ui-bg-base-hover",
-      active && "bg-ui-bg-highlight text-ui-fg-interactive-hover hover:bg-ui-bg-highlight",
+      "flex items-center justify-between gap-3 rounded-md px-3 py-2 hover:bg-accent",
+      active && "bg-info-subtle text-primary/80 hover:bg-info-subtle",
     );
 
   return (
-    <nav aria-label="Garages" className="flex flex-col gap-2 rounded-card hairline border-ui-border-base bg-ui-bg-base p-2">
+    <nav aria-label="Garages" className="flex flex-col gap-2 rounded-xl border border-border bg-card p-2">
       <div className="relative">
-        <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-ui-fg-icon" aria-hidden />
+        <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
         <Input aria-label="Search garages" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search garage or code" className="pl-9" />
       </div>
       <Link href="/admin/features" aria-current={selectedId ? undefined : "page"} className={item(!selectedId)}>
         <span className="min-w-0">
-          <span className="block txt-compact-medium-plus">All Garages</span>
-          <span className="block txt-compact-xsmall text-ui-fg-muted">Overrides per module</span>
+          <span className="block text-sm font-medium">All Garages</span>
+          <span className="block text-xs text-muted-foreground">Overrides per module</span>
         </span>
       </Link>
       <ul className="flex max-h-[60vh] flex-col gap-0.5 overflow-y-auto lg:max-h-[calc(100vh-16rem)]">
@@ -40,13 +40,13 @@ export function GarageList({ garages, selectedId }: { garages: FeatureGarage[]; 
             <li key={g.id}>
               <Link href={`/admin/features?garage=${g.id}`} aria-current={active ? "page" : undefined} className={item(active)}>
                 <span className="min-w-0">
-                  <span className="block truncate txt-compact-medium">{g.name}</span>
-                  <span className="block truncate txt-compact-xsmall text-ui-fg-muted">
+                  <span className="block truncate text-sm">{g.name}</span>
+                  <span className="block truncate text-xs text-muted-foreground">
                     <span className="font-mono">{g.code}</span> · {g.planName ?? "No live plan"}
                   </span>
                 </span>
                 {g.overrides > 0 && (
-                  <span className="shrink-0 txt-compact-xsmall text-ui-fg-subtle txt-numeric" title={`${g.overrides} overrides`}>
+                  <span className="shrink-0 text-xs text-muted-foreground tabular-nums" title={`${g.overrides} overrides`}>
                     {g.overrides} {g.overrides === 1 ? "override" : "overrides"}
                   </span>
                 )}
@@ -54,7 +54,7 @@ export function GarageList({ garages, selectedId }: { garages: FeatureGarage[]; 
             </li>
           );
         })}
-        {shown.length === 0 && <li className="px-3 py-6 text-center txt-compact-small text-ui-fg-muted">No garages match &ldquo;{q}&rdquo;.</li>}
+        {shown.length === 0 && <li className="px-3 py-6 text-center text-sm text-muted-foreground">No garages match &ldquo;{q}&rdquo;.</li>}
       </ul>
     </nav>
   );

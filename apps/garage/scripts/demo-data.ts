@@ -522,7 +522,6 @@ async function main() {
       idProofType,
       idProofLast4: String(1000 + hashNum(`${v.label}:id`, 9000)),
       odometerOut: v.odometer + 4 + hashNum(v.label, 9),
-      fuelOut: v.fuel,
     };
   };
 

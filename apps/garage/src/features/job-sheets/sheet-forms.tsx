@@ -7,7 +7,7 @@ import { Pencil, Trash2 } from "lucide-react";
 import { FormField } from "@/components/forms/form-field";
 import { FormDatePicker, FormSelect } from "@/components/forms/fields";
 import { useUnsavedChanges } from "@/components/forms/use-unsaved-changes";
-import { Badge } from "@/components/ui/badge";
+import { StatusBadge } from "@/components/carvolf/status-badge";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
@@ -36,8 +36,8 @@ export function AssignButton({ woId, number, engineers, bays, defaults }: { woId
   return (
     <>
       <Button
-        variant="transparent"
-        size="small"
+        variant="ghost"
+        size="sm"
         onClick={() => {
           form.reset(defaults);
           setOpen(true);
@@ -75,7 +75,7 @@ export function AssignButton({ woId, number, engineers, bays, defaults }: { woId
             </div>
           </form>
           <DialogFooter>
-            <DialogClose render={<Button variant="transparent" />}>Cancel</DialogClose>
+            <DialogClose asChild><Button variant="ghost">Cancel</Button></DialogClose>
             <Button type="submit" form="assign-form" disabled={pending}>
               Save
             </Button>
@@ -93,7 +93,7 @@ export function InstructionsForm({ woId, value, editable }: { woId: string; valu
   // Up to 4,000 characters of notes: worth a prompt before they're lost. Saving resets the form.
   const unsaved = useUnsavedChanges(editable && form.formState.isDirty && !pending);
   if (!editable) {
-    return value ? <p className="txt-small whitespace-pre-line text-ui-fg-base">{value}</p> : <p className="txt-compact-small text-ui-fg-muted">No instructions.</p>;
+    return value ? <p className="text-sm whitespace-pre-line text-foreground">{value}</p> : <p className="text-sm text-muted-foreground">No instructions.</p>;
   }
   return (
     <form method="post" noValidate className="flex flex-col gap-3" onSubmit={form.handleSubmit((v) => run(() => saveInstructions(woId, v), () => form.reset(v)))}>
@@ -122,26 +122,26 @@ export function Recommendations({ woId, items, editable }: { woId: string; items
   const errors = form.formState.errors;
   const unsaved = useUnsavedChanges(editable && form.formState.isDirty && !pending);
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-4">
       {items.length === 0 ? (
-        <p className="txt-compact-small text-ui-fg-muted">No recommendations yet. Add work the customer should plan for, like tyres due at the next service.</p>
+        <p className="text-sm text-muted-foreground">No recommendations yet. Add work the customer should plan for, like tyres due at the next service.</p>
       ) : (
         <ul className="flex flex-col">
           {items.map((r) => {
             const tag = priorityTag[r.priority];
             return (
-              <li key={r.id} className="flex items-start gap-3 hairline-b border-ui-border-base py-3 first:pt-0">
+              <li key={r.id} className="flex items-start gap-3 border-b border-border py-3 first:pt-0">
                 <div className="min-w-0 flex-1">
-                  <p className="txt-compact-medium">{r.text}</p>
-                  <p className="txt-compact-xsmall text-ui-fg-muted">
+                  <p className="text-sm">{r.text}</p>
+                  <p className="text-xs text-muted-foreground">
                     {[r.dueKm != null ? `Due at ${formatKm(r.dueKm)}` : null, r.dueDate ? `Due by ${formatDate(r.dueDate)}` : null, r.author ? `Added by ${r.author}` : null, r.resolved ? "Done on a later visit" : null]
                       .filter(Boolean)
                       .join(" · ")}
                   </p>
                 </div>
-                <Badge color={tag.color}>{tag.label}</Badge>
+                <StatusBadge tone={tag.color}>{tag.label}</StatusBadge>
                 {editable && !r.resolved && (
-                  <Button variant="transparent" size="icon-small" aria-label={`Remove ${r.text}`} disabled={pending} onClick={() => run(() => removeRecommendation(woId, r.id))}>
+                  <Button variant="ghost" size="icon-sm" aria-label={`Remove ${r.text}`} disabled={pending} onClick={() => run(() => removeRecommendation(woId, r.id))}>
                     <Trash2 />
                   </Button>
                 )}
@@ -154,7 +154,7 @@ export function Recommendations({ woId, items, editable }: { woId: string; items
         <form
           method="post"
           noValidate
-          className="flex flex-col gap-5 rounded-inner bg-ui-bg-subtle p-4"
+          className="flex flex-col gap-5 rounded-md bg-background p-4"
           onSubmit={form.handleSubmit((v) => run(() => addRecommendationToSheet(woId, v), () => form.reset(empty)))}
         >
           <FormField label="Recommended Work" required error={errors.text?.message}>
@@ -163,14 +163,14 @@ export function Recommendations({ woId, items, editable }: { woId: string; items
           <div className="grid gap-4 sm:grid-cols-3">
             <FormField label="Priority">{(p) => <FormSelect control={form.control} name="priority" options={PRIORITY_OPTIONS} {...p} />}</FormField>
             <FormField label="Due at (km)" error={errors.dueKm?.message}>
-              {(p) => <Input {...p} {...form.register("dueKm")} inputMode="numeric" className="txt-numeric" placeholder="50,000" />}
+              {(p) => <Input {...p} {...form.register("dueKm")} inputMode="numeric" className="tabular-nums" placeholder="50,000" />}
             </FormField>
             <FormField label="Due by" error={errors.dueDate?.message}>
               {(p) => <FormDatePicker control={form.control} name="dueDate" fromYear={2024} {...p} />}
             </FormField>
           </div>
           <div className="flex justify-end">
-            <Button type="submit" variant="secondary" disabled={pending}>
+            <Button type="submit" variant="outline" disabled={pending}>
               Add Recommendation
             </Button>
           </div>

@@ -46,13 +46,13 @@ export function PartDetailActions({
   return (
     <>
       {can.archive && (
-        <Button variant="transparent" onClick={() => setArchiveOpen(true)}>
+        <Button variant="ghost" onClick={() => setArchiveOpen(true)}>
           <Archive />
           Archive
         </Button>
       )}
       {can.edit && (
-        <Button variant="secondary" onClick={() => setEditOpen(true)}>
+        <Button variant="outline" onClick={() => setEditOpen(true)}>
           <Pencil />
           Edit
         </Button>
@@ -80,9 +80,9 @@ export function PartDetailActions({
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
-            <DialogClose render={<Button variant="transparent" />}>Cancel</DialogClose>
+            <DialogClose asChild><Button variant="ghost">Cancel</Button></DialogClose>
             <Button
-              variant="danger"
+              variant="destructive"
               disabled={pending || reserved}
               onClick={() =>
                 startTransition(async () => {

@@ -67,8 +67,8 @@ export function RwrDialog({
             {(p) => <Textarea {...p} value={note} onChange={(e) => setNote(e.target.value)} rows={3} maxLength={500} />}
           </FormField>
           <DialogFooter>
-            <DialogClose render={<Button type="button" variant="transparent" />}>Cancel</DialogClose>
-            <Button type="submit" variant="danger" disabled={pending}>
+            <DialogClose asChild><Button type="button" variant="ghost">Cancel</Button></DialogClose>
+            <Button type="submit" variant="destructive" disabled={pending}>
               {pending ? "Saving…" : "Mark RWR"}
             </Button>
           </DialogFooter>

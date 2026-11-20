@@ -25,11 +25,11 @@ const n = (rows: { n: number }[]) => rows[0]?.n ?? 0;
 
 /** Status donut colours match the status badges (src/config/status.ts) so the two read the same. */
 const STATUS_COLOR: Record<GarageStatus, string> = {
-  pending: "var(--color-ui-tag-orange-icon)",
-  trial: "var(--color-ui-tag-blue-icon)",
-  active: "var(--color-ui-tag-green-icon)",
-  inactive: "var(--color-ui-border-strong)",
-  suspended: "var(--color-ui-tag-red-icon)",
+  pending: "var(--color-warning)",
+  trial: "var(--color-info)",
+  active: "var(--color-success)",
+  inactive: "var(--color-input)",
+  suspended: "var(--color-error)",
 };
 const PLAN_COLORS = ["var(--chart-1)", "var(--chart-2)", "var(--chart-3)", "var(--chart-4)", "var(--chart-5)"];
 
@@ -112,7 +112,7 @@ export default async function AdminHome() {
               <Link
                 key={s.label}
                 href={s.href}
-                className="rounded-card transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ui-border-interactive [&_[data-slot=card]]:h-full [&_[data-slot=card]]:transition-colors [&:hover_[data-slot=card]]:bg-ui-bg-base-hover"
+                className="rounded-xl transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring [&_[data-slot=card]]:h-full [&_[data-slot=card]]:transition-colors [&:hover_[data-slot=card]]:bg-accent"
               >
                 {card}
               </Link>
@@ -126,7 +126,7 @@ export default async function AdminHome() {
       )}
 
       {garages && (
-        <div className="mt-6 grid gap-4 lg:grid-cols-2">
+        <div className="mt-4 grid gap-4 lg:grid-cols-2">
           <Card>
             <CardHeader>
               <CardTitle>Garages by Status</CardTitle>
@@ -209,16 +209,16 @@ export default async function AdminHome() {
               <CardTitle>Needs Attention</CardTitle>
             </CardHeader>
             {attention.length === 0 ? (
-              <p className="hairline-t border-ui-border-base px-4 py-4 txt-compact-small text-ui-fg-subtle">Nothing waiting. No pending approvals, activations or trials ending this week.</p>
+              <p className="border-t border-border px-4 py-4 text-sm text-muted-foreground">Nothing waiting. No pending approvals, activations or trials ending this week.</p>
             ) : (
               <ul>
                 {attention.map((a) => (
-                  <li key={a.label} className="hairline-t border-ui-border-base">
-                    <Link href={a.href} className="flex min-h-12 items-center justify-between gap-3 px-4 py-3 txt-compact-small hover:bg-ui-bg-base-hover">
+                  <li key={a.label} className="border-t border-border">
+                    <Link href={a.href} className="flex min-h-12 items-center justify-between gap-3 px-4 py-3 text-sm hover:bg-accent">
                       <span>{a.label}</span>
                       <span className="flex items-center gap-2">
-                        <span className="txt-compact-small-plus txt-numeric">{formatNumber(a.value)}</span>
-                        <ChevronRight className="size-4 text-ui-fg-icon" aria-hidden />
+                        <span className="text-sm font-medium tabular-nums">{formatNumber(a.value)}</span>
+                        <ChevronRight className="size-4 text-muted-foreground" aria-hidden />
                       </span>
                     </Link>
                   </li>
@@ -226,11 +226,11 @@ export default async function AdminHome() {
               </ul>
             )}
             {masters.length > 0 && (
-              <dl className="grid grid-cols-3 hairline-t border-ui-border-base">
+              <dl className="grid grid-cols-3 border-t border-border">
                 {masters.map((m) => (
-                  <Link key={m.label} href={m.href} className="flex flex-col-reverse px-4 py-3 hover:bg-ui-bg-base-hover [&+&]:hairline-l [&+&]:border-ui-border-base">
-                    <dt className="txt-compact-xsmall text-ui-fg-subtle">{m.label}</dt>
-                    <dd className="h2-core txt-numeric text-ui-fg-base">{formatNumber(m.value)}</dd>
+                  <Link key={m.label} href={m.href} className="flex flex-col-reverse px-4 py-3 hover:bg-accent [&+&]:border-l [&+&]:border-border">
+                    <dt className="text-xs text-muted-foreground">{m.label}</dt>
+                    <dd className="text-lg font-semibold tabular-nums text-foreground">{formatNumber(m.value)}</dd>
                   </Link>
                 ))}
               </dl>

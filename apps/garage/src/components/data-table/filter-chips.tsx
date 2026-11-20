@@ -11,7 +11,7 @@ export type FilterChip = { value: string; label: string; count?: number };
  * Filter chips bound to one query param (?status=approved). The spec's filter control for a
  * short set of values: "filters are chips, not tabs". Keeps the other params and drops `page`
  * (plus anything in `reset`). Choosing `defaultValue` removes the param, so the plain URL is
- * the default view. Selected chip: blue hairline on `bg-highlight`, text in the hover blue
+ * the default view. Selected chip: blue border on `bg-highlight`, text in the hover blue
  * (`fg-interactive-hover`, #0759BD, 6:1 on the tint; the brand blue fails AA at 13px).
  */
 export function FilterChips({
@@ -59,14 +59,14 @@ export function FilterChips({
             scroll={false}
             aria-current={active ? "page" : undefined}
             className={cn(
-              "flex h-8 items-center gap-1.5 rounded-control hairline px-3 txt-compact-small-plus whitespace-nowrap",
+              "flex h-8 items-center gap-1.5 rounded-lg border px-3 text-sm font-medium whitespace-nowrap",
               active
-                ? "border-ui-border-interactive bg-ui-bg-highlight text-ui-fg-interactive-hover"
-                : "border-ui-border-base bg-ui-bg-base text-ui-fg-subtle hover:bg-ui-bg-base-hover hover:text-ui-fg-base",
+                ? "border-ring bg-info-subtle text-primary/80"
+                : "border-border bg-card text-muted-foreground hover:bg-accent hover:text-foreground",
             )}
           >
             {o.label}
-            {o.count != null && <span className={cn("txt-numeric", !active && "text-ui-fg-muted")}>{formatNumber(o.count)}</span>}
+            {o.count != null && <span className={cn("tabular-nums", !active && "text-muted-foreground")}>{formatNumber(o.count)}</span>}
           </Link>
         );
       })}

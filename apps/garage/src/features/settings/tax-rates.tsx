@@ -7,7 +7,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "sonner";
 import { Pencil, Percent, Plus, Trash2 } from "lucide-react";
 import { EmptyState } from "@/components/layout/empty-state";
-import { Badge } from "@/components/ui/badge";
+import { StatusBadge } from "@/components/carvolf/status-badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -32,15 +32,15 @@ export function TaxRatesTable({ rows, canEdit }: { rows: TaxRateRow[]; canEdit: 
   return (
     <div className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="txt-compact-small text-ui-fg-subtle">Default GST rates by category. Confirm rates with your CA.</p>
+        <p className="text-sm text-muted-foreground">Default GST rates by category. Confirm rates with your CA.</p>
         {canEdit && (
-          <Button variant="secondary" onClick={() => setEditing("new")}>
+          <Button variant="outline" onClick={() => setEditing("new")}>
             <Plus />
             Add Tax Rate
           </Button>
         )}
       </div>
-      <div className="overflow-hidden rounded-card hairline border-ui-border-base bg-ui-bg-base">
+      <div className="overflow-hidden rounded-xl border border-border bg-card">
         {rows.length === 0 ? (
           <EmptyState icon={Percent} title="No tax rates yet" description="Add categories such as Labour and Spare Parts so estimates pick the right GST." />
         ) : (
@@ -63,14 +63,14 @@ export function TaxRatesTable({ rows, canEdit }: { rows: TaxRateRow[]; canEdit: 
                 <TableRow key={r.id}>
                   <TableCell>{r.category}</TableCell>
                   <TableCell className="font-mono whitespace-nowrap">{r.hsnSac ?? "—"}</TableCell>
-                  <TableCell className="text-right txt-numeric">{formatRateBp(r.rate)}</TableCell>
-                  <TableCell>{r.isDefault ? <Badge color={markerColor}>Default</Badge> : null}</TableCell>
+                  <TableCell className="text-right tabular-nums">{formatRateBp(r.rate)}</TableCell>
+                  <TableCell>{r.isDefault ? <StatusBadge tone={markerColor}>Default</StatusBadge> : null}</TableCell>
                   {canEdit && (
                     <TableCell className="py-1.5 text-right whitespace-nowrap">
-                      <Button size="icon-small" variant="transparent" aria-label={`Edit ${r.category}`} onClick={() => setEditing(r)}>
+                      <Button size="icon-sm" variant="ghost" aria-label={`Edit ${r.category}`} onClick={() => setEditing(r)}>
                         <Pencil />
                       </Button>
-                      <Button size="icon-small" variant="transparent" aria-label={`Delete ${r.category}`} onClick={() => setRemoving(r)}>
+                      <Button size="icon-sm" variant="ghost" aria-label={`Delete ${r.category}`} onClick={() => setRemoving(r)}>
                         <Trash2 />
                       </Button>
                     </TableCell>
@@ -91,9 +91,9 @@ export function TaxRatesTable({ rows, canEdit }: { rows: TaxRateRow[]; canEdit: 
             <DialogDescription>Existing estimates and invoices keep the rate they were created with.</DialogDescription>
           </DialogHeader>
           <DialogFooter>
-            <DialogClose render={<Button variant="transparent" />}>Cancel</DialogClose>
+            <DialogClose asChild><Button variant="ghost">Cancel</Button></DialogClose>
             <Button
-              variant="danger"
+              variant="destructive"
               disabled={pending}
               onClick={() =>
                 removing &&
@@ -169,16 +169,16 @@ function TaxRateDialog({ row, open, onClose }: { row: TaxRateRow | null; open: b
             control={control}
             name="isDefault"
             render={({ field }) => (
-              <label className="flex items-center gap-2 txt-compact-small text-ui-fg-base">
+              <label className="flex items-center gap-2 text-sm text-foreground">
                 <Checkbox checked={Boolean(field.value)} onCheckedChange={(v) => field.onChange(Boolean(v))} aria-label="Use as the default rate for new lines" />
                 Use as the default rate for new lines
               </label>
             )}
           />
-          {errors.isDefault?.message && <p className="txt-compact-xsmall text-ui-fg-error">{errors.isDefault.message}</p>}
+          {errors.isDefault?.message && <p className="text-xs text-destructive">{errors.isDefault.message}</p>}
         </form>
         <DialogFooter>
-          <DialogClose render={<Button variant="transparent" />}>Cancel</DialogClose>
+          <DialogClose asChild><Button variant="ghost">Cancel</Button></DialogClose>
           <Button type="submit" form="tax-rate-form" disabled={pending}>
             {pending ? "Saving…" : row ? "Save Tax Rate" : "Add Tax Rate"}
           </Button>

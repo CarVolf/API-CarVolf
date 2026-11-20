@@ -3,7 +3,7 @@ import Link from "next/link";
 import { Building2 } from "lucide-react";
 import { EmptyState } from "@/components/layout/empty-state";
 import { PageHeader } from "@/components/layout/page-header";
-import { Badge } from "@/components/ui/badge";
+import { StatusBadge } from "@/components/carvolf/status-badge";
 import { Card } from "@/components/ui/card";
 import { AddBranchButton } from "@/features/branches/add-branch-button";
 import { listBranches } from "@/features/branches/queries";
@@ -40,32 +40,32 @@ export default async function BranchesPage() {
               <Link
                 key={b.id}
                 href={`/branches/${b.id}`}
-                className="flex flex-col gap-3 rounded-card hairline border-ui-border-base bg-ui-bg-base p-4 transition-colors hover:bg-ui-bg-base-hover"
+                className="flex flex-col gap-3 rounded-xl border border-border bg-card p-5 transition-colors hover:bg-accent"
               >
                 <div className="min-w-0">
-                  <p className="truncate txt-compact-medium-plus text-ui-fg-base">{b.name}</p>
+                  <p className="truncate text-sm font-medium text-foreground">{b.name}</p>
                   <div className="mt-1 flex flex-wrap items-center gap-1.5">
-                    <span className="font-mono txt-compact-small text-ui-fg-subtle">{b.code}</span>
-                    {b.isPrimary && <Badge color={markerColor}>Primary</Badge>}
-                    <Badge color={status.color}>{status.label}</Badge>
+                    <span className="font-mono text-sm text-muted-foreground">{b.code}</span>
+                    {b.isPrimary && <StatusBadge tone={markerColor}>Primary</StatusBadge>}
+                    <StatusBadge tone={status.color}>{status.label}</StatusBadge>
                   </div>
                 </div>
-                <dl className="grid grid-cols-2 gap-x-4 gap-y-2 txt-compact-small">
+                <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
                   <div>
-                    <dt className="txt-compact-xsmall text-ui-fg-muted">City</dt>
+                    <dt className="text-xs text-muted-foreground">City</dt>
                     <dd className="truncate">{[b.city, b.state].filter(Boolean).join(", ") || "—"}</dd>
                   </div>
                   <div>
-                    <dt className="txt-compact-xsmall text-ui-fg-muted">Phone</dt>
-                    <dd className="truncate txt-numeric">{b.phone ? formatMobile(b.phone) : "—"}</dd>
+                    <dt className="text-xs text-muted-foreground">Phone</dt>
+                    <dd className="truncate tabular-nums">{b.phone ? formatMobile(b.phone) : "—"}</dd>
                   </div>
                   <div>
-                    <dt className="txt-compact-xsmall text-ui-fg-muted">Type</dt>
+                    <dt className="text-xs text-muted-foreground">Type</dt>
                     <dd className="truncate">{b.type ?? "—"}</dd>
                   </div>
                   <div>
-                    <dt className="txt-compact-xsmall text-ui-fg-muted">Active Bays</dt>
-                    <dd className="txt-numeric">{b.bays}</dd>
+                    <dt className="text-xs text-muted-foreground">Active Bays</dt>
+                    <dd className="tabular-nums">{b.bays}</dd>
                   </div>
                 </dl>
               </Link>

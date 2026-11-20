@@ -69,8 +69,8 @@ export function ListDetailWorkspace({
   return (
     <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_400px]">
       <div className="min-w-0">{children}</div>
-      <aside aria-label={panelTitle ?? label} className="relative rounded-card hairline border-ui-border-base bg-ui-bg-base p-4 xl:sticky xl:top-4">
-        <Button variant="transparent" size="icon-small" aria-label="Close" className="absolute top-3 right-3" onClick={close}>
+      <aside aria-label={panelTitle ?? label} className="relative rounded-xl border border-border bg-card p-5 xl:sticky xl:top-4">
+        <Button variant="ghost" size="icon-sm" aria-label="Close" className="absolute top-3 right-3" onClick={close}>
           <X />
         </Button>
         {panel}

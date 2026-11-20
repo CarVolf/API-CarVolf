@@ -36,7 +36,7 @@ export function ScrollRegion({
         // min-content size (a grid/flex item would otherwise grow to fit it once the scroll box is dropped).
         "relative w-full [contain:inline-size]",
         overflowing || !measured ? "overflow-x-auto" : "overflow-visible",
-        "focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ui-border-interactive",
+        "focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring",
         className
       )}
     >

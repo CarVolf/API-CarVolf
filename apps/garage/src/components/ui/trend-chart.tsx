@@ -38,12 +38,12 @@ function Tip({ active, payload, valueLabel, format }: TipProps) {
   const row = payload?.[0]?.payload;
   if (!active || !row) return null;
   return (
-    <div className="grid min-w-40 gap-1.5 rounded-inner hairline border-ui-border-base bg-ui-bg-component px-3 py-2 txt-compact-xsmall shadow-elevation-flyout">
-      <p className="txt-compact-xsmall-plus text-ui-fg-base">{row.long}</p>
+    <div className="grid min-w-40 gap-1.5 rounded-md border border-border bg-muted px-3 py-2 text-xs shadow-md">
+      <p className="text-xs font-medium text-foreground">{row.long}</p>
       {[{ label: valueLabel, value: row.value }, ...(row.details ?? [])].map((d) => (
         <div key={d.label} className="flex items-center gap-2">
-          <span className="text-ui-fg-subtle">{d.label}</span>
-          <span className="ml-auto txt-numeric text-ui-fg-base">{full(format)(d.value)}</span>
+          <span className="text-muted-foreground">{d.label}</span>
+          <span className="ml-auto tabular-nums text-foreground">{full(format)(d.value)}</span>
         </div>
       ))}
     </div>
@@ -75,9 +75,9 @@ export function TrendChart({
     <div>
       <ChartContainer config={config} role="img" aria-label={label} className={`aspect-auto ${height} w-full`}>
         <BarChart data={data} accessibilityLayer={false} margin={{ top: 28, right: 8, bottom: 0, left: 8 }}>
-          <XAxis dataKey="short" tickLine={false} axisLine={false} tickMargin={12} className="[&_text]:fill-ui-fg-muted" />
+          <XAxis dataKey="short" tickLine={false} axisLine={false} tickMargin={12} className="[&_text]:fill-muted-foreground" />
           <ChartTooltip cursor={false} content={<Tip valueLabel={valueLabel} format={format} />} animationDuration={180} animationEasing="ease-out" />
-          <Bar dataKey="value" maxBarSize={36} radius={999} minPointSize={6} {...motion(0)}>
+          <Bar dataKey="value" maxBarSize={36} radius={[4, 4, 0, 0]} minPointSize={6} {...motion(0)}>
             {data.map((d, i) => (
               <Cell key={d.key} fill={i === last ? "var(--chart-1)" : "var(--chart-muted)"} className="transition-opacity duration-150 hover:opacity-85" />
             ))}
@@ -85,7 +85,7 @@ export function TrendChart({
               dataKey="value"
               position="top"
               offset={10}
-              className="fill-ui-fg-subtle txt-compact-xsmall txt-numeric"
+              className="fill-muted-foreground text-xs tabular-nums"
               formatter={(v: unknown) => (Number(v) > 0 ? compact(format)(Number(v)) : "")}
             />
           </Bar>

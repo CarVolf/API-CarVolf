@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { AlertTriangle, Check, CircleAlert, Plus, Printer, Trash2, Undo2, X } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
+import { StatusBadge } from "@/components/carvolf/status-badge";
 import { Button } from "@/components/ui/button";
 import { Presence } from "@/components/ui/presence";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -79,12 +79,12 @@ const ACTION_OPTIONS = [
   })),
 ];
 const TONE: Record<TagColor, string> = {
-  green: "bg-ui-tag-green-bg text-ui-tag-green-text hairline border-ui-tag-green-border",
-  orange: "bg-ui-tag-orange-bg text-ui-tag-orange-text hairline border-ui-tag-orange-border",
-  red: "bg-ui-tag-red-bg text-ui-tag-red-text hairline border-ui-tag-red-border",
-  blue: "bg-ui-tag-blue-bg text-ui-tag-blue-text hairline border-ui-tag-blue-border",
-  purple: "bg-ui-tag-purple-bg text-ui-tag-purple-text hairline border-ui-tag-purple-border",
-  neutral: "bg-ui-tag-neutral-bg text-ui-tag-neutral-text hairline border-ui-tag-neutral-border",
+  success: "bg-success-subtle text-success-text border border-success/30",
+  warning: "bg-warning-subtle text-warning-text border border-warning/30",
+  error: "bg-error-subtle text-error-text border border-error/30",
+  info: "bg-info-subtle text-info-text border border-info/30",
+  pending: "bg-pending-subtle text-pending-text border border-pending/30",
+  neutral: "bg-neutral-subtle text-neutral-text border border-border",
 };
 const RESULT_ICON = {
   ok: Check,
@@ -196,19 +196,16 @@ export function InspectionChecklist({ inspection, job, items, parts, workOrder, 
 
   const actions = (
     <>
-      <Button variant="secondary" nativeButton={false} render={<Link href={`/inspections/${inspection.id}/print`} />}>
-        <Printer />
-        Print
-      </Button>
+      <Button variant="outline" asChild><Link href={`/inspections/${inspection.id}/print`}><Printer />Print</Link></Button>
       {!readOnly && can.rwr && (
-        <Button variant="transparent" onClick={() => setRwrOpen(true)} disabled={pending}>
+        <Button variant="ghost" onClick={() => setRwrOpen(true)} disabled={pending}>
           <Undo2 />
           Mark RWR
         </Button>
       )}
       {!readOnly && (
         <>
-          <Button variant="secondary" onClick={save} disabled={pending}>
+          <Button variant="outline" onClick={save} disabled={pending}>
             {pending ? "Saving…" : "Save as Draft"}
           </Button>
           <Button onClick={askComplete} disabled={pending}>
@@ -233,7 +230,7 @@ export function InspectionChecklist({ inspection, job, items, parts, workOrder, 
       <div className="flex flex-col gap-4">
         {strip}
         {readOnlyReason && (
-          <p className="rounded-inner hairline border-ui-border-base bg-ui-bg-subtle px-3 py-2 txt-compact-small text-ui-fg-subtle" role="status">
+          <p className="rounded-md border border-border bg-background px-3 py-2 text-sm text-muted-foreground" role="status">
             {readOnlyReason}
           </p>
         )}
@@ -260,14 +257,14 @@ export function InspectionChecklist({ inspection, job, items, parts, workOrder, 
 
           <aside
             aria-label="Job sheet preview"
-            className="order-2 flex flex-col gap-4 rounded-card hairline border-ui-border-base bg-ui-bg-base p-4 xl:sticky xl:top-4 xl:order-none"
+            className="order-2 flex flex-col gap-4 rounded-xl border border-border bg-card p-5 xl:sticky xl:top-4 xl:order-none"
           >
             <div className="flex flex-col gap-2">
-              <p className="txt-compact-small text-ui-fg-subtle">
-                <span className="txt-numeric text-ui-fg-base">{checked}</span> of <span className="txt-numeric">{rows.length}</span> checked
+              <p className="text-sm text-muted-foreground">
+                <span className="tabular-nums text-foreground">{checked}</span> of <span className="tabular-nums">{rows.length}</span> checked
               </p>
               <div
-                className="h-1.5 overflow-hidden rounded-full bg-ui-bg-component"
+                className="h-1.5 overflow-hidden rounded-md bg-muted"
                 role="progressbar"
                 aria-valuemin={0}
                 aria-valuemax={rows.length}
@@ -275,7 +272,7 @@ export function InspectionChecklist({ inspection, job, items, parts, workOrder, 
                 aria-label="Items checked"
               >
                 <div
-                  className="h-full bg-ui-bg-interactive"
+                  className="h-full bg-primary"
                   style={{
                     width: `${rows.length ? (checked / rows.length) * 100 : 0}%`,
                   }}
@@ -283,9 +280,9 @@ export function InspectionChecklist({ inspection, job, items, parts, workOrder, 
               </div>
               <div className="flex flex-wrap gap-2">
                 {RESULTS.map((r) => (
-                  <Badge key={r} color={inspectionResult[r].color}>
-                    {inspectionResult[r].label} <span className="txt-numeric">{counts[r]}</span>
-                  </Badge>
+                  <StatusBadge key={r} tone={inspectionResult[r].color}>
+                    {inspectionResult[r].label} <span className="tabular-nums">{counts[r]}</span>
+                  </StatusBadge>
                 ))}
               </div>
             </div>
@@ -305,7 +302,7 @@ export function InspectionChecklist({ inspection, job, items, parts, workOrder, 
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
-            <DialogClose render={<Button variant="transparent" />}>Cancel</DialogClose>
+            <DialogClose asChild><Button variant="ghost">Cancel</Button></DialogClose>
             <Button onClick={complete} disabled={pending}>
               {pending ? "Completing…" : "Complete Inspection"}
             </Button>
@@ -332,7 +329,7 @@ function SectionRail({ sections, rows, showMissing }: { sections: { key: string;
   return (
     <nav
       aria-label="Checklist sections"
-      className="sticky top-0 z-10 order-1 -mx-4 flex gap-1 overflow-x-auto bg-ui-bg-subtle px-4 py-2 xl:order-none xl:top-4 xl:col-span-1 xl:mx-0 xl:flex-col xl:rounded-card xl:hairline xl:border-ui-border-base xl:bg-ui-bg-base xl:p-2"
+      className="sticky top-0 z-10 order-1 -mx-5 flex gap-1 overflow-x-auto bg-background px-5 py-2 xl:order-none xl:top-4 xl:col-span-1 xl:mx-0 xl:flex-col xl:rounded-xl xl:border xl:border-border xl:bg-card xl:p-2"
     >
       {sections.map((s) => {
         const inSection = rows.filter((r) => r.section === s.key);
@@ -343,10 +340,10 @@ function SectionRail({ sections, rows, showMissing }: { sections: { key: string;
           <a
             key={s.key}
             href={`#section-${s.key}`}
-            className="flex h-10 shrink-0 items-center justify-between gap-3 rounded-control px-3 txt-compact-small-plus whitespace-nowrap text-ui-fg-subtle hover:bg-ui-bg-base-hover hover:text-ui-fg-base"
+            className="flex h-10 shrink-0 items-center justify-between gap-3 rounded-lg px-3 text-sm font-medium whitespace-nowrap text-muted-foreground hover:bg-accent hover:text-foreground"
           >
             <span>{s.label}</span>
-            <span className={cn("txt-numeric txt-compact-xsmall", complete ? "text-ui-tag-green-text" : flagged ? "text-ui-fg-error" : "text-ui-fg-muted")}>
+            <span className={cn("tabular-nums text-xs", complete ? "text-success-text" : flagged ? "text-destructive" : "text-muted-foreground")}>
               {complete && <Check className="mr-0.5 inline size-3" aria-hidden />}
               {done}/{inSection.length}
             </span>
@@ -394,15 +391,15 @@ function SectionCard({
     <section
       id={`section-${section.key}`}
       aria-labelledby={`section-${section.key}-title`}
-      className="scroll-mt-16 rounded-card hairline border-ui-border-base bg-ui-bg-base"
+      className="scroll-mt-16 rounded-xl border border-border bg-card"
     >
       <header className="flex flex-wrap items-baseline justify-between gap-2 px-4 pt-4 pb-2">
-        <h2 id={`section-${section.key}-title`} className="h3-core text-ui-fg-base">
+        <h2 id={`section-${section.key}-title`} className="text-base font-semibold text-foreground">
           {section.label}
         </h2>
-        {hint && <p className="txt-compact-small text-ui-fg-muted">{hint}</p>}
+        {hint && <p className="text-sm text-muted-foreground">{hint}</p>}
       </header>
-      {rows.length === 0 && <p className="px-4 pb-4 txt-compact-small text-ui-fg-muted">No items in this section.</p>}
+      {rows.length === 0 && <p className="px-4 pb-4 text-sm text-muted-foreground">No items in this section.</p>}
       <ul>
         {rows.map((r) => (
           <ItemRow
@@ -418,7 +415,7 @@ function SectionCard({
         ))}
       </ul>
       {!readOnly && (
-        <div className="hairline-t border-ui-border-base px-4 py-3">
+        <div className="border-t border-border px-4 py-3">
           {adding ? (
             <div className="flex flex-wrap gap-2">
               <Input
@@ -437,15 +434,15 @@ function SectionCard({
                 autoFocus
                 className="max-w-xs flex-1"
               />
-              <Button type="button" variant="secondary" onClick={add}>
+              <Button type="button" variant="outline" onClick={add}>
                 Add
               </Button>
-              <Button type="button" variant="transparent" size="icon" aria-label="Cancel" onClick={() => setAdding(false)}>
+              <Button type="button" variant="ghost" size="icon" aria-label="Cancel" onClick={() => setAdding(false)}>
                 <X />
               </Button>
             </div>
           ) : (
-            <Button type="button" variant="transparent" onClick={() => setAdding(true)}>
+            <Button type="button" variant="ghost" onClick={() => setAdding(true)}>
               <Plus />
               Add Item
             </Button>
@@ -486,10 +483,10 @@ function ItemRow({
 
   if (readOnly) {
     return (
-      <li id={row.key} className="flex flex-col gap-1 hairline-t border-ui-border-base px-4 py-3 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
+      <li id={row.key} className="flex flex-col gap-1 border-t border-border px-4 py-3 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
         <div className="min-w-0">
-          <p className="txt-compact-medium-plus text-ui-fg-base">{row.component}</p>
-          <p className="txt-compact-small text-ui-fg-subtle">
+          <p className="text-sm font-medium text-foreground">{row.component}</p>
+          <p className="text-sm text-muted-foreground">
             {[
               row.condition ? INSPECTION_CONDITIONS[row.condition as InspectionCondition]?.label : null,
               row.action ? INSPECTION_ACTIONS[row.action as InspectionAction] : null,
@@ -498,12 +495,12 @@ function ItemRow({
               .filter(Boolean)
               .join(" · ") || "No condition recorded"}
           </p>
-          {row.remarks && <p className="txt-compact-small text-ui-fg-muted">{row.remarks}</p>}
+          {row.remarks && <p className="text-sm text-muted-foreground">{row.remarks}</p>}
         </div>
         {row.result ? (
-          <Badge color={inspectionResult[row.result].color}>{inspectionResult[row.result].label}</Badge>
+          <StatusBadge tone={inspectionResult[row.result].color}>{inspectionResult[row.result].label}</StatusBadge>
         ) : (
-          <Badge color={markerColor}>Not checked</Badge>
+          <StatusBadge tone={markerColor}>Not checked</StatusBadge>
         )}
       </li>
     );
@@ -533,19 +530,19 @@ function ItemRow({
   const short = part ? toMilli(part.available) < 1000 : false;
 
   return (
-    <li id={row.key} className={cn("flex scroll-mt-20 flex-col gap-3 hairline-t border-ui-border-base px-4 py-4")}>
+    <li id={row.key} className={cn("flex scroll-mt-20 flex-col gap-3 border-t border-border px-4 py-4")}>
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0 flex-1">
-          <p className="flex items-center gap-2 txt-compact-medium-plus text-ui-fg-base">
+          <p className="flex items-center gap-2 text-sm font-medium text-foreground">
             {row.component}
             {onRemove && (
-              <Button type="button" variant="transparent" size="icon-small" aria-label={`Remove ${row.component}`} onClick={onRemove}>
+              <Button type="button" variant="ghost" size="icon-sm" aria-label={`Remove ${row.component}`} onClick={onRemove}>
                 <Trash2 />
               </Button>
             )}
           </p>
-          {hint && <p className="txt-compact-small text-ui-fg-muted">{hint}</p>}
-          {missing && <p className="txt-compact-small text-ui-fg-error">Choose a result.</p>}
+          {hint && <p className="text-sm text-muted-foreground">{hint}</p>}
+          {missing && <p className="text-sm text-destructive">Choose a result.</p>}
         </div>
         <ResultSegment value={row.result} onChange={setResult} label={`Result for ${row.component}`} invalid={missing} />
       </div>
@@ -572,7 +569,7 @@ function ItemRow({
         />
       </div>
       {part && (
-        <p className={cn("txt-compact-small", short ? "text-ui-tag-orange-text" : "text-ui-fg-muted")}>
+        <p className={cn("text-sm", short ? "text-warning-text" : "text-muted-foreground")}>
           {formatINR(part.sellingPrice / 100)} · {formatQty(part.available, part.unit)} available
           {short ? " at this branch; the job sheet will mark it pending." : ""}
         </p>
@@ -597,7 +594,7 @@ function ResultSegment({
       role="radiogroup"
       aria-label={label}
       aria-invalid={invalid || undefined}
-      className={cn("inline-flex gap-1 rounded-control-lg bg-ui-bg-component p-1", invalid && "ring-1 ring-ui-border-error")}
+      className={cn("inline-flex gap-1 rounded-lg bg-muted p-1", invalid && "ring ring-destructive")}
     >
       {RESULTS.map((r) => {
         const selected = value === r;
@@ -610,7 +607,7 @@ function ResultSegment({
             aria-checked={selected}
             onClick={() => onChange(selected ? null : r)}
             className={cn(
-              "inline-flex h-10 min-w-24 items-center justify-center gap-1.5 rounded-control px-3 txt-compact-medium-plus text-ui-fg-subtle outline-none hover:text-ui-fg-base focus-visible:ring-2 focus-visible:ring-ui-border-interactive",
+              "inline-flex h-10 min-w-24 items-center justify-center gap-1.5 rounded-lg px-3 text-sm font-medium text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring",
               selected && TONE[inspectionResult[r].color],
             )}
           >
@@ -636,10 +633,10 @@ function JobSheetPreview({
 }) {
   if (workOrder) {
     return (
-      <div className="flex flex-col gap-2 hairline-t border-ui-border-base pt-4">
-        <p className="txt-compact-small-plus text-ui-fg-base">{completed ? "Job sheet" : "Job sheet already open"}</p>
-        <p className="txt-compact-small text-ui-fg-subtle">
-          <Link href={`/job-sheets/${workOrder.id}`} className="font-mono text-ui-fg-interactive hover:underline">
+      <div className="flex flex-col gap-2 border-t border-border pt-4">
+        <p className="text-sm font-medium text-foreground">{completed ? "Job sheet" : "Job sheet already open"}</p>
+        <p className="text-sm text-muted-foreground">
+          <Link href={`/job-sheets/${workOrder.id}`} className="font-mono text-primary hover:underline">
             {workOrder.number}
           </Link>
           {completed ? " holds the work from this visit." : " exists for this visit. Completing this inspection won't create another."}
@@ -649,41 +646,41 @@ function JobSheetPreview({
   }
   if (completed) return null;
   return (
-    <div className="flex flex-col gap-3 hairline-t border-ui-border-base pt-4">
-      <p className="txt-compact-small-plus text-ui-fg-base">Will create job sheet: {planSummary(plan)}</p>
+    <div className="flex flex-col gap-3 border-t border-border pt-4">
+      <p className="text-sm font-medium text-foreground">Will create job sheet: {planSummary(plan)}</p>
 
       {plan.tasks.length === 0 ? (
-        <p className="txt-compact-small text-ui-fg-muted">Nothing to do yet. Items with an action other than No Action or Monitor become tasks.</p>
+        <p className="text-sm text-muted-foreground">Nothing to do yet. Items with an action other than No Action or Monitor become tasks.</p>
       ) : (
-        <ol className="flex flex-col gap-1.5 txt-compact-small text-ui-fg-base">
+        <ol className="flex flex-col gap-1.5 text-sm text-foreground">
           {plan.tasks.map((t) => (
             <li key={`${t.itemIndex}`}>{t.title}</li>
           ))}
         </ol>
       )}
       {plan.parts.length > 0 && (
-        <ul className="flex flex-col gap-2 hairline-t border-ui-border-base pt-3">
+        <ul className="flex flex-col gap-2 border-t border-border pt-3">
           {plan.parts.map((p) => {
             const available = partsById.get(p.partId)?.available ?? "0";
             const short = toMilli(available) < toMilli(p.quantity);
             return (
-              <li key={p.partId} className="flex items-start justify-between gap-3 txt-compact-small">
+              <li key={p.partId} className="flex items-start justify-between gap-3 text-sm">
                 <span className="min-w-0">
-                  <span className="block truncate text-ui-fg-base">{p.name}</span>
-                  <span className={cn("block txt-compact-xsmall", short ? "text-ui-tag-orange-text" : "text-ui-fg-muted")}>
+                  <span className="block truncate text-foreground">{p.name}</span>
+                  <span className={cn("block text-xs", short ? "text-warning-text" : "text-muted-foreground")}>
                     <span className="font-mono">{p.partNumber}</span> · {short ? "short, will be pending" : `${formatQty(available, p.unit)} available`}
                   </span>
                 </span>
-                <span className="shrink-0 text-right txt-numeric">
+                <span className="shrink-0 text-right tabular-nums">
                   {formatQty(p.quantity, p.unit)}
-                  <span className="block txt-compact-xsmall text-ui-fg-muted">{formatINR(p.unitPrice / 100)}</span>
+                  <span className="block text-xs text-muted-foreground">{formatINR(p.unitPrice / 100)}</span>
                 </span>
               </li>
             );
           })}
         </ul>
       )}
-      <p className="txt-compact-xsmall text-ui-fg-muted">Monitor items are noted on the report and don&apos;t become tasks.</p>
+      <p className="text-xs text-muted-foreground">Monitor items are noted on the report and don&apos;t become tasks.</p>
     </div>
   );
 }

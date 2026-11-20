@@ -78,7 +78,7 @@ function CheckboxGroup({
 }) {
   return (
     <fieldset className="flex flex-col gap-3">
-      <legend className="mb-3 txt-compact-small-plus text-ui-fg-base">{legend}</legend>
+      <legend className="mb-3 text-sm font-medium text-foreground">{legend}</legend>
       <Controller
         control={control}
         name={name}
@@ -87,7 +87,7 @@ function CheckboxGroup({
           return (
             <div className="grid gap-3 sm:grid-cols-2">
               {options.map((o) => (
-                <label key={o} className="flex items-center gap-2 txt-compact-small text-ui-fg-base">
+                <label key={o} className="flex items-center gap-2 text-sm text-foreground">
                   <Checkbox
                     checked={value.includes(o)}
                     disabled={disabled}
@@ -101,7 +101,7 @@ function CheckboxGroup({
           );
         }}
       />
-      {error && <p className="txt-compact-xsmall text-ui-fg-error">{error}</p>}
+      {error && <p className="text-xs text-destructive">{error}</p>}
     </fieldset>
   );
 }

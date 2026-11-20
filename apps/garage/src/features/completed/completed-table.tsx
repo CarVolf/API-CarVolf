@@ -4,7 +4,7 @@ import { useMemo } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { CircleCheckBig } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
+import { StatusBadge } from "@/components/carvolf/status-badge";
 import { columnHelper, DataTable, type Columns } from "@/components/data-table/data-table";
 import { EmptyState } from "@/components/layout/empty-state";
 import { invoiceStatus } from "@/config/status";
@@ -16,9 +16,9 @@ const col = columnHelper<CompletedRow>();
 const money = (paise: number) => formatINR(paise / 100);
 
 export function PaymentStateTag({ state }: { state: CompletedRow["paymentState"] }) {
-  if (state === "not_invoiced") return <span className="txt-compact-xsmall text-ui-fg-muted">Not invoiced</span>;
+  if (state === "not_invoiced") return <span className="text-xs text-muted-foreground">Not invoiced</span>;
   const t = invoiceStatus[state];
-  return <Badge color={t.color}>{t.label}</Badge>;
+  return <StatusBadge tone={t.color}>{t.label}</StatusBadge>;
 }
 
 export function CompletedTable({ rows, filtered }: { rows: CompletedRow[]; filtered: boolean }) {
@@ -41,24 +41,24 @@ export function CompletedTable({ rows, filtered }: { rows: CompletedRow[]; filte
           </time>
         ),
       }),
-      col.accessor("customer", { header: "Customer", cell: ({ row }) => <span className="txt-compact-small-plus">{row.original.customer}</span> }),
+      col.accessor("customer", { header: "Customer", cell: ({ row }) => <span className="text-sm font-medium">{row.original.customer}</span> }),
       col.accessor("vehicle", {
         header: "Vehicle",
         cell: ({ row }) => (
           <div className="min-w-0">
             <div className="font-mono whitespace-nowrap">{row.original.registrationNo}</div>
-            <div className="txt-compact-xsmall text-ui-fg-muted">{row.original.vehicle}</div>
+            <div className="text-xs text-muted-foreground">{row.original.vehicle}</div>
           </div>
         ),
       }),
-      col.accessor("technician", { header: "Technician", cell: ({ row }) => row.original.technician ?? <span className="text-ui-fg-muted">—</span> }),
-      col.accessor("total", { header: "Total", cell: ({ row }) => <span className="txt-numeric whitespace-nowrap">{money(row.original.total)}</span> }),
-      col.accessor("paid", { header: "Paid", cell: ({ row }) => <span className="txt-numeric whitespace-nowrap">{money(row.original.paid)}</span> }),
+      col.accessor("technician", { header: "Technician", cell: ({ row }) => row.original.technician ?? <span className="text-muted-foreground">—</span> }),
+      col.accessor("total", { header: "Total", cell: ({ row }) => <span className="tabular-nums whitespace-nowrap">{money(row.original.total)}</span> }),
+      col.accessor("paid", { header: "Paid", cell: ({ row }) => <span className="tabular-nums whitespace-nowrap">{money(row.original.paid)}</span> }),
       col.accessor("balance", {
         header: "Balance",
         cell: ({ row }) => (
           <div className="flex flex-col items-end gap-1">
-            <span className="txt-numeric whitespace-nowrap">{money(row.original.balance)}</span>
+            <span className="tabular-nums whitespace-nowrap">{money(row.original.balance)}</span>
             <PaymentStateTag state={row.original.paymentState} />
           </div>
         ),

@@ -11,7 +11,7 @@ import { columnHelper, DataTable, type Columns } from "@/components/data-table/d
 import { FormSelect } from "@/components/forms/fields";
 import { FormField } from "@/components/forms/form-field";
 import { EmptyState } from "@/components/layout/empty-state";
-import { Badge } from "@/components/ui/badge";
+import { StatusBadge } from "@/components/carvolf/status-badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -89,15 +89,15 @@ export function CategoryPanel({ categories, activeId }: { categories: CategoryRo
 
   const itemClass = (active: boolean) =>
     cn(
-      "flex min-w-0 flex-1 items-center justify-between gap-2 rounded-inner px-2 py-2 txt-compact-medium text-ui-fg-subtle hover:bg-ui-bg-base-hover hover:text-ui-fg-base",
-      active && "bg-ui-bg-highlight text-ui-fg-base",
+      "flex min-w-0 flex-1 items-center justify-between gap-2 rounded-md px-2 py-2 text-sm text-muted-foreground hover:bg-accent hover:text-foreground",
+      active && "bg-info-subtle text-foreground",
     );
 
   return (
     <div className="flex flex-col gap-2">
       <div className="flex items-center justify-between gap-2 px-1">
-        <h2 className="txt-compact-small-plus text-ui-fg-subtle">Categories</h2>
-        <Button size="small" variant="transparent" onClick={() => setEditing("new")}>
+        <h2 className="text-sm font-medium text-muted-foreground">Categories</h2>
+        <Button size="sm" variant="ghost" onClick={() => setEditing("new")}>
           <Plus />
           Add Category
         </Button>
@@ -106,33 +106,33 @@ export function CategoryPanel({ categories, activeId }: { categories: CategoryRo
         <li>
           <Link href="/admin/master/services" className={itemClass(!activeId)} aria-current={!activeId ? "page" : undefined}>
             <span>All Services</span>
-            <span className="txt-numeric txt-compact-small">{formatNumber(total)}</span>
+            <span className="tabular-nums text-sm">{formatNumber(total)}</span>
           </Link>
         </li>
         {categories.map((c, i) => (
           <li key={c.id} className="group flex items-center gap-0.5">
             <Link href={`/admin/master/services?category=${c.id}`} className={itemClass(activeId === c.id)} aria-current={activeId === c.id ? "page" : undefined}>
               <span className="truncate">{c.name}</span>
-              <span className="txt-numeric txt-compact-small">{formatNumber(c.services)}</span>
+              <span className="tabular-nums text-sm">{formatNumber(c.services)}</span>
             </Link>
-            <Button size="icon-small" variant="transparent" aria-label={`Move ${c.name} up`} disabled={pending || i === 0} onClick={() => move(c, "up")}>
+            <Button size="icon-sm" variant="ghost" aria-label={`Move ${c.name} up`} disabled={pending || i === 0} onClick={() => move(c, "up")}>
               <ArrowUp />
             </Button>
-            <Button size="icon-small" variant="transparent" aria-label={`Move ${c.name} down`} disabled={pending || i === categories.length - 1} onClick={() => move(c, "down")}>
+            <Button size="icon-sm" variant="ghost" aria-label={`Move ${c.name} down`} disabled={pending || i === categories.length - 1} onClick={() => move(c, "down")}>
               <ArrowDown />
             </Button>
-            <Button size="icon-small" variant="transparent" aria-label={`Rename ${c.name}`} onClick={() => setEditing(c)}>
+            <Button size="icon-sm" variant="ghost" aria-label={`Rename ${c.name}`} onClick={() => setEditing(c)}>
               <Pencil />
             </Button>
             {c.services === 0 && (
-              <Button size="icon-small" variant="transparent" aria-label={`Delete ${c.name}`} onClick={() => setRemoving({ id: c.id, label: c.name })}>
+              <Button size="icon-sm" variant="ghost" aria-label={`Delete ${c.name}`} onClick={() => setRemoving({ id: c.id, label: c.name })}>
                 <Trash2 />
               </Button>
             )}
           </li>
         ))}
       </ol>
-      {categories.length === 0 && <p className="px-1 txt-compact-small text-ui-fg-muted">No categories yet. Add one to start the catalogue.</p>}
+      {categories.length === 0 && <p className="px-1 text-sm text-muted-foreground">No categories yet. Add one to start the catalogue.</p>}
       <p className="sr-only" aria-live="polite">
         {announce}
       </p>
@@ -197,10 +197,10 @@ function ServiceDialog({ row, categories, defaultCategoryId, open, onClose }: { 
       </FormField>
       <div className="grid gap-4 sm:grid-cols-2">
         <FormField label="Default Price (₹)" required error={e.price?.message} help="Before GST">
-          {(p) => <Input {...p} {...register("price")} inputMode="decimal" placeholder="1499" className="txt-numeric" />}
+          {(p) => <Input {...p} {...register("price")} inputMode="decimal" placeholder="1499" className="tabular-nums" />}
         </FormField>
         <FormField label="Time (minutes)" required error={e.minutes?.message}>
-          {(p) => <Input {...p} {...register("minutes")} inputMode="numeric" placeholder="60" className="txt-numeric" />}
+          {(p) => <Input {...p} {...register("minutes")} inputMode="numeric" placeholder="60" className="tabular-nums" />}
         </FormField>
         <FormField label="SAC" error={e.sacCode?.message}>
           {(p) => <Input {...p} {...register("sacCode")} inputMode="numeric" maxLength={8} placeholder="9987" className="font-mono" />}
@@ -230,7 +230,7 @@ export function EditServiceButton({ row, categories }: { row: ServiceRow; catego
   const [open, setOpen] = useState(false);
   return (
     <>
-      <Button variant="secondary" onClick={() => setOpen(true)}>
+      <Button variant="outline" onClick={() => setOpen(true)}>
         <Pencil />
         Edit Service
       </Button>
@@ -239,7 +239,7 @@ export function EditServiceButton({ row, categories }: { row: ServiceRow; catego
   );
 }
 
-const StatusTag = ({ status }: { status: ServiceRow["status"] }) => <Badge color={masterStatus[status].color}>{masterStatus[status].label}</Badge>;
+const StatusTag = ({ status }: { status: ServiceRow["status"] }) => <StatusBadge tone={masterStatus[status].color}>{masterStatus[status].label}</StatusBadge>;
 const svcCol = columnHelper<ServiceRow>();
 
 export function ServicesTable({ rows, filtered, categories }: { rows: ServiceRow[]; filtered: boolean; categories: CategoryRow[] }) {
@@ -251,8 +251,8 @@ export function ServicesTable({ rows, filtered, categories }: { rows: ServiceRow
         header: "Service",
         cell: ({ row }) => (
           <div>
-            <div className="txt-compact-small-plus">{row.original.name}</div>
-            <div className="txt-compact-xsmall text-ui-fg-muted">{row.original.categoryName}</div>
+            <div className="text-sm font-medium">{row.original.name}</div>
+            <div className="text-xs text-muted-foreground">{row.original.categoryName}</div>
           </div>
         ),
       }),
@@ -265,11 +265,11 @@ export function ServicesTable({ rows, filtered, categories }: { rows: ServiceRow
         header: "Overrides",
         cell: ({ row }) =>
           row.original.overrides > 0 ? (
-            <Link href={`/admin/master/services/${row.original.id}?changed=1`} className="text-ui-fg-interactive hover:underline">
+            <Link href={`/admin/master/services/${row.original.id}?changed=1`} className="text-primary hover:underline">
               {formatNumber(row.original.overrides)}
             </Link>
           ) : (
-            <span className="text-ui-fg-muted">0</span>
+            <span className="text-muted-foreground">0</span>
           ),
       }),
       svcCol.accessor("status", { header: "Status", cell: ({ row }) => <StatusTag status={row.original.status} /> }),
@@ -364,7 +364,7 @@ export function PlanMatrix({ rows, plans, filtered }: { rows: ServiceRow[]; plan
           {plans.map((p) => (
             <TableHead key={p.id} className="text-center">
               {p.name}
-              {!p.isActive && <span className="block txt-compact-xsmall text-ui-fg-muted">Inactive</span>}
+              {!p.isActive && <span className="block text-xs text-muted-foreground">Inactive</span>}
             </TableHead>
           ))}
         </TableRow>
@@ -373,8 +373,8 @@ export function PlanMatrix({ rows, plans, filtered }: { rows: ServiceRow[]; plan
         {rows.map((s) => (
           <TableRow key={s.id}>
             <th scope="row" className="px-4 py-3 text-left align-middle font-normal">
-              <div className="txt-compact-small-plus">{s.name}</div>
-              <div className="txt-compact-xsmall text-ui-fg-muted">{s.categoryName}</div>
+              <div className="text-sm font-medium">{s.name}</div>
+              <div className="text-xs text-muted-foreground">{s.categoryName}</div>
             </th>
             {plans.map((p) => {
               const on = s.planIds.includes(p.id);
@@ -437,13 +437,13 @@ export function GarageOverrides({ service, rows, filtered }: { service: ServiceR
   return (
     <>
       {selected.size > 0 && (
-        <div role="status" className="flex flex-wrap items-center justify-between gap-2 hairline-b border-ui-border-base bg-ui-bg-highlight px-4 py-2.5">
-          <span className="txt-compact-small-plus">{selected.size === 1 ? "1 garage selected" : `${formatNumber(selected.size)} garages selected`}</span>
+        <div role="status" className="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-info-subtle px-4 py-2.5">
+          <span className="text-sm font-medium">{selected.size === 1 ? "1 garage selected" : `${formatNumber(selected.size)} garages selected`}</span>
           <div className="flex gap-2">
-            <Button size="small" variant="transparent" onClick={() => setSelected(new Set())}>
+            <Button size="sm" variant="ghost" onClick={() => setSelected(new Set())}>
               Clear Selection
             </Button>
-            <Button size="small" variant="secondary" onClick={() => setConfirming(true)}>
+            <Button size="sm" variant="outline" onClick={() => setConfirming(true)}>
               <RotateCcw />
               Reset to Master
             </Button>
@@ -491,19 +491,19 @@ export function GarageOverrides({ service, rows, filtered }: { service: ServiceR
                     />
                   </TableCell>
                   <TableCell>
-                    <div className="txt-compact-small-plus">{r.garageName}</div>
-                    <div className="font-mono txt-compact-xsmall text-ui-fg-muted">{r.garageCode}</div>
+                    <div className="text-sm font-medium">{r.garageName}</div>
+                    <div className="font-mono text-xs text-muted-foreground">{r.garageCode}</div>
                   </TableCell>
-                  <TableCell className="text-ui-fg-subtle">{r.planName ?? "No plan"}</TableCell>
-                  <TableCell className={cn("text-right txt-numeric whitespace-nowrap", priceDiff && "txt-compact-medium-plus")}>
+                  <TableCell className="text-muted-foreground">{r.planName ?? "No plan"}</TableCell>
+                  <TableCell className={cn("text-right tabular-nums whitespace-nowrap", priceDiff && "text-sm font-medium")}>
                     {r.price != null ? rupees(r.price) : "—"}
-                    {r.priceIncludesTax && <span className="block txt-compact-xsmall text-ui-fg-muted">incl. GST</span>}
+                    {r.priceIncludesTax && <span className="block text-xs text-muted-foreground">incl. GST</span>}
                   </TableCell>
-                  <TableCell className={cn("text-right txt-numeric whitespace-nowrap", timeDiff && "txt-compact-medium-plus")}>{r.minutes != null ? formatDuration(r.minutes) : "—"}</TableCell>
+                  <TableCell className={cn("text-right tabular-nums whitespace-nowrap", timeDiff && "text-sm font-medium")}>{r.minutes != null ? formatDuration(r.minutes) : "—"}</TableCell>
                   <TableCell>
                     <div className="flex flex-wrap gap-1">
-                      <Badge color={priceSync[r.changed ? "changed" : "matches"].color}>{priceSync[r.changed ? "changed" : "matches"].label}</Badge>
-                      {r.branchRows > 0 && <Badge color={markerColor}>{r.branchRows === 1 ? "1 branch price" : `${r.branchRows} branch prices`}</Badge>}
+                      <StatusBadge tone={priceSync[r.changed ? "changed" : "matches"].color}>{priceSync[r.changed ? "changed" : "matches"].label}</StatusBadge>
+                      {r.branchRows > 0 && <StatusBadge tone={markerColor}>{r.branchRows === 1 ? "1 branch price" : `${r.branchRows} branch prices`}</StatusBadge>}
                     </div>
                   </TableCell>
                 </TableRow>
@@ -524,19 +524,19 @@ export function GarageOverrides({ service, rows, filtered }: { service: ServiceR
             </DialogDescription>
           </DialogHeader>
           <fieldset className="flex flex-col gap-3">
-            <legend className="mb-2 txt-compact-small-plus text-ui-fg-subtle">Reset</legend>
-            <label className="flex items-center gap-2 txt-compact-medium">
+            <legend className="mb-2 text-sm font-medium text-muted-foreground">Reset</legend>
+            <label className="flex items-center gap-2 text-sm">
               <Checkbox checked={fields.price} onCheckedChange={(v) => setFields((f) => ({ ...f, price: Boolean(v) }))} />
               Price to {rupees(service.defaultPrice)} (before GST)
             </label>
-            <label className="flex items-center gap-2 txt-compact-medium">
+            <label className="flex items-center gap-2 text-sm">
               <Checkbox checked={fields.minutes} onCheckedChange={(v) => setFields((f) => ({ ...f, minutes: Boolean(v) }))} />
               Time to {formatDuration(service.defaultMinutes)}
             </label>
           </fieldset>
           <DialogFooter>
-            <DialogClose render={<Button variant="transparent" />}>Cancel</DialogClose>
-            <Button variant="danger" disabled={pending || (!fields.price && !fields.minutes)} onClick={reset}>
+            <DialogClose asChild><Button variant="ghost">Cancel</Button></DialogClose>
+            <Button variant="destructive" disabled={pending || (!fields.price && !fields.minutes)} onClick={reset}>
               {pending ? "Resetting…" : "Reset to Master"}
             </Button>
           </DialogFooter>

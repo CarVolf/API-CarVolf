@@ -1,28 +1,25 @@
 import type { Metadata } from "next";
-import { Google_Sans_Code, Google_Sans_Flex } from "next/font/google";
-import { Toaster } from "@/components/ui/toaster";
+import localFont from "next/font/local";
+import { Geist_Mono } from "next/font/google";
+import { Toaster } from "@/components/ui/sonner";
 import "./globals.css";
 
-// Interface typeface. Variable weight plus optical size, which the browser sets
-// automatically from font-size. Has tabular figures for money columns. See docs/design/design-system.md → Typography.
-const googleSansFlex = Google_Sans_Flex({
-  variable: "--font-google-sans-flex",
-  subsets: ["latin", "latin-ext"],
-  axes: ["opsz"],
+// Ghost-UI typeface: SJ Pro, self-hosted. Tabular figures for money columns. See docs/design/design-system.md → Type.
+const sjPro = localFont({
+  variable: "--font-sj-pro",
   display: "swap",
-  // next/font has no metrics for this family yet, so use a plain system fallback.
-  adjustFontFallback: false,
-  fallback: ["ui-sans-serif", "system-ui", "sans-serif"],
+  src: [
+    { path: "./fonts/SJPro-Light.otf", weight: "300", style: "normal" },
+    { path: "./fonts/SJPro-Regular.otf", weight: "400", style: "normal" },
+    { path: "./fonts/SJPro-Medium.otf", weight: "500", style: "normal" },
+    { path: "./fonts/SJPro-SemiBold.otf", weight: "600", style: "normal" },
+    { path: "./fonts/SJPro-Bold.otf", weight: "700", style: "normal" },
+  ],
+  fallback: ["system-ui", "-apple-system", "Segoe UI", "sans-serif"],
 });
 
 // Codes: Job IDs, part numbers, registration numbers.
-const googleSansCode = Google_Sans_Code({
-  variable: "--font-google-sans-code",
-  subsets: ["latin"],
-  display: "swap",
-  adjustFontFallback: false,
-  fallback: ["ui-monospace", "SFMono-Regular", "Menlo", "monospace"],
-});
+const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"], display: "swap" });
 
 export const metadata: Metadata = {
   title: { default: "CarVolf Garage", template: "%s · CarVolf Garage" },
@@ -33,11 +30,12 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en-IN"
-      className={`${googleSansFlex.variable} ${googleSansCode.variable} h-full`}
+      data-theme="light"
+      className={`${sjPro.variable} ${geistMono.variable} h-full`}
     >
       <body className="flex min-h-full flex-col">
         {children}
-        <Toaster />
+        <Toaster position="bottom-right" />
       </body>
     </html>
   );

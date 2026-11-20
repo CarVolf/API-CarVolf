@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Wrench } from "lucide-react";
 import { EmptyState } from "@/components/layout/empty-state";
-import { Badge } from "@/components/ui/badge";
+import { StatusBadge } from "@/components/carvolf/status-badge";
 import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { getGarageServices } from "@/features/platform/garages/queries";
@@ -24,7 +24,7 @@ export default async function GarageServicesPage({ params }: PageProps<"/admin/g
       ) : (
         <Table label="Services">
           <TableHeader>
-            <TableRow className="hairline-t">
+            <TableRow className="border-t">
               <TableHead>Service</TableHead>
               <TableHead>Category</TableHead>
               <TableHead className="text-right">Time</TableHead>
@@ -37,12 +37,12 @@ export default async function GarageServicesPage({ params }: PageProps<"/admin/g
               <TableRow key={s.id}>
                 <TableCell>
                   {s.name}
-                  {s.custom && <span className="txt-compact-xsmall text-ui-fg-muted"> · own service</span>}
+                  {s.custom && <span className="text-xs text-muted-foreground"> · own service</span>}
                 </TableCell>
                 <TableCell>{s.category ?? "—"}</TableCell>
-                <TableCell className="text-right txt-numeric whitespace-nowrap">{formatDuration(s.minutes)}</TableCell>
-                <TableCell className="text-right txt-numeric whitespace-nowrap">{formatINR(s.price / 100)}</TableCell>
-                <TableCell><Badge color={visibilityState[s.isActive ? "public" : "hidden"].color}>{visibilityState[s.isActive ? "public" : "hidden"].label}</Badge></TableCell>
+                <TableCell className="text-right tabular-nums whitespace-nowrap">{formatDuration(s.minutes)}</TableCell>
+                <TableCell className="text-right tabular-nums whitespace-nowrap">{formatINR(s.price / 100)}</TableCell>
+                <TableCell><StatusBadge tone={visibilityState[s.isActive ? "public" : "hidden"].color}>{visibilityState[s.isActive ? "public" : "hidden"].label}</StatusBadge></TableCell>
               </TableRow>
             ))}
           </TableBody>

@@ -5,7 +5,7 @@ import { History, Warehouse } from "lucide-react";
 import { DetailList } from "@/components/layout/detail-list";
 import { EmptyState } from "@/components/layout/empty-state";
 import { PageHeader } from "@/components/layout/page-header";
-import { Badge } from "@/components/ui/badge";
+import { StatusBadge } from "@/components/carvolf/status-badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { stockStatus } from "@/config/status";
@@ -61,9 +61,9 @@ export default async function PartPage({ params }: PageProps<"/inventory/parts/[
         }
       />
 
-      <div className="mb-4 flex flex-wrap items-center gap-2 txt-compact-small text-ui-fg-subtle">
-        <Badge color={status.color}>{status.label}</Badge>
-        <span className="txt-numeric">
+      <div className="mb-4 flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+        <StatusBadge tone={status.color}>{status.label}</StatusBadge>
+        <span className="tabular-nums">
           {formatQty(available, p.unit)} available at {data.activeBranch.name}
           {p.reorderLevel ? ` · reorder at ${formatQty(p.reorderLevel, p.unit)}` : ""}
         </span>
@@ -94,10 +94,10 @@ export default async function PartPage({ params }: PageProps<"/inventory/parts/[
               ]}
             />
             <div className="mt-4">
-              <p className="txt-compact-xsmall text-ui-fg-muted">Fits</p>
-              <p className="mt-0.5 txt-compact-small text-ui-fg-base">{fits || "No models linked"}</p>
+              <p className="text-xs text-muted-foreground">Fits</p>
+              <p className="mt-0.5 text-sm text-foreground">{fits || "No models linked"}</p>
             </div>
-            {p.description && <p className="mt-4 rounded-inner bg-ui-bg-subtle p-3 txt-small whitespace-pre-line text-ui-fg-subtle">{p.description}</p>}
+            {p.description && <p className="mt-4 rounded-md bg-background p-3 text-sm whitespace-pre-line text-muted-foreground">{p.description}</p>}
           </CardContent>
         </Card>
 
@@ -110,7 +110,7 @@ export default async function PartPage({ params }: PageProps<"/inventory/parts/[
           ) : (
             <Table label="Stock by branch">
               <TableHeader>
-                <TableRow className="hairline-t">
+                <TableRow className="border-t">
                   <TableHead>Branch</TableHead>
                   <TableHead className="text-right">On Hand</TableHead>
                   <TableHead className="text-right">Reserved</TableHead>
@@ -123,11 +123,11 @@ export default async function PartPage({ params }: PageProps<"/inventory/parts/[
                   <TableRow key={l.branchId}>
                     <TableCell className="whitespace-nowrap">
                       {l.branchName}
-                      {l.branchId === data.activeBranch.id && <span className="ml-1.5 txt-compact-xsmall text-ui-fg-muted">(current)</span>}
+                      {l.branchId === data.activeBranch.id && <span className="ml-1.5 text-xs text-muted-foreground">(current)</span>}
                     </TableCell>
-                    <TableCell className="text-right txt-numeric whitespace-nowrap">{formatQty(l.onHand, p.unit)}</TableCell>
-                    <TableCell className="text-right txt-numeric whitespace-nowrap">{formatQty(l.reserved, p.unit)}</TableCell>
-                    <TableCell className="text-right txt-numeric whitespace-nowrap">{formatQty(l.available, p.unit)}</TableCell>
+                    <TableCell className="text-right tabular-nums whitespace-nowrap">{formatQty(l.onHand, p.unit)}</TableCell>
+                    <TableCell className="text-right tabular-nums whitespace-nowrap">{formatQty(l.reserved, p.unit)}</TableCell>
+                    <TableCell className="text-right tabular-nums whitespace-nowrap">{formatQty(l.available, p.unit)}</TableCell>
                     <TableCell>{[l.rack, l.shelf].filter(Boolean).join(" / ") || "—"}</TableCell>
                   </TableRow>
                 ))}
@@ -147,7 +147,7 @@ export default async function PartPage({ params }: PageProps<"/inventory/parts/[
         ) : (
           <Table label="Stock card">
             <TableHeader>
-              <TableRow className="hairline-t">
+              <TableRow className="border-t">
                 <TableHead>When</TableHead>
                 <TableHead>Reason</TableHead>
                 <TableHead>Reference</TableHead>
@@ -159,14 +159,14 @@ export default async function PartPage({ params }: PageProps<"/inventory/parts/[
             <TableBody>
                 {data.ledger.map((m) => (
                   <TableRow key={m.id} className="[&>td]:align-top">
-                    <TableCell className="txt-numeric whitespace-nowrap">{formatDateTime(m.createdAt)}</TableCell>
+                    <TableCell className="tabular-nums whitespace-nowrap">{formatDateTime(m.createdAt)}</TableCell>
                     <TableCell className="min-w-40">
                       {STOCK_REASON_LABELS[m.reason]}
-                      {m.note && m.note !== m.ref?.label && <p className="txt-compact-xsmall text-ui-fg-muted">{m.note}</p>}
+                      {m.note && m.note !== m.ref?.label && <p className="text-xs text-muted-foreground">{m.note}</p>}
                     </TableCell>
                     <TableCell className="whitespace-nowrap">
                       {m.ref?.kind === "purchase_order" ? (
-                        <Link href={`/inventory/purchase-orders/${m.ref.id}`} className="font-mono text-ui-fg-interactive hover:underline">
+                        <Link href={`/inventory/purchase-orders/${m.ref.id}`} className="font-mono text-primary hover:underline">
                           {m.ref.label}
                         </Link>
                       ) : m.ref ? (
@@ -175,11 +175,11 @@ export default async function PartPage({ params }: PageProps<"/inventory/parts/[
                         "—"
                       )}
                     </TableCell>
-                    <TableCell className={cn("text-right txt-numeric whitespace-nowrap", toMilli(m.quantity) < 0 ? "text-ui-fg-error" : "text-ui-fg-base")}>
+                    <TableCell className={cn("text-right tabular-nums whitespace-nowrap", toMilli(m.quantity) < 0 ? "text-destructive" : "text-foreground")}>
                       {signedQty(m.quantity)} {p.unit}
                     </TableCell>
-                    <TableCell className="text-right txt-numeric whitespace-nowrap">{formatQty(m.balance, p.unit)}</TableCell>
-                    <TableCell className="whitespace-nowrap text-ui-fg-subtle">{m.by ?? "System"}</TableCell>
+                    <TableCell className="text-right tabular-nums whitespace-nowrap">{formatQty(m.balance, p.unit)}</TableCell>
+                    <TableCell className="whitespace-nowrap text-muted-foreground">{m.by ?? "System"}</TableCell>
                   </TableRow>
                 ))}
             </TableBody>

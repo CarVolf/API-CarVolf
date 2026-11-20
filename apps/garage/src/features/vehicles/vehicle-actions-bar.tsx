@@ -17,10 +17,7 @@ import { Presence } from "@/components/ui/presence";
 /** The list page's primary action: a customer always comes in with their vehicle. */
 export function AddVehicleButton() {
   return (
-    <Button render={<Link href="/vehicles/new" />} nativeButton={false}>
-      <Plus />
-      Add Customer & Vehicle
-    </Button>
+    <Button asChild><Link href="/vehicles/new"><Plus />Add Customer & Vehicle</Link></Button>
   );
 }
 
@@ -67,14 +64,14 @@ export function VehicleProfileActions({
   return (
     <>
       {can.archive && (
-        <Button variant="transparent" onClick={() => setArchiveOpen(true)}>
+        <Button variant="ghost" onClick={() => setArchiveOpen(true)}>
           <Archive />
           Archive
         </Button>
       )}
       {can.edit && (
         <Button
-          variant="transparent"
+          variant="ghost"
           disabled={pending}
           onClick={() => run(() => setVehicleStatus(vehicleId, status === "active" ? "inactive" : "active"))}
         >
@@ -83,26 +80,20 @@ export function VehicleProfileActions({
         </Button>
       )}
       {can.edit && (
-        <Button variant="secondary" onClick={() => setOwnerOpen(true)}>
+        <Button variant="outline" onClick={() => setOwnerOpen(true)}>
           <UserRoundPen />
           Change Owner
         </Button>
       )}
-      <Button variant="secondary" render={<Link href={`/vehicles/${vehicleId}/sticker`} />} nativeButton={false}>
-        <QrCode />
-        Print QR Sticker
-      </Button>
+      <Button variant="outline" asChild><Link href={`/vehicles/${vehicleId}/sticker`}><QrCode />Print QR Sticker</Link></Button>
       {can.edit && (
-        <Button variant="secondary" onClick={() => setEditOpen(true)}>
+        <Button variant="outline" onClick={() => setEditOpen(true)}>
           <Pencil />
           Edit
         </Button>
       )}
       {can.createJob && (
-        <Button render={<Link href={`/check-in?vehicle=${vehicleId}`} />} nativeButton={false}>
-          <ClipboardPlus />
-          Create Job Card
-        </Button>
+        <Button asChild><Link href={`/check-in?vehicle=${vehicleId}`}><ClipboardPlus />Create Job Card</Link></Button>
       )}
 
       <Presence open={editOpen}>{(o) => <EditVehicleSheet open={o} onOpenChange={setEditOpen} master={master} vehicleId={vehicleId} defaults={defaults} />}</Presence>
@@ -121,7 +112,7 @@ export function VehicleProfileActions({
           </DialogHeader>
           <OwnerPicker value={newOwner} onChange={setNewOwner} canCreateCustomer={can.createCustomer} excludeId={owner.id} />
           <DialogFooter>
-            <DialogClose render={<Button variant="transparent" />}>Cancel</DialogClose>
+            <DialogClose asChild><Button variant="ghost">Cancel</Button></DialogClose>
             <Button
               disabled={pending || !newOwner}
               onClick={() =>
@@ -153,8 +144,8 @@ export function VehicleProfileActions({
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
-            <DialogClose render={<Button variant="transparent" />}>Cancel</DialogClose>
-            <Button variant="danger" disabled={pending || hasOpenJob} onClick={() => run(() => archiveVehicle(vehicleId), () => router.push("/vehicles"))}>
+            <DialogClose asChild><Button variant="ghost">Cancel</Button></DialogClose>
+            <Button variant="destructive" disabled={pending || hasOpenJob} onClick={() => run(() => archiveVehicle(vehicleId), () => router.push("/vehicles"))}>
               Archive Vehicle
             </Button>
           </DialogFooter>

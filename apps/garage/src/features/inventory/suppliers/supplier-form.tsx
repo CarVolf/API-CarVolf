@@ -122,14 +122,14 @@ export function SupplierForm({ open, onOpenChange, supplierId, defaults, canEdit
               {(p) => <FormSelect {...p} control={control} name="paymentTermsDays" options={TERM_OPTIONS} placeholder="Not set" />}
             </FormField>
             <FormField label="Credit Limit (₹)" error={errors.creditLimit?.message} help="Leave blank for no limit.">
-              {(p) => <Input {...p} {...register("creditLimit")} inputMode="decimal" className="txt-numeric" />}
+              {(p) => <Input {...p} {...register("creditLimit")} inputMode="decimal" className="tabular-nums" />}
             </FormField>
           </div>
 
           {canEditBank && (
-            <fieldset className="flex flex-col gap-4 rounded-inner bg-ui-bg-subtle p-4">
+            <fieldset className="flex flex-col gap-4 rounded-md bg-background p-4">
               <legend className="sr-only">Bank Details</legend>
-              <p className="txt-compact-small-plus text-ui-fg-base">Bank Details</p>
+              <p className="text-sm font-medium text-foreground">Bank Details</p>
               <div className="grid gap-4 sm:grid-cols-2">
                 <FormField label="Account Holder" error={errors.bankHolder?.message}>
                   {(p) => <Input {...p} {...register("bankHolder")} autoComplete="off" />}
@@ -161,10 +161,10 @@ export function SupplierForm({ open, onOpenChange, supplierId, defaults, canEdit
                 control={control}
                 name={name}
                 render={({ field }) => (
-                  <label className="flex items-center justify-between gap-4 py-2.5 hairline-b border-ui-border-base last:border-0">
+                  <label className="flex items-center justify-between gap-4 py-2.5 border-b border-border last:border-0">
                     <span>
-                      <span className="block txt-compact-small-plus text-ui-fg-base">{label}</span>
-                      <span className="block txt-compact-xsmall text-ui-fg-muted">{help}</span>
+                      <span className="block text-sm font-medium text-foreground">{label}</span>
+                      <span className="block text-xs text-muted-foreground">{help}</span>
                     </span>
                     <Switch checked={field.value} onCheckedChange={field.onChange} aria-label={label} />
                   </label>
@@ -173,8 +173,8 @@ export function SupplierForm({ open, onOpenChange, supplierId, defaults, canEdit
             ))}
           </div>
         </form>
-        <SheetFooter className="flex-row justify-end gap-2 hairline-t border-ui-border-base">
-          <Button type="button" variant="transparent" onClick={() => close(false)}>
+        <SheetFooter className="flex-row justify-end gap-2 border-t border-border">
+          <Button type="button" variant="ghost" onClick={() => close(false)}>
             Cancel
           </Button>
           <Button type="submit" form="supplier-form" disabled={pending}>

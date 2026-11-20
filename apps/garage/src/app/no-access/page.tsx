@@ -17,9 +17,9 @@ const REASONS: Record<string, { title: string; description: string }> = {
 
 export default function NoAccess({ searchParams }: PageProps<"/no-access">) {
   return (
-    <main className="flex flex-1 flex-col items-center justify-center gap-8 bg-ui-bg-subtle p-6">
+    <main className="flex flex-1 flex-col items-center justify-center gap-8 bg-background p-6">
       <Logo variant="dark" className="w-40" />
-      <div className="w-full max-w-md rounded-card hairline border-ui-border-base bg-ui-bg-base">
+      <div className="w-full max-w-md rounded-xl border border-border bg-card">
         <Suspense fallback={<div className="h-56" />}>
           <Message searchParams={searchParams} />
         </Suspense>
@@ -44,11 +44,11 @@ async function Message({ searchParams }: { searchParams: PageProps<"/no-access">
       action={
         <div className="flex gap-2">
           {key && (
-            <Link href="/" className={buttonVariants({ variant: "secondary" })}>
+            <Link href="/" className={buttonVariants({ variant: "outline" })}>
               Go to My Home
             </Link>
           )}
-          <Link href="/login" className={buttonVariants({ variant: key ? "transparent" : "primary" })}>
+          <Link href="/login" className={buttonVariants({ variant: key ? "ghost" : "default" })}>
             Sign In Again
           </Link>
         </div>

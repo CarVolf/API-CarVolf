@@ -40,28 +40,28 @@ export function BarList({
   tone?: "chart" | "neutral";
 }) {
   const max = Math.max(0, ...items.map((i) => i.value));
-  if (items.length === 0 || max === 0) return <p className="txt-compact-small text-ui-fg-muted">{empty}</p>;
+  if (items.length === 0 || max === 0) return <p className="text-sm text-muted-foreground">{empty}</p>;
   return (
     <ul aria-label={label} className="flex flex-col gap-2">
       {items.map((item, idx) => {
         const width = Math.max((item.value / max) * 100, item.value > 0 ? 1 : 0);
         const body = (
           <>
-            <span className="flex items-baseline justify-between gap-3 txt-compact-small">
-              <span className={cn("min-w-0 truncate text-ui-fg-subtle", item.selected && "font-medium text-ui-fg-base")}>
+            <span className="flex items-baseline justify-between gap-3 text-sm">
+              <span className={cn("min-w-0 truncate text-muted-foreground", item.selected && "font-medium text-foreground")}>
                 {item.label}
-                {item.hint && <span className="text-ui-fg-muted"> · {item.hint}</span>}
+                {item.hint && <span className="text-muted-foreground"> · {item.hint}</span>}
               </span>
-              <span className="shrink-0 txt-numeric text-ui-fg-base">
+              <span className="shrink-0 tabular-nums text-foreground">
                 {format(item.value)}
-                {total ? <span className="text-ui-fg-muted"> · {Math.round((item.value * 100) / total)}%</span> : null}
+                {total ? <span className="text-muted-foreground"> · {Math.round((item.value * 100) / total)}%</span> : null}
               </span>
             </span>
-            <span aria-hidden className="block h-2 overflow-hidden rounded-tag bg-ui-bg-component">
+            <span aria-hidden className="block h-2 overflow-hidden rounded-md bg-muted">
               <span
                 className={cn(
-                  "cv-grow-x block h-full rounded-tag",
-                  item.selected ? "bg-ui-bg-interactive" : tone === "chart" ? "bg-chart-1" : "bg-ui-fg-muted",
+                  "cv-grow-x block h-full rounded-md",
+                  item.selected ? "bg-primary" : tone === "chart" ? "bg-chart-1" : "bg-muted-foreground",
                 )}
                 style={{ width: `${width}%`, ["--cv-i" as string]: idx }}
               />
@@ -76,7 +76,7 @@ export function BarList({
                 replace
                 scroll={false}
                 aria-current={item.selected ? "true" : undefined}
-                className="-mx-2 flex flex-col gap-1 rounded-inner px-2 py-1 hover:bg-ui-bg-subtle-hover"
+                className="-mx-2 flex flex-col gap-1 rounded-md px-2 py-1 hover:bg-accent"
               >
                 {body}
               </Link>

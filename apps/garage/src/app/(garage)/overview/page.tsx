@@ -159,7 +159,7 @@ export default async function OverviewPage({
               canJobSheets={can(ctx.access, "job_sheets", "view")}
             />
           </Suspense>
-          <p className="hairline-t border-ui-border-base px-4 py-3 txt-compact-xsmall text-ui-fg-muted">
+          <p className="border-t border-border px-4 py-3 text-xs text-muted-foreground">
             Jobs Completed counts Service Orders completed{" "}
             {PERIOD_PHRASE[f.period]}. Avg. Turnaround runs from work started to
             work marked complete, before QC (the QC pass time when no completion
@@ -232,7 +232,7 @@ function OverviewTab({
               <CardAction>
                 <Link
                   href="/payments?tab=outstanding"
-                  className="txt-compact-small text-ui-fg-interactive hover:underline"
+                  className="text-sm text-primary hover:underline"
                 >
                   View All
                 </Link>
@@ -274,7 +274,7 @@ async function Headlines({
 }) {
   const h = await headlineFor(scope, range, today);
   return (
-    <div className="mb-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
+    <div className="mb-4 grid grid-cols-2 gap-4 lg:grid-cols-4">
       <StatCard
         label="Total Revenue"
         value={formatINR(h.revenue.value / 100)}
@@ -318,12 +318,7 @@ async function Revenue({
         action={
           canInvoice ? (
             <Button
-              variant="secondary"
-              nativeButton={false}
-              render={<Link href="/invoices" />}
-            >
-              Go to Invoices
-            </Button>
+              variant="outline" asChild><Link href="/invoices">Go to Invoices</Link></Button>
           ) : undefined
         }
       />
@@ -357,12 +352,7 @@ async function Workshop({
         action={
           canCheckIn ? (
             <Button
-              variant="secondary"
-              nativeButton={false}
-              render={<Link href="/check-in" />}
-            >
-              New Check-In
-            </Button>
+              variant="outline" asChild><Link href="/check-in">New Check-In</Link></Button>
           ) : undefined
         }
       />
@@ -398,20 +388,15 @@ function QuickOperations({ ctx }: { ctx: GarageContext }) {
   return (
     <Card size="sm" className="mb-4">
       <CardContent className="flex flex-wrap items-center gap-x-4 gap-y-2">
-        <h2 id="quick-ops" className="txt-compact-medium-plus text-ui-fg-base">
+        <h2 id="quick-ops" className="text-sm font-medium text-foreground">
           Quick Operations
         </h2>
         <nav aria-labelledby="quick-ops" className="flex flex-wrap gap-2">
           {ops.map((o) => (
             <Button
               key={o.href + o.label}
-              variant="secondary"
-              size="small"
-              nativeButton={false}
-              render={<Link href={o.href} />}
-            >
-              {o.label}
-            </Button>
+              variant="outline"
+              size="sm" asChild><Link href={o.href}>{o.label}</Link></Button>
           ))}
         </nav>
       </CardContent>
@@ -464,7 +449,7 @@ async function PendingQueue({
               {canInvoices ? (
                 <Link
                   href={`/invoices/${r.id}`}
-                  className="text-ui-fg-interactive hover:underline"
+                  className="text-primary hover:underline"
                 >
                   {r.number}
                 </Link>
@@ -473,23 +458,23 @@ async function PendingQueue({
               )}
             </TableCell>
             <TableCell>{r.customerName}</TableCell>
-            <TableCell className="whitespace-nowrap txt-numeric">
+            <TableCell className="whitespace-nowrap tabular-nums">
               {r.daysOverdue > 0 ? (
                 plural(r.daysOverdue, "day")
               ) : (
-                <span className="text-ui-fg-muted">
+                <span className="text-muted-foreground">
                   {r.dueDate ? `Due ${formatDate(r.dueDate)}` : "No due date"}
                 </span>
               )}
             </TableCell>
-            <TableCell className="text-right txt-numeric">
+            <TableCell className="text-right tabular-nums">
               {formatINR(r.due / 100)}
             </TableCell>
             {canCollect && (
               <TableCell className="text-right">
                 <Link
                   href={`/payments?tab=outstanding&q=${encodeURIComponent(r.number)}`}
-                  className="txt-compact-small text-ui-fg-interactive hover:underline"
+                  className="text-sm text-primary hover:underline"
                 >
                   Collect<span className="sr-only"> {r.number}</span>
                 </Link>
@@ -530,17 +515,17 @@ async function RecentActivity({ ctx }: { ctx: GarageContext }) {
       {rows.map((r) => (
         <li
           key={r.id}
-          className="flex items-start gap-3 hairline-t border-ui-border-base px-4 py-3"
+          className="flex items-start gap-3 border-t border-border px-4 py-3"
         >
           <div className="min-w-0 flex-1">
-            <p className="txt-compact-small text-ui-fg-base">{r.summary}</p>
+            <p className="text-sm text-foreground">{r.summary}</p>
             {r.actor && (
-              <p className="txt-compact-xsmall text-ui-fg-muted">{r.actor}</p>
+              <p className="text-xs text-muted-foreground">{r.actor}</p>
             )}
           </div>
           <time
             dateTime={new Date(r.createdAt).toISOString()}
-            className="shrink-0 txt-compact-xsmall whitespace-nowrap text-ui-fg-muted"
+            className="shrink-0 text-xs whitespace-nowrap text-muted-foreground"
           >
             {formatAgo(r.createdAt, now)}
           </time>
@@ -575,12 +560,7 @@ async function Engineers({
         action={
           canJobSheets ? (
             <Button
-              variant="secondary"
-              nativeButton={false}
-              render={<Link href="/job-sheets" />}
-            >
-              Go to Job Sheets
-            </Button>
+              variant="outline" asChild><Link href="/job-sheets">Go to Job Sheets</Link></Button>
           ) : undefined
         }
       />
@@ -603,10 +583,10 @@ function StatsSkeleton() {
       role="status"
       aria-busy="true"
       aria-label="Loading"
-      className="mb-6 grid grid-cols-2 gap-4 lg:grid-cols-4"
+      className="mb-4 grid grid-cols-2 gap-4 lg:grid-cols-4"
     >
       {[0, 1, 2, 3].map((i) => (
-        <div key={i} className="h-[92px] rounded-card bg-ui-bg-component" />
+        <div key={i} className="h-[92px] rounded-xl bg-muted" />
       ))}
     </div>
   );
@@ -621,7 +601,7 @@ function BlockSkeleton({ rows }: { rows: number }) {
       className="flex flex-col gap-2 p-4"
     >
       {Array.from({ length: rows }, (_, i) => (
-        <div key={i} className="h-8 rounded-inner bg-ui-bg-component" />
+        <div key={i} className="h-8 rounded-md bg-muted" />
       ))}
     </div>
   );

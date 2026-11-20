@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { Users } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
+import { StatusBadge } from "@/components/carvolf/status-badge";
 import { columnHelper, DataTable, type Columns } from "@/components/data-table/data-table";
 import { EmptyState } from "@/components/layout/empty-state";
 import { formatMobile } from "@/lib/validation";
@@ -17,8 +17,8 @@ const columns: Columns<StaffRow> = [
     header: "Name",
     cell: ({ row }) => (
       <div>
-        <div className="txt-compact-small-plus">{row.original.name}</div>
-        <div className="font-mono txt-compact-xsmall text-ui-fg-muted">{row.original.employeeCode}</div>
+        <div className="text-sm font-medium">{row.original.name}</div>
+        <div className="font-mono text-xs text-muted-foreground">{row.original.employeeCode}</div>
       </div>
     ),
   }),
@@ -27,25 +27,25 @@ const columns: Columns<StaffRow> = [
     cell: ({ row }) => (
       <div>
         <div>{row.original.roleName ?? "No role"}</div>
-        {row.original.designation && <div className="txt-compact-xsmall text-ui-fg-muted">{row.original.designation}</div>}
+        {row.original.designation && <div className="text-xs text-muted-foreground">{row.original.designation}</div>}
       </div>
     ),
   }),
   col.accessor("department", { header: "Department", cell: ({ row }) => row.original.department ?? "—" }),
-  col.accessor("phone", { header: "Phone", cell: ({ row }) => <span className="txt-numeric">{formatMobile(row.original.phone) || "—"}</span> }),
-  col.accessor("branches", { header: "Branches", cell: ({ row }) => <span className="text-ui-fg-subtle">{row.original.branches ?? "—"}</span> }),
+  col.accessor("phone", { header: "Phone", cell: ({ row }) => <span className="tabular-nums">{formatMobile(row.original.phone) || "—"}</span> }),
+  col.accessor("branches", { header: "Branches", cell: ({ row }) => <span className="text-muted-foreground">{row.original.branches ?? "—"}</span> }),
   col.accessor("login", {
     header: "Login",
     cell: ({ row }) => (
       <div className="flex flex-wrap gap-1">
-        <Badge color={loginState[row.original.login].color}>{loginState[row.original.login].label}</Badge>
-        {row.original.isDriver && <Badge color={markerColor}>Driver</Badge>}
+        <StatusBadge tone={loginState[row.original.login].color}>{loginState[row.original.login].label}</StatusBadge>
+        {row.original.isDriver && <StatusBadge tone={markerColor}>Driver</StatusBadge>}
       </div>
     ),
   }),
   col.accessor("status", {
     header: "Status",
-    cell: ({ row }) => <Badge color={recordStatus[row.original.status].color}>{recordStatus[row.original.status].label}</Badge>,
+    cell: ({ row }) => <StatusBadge tone={recordStatus[row.original.status].color}>{recordStatus[row.original.status].label}</StatusBadge>,
   }),
 ];
 

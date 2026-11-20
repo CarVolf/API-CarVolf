@@ -20,13 +20,13 @@ const columns: Columns<InvoiceListRow> = [
       row.original.number ? (
         <span className="font-mono whitespace-nowrap">{row.original.number}</span>
       ) : (
-        <span className="text-ui-fg-muted">Draft</span>
+        <span className="text-muted-foreground">Draft</span>
       ),
   }),
   col.accessor("jobNumber", {
     header: "Job ID",
     cell: ({ row }) =>
-      row.original.jobNumber ? <span className="font-mono whitespace-nowrap">{row.original.jobNumber}</span> : <span className="text-ui-fg-muted">Counter sale</span>,
+      row.original.jobNumber ? <span className="font-mono whitespace-nowrap">{row.original.jobNumber}</span> : <span className="text-muted-foreground">Counter sale</span>,
   }),
   col.accessor("customerName", {
     header: "Customer & Vehicle",
@@ -34,7 +34,7 @@ const columns: Columns<InvoiceListRow> = [
       <div className="min-w-0">
         <div>{row.original.customerName}</div>
         {row.original.registrationNo && (
-          <div className="txt-compact-xsmall text-ui-fg-muted">
+          <div className="text-xs text-muted-foreground">
             {row.original.vehicle} · <span className="font-mono">{row.original.registrationNo}</span>
           </div>
         )}
@@ -62,8 +62,8 @@ export function InvoicesTable({ rows, filtered, canCreate }: { rows: InvoiceList
       meta={{
         number: { sortKey: "number" },
         date: { sortKey: "date" },
-        total: { align: "right", sortKey: "total", className: "txt-numeric" },
-        amountPaid: { align: "right", className: "txt-numeric" },
+        total: { align: "right", sortKey: "total", className: "tabular-nums" },
+        amountPaid: { align: "right", className: "tabular-nums" },
       }}
       empty={
         filtered ? (
@@ -75,9 +75,7 @@ export function InvoicesTable({ rows, filtered, canCreate }: { rows: InvoiceList
             description={canCreate ? "A draft appears here when a Service Order is completed. Create a counter sale for parts sold over the counter." : "Invoices appear here once Service Orders are completed."}
             action={
               canCreate ? (
-                <Button variant="secondary" nativeButton={false} render={<Link href="/invoices/new" />}>
-                  Create Counter Sale
-                </Button>
+                <Button variant="outline" asChild><Link href="/invoices/new">Create Counter Sale</Link></Button>
               ) : undefined
             }
           />

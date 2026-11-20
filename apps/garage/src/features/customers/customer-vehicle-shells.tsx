@@ -31,9 +31,7 @@ export function CustomerVehiclePage(props: { master: VehicleMasterOptions; locat
         }}
         footer={(pending) => (
           <div className="flex justify-end gap-2">
-            <Button variant="transparent" nativeButton={false} render={<Link href="/vehicles" />}>
-              Cancel
-            </Button>
+            <Button variant="ghost" asChild><Link href="/vehicles">Cancel</Link></Button>
             <Button type="submit" disabled={pending}>
               {pending ? "Saving…" : "Add Customer & Vehicle"}
             </Button>
@@ -105,8 +103,8 @@ export function CustomerVehicleSheet({
             </div>
           )}
         </div>
-        <SheetFooter className="flex-row justify-end gap-2 hairline-t border-ui-border-base">
-          <Button type="button" variant="transparent" onClick={() => close(false)}>
+        <SheetFooter className="flex-row justify-end gap-2 border-t border-border">
+          <Button type="button" variant="ghost" onClick={() => close(false)}>
             Cancel
           </Button>
           <Button type="submit" form="customer-vehicle-sheet-form" disabled={!options}>

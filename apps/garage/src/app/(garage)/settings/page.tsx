@@ -68,10 +68,10 @@ export default async function SettingsPage() {
         </TabsContent>
 
         <TabsContent value="numbering" className="mt-4 flex flex-col gap-3">
-          <p className="txt-compact-small text-ui-fg-subtle">
+          <p className="text-sm text-muted-foreground">
             Numbers are issued in order and never reused. Invoice, payment memo and receipt series restart each financial year; work orders and gate passes each calendar year.
           </p>
-          <div className="overflow-hidden rounded-card hairline border-ui-border-base bg-ui-bg-base">
+          <div className="overflow-hidden rounded-xl border border-border bg-card">
             <Table label="Document numbering">
               <TableHeader>
                 <TableRow>
@@ -85,8 +85,8 @@ export default async function SettingsPage() {
                 {data.numbering.map((n) => (
                   <TableRow key={n.kind}>
                     <TableCell>{n.label}</TableCell>
-                    <TableCell className="font-mono whitespace-nowrap text-ui-fg-subtle">{n.example}</TableCell>
-                    <TableCell className="txt-numeric">{n.period || "Lifetime"}</TableCell>
+                    <TableCell className="font-mono whitespace-nowrap text-muted-foreground">{n.example}</TableCell>
+                    <TableCell className="tabular-nums">{n.period || "Lifetime"}</TableCell>
                     <TableCell className="font-mono whitespace-nowrap">{n.nextNumber}</TableCell>
                   </TableRow>
                 ))}

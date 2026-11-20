@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Layers, Plus } from "lucide-react";
 import { EmptyState } from "@/components/layout/empty-state";
-import { Badge } from "@/components/ui/badge";
+import { StatusBadge } from "@/components/carvolf/status-badge";
 import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { formatINR, formatNumber } from "@/lib/format";
@@ -15,8 +15,8 @@ import { activeState, planBadge, visibilityState } from "@/config/status";
 
 export const metadata: Metadata = { title: "Plans" };
 
-const price = (paise: number | null) => (paise == null ? <span className="text-ui-fg-muted">Contact sales</span> : formatINR(paise / 100));
-const limit = (n: number | null) => (n == null ? <span className="text-ui-fg-muted">Unlimited</span> : formatNumber(n));
+const price = (paise: number | null) => (paise == null ? <span className="text-muted-foreground">Contact sales</span> : formatINR(paise / 100));
+const limit = (n: number | null) => (n == null ? <span className="text-muted-foreground">Unlimited</span> : formatNumber(n));
 
 export default async function PlansPage({ searchParams }: PageProps<"/admin/plans">) {
   const ctx = await requirePlatform("plans");
@@ -34,14 +34,11 @@ export default async function PlansPage({ searchParams }: PageProps<"/admin/plan
         description="What each plan costs and allows. Garages keep their current plan when you change it."
         actions={
           canEdit ? (
-            <Button nativeButton={false} render={<Link href="/admin/plans?edit=new" scroll={false} />}>
-              <Plus />
-              Create Plan
-            </Button>
+            <Button asChild><Link href="/admin/plans?edit=new" scroll={false}><Plus />Create Plan</Link></Button>
           ) : undefined
         }
       />
-      <div className="overflow-hidden rounded-card hairline border-ui-border-base bg-ui-bg-base">
+      <div className="overflow-hidden rounded-xl border border-border bg-card">
         {plans.length === 0 ? (
           <EmptyState
             icon={Layers}
@@ -49,9 +46,7 @@ export default async function PlansPage({ searchParams }: PageProps<"/admin/plan
             description="Create the first plan so garages can be onboarded onto it."
             action={
               canEdit ? (
-                <Button variant="secondary" nativeButton={false} render={<Link href="/admin/plans?edit=new" scroll={false} />}>
-                  Create Plan
-                </Button>
+                <Button variant="outline" asChild><Link href="/admin/plans?edit=new" scroll={false}>Create Plan</Link></Button>
               ) : undefined
             }
           />
@@ -79,24 +74,24 @@ export default async function PlansPage({ searchParams }: PageProps<"/admin/plan
               {plans.map((p) => (
                 <TableRow key={p.id}>
                   <TableCell>
-                    <span className="flex flex-wrap items-center gap-2 txt-compact-medium-plus">
+                    <span className="flex flex-wrap items-center gap-2 text-sm font-medium">
                       {p.name}
-                      {p.isPopular && <Badge color={planBadge.popular.color}>{planBadge.popular.label}</Badge>}
+                      {p.isPopular && <StatusBadge tone={planBadge.popular.color}>{planBadge.popular.label}</StatusBadge>}
                     </span>
-                    <span className="block font-mono txt-compact-xsmall text-ui-fg-muted">{p.code}</span>
+                    <span className="block font-mono text-xs text-muted-foreground">{p.code}</span>
                   </TableCell>
-                  <TableCell className="text-right txt-numeric whitespace-nowrap">{price(p.priceMonthly)}</TableCell>
-                  <TableCell className="text-right txt-numeric whitespace-nowrap">{price(p.priceYearly)}</TableCell>
-                  <TableCell className="text-right txt-numeric">{limit(p.maxBranches)}</TableCell>
-                  <TableCell className="text-right txt-numeric">{limit(p.maxStaff)}</TableCell>
-                  <TableCell className="text-right txt-numeric">{limit(p.maxVehiclesPerMonth)}</TableCell>
-                  <TableCell className="text-right txt-numeric whitespace-nowrap">{p.trialDays ? `${p.trialDays} days` : "None"}</TableCell>
-                  <TableCell className="text-right txt-numeric">{formatNumber(p.liveGarages)}</TableCell>
+                  <TableCell className="text-right tabular-nums whitespace-nowrap">{price(p.priceMonthly)}</TableCell>
+                  <TableCell className="text-right tabular-nums whitespace-nowrap">{price(p.priceYearly)}</TableCell>
+                  <TableCell className="text-right tabular-nums">{limit(p.maxBranches)}</TableCell>
+                  <TableCell className="text-right tabular-nums">{limit(p.maxStaff)}</TableCell>
+                  <TableCell className="text-right tabular-nums">{limit(p.maxVehiclesPerMonth)}</TableCell>
+                  <TableCell className="text-right tabular-nums whitespace-nowrap">{p.trialDays ? `${p.trialDays} days` : "None"}</TableCell>
+                  <TableCell className="text-right tabular-nums">{formatNumber(p.liveGarages)}</TableCell>
                   <TableCell>
                     {p.isActive ? (
-                      <Badge color={visibilityState[p.isPublic ? "public" : "hidden"].color}>{visibilityState[p.isPublic ? "public" : "hidden"].label}</Badge>
+                      <StatusBadge tone={visibilityState[p.isPublic ? "public" : "hidden"].color}>{visibilityState[p.isPublic ? "public" : "hidden"].label}</StatusBadge>
                     ) : (
-                      <Badge color={activeState.inactive.color}>{activeState.inactive.label}</Badge>
+                      <StatusBadge tone={activeState.inactive.color}>{activeState.inactive.label}</StatusBadge>
                     )}
                   </TableCell>
                   {canEdit && (

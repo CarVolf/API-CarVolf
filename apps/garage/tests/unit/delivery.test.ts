@@ -3,7 +3,7 @@ import { billStateOf, gatePassSchema, idLast4 } from "@/features/delivery/schema
 import { gateScanPath, hashOtp, newOtp, newScanToken, otpMatches } from "@/features/delivery/otp";
 
 describe("gate pass form", () => {
-  const base = { receiverName: "Ravi Sharma", receiverPhone: "98290 12345", relation: "owner", idProofType: "aadhaar", idProofLast4: "4821", odometerOut: "45,230", fuelOut: "half" };
+  const base = { receiverName: "Ravi Sharma", receiverPhone: "98290 12345", relation: "owner", idProofType: "aadhaar", idProofLast4: "4821", odometerOut: "45,230" };
 
   it("normalises phone, ID and odometer", () => {
     const r = gatePassSchema.parse(base);

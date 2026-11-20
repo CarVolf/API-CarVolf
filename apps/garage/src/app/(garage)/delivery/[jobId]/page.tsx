@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { ArrowLeft, Info } from "lucide-react";
 import { PageHeader } from "@/components/layout/page-header";
-import { Badge } from "@/components/ui/badge";
+import { StatusBadge } from "@/components/carvolf/status-badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { deliveryStatus, jobStage } from "@/config/status";
@@ -83,10 +83,7 @@ export default async function DeliveryDetailPage({ params }: PageProps<"/deliver
         }
         actions={
           <>
-            <Button variant="transparent" nativeButton={false} render={<Link href="/delivery" />}>
-              <ArrowLeft />
-              All Deliveries
-            </Button>
+            <Button variant="ghost" asChild><Link href="/delivery"><ArrowLeft />All Deliveries</Link></Button>
             {ready && (
               <DeliveryActions
                 jobId={job.id}
@@ -102,13 +99,13 @@ export default async function DeliveryDetailPage({ params }: PageProps<"/deliver
 
       <div className="mb-4 flex flex-col gap-3">
         <JobStrip job={job} />
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 txt-compact-small text-ui-fg-subtle">
-          {ready && status === "gate_pass_issued" && <Badge color={deliveryStatus[status].color}>{deliveryStatus[status].label}</Badge>}
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-muted-foreground">
+          {ready && status === "gate_pass_issued" && <StatusBadge tone={deliveryStatus[status].color}>{deliveryStatus[status].label}</StatusBadge>}
           {data.readyAt && <span>Ready since {formatDateTime(data.readyAt)}</span>}
         </div>
         {!ready && !delivered && (
-          <p className="flex items-center gap-2 rounded-inner bg-ui-bg-component px-3 py-2 txt-compact-small text-ui-fg-subtle">
-            <Info className="size-4 text-ui-fg-icon" aria-hidden />
+          <p className="flex items-center gap-2 rounded-md bg-muted px-3 py-2 text-sm text-muted-foreground">
+            <Info className="size-4 text-muted-foreground" aria-hidden />
             {job.jobNumber} is {jobStage[job.stage].label.toLowerCase()}. Delivery opens when the vehicle passes QC.
           </p>
         )}

@@ -47,7 +47,7 @@ function SidebarContent({ context, groups, switcher, notifications }: Pick<Props
             </ShowAt>
           )}
         </div>
-        <p className="truncate txt-compact-xsmall text-ui-sidebar-label lg:hidden">{context}</p>
+        <p className="truncate text-xs text-sidebar-label lg:hidden">{context}</p>
         {switcher && <div className="lg:hidden">{switcher}</div>}
       </div>
       <SidebarNav groups={groups} />
@@ -62,11 +62,11 @@ function SidebarContent({ context, groups, switcher, notifications }: Pick<Props
  */
 export function AppShell({ context, contextMenu, groups, user, switcher, notifications, banner, children }: Props) {
   return (
-    <div className="flex min-h-screen flex-1 bg-ui-sidebar-bg">
+    <div className="flex min-h-screen flex-1 bg-sidebar">
       {/* First stop for keyboard users: past the sidebar's links straight to the page. */}
       <a
         href="#main-content"
-        className="sr-only focus-visible:not-sr-only focus-visible:fixed focus-visible:top-2 focus-visible:left-2 focus-visible:z-50 focus-visible:rounded-control focus-visible:bg-ui-bg-base focus-visible:px-3 focus-visible:py-2 focus-visible:txt-compact-small-plus focus-visible:text-ui-fg-interactive focus-visible:ring-2 focus-visible:ring-ui-border-interactive"
+        className="sr-only focus-visible:not-sr-only focus-visible:fixed focus-visible:top-2 focus-visible:left-2 focus-visible:z-50 focus-visible:rounded-lg focus-visible:bg-card focus-visible:px-3 focus-visible:py-2 focus-visible:text-sm focus-visible:font-medium focus-visible:text-primary focus-visible:ring-2 focus-visible:ring-ring"
       >
         Skip to Content
       </a>
@@ -74,7 +74,7 @@ export function AppShell({ context, contextMenu, groups, user, switcher, notific
         <SidebarContent context={context} groups={groups} switcher={switcher} notifications={notifications} />
       </aside>
       <div className="flex min-w-0 flex-1 flex-col">
-        <header data-sidebar className="flex h-14 items-center justify-between gap-2 bg-ui-sidebar-bg px-3 md:hidden">
+        <header data-sidebar className="flex h-14 items-center justify-between gap-2 bg-sidebar px-3 md:hidden">
           <MobileNav>
             <SidebarContent context={context} groups={groups} switcher={switcher} />
           </MobileNav>
@@ -82,18 +82,18 @@ export function AppShell({ context, contextMenu, groups, user, switcher, notific
           {notifications ? <ShowAt media="(max-width: 767.98px)">{notifications}</ShowAt> : <span className="size-8" aria-hidden />}
         </header>
         {banner && <div className="md:mt-2 md:mr-2">{banner}</div>}
-        <main id="main-content" tabIndex={-1} className="flex flex-1 flex-col bg-ui-bg-subtle outline-none md:my-2 md:mr-2 md:rounded-surface">
-          <div className="relative flex flex-1 flex-col p-4 md:px-8 md:pt-7 md:pb-8">
-            <div data-profile className="absolute top-3 right-3 z-10 flex items-center gap-3 md:right-6">
+        <main id="main-content" tabIndex={-1} className="flex flex-1 flex-col bg-background outline-none md:my-2 md:mr-2 md:rounded-[20px]">
+          <div className="relative flex flex-1 flex-col p-5">
+            <div data-profile className="absolute top-3 right-3 z-10 flex items-center gap-3 md:right-4">
               <div className="hidden max-w-52 lg:block">
                 {contextMenu ?? (
-                  <p className="flex h-10 items-center gap-2 px-1.5 txt-compact-small-plus text-ui-fg-base">
-                    <Store aria-hidden className="size-4 shrink-0 text-ui-fg-muted" />
+                  <p className="flex h-10 items-center gap-2 px-1.5 text-sm font-medium text-foreground">
+                    <Store aria-hidden className="size-4 shrink-0 text-muted-foreground" />
                     <span className="truncate">{context}</span>
                   </p>
                 )}
               </div>
-              <span aria-hidden className="hidden h-6 w-px bg-ui-border-base lg:block" />
+              <span aria-hidden className="hidden h-6 w-px bg-border lg:block" />
               <ProfileMenu user={user} />
             </div>
             <PageTransition>{children}</PageTransition>

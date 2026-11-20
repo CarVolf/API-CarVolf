@@ -58,9 +58,7 @@ export function GarageActionsMenu({
     return (
       <>
         <DropdownMenu>
-          <DropdownMenuTrigger render={<Button variant="transparent" size="icon-small" aria-label={`Actions for ${garage.name}`} />}>
-            <MoreHorizontal />
-          </DropdownMenuTrigger>
+          <DropdownMenuTrigger asChild><Button variant="ghost" size="icon-sm" aria-label={`Actions for ${garage.name}`}><MoreHorizontal /></Button></DropdownMenuTrigger>
           <DropdownMenuContent align="end">
             <DropdownMenuItem onClick={() => setLifecycle("restore")}>Restore</DropdownMenuItem>
             <DropdownMenuSeparator />
@@ -78,14 +76,10 @@ export function GarageActionsMenu({
     <>
       <DropdownMenu>
         {variant === "row" ? (
-          <DropdownMenuTrigger render={<Button variant="transparent" size="icon-small" aria-label={`Actions for ${garage.name}`} />}>
-            <MoreHorizontal />
-          </DropdownMenuTrigger>
+          <DropdownMenuTrigger asChild><Button variant="ghost" size="icon-sm" aria-label={`Actions for ${garage.name}`}><MoreHorizontal /></Button></DropdownMenuTrigger>
         ) : (
-          <DropdownMenuTrigger render={<Button variant="secondary" />}>
-            Actions
-            <ChevronDown />
-          </DropdownMenuTrigger>
+          <DropdownMenuTrigger asChild><Button variant="outline">Actions
+            <ChevronDown /></Button></DropdownMenuTrigger>
         )}
         <DropdownMenuContent align="end">
           {variant === "row" && <DropdownMenuItem onClick={() => router.push(`/admin/garages/${garage.id}`)}>View</DropdownMenuItem>}

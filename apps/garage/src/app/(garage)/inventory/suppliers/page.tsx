@@ -49,7 +49,7 @@ export default async function SuppliersPage({ searchParams }: PageProps<"/invent
         <TableToolbar placeholder="Name, contact, phone or GSTIN">
           <UrlSelectFilter param="status" label="Status" options={STATUS_OPTIONS} />
         </TableToolbar>
-        <SuppliersTable rows={rows} filtered={Boolean(params.q || status)} canCreate={canCreate} createAction={<AddSupplierButton canEditBank={can(ctx.access, "inventory", "settings")} variant="secondary" />} />
+        <SuppliersTable rows={rows} filtered={Boolean(params.q || status)} canCreate={canCreate} createAction={<AddSupplierButton canEditBank={can(ctx.access, "inventory", "settings")} variant="outline" />} />
         <Pagination total={total} page={params.page} size={params.size} />
       </Card>
     </>

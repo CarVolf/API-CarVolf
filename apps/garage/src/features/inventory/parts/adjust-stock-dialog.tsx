@@ -81,25 +81,25 @@ export function AdjustStockDialog({ open, onOpenChange, parts, partId, branchNam
           </FormField>
 
           {selected && (
-            <dl className="grid grid-cols-3 gap-2 rounded-inner bg-ui-bg-subtle p-3">
+            <dl className="grid grid-cols-3 gap-2 rounded-md bg-background p-3">
               {[
                 ["On Hand", selected.onHand],
                 ["Reserved", selected.reserved],
                 ["Available", availableOf(selected.onHand, selected.reserved)],
               ].map(([label, value]) => (
                 <div key={label}>
-                  <dt className="txt-compact-xsmall text-ui-fg-muted">{label}</dt>
-                  <dd className="txt-compact-small-plus txt-numeric text-ui-fg-base">{formatQty(value!, selected.unit)}</dd>
+                  <dt className="text-xs text-muted-foreground">{label}</dt>
+                  <dd className="text-sm font-medium tabular-nums text-foreground">{formatQty(value!, selected.unit)}</dd>
                 </div>
               ))}
             </dl>
           )}
 
           <div className="flex flex-col gap-2">
-            <span className="txt-compact-small-plus text-ui-fg-base" id="adjust-direction-label">
+            <span className="text-sm font-medium text-foreground" id="adjust-direction-label">
               Adjustment
             </span>
-            <div role="radiogroup" aria-labelledby="adjust-direction-label" className="grid grid-cols-2 gap-1 rounded-control bg-ui-bg-component p-1">
+            <div role="radiogroup" aria-labelledby="adjust-direction-label" className="grid grid-cols-2 gap-1 rounded-lg bg-muted p-1">
               {(["add", "remove"] as const).map((d) => (
                 <button
                   key={d}
@@ -108,8 +108,8 @@ export function AdjustStockDialog({ open, onOpenChange, parts, partId, branchNam
                   aria-checked={direction === d}
                   onClick={() => setDirection(d)}
                   className={cn(
-                    "h-8 rounded-inner txt-compact-small-plus outline-none focus-visible:ring-2 focus-visible:ring-ui-border-interactive",
-                    direction === d ? "hairline border-ui-border-base bg-ui-bg-base text-ui-fg-base" : "text-ui-fg-subtle hover:text-ui-fg-base",
+                    "h-8 rounded-md text-sm font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                    direction === d ? "border border-border bg-card text-foreground" : "text-muted-foreground hover:text-foreground",
                   )}
                 >
                   {d === "add" ? "Add Stock" : "Remove Stock"}
@@ -120,7 +120,7 @@ export function AdjustStockDialog({ open, onOpenChange, parts, partId, branchNam
 
           <div className="grid gap-4 sm:grid-cols-2">
             <FormField label="Quantity" required error={errors.quantity?.message} help={selected ? `In ${selected.unit}; up to 3 decimals.` : undefined}>
-              {(p) => <Input {...p} {...register("quantity")} inputMode="decimal" className="txt-numeric" autoComplete="off" />}
+              {(p) => <Input {...p} {...register("quantity")} inputMode="decimal" className="tabular-nums" autoComplete="off" />}
             </FormField>
             <FormField label="Reason" required error={errors.reason?.message}>
               {(p) => (
@@ -137,16 +137,16 @@ export function AdjustStockDialog({ open, onOpenChange, parts, partId, branchNam
           </FormField>
 
           {formError && (
-            <p role="alert" className="rounded-inner hairline border-ui-tag-red-border bg-ui-tag-red-bg p-3 txt-compact-small text-ui-tag-red-text">
+            <p role="alert" className="rounded-md border border-error/30 bg-error-subtle p-3 text-sm text-error-text">
               {formError}
             </p>
           )}
         </form>
         <DialogFooter>
-          <Button type="button" variant="transparent" onClick={() => onOpenChange(false)}>
+          <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>
             Cancel
           </Button>
-          <Button type="submit" form="adjust-stock-form" variant={direction === "remove" ? "danger" : "primary"} disabled={pending}>
+          <Button type="submit" form="adjust-stock-form" variant={direction === "remove" ? "destructive" : "default"} disabled={pending}>
             {pending ? "Saving…" : qtyLabel ? `${direction === "add" ? "Add" : "Remove"} ${qtyLabel}` : direction === "add" ? "Add Stock" : "Remove Stock"}
           </Button>
         </DialogFooter>

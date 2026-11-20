@@ -31,17 +31,17 @@ export function NavLink({
   const isRoot = href === "/admin";
   const active = activeProp ?? (isRoot ? pathname === href : pathname === href || pathname.startsWith(`${href}/`));
   const activeFill =
-    "bg-ui-sidebar-active-bg text-ui-sidebar-active-fg hover:bg-ui-sidebar-active-bg hover:text-ui-sidebar-active-fg [&_svg]:text-ui-sidebar-active-fg";
+    "bg-sidebar-active text-sidebar-active-foreground hover:bg-sidebar-active hover:text-sidebar-active-foreground [&_svg]:text-sidebar-active-foreground";
 
   return (
     <Link
       href={href}
       aria-current={active ? "page" : undefined}
       className={cn(
-        "flex h-10 items-center gap-3 rounded-control-lg px-3 txt-compact-medium-plus text-ui-sidebar-fg transition-colors duration-[120ms] ease-standard hover:bg-ui-sidebar-hover hover:text-ui-sidebar-fg-strong [&_svg]:size-[18px] [&_svg]:text-ui-sidebar-icon",
+        "flex h-10 items-center gap-3 rounded-lg px-3 text-sm font-medium text-sidebar-fg transition-colors duration-[120ms] ease-out hover:bg-sidebar-hover hover:text-sidebar-fg-strong [&_svg]:size-[18px] [&_svg]:text-sidebar-icon",
         active
           ? activeFill
-          : "has-data-pending:bg-ui-sidebar-active-bg has-data-pending:text-ui-sidebar-active-fg has-data-pending:[&_svg]:text-ui-sidebar-active-fg",
+          : "has-data-pending:bg-sidebar-active has-data-pending:text-sidebar-active-foreground has-data-pending:[&_svg]:text-sidebar-active-foreground",
       )}
     >
       {icon}

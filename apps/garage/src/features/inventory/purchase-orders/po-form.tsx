@@ -153,7 +153,7 @@ export function PurchaseOrderForm({
             </CardHeader>
             <div
               aria-hidden
-              className="hidden gap-3 px-4 pb-2 txt-compact-small-plus text-ui-fg-subtle 2xl:grid 2xl:grid-cols-[minmax(0,1fr)_96px_120px_96px_112px_32px]"
+              className="hidden gap-3 px-4 pb-2 text-sm font-medium text-muted-foreground 2xl:grid 2xl:grid-cols-[minmax(0,1fr)_96px_120px_96px_112px_32px]"
             >
               <span>Part</span>
               <span>Quantity</span>
@@ -171,10 +171,10 @@ export function PurchaseOrderForm({
                 return (
                   <li
                     key={f.id}
-                    className="grid grid-cols-2 gap-3 hairline-t border-ui-border-base px-4 py-3 2xl:grid-cols-[minmax(0,1fr)_96px_120px_96px_112px_32px] 2xl:items-start"
+                    className="grid grid-cols-2 gap-3 border-t border-border px-4 py-3 2xl:grid-cols-[minmax(0,1fr)_96px_120px_96px_112px_32px] 2xl:items-start"
                   >
                     <div className="col-span-2 flex flex-col gap-1 2xl:col-span-1">
-                      <span aria-hidden className="txt-compact-small-plus text-ui-fg-subtle 2xl:hidden">Part</span>
+                      <span aria-hidden className="text-sm font-medium text-muted-foreground 2xl:hidden">Part</span>
                       <Controller
                         control={control}
                         name={`lines.${i}.partId`}
@@ -197,34 +197,34 @@ export function PurchaseOrderForm({
                           />
                         )}
                       />
-                      {e?.partId?.message && <p className="txt-compact-small text-ui-fg-error">{e.partId.message}</p>}
+                      {e?.partId?.message && <p className="text-sm text-destructive">{e.partId.message}</p>}
                     </div>
                     <div className="flex flex-col gap-1">
-                      <span aria-hidden className="txt-compact-small-plus text-ui-fg-subtle 2xl:hidden">Quantity</span>
+                      <span aria-hidden className="text-sm font-medium text-muted-foreground 2xl:hidden">Quantity</span>
                       <Input
                         aria-label={`Quantity, line ${i + 1}`}
                         aria-invalid={e?.quantity ? true : undefined}
                         {...register(`lines.${i}.quantity`)}
                         inputMode="decimal"
-                        className="txt-numeric"
+                        className="tabular-nums"
                         placeholder={p?.unit ?? "Qty"}
                       />
-                      {e?.quantity?.message && <p className="txt-compact-small text-ui-fg-error">{e.quantity.message}</p>}
+                      {e?.quantity?.message && <p className="text-sm text-destructive">{e.quantity.message}</p>}
                     </div>
                     <div className="flex flex-col gap-1">
-                      <span aria-hidden className="txt-compact-small-plus text-ui-fg-subtle 2xl:hidden">Unit Cost (₹)</span>
+                      <span aria-hidden className="text-sm font-medium text-muted-foreground 2xl:hidden">Unit Cost (₹)</span>
                       <Input
                         aria-label={`Unit cost in rupees, line ${i + 1}`}
                         aria-invalid={e?.unitCost ? true : undefined}
                         {...register(`lines.${i}.unitCost`)}
                         inputMode="decimal"
-                        className="txt-numeric"
+                        className="tabular-nums"
                         placeholder="Supplier to fill"
                       />
-                      {e?.unitCost?.message && <p className="txt-compact-small text-ui-fg-error">{e.unitCost.message}</p>}
+                      {e?.unitCost?.message && <p className="text-sm text-destructive">{e.unitCost.message}</p>}
                     </div>
                     <div className="flex flex-col gap-1">
-                      <span aria-hidden className="txt-compact-small-plus text-ui-fg-subtle 2xl:hidden">GST</span>
+                      <span aria-hidden className="text-sm font-medium text-muted-foreground 2xl:hidden">GST</span>
                       <Controller
                         control={control}
                         name={`lines.${i}.taxRate`}
@@ -239,15 +239,15 @@ export function PurchaseOrderForm({
                           />
                         )}
                       />
-                      {e?.taxRate?.message && <p className="txt-compact-small text-ui-fg-error">{e.taxRate.message}</p>}
+                      {e?.taxRate?.message && <p className="text-sm text-destructive">{e.taxRate.message}</p>}
                     </div>
-                    <p className="flex h-10 items-center self-end txt-compact-medium txt-numeric 2xl:justify-end 2xl:self-auto">
-                      {pv.unitCost ? formatINR(lineGross(pv.quantity, pv.unitCost) / 100) : <span className="text-ui-fg-muted">—</span>}
+                    <p className="flex h-10 items-center self-end text-sm tabular-nums 2xl:justify-end 2xl:self-auto">
+                      {pv.unitCost ? formatINR(lineGross(pv.quantity, pv.unitCost) / 100) : <span className="text-muted-foreground">—</span>}
                     </p>
                     <Button
                       type="button"
-                      variant="transparent"
-                      size="icon-small"
+                      variant="ghost"
+                      size="icon-sm"
                       className="mt-1 justify-self-end"
                       aria-label={`Remove line ${i + 1}`}
                       disabled={fields.length === 1}
@@ -259,13 +259,13 @@ export function PurchaseOrderForm({
                 );
               })}
             </ul>
-            <div className="flex flex-wrap items-center justify-between gap-2 hairline-t border-ui-border-base px-4 pt-3">
-              <Button type="button" variant="secondary" size="small" onClick={() => append({ partId: "", quantity: "1", unitCost: "", taxRate: "1800" })}>
+            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border px-4 pt-3">
+              <Button type="button" variant="outline" size="sm" onClick={() => append({ partId: "", quantity: "1", unitCost: "", taxRate: "1800" })}>
                 <Plus />
                 Add Part
               </Button>
-              {typeof errors.lines?.message === "string" && <p className="txt-compact-small text-ui-fg-error">{errors.lines.message}</p>}
-              {typeof errors.lines?.root?.message === "string" && <p className="txt-compact-small text-ui-fg-error">{errors.lines.root.message}</p>}
+              {typeof errors.lines?.message === "string" && <p className="text-sm text-destructive">{errors.lines.message}</p>}
+              {typeof errors.lines?.root?.message === "string" && <p className="text-sm text-destructive">{errors.lines.root.message}</p>}
             </div>
           </Card>
 
@@ -284,28 +284,28 @@ export function PurchaseOrderForm({
               <CardTitle>Summary</CardTitle>
             </CardHeader>
             <CardContent className="flex flex-col gap-4">
-              <dl className="flex flex-col gap-2 txt-compact-small">
+              <dl className="flex flex-col gap-2 text-sm">
                 <div className="flex justify-between">
-                  <dt className="text-ui-fg-subtle">Subtotal</dt>
-                  <dd className="txt-numeric">{formatINR(summary.taxableAmount / 100)}</dd>
+                  <dt className="text-muted-foreground">Subtotal</dt>
+                  <dd className="tabular-nums">{formatINR(summary.taxableAmount / 100)}</dd>
                 </div>
                 <div className="flex justify-between">
-                  <dt className="text-ui-fg-subtle">GST</dt>
-                  <dd className="txt-numeric">{formatINR(summary.taxTotal / 100)}</dd>
+                  <dt className="text-muted-foreground">GST</dt>
+                  <dd className="tabular-nums">{formatINR(summary.taxTotal / 100)}</dd>
                 </div>
                 {summary.roundOff !== 0 && (
                   <div className="flex justify-between">
-                    <dt className="text-ui-fg-subtle">Round Off</dt>
-                    <dd className="txt-numeric">{formatINR(summary.roundOff / 100)}</dd>
+                    <dt className="text-muted-foreground">Round Off</dt>
+                    <dd className="tabular-nums">{formatINR(summary.roundOff / 100)}</dd>
                   </div>
                 )}
-                <div className="flex justify-between hairline-t border-ui-border-base pt-2 txt-compact-medium-plus">
+                <div className="flex justify-between border-t border-border pt-2 text-sm font-medium">
                   <dt>Total</dt>
-                  <dd className="txt-numeric">{formatINR(summary.total / 100)}</dd>
+                  <dd className="tabular-nums">{formatINR(summary.total / 100)}</dd>
                 </div>
               </dl>
               {blankCosts > 0 && (
-                <p className="txt-compact-xsmall text-ui-fg-muted">
+                <p className="text-xs text-muted-foreground">
                   {blankCosts} item{blankCosts === 1 ? " has" : "s have"} no unit cost and count as ₹0 until the supplier prices {blankCosts === 1 ? "it" : "them"}.
                 </p>
               )}
@@ -315,12 +315,10 @@ export function PurchaseOrderForm({
                     Place Order
                   </Button>
                 )}
-                <Button type="submit" variant="secondary" disabled={pending}>
+                <Button type="submit" variant="outline" disabled={pending}>
                   {pending ? "Saving…" : "Save as Draft"}
                 </Button>
-                <Button variant="transparent" nativeButton={false} render={<Link href={poId ? `/inventory/purchase-orders/${poId}` : "/inventory/purchase-orders"} />}>
-                  Cancel
-                </Button>
+                <Button variant="ghost" asChild><Link href={poId ? `/inventory/purchase-orders/${poId}` : "/inventory/purchase-orders"}>Cancel</Link></Button>
               </div>
             </CardContent>
           </Card>

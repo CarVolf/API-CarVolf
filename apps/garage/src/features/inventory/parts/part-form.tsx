@@ -58,10 +58,10 @@ const EMPTY: PartInput = {
 function Rupees(props: React.ComponentProps<typeof Input>) {
   return (
     <div className="relative">
-      <span className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 txt-compact-medium text-ui-fg-muted" aria-hidden>
+      <span className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-sm text-muted-foreground" aria-hidden>
         ₹
       </span>
-      <Input {...props} inputMode="decimal" className="pl-8 txt-numeric" autoComplete="off" />
+      <Input {...props} inputMode="decimal" className="pl-8 tabular-nums" autoComplete="off" />
     </div>
   );
 }
@@ -179,10 +179,10 @@ export function PartForm({ open, onOpenChange, options, partId, defaults, branch
           )}
 
           <div className="flex flex-col gap-3">
-            <label className="flex items-center justify-between gap-4 rounded-inner hairline border-ui-border-base px-3.5 py-3">
+            <label className="flex items-center justify-between gap-4 rounded-md border border-border px-3.5 py-3">
               <span>
-                <span className="block txt-compact-small-plus text-ui-fg-base">Universal</span>
-                <span className="block txt-compact-small text-ui-fg-subtle">Fits any car, e.g. engine oil or wiper fluid.</span>
+                <span className="block text-sm font-medium text-foreground">Universal</span>
+                <span className="block text-sm text-muted-foreground">Fits any car, e.g. engine oil or wiper fluid.</span>
               </span>
               <Controller
                 control={control}
@@ -205,12 +205,12 @@ export function PartForm({ open, onOpenChange, options, partId, defaults, branch
                     {modelIds.length > 0 && (
                       <ul className="flex flex-wrap gap-1.5" aria-label="Selected models">
                         {modelIds.map((id) => (
-                          <li key={id} className="inline-flex h-7 items-center gap-1 rounded-control hairline border-ui-border-base bg-ui-bg-component pr-1 pl-2.5 txt-compact-small text-ui-fg-base">
+                          <li key={id} className="inline-flex h-7 items-center gap-1 rounded-lg border border-border bg-muted pr-1 pl-2.5 text-sm text-foreground">
                             {modelLabel.get(id) ?? "Unknown model"}
                             <button
                               type="button"
                               aria-label={`Remove ${modelLabel.get(id) ?? "model"}`}
-                              className="inline-flex size-5 items-center justify-center rounded-full text-ui-fg-muted hover:bg-ui-bg-base-hover hover:text-ui-fg-base"
+                              className="inline-flex size-5 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground"
                               onClick={() => setValue("modelIds", modelIds.filter((m) => m !== id), { shouldDirty: true })}
                             >
                               <X className="size-3.5" />
@@ -249,10 +249,10 @@ export function PartForm({ open, onOpenChange, options, partId, defaults, branch
           </div>
           <div className="grid gap-4 sm:grid-cols-2">
             <FormField label="Reorder Level" error={errors.reorderLevel?.message} help="Shown as low stock at or below this.">
-              {(p) => <Input {...p} {...register("reorderLevel")} inputMode="decimal" className="txt-numeric" />}
+              {(p) => <Input {...p} {...register("reorderLevel")} inputMode="decimal" className="tabular-nums" />}
             </FormField>
             <FormField label="Max Level" error={errors.maxLevel?.message}>
-              {(p) => <Input {...p} {...register("maxLevel")} inputMode="decimal" className="txt-numeric" />}
+              {(p) => <Input {...p} {...register("maxLevel")} inputMode="decimal" className="tabular-nums" />}
             </FormField>
           </div>
           <div className={partId ? "grid gap-4 sm:grid-cols-2" : "grid gap-4 sm:grid-cols-3"}>
@@ -264,7 +264,7 @@ export function PartForm({ open, onOpenChange, options, partId, defaults, branch
             </FormField>
             {!partId && (
               <FormField label="Opening Stock" error={errors.openingStock?.message}>
-                {(p) => <Input {...p} {...register("openingStock")} inputMode="decimal" className="txt-numeric" placeholder="0" />}
+                {(p) => <Input {...p} {...register("openingStock")} inputMode="decimal" className="tabular-nums" placeholder="0" />}
               </FormField>
             )}
           </div>
@@ -272,8 +272,8 @@ export function PartForm({ open, onOpenChange, options, partId, defaults, branch
             {(p) => <Textarea {...p} {...register("description")} rows={3} />}
           </FormField>
         </form>
-        <SheetFooter className="flex-row justify-end gap-2 hairline-t border-ui-border-base">
-          <Button type="button" variant="transparent" onClick={() => close(false)}>
+        <SheetFooter className="flex-row justify-end gap-2 border-t border-border">
+          <Button type="button" variant="ghost" onClick={() => close(false)}>
             Cancel
           </Button>
           <Button type="submit" form="part-form" disabled={pending}>

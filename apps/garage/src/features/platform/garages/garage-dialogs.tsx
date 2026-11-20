@@ -81,7 +81,7 @@ function useAction() {
 function FormError({ message }: { message: string | null }) {
   if (!message) return null;
   return (
-    <p role="alert" className="txt-compact-small text-ui-fg-error">
+    <p role="alert" className="text-sm text-destructive">
       {message}
     </p>
   );
@@ -98,7 +98,7 @@ export function ApproveDialog({ garage, open, onOpenChange }: DialogProps) {
         </DialogHeader>
         <FormError message={error} />
         <DialogFooter>
-          <DialogClose render={<Button variant="transparent" />}>Cancel</DialogClose>
+          <DialogClose asChild><Button variant="ghost">Cancel</Button></DialogClose>
           <Button disabled={pending} onClick={() => run(() => approveGarage(garage.id), () => onOpenChange(false))}>
             Approve Garage
           </Button>
@@ -152,8 +152,8 @@ export function StatusDialog({ garage, status, open, onOpenChange }: DialogProps
           <FormError message={error} />
         </form>
         <DialogFooter>
-          <DialogClose render={<Button variant="transparent" />}>Cancel</DialogClose>
-          <Button type="submit" form="garage-status-form" variant={status === "active" ? "primary" : "danger"} disabled={pending}>
+          <DialogClose asChild><Button variant="ghost">Cancel</Button></DialogClose>
+          <Button type="submit" form="garage-status-form" variant={status === "active" ? "default" : "destructive"} disabled={pending}>
             {copy.button}
           </Button>
         </DialogFooter>
@@ -218,14 +218,14 @@ export function ChangePlanDialog({
               {(p) => <FormSelect {...p} control={form.control} name="cycle" options={BILLING_CYCLES.map((c) => ({ value: c, label: CYCLE_LABELS[c] }))} />}
             </FormField>
           </div>
-          {selected && <p className="txt-compact-small text-ui-fg-subtle">{planPriceText(selected, cycle)}</p>}
+          {selected && <p className="text-sm text-muted-foreground">{planPriceText(selected, cycle)}</p>}
           <FormField label="Note" error={errors.note?.message} help="Optional. Saved in the activity log.">
             {(p) => <Textarea {...p} {...form.register("note")} rows={2} />}
           </FormField>
           <FormError message={error} />
         </form>
         <DialogFooter>
-          <DialogClose render={<Button variant="transparent" />}>Cancel</DialogClose>
+          <DialogClose asChild><Button variant="ghost">Cancel</Button></DialogClose>
           <Button type="submit" form="change-plan-form" disabled={pending}>
             Change Plan
           </Button>
@@ -252,7 +252,7 @@ export function ExtendTrialDialog({ garage, open, onOpenChange }: DialogProps) {
           <FormError message={error} />
         </form>
         <DialogFooter>
-          <DialogClose render={<Button variant="transparent" />}>Cancel</DialogClose>
+          <DialogClose asChild><Button variant="ghost">Cancel</Button></DialogClose>
           <Button type="submit" form="extend-trial-form" disabled={pending}>
             Extend Trial
           </Button>
@@ -291,8 +291,8 @@ export function CancelSubscriptionDialog({ garage, planName, open, onOpenChange 
           <FormError message={error} />
         </form>
         <DialogFooter>
-          <DialogClose render={<Button variant="transparent" />}>Keep Plan</DialogClose>
-          <Button type="submit" form="cancel-subscription-form" variant="danger" disabled={pending}>
+          <DialogClose asChild><Button variant="ghost">Keep Plan</Button></DialogClose>
+          <Button type="submit" form="cancel-subscription-form" variant="destructive" disabled={pending}>
             Cancel Subscription
           </Button>
         </DialogFooter>
@@ -308,12 +308,12 @@ export function InviteLinkList({ invites }: { invites: InviteLink[] }) {
       {invites.map((i) => (
         <li key={i.email} className="flex flex-col gap-2">
           <div>
-            <p className="txt-compact-small-plus text-ui-fg-base">
+            <p className="text-sm font-medium text-foreground">
               {i.name} · {i.roleName}
             </p>
-            <p className="txt-compact-xsmall text-ui-fg-muted">{i.email}</p>
+            <p className="text-xs text-muted-foreground">{i.email}</p>
           </div>
-          {i.url ? <CopyLink url={i.url} label={`Set-password link for ${i.name}`} /> : <p className="txt-compact-small text-ui-fg-subtle">{i.message}</p>}
+          {i.url ? <CopyLink url={i.url} label={`Set-password link for ${i.name}`} /> : <p className="text-sm text-muted-foreground">{i.message}</p>}
         </li>
       ))}
     </ul>
@@ -325,7 +325,7 @@ function CopyLink({ url, label }: { url: string; label: string }) {
     <div className="flex gap-2">
       <Input aria-label={label} readOnly value={url} className="font-mono" onFocus={(e) => e.currentTarget.select()} />
       <Button
-        variant="secondary"
+        variant="outline"
         onClick={async () => {
           try {
             await navigator.clipboard.writeText(url);
@@ -357,9 +357,9 @@ export function InviteLinksDialog({ title, description, invites, onClose }: { ti
           <DialogDescription>{description ?? "Send each person their own link on WhatsApp. Links work once and expire in 72 hours."}</DialogDescription>
         </DialogHeader>
         <InviteLinkList invites={keptInvites ?? []} />
-        <p className="txt-compact-xsmall text-ui-fg-muted">These links aren&apos;t shown again. Issue a new one from the garage&apos;s Team tab if one is lost.</p>
+        <p className="text-xs text-muted-foreground">These links aren&apos;t shown again. Issue a new one from the garage&apos;s Team tab if one is lost.</p>
         <DialogFooter>
-          <DialogClose render={<Button />}>Done</DialogClose>
+          <DialogClose asChild><Button>Done</Button></DialogClose>
         </DialogFooter>
       </DialogContent>
     </Dialog>
@@ -453,8 +453,8 @@ export function GarageLifecycleDialog({
           <FormError message={error} />
         </form>
         <DialogFooter>
-          <DialogClose render={<Button variant="transparent" />}>Cancel</DialogClose>
-          <Button type="submit" form="garage-lifecycle-form" variant={mode === "restore" ? "primary" : "danger"} disabled={pending}>
+          <DialogClose asChild><Button variant="ghost">Cancel</Button></DialogClose>
+          <Button type="submit" form="garage-lifecycle-form" variant={mode === "restore" ? "default" : "destructive"} disabled={pending}>
             {copy.button}
           </Button>
         </DialogFooter>

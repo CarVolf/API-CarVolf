@@ -75,11 +75,11 @@ export function AuthForm({
         />
       </div>
       {error && (
-        <p role="alert" className="txt-compact-small text-ui-fg-error">
+        <p role="alert" className="text-sm text-destructive">
           {error}
         </p>
       )}
-      <Button type="submit" size="large" disabled={pending}>
+      <Button type="submit" size="lg" disabled={pending}>
         {pending ? "Signing In…" : "Sign In"}
       </Button>
     </form>

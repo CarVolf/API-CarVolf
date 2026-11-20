@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
 import { MoreHorizontal, Package, Plus, SlidersHorizontal } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
+import { StatusBadge } from "@/components/carvolf/status-badge";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { columnHelper, DataTable, type Columns } from "@/components/data-table/data-table";
@@ -38,7 +38,7 @@ export function PartsHeaderActions({ options, parts, branchName, can }: Shared) 
     <>
       {can.export && <ExportCsvButton href="/inventory/parts/export" params={params} />}
       {can.edit && (
-        <Button variant="secondary" onClick={() => setAdjustOpen(true)}>
+        <Button variant="outline" onClick={() => setAdjustOpen(true)}>
           <SlidersHorizontal />
           Adjust Stock
         </Button>
@@ -78,16 +78,16 @@ export function PartsTable({ rows, filtered, options, parts, branchName, can }: 
         header: "Part",
         cell: ({ row }) => (
           <div className="min-w-48">
-            <Link href={`/inventory/parts/${row.original.id}`} className="txt-compact-small-plus text-ui-fg-base hover:underline">
+            <Link href={`/inventory/parts/${row.original.id}`} className="text-sm font-medium text-foreground hover:underline">
               {row.original.name}
             </Link>
-            <div className="txt-compact-xsmall text-ui-fg-muted">{fitsLabel(row.original.isUniversal, row.original.models)}</div>
+            <div className="text-xs text-muted-foreground">{fitsLabel(row.original.isUniversal, row.original.models)}</div>
           </div>
         ),
       }),
       col.accessor("category", { header: "Category", cell: ({ row }) => row.original.category ?? "—" }),
       col.accessor("brand", { header: "Brand", cell: ({ row }) => row.original.brand ?? "—" }),
-      col.accessor("partNumber", { header: "Part No.", cell: ({ row }) => <span className="font-mono txt-compact-small">{row.original.partNumber}</span> }),
+      col.accessor("partNumber", { header: "Part No.", cell: ({ row }) => <span className="font-mono text-sm">{row.original.partNumber}</span> }),
       col.accessor("sellingPrice", { header: "Price", cell: ({ row }) => formatINR(row.original.sellingPrice / 100) }),
       col.accessor("available", { header: "Available", cell: ({ row }) => formatQty(row.original.available, row.original.unit) }),
       col.display({
@@ -95,7 +95,7 @@ export function PartsTable({ rows, filtered, options, parts, branchName, can }: 
         header: "Status",
         cell: ({ row }) => {
           const s = stockStatus[stockStatusOf(row.original.available, row.original.reorderLevel)];
-          return <Badge color={s.color}>{s.label}</Badge>;
+          return <StatusBadge tone={s.color}>{s.label}</StatusBadge>;
         },
       }),
       col.display({
@@ -104,9 +104,7 @@ export function PartsTable({ rows, filtered, options, parts, branchName, can }: 
         cell: ({ row }) => (
           <div className="flex justify-end" onClick={(e) => e.stopPropagation()}>
             <DropdownMenu>
-              <DropdownMenuTrigger render={<Button variant="transparent" size="icon-small" aria-label={`Actions for ${row.original.name}`} />}>
-                <MoreHorizontal />
-              </DropdownMenuTrigger>
+              <DropdownMenuTrigger asChild><Button variant="ghost" size="icon-sm" aria-label={`Actions for ${row.original.name}`}><MoreHorizontal /></Button></DropdownMenuTrigger>
               <DropdownMenuContent align="end">
                 {can.edit && <DropdownMenuItem onClick={() => openEdit(row.original.id)}>Edit</DropdownMenuItem>}
                 {can.edit && <DropdownMenuItem onClick={() => setAdjusting(row.original.id)}>Adjust Stock</DropdownMenuItem>}
@@ -144,7 +142,7 @@ export function PartsTable({ rows, filtered, options, parts, branchName, can }: 
               description={can.create ? "Add your first part with its opening stock." : "Parts appear here once the store keeper adds them."}
               action={
                 can.create ? (
-                  <Button variant="secondary" onClick={() => setAdding(true)}>
+                  <Button variant="outline" onClick={() => setAdding(true)}>
                     <Plus />
                     Add Part
                   </Button>

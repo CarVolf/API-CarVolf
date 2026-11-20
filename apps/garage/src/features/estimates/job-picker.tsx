@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { CarFront } from "lucide-react";
 import { EmptyState } from "@/components/layout/empty-state";
-import { Badge } from "@/components/ui/badge";
+import { StatusBadge } from "@/components/carvolf/status-badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { jobStage } from "@/config/status";
@@ -20,9 +20,7 @@ export function JobPicker({ jobs, branchName, canCheckIn }: { jobs: PickerJob[];
           description="An estimate is raised for a checked-in vehicle. Check the vehicle in first."
           action={
             canCheckIn ? (
-              <Button nativeButton={false} render={<Link href="/check-in" />}>
-                Go to Check-In
-              </Button>
+              <Button asChild><Link href="/check-in">Go to Check-In</Link></Button>
             ) : undefined
           }
         />
@@ -35,25 +33,21 @@ export function JobPicker({ jobs, branchName, canCheckIn }: { jobs: PickerJob[];
         {jobs.map((j, i) => {
           const tag = jobStage[j.stage];
           return (
-            <li key={j.id} className={`flex flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3 ${i > 0 ? "hairline-t border-ui-border-base" : ""}`}>
+            <li key={j.id} className={`flex flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3 ${i > 0 ? "border-t border-border" : ""}`}>
               <div className="min-w-0 flex-1">
-                <p className="txt-compact-medium">
+                <p className="text-sm">
                   <span className="font-mono">{j.jobNumber}</span> · {j.customerName}
                 </p>
-                <p className="txt-compact-xsmall text-ui-fg-muted">
+                <p className="text-xs text-muted-foreground">
                   {j.vehicle} · <span className="font-mono">{j.registrationNo}</span> · checked in {formatDateTime(j.checkedInAt)}
                   {j.complaint ? ` · ${j.complaint}` : ""}
                 </p>
               </div>
-              <Badge color={tag.color}>{tag.label}</Badge>
+              <StatusBadge tone={tag.color}>{tag.label}</StatusBadge>
               {j.estimateId ? (
-                <Button variant="transparent" size="small" nativeButton={false} render={<Link href={`/estimates/${j.estimateId}`} />}>
-                  Open {estimateLabel(j.estimateNumber!, j.estimateVersion!)}
-                </Button>
+                <Button variant="ghost" size="sm" asChild><Link href={`/estimates/${j.estimateId}`}>Open {estimateLabel(j.estimateNumber!, j.estimateVersion!)}</Link></Button>
               ) : (
-                <Button variant="secondary" size="small" nativeButton={false} render={<Link href={`/estimates/new?job=${j.id}`} />}>
-                  Create Estimate
-                </Button>
+                <Button variant="outline" size="sm" asChild><Link href={`/estimates/new?job=${j.id}`}>Create Estimate</Link></Button>
               )}
             </li>
           );

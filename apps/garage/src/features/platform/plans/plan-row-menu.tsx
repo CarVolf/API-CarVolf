@@ -10,9 +10,7 @@ export function PlanRowMenu({ planId, planName }: { planId: string; planName: st
   const router = useRouter();
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger render={<Button variant="transparent" size="icon-small" aria-label={`Actions for ${planName}`} />}>
-        <MoreHorizontal />
-      </DropdownMenuTrigger>
+      <DropdownMenuTrigger asChild><Button variant="ghost" size="icon-sm" aria-label={`Actions for ${planName}`}><MoreHorizontal /></Button></DropdownMenuTrigger>
       <DropdownMenuContent align="end">
         <DropdownMenuItem onClick={() => router.push(`/admin/plans?edit=${planId}`, { scroll: false })}>Edit Plan</DropdownMenuItem>
       </DropdownMenuContent>

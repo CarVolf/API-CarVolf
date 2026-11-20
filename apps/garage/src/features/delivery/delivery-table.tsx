@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { Car } from "lucide-react";
 import { columnHelper, DataTable, type Columns } from "@/components/data-table/data-table";
 import { EmptyState } from "@/components/layout/empty-state";
-import { Badge } from "@/components/ui/badge";
+import { StatusBadge } from "@/components/carvolf/status-badge";
 import { formatDateTime, formatINR } from "@/lib/format";
 import { type DeliveryTab } from "./schemas";
 import type { DeliveryRow } from "./queries";
@@ -20,13 +20,13 @@ const columns: Columns<DeliveryRow> = [
     cell: ({ row }) => (
       <div className="min-w-40">
         <div>{row.original.customerName}</div>
-        <div className="txt-compact-xsmall text-ui-fg-muted">
+        <div className="text-xs text-muted-foreground">
           {row.original.vehicle} · <span className="font-mono">{row.original.registrationNo}</span>
         </div>
       </div>
     ),
   }),
-  col.accessor("woNumber", { header: "WO No.", cell: ({ row }) => (row.original.woNumber ? <span className="font-mono whitespace-nowrap">{row.original.woNumber}</span> : <span className="text-ui-fg-muted">—</span>) }),
+  col.accessor("woNumber", { header: "WO No.", cell: ({ row }) => (row.original.woNumber ? <span className="font-mono whitespace-nowrap">{row.original.woNumber}</span> : <span className="text-muted-foreground">—</span>) }),
   col.accessor("bill", {
     header: "Bill",
     cell: ({ row }) => {
@@ -34,8 +34,8 @@ const columns: Columns<DeliveryRow> = [
       const due = row.original.balance;
       return (
         <div className="flex flex-col items-start gap-0.5">
-          <Badge color={tag.color}>{tag.label}</Badge>
-          {due != null && due > 0 && <span className="txt-compact-xsmall txt-numeric text-ui-fg-muted">{formatINR(due / 100)} due</span>}
+          <StatusBadge tone={tag.color}>{tag.label}</StatusBadge>
+          {due != null && due > 0 && <span className="text-xs tabular-nums text-muted-foreground">{formatINR(due / 100)} due</span>}
         </div>
       );
     },
@@ -46,8 +46,8 @@ const columns: Columns<DeliveryRow> = [
       const tag = deliveryStatus[row.original.status];
       return (
         <div className="flex flex-col items-start gap-0.5">
-          <Badge color={tag.color}>{tag.label}</Badge>
-          {row.original.gatePassNumber && <span className="font-mono txt-compact-xsmall text-ui-fg-muted">{row.original.gatePassNumber}</span>}
+          <StatusBadge tone={tag.color}>{tag.label}</StatusBadge>
+          {row.original.gatePassNumber && <span className="font-mono text-xs text-muted-foreground">{row.original.gatePassNumber}</span>}
         </div>
       );
     },
@@ -56,8 +56,8 @@ const columns: Columns<DeliveryRow> = [
     header: "Ready Since",
     cell: ({ row }) => (
       <span className="whitespace-nowrap">
-        {row.original.readyAt ? formatDateTime(row.original.readyAt) : <span className="text-ui-fg-muted">—</span>}
-        {row.original.deliveredAt && <span className="block txt-compact-xsmall text-ui-fg-muted">Delivered {formatDateTime(row.original.deliveredAt)}</span>}
+        {row.original.readyAt ? formatDateTime(row.original.readyAt) : <span className="text-muted-foreground">—</span>}
+        {row.original.deliveredAt && <span className="block text-xs text-muted-foreground">Delivered {formatDateTime(row.original.deliveredAt)}</span>}
       </span>
     ),
   }),

@@ -9,15 +9,15 @@ export const metadata: Metadata = { title: "Page Not Found", robots: { index: fa
 
 export default function NotFound() {
   return (
-    <div className="flex flex-1 flex-col items-center justify-center gap-8 bg-ui-bg-subtle p-6">
+    <div className="flex flex-1 flex-col items-center justify-center gap-8 bg-background p-6">
       <Logo variant="dark" className="w-40" />
-      <div className="w-full max-w-md rounded-card hairline border-ui-border-base bg-ui-bg-base">
+      <div className="w-full max-w-md rounded-xl border border-border bg-card">
         <EmptyState
           icon={SearchX}
           title="Page not found"
           description="The link may be mistyped, or the record was removed. Check the address, or start again from your home screen."
           action={
-            <Link href="/" className={buttonVariants({ variant: "primary" })}>
+            <Link href="/" className={buttonVariants({ variant: "default" })}>
               Go to My Home
             </Link>
           }

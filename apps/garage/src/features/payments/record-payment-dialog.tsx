@@ -190,7 +190,7 @@ export function RecordPaymentDialog({
                 <Button
                   key={value}
                   type="button"
-                  variant={mode === value ? "primary" : "secondary"}
+                  variant={mode === value ? "default" : "outline"}
                   aria-pressed={mode === value}
                   onClick={() => setMode(value)}
                 >
@@ -200,10 +200,10 @@ export function RecordPaymentDialog({
             </div>
 
             <fieldset className="flex flex-col gap-2">
-              <legend className="mb-2 txt-compact-small-plus text-ui-fg-base">
+              <legend className="mb-2 text-sm font-medium text-foreground">
                 Invoices
               </legend>
-              <ul className="flex flex-col rounded-control hairline border-ui-border-base">
+              <ul className="flex flex-col rounded-lg border border-border">
                 {invoices.map((inv) => {
                   const checked = ids.includes(inv.id);
                   const take = split.find(
@@ -212,7 +212,7 @@ export function RecordPaymentDialog({
                   return (
                     <li
                       key={inv.id}
-                      className="flex items-center gap-3 hairline-b border-ui-border-base px-3 py-2.5 last:border-0"
+                      className="flex items-center gap-3 border-b border-border px-3 py-2.5 last:border-0"
                     >
                       <Checkbox
                         id={`pay-${inv.id}`}
@@ -222,24 +222,24 @@ export function RecordPaymentDialog({
                       />
                       <label
                         htmlFor={`pay-${inv.id}`}
-                        className="flex min-w-0 flex-1 flex-wrap items-baseline justify-between gap-x-3 txt-compact-small"
+                        className="flex min-w-0 flex-1 flex-wrap items-baseline justify-between gap-x-3 text-sm"
                       >
                         <span>
                           <span className="font-mono">{inv.number}</span>
                           {inv.dueDate && (
-                            <span className="text-ui-fg-muted">
+                            <span className="text-muted-foreground">
                               {" "}
                               · due {formatDate(inv.dueDate)}
                             </span>
                           )}
                         </span>
-                        <span className="txt-numeric">
+                        <span className="tabular-nums">
                           {formatINR((inv.total - inv.amountPaid) / 100)} due
                           {mode !== "pay_later" &&
                             checked &&
                             take != null &&
                             ids.length > 1 && (
-                              <span className="text-ui-fg-muted">
+                              <span className="text-muted-foreground">
                                 {" "}
                                 · pays {formatINR(take / 100)}
                               </span>
@@ -251,7 +251,7 @@ export function RecordPaymentDialog({
                 })}
               </ul>
               {errors.invoiceIds?.message && (
-                <p className="txt-compact-small text-ui-fg-error">
+                <p className="text-sm text-destructive">
                   {errors.invoiceIds.message}
                 </p>
               )}
@@ -288,7 +288,7 @@ export function RecordPaymentDialog({
                         {...register("amount")}
                         inputMode="decimal"
                         readOnly={mode === "full"}
-                        className="txt-numeric"
+                        className="tabular-nums"
                       />
                     )}
                   </FormField>
@@ -343,9 +343,7 @@ export function RecordPaymentDialog({
             )}
           </form>
           <DialogFooter>
-            <DialogClose render={<Button variant="transparent" />}>
-              Cancel
-            </DialogClose>
+            <DialogClose asChild><Button variant="ghost">Cancel</Button></DialogClose>
             <Button
               type="submit"
               form="record-payment"

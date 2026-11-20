@@ -37,14 +37,11 @@ export default async function GaragesPage({ searchParams }: PageProps<"/admin/ga
         actions={
           <>
             <ExportCsvButton href="/admin/garages/export" params={new URLSearchParams(qs)} />
-            <Button nativeButton={false} render={<Link href="/admin/garages/new" />}>
-              <Plus />
-              Add Garage
-            </Button>
+            <Button asChild><Link href="/admin/garages/new"><Plus />Add Garage</Link></Button>
           </>
         }
       />
-      <div className="mb-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
+      <div className="mb-4 grid grid-cols-2 gap-4 lg:grid-cols-4">
         <StatCard label="Total" value={stats.total} />
         <StatCard label="Active" value={stats.active} hint="Including trials" />
         <StatCard label="Pending Approval" value={stats.pending} />

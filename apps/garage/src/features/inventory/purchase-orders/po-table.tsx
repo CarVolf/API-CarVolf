@@ -52,9 +52,7 @@ export function PurchaseOrdersTable({ rows, filtered, canCreate }: { rows: PoRow
             description={canCreate ? "Create one, or use Reorder on a low-stock part." : "Purchase orders appear here once the store raises them."}
             action={
               canCreate ? (
-                <Button variant="secondary" nativeButton={false} render={<Link href="/inventory/purchase-orders/new" />}>
-                  Create PO
-                </Button>
+                <Button variant="outline" asChild><Link href="/inventory/purchase-orders/new">Create PO</Link></Button>
               ) : undefined
             }
           />

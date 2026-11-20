@@ -35,10 +35,7 @@ export default async function ReceiptPage({ params }: Props) {
         description={`${formatINR(p.amount / 100)} from ${r.customerName} by ${PAYMENT_METHODS[p.method]}. Print or save as PDF for the customer.`}
         actions={
           <>
-            <Button variant="secondary" nativeButton={false} render={<Link href={back.href} />}>
-              <ArrowLeft />
-              {back.label}
-            </Button>
+            <Button variant="outline" asChild><Link href={back.href}><ArrowLeft />{back.label}</Link></Button>
             <PrintButton label="Print Receipt" />
           </>
         }

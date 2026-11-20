@@ -65,22 +65,16 @@ export function PurchaseOrderActions({
   return (
     <>
       {cancellable && (
-        <Button variant="transparent" onClick={() => setCancelOpen(true)}>
+        <Button variant="ghost" onClick={() => setCancelOpen(true)}>
           <Ban />
           Cancel PO
         </Button>
       )}
       {status === "draft" && can.edit && (
-        <Button variant="secondary" nativeButton={false} render={<Link href={`/inventory/purchase-orders/${poId}/edit`} />}>
-          <Pencil />
-          Edit
-        </Button>
+        <Button variant="outline" asChild><Link href={`/inventory/purchase-orders/${poId}/edit`}><Pencil />Edit</Link></Button>
       )}
       {status !== "draft" && (
-        <Button variant="secondary" nativeButton={false} render={<Link href={`/inventory/purchase-orders/${poId}/print`} />}>
-          <Printer />
-          Print
-        </Button>
+        <Button variant="outline" asChild><Link href={`/inventory/purchase-orders/${poId}/print`}><Printer />Print</Link></Button>
       )}
       {status === "draft" && can.edit && (
         <Button onClick={() => setPlaceOpen(true)}>
@@ -102,7 +96,7 @@ export function PurchaseOrderActions({
             <DialogDescription>The order is marked as sent to the supplier and can no longer be edited.</DialogDescription>
           </DialogHeader>
           <DialogFooter>
-            <DialogClose render={<Button variant="transparent" />}>Not Yet</DialogClose>
+            <DialogClose asChild><Button variant="ghost">Not Yet</Button></DialogClose>
             <Button disabled={pending} onClick={() => run(() => placeOrder(poId), () => setPlaceOpen(false))}>
               Place Order
             </Button>
@@ -117,8 +111,8 @@ export function PurchaseOrderActions({
             <DialogDescription>The order stays on record as cancelled. Stock isn&apos;t affected.</DialogDescription>
           </DialogHeader>
           <DialogFooter>
-            <DialogClose render={<Button variant="transparent" />}>Keep Order</DialogClose>
-            <Button variant="danger" disabled={pending} onClick={() => run(() => cancelOrder(poId), () => setCancelOpen(false))}>
+            <DialogClose asChild><Button variant="ghost">Keep Order</Button></DialogClose>
+            <Button variant="destructive" disabled={pending} onClick={() => run(() => cancelOrder(poId), () => setCancelOpen(false))}>
               Cancel PO
             </Button>
           </DialogFooter>
@@ -185,7 +179,7 @@ function ReceiveDialog({
           <DialogDescription>Enter what arrived. Received quantities go into stock at the delivery branch.</DialogDescription>
         </DialogHeader>
         <form id="receive-form" method="post" onSubmit={handleSubmit(submit)} noValidate>
-          <div aria-hidden className="hidden gap-3 pb-2 txt-compact-small-plus text-ui-fg-subtle sm:grid sm:grid-cols-[minmax(0,1fr)_120px_130px]">
+          <div aria-hidden className="hidden gap-3 pb-2 text-sm font-medium text-muted-foreground sm:grid sm:grid-cols-[minmax(0,1fr)_120px_130px]">
             <span>Part</span>
             <span>Received Now</span>
             <span>Unit Cost (₹)</span>
@@ -194,10 +188,10 @@ function ReceiveDialog({
             {open_.map((l, i) => {
               const e = errors.lines?.[i];
               return (
-                <li key={l.id} className="grid grid-cols-2 gap-3 hairline-t border-ui-border-base py-3 sm:grid-cols-[minmax(0,1fr)_120px_130px] sm:items-start">
+                <li key={l.id} className="grid grid-cols-2 gap-3 border-t border-border py-3 sm:grid-cols-[minmax(0,1fr)_120px_130px] sm:items-start">
                   <div className="col-span-2 min-w-0 sm:col-span-1">
-                    <p className="truncate txt-compact-small-plus">{l.partName}</p>
-                    <p className="txt-compact-xsmall text-ui-fg-muted">
+                    <p className="truncate text-sm font-medium">{l.partName}</p>
+                    <p className="text-xs text-muted-foreground">
                       <span className="font-mono">{l.partNumber}</span> · {formatQty(l.remaining, l.unit)} to receive
                     </p>
                   </div>
@@ -208,9 +202,9 @@ function ReceiveDialog({
                       aria-invalid={e?.quantity ? true : undefined}
                       {...register(`lines.${i}.quantity`)}
                       inputMode="decimal"
-                      className="txt-numeric"
+                      className="tabular-nums"
                     />
-                    {e?.quantity?.message && <p className="txt-compact-small text-ui-fg-error">{e.quantity.message}</p>}
+                    {e?.quantity?.message && <p className="text-sm text-destructive">{e.quantity.message}</p>}
                   </div>
                   <div className="flex flex-col gap-1">
                     <Input
@@ -218,19 +212,19 @@ function ReceiveDialog({
                       aria-invalid={e?.unitCost ? true : undefined}
                       {...register(`lines.${i}.unitCost`)}
                       inputMode="decimal"
-                      className="txt-numeric"
+                      className="tabular-nums"
                       placeholder={l.unitCost != null ? formatINR(l.unitCost / 100) : "Not priced"}
                     />
-                    {e?.unitCost?.message && <p className="txt-compact-small text-ui-fg-error">{e.unitCost.message}</p>}
+                    {e?.unitCost?.message && <p className="text-sm text-destructive">{e.unitCost.message}</p>}
                   </div>
                 </li>
               );
             })}
           </ul>
-          <p className="txt-compact-xsmall text-ui-fg-muted">Leave unit cost blank to keep the ordered price. Enter 0 to skip a part.</p>
+          <p className="text-xs text-muted-foreground">Leave unit cost blank to keep the ordered price. Enter 0 to skip a part.</p>
         </form>
         <DialogFooter>
-          <DialogClose render={<Button variant="transparent" />}>Cancel</DialogClose>
+          <DialogClose asChild><Button variant="ghost">Cancel</Button></DialogClose>
           <Button type="submit" form="receive-form" disabled={pending}>
             {pending ? "Saving…" : "Receive Items"}
           </Button>

@@ -52,10 +52,7 @@ export default async function PrintInspectionPage({ params }: { params: Promise<
         description={data.status === "completed" ? "A4 inspection report for the customer." : "This inspection isn't completed yet; the report is marked Draft."}
         actions={
           <>
-            <Button variant="secondary" nativeButton={false} render={<Link href={`/inspections/${data.id}`} />}>
-              <ArrowLeft />
-              Back to Inspection
-            </Button>
+            <Button variant="outline" asChild><Link href={`/inspections/${data.id}`}><ArrowLeft />Back to Inspection</Link></Button>
             <PrintButton label="Print Report" />
           </>
         }

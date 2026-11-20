@@ -3,7 +3,7 @@
 import { useMemo } from "react";
 import { useRouter } from "next/navigation";
 import { Archive, Building2 } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
+import { StatusBadge } from "@/components/carvolf/status-badge";
 import { columnHelper, DataTable, type Columns } from "@/components/data-table/data-table";
 import { EmptyState } from "@/components/layout/empty-state";
 import { formatDate, formatNumber } from "@/lib/format";
@@ -38,8 +38,8 @@ export function GaragesTable({
         header: "Garage",
         cell: ({ row }) => (
           <div>
-            <div className="txt-compact-small-plus">{row.original.name}</div>
-            <div className="font-mono txt-compact-xsmall text-ui-fg-muted">{row.original.code}</div>
+            <div className="text-sm font-medium">{row.original.name}</div>
+            <div className="font-mono text-xs text-muted-foreground">{row.original.code}</div>
           </div>
         ),
       }),
@@ -47,8 +47,8 @@ export function GaragesTable({
         header: "Owner",
         cell: ({ row }) => (
           <div className="min-w-0">
-            <div className="txt-compact-small">{row.original.ownerName ?? "—"}</div>
-            {row.original.ownerEmail && <div className="truncate txt-compact-xsmall text-ui-fg-muted">{row.original.ownerEmail}</div>}
+            <div className="text-sm">{row.original.ownerName ?? "—"}</div>
+            {row.original.ownerEmail && <div className="truncate text-xs text-muted-foreground">{row.original.ownerEmail}</div>}
           </div>
         ),
       }),
@@ -62,10 +62,10 @@ export function GaragesTable({
           row.original.planName ? (
             <span>
               {row.original.planName}
-              {row.original.cycle && <span className="text-ui-fg-muted"> · {CYCLE_LABELS[row.original.cycle]}</span>}
+              {row.original.cycle && <span className="text-muted-foreground"> · {CYCLE_LABELS[row.original.cycle]}</span>}
             </span>
           ) : (
-            <span className="text-ui-fg-muted">No live plan</span>
+            <span className="text-muted-foreground">No live plan</span>
           ),
       }),
       col.accessor("status", {
@@ -75,17 +75,17 @@ export function GaragesTable({
           if (row.original.archivedAt) {
             return (
               <div className="flex flex-col items-start gap-1">
-                <Badge color={archivedTag.color}>{archivedTag.label}</Badge>
-                <span className="txt-compact-xsmall whitespace-nowrap text-ui-fg-muted">
+                <StatusBadge tone={archivedTag.color}>{archivedTag.label}</StatusBadge>
+                <span className="text-xs whitespace-nowrap text-muted-foreground">
                   {formatDate(row.original.archivedAt)} · was {t.label}
                 </span>
               </div>
             );
           }
-          return <Badge color={t.color}>{t.label}</Badge>;
+          return <StatusBadge tone={t.color}>{t.label}</StatusBadge>;
         },
       }),
-      col.accessor("vehicles", { header: "Vehicles", cell: ({ row }) => <span className="txt-numeric">{formatNumber(row.original.vehicles)}</span> }),
+      col.accessor("vehicles", { header: "Vehicles", cell: ({ row }) => <span className="tabular-nums">{formatNumber(row.original.vehicles)}</span> }),
       col.accessor("createdAt", { header: "Joined", cell: ({ row }) => formatDate(row.original.createdAt) }),
       col.display({
         id: "actions",
@@ -123,9 +123,7 @@ export function GaragesTable({
             title="No garages yet"
             description="Onboard the first garage with its owner, plan and primary branch."
             action={
-              <Button variant="secondary" nativeButton={false} render={<Link href="/admin/garages/new" />}>
-                Add Garage
-              </Button>
+              <Button variant="outline" asChild><Link href="/admin/garages/new">Add Garage</Link></Button>
             }
           />
         )

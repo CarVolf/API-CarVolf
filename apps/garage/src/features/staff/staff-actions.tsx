@@ -29,7 +29,7 @@ export function LoginLinkDialog({ name, link, onClose }: { name: string; link: L
           <div className="flex gap-2">
             <Input aria-label="Set-password keptLink" readOnly value={keptLink.url} className="font-mono" onFocus={(e) => e.currentTarget.select()} />
             <Button
-              variant="secondary"
+              variant="outline"
               onClick={async () => {
                 try {
                   await navigator.clipboard.writeText(keptLink.url!);
@@ -44,9 +44,9 @@ export function LoginLinkDialog({ name, link, onClose }: { name: string; link: L
             </Button>
           </div>
         )}
-        {keptLink?.url && <p className="txt-compact-xsmall text-ui-fg-muted">The keptLink isn&apos;t shown again. Use Reset Access to make a new one.</p>}
+        {keptLink?.url && <p className="text-xs text-muted-foreground">The keptLink isn&apos;t shown again. Use Reset Access to make a new one.</p>}
         <DialogFooter>
-          <DialogClose render={<Button />}>Done</DialogClose>
+          <DialogClose asChild><Button>Done</Button></DialogClose>
         </DialogFooter>
       </DialogContent>
     </Dialog>
@@ -54,7 +54,7 @@ export function LoginLinkDialog({ name, link, onClose }: { name: string; link: L
 }
 
 /** "Add Staff" on the directory. Disabled at the plan's staff limit. */
-export function AddStaffButton({ options, rights, disabled, variant = "primary" }: { options: StaffFormOptions; rights: StaffFormRights; disabled?: boolean; variant?: "primary" | "secondary" }) {
+export function AddStaffButton({ options, rights, disabled, variant = "default" }: { options: StaffFormOptions; rights: StaffFormRights; disabled?: boolean; variant?: "default" | "outline" }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [created, setCreated] = useState<{ id: string; name: string; login: LoginLink } | null>(null);
@@ -151,14 +151,14 @@ export function StaffProfileActions({
   return (
     <>
       {can.edit && can.manage && (
-        <Button variant="transparent" onClick={() => setStatusOpen(true)}>
+        <Button variant="ghost" onClick={() => setStatusOpen(true)}>
           {active ? <PowerOff /> : <Power />}
           {active ? "Deactivate" : "Activate"}
         </Button>
       )}
       {can.access && active && (
         <Button
-          variant="secondary"
+          variant="outline"
           onClick={() => (hasEmail ? setAccessOpen(true) : toast.error("Add an email first. It becomes their sign-in ID."))}
         >
           <KeyRound />
@@ -166,7 +166,7 @@ export function StaffProfileActions({
         </Button>
       )}
       {can.edit && can.manage && (
-        <Button variant="secondary" onClick={() => setEditOpen(true)}>
+        <Button variant="outline" onClick={() => setEditOpen(true)}>
           <Pencil />
           Edit
         </Button>
@@ -195,7 +195,7 @@ export function StaffProfileActions({
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
-            <DialogClose render={<Button variant="transparent" />}>Cancel</DialogClose>
+            <DialogClose asChild><Button variant="ghost">Cancel</Button></DialogClose>
             <Button disabled={pending} onClick={runAccess}>
               {accessLabel}
             </Button>
@@ -213,8 +213,8 @@ export function StaffProfileActions({
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
-            <DialogClose render={<Button variant="transparent" />}>Cancel</DialogClose>
-            <Button variant={active ? "danger" : "primary"} disabled={pending} onClick={runStatus}>
+            <DialogClose asChild><Button variant="ghost">Cancel</Button></DialogClose>
+            <Button variant={active ? "destructive" : "default"} disabled={pending} onClick={runStatus}>
               {active ? "Deactivate Staff" : "Activate Staff"}
             </Button>
           </DialogFooter>

@@ -9,7 +9,7 @@ import { toast } from "sonner";
 import { Check, CircleAlert, ExternalLink, FileCheck2, Printer, ScanLine, Wallet } from "lucide-react";
 import { FormField } from "@/components/forms/form-field";
 import { FormSelect } from "@/components/forms/fields";
-import { Badge } from "@/components/ui/badge";
+import { StatusBadge } from "@/components/carvolf/status-badge";
 import { Button } from "@/components/ui/button";
 import { Presence } from "@/components/ui/presence";
 import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -25,7 +25,7 @@ import { cn } from "@/lib/utils";
 import { formatMobile } from "@/lib/validation";
 import { issueGatePassAction, issueInvoiceFromDelivery, toggleHandoverCheck, verifyOtpAction } from "./actions";
 import { GateResult } from "./gate-result";
-import { FUEL_OPTIONS, gatePassSchema, ID_PROOF_LABELS, ID_PROOF_OPTIONS, MANUAL_CHECKS, MAX_OTP_ATTEMPTS, otpSchema, RELATION_LABELS, RELATION_OPTIONS, type BillState, type GatePassFormInput, type OtpInput } from "./schemas";
+import { gatePassSchema, ID_PROOF_LABELS, ID_PROOF_OPTIONS, MANUAL_CHECKS, MAX_OTP_ATTEMPTS, otpSchema, RELATION_LABELS, RELATION_OPTIONS, type BillState, type GatePassFormInput, type OtpInput } from "./schemas";
 import type { GateOutcome } from "./service";
 import { billState } from "@/config/status";
 
@@ -55,8 +55,8 @@ function Step({ n, title, done, action, children }: { n: number; title: string; 
         <CardTitle className="flex items-center gap-2">
           <span
             className={cn(
-              "flex size-6 shrink-0 items-center justify-center rounded-tag txt-compact-xsmall-plus",
-              done ? "bg-ui-tag-green-bg text-ui-tag-green-text" : "bg-ui-bg-component text-ui-fg-subtle",
+              "flex size-6 shrink-0 items-center justify-center rounded-md text-xs font-medium",
+              done ? "bg-success-subtle text-success-text" : "bg-muted text-muted-foreground",
             )}
             aria-hidden
           >
@@ -132,38 +132,38 @@ export function BillPanel({
     : [];
 
   return (
-    <Step n={1} title="Settle the Bill" done={settled} action={<Badge color={tag.color}>{tag.label}</Badge>}>
+    <Step n={1} title="Settle the Bill" done={settled} action={<StatusBadge tone={tag.color}>{tag.label}</StatusBadge>}>
       {!invoice ? (
-        <p className="txt-compact-small text-ui-fg-subtle">No invoice yet. A draft is created when the vehicle passes QC.</p>
+        <p className="text-sm text-muted-foreground">No invoice yet. A draft is created when the vehicle passes QC.</p>
       ) : (
         <>
-          <dl className="flex flex-col gap-2 txt-compact-small">
+          <dl className="flex flex-col gap-2 text-sm">
             {rows.map(([label, v]) => (
               <div key={label} className="flex justify-between gap-4">
-                <dt className="text-ui-fg-subtle">{label}</dt>
-                <dd className="txt-numeric">{v < 0 ? `−${formatINR(-v / 100)}` : formatINR(v / 100)}</dd>
+                <dt className="text-muted-foreground">{label}</dt>
+                <dd className="tabular-nums">{v < 0 ? `−${formatINR(-v / 100)}` : formatINR(v / 100)}</dd>
               </div>
             ))}
-            <div className="flex justify-between gap-4 hairline-t border-ui-border-base pt-2 txt-compact-medium-plus">
+            <div className="flex justify-between gap-4 border-t border-border pt-2 text-sm font-medium">
               <dt>Total</dt>
-              <dd className="txt-numeric">{formatINR(invoice.total / 100)}</dd>
+              <dd className="tabular-nums">{formatINR(invoice.total / 100)}</dd>
             </div>
             <div className="flex justify-between gap-4">
-              <dt className="text-ui-fg-subtle">Paid</dt>
-              <dd className="txt-numeric">{formatINR(invoice.amountPaid / 100)}</dd>
+              <dt className="text-muted-foreground">Paid</dt>
+              <dd className="tabular-nums">{formatINR(invoice.amountPaid / 100)}</dd>
             </div>
-            <div className="flex justify-between gap-4 txt-compact-medium-plus">
+            <div className="flex justify-between gap-4 text-sm font-medium">
               <dt>Balance</dt>
-              <dd className={cn("txt-numeric", balance > 0 && !invoice.payLater && "text-ui-fg-error")}>{formatINR(Math.max(balance, 0) / 100)}</dd>
+              <dd className={cn("tabular-nums", balance > 0 && !invoice.payLater && "text-destructive")}>{formatINR(Math.max(balance, 0) / 100)}</dd>
             </div>
           </dl>
           {invoice.payLater && balance > 0 && (
-            <p className="rounded-inner bg-ui-bg-subtle px-3 py-2 txt-compact-small text-ui-fg-subtle">
+            <p className="rounded-md bg-background px-3 py-2 text-sm text-muted-foreground">
               Pay Later{invoice.dueDate ? `: ${formatINR(balance / 100)} due by ${formatDate(invoice.dueDate)}` : ""}. The vehicle can go.
             </p>
           )}
           {invoice.status === "draft" && (
-            <p className="txt-compact-small text-ui-fg-subtle">The invoice is a draft. Issue it to take payment.</p>
+            <p className="text-sm text-muted-foreground">The invoice is a draft. Issue it to take payment.</p>
           )}
           {!closed && (
             <div className="flex flex-wrap gap-2">
@@ -174,7 +174,7 @@ export function BillPanel({
                 </Button>
               )}
               {payable.length > 0 && canRecord && (
-                <Button variant={invoice.payLater ? "secondary" : "primary"} onClick={() => setPayOpen(true)}>
+                <Button variant={invoice.payLater ? "outline" : "default"} onClick={() => setPayOpen(true)}>
                   <Wallet />
                   {canPayLater && !invoice.payLater ? "Record Payment / Pay Later" : "Record Payment"}
                 </Button>
@@ -182,7 +182,7 @@ export function BillPanel({
             </div>
           )}
           {canSeeInvoice && (
-            <Link href={`/invoices/${invoice.id}`} className="inline-flex items-center gap-1 txt-compact-small text-ui-fg-interactive hover:underline">
+            <Link href={`/invoices/${invoice.id}`} className="inline-flex items-center gap-1 text-sm text-primary hover:underline">
               {invoice.number ? `Open ${invoice.number}` : "Open draft invoice"}
               <ExternalLink className="size-3.5" aria-hidden />
             </Link>
@@ -233,14 +233,14 @@ export function ChecklistPanel({
     { label: "QC passed", ok: qcPassed, hint: qcPassed ? "From the QC check" : "Waiting for QC" },
   ];
   return (
-    <Step n={2} title="Handover Checklist" done={done === total} action={<span className="txt-compact-small txt-numeric text-ui-fg-subtle">{done}/{total}</span>}>
+    <Step n={2} title="Handover Checklist" done={done === total} action={<span className="text-sm tabular-nums text-muted-foreground">{done}/{total}</span>}>
       <ul className="flex flex-col">
         {auto.map((a) => (
-          <li key={a.label} className="flex min-h-12 items-center gap-3 hairline-b border-ui-border-base py-2">
-            {a.ok ? <Check className="size-5 shrink-0 text-ui-tag-green-icon" aria-hidden /> : <CircleAlert className="size-5 shrink-0 text-ui-tag-orange-icon" aria-hidden />}
+          <li key={a.label} className="flex min-h-12 items-center gap-3 border-b border-border py-2">
+            {a.ok ? <Check className="size-5 shrink-0 text-success" aria-hidden /> : <CircleAlert className="size-5 shrink-0 text-warning" aria-hidden />}
             <div className="min-w-0 flex-1">
-              <p className="txt-compact-medium">{a.label}</p>
-              <p className="txt-compact-xsmall text-ui-fg-muted">
+              <p className="text-sm">{a.label}</p>
+              <p className="text-xs text-muted-foreground">
                 {a.ok ? "Done" : "Not yet"} · {a.hint}
               </p>
             </div>
@@ -250,7 +250,7 @@ export function ChecklistPanel({
           const checked = !!checklist[c.key];
           const id = `check-${c.key}`;
           return (
-            <li key={c.key} className="hairline-b border-ui-border-base last:border-0">
+            <li key={c.key} className="border-b border-border last:border-0">
               <label htmlFor={id} className={cn("flex min-h-12 items-center gap-3 py-2", editable ? "cursor-pointer" : "cursor-default")}>
                 <Checkbox
                   id={id}
@@ -259,13 +259,13 @@ export function ChecklistPanel({
                   onCheckedChange={(v) => run(() => toggleHandoverCheck(jobId, c.key, !!v))}
                   className="size-5"
                 />
-                <span className="txt-compact-medium">{c.label}</span>
+                <span className="text-sm">{c.label}</span>
               </label>
             </li>
           );
         })}
       </ul>
-      {lockedReason && <p className="txt-compact-small text-ui-fg-muted">{lockedReason}</p>}
+      {lockedReason && <p className="text-sm text-muted-foreground">{lockedReason}</p>}
     </Step>
   );
 }
@@ -321,79 +321,76 @@ export function GatePassPanel({
       {current && !reissue && (
         <div className="flex flex-col gap-3">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <p className="font-mono txt-compact-large-plus">{current.number}</p>
-            <p className="txt-compact-xsmall text-ui-fg-muted">
+            <p className="font-mono text-base font-medium">{current.number}</p>
+            <p className="text-xs text-muted-foreground">
               Issued {formatDateTime(current.createdAt)}
               {current.issuedBy ? ` by ${current.issuedBy}` : ""}
             </p>
           </div>
-          <dl className="grid grid-cols-2 gap-x-4 gap-y-2 txt-compact-small">
+          <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
             <div>
-              <dt className="txt-compact-xsmall text-ui-fg-muted">Receiver</dt>
+              <dt className="text-xs text-muted-foreground">Receiver</dt>
               <dd>
                 {current.receiverName} · {RELATION_LABELS[current.relation]}
               </dd>
             </div>
             <div>
-              <dt className="txt-compact-xsmall text-ui-fg-muted">Phone</dt>
-              <dd className="txt-numeric">{formatMobile(current.receiverPhone)}</dd>
+              <dt className="text-xs text-muted-foreground">Phone</dt>
+              <dd className="tabular-nums">{formatMobile(current.receiverPhone)}</dd>
             </div>
             <div>
-              <dt className="txt-compact-xsmall text-ui-fg-muted">ID</dt>
+              <dt className="text-xs text-muted-foreground">ID</dt>
               <dd>
                 {ID_PROOF_LABELS[current.idProofType]}
                 {current.idProofLast4 ? <> ending <span className="font-mono">{current.idProofLast4}</span></> : null}
               </dd>
             </div>
             <div>
-              <dt className="txt-compact-xsmall text-ui-fg-muted">Odometer / Fuel Out</dt>
-              <dd className="txt-numeric">
-                {current.odometerOut != null ? formatKm(current.odometerOut) : "—"} · {current.fuelOut ? FUEL_LEVELS[current.fuelOut] : "—"}
+              <dt className="text-xs text-muted-foreground">Odometer Out</dt>
+              <dd className="tabular-nums">
+                {current.odometerOut != null ? formatKm(current.odometerOut) : "—"}
               </dd>
             </div>
           </dl>
-          {current.remarks && <p className="txt-compact-small text-ui-fg-subtle">{current.remarks}</p>}
+          {current.remarks && <p className="text-sm text-muted-foreground">{current.remarks}</p>}
           {shownOtp ? (
-            <div className="flex flex-col gap-1 rounded-inner bg-ui-bg-subtle px-4 py-3">
-              <p className="txt-compact-xsmall text-ui-fg-muted">Gate OTP</p>
-              <p data-gate-otp className="font-mono h1-core tracking-[0.3em] text-ui-fg-base">
+            <div className="flex flex-col gap-1 rounded-md bg-background px-4 py-3">
+              <p className="text-xs text-muted-foreground">Gate OTP</p>
+              <p data-gate-otp className="font-mono text-2xl font-semibold tracking-[0.3em] text-foreground">
                 {shownOtp.otp}
               </p>
-              <p className="txt-compact-small text-ui-fg-subtle">
+              <p className="text-sm text-muted-foreground">
                 Give this to {current.receiverName}; the gate asks for it. Valid until {formatDateTime(shownOtp.otpExpiresAt)}. It isn&apos;t shown again: if it&apos;s lost, issue a new gate pass.
               </p>
             </div>
           ) : (
             !delivered && (
-              <p className="txt-compact-small text-ui-fg-subtle">
+              <p className="text-sm text-muted-foreground">
                 OTP valid until {formatDateTime(current.otpExpiresAt)}. It was shown once when the pass was issued. If the receiver doesn&apos;t have it, scan the printed QR or issue a new gate pass.
               </p>
             )
           )}
           <div className="flex flex-wrap gap-2">
-            <Button variant={delivered ? "secondary" : "primary"} nativeButton={false} render={<Link href={`/delivery/${jobId}/gate-pass`} />}>
-              <Printer />
-              Print Gate Pass
-            </Button>
+            <Button variant={delivered ? "outline" : "default"} asChild><Link href={`/delivery/${jobId}/gate-pass`}><Printer />Print Gate Pass</Link></Button>
             {canIssue && !delivered && (
-              <Button variant="secondary" onClick={() => setReissue(true)}>
+              <Button variant="outline" onClick={() => setReissue(true)}>
                 Issue New Gate Pass
               </Button>
             )}
           </div>
         </div>
       )}
-      {!current && !showForm && <p className="txt-compact-small text-ui-fg-subtle">{blocker ?? "Not issued yet."}</p>}
+      {!current && !showForm && <p className="text-sm text-muted-foreground">{blocker ?? "Not issued yet."}</p>}
       {showForm && (
         <>
           {reissue && current && (
-            <p className="rounded-inner bg-ui-bg-subtle px-3 py-2 txt-compact-small text-ui-fg-subtle">
+            <p className="rounded-md bg-background px-3 py-2 text-sm text-muted-foreground">
               Issuing a new pass cancels {current.number}; its QR and OTP stop working.
             </p>
           )}
           {blocker ? (
-            <p className="flex items-start gap-2 txt-compact-small text-ui-fg-subtle">
-              <CircleAlert className="mt-0.5 size-4 shrink-0 text-ui-tag-orange-icon" aria-hidden />
+            <p className="flex items-start gap-2 text-sm text-muted-foreground">
+              <CircleAlert className="mt-0.5 size-4 shrink-0 text-warning" aria-hidden />
               {blocker}
             </p>
           ) : null}
@@ -477,10 +474,7 @@ function GatePassForm({
           {(p) => <Input {...p} {...register("idProofLast4")} maxLength={4} autoComplete="off" className="font-mono uppercase" placeholder="4821" />}
         </FormField>
         <FormField label="Odometer Out (km)" required error={e.odometerOut?.message} help={odometerIn != null ? `At check-in: ${formatKm(odometerIn)}` : undefined}>
-          {(p) => <Input {...p} {...register("odometerOut")} inputMode="numeric" autoComplete="off" className="txt-numeric" />}
-        </FormField>
-        <FormField label="Fuel Out" required error={e.fuelOut?.message}>
-          {(p) => <FormSelect control={control} name="fuelOut" options={FUEL_OPTIONS} placeholder="Choose fuel level" {...p} />}
+          {(p) => <Input {...p} {...register("odometerOut")} inputMode="numeric" autoComplete="off" className="tabular-nums" />}
         </FormField>
       </div>
       <FormField label="Remarks" error={e.remarks?.message}>
@@ -488,7 +482,7 @@ function GatePassForm({
       </FormField>
       <div className="flex flex-wrap justify-end gap-2">
         {onCancel && (
-          <Button type="button" variant="transparent" onClick={onCancel}>
+          <Button type="button" variant="ghost" onClick={onCancel}>
             Keep Current Pass
           </Button>
         )}
@@ -527,9 +521,9 @@ export function VerifyPanel({
   return (
     <Step n={4} title="Verify at Gate">
       {!current ? (
-        <p className="txt-compact-small text-ui-fg-subtle">Issue a gate pass first. The receiver shows the OTP or the printed QR at the gate.</p>
+        <p className="text-sm text-muted-foreground">Issue a gate pass first. The receiver shows the OTP or the printed QR at the gate.</p>
       ) : !canVerify ? (
-        <p className="txt-compact-small text-ui-fg-subtle">Waiting at the gate for {current.number}.</p>
+        <p className="text-sm text-muted-foreground">Waiting at the gate for {current.number}.</p>
       ) : (
         <>
           {outcome && <GateResult released={outcome.released} detail={outcome.released ? `${outcome.number} verified. ${outcome.jobNumber} is delivered.` : outcome.message} />}
@@ -550,17 +544,14 @@ export function VerifyPanel({
               })}
             >
               <FormField label={`OTP for ${current.number}`} error={form.formState.errors.otp?.message} help={`${MAX_OTP_ATTEMPTS - current.otpAttempts} attempts left · valid until ${formatDateTime(current.otpExpiresAt)}`}>
-                {(p) => <Input {...p} {...form.register("otp")} inputMode="numeric" maxLength={6} autoComplete="one-time-code" className="h-12 font-mono txt-compact-large tracking-[0.3em]" placeholder="••••••" />}
+                {(p) => <Input {...p} {...form.register("otp")} inputMode="numeric" maxLength={6} autoComplete="one-time-code" className="h-12 font-mono text-base tracking-[0.3em]" placeholder="••••••" />}
               </FormField>
-              <Button type="submit" size="large" disabled={pending}>
+              <Button type="submit" size="lg" disabled={pending}>
                 Mark Delivered
               </Button>
             </form>
           )}
-          <Button variant="secondary" nativeButton={false} render={<Link href={`/delivery/gate?gp=${encodeURIComponent(current.number)}`} />}>
-            <ScanLine />
-            Open Gate View
-          </Button>
+          <Button variant="outline" asChild><Link href={`/delivery/gate?gp=${encodeURIComponent(current.number)}`}><ScanLine />Open Gate View</Link></Button>
         </>
       )}
     </Step>

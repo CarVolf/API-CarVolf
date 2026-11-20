@@ -66,15 +66,15 @@ export function CustomerPicker({
   if (value) {
     return (
       <div className="flex flex-col gap-2">
-        <span className="txt-compact-small-plus text-ui-fg-base">Customer</span>
-        <div className="flex items-center justify-between gap-3 rounded-inner hairline border-ui-border-base bg-ui-bg-subtle px-3 py-2">
+        <span className="text-sm font-medium text-foreground">Customer</span>
+        <div className="flex items-center justify-between gap-3 rounded-md border border-border bg-background px-3 py-2">
           <div className="min-w-0">
-            <p className="truncate txt-compact-small-plus text-ui-fg-base">{value.name}</p>
-            <p className="txt-compact-xsmall text-ui-fg-muted">
-              <span className="font-mono">{value.code}</span> · <span className="txt-numeric">{formatMobile(value.phone)}</span>
+            <p className="truncate text-sm font-medium text-foreground">{value.name}</p>
+            <p className="text-xs text-muted-foreground">
+              <span className="font-mono">{value.code}</span> · <span className="tabular-nums">{formatMobile(value.phone)}</span>
             </p>
           </div>
-          <Button type="button" size="small" variant="transparent" onClick={() => onChange(null)}>
+          <Button type="button" size="sm" variant="ghost" onClick={() => onChange(null)}>
             <X />
             Change
           </Button>
@@ -89,7 +89,7 @@ export function CustomerPicker({
       <FormField label="Customer" required error={error} help="Search by name, mobile number or customer code.">
         {(p) => (
           <div className="relative">
-            <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-ui-fg-icon" aria-hidden />
+            <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
             <Input
               {...p}
               value={q}
@@ -106,15 +106,15 @@ export function CustomerPicker({
         )}
       </FormField>
       {showResults && (
-        <div className="rounded-inner hairline border-ui-border-base" aria-live="polite">
+        <div className="rounded-md border border-border" aria-live="polite">
           {results.length === 0 ? (
-            <p className="px-3 py-2.5 txt-compact-small text-ui-fg-muted">
+            <p className="px-3 py-2.5 text-sm text-muted-foreground">
               {searching ? (
                 "Searching…"
               ) : canCreateCustomer ? (
                 <>
                   No customer matches.{" "}
-                  <button type="button" onClick={() => setAdding(true)} className="text-ui-fg-interactive hover:underline">
+                  <button type="button" onClick={() => setAdding(true)} className="text-primary hover:underline">
                     Add Customer &amp; Vehicle
                   </button>
                 </>
@@ -125,16 +125,16 @@ export function CustomerPicker({
           ) : (
             <ul className="max-h-64 overflow-y-auto">
               {results.map((o) => (
-                <li key={o.id} className="hairline-b border-ui-border-base last:border-0">
+                <li key={o.id} className="border-b border-border last:border-0">
                   <button
                     type="button"
                     disabled={loading}
                     onClick={() => pick(o)}
-                    className="flex w-full items-center justify-between gap-3 px-3 py-2 text-left hover:bg-ui-bg-base-hover focus-visible:bg-ui-bg-base-hover focus-visible:outline-none"
+                    className="flex w-full items-center justify-between gap-3 px-3 py-2 text-left hover:bg-accent focus-visible:bg-accent focus-visible:outline-none"
                   >
-                    <span className="truncate txt-compact-small-plus text-ui-fg-base">{o.name}</span>
-                    <span className="shrink-0 txt-compact-xsmall text-ui-fg-muted">
-                      <span className="font-mono">{o.code}</span> · <span className="txt-numeric">{formatMobile(o.phone)}</span>
+                    <span className="truncate text-sm font-medium text-foreground">{o.name}</span>
+                    <span className="shrink-0 text-xs text-muted-foreground">
+                      <span className="font-mono">{o.code}</span> · <span className="tabular-nums">{formatMobile(o.phone)}</span>
                     </span>
                   </button>
                 </li>
@@ -145,7 +145,7 @@ export function CustomerPicker({
       )}
       {canCreateCustomer && (
         <div>
-          <Button type="button" size="small" variant="secondary" onClick={() => setAdding(true)}>
+          <Button type="button" size="sm" variant="outline" onClick={() => setAdding(true)}>
             Add Customer &amp; Vehicle
           </Button>
         </div>

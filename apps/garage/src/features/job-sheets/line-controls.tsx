@@ -14,7 +14,7 @@ export function RemoveLineButton({ woId, lineId, description }: { woId: string; 
   const { pending, run } = useSheetAction();
   return (
     <>
-      <Button variant="transparent" size="icon" aria-label={`Remove ${description}`} onClick={() => setOpen(true)}>
+      <Button variant="ghost" size="icon" aria-label={`Remove ${description}`} onClick={() => setOpen(true)}>
         <Trash2 />
       </Button>
       <Dialog open={open} onOpenChange={setOpen}>
@@ -24,8 +24,8 @@ export function RemoveLineButton({ woId, lineId, description }: { woId: string; 
             <DialogDescription>Any stock reserved for it goes back to the store. The estimate isn&apos;t changed.</DialogDescription>
           </DialogHeader>
           <DialogFooter>
-            <DialogClose render={<Button variant="transparent" />}>Keep</DialogClose>
-            <Button variant="danger" disabled={pending} onClick={() => run(() => removeLine(woId, lineId), () => setOpen(false))}>
+            <DialogClose asChild><Button variant="ghost">Keep</Button></DialogClose>
+            <Button variant="destructive" disabled={pending} onClick={() => run(() => removeLine(woId, lineId), () => setOpen(false))}>
               Remove
             </Button>
           </DialogFooter>
@@ -42,7 +42,7 @@ export function CreatePoButton({ woId, pendingCount }: { woId: string; pendingCo
   const { pending, run } = useSheetAction();
   return (
     <>
-      <Button variant="secondary" onClick={() => setOpen(true)}>
+      <Button variant="outline" onClick={() => setOpen(true)}>
         <ClipboardList />
         Create PO
       </Button>
@@ -64,12 +64,10 @@ export function CreatePoButton({ woId, pendingCount }: { woId: string; pendingCo
           </DialogHeader>
           <DialogFooter>
             {created ? (
-              <Button nativeButton={false} render={<Link href={`/inventory/purchase-orders/${created.id}`} />}>
-                Open {created.number}
-              </Button>
+              <Button asChild><Link href={`/inventory/purchase-orders/${created.id}`}>Open {created.number}</Link></Button>
             ) : (
               <>
-                <DialogClose render={<Button variant="transparent" />}>Cancel</DialogClose>
+                <DialogClose asChild><Button variant="ghost">Cancel</Button></DialogClose>
                 <Button
                   disabled={pending}
                   onClick={() =>

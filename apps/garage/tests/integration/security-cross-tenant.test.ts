@@ -51,7 +51,6 @@ describe.skipIf(!url)("cross-tenant isolation (integration)", () => {
     idProofType: "driving_licence",
     idProofLast4: "4821",
     odometerOut: 45_230,
-    fuelOut: "half",
   };
 
   async function makeGarage(code: string, name: string, userId: string) {

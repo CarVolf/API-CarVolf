@@ -5,7 +5,7 @@ import { ImageIcon } from "lucide-react";
 import { DetailList } from "@/components/layout/detail-list";
 import { EmptyState } from "@/components/layout/empty-state";
 import { PageHeader } from "@/components/layout/page-header";
-import { Badge } from "@/components/ui/badge";
+import { StatusBadge } from "@/components/carvolf/status-badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { GarageProfileForm } from "@/features/garage-profile/profile-form";
 import { getGarageProfile } from "@/features/garage-profile/queries";
@@ -74,15 +74,15 @@ export default async function GarageProfilePage() {
               <DetailList
                 columns={1}
                 items={[
-                  ["Status", <Badge key="s" color={status.color}>{status.label}</Badge>],
+                  ["Status", <StatusBadge key="s" tone={status.color}>{status.label}</StatusBadge>],
                   ["Garage Code", <span key="c" className="font-mono">{g.code}</span>],
                   ["Plan", sub ? `${sub.planName} · ${sub.cycle === "yearly" ? "Yearly" : "Monthly"}${sub.status === "trialing" ? " (Trial)" : ""}` : "No active plan"],
                   ["Valid Till", validTill ? `${formatDate(validTill)} · ${daysLeft(validTill)} days left` : null],
                 ]}
               />
-              <p className="mt-3 txt-compact-xsmall text-ui-fg-muted">The garage code prefixes every Job ID and is set by CarVolf.</p>
+              <p className="mt-3 text-xs text-muted-foreground">The garage code prefixes every Job ID and is set by CarVolf.</p>
               {can(ctx.access, "subscription") && (
-                <Link href="/subscription" className="mt-3 inline-block txt-compact-small text-ui-fg-interactive hover:underline">
+                <Link href="/subscription" className="mt-3 inline-block text-sm text-primary hover:underline">
                   View Subscription
                 </Link>
               )}
@@ -96,9 +96,9 @@ export default async function GarageProfilePage() {
               <DetailList
                 columns={1}
                 items={[
-                  ["Branches", <span key="b" className="txt-numeric">{formatNumber(data.counts.branches)}</span>],
-                  ["Active Staff", <span key="s" className="txt-numeric">{formatNumber(data.counts.activeStaff)}</span>],
-                  ["Customers", <span key="c" className="txt-numeric">{formatNumber(data.counts.customers)}</span>],
+                  ["Branches", <span key="b" className="tabular-nums">{formatNumber(data.counts.branches)}</span>],
+                  ["Active Staff", <span key="s" className="tabular-nums">{formatNumber(data.counts.activeStaff)}</span>],
+                  ["Customers", <span key="c" className="tabular-nums">{formatNumber(data.counts.customers)}</span>],
                 ]}
               />
             </CardContent>
@@ -118,11 +118,11 @@ export default async function GarageProfilePage() {
                   ],
                 ]}
               />
-              <p className="mt-3 txt-compact-xsmall text-ui-fg-muted">
+              <p className="mt-3 text-xs text-muted-foreground">
                 Change GSTIN in Settings and the address on the primary branch. Both need CarVolf approval.
               </p>
               {pb && can(ctx.access, "branches") && (
-                <Link href={`/branches/${pb.id}`} className="mt-2 inline-block txt-compact-small text-ui-fg-interactive hover:underline">
+                <Link href={`/branches/${pb.id}`} className="mt-2 inline-block text-sm text-primary hover:underline">
                   Open Primary Branch
                 </Link>
               )}

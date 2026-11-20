@@ -16,12 +16,12 @@ export function RowActions({ label, onEdit, onDelete }: { label: string; onEdit?
   return (
     <div className="flex justify-end gap-0.5 whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
       {onEdit && (
-        <Button size="icon-small" variant="transparent" aria-label={`Edit ${label}`} onClick={onEdit}>
+        <Button size="icon-sm" variant="ghost" aria-label={`Edit ${label}`} onClick={onEdit}>
           <Pencil />
         </Button>
       )}
       {onDelete && (
-        <Button size="icon-small" variant="transparent" aria-label={`Delete ${label}`} onClick={onDelete}>
+        <Button size="icon-sm" variant="ghost" aria-label={`Delete ${label}`} onClick={onDelete}>
           <Trash2 />
         </Button>
       )}
@@ -57,9 +57,9 @@ export function DeleteDialog({
           <DialogDescription>{description}</DialogDescription>
         </DialogHeader>
         <DialogFooter>
-          <DialogClose render={<Button variant="transparent" />}>Cancel</DialogClose>
+          <DialogClose asChild><Button variant="ghost">Cancel</Button></DialogClose>
           <Button
-            variant="danger"
+            variant="destructive"
             disabled={pending}
             onClick={() =>
               target &&
@@ -119,7 +119,7 @@ export function FormDialog({
           {children}
         </form>
         <DialogFooter>
-          <DialogClose render={<Button variant="transparent" />}>Cancel</DialogClose>
+          <DialogClose asChild><Button variant="ghost">Cancel</Button></DialogClose>
           <Button type="submit" form={formId} disabled={pending}>
             {pending ? "Saving…" : submitLabel}
           </Button>

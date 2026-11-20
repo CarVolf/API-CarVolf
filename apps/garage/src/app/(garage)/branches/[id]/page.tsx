@@ -3,7 +3,7 @@ import { TabsRow } from "@/components/layout/tabs-row";
 import { notFound } from "next/navigation";
 import { DetailList } from "@/components/layout/detail-list";
 import { PageHeader } from "@/components/layout/page-header";
-import { Badge } from "@/components/ui/badge";
+import { StatusBadge } from "@/components/carvolf/status-badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { BaysTable } from "@/features/branches/bays-table";
@@ -90,13 +90,13 @@ export default async function BranchPage({ params }: PageProps<"/branches/[id]">
             </CardHeader>
             <CardContent className="flex flex-col gap-4">
               <div className="flex flex-wrap gap-1.5">
-                {b.isPrimary && <Badge color={markerColor}>Primary Branch</Badge>}
-                <Badge color={recordStatus[b.status].color}>{recordStatus[b.status].label}</Badge>
+                {b.isPrimary && <StatusBadge tone={markerColor}>Primary Branch</StatusBadge>}
+                <StatusBadge tone={recordStatus[b.status].color}>{recordStatus[b.status].label}</StatusBadge>
               </div>
               <DetailList
                 items={[
                   [b.isPrimary ? "Registered Address" : "Address", address],
-                  ["Phone", b.phone ? <span key="p" className="txt-numeric">{formatMobile(b.phone)}</span> : null],
+                  ["Phone", b.phone ? <span key="p" className="tabular-nums">{formatMobile(b.phone)}</span> : null],
                   ["Email", b.email],
                   ["UPI ID", b.upiId],
                   ["GSTIN", b.gstin ? <span key="g" className="font-mono">{b.gstin}</span> : null],
@@ -104,13 +104,13 @@ export default async function BranchPage({ params }: PageProps<"/branches/[id]">
               />
               {pendingAddress && (
                 <div className="flex flex-col gap-1">
-                  <span className="txt-compact-xsmall text-ui-fg-muted">Registered Address</span>
+                  <span className="text-xs text-muted-foreground">Registered Address</span>
                   <PendingChangeNote requested={pendingAddress.requested} since={pendingAddress.since} />
                 </div>
               )}
               {pendingGstin && (
                 <div className="flex flex-col gap-1">
-                  <span className="txt-compact-xsmall text-ui-fg-muted">GSTIN</span>
+                  <span className="text-xs text-muted-foreground">GSTIN</span>
                   <PendingChangeNote requested={pendingGstin.requested} since={pendingGstin.since} />
                 </div>
               )}

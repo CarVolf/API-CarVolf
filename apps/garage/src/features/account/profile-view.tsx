@@ -1,6 +1,6 @@
 import { PageHeader } from "@/components/layout/page-header";
 import { DetailList } from "@/components/layout/detail-list";
-import { Badge } from "@/components/ui/badge";
+import { StatusBadge } from "@/components/carvolf/status-badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { markerColor } from "@/config/status";
 import { PLATFORM_AREAS } from "@/config/modules";
@@ -39,14 +39,14 @@ export async function ProfileView({ ctx, place }: { ctx: AppContext; place: "gar
           <Card>
             <CardHeader>
               <div className="flex items-center gap-4">
-                <span aria-hidden className="flex size-14 shrink-0 items-center justify-center rounded-full bg-ui-bg-interactive txt-compact-large-plus text-ui-fg-on-color">
+                <span aria-hidden className="flex size-14 shrink-0 items-center justify-center rounded-md bg-primary text-base font-medium text-primary-foreground">
                   {initials(ctx.user.name)}
                 </span>
                 <div className="min-w-0">
                   <CardTitle className="truncate">{ctx.user.name}</CardTitle>
                   <CardDescription className="flex flex-wrap items-center gap-2">
                     <span className="truncate">{p.email}</span>
-                    {role && <Badge color={markerColor}>{role}</Badge>}
+                    {role && <StatusBadge tone={markerColor}>{role}</StatusBadge>}
                   </CardDescription>
                 </div>
               </div>

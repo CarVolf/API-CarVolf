@@ -6,7 +6,6 @@ import { Logo } from "@/components/brand/logo";
 import { PageHeader } from "@/components/layout/page-header";
 import { PrintButton } from "@/components/layout/print-button";
 import { Button } from "@/components/ui/button";
-import { FUEL_LEVELS } from "@/config/checklists";
 import { gateScanPath } from "@/features/delivery/otp";
 import { getGatePassForPrint } from "@/features/delivery/queries";
 import { ID_PROOF_LABELS, RELATION_LABELS } from "@/features/delivery/schemas";
@@ -48,7 +47,6 @@ export default async function GatePassPrintPage({ params }: PageProps<"/delivery
     ["Mobile", formatMobile(pass.receiverPhone)],
     ["ID", <>{ID_PROOF_LABELS[pass.idProofType]}{pass.idProofLast4 ? <> ending <span className="font-mono">{pass.idProofLast4}</span></> : null}</>],
     ["Odometer Out", pass.odometerOut != null ? formatKm(pass.odometerOut) : "—"],
-    ["Fuel Out", pass.fuelOut ? FUEL_LEVELS[pass.fuelOut] : "—"],
   ];
 
   return (
@@ -59,21 +57,18 @@ export default async function GatePassPrintPage({ params }: PageProps<"/delivery
         description="4 × 6 in gate pass. Print at 100% scale; the gate scans the QR or asks for the OTP."
         actions={
           <>
-            <Button variant="secondary" nativeButton={false} render={<Link href={`/delivery/${job.id}`} />}>
-              <ArrowLeft />
-              Back to Delivery
-            </Button>
+            <Button variant="outline" asChild><Link href={`/delivery/${job.id}`}><ArrowLeft />Back to Delivery</Link></Button>
             <PrintButton label="Print Gate Pass" />
           </>
         }
       />
       {pass.verifiedAt && (
-        <p className="mb-3 rounded-inner bg-ui-bg-component px-3 py-2 txt-compact-small text-ui-fg-subtle">
+        <p className="mb-3 rounded-md bg-muted px-3 py-2 text-sm text-muted-foreground">
           This pass was used at the gate on {formatDateTime(pass.verifiedAt)}. A reprint can&apos;t release the vehicle again.
         </p>
       )}
-      <div tabIndex={0} role="region" aria-label={`Gate pass ${pass.number}, scrollable`} className="relative overflow-x-auto rounded-card outline-none focus-visible:ring-2 focus-visible:ring-ui-border-interactive">
-        <article id="gate-pass" data-print-document aria-label={`Gate pass ${pass.number}`} className="flex shrink-0 flex-col rounded-card hairline border-ui-border-base p-[0.25in]">
+      <div tabIndex={0} role="region" aria-label={`Gate pass ${pass.number}, scrollable`} className="relative overflow-x-auto rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-ring">
+        <article id="gate-pass" data-print-document aria-label={`Gate pass ${pass.number}`} className="flex shrink-0 flex-col rounded-xl border border-border p-[0.25in]">
           <header className="flex items-start justify-between gap-3">
             <div className="min-w-0">
               <Logo className="w-24" />

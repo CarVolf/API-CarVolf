@@ -76,30 +76,27 @@ export function SheetActions({
 
   return (
     <>
-      <Button variant="secondary" nativeButton={false} render={<Link href={`/job-sheets/${woId}/print`} />}>
-        <Printer />
-        Print
-      </Button>
+      <Button variant="outline" asChild><Link href={`/job-sheets/${woId}/print`}><Printer />Print</Link></Button>
       {rwrAllowed && (
-        <Button variant="secondary" onClick={() => setRwrOpen(true)}>
+        <Button variant="outline" onClick={() => setRwrOpen(true)}>
           <Undo2 />
           RWR
         </Button>
       )}
       {can.edit && (status === "in_progress" || status === "awaiting_parts") && (
-        <Button variant="secondary" disabled={pending} onClick={() => run(() => pauseWork(woId))}>
+        <Button variant="outline" disabled={pending} onClick={() => run(() => pauseWork(woId))}>
           <Pause />
           Pause
         </Button>
       )}
       {can.edit && status === "paused" && (
-        <Button variant="secondary" disabled={pending} onClick={() => run(() => resumeWork(woId))}>
+        <Button variant="outline" disabled={pending} onClick={() => run(() => resumeWork(woId))}>
           <Play />
           Resume
         </Button>
       )}
       {can.reopen && status === "completed" && (
-        <Button variant="secondary" onClick={() => setReopenOpen(true)}>
+        <Button variant="outline" onClick={() => setReopenOpen(true)}>
           <RotateCcw />
           Reopen
         </Button>
@@ -136,7 +133,7 @@ export function SheetActions({
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
-            <DialogClose render={<Button variant="transparent" />}>{blocked ? "Close" : "Not Yet"}</DialogClose>
+            <DialogClose asChild><Button variant="ghost">{blocked ? "Close" : "Not Yet"}</Button></DialogClose>
             {!blocked && (
               <Button disabled={pending} onClick={() => run(() => markWorkComplete(woId), () => setCompleteOpen(false))}>
                 Work Complete
@@ -153,7 +150,7 @@ export function SheetActions({
             <DialogDescription>Quality Control is switched off for this garage. The Service Order is completed and locked, and its invoice is drafted.</DialogDescription>
           </DialogHeader>
           <DialogFooter>
-            <DialogClose render={<Button variant="transparent" />}>Not Yet</DialogClose>
+            <DialogClose asChild><Button variant="ghost">Not Yet</Button></DialogClose>
             <Button disabled={pending} onClick={() => run(() => markCompletedWithoutQc(woId), () => setFinishOpen(false))}>
               Mark Completed
             </Button>
@@ -193,8 +190,8 @@ function RwrDialog({ woId, number, open, onOpenChange }: { woId: string; number:
           </FormField>
         </form>
         <DialogFooter>
-          <DialogClose render={<Button variant="transparent" />}>Keep Working</DialogClose>
-          <Button type="submit" form="rwr-form" variant="danger" disabled={pending}>
+          <DialogClose asChild><Button variant="ghost">Keep Working</Button></DialogClose>
+          <Button type="submit" form="rwr-form" variant="destructive" disabled={pending}>
             Mark RWR
           </Button>
         </DialogFooter>
@@ -219,7 +216,7 @@ function ReopenDialog({ woId, number, open, onOpenChange }: { woId: string; numb
           </FormField>
         </form>
         <DialogFooter>
-          <DialogClose render={<Button variant="transparent" />}>Cancel</DialogClose>
+          <DialogClose asChild><Button variant="ghost">Cancel</Button></DialogClose>
           <Button type="submit" form="reopen-form" disabled={pending}>
             Reopen
           </Button>

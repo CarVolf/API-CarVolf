@@ -4,7 +4,7 @@ import { useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { AlertTriangle, Lock } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
+import { StatusBadge } from "@/components/carvolf/status-badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -77,20 +77,20 @@ export function PlanAccessMatrix({ data, canEdit }: { data: PlanAccessData; canE
   const keptConfirming = useKept(confirming);
 
   if (data.plans.length === 0) {
-    return <p className="rounded-card hairline border-ui-border-base bg-ui-bg-base px-4 py-12 text-center txt-compact-medium text-ui-fg-subtle">Create a plan in Catalogue first.</p>;
+    return <p className="rounded-xl border border-border bg-card px-4 py-12 text-center text-sm text-muted-foreground">Create a plan in Catalogue first.</p>;
   }
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="overflow-x-auto rounded-card hairline border-ui-border-base bg-ui-bg-base">
-        <table className="w-full txt-compact-medium">
-          <thead className="sticky top-0 z-10 bg-ui-bg-base text-left text-ui-fg-subtle">
-            <tr className="hairline-b border-ui-border-base">
-              <th scope="col" className="min-w-56 px-4 py-3 txt-compact-small-plus">Module</th>
+      <div className="overflow-x-auto rounded-xl border border-border bg-card">
+        <table className="w-full text-sm">
+          <thead className="sticky top-0 z-10 bg-card text-left text-muted-foreground">
+            <tr className="border-b border-border">
+              <th scope="col" className="min-w-56 px-4 py-3 text-sm font-medium">Module</th>
               {data.plans.map((p) => (
-                <th key={p.id} scope="col" className={cn("px-4 py-3 text-center txt-compact-small-plus", dirty.includes(p) && "text-ui-fg-interactive")}>
+                <th key={p.id} scope="col" className={cn("px-4 py-3 text-center text-sm font-medium", dirty.includes(p) && "text-primary")}>
                   <span className="block whitespace-nowrap">{p.name}</span>
-                  <span className="block txt-compact-xsmall font-normal text-ui-fg-muted">
+                  <span className="block text-xs font-normal text-muted-foreground">
                     {p.isActive ? `${p.garages.length} ${p.garages.length === 1 ? "garage" : "garages"}` : "Inactive"}
                   </span>
                 </th>
@@ -99,21 +99,21 @@ export function PlanAccessMatrix({ data, canEdit }: { data: PlanAccessData; canE
           </thead>
           {groups.map((g) => (
             <tbody key={g.key}>
-              <tr className="hairline-b border-ui-border-base bg-ui-bg-subtle">
-                <th scope="colgroup" colSpan={data.plans.length + 1} className="px-4 py-2 text-left txt-compact-small-plus text-ui-fg-subtle">
+              <tr className="border-b border-border bg-background">
+                <th scope="colgroup" colSpan={data.plans.length + 1} className="px-4 py-2 text-left text-sm font-medium text-muted-foreground">
                   {g.label}
                 </th>
               </tr>
               {g.modules.map((m) => {
                 const locked = alwaysOn.has(m.key);
                 return (
-                  <tr key={m.key} className="hairline-b border-ui-border-base last:border-0">
+                  <tr key={m.key} className="border-b border-border last:border-0">
                     <th scope="row" className="px-4 py-3 text-left font-normal">
                       <span className="flex flex-wrap items-center gap-2">
                         {m.label}
-                        {m.release > CURRENT_RELEASE && <Badge>Release {m.release}</Badge>}
+                        {m.release > CURRENT_RELEASE && <StatusBadge>Release {m.release}</StatusBadge>}
                         {locked && (
-                          <span className="flex items-center gap-1 txt-compact-xsmall text-ui-fg-muted">
+                          <span className="flex items-center gap-1 text-xs text-muted-foreground">
                             <Lock className="size-3.5" aria-hidden />
                             Always On
                           </span>
@@ -124,7 +124,7 @@ export function PlanAccessMatrix({ data, canEdit }: { data: PlanAccessData; canE
                       const on = draft[p.id]!.has(m.key);
                       const changed = on !== initial[p.id]!.has(m.key);
                       return (
-                        <td key={p.id} className={cn("px-4 py-3 text-center", changed && "bg-ui-bg-highlight")}>
+                        <td key={p.id} className={cn("px-4 py-3 text-center", changed && "bg-info-subtle")}>
                           <Checkbox
                             className="mx-auto"
                             checked={on}
@@ -144,12 +144,12 @@ export function PlanAccessMatrix({ data, canEdit }: { data: PlanAccessData; canE
       </div>
 
       {canEdit && dirty.length > 0 && (
-        <div className="sticky bottom-4 flex flex-wrap items-center justify-between gap-3 rounded-card hairline border-ui-border-base bg-ui-bg-base p-3 shadow-elevation-flyout">
-          <p className="txt-compact-small text-ui-fg-subtle">
-            Unsaved changes to <span className="text-ui-fg-base">{dirty.map((p) => p.name).join(", ")}</span>
+        <div className="sticky bottom-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card p-3 shadow-md">
+          <p className="text-sm text-muted-foreground">
+            Unsaved changes to <span className="text-foreground">{dirty.map((p) => p.name).join(", ")}</span>
           </p>
           <div className="flex gap-2">
-            <Button variant="transparent" disabled={pending} onClick={() => setDraft(initial)}>
+            <Button variant="ghost" disabled={pending} onClick={() => setDraft(initial)}>
               Discard
             </Button>
             <Button disabled={pending} onClick={() => save(false)}>
@@ -168,13 +168,13 @@ export function PlanAccessMatrix({ data, canEdit }: { data: PlanAccessData; canE
           <ul className="flex max-h-72 flex-col gap-3 overflow-y-auto">
             {keptConfirming?.flatMap((i) =>
               i.removed.map((r) => (
-                <li key={`${i.plan.id}-${r.key}`} className="flex gap-2 txt-compact-small">
-                  <AlertTriangle className="mt-0.5 size-4 shrink-0 text-ui-tag-orange-icon" aria-hidden />
+                <li key={`${i.plan.id}-${r.key}`} className="flex gap-2 text-sm">
+                  <AlertTriangle className="mt-0.5 size-4 shrink-0 text-warning" aria-hidden />
                   <span>
-                    <span className="txt-compact-small-plus text-ui-fg-base">
+                    <span className="text-sm font-medium text-foreground">
                       {r.label} from {i.plan.name}
                     </span>
-                    <span className="block text-ui-fg-subtle">
+                    <span className="block text-muted-foreground">
                       {r.garages.length} {r.garages.length === 1 ? "garage" : "garages"}: {r.garages.slice(0, 5).join(", ")}
                       {r.garages.length > 5 ? ` and ${r.garages.length - 5} more` : ""}
                     </span>
@@ -184,8 +184,8 @@ export function PlanAccessMatrix({ data, canEdit }: { data: PlanAccessData; canE
             )}
           </ul>
           <DialogFooter>
-            <DialogClose render={<Button variant="transparent" />}>Cancel</DialogClose>
-            <Button variant="danger" disabled={pending} onClick={() => save(true)}>
+            <DialogClose asChild><Button variant="ghost">Cancel</Button></DialogClose>
+            <Button variant="destructive" disabled={pending} onClick={() => save(true)}>
               {pending ? "Saving…" : "Remove and Save"}
             </Button>
           </DialogFooter>

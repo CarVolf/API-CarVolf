@@ -60,16 +60,10 @@ export function InvoiceHeaderActions(p: Props) {
 
   return (
     <>
-      <Button variant="secondary" nativeButton={false} render={<Link href={`/invoices/${p.invoiceId}/print`} />}>
-        <Printer />
-        Print
-      </Button>
+      <Button variant="outline" asChild><Link href={`/invoices/${p.invoiceId}/print`}><Printer />Print</Link></Button>
       {p.status === "draft" && p.can.edit && (
         <>
-          <Button variant="secondary" nativeButton={false} render={<Link href={`/invoices/${p.invoiceId}/edit`} />}>
-            <Pencil />
-            Edit
-          </Button>
+          <Button variant="outline" asChild><Link href={`/invoices/${p.invoiceId}/edit`}><Pencil />Edit</Link></Button>
           <Button onClick={() => setDialog("issue")}>
             <Send />
             {p.memo ? "Issue Payment Memo" : "Issue Invoice"}
@@ -78,7 +72,7 @@ export function InvoiceHeaderActions(p: Props) {
       )}
       {p.status === "issued" && p.can.void && (
         <Button
-          variant="secondary"
+          variant="outline"
           onClick={() => {
             if (p.amountPaid > 0) {
               toast.error(`${p.label} has ${formatINR(p.amountPaid / 100)} paid against it, so it can't be voided. Refunds arrive in a later release.`);
@@ -165,7 +159,7 @@ function IssueDialog({ invoiceId, memo, total, customer, dueDate, isJob, open, o
           </FormField>
         </form>
         <DialogFooter>
-          <DialogClose render={<Button variant="transparent" />}>Not Yet</DialogClose>
+          <DialogClose asChild><Button variant="ghost">Not Yet</Button></DialogClose>
           <Button type="submit" form="issue-form" disabled={pending}>
             {pending ? "Issuing…" : memo ? "Issue Payment Memo" : "Issue Invoice"}
           </Button>
@@ -211,8 +205,8 @@ function VoidDialog({ invoiceId, label, isJob, open, onOpenChange }: Props & { o
           </FormField>
         </form>
         <DialogFooter>
-          <DialogClose render={<Button variant="transparent" />}>Cancel</DialogClose>
-          <Button type="submit" form="void-form" variant="danger" disabled={pending}>
+          <DialogClose asChild><Button variant="ghost">Cancel</Button></DialogClose>
+          <Button type="submit" form="void-form" variant="destructive" disabled={pending}>
             {pending ? "Voiding…" : "Void Invoice"}
           </Button>
         </DialogFooter>

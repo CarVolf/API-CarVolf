@@ -29,10 +29,7 @@ export default async function GatePage({ searchParams }: PageProps<"/delivery/ga
         title="Gate"
         description="Scan the gate pass QR or enter the pass number and OTP. Release only on a green result."
         actions={
-          <Button variant="secondary" size="large" nativeButton={false} render={<Link href="/delivery" />}>
-            <ArrowLeft />
-            Ready to Deliver
-          </Button>
+          <Button variant="outline" size="lg" asChild><Link href="/delivery"><ArrowLeft />Ready to Deliver</Link></Button>
         }
       />
       <GateView key={`${mode}:${lookup?.passId ?? gp ?? ""}`} mode={mode} lookup={lookup} token={token && lookup ? token : null} searched={gp} />

@@ -39,10 +39,7 @@ export default async function DeliveryPage({ searchParams }: PageProps<"/deliver
           <>
             <ExportCsvButton href="/delivery/export" params={sp} access={ctx.access} module="delivery" />
             {can(ctx.access, "delivery", "edit") && (
-              <Button variant="secondary" nativeButton={false} render={<Link href="/delivery/gate" />}>
-                <ScanLine />
-                Gate View
-              </Button>
+              <Button variant="outline" asChild><Link href="/delivery/gate"><ScanLine />Gate View</Link></Button>
             )}
           </>
         }

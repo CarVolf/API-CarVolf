@@ -47,11 +47,11 @@ export function AlertsForm({ defaults, canEdit }: { defaults: AlertSettings; can
 
   return (
     <form method="post" onSubmit={handleSubmit(submit)} className="flex max-w-[720px] flex-col gap-4" noValidate>
-      <p className="flex items-center gap-2 rounded-inner bg-ui-bg-subtle p-3 txt-compact-small text-ui-fg-subtle">
+      <p className="flex items-center gap-2 rounded-md bg-background p-3 text-sm text-muted-foreground">
         <Info className="size-4 shrink-0" aria-hidden />
         Choices are saved now. Messages start sending in Release 2.
       </p>
-      <div className="overflow-hidden rounded-card hairline border-ui-border-base bg-ui-bg-base">
+      <div className="overflow-hidden rounded-xl border border-border bg-card">
         <Table label="Alert channels">
           <TableHeader>
             <TableRow>
@@ -91,15 +91,15 @@ export function AlertsForm({ defaults, canEdit }: { defaults: AlertSettings; can
         </Table>
       </div>
 
-      <div className="flex flex-col gap-3 rounded-card hairline border-ui-border-base bg-ui-bg-base p-4">
+      <div className="flex flex-col gap-3 rounded-xl border border-border bg-card p-5">
         <Controller
           control={control}
           name="quietHours.enabled"
           render={({ field }) => (
             <label className="flex items-center justify-between gap-4">
               <span>
-                <span className="block txt-compact-small-plus text-ui-fg-base">Quiet Hours</span>
-                <span className="block txt-compact-xsmall text-ui-fg-muted">Hold customer messages during these hours and send them after.</span>
+                <span className="block text-sm font-medium text-foreground">Quiet Hours</span>
+                <span className="block text-xs text-muted-foreground">Hold customer messages during these hours and send them after.</span>
               </span>
               <Switch checked={field.value} onCheckedChange={field.onChange} disabled={!canEdit} aria-label="Quiet Hours" />
             </label>
@@ -108,10 +108,10 @@ export function AlertsForm({ defaults, canEdit }: { defaults: AlertSettings; can
         {quietEnabled && (
           <div className="grid gap-4 sm:grid-cols-2">
             <FormField label="From" error={errors.quietHours?.from?.message}>
-              {(p) => <FormSelect {...p} control={control} name="quietHours.from" options={quietFromOptions} disabled={!canEdit} className="txt-numeric" />}
+              {(p) => <FormSelect {...p} control={control} name="quietHours.from" options={quietFromOptions} disabled={!canEdit} className="tabular-nums" />}
             </FormField>
             <FormField label="To" error={errors.quietHours?.to?.message}>
-              {(p) => <FormSelect {...p} control={control} name="quietHours.to" options={quietToOptions} disabled={!canEdit} className="txt-numeric" />}
+              {(p) => <FormSelect {...p} control={control} name="quietHours.to" options={quietToOptions} disabled={!canEdit} className="tabular-nums" />}
             </FormField>
           </div>
         )}

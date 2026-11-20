@@ -2,7 +2,7 @@ import { notFound } from "next/navigation";
 import { TabsRow } from "@/components/layout/tabs-row";
 import { PageHeader } from "@/components/layout/page-header";
 import { RouteTabs } from "@/components/layout/route-tabs";
-import { Badge } from "@/components/ui/badge";
+import { StatusBadge } from "@/components/carvolf/status-badge";
 import { GarageActionsMenu } from "@/features/platform/garages/garage-actions";
 import { getGarageHeader, plansForConsole } from "@/features/platform/garages/queries";
 import { requirePlatform } from "@/server/auth/session";
@@ -29,7 +29,7 @@ export default async function GarageDetailLayout({ children, params }: LayoutPro
       <TabsRow
         actions={
           <>
-            <Badge color={tag.color}>{tag.label}</Badge>
+            <StatusBadge tone={tag.color}>{tag.label}</StatusBadge>
             <GarageActionsMenu
               garage={{ id: g.id, name: g.name, code: g.code, status: g.status, planId: g.planId, cycle: g.cycle }}
               plans={plans}

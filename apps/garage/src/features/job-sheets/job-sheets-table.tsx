@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { Wrench } from "lucide-react";
 import { columnHelper, DataTable, type Columns } from "@/components/data-table/data-table";
 import { EmptyState } from "@/components/layout/empty-state";
-import { Badge } from "@/components/ui/badge";
+import { StatusBadge } from "@/components/carvolf/status-badge";
 import { workOrderStatus } from "@/config/status";
 import { formatDate, formatDateTime, formatINR } from "@/lib/format";
 import { formatMobile } from "@/lib/validation";
@@ -20,7 +20,7 @@ const columns: Columns<JobSheetRow> = [
     cell: ({ row }) => (
       <div className="whitespace-nowrap">
         <div className="font-mono">{row.original.jobNumber}</div>
-        <div className="font-mono txt-compact-xsmall text-ui-fg-muted">{row.original.number}</div>
+        <div className="font-mono text-xs text-muted-foreground">{row.original.number}</div>
       </div>
     ),
   }),
@@ -29,7 +29,7 @@ const columns: Columns<JobSheetRow> = [
     cell: ({ row }) => (
       <div className="min-w-32">
         <div>{row.original.customerName}</div>
-        <div className="txt-compact-xsmall txt-numeric text-ui-fg-muted">{formatMobile(row.original.customerPhone)}</div>
+        <div className="text-xs tabular-nums text-muted-foreground">{formatMobile(row.original.customerPhone)}</div>
       </div>
     ),
   }),
@@ -38,7 +38,7 @@ const columns: Columns<JobSheetRow> = [
     cell: ({ row }) => (
       <div className="min-w-36">
         <div>{row.original.vehicle}</div>
-        <div className="font-mono txt-compact-xsmall text-ui-fg-muted">{row.original.registrationNo}</div>
+        <div className="font-mono text-xs text-muted-foreground">{row.original.registrationNo}</div>
       </div>
     ),
   }),
@@ -48,18 +48,18 @@ const columns: Columns<JobSheetRow> = [
       const tag = workOrderStatus[row.original.status];
       return (
         <div className="flex flex-col items-start gap-1">
-          <Badge color={tag.color}>{tag.label}</Badge>
-          {row.original.overdue && <span className="txt-compact-xsmall whitespace-nowrap text-ui-fg-error">Overdue{row.original.expectedDeliveryAt ? ` · due ${formatDate(row.original.expectedDeliveryAt)}` : ""}</span>}
+          <StatusBadge tone={tag.color}>{tag.label}</StatusBadge>
+          {row.original.overdue && <span className="text-xs whitespace-nowrap text-destructive">Overdue{row.original.expectedDeliveryAt ? ` · due ${formatDate(row.original.expectedDeliveryAt)}` : ""}</span>}
         </div>
       );
     },
   }),
-  col.accessor("engineer", { header: "Assigned To", cell: ({ row }) => row.original.engineer ?? <span className="whitespace-nowrap text-ui-fg-muted">Not assigned</span> }),
+  col.accessor("engineer", { header: "Assigned To", cell: ({ row }) => row.original.engineer ?? <span className="whitespace-nowrap text-muted-foreground">Not assigned</span> }),
   col.accessor("startedAt", {
     header: "Start Date",
-    cell: ({ row }) => <span className="whitespace-nowrap">{row.original.startedAt ? formatDateTime(row.original.startedAt) : <span className="text-ui-fg-muted">Not started</span>}</span>,
+    cell: ({ row }) => <span className="whitespace-nowrap">{row.original.startedAt ? formatDateTime(row.original.startedAt) : <span className="text-muted-foreground">Not started</span>}</span>,
   }),
-  col.accessor("estimatedTotal", { header: "Amount", cell: ({ row }) => <span className="txt-numeric whitespace-nowrap">{formatINR(row.original.estimatedTotal / 100)}</span> }),
+  col.accessor("estimatedTotal", { header: "Amount", cell: ({ row }) => <span className="tabular-nums whitespace-nowrap">{formatINR(row.original.estimatedTotal / 100)}</span> }),
 ];
 
 export function JobSheetsTable({ rows, filtered, mine, canCreate = false }: { rows: JobSheetRow[]; filtered: boolean; mine: boolean; canCreate?: boolean }) {

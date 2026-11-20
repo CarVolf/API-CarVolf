@@ -45,12 +45,12 @@ function rateOptions(current: string | undefined) {
 }
 
 function Err({ message }: { message?: string }) {
-  return message ? <p className="txt-compact-small text-ui-fg-error">{message}</p> : null;
+  return message ? <p className="text-sm text-destructive">{message}</p> : null;
 }
 
 function CellLabel({ children }: { children: React.ReactNode }) {
   return (
-    <span aria-hidden className="txt-compact-small-plus text-ui-fg-subtle 2xl:hidden">
+    <span aria-hidden className="text-sm font-medium text-muted-foreground 2xl:hidden">
       {children}
     </span>
   );
@@ -152,9 +152,9 @@ export function InvoiceForm({
   }
 
   const row = (label: string, paise: number, strong = false) => (
-    <div className={strong ? "flex justify-between hairline-t border-ui-border-base pt-2 txt-compact-medium-plus" : "flex justify-between"}>
-      <dt className={strong ? undefined : "text-ui-fg-subtle"}>{label}</dt>
-      <dd className="txt-numeric">{formatINR(paise / 100)}</dd>
+    <div className={strong ? "flex justify-between border-t border-border pt-2 text-sm font-medium" : "flex justify-between"}>
+      <dt className={strong ? undefined : "text-muted-foreground"}>{label}</dt>
+      <dd className="tabular-nums">{formatINR(paise / 100)}</dd>
     </div>
   );
 
@@ -169,9 +169,9 @@ export function InvoiceForm({
             </CardHeader>
             <CardContent className="flex flex-col gap-4">
               {job ? (
-                <div className="rounded-inner bg-ui-bg-subtle px-3 py-2">
-                  <p className="txt-compact-small-plus text-ui-fg-base">{job.customerName}</p>
-                  <p className="txt-compact-xsmall text-ui-fg-muted">
+                <div className="rounded-md bg-background px-3 py-2">
+                  <p className="text-sm font-medium text-foreground">{job.customerName}</p>
+                  <p className="text-xs text-muted-foreground">
                     <span className="font-mono">{job.jobNumber}</span>
                     {job.vehicle ? ` · ${job.vehicle}` : ""}
                   </p>
@@ -240,7 +240,7 @@ export function InvoiceForm({
               <CardTitle>Items</CardTitle>
             </CardHeader>
             {lines.fields.length > 0 && (
-              <div aria-hidden className={`hidden gap-3 px-4 pb-2 txt-compact-small-plus text-ui-fg-subtle 2xl:grid ${COLS}`}>
+              <div aria-hidden className={`hidden gap-3 px-4 pb-2 text-sm font-medium text-muted-foreground 2xl:grid ${COLS}`}>
                 {["Item", "HSN/SAC", "Qty", "Rate (₹)", "Discount (₹)", "GST", "Amount", ""].map((l, i) => (
                   <span key={i} className={l === "Amount" ? "text-right" : undefined}>
                     {l}
@@ -259,7 +259,7 @@ export function InvoiceForm({
                 const have = p ? Math.max(toMilli(p.available), 0) : 0;
                 const amount = priced.lines[i]?.taxableAmount ?? 0;
                 return (
-                  <li key={f.id} className={`grid grid-cols-2 gap-3 hairline-t border-ui-border-base px-4 py-3 2xl:items-start ${COLS}`}>
+                  <li key={f.id} className={`grid grid-cols-2 gap-3 border-t border-border px-4 py-3 2xl:items-start ${COLS}`}>
                     <div className="col-span-2 flex flex-col gap-1 2xl:col-span-1">
                       <CellLabel>{LINE_KIND_LABELS[l.kind]}</CellLabel>
                       {isPart ? (
@@ -332,7 +332,7 @@ export function InvoiceForm({
                       )}
                       <Err message={e?.partId?.message ?? e?.garageServiceId?.message ?? e?.description?.message} />
                       {!job && p && want > 0 && have < want && (
-                        <p className="txt-compact-xsmall text-ui-tag-orange-text">
+                        <p className="text-xs text-warning-text">
                           Only {formatQty(p.available, p.unit)} in stock. Issuing needs enough stock at this branch.
                         </p>
                       )}
@@ -344,17 +344,17 @@ export function InvoiceForm({
                     </div>
                     <div className="flex flex-col gap-1">
                       <CellLabel>Qty</CellLabel>
-                      <Input aria-label={`Quantity, line ${i + 1}`} aria-invalid={e?.quantity ? true : undefined} {...register(`lines.${i}.quantity`)} inputMode="decimal" className="txt-numeric" placeholder={l.unit || "Qty"} />
+                      <Input aria-label={`Quantity, line ${i + 1}`} aria-invalid={e?.quantity ? true : undefined} {...register(`lines.${i}.quantity`)} inputMode="decimal" className="tabular-nums" placeholder={l.unit || "Qty"} />
                       <Err message={e?.quantity?.message} />
                     </div>
                     <div className="flex flex-col gap-1">
                       <CellLabel>Rate (₹)</CellLabel>
-                      <Input aria-label={`Rate in rupees, line ${i + 1}`} aria-invalid={e?.unitPrice ? true : undefined} {...register(`lines.${i}.unitPrice`)} inputMode="decimal" className="txt-numeric" placeholder="0" />
+                      <Input aria-label={`Rate in rupees, line ${i + 1}`} aria-invalid={e?.unitPrice ? true : undefined} {...register(`lines.${i}.unitPrice`)} inputMode="decimal" className="tabular-nums" placeholder="0" />
                       <Err message={e?.unitPrice?.message} />
                     </div>
                     <div className="flex flex-col gap-1">
                       <CellLabel>Discount (₹)</CellLabel>
-                      <Input aria-label={`Discount in rupees, line ${i + 1}`} aria-invalid={e?.discount ? true : undefined} {...register(`lines.${i}.discount`)} inputMode="decimal" className="txt-numeric" placeholder="0" />
+                      <Input aria-label={`Discount in rupees, line ${i + 1}`} aria-invalid={e?.discount ? true : undefined} {...register(`lines.${i}.discount`)} inputMode="decimal" className="tabular-nums" placeholder="0" />
                       <Err message={e?.discount?.message} />
                     </div>
                     <div className="flex flex-col gap-1">
@@ -368,35 +368,35 @@ export function InvoiceForm({
                       />
                       <Err message={e?.taxRate?.message} />
                     </div>
-                    <p className="flex h-10 items-center self-end txt-compact-medium txt-numeric 2xl:justify-end 2xl:self-auto">
+                    <p className="flex h-10 items-center self-end text-sm tabular-nums 2xl:justify-end 2xl:self-auto">
                       <span className="sr-only">Amount before tax </span>
                       {formatINR(amount / 100)}
                     </p>
-                    <Button type="button" variant="transparent" size="icon-small" className="mt-1 justify-self-end" aria-label={`Remove line ${i + 1}`} onClick={() => lines.remove(i)}>
+                    <Button type="button" variant="ghost" size="icon-sm" className="mt-1 justify-self-end" aria-label={`Remove line ${i + 1}`} onClick={() => lines.remove(i)}>
                       <Trash2 />
                     </Button>
                   </li>
                 );
               })}
             </ul>
-            <div className="flex flex-wrap items-center gap-2 hairline-t border-ui-border-base px-4 pt-3">
+            <div className="flex flex-wrap items-center gap-2 border-t border-border px-4 pt-3">
               {serviceOptions.length > 0 && (
-                <Button type="button" variant="secondary" size="small" onClick={() => lines.append({ ...blankLine("service"), custom: false }, { shouldFocus: false })}>
+                <Button type="button" variant="outline" size="sm" onClick={() => lines.append({ ...blankLine("service"), custom: false }, { shouldFocus: false })}>
                   <Plus />
                   Add Service
                 </Button>
               )}
-              <Button type="button" variant="secondary" size="small" onClick={() => lines.append(blankLine("part"), { shouldFocus: false })}>
+              <Button type="button" variant="outline" size="sm" onClick={() => lines.append(blankLine("part"), { shouldFocus: false })}>
                 <Plus />
                 Add Part
               </Button>
-              <Button type="button" variant="transparent" size="small" onClick={() => lines.append({ ...blankLine("labour") })}>
+              <Button type="button" variant="ghost" size="sm" onClick={() => lines.append({ ...blankLine("labour") })}>
                 <Plus />
                 Add Custom Line
               </Button>
               <Err message={arrayMessage(errors.lines)} />
             </div>
-            {!job && <p className="px-4 pt-2 txt-compact-xsmall text-ui-fg-muted">Parts on a counter sale leave stock at this branch when the invoice is issued.</p>}
+            {!job && <p className="px-4 pt-2 text-xs text-muted-foreground">Parts on a counter sale leave stock at this branch when the invoice is issued.</p>}
           </Card>
 
           <Card>
@@ -421,7 +421,7 @@ export function InvoiceForm({
               <div className="flex items-center justify-between gap-3">
                 <div>
                   <Label htmlFor="with-gst">With GST</Label>
-                  <p className="txt-compact-xsmall text-ui-fg-muted">{withGst ? "Tax Invoice" : "Payment Memo, no GST charged"}</p>
+                  <p className="text-xs text-muted-foreground">{withGst ? "Tax Invoice" : "Payment Memo, no GST charged"}</p>
                 </div>
                 <Controller control={control} name="withGst" render={({ field }) => <Switch id="with-gst" checked={field.value} onCheckedChange={field.onChange} />} />
               </div>
@@ -435,7 +435,7 @@ export function InvoiceForm({
                 )}
               </FormField>
 
-              <dl className="flex flex-col gap-2 hairline-t border-ui-border-base pt-4 txt-compact-small">
+              <dl className="flex flex-col gap-2 border-t border-border pt-4 text-sm">
                 {row("Subtotal", t.subtotal)}
                 {t.discount > 0 && row("Discount", -t.discount)}
                 {t.discount > 0 && row("Taxable Value", t.taxableAmount)}
@@ -461,14 +461,12 @@ export function InvoiceForm({
                     {withGst ? "Issue Invoice" : "Issue Payment Memo"}
                   </Button>
                 )}
-                <Button type="submit" variant="secondary" disabled={pending}>
+                <Button type="submit" variant="outline" disabled={pending}>
                   {pending ? "Saving…" : "Save Draft"}
                 </Button>
-                <Button variant="transparent" nativeButton={false} render={<Link href={cancelHref} />}>
-                  Cancel
-                </Button>
+                <Button variant="ghost" asChild><Link href={cancelHref}>Cancel</Link></Button>
               </div>
-              <p className="txt-compact-xsmall text-ui-fg-muted">The number is assigned when the invoice is issued. Issued invoices can&apos;t be edited; void and reissue to correct one.</p>
+              <p className="text-xs text-muted-foreground">The number is assigned when the invoice is issued. Issued invoices can&apos;t be edited; void and reissue to correct one.</p>
             </CardContent>
           </Card>
         </div>
@@ -483,7 +481,7 @@ export function InvoiceForm({
               </DialogDescription>
             </DialogHeader>
             <DialogFooter>
-              <DialogClose render={<Button variant="transparent" />}>Not Yet</DialogClose>
+              <DialogClose asChild><Button variant="ghost">Not Yet</Button></DialogClose>
               <Button disabled={pending} onClick={() => submit(getValues(), "issue")}>
                 {pending ? "Issuing…" : withGst ? "Issue Invoice" : "Issue Payment Memo"}
               </Button>

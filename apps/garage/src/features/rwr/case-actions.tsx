@@ -58,7 +58,7 @@ export function FollowUpForm({
         {(p) => <Textarea {...p} value={notes} onChange={(e) => setNotes(e.target.value)} rows={3} maxLength={1000} />}
       </FormField>
       <div>
-        <Button type="submit" variant="secondary" disabled={pending}>
+        <Button type="submit" variant="outline" disabled={pending}>
           {pending ? "Saving…" : "Save Follow-up"}
         </Button>
       </div>
@@ -95,7 +95,7 @@ export function HandOverButton({ caseId, jobNumber }: { caseId: string; jobNumbe
             <DialogDescription>Confirm the vehicle has left with the customer, unrepaired. The visit closes; follow-up stays open.</DialogDescription>
           </DialogHeader>
           <DialogFooter>
-            <DialogClose render={<Button type="button" variant="transparent" />}>Cancel</DialogClose>
+            <DialogClose asChild><Button type="button" variant="ghost">Cancel</Button></DialogClose>
             <Button onClick={confirm} disabled={pending}>
               {pending ? "Saving…" : "Mark Handed Back"}
             </Button>

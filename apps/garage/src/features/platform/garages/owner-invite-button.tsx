@@ -16,7 +16,7 @@ export function OwnerInviteButton({ garageId }: { garageId: string }) {
   return (
     <>
       <Button
-        variant="secondary"
+        variant="outline"
         disabled={pending}
         onClick={() =>
           startTransition(async () => {

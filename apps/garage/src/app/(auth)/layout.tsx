@@ -7,8 +7,8 @@ import banner from "../../../public/brand/login-banner.jpg";
 
 export default function AuthLayout({ children }: LayoutProps<"/">) {
   return (
-    <div className="grid min-h-screen flex-1 bg-ui-bg-base lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
-      <div className="relative m-2 hidden overflow-hidden rounded-surface bg-ui-bg-component lg:block">
+    <div className="grid min-h-screen flex-1 bg-card lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
+      <div className="relative m-2 hidden overflow-hidden rounded-[20px] bg-muted lg:block">
         <Image
           src={banner}
           alt="CarVolf Garage workshop front with a car in the service bay"

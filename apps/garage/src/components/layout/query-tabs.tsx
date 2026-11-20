@@ -46,7 +46,7 @@ export function QueryTabs({
             className={cn(segmentedItem, active && segmentedItemActive)}
           >
             {t.label}
-            {t.count != null && <span className="txt-compact-xsmall txt-numeric text-ui-fg-muted">{t.count}</span>}
+            {t.count != null && <span className="text-xs tabular-nums text-muted-foreground">{t.count}</span>}
           </Link>
         );
       })}

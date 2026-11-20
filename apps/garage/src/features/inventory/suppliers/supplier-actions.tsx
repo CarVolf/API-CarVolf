@@ -12,7 +12,7 @@ import { SupplierForm } from "./supplier-form";
 import type { SupplierInput } from "./schemas";
 import { Presence } from "@/components/ui/presence";
 
-export function AddSupplierButton({ canEditBank, variant = "primary" }: { canEditBank: boolean; variant?: "primary" | "secondary" }) {
+export function AddSupplierButton({ canEditBank, variant = "default" }: { canEditBank: boolean; variant?: "default" | "outline" }) {
   const [open, setOpen] = useState(false);
   return (
     <>
@@ -47,22 +47,19 @@ export function SupplierProfileActions({
   return (
     <>
       {can.archive && (
-        <Button variant="transparent" onClick={() => setArchiveOpen(true)}>
+        <Button variant="ghost" onClick={() => setArchiveOpen(true)}>
           <Archive />
           Archive
         </Button>
       )}
       {can.edit && (
-        <Button variant="secondary" onClick={() => setEditOpen(true)}>
+        <Button variant="outline" onClick={() => setEditOpen(true)}>
           <Pencil />
           Edit
         </Button>
       )}
       {can.createPo && (
-        <Button nativeButton={false} render={<Link href={`/inventory/purchase-orders/new?supplier=${supplierId}`} />}>
-          <Plus />
-          Create PO
-        </Button>
+        <Button asChild><Link href={`/inventory/purchase-orders/new?supplier=${supplierId}`}><Plus />Create PO</Link></Button>
       )}
       <Presence open={editOpen}>{(o) => <SupplierForm open={o} onOpenChange={setEditOpen} supplierId={supplierId} defaults={defaults} canEditBank={can.editBank} />}</Presence>
       <Dialog open={archiveOpen} onOpenChange={setArchiveOpen}>
@@ -76,9 +73,9 @@ export function SupplierProfileActions({
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
-            <DialogClose render={<Button variant="transparent" />}>Cancel</DialogClose>
+            <DialogClose asChild><Button variant="ghost">Cancel</Button></DialogClose>
             <Button
-              variant="danger"
+              variant="destructive"
               disabled={pending || openPos > 0}
               onClick={() =>
                 startTransition(async () => {

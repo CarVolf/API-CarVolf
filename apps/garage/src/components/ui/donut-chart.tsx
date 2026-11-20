@@ -37,7 +37,7 @@ export function DonutChart({ slices, totalLabel, label, empty }: { slices: Donut
     <div className="flex flex-wrap items-center gap-6">
       <div className="relative size-44 shrink-0">
         {total === 0 ? (
-          <div aria-hidden className="size-44 rounded-full border-[18px] border-ui-bg-component" />
+          <div aria-hidden className="size-44 rounded-md border-[18px] border-muted" />
         ) : (
           <ChartContainer config={config} aria-hidden className="aspect-square size-44">
             <PieChart accessibilityLayer={false}>
@@ -52,7 +52,7 @@ export function DonutChart({ slices, totalLabel, label, empty }: { slices: Donut
                 cornerRadius={4}
                 startAngle={90}
                 endAngle={-270}
-                stroke="var(--color-ui-bg-base)"
+                stroke="var(--color-card)"
                 strokeWidth={2}
                 onMouseEnter={(_, i) => setActive(drawn[i]?.key ?? null)}
                 onMouseLeave={() => setActive(null)}
@@ -71,28 +71,28 @@ export function DonutChart({ slices, totalLabel, label, empty }: { slices: Donut
           </ChartContainer>
         )}
         <div aria-hidden className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center">
-          <span className="max-w-24 truncate txt-compact-small text-ui-fg-subtle">{focus ? focus.label : totalLabel}</span>
-          <span className="h1-core txt-numeric text-ui-fg-base">{formatNumber(focus ? focus.value : total)}</span>
-          {focus && <span className="txt-compact-xsmall txt-numeric text-ui-fg-muted">{pct(focus.value)}%</span>}
+          <span className="max-w-24 truncate text-sm text-muted-foreground">{focus ? focus.label : totalLabel}</span>
+          <span className="text-2xl font-semibold tabular-nums text-foreground">{formatNumber(focus ? focus.value : total)}</span>
+          {focus && <span className="text-xs tabular-nums text-muted-foreground">{pct(focus.value)}%</span>}
         </div>
       </div>
       {total === 0 ? (
-        <p className="min-w-40 flex-1 txt-compact-small text-ui-fg-muted">{empty}</p>
+        <p className="min-w-40 flex-1 text-sm text-muted-foreground">{empty}</p>
       ) : (
         <ul aria-label={label} className="flex min-w-44 flex-1 flex-col gap-1">
           {slices.map((s) => {
             const row = (
               <>
-                <span aria-hidden className="size-2.5 shrink-0 rounded-full" style={{ background: s.color }} />
-                <span className="text-ui-fg-base">{s.label}</span>
-                <span className="ml-auto txt-numeric text-ui-fg-base">{formatNumber(s.value)}</span>
-                <span className="w-10 text-right txt-numeric text-ui-fg-muted">{pct(s.value)}%</span>
+                <span aria-hidden className="size-2.5 shrink-0 rounded-md" style={{ background: s.color }} />
+                <span className="text-foreground">{s.label}</span>
+                <span className="ml-auto tabular-nums text-foreground">{formatNumber(s.value)}</span>
+                <span className="w-10 text-right tabular-nums text-muted-foreground">{pct(s.value)}%</span>
               </>
             );
             const cls = cn(
-              "flex min-h-8 items-center gap-2.5 rounded-inner px-2 txt-compact-small transition-colors",
-              active === s.key && "bg-ui-bg-subtle",
-              s.href && "hover:bg-ui-bg-base-hover",
+              "flex min-h-8 items-center gap-2.5 rounded-md px-2 text-sm transition-colors",
+              active === s.key && "bg-background",
+              s.href && "hover:bg-accent",
             );
             return (
               <li key={s.key} onMouseEnter={() => s.value > 0 && setActive(s.key)} onMouseLeave={() => setActive(null)}>

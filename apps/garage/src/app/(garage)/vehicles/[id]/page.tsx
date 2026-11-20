@@ -8,7 +8,7 @@ import { DetailList } from "@/components/layout/detail-list";
 import { EmptyState } from "@/components/layout/empty-state";
 import { PageHeader } from "@/components/layout/page-header";
 import { StatCard } from "@/components/layout/stat-card";
-import { Badge } from "@/components/ui/badge";
+import { StatusBadge } from "@/components/carvolf/status-badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -52,7 +52,7 @@ export default async function VehicleProfilePage({ params }: PageProps<"/vehicle
         title={v.registrationNo}
         description={
           <>
-            <Badge color={tag.color}>{tag.label}</Badge>
+            <StatusBadge tone={tag.color}>{tag.label}</StatusBadge>
             <span>
               {vehicleTitle(v)} · Owner: {data.owner.name}
             </span>
@@ -60,7 +60,7 @@ export default async function VehicleProfilePage({ params }: PageProps<"/vehicle
         }
       />
 
-      <div className="mb-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
+      <div className="mb-4 grid grid-cols-2 gap-4 lg:grid-cols-4">
         <StatCard label="Total Jobs" value={data.jobs.length} />
         <StatCard label="Last Service" value={data.lastService ? formatRelativeDate(data.lastService) : "—"} />
         <StatCard label="Odometer" value={v.odometerKm != null ? formatKm(v.odometerKm) : "—"} />
@@ -140,7 +140,7 @@ export default async function VehicleProfilePage({ params }: PageProps<"/vehicle
                     ["Colour", v.colour],
                     ["VIN", v.vin ? <span key="vin" className="font-mono">{v.vin}</span> : null],
                     ["Engine No.", v.engineNo ? <span key="en" className="font-mono">{v.engineNo}</span> : null],
-                    ["Odometer", v.odometerKm != null ? <span key="o" className="txt-numeric">{formatKm(v.odometerKm)}</span> : null],
+                    ["Odometer", v.odometerKm != null ? <span key="o" className="tabular-nums">{formatKm(v.odometerKm)}</span> : null],
                     ["Insurance", [v.insuranceProvider, v.insurancePolicyNo].filter(Boolean).join(" · ")],
                     ["Added", formatDate(v.createdAt)],
                   ]}
@@ -157,25 +157,25 @@ export default async function VehicleProfilePage({ params }: PageProps<"/vehicle
                     [
                       "Name",
                       canViewCustomers ? (
-                        <Link key="n" href={`/customers/${data.owner.id}`} className="text-ui-fg-interactive hover:underline">
+                        <Link key="n" href={`/customers/${data.owner.id}`} className="text-primary hover:underline">
                           {data.owner.name}
                         </Link>
                       ) : (
                         data.owner.name
                       ),
                     ],
-                    ["Mobile", <span key="m" className="txt-numeric">{formatMobile(data.owner.phone)}</span>],
+                    ["Mobile", <span key="m" className="tabular-nums">{formatMobile(data.owner.phone)}</span>],
                     ["Customer Code", <span key="c" className="font-mono">{data.owner.code}</span>],
                   ]}
                 />
                 {data.owners.length > 1 && (
                   <div className="mt-4">
-                    <p className="mb-2 txt-compact-xsmall text-ui-fg-muted">Ownership History</p>
-                    <ol className="flex flex-col gap-1.5 txt-compact-small">
+                    <p className="mb-2 text-xs text-muted-foreground">Ownership History</p>
+                    <ol className="flex flex-col gap-1.5 text-sm">
                       {data.owners.map((o) => (
                         <li key={o.id} className="flex justify-between gap-3">
                           <span>{o.name}</span>
-                          <span className="text-ui-fg-muted">
+                          <span className="text-muted-foreground">
                             {formatDate(o.fromAt)} – {o.toAt ? formatDate(o.toAt) : "Current"}
                           </span>
                         </li>
@@ -192,13 +192,13 @@ export default async function VehicleProfilePage({ params }: PageProps<"/vehicle
             </CardHeader>
             <CardContent>
               {data.activity.length === 0 ? (
-                <p className="txt-compact-small text-ui-fg-muted">Nothing yet.</p>
+                <p className="text-sm text-muted-foreground">Nothing yet.</p>
               ) : (
                 <ol className="flex flex-col gap-3">
                   {data.activity.map((a) => (
-                    <li key={a.id} className="txt-compact-small">
-                      <p className="text-ui-fg-base">{a.summary}</p>
-                      <p className="txt-compact-xsmall text-ui-fg-muted">
+                    <li key={a.id} className="text-sm">
+                      <p className="text-foreground">{a.summary}</p>
+                      <p className="text-xs text-muted-foreground">
                         {a.actor} · {formatRelativeDate(a.at)}
                       </p>
                     </li>
@@ -229,10 +229,10 @@ export default async function VehicleProfilePage({ params }: PageProps<"/vehicle
                     <TableRow key={j.id}>
                       <TableCell className="font-mono whitespace-nowrap">{j.jobNumber}</TableCell>
                       <TableCell className="whitespace-nowrap">{formatDate(j.checkedInAt)}</TableCell>
-                      <TableCell className="text-right txt-numeric whitespace-nowrap">{j.odometerIn != null ? formatKm(j.odometerIn) : "—"}</TableCell>
-                      <TableCell className="text-ui-fg-subtle">{j.complaint ?? "—"}</TableCell>
+                      <TableCell className="text-right tabular-nums whitespace-nowrap">{j.odometerIn != null ? formatKm(j.odometerIn) : "—"}</TableCell>
+                      <TableCell className="text-muted-foreground">{j.complaint ?? "—"}</TableCell>
                       <TableCell>
-                        <Badge color={STAGE_TAG[j.stage]!.color}>{STAGE_TAG[j.stage]!.label}</Badge>
+                        <StatusBadge tone={STAGE_TAG[j.stage]!.color}>{STAGE_TAG[j.stage]!.label}</StatusBadge>
                       </TableCell>
                     </TableRow>
                   ))}
@@ -248,15 +248,15 @@ export default async function VehicleProfilePage({ params }: PageProps<"/vehicle
               {reminders.map((r) => {
                 const t = reminderTag(r.date, today);
                 return (
-                  <li key={r.label} className="flex flex-wrap items-center justify-between gap-3 hairline-b border-ui-border-base px-4 py-3 last:border-0">
+                  <li key={r.label} className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-4 py-3 last:border-0">
                     <div className="min-w-0">
-                      <p className="txt-compact-small-plus text-ui-fg-base">{r.label}</p>
-                      <p className="txt-compact-xsmall text-ui-fg-muted">
+                      <p className="text-sm font-medium text-foreground">{r.label}</p>
+                      <p className="text-xs text-muted-foreground">
                         {r.date ? formatDate(r.date) : "No date recorded"}
                         {r.extra ? ` · ${r.extra}` : ""}
                       </p>
                     </div>
-                    <Badge color={t.color}>{t.label}</Badge>
+                    <StatusBadge tone={t.color}>{t.label}</StatusBadge>
                   </li>
                 );
               })}
@@ -274,7 +274,7 @@ export default async function VehicleProfilePage({ params }: PageProps<"/vehicle
           <Card>
             {v.notes ? (
               <CardContent>
-                <p className="txt-small whitespace-pre-line text-ui-fg-base">{v.notes}</p>
+                <p className="text-sm whitespace-pre-line text-foreground">{v.notes}</p>
               </CardContent>
             ) : (
               <EmptyState icon={NotebookPen} title="No notes" description="Add notes about this vehicle from Edit." />

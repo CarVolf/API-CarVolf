@@ -6,7 +6,7 @@ import { ClipboardCheck } from "lucide-react";
 import { EmptyState } from "@/components/layout/empty-state";
 import { PageHeader } from "@/components/layout/page-header";
 import { RouteTabs } from "@/components/layout/route-tabs";
-import { Badge } from "@/components/ui/badge";
+import { StatusBadge } from "@/components/carvolf/status-badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { QC_SECTIONS } from "@/config/checklists";
@@ -41,9 +41,7 @@ export default async function QcChecklistPage({ params }: PageProps<"/qc/[id]">)
       <TabsRow
         actions={
           can(ctx.access, "job_sheets", "view") ? (
-            <Button variant="secondary" size="large" nativeButton={false} render={<Link href={`/job-sheets/${wo.id}`} />}>
-              Open Job Sheet
-            </Button>
+            <Button variant="outline" size="lg" asChild><Link href={`/job-sheets/${wo.id}`}>Open Job Sheet</Link></Button>
           ) : undefined
         }
       >
@@ -61,9 +59,7 @@ export default async function QcChecklistPage({ params }: PageProps<"/qc/[id]">)
               title={`${wo.number} isn't waiting for QC`}
               description={`It's ${tag.label.toLowerCase()}. Only job sheets marked work complete can be checked.`}
               action={
-                <Button variant="secondary" nativeButton={false} render={<Link href="/qc" />}>
-                  Back to Queue
-                </Button>
+                <Button variant="outline" asChild><Link href="/qc">Back to Queue</Link></Button>
               }
             />
           </CardContent>
@@ -86,14 +82,14 @@ export default async function QcChecklistPage({ params }: PageProps<"/qc/[id]">)
                 <CardTitle>Work Done</CardTitle>
               </CardHeader>
               <CardContent>
-                <p className="mb-2 txt-compact-small text-ui-fg-muted">
+                <p className="mb-2 text-sm text-muted-foreground">
                   {tasksDone} of {data.tasks.length} tasks done
                 </p>
                 <ul className="flex flex-col gap-1.5">
                   {data.tasks.map((t) => (
-                    <li key={t.id} className="flex justify-between gap-2 txt-compact-small">
-                      <span className={t.status === "skipped" ? "text-ui-fg-muted line-through" : undefined}>{t.title}</span>
-                      <span className="shrink-0 text-ui-fg-muted">{t.status === "done" ? "Done" : t.status === "skipped" ? "Skipped" : "Open"}</span>
+                    <li key={t.id} className="flex justify-between gap-2 text-sm">
+                      <span className={t.status === "skipped" ? "text-muted-foreground line-through" : undefined}>{t.title}</span>
+                      <span className="shrink-0 text-muted-foreground">{t.status === "done" ? "Done" : t.status === "skipped" ? "Skipped" : "Open"}</span>
                     </li>
                   ))}
                 </ul>
@@ -105,7 +101,7 @@ export default async function QcChecklistPage({ params }: PageProps<"/qc/[id]">)
                   <CardTitle>Instructions</CardTitle>
                 </CardHeader>
                 <CardContent>
-                  <p className="txt-small whitespace-pre-line">{wo.instructions}</p>
+                  <p className="text-sm whitespace-pre-line">{wo.instructions}</p>
                 </CardContent>
               </Card>
             )}
@@ -115,19 +111,19 @@ export default async function QcChecklistPage({ params }: PageProps<"/qc/[id]">)
               </CardHeader>
               <CardContent>
                 {data.checks.length === 0 ? (
-                  <p className="txt-compact-small text-ui-fg-muted">First check for this job sheet.</p>
+                  <p className="text-sm text-muted-foreground">First check for this job sheet.</p>
                 ) : (
                   <ol className="flex flex-col gap-3">
                     {data.checks.map((c) => (
-                      <li key={c.id} className="flex flex-col gap-1 txt-compact-small">
+                      <li key={c.id} className="flex flex-col gap-1 text-sm">
                         <div className="flex items-center justify-between gap-2">
                           <span>
-                            Attempt {c.attempt} · score <span className="txt-numeric">{c.score ?? 0}</span>
+                            Attempt {c.attempt} · score <span className="tabular-nums">{c.score ?? 0}</span>
                           </span>
-                          {c.result && <Badge color={qcResult[c.result].color}>{qcResult[c.result].label}</Badge>}
+                          {c.result && <StatusBadge tone={qcResult[c.result].color}>{qcResult[c.result].label}</StatusBadge>}
                         </div>
-                        {c.failed.length > 0 && <p className="text-ui-fg-subtle">{c.failed.map((f) => (f.remarks ? `${f.item} (${f.remarks})` : f.item)).join(", ")}</p>}
-                        <p className="txt-compact-xsmall text-ui-fg-muted">{[c.inspector, c.checkedAt ? formatDateTime(c.checkedAt) : null].filter(Boolean).join(" · ")}</p>
+                        {c.failed.length > 0 && <p className="text-muted-foreground">{c.failed.map((f) => (f.remarks ? `${f.item} (${f.remarks})` : f.item)).join(", ")}</p>}
+                        <p className="text-xs text-muted-foreground">{[c.inspector, c.checkedAt ? formatDateTime(c.checkedAt) : null].filter(Boolean).join(" · ")}</p>
                       </li>
                     ))}
                   </ol>

@@ -20,14 +20,14 @@ export function StatCard({ label, value, hint, icon: Icon }: { label: string; va
         <CardDescription>{label}</CardDescription>
         {Icon && (
           <CardAction>
-            <Icon aria-hidden className="size-4 text-ui-fg-interactive" />
+            <Icon aria-hidden className="size-4 text-primary" />
           </CardAction>
         )}
         {/* Not CardTitle: small cards size their title down, and the number is the point of the card. */}
-        <p className="txt-numeric font-semibold text-ui-fg-base [font-size:clamp(1.125rem,12cqi,1.5rem)] leading-8 break-words" title={shown !== value ? String(value) : undefined}>
+        <p className="tabular-nums font-semibold text-foreground [font-size:clamp(1.125rem,12cqi,1.5rem)] leading-8 break-words" title={shown !== value ? String(value) : undefined}>
           {shown}
         </p>
-        {hint && <p className="txt-compact-xsmall text-ui-fg-muted">{hint}</p>}
+        {hint && <p className="text-xs text-muted-foreground">{hint}</p>}
       </CardHeader>
     </Card>
   );
