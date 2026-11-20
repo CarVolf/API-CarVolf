@@ -65,7 +65,7 @@ async function lowStock(conn: DbOrTx, s: AlertScope): Promise<BusinessAlert | nu
     severity: out > 0 ? "critical" : "warning",
     title: `${plural(total, "part")} at or below reorder level`,
     body: out > 0 ? `${out} out of stock at this branch.` : "Raise a purchase order before they run out.",
-    href: "/inventory",
+    href: "/inventory/parts?stock=low_stock",
     items: rows.map((r) => ({
       id: r.id,
       label: r.name,

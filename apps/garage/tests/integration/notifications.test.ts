@@ -284,7 +284,7 @@ describe.skipIf(!url)("notifications (integration)", () => {
     await db.transaction((tx) => adjustStock(tx, s, { quantity: "2", reason: "opening" }));
     const low = (await alerts.loadBusinessAlerts(admin, db)).find((a) => a.key === "low_stock")!;
     expect(low.items.map((i) => i.id)).toContain(partId);
-    expect(low.href).toBe("/inventory");
+    expect(low.href).toBe("/inventory/parts?stock=low_stock");
 
     // Overdue 30+: an issued invoice due 40 days ago with money owed.
     const [draft] = await db.insert(schema.invoice).values({ garageId, branchId: b1, customerId, customerName: "Priya Kulkarni", taxableAmount: 1000_00, subtotal: 1000_00, total: 1000_00 }).returning();

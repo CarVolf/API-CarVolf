@@ -220,8 +220,6 @@ describe.skipIf(!url)("performance: heaviest queries (perf DB only)", () => {
     await profile("rwr list", () => rwr.listRwrCases(garageId, branchId, { period: "all", tab: "all" }, page));
 
     // Inventory, CRM, console
-    const io = await import("@/features/inventory/overview/queries");
-    await profile("inventory overview", () => io.inventoryOverview());
     const parts = await import("@/features/inventory/parts/queries");
     await profile("inventory parts list", () => parts.listParts(page));
     const { rows: [busyPart] } = await raw.query("select part_id from stock_movement where garage_id = $1 group by part_id order by count(*) desc limit 1", [garageId]);

@@ -19,6 +19,8 @@ export type NavEntry = {
   href?: string;
   /** Icon to show: a module's, or one of the extra nav icons. Defaults to the first module's. */
   icon?: NavIconKey;
+  /** Paths that light this entry, when they reach beyond its link (Inventory covers all of /inventory). */
+  match?: readonly string[];
   /**
    * Section tabs, in order, when they differ from `modules`. A tab can also be a screen of its
    * own inside this section, guarded by another module (Service Orders → Payments, a page under
@@ -53,7 +55,8 @@ export const NAV_ENTRIES = [
   { key: "billing", label: "Payments & Invoices", group: "finance", modules: ["payments", "invoices"], icon: "invoices" },
   { key: "purchase_orders", label: "Purchase Orders", group: "finance", modules: ["inventory"], href: "/inventory/purchase-orders", icon: "purchase_orders" },
 
-  { key: "inventory", label: "Inventory", group: "inventory", modules: ["inventory"] },
+  // Opens on the parts list and stays lit on suppliers too; Purchase Orders has its own entry.
+  { key: "inventory", label: "Inventory", group: "inventory", modules: ["inventory"], match: ["/inventory"] },
   { key: "reports", label: "Reports", group: "inventory", modules: ["reports"] },
 
   { key: "engagement", label: "Customer Engagement", group: "customers", modules: ["campaigns", "feedback", "membership"] },
@@ -89,7 +92,7 @@ export function buildNav(visible: readonly ModuleDef[]): NavSection[] {
         label: e.label,
         href: e.href ?? mods[0]?.href ?? screens[0]!.href,
         icon: e.icon ?? ((mods[0]?.key ?? screens[0]!.module) as ModuleKey),
-        match: e.href ? [e.href] : [...mods.map((m) => m.href), ...screens.map((sc) => sc.href)],
+        match: e.match ? [...e.match] : e.href ? [e.href] : [...mods.map((m) => m.href), ...screens.map((sc) => sc.href)],
       });
     }
     for (const m of visible) {

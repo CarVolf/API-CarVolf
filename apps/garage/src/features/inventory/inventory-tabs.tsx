@@ -7,7 +7,6 @@ export function InventoryTabs({ className }: { className?: string }) {
       label="Inventory sections"
       className={className}
       tabs={[
-        { href: "/inventory", label: "Overview" },
         { href: "/inventory/parts", label: "Parts Catalogue" },
         { href: "/inventory/purchase-orders", label: "Purchase Orders" },
         { href: "/inventory/suppliers", label: "Suppliers" },

@@ -53,7 +53,7 @@ export const MODULES = [
   { key: "invoices", label: "Invoices", group: "finance", href: "/invoices", release: 1 },
   { key: "payments", label: "Payments", group: "finance", href: "/payments", release: 1 },
 
-  { key: "inventory", label: "Inventory", group: "inventory", href: "/inventory", release: 1 },
+  { key: "inventory", label: "Inventory", group: "inventory", href: "/inventory/parts", release: 1 },
   { key: "reports", label: "Reports", group: "inventory", href: "/reports", release: 2 },
   { key: "documents", label: "Documents", group: "garage", href: "/documents", release: 2 },
 

@@ -154,10 +154,9 @@ One list for both: each customer with the vehicles they own. A customer can own 
 ## 4. Phase 3 · Inventory
 
 ### 4.1 Inventory
-*`/inventory` (tabs) · `inventory` · store keeper, owner, manager*
+*`/inventory/parts` (tabs; `/inventory` redirects there) · `inventory` · store keeper, owner, manager*
 
-- **Tabs:** Overview · Parts Catalogue · Purchase Orders · Suppliers.
-- **Overview:** Total SKUs · Stock Value · Low Stock · Open POs; Low Stock list with Reorder; recent movements.
+- **Tabs:** Parts Catalogue · Purchase Orders · Suppliers. (No separate overview: low stock is the parts list's Low Stock filter and the low-stock alert opens it.)
 - **Parts:** browse by Car (make → model) / Category / Brand. Table: Part (name + compatible models) · Category · Brand · Part No. (mono) · Price · Available (right) · Status (In Stock/Low/Out) · actions (Edit, Adjust Stock, Stock Card). Header: Import (CSV), Export, Adjust Stock, Add Part.
 - **Add/Edit Part:** Name*, Part No.* (auto suggestion, unique), Type (Part/Consumable/Tool/Other), Category*, Brand, Compatible models (multi) or Universal, Unit, HSN, Tax rate, Purchase / Selling* / MRP, Opening stock + rack/shelf (per branch), Reorder level, Max level, Description, Images.
 - **Adjust Stock** (dialog): part, Add/Remove, quantity (can't go below zero available), reason (New Purchase / Customer Return / Correction / Damaged / Other), note. Writes a ledger row.
