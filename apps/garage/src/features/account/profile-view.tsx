@@ -1,0 +1,127 @@
+import { PageHeader } from "@/components/layout/page-header";
+import { DetailList } from "@/components/layout/detail-list";
+import { Badge } from "@/components/ui/badge";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { markerColor } from "@/config/status";
+import { PLATFORM_AREAS } from "@/config/modules";
+import { formatDate, formatDateTime } from "@/lib/format";
+import { formatMobile } from "@/lib/validation";
+import { actingStaffId } from "@/lib/support";
+import type { AppContext } from "@/server/auth/session";
+import { myProfile } from "./queries";
+import { ChangePasswordForm, PersonalDetailsForm, SignOutOthersButton } from "./profile-forms";
+
+function initials(name: string) {
+  return name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((p) => p[0]!.toUpperCase())
+    .join("");
+}
+
+/**
+ * My Profile, for anyone signed in: garage staff in the garage app, CarVolf admins in the
+ * console. Personal details and password on the left; role, access and devices on the right.
+ */
+export async function ProfileView({ ctx, place }: { ctx: AppContext; place: "garage" | "console" }) {
+  const p = await myProfile(ctx);
+  const staffMember = Boolean(actingStaffId(ctx)) && place === "garage";
+  const consoleRole = ctx.platform ? (ctx.platform.role === "super_admin" ? "CarVolf Super Admin" : "CarVolf Admin") : null;
+  const role = place === "console" ? consoleRole : ctx.support ? "CarVolf Support" : (ctx.staff?.roleName ?? "Staff");
+  const emailHelp = place === "console" || !staffMember ? "Your sign-in ID. Another Super Admin can change it from Admin Users." : "Your sign-in ID. Your Garage Admin or CarVolf can change it.";
+
+  return (
+    <>
+      <PageHeader title="My Profile" description="Your name, sign-in details and password." />
+      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_340px]">
+        <div className="flex min-w-0 flex-col gap-4">
+          <Card>
+            <CardHeader>
+              <div className="flex items-center gap-4">
+                <span aria-hidden className="flex size-14 shrink-0 items-center justify-center rounded-full bg-ui-bg-interactive txt-compact-large-plus text-ui-fg-on-color">
+                  {initials(ctx.user.name)}
+                </span>
+                <div className="min-w-0">
+                  <CardTitle className="truncate">{ctx.user.name}</CardTitle>
+                  <CardDescription className="flex flex-wrap items-center gap-2">
+                    <span className="truncate">{p.email}</span>
+                    {role && <Badge color={markerColor}>{role}</Badge>}
+                  </CardDescription>
+                </div>
+              </div>
+            </CardHeader>
+            <CardContent>
+              <PersonalDetailsForm
+                defaults={{ name: ctx.user.name, phone: p.phone ? formatMobile(p.phone) : "" }}
+                email={p.email}
+                emailHelp={emailHelp}
+                mobileRequired={staffMember}
+              />
+            </CardContent>
+          </Card>
+          <Card>
+            <CardHeader>
+              <CardTitle>Change Password</CardTitle>
+              <CardDescription>Use one you don&apos;t use anywhere else.</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <ChangePasswordForm />
+            </CardContent>
+          </Card>
+        </div>
+
+        <div className="flex flex-col gap-4">
+          <Card>
+            <CardHeader>
+              <CardTitle>Access</CardTitle>
+            </CardHeader>
+            <CardContent>
+              {place === "console" && ctx.platform ? (
+                <DetailList
+                  columns={1}
+                  items={[
+                    ["Role", consoleRole],
+                    ["Console Areas", ctx.platform.role === "super_admin" ? "Every area" : PLATFORM_AREAS.filter((a) => ctx.platform!.areas.includes(a.key)).map((a) => a.label).join(", ")],
+                    ["Garages", ctx.memberships.length ? ctx.memberships.map((m) => m.garageName).join(", ") : "None"],
+                    ["Member Since", p.memberSince ? formatDate(p.memberSince) : null],
+                  ]}
+                />
+              ) : (
+                <DetailList
+                  columns={1}
+                  items={[
+                    ["Garage", ctx.garage ? `${ctx.garage.name} (${ctx.garage.code})` : null],
+                    ["Role", role],
+                    ["Employee Code", p.staff ? <span key="c" className="font-mono">{p.staff.code}</span> : null],
+                    ["Designation", p.staff?.designation ?? null],
+                    ["Branches", ctx.branches.map((b) => b.name).join(", ") || null],
+                    ["Joined", p.staff?.joiningDate ? formatDate(p.staff.joiningDate) : p.memberSince ? formatDate(p.memberSince) : null],
+                  ]}
+                />
+              )}
+            </CardContent>
+          </Card>
+          <Card>
+            <CardHeader>
+              <CardTitle>Devices</CardTitle>
+              <CardDescription>Where this login is signed in.</CardDescription>
+            </CardHeader>
+            <CardContent className="flex flex-col gap-4">
+              <DetailList
+                columns={1}
+                items={[
+                  ["This Device", p.signedInSince ? `Signed in ${formatDateTime(p.signedInSince)}` : "Signed in"],
+                  ["Other Devices", p.otherDevices === 0 ? "None" : `${p.otherDevices} signed in`],
+                ]}
+              />
+              <div>
+                <SignOutOthersButton count={p.otherDevices} />
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+      </div>
+    </>
+  );
+}

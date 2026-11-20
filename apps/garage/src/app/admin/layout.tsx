@@ -50,7 +50,7 @@ async function ConsoleShell({ children }: { children: React.ReactNode }) {
     <AppShell
       context="Platform Console"
       groups={groups}
-      user={{ name: ctx.user.name, subtitle: ctx.platform.role === "super_admin" ? "Super Admin" : "Admin" }}
+      user={{ name: ctx.user.name, subtitle: ctx.platform.role === "super_admin" ? "Super Admin" : "Admin", profileHref: "/admin/profile" }}
     >
       {children}
     </AppShell>

@@ -34,7 +34,7 @@ async function GarageShell({ children }: { children: React.ReactNode }) {
       context={ctx.garage.name}
       contextMenu={<GarageSwitcher garageName={ctx.garage.name} branches={ctx.branches} activeId={ctx.branch.id} />}
       groups={groups}
-      user={{ name: ctx.user.name, subtitle: ctx.staff.roleName ?? "Staff" }}
+      user={{ name: ctx.user.name, subtitle: ctx.staff.roleName ?? "Staff", profileHref: "/profile" }}
       switcher={<BranchSwitcher tone="sidebar" branches={ctx.branches} activeId={ctx.branch.id} />}
       notifications={<NotificationsBell tone="sidebar" />}
       banner={ctx.support ? <SupportBanner garageName={ctx.garage.name} /> : undefined}

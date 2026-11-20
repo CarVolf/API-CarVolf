@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { ChevronDown, LogOut } from "lucide-react";
+import { ChevronDown, LogOut, UserRound } from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -24,9 +24,9 @@ function initials(name: string) {
 
 /**
  * The signed-in person, at the right of the top bar: initials always, name and role from 768px
- * up. Opens a menu with Sign Out.
+ * up. Opens a menu with My Profile and Sign Out.
  */
-export function ProfileMenu({ user }: { user: { name: string; subtitle: string } }) {
+export function ProfileMenu({ user }: { user: { name: string; subtitle: string; profileHref?: string } }) {
   const router = useRouter();
   return (
     <DropdownMenu>
@@ -54,6 +54,12 @@ export function ProfileMenu({ user }: { user: { name: string; subtitle: string }
           </DropdownMenuLabel>
         </DropdownMenuGroup>
         <DropdownMenuSeparator />
+        {user.profileHref && (
+          <DropdownMenuItem onClick={() => router.push(user.profileHref!)}>
+            <UserRound />
+            My Profile
+          </DropdownMenuItem>
+        )}
         <DropdownMenuItem
           onClick={async () => {
             await signOut();
