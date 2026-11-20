@@ -97,7 +97,7 @@ export function InstructionsForm({ woId, value, editable }: { woId: string; valu
   }
   return (
     <form method="post" noValidate className="flex flex-col gap-3" onSubmit={form.handleSubmit((v) => run(() => saveInstructions(woId, v), () => form.reset(v)))}>
-      <FormField label="Instructions" help="Shown to the technician and printed on the job sheet.">
+      <FormField label="Instructions" help="Shown to the technician and printed on the job card.">
         {(p) => <Textarea {...p} {...form.register("instructions")} rows={6} maxLength={4000} placeholder="Customer wants old brake pads returned. Call before any extra work." />}
       </FormField>
       <div className="flex justify-end">

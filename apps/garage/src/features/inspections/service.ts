@@ -1,6 +1,7 @@
 import "server-only";
 import { and, eq, inArray, isNull, sql } from "drizzle-orm";
 import { inspection, inspectionItem, part, staff } from "@/server/db/schema";
+
 import { allocateNumber } from "@/server/db/sequence";
 import type { Tx } from "@/server/db/types";
 import { logActivity } from "@/server/audit";
@@ -112,7 +113,7 @@ async function partsFor(tx: Tx, garageId: string, ids: string[]): Promise<Map<st
 
 /** Replace every row (fine while draft). Returns the new rows in checklist order. */
 async function replaceItems(tx: Tx, garageId: string, inspectionId: string, items: InspectionItemValues[]) {
-  // A part only makes sense on a Replace row; drop stale picks so they don't reach the job sheet.
+  // A part only makes sense on a Replace row; drop stale picks so they don't reach the job card.
   const clean = items.map((i) => ({ ...i, partId: i.action === "replace" ? i.partId : null }));
   const parts = await partsFor(
     tx,
@@ -148,7 +149,7 @@ export async function saveInspectionDraft(tx: Tx, ctx: ServiceActor, id: string,
 }
 
 /**
- * Complete: save the rows, require a result on every row, open the job sheet from the
+ * Complete: save the rows, require a result on every row, open the job card from the
  * actioned rows (unless the visit already has one, e.g. a pre-delivery inspection), mark the
  * inspection completed and move the visit into service.
  */
@@ -187,7 +188,7 @@ export async function completeInspection(tx: Tx, ctx: ServiceActor, id: string, 
   for (const r of rows) counts[r.result!]++;
   const resultText = `${counts.ok} OK, ${counts.attention} attention, ${counts.issue} issue`;
   if (PRE_SERVICE_STAGES.includes(job.stage)) {
-    await setJobStage(tx, ctx, job, "in_service", workOrder ? `Job sheet ${workOrder.number} opened from ${ins.number}` : `Moved to service after ${ins.number}`);
+    await setJobStage(tx, ctx, job, "in_service", workOrder ? `Job card ${workOrder.number} opened from ${ins.number}` : `Moved to service after ${ins.number}`);
   }
   await addJobEvent(tx, ctx, job.id, "inspection_completed", `Inspection ${ins.number} completed: ${resultText}`, {
     inspectionId: id,

@@ -48,8 +48,8 @@ export async function finishInspection(id: string, input: SaveInspectionInput): 
     if (!parsed.success) return { ok: false, message: "Check the highlighted rows.", fieldErrors: fieldErrorsFrom(parsed.error) };
     const r = await db.transaction((tx) => completeInspection(tx, ctx, id, parsed.data.items));
     const message = r.workOrder
-      ? `${r.number} completed. Job sheet ${r.workOrder.number} opened${r.workOrder.pending ? `; ${r.workOrder.pending} ${r.workOrder.pending === 1 ? "part is" : "parts are"} short` : ""}.`
-      : `${r.number} completed.${r.existingWorkOrder ? ` Job sheet ${r.existingWorkOrder.number} is unchanged.` : ""}`;
+      ? `${r.number} completed. Job card ${r.workOrder.number} opened${r.workOrder.pending ? `; ${r.workOrder.pending} ${r.workOrder.pending === 1 ? "part is" : "parts are"} short` : ""}.`
+      : `${r.number} completed.${r.existingWorkOrder ? ` Job card ${r.existingWorkOrder.number} is unchanged.` : ""}`;
     return { ok: true, data: { workOrderId: r.workOrder?.id ?? r.existingWorkOrder?.id ?? null }, message };
   } catch (err) {
     return known(err);

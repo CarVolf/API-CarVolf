@@ -1,6 +1,7 @@
 import "server-only";
 import { and, asc, eq, inArray, isNull, or, sql } from "drizzle-orm";
 import { branch, customer, estimate, estimateLine, garage, garageService, job, part } from "@/server/db/schema";
+
 import { allocateNumber } from "@/server/db/sequence";
 import type { Tx } from "@/server/db/types";
 import { logActivity } from "@/server/audit";
@@ -27,7 +28,7 @@ import {
 /*
  * Estimate business rules. Every function runs inside the caller's transaction, locks the rows
  * it changes (estimate first, then job), and writes job_event + activity_log in the same
- * transaction. Stock is never touched here: approval hands the lines to the job sheet core,
+ * transaction. Stock is never touched here: approval hands the lines to the job card core,
  * which reserves through src/server/inventory/stock.ts.
  */
 
@@ -186,7 +187,7 @@ async function markSent(tx: Tx, ctx: ServiceActor, e: Pick<EstimateRow, "id" | "
 }
 
 /**
- * First save of a job's estimate: allocates EST-xxxx, writes the lines, and moves a job that is
+ * First save of a job's estimate: allocates the next estimate number (CVG001_0001), writes the lines, and moves a job that is
  * still at check-in to the estimate stage. `send` = Save & Send.
  */
 export async function createEstimate(tx: Tx, ctx: ServiceActor, jobId: string, input: EstimateDraftInput, send = false) {
@@ -270,7 +271,7 @@ async function assertDecidable(e: EstimateRow) {
 }
 
 /**
- * Customer approved: open the job sheet from the estimate (or bring the existing sheet in line
+ * Customer approved: open the job card from the estimate (or bring the existing sheet in line
  * with it when this is a revision mid-job) and move the visit into service.
  */
 export async function approveEstimate(tx: Tx, ctx: ServiceActor, estimateId: string) {
@@ -323,21 +324,21 @@ export async function approveEstimate(tx: Tx, ctx: ServiceActor, estimateId: str
     ctx,
     e.jobId,
     "estimate_approved",
-    workOrder.created ? `Estimate ${label} approved; job sheet ${workOrder.number} opened` : `Estimate ${label} approved; job sheet ${workOrder.number} updated`,
+    workOrder.created ? `Estimate ${label} approved; job card ${workOrder.number} opened` : `Estimate ${label} approved; job card ${workOrder.number} updated`,
     { estimateId: e.id, workOrderId: workOrder.id, total: e.total },
   );
   await logActivity(tx, ctx, {
     action: "approve",
     entityType: "estimate",
     entityId: e.id,
-    summary: `Customer approved ${label} (${workOrder.created ? "opened" : "updated"} job sheet ${workOrder.number})`,
+    summary: `Customer approved ${label} (${workOrder.created ? "opened" : "updated"} job card ${workOrder.number})`,
   });
   return { label, workOrder, jobStage: j.stage };
 }
 
 /**
  * Customer declined. Before any work starts the vehicle goes back unrepaired (RWR at the
- * estimate stage). If the job sheet already exists this was a revision mid-job: the rejection
+ * estimate stage). If the job card already exists this was a revision mid-job: the rejection
  * is recorded and work continues on the sheet as it was.
  */
 export async function rejectEstimate(tx: Tx, ctx: ServiceActor, estimateId: string, input: { reason: RejectReason; note?: string | null }) {

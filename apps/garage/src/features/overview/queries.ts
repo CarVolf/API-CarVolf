@@ -149,7 +149,7 @@ export async function garageBranchCount(garageId: string, q: DbOrTx = db): Promi
 // ---------- Engineer performance ----------
 
 /**
- * Per engineer (the job sheet's engineer):
+ * Per engineer (the job card's engineer):
  * - Jobs Completed: sheets whose completion (QC pass, or Work Complete with QC off; work_order.completed_at) falls in the period.
  * - Active: sheets open now.
  * - Avg. Turnaround: over those completed sheets that were started, the mean of

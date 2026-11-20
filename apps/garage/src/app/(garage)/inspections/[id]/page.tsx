@@ -32,7 +32,7 @@ export default async function InspectionPage({ params }: { params: Promise<{ id:
       ? await partOptions(ctx.garage.id, data.job.branchId)
       : data.items
           .filter((i) => i.partId && i.partName)
-          .map((i) => ({ id: i.partId!, name: i.partName!, partNumber: i.partNumber ?? "", unit: "nos", sellingPrice: 0, taxRate: 0, available: "0" }));
+          .map((i) => ({ id: i.partId!, name: i.partName!, partNumber: i.partNumber ?? "", category: null, brand: null, unit: "nos", sellingPrice: 0, taxRate: 0, available: "0" }));
   return (
     <InspectionChecklist
       key={`${data.status}-${data.updatedAt.toISOString()}`}

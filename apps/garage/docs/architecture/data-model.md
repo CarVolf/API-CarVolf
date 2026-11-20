@@ -11,8 +11,8 @@ The database for CarVolf Garage: a multi-tenant SaaS where CarVolf runs the plat
 | Rule | How |
 | --- | --- |
 | **Every garage's data is isolated** | Every tenant row has `garage_id`; every query filters by it in the DAL. Composite indexes lead with `garage_id`. Row-level security is the planned second line of defence (§9). |
-| **One visit, one ID** | `job` is the visit. Inspection, estimate, job sheet, QC, invoice, delivery, gate pass and RWR all point at `job_id`. |
-| **Documents are snapshots** | Estimates, job sheets and invoices store their own lines and totals. An issued invoice is never edited; corrections are void + reissue. |
+| **One visit, one ID** | `job` is the visit. Inspection, estimate, job card, QC, invoice, delivery, gate pass and RWR all point at `job_id`. |
+| **Documents are snapshots** | Estimates, job cards and invoices store their own lines and totals. An issued invoice is never edited; corrections are void + reissue. |
 | **Money is exact** | Paise in `bigint` (`money()`), tax rates in basis points (`1800` = 18%), quantities in `numeric(14,3)`. No floats anywhere. |
 | **Ledgers are append-only** | `stock_movement`, `job_event`, `activity_log`, `payment_allocation` are only inserted. Balances (`stock_level`, `invoice.amount_paid`) are caches updated in the same transaction. |
 | **History survives** | Master records (customers, vehicles, parts, staff, suppliers) are archived with `deleted_at`, never hard-deleted. Foreign keys from documents use `restrict`. |
@@ -91,24 +91,24 @@ job.stage:  checked_in → inspection | estimate → in_service → quality_chec
 | Step | Writes |
 | --- | --- |
 | Check-in | `job` (number from `document_sequence` kind `job`), `job_event` |
-| Create Service Order | `job` and `work_order` (source `manual`) in one transaction; visit straight to `in_service` (garages without Check-In) |
+| Create Job Card | `job` and `work_order` (source `manual`) in one transaction; visit straight to `in_service` (garages without Check-In) |
 | Inspection | `inspection`, `inspection_item` (+ photos in `attachment`) |
 | Complete inspection | `work_order` (source `inspection`), one `work_order_task` per item with an action, a `work_order_line` per "Replace" with a part |
 | Estimate | `estimate` + `estimate_line`; editing a sent/approved estimate inserts a new version (`version` + 1, `is_current` moves) |
 | Approve estimate | creates or updates the `work_order` (source `estimate`) |
-| Add part to job sheet | `work_order_line` (availability `reserved`), `stock_level.reserved` += qty; if short → `pending`, job sheet `awaiting_parts`, optional `purchase_order` linked by `work_order_id` |
+| Add part to job card | `work_order_line` (availability `reserved`), `stock_level.reserved` += qty; if short → `pending`, job card `awaiting_parts`, optional `purchase_order` linked by `work_order_id` |
 | Fit part | `stock_movement` (`used_in_service`, −qty), `stock_level.on_hand` −= qty, `reserved` −= qty, line `issued` |
 | Recommend future work | `work_order_recommendation` (per vehicle; resolved by a later job) |
-| Extra repair found mid-job | new `estimate` version on the same job; approval updates the job sheet |
+| Extra repair found mid-job | new `estimate` version on the same job; approval updates the job card |
 | Work complete | `work_order.status = awaiting_qc`; with QC switched off (Settings → Workflow): `completed` + `is_locked`, draft invoice, `job_event` `work_completed` with `qcSkipped: true` |
 | QC | `qc_check` (attempt n) + items; pass → `completed` and `is_locked`; fail → back to `in_progress` with rework tasks |
-| Invoice | `invoice` + `invoice_line` from the job sheet lines; number assigned on issue |
+| Invoice | `invoice` + `invoice_line` from the job card lines; number assigned on issue |
 | Payment | `payment` + `payment_allocation`; `invoice.amount_paid` and `payment_status` updated |
-| Delivery | held under Service Orders → Payments until the invoice is issued and paid or `pay_later`; then the `delivery` checklist; gate pass only when every check is ticked and the invoice is paid or `pay_later` |
+| Delivery | held under Job Cards → Payments until the invoice is issued and paid or `pay_later`; then the `delivery` checklist; gate pass only when every check is ticked and the invoice is paid or `pay_later` |
 | Gate | `gate_pass` scan token or OTP verified → `delivery.delivered`, `job.stage = delivered`, `closed_at` |
 | RWR | `rwr_case` with stage and reason; a returning customer starts a new `job` with `reopened_from_job_id` |
 
-Rules enforced in the service layer (not just the UI): invoice only once the job sheet is completed (QC pass, or Work Complete with QC switched off); delivery (queue, handover checklist, gate pass) only when paid or Pay Later; gate pass only with a complete checklist; vehicle released only on a matching scan or OTP; RWR at delivery only before exit; a PO linked to a job sheet can't be deleted.
+Rules enforced in the service layer (not just the UI): invoice only once the job card is completed (QC pass, or Work Complete with QC switched off); delivery (queue, handover checklist, gate pass) only when paid or Pay Later; gate pass only with a complete checklist; vehicle released only on a matching scan or OTP; RWR at delivery only before exit; a PO linked to a job card can't be deleted.
 
 ---
 
@@ -126,14 +126,17 @@ UPDATE document_sequence SET next_value = next_value + 1
 
 The row lock serialises concurrent issuers; a rolled-back transaction releases its number.
 
-| Kind | Format | Period |
+Every number starts with the garage code and runs as one count per garage per kind (period `""`), so it never repeats. Older numbers (`INV/2026-27/0418`, `WO-2026-0214`, `EST-0387`…) were rewritten to these formats by migration `0009`, keeping their running numbers.
+
+| Kind | Format | Why |
 | --- | --- | --- |
-| job | `CVG001_0142` (garage code + 4+ digits) | lifetime (decision D10 open) |
-| invoice | `INV/2026-27/0418` proposed | Indian financial year (Apr–Mar) |
-| payment memo, receipt | `PM/…`, `RCT/…` | financial year |
-| estimate, inspection, PO | `EST-0387`, `INS-0218`, `PO-0091` | lifetime |
-| work order, gate pass | `WO-2026-0214`, `GP-2026-0077` | calendar year |
-| customer, employee | `CU-2202`, `EMP-0012` | lifetime |
+| job (Job ID) | `CVG001_0142` | garage code + `_` + 4+ digits |
+| job card (work order) | the visit's Job ID, `CVG001_0142` | one visit, one number; a second job card for a visit gets `/2` |
+| estimate, inspection, gate pass, PO, customer, employee | `CVG001_0012` | own running series per kind |
+| tax invoice, receipt | `CVG001-0418` | GST allows only letters, digits, `-` and `/` on an invoice (no `_`) and needs a running series |
+| payment memo | `CVG001/0003` | shares the invoice table with tax invoices, so it needs its own shape to stay unique |
+
+Keep garage codes to 11 characters or fewer so invoice numbers stay within GST's 16-character limit.
 
 GST requires invoice numbers to be unique and consecutive within a financial year and at most 16 characters, which is why invoices reset each April. The product document's `INV-YYYY-` uses calendar years; see open questions.
 
@@ -167,7 +170,7 @@ Indexes follow the screens:
 
 | Screen | Index |
 | --- | --- |
-| Workboard / service orders by status | `job (garage_id, branch_id, stage, checked_in_at)`, `work_order (garage_id, status, expected_delivery_at)` |
+| Workboard / job cards by status | `job (garage_id, branch_id, stage, checked_in_at)`, `work_order (garage_id, status, expected_delivery_at)` |
 | Engineer's queue | `work_order (engineer_staff_id, status)` |
 | Vehicle / customer history | `job (vehicle_id, checked_in_at)`, `invoice (customer_id, issued_at)` |
 | Outstanding | `invoice (garage_id, payment_status, due_date)` |

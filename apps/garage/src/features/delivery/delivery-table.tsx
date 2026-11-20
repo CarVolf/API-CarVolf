@@ -26,7 +26,6 @@ const columns: Columns<DeliveryRow> = [
       </div>
     ),
   }),
-  col.accessor("woNumber", { header: "WO No.", cell: ({ row }) => (row.original.woNumber ? <span className="font-mono whitespace-nowrap">{row.original.woNumber}</span> : <span className="text-muted-foreground">—</span>) }),
   col.accessor("bill", {
     header: "Bill",
     cell: ({ row }) => {
@@ -64,10 +63,9 @@ const columns: Columns<DeliveryRow> = [
 ];
 
 const EMPTY: Record<DeliveryTab, { title: string; description: string }> = {
-  ready: { title: "No vehicles waiting for delivery", description: "A vehicle appears here once its Service Order is completed and its bill is paid or allowed Pay Later." },
+  ready: { title: "No vehicles waiting for delivery", description: "A vehicle appears here once its Job Card is completed and its bill is paid or allowed Pay Later." },
   gate_pass_issued: { title: "No gate passes waiting at the gate", description: "Issue a gate pass from a vehicle that's ready for delivery." },
-  delivered: { title: "No vehicles delivered yet", description: "Vehicles show here once the gate verifies their pass." },
-  all: { title: "No deliveries at this branch", description: "A vehicle appears here once its Service Order is completed and its bill is paid or allowed Pay Later." },
+  all: { title: "No deliveries at this branch", description: "A vehicle appears here once its Job Card is completed and its bill is paid or allowed Pay Later." },
 };
 
 export function DeliveryTable({ rows, filtered, tab }: { rows: DeliveryRow[]; filtered: boolean; tab: DeliveryTab }) {
@@ -82,7 +80,7 @@ export function DeliveryTable({ rows, filtered, tab }: { rows: DeliveryRow[]; fi
       meta={{ jobNumber: { sortKey: "job" }, readyAt: { sortKey: "ready" } }}
       empty={
         filtered ? (
-          <EmptyState icon={Car} title="No deliveries match" description="Try a Job ID, WO number, gate pass number, registration or customer name." action={<ClearFiltersButton />} />
+          <EmptyState icon={Car} title="No deliveries match" description="Try a Job ID, job card number, gate pass number, registration or customer name." action={<ClearFiltersButton />} />
         ) : (
           <EmptyState icon={Car} title={EMPTY[tab].title} description={EMPTY[tab].description} />
         )

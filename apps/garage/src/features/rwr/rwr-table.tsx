@@ -107,7 +107,7 @@ export function RwrTable({ rows, now, selectedId, filtered }: { rows: RwrRow[]; 
         filtered ? (
           <EmptyState icon={Undo2} title="No cases match" description="Try another period, tab or reason, or search by Job ID, customer, mobile or registration." action={<ClearFiltersButton keep={[]} />} />
         ) : (
-          <EmptyState icon={Undo2} title="No vehicles returned without repair" description="Cases appear here when a job is marked RWR from Check-In, an inspection, an estimate or a job sheet." />
+          <EmptyState icon={Undo2} title="No vehicles returned without repair" description="Cases appear here when a job is marked RWR from Check-In, an inspection, an estimate or a job card." />
         )
       }
     />

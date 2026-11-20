@@ -16,10 +16,10 @@ export function GET(request: Request) {
     filename: (ctx) => `delivery-${ctx.branch.code}`,
     build: async (ctx, sp) => {
       const rawTab = param(sp, "tab") ?? "";
-      const tab: DeliveryTab = (DELIVERY_TABS as readonly string[]).includes(rawTab) ? (rawTab as DeliveryTab) : "ready";
+      const tab: DeliveryTab = (DELIVERY_TABS as readonly string[]).includes(rawTab) ? (rawTab as DeliveryTab) : "all";
       const { rows, total } = await listDeliveries(ctx, exportListParams(sp, DELIVERY_SORT), tab);
       return {
-        header: ["Job ID", "WO No.", "Customer", "Vehicle", "Registration", "Bill", "Balance", "Status", "Gate Pass No.", "Ready Since", "Delivered"],
+        header: ["Job ID", "Job Card No.", "Customer", "Vehicle", "Registration", "Bill", "Balance", "Status", "Gate Pass No.", "Ready Since", "Delivered"],
         rows: rows.map((r) => [
           r.jobNumber,
           r.woNumber,

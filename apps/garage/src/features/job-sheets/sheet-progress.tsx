@@ -47,7 +47,7 @@ export function SheetProgress({ status, qc = true }: { status: WoStatus; qc?: bo
   const current = progressStep(status, qc);
   const last = steps.length - 1;
   return (
-    <ol aria-label="Service Order progress" className={cn("grid gap-2", qc ? "grid-cols-5" : "grid-cols-4")}>
+    <ol aria-label="Job Card progress" className={cn("grid gap-2", qc ? "grid-cols-5" : "grid-cols-4")}>
       {steps.map((key, i) => {
         const label = LABELS[key];
         const done = current > i || (current === last && i === last);

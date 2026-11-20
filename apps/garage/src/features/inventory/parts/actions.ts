@@ -183,7 +183,7 @@ export async function updatePart(id: string, input: PartInput): Promise<ActionRe
   return { ok: true, data: { id }, message: "Part updated." };
 }
 
-/** Archive (soft delete). Blocked while any branch holds stock reserved for a job sheet. */
+/** Archive (soft delete). Blocked while any branch holds stock reserved for a job card. */
 export async function archivePart(id: string): Promise<ActionResult> {
   let ctx;
   try {
@@ -207,7 +207,7 @@ export async function archivePart(id: string): Promise<ActionResult> {
     if (row) await logActivity(tx, ctx, { action: "archive", entityType: "part", entityId: id, summary: `Archived part ${row.name} (${row.partNumber})` });
     return { row };
   });
-  if ("blocked" in result) return { ok: false, message: "Stock of this part is reserved for open job sheets. Issue or release it first." };
+  if ("blocked" in result) return { ok: false, message: "Stock of this part is reserved for open job cards. Issue or release it first." };
   if (!result.row) return { ok: false, message: "This part no longer exists." };
   return { ok: true, data: undefined, message: `${result.row.name} archived.` };
 }

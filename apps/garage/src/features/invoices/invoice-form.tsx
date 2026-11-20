@@ -20,7 +20,7 @@ import { ComboboxInput, DatePickerInput, SelectInput } from "@/components/forms/
 import { formatRateBp, TAX_RATE_OPTIONS } from "@/features/settings/settings-schemas";
 import { paiseToInput } from "@/features/estimates/schemas";
 import { parseRupees } from "@/features/payments/schemas";
-import { formatINR } from "@/lib/format";
+import { formatINR, formatPricePaise } from "@/lib/format";
 import { formatQty, toMilli } from "@/lib/quantity";
 import { gstinChecksumValid } from "@/lib/validation";
 import { CustomerPicker } from "./customer-picker";
@@ -107,14 +107,14 @@ export function InvoiceForm({
     () =>
       options.services
         .filter((s) => s.isActive || defaults.lines.some((d) => d.garageServiceId === s.id))
-        .map((s) => ({ value: s.id, label: s.category ? `${s.name} · ${s.category}` : s.name })),
+        .map((s) => ({ value: s.id, label: s.name, group: s.category || "Other Services", sub: formatPricePaise(s.unitPrice) })),
     [options.services, defaults.lines],
   );
   const partOptions = useMemo(
     () =>
       options.parts
         .filter((p) => p.isActive || defaults.lines.some((d) => d.partId === p.id))
-        .map((p) => ({ value: p.id, label: `${p.partNumber} · ${p.name} — ${formatQty(toMilli(p.available) > 0 ? p.available : "0", p.unit)} available` })),
+        .map((p) => ({ value: p.id, label: p.name, group: p.category || "Other Parts", sub: [p.partNumber, p.brand, formatPricePaise(p.sellingPrice), toMilli(p.available) > 0 ? `${formatQty(p.available, p.unit)} available` : "Out of stock"].filter(Boolean).join(" · ") })),
     [options.parts, defaults.lines],
   );
   const chosenParts = new Set((values.lines ?? []).map((l) => l?.partId).filter(Boolean));

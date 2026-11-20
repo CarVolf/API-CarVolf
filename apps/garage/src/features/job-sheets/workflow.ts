@@ -23,7 +23,7 @@ import {
 } from "./service";
 
 /*
- * Job sheet workflow on top of the core in ./service.ts: start, task progress, pause/resume,
+ * Job card workflow on top of the core in ./service.ts: start, task progress, pause/resume,
  * parts shortages → PO, work complete, reopen, assignment, notes and recommendations.
  * Every function runs in the caller's transaction, locks the job then the sheet (the order
  * RWR uses), and writes job_event and activity_log in the same transaction.
@@ -40,7 +40,7 @@ const label = (s: WorkOrderRow["status"]) => WO_TAGS[s].label.toLowerCase();
 async function lockSheet(tx: Tx, ctx: ServiceActor, woId: string): Promise<{ wo: WorkOrderRow; job: JobRow }> {
   const g = ctx.garage.id;
   const [ref] = await tx.select({ jobId: workOrder.jobId }).from(workOrder).where(and(eq(workOrder.id, woId), eq(workOrder.garageId, g)));
-  if (!ref) throw new WorkOrderError("This job sheet no longer exists.");
+  if (!ref) throw new WorkOrderError("This job card no longer exists.");
   const jobRow = await lockJob(tx, g, ref.jobId);
   const wo = await lockWorkOrder(tx, g, woId);
   return { wo, job: jobRow };
@@ -84,7 +84,7 @@ export async function setTaskStatus(tx: Tx, ctx: ServiceActor, woId: string, tas
   assertOpen(wo);
   if (wo.status === "paused") throw new WorkOrderError(`${wo.number} is paused. Resume it to update tasks.`);
   const [task] = await tx.select().from(workOrderTask).where(and(eq(workOrderTask.id, taskId), eq(workOrderTask.workOrderId, wo.id)));
-  if (!task) throw new WorkOrderError("That task is no longer on the job sheet.");
+  if (!task) throw new WorkOrderError("That task is no longer on the job card.");
   if (task.status === status) return { title: task.title, status };
   await tx
     .update(workOrderTask)
@@ -157,12 +157,12 @@ export async function raisePurchaseOrderForShortages(tx: Tx, ctx: ServiceActor, 
     const toOrder = n.milli - (outstanding.get(partId) ?? 0);
     if (toOrder > 0) lines.push({ partId, quantity: fromMilli(toOrder), description: n.description });
   }
-  if (lines.length === 0) throw new WorkOrderError("Every pending part is already on an open purchase order for this job sheet.");
+  if (lines.length === 0) throw new WorkOrderError("Every pending part is already on an open purchase order for this job card.");
 
   const po = await createPurchaseOrderDraft(tx, ctx, {
     branchId: jobRow.branchId,
     workOrderId: wo.id,
-    notes: `For job sheet ${wo.number} (${jobRow.jobNumber})`,
+    notes: `For job card ${wo.number} (${jobRow.jobNumber})`,
     lines: lines.map((l) => ({ partId: l.partId, quantity: l.quantity })),
   });
   await addJobEvent(tx, ctx, jobRow.id, "part_pending", `Raised ${po.number} for ${lines.map((l) => `${l.description} × ${l.quantity}`).join(", ")}`, {
@@ -272,13 +272,13 @@ export async function completeAwaitingQc(tx: Tx, ctx: ServiceActor, woId: string
   return { number: wo.number, invoiceId };
 }
 
-/** Unlock a completed sheet (settings right on Job Sheets). Blocked once the invoice is issued. */
+/** Unlock a completed sheet (settings right on Job Cards). Blocked once the invoice is issued. */
 export async function reopenWorkOrder(tx: Tx, ctx: ServiceActor & { access: Access }, woId: string, reason: string) {
-  if (!can(ctx.access, "job_sheets", "settings")) throw new WorkOrderError("Reopening a completed job sheet needs the Job Sheets settings right.");
+  if (!can(ctx.access, "job_sheets", "settings")) throw new WorkOrderError("Reopening a completed job card needs the Job Cards settings right.");
   const why = reason.trim();
   if (!why) throw new WorkOrderError("Give a reason for reopening.");
   const { wo, job: jobRow } = await lockSheet(tx, ctx, woId);
-  if (wo.status !== "completed") throw new WorkOrderError(`${wo.number} is ${label(wo.status)}; only completed job sheets can be reopened.`);
+  if (wo.status !== "completed") throw new WorkOrderError(`${wo.number} is ${label(wo.status)}; only completed job cards can be reopened.`);
   const [issued] = await tx
     .select({ number: invoice.number })
     .from(invoice)
@@ -302,11 +302,11 @@ export async function reopenWorkOrder(tx: Tx, ctx: ServiceActor & { access: Acce
   return { number: wo.number };
 }
 
-/** RWR from the job sheet: releases reservations, closes the sheet and the visit. */
+/** RWR from the job card: releases reservations, closes the sheet and the visit. */
 export async function returnSheetWithoutRepair(tx: Tx, ctx: ServiceActor, woId: string, input: { reason: RwrReason; note?: string | null }) {
   const g = ctx.garage.id;
   const [ref] = await tx.select({ jobId: workOrder.jobId, number: workOrder.number }).from(workOrder).where(and(eq(workOrder.id, woId), eq(workOrder.garageId, g)));
-  if (!ref) throw new WorkOrderError("This job sheet no longer exists.");
+  if (!ref) throw new WorkOrderError("This job card no longer exists.");
   await returnWithoutRepair(tx, ctx, ref.jobId, input);
   return { number: ref.number };
 }
@@ -386,7 +386,7 @@ export async function addSheetLine(tx: Tx, ctx: ServiceActor, woId: string, line
 export async function removeSheetLine(tx: Tx, ctx: ServiceActor, woId: string, lineId: string) {
   const { wo, job: jobRow } = await lockSheet(tx, ctx, woId);
   const [line] = await tx.select({ description: workOrderLine.description }).from(workOrderLine).where(and(eq(workOrderLine.id, lineId), eq(workOrderLine.workOrderId, wo.id)));
-  if (!line) throw new WorkOrderError("That line is no longer on the job sheet.");
+  if (!line) throw new WorkOrderError("That line is no longer on the job card.");
   assertOpen(wo);
   await removeWorkOrderLine(tx, ctx, wo.id, lineId);
   await addJobEvent(tx, ctx, jobRow.id, "line_removed", `Removed ${line.description}`, { workOrderId: wo.id });

@@ -14,8 +14,8 @@ Sources: the product document (v1.0, 13 Nov 2026), a read-through of all 45 scre
 - Full Release 1 schema migrated (`drizzle/0000`–`0002`).
 - Records: customers, vehicles (QR sticker and public history page), staff and roles, branches, settings, garage profile.
 - Inventory: parts catalogue (shared CarVolf categories and brands plus each garage's own, from Settings → Parts Master), per-branch stock with a ledger, adjustments, suppliers, purchase orders with partial receipt, cancel and print.
-- Service journey: check-in with Job ID, inspections, estimates with versions and customer decision, job sheets with stock reservation and PO for shortages, QC with rework or pass (draft invoice), RWR from any open stage, and A4 prints.
-- Billing and delivery: invoices (job and counter sale, GST or payment memo, FY numbering, void and reissue, UPI QR), payments with receipts and allocation, Pay Later, outstanding ageing and CSV, delivery checklist, gate pass with hashed OTP and QR, gate view, RWR follow-up and handover, completed services.
+- Service journey: check-in with Job ID, inspections, estimates with versions and customer decision, job cards with stock reservation and PO for shortages, QC with rework or pass (draft invoice), RWR from any open stage, and A4 prints.
+- Billing and delivery: invoices (job and counter sale, GST or payment memo, FY numbering, void and reissue, UPI QR), payments with receipts and allocation, Pay Later, outstanding ageing and CSV, delivery checklist, gate pass with hashed OTP and QR, gate view, RWR follow-up and handover, completed jobs.
 - Overview dashboard (headline numbers, 6-month revenue chart, workshop status, pending payments, recent activity, engineer performance, CSV), in-app notifications for key events with module/branch-aware recipients, and live business alerts in the header bell.
 - Platform console: garages (list, export, 5-step wizard that provisions a complete garage with owner invite link, detail with subscription/usage/services/team), pending approvals that apply changes, garage features, plans with module access/subscriptions/add-ons, vehicle/service/location/parts masters, admin users with invites, branding, and the garage-side Subscription page.
 - Hardening: database-backed rate limits, security headers and CSP, error pages, Sentry (off until a DSN is set), `/api/health`, production env checks, tenant-scope and audit-coverage guardrail tests, cross-tenant tests, indexes from a 3M-row performance pass, Playwright E2E with axe accessibility checks, and an operations runbook (Vercel + Neon Mumbai, backups, restore drill).
@@ -29,13 +29,13 @@ The prototype is a good map of screens and flows, but most of it is client-side 
 | Carry over | Fix |
 | --- | --- |
 | The screen set, tab structure and column choices | Everything is in `localStorage`; nothing persists across devices |
-| The flow: check-in → inspection/estimate → job sheet → QC → bill → delivery | Inspection, estimates, appointments, pick & drop, QC approvals and workshop monitor don't persist at all |
-| Auto-creation: inspection → job sheet, estimate → job sheet, completion → invoice | Three conflicting number schemes for job sheets and estimates; colliding IDs |
+| The flow: check-in → inspection/estimate → job card → QC → bill → delivery | Inspection, estimates, appointments, pick & drop, QC approvals and workshop monitor don't persist at all |
+| Auto-creation: inspection → job card, estimate → job card, completion → invoice | Three conflicting number schemes for job cards and estimates; colliding IDs |
 | Delivery checklist, gate pass with OTP and scan | OTPs and passwords stored in plain text; no 2FA; all permission checks in the browser |
 | Role matrix with six rights per module | Three separate role systems that don't agree |
 | Vehicle master (36 makes, 261 models), service catalogue, location master | No IGST; place of supply and customer GSTIN collected but not saved |
 | Indian amount-in-words, ₹ formatting | "Overdue" computed three ways; low stock fixed at 5 instead of reorder level |
-| A4 document layout shared by invoice/estimate/job sheet/inspection | Parts linked by name, not ID; PO partial receipt and cancel missing |
+| A4 document layout shared by invoice/estimate/job card/inspection | Parts linked by name, not ID; PO partial receipt and cancel missing |
 | Plan → module access and per-garage feature toggles | Feature toggles can only switch off; plan limits not enforced |
 
 ---
@@ -71,23 +71,23 @@ Done when: a garage can be set up and its customers and vehicles entered, with d
 
 ### Phase 3 · Inventory · **done 14 Nov 2026**
 
-Parts Catalogue · Stock movements · Suppliers · Purchase Orders (partial receipt, cancel, raised from job sheet shortages).
+Parts Catalogue · Stock movements · Suppliers · Purchase Orders (partial receipt, cancel, raised from job card shortages).
 
 Done when: stock is correct after any sequence of receipts, adjustments and job usage, with a full ledger per part.
 
-Carried forward: raising a PO from job sheet shortages and job usage both land with Phase 4 job sheets (`createPurchaseOrderDraft` and `reserveStock`/`issueReservedStock` are ready). CSV import, part images, PO attachments and server-side part search in the pickers are still to do.
+Carried forward: raising a PO from job card shortages and job usage both land with Phase 4 job cards (`createPurchaseOrderDraft` and `reserveStock`/`issueReservedStock` are ready). CSV import, part images, PO attachments and server-side part search in the pickers are still to do.
 
 ### Phase 4 · Service journey · **done 14 Nov 2026**
 
-Check-In · Inspections · Estimates (versions, send, approve/reject) · Job Sheets (tasks, parts with reservation, engineer/bay, timeline, files) · Quality Control · printable Inspection Report, Estimate and Job Sheet.
+Check-In · Inspections · Estimates (versions, send, approve/reject) · Job Cards (tasks, parts with reservation, engineer/bay, timeline, files) · Quality Control · printable Inspection Report, Estimate and Job Card.
 
 Done when: a vehicle can go from arrival to "QC passed" on one Job ID, with every auto-creation rule from the product document working.
 
-Carried forward: photos and job sheet files (needs file storage), PDF export (print covers it), inline vehicle form reuse in Check-In, per-garage inspection and QC checklists, "Monitor" items as recommendations, Playwright tests.
+Carried forward: photos and job card files (needs file storage), PDF export (print covers it), inline vehicle form reuse in Check-In, per-garage inspection and QC checklists, "Monitor" items as recommendations, Playwright tests.
 
 ### Phase 5 · Billing and delivery · **done 14 Nov 2026**
 
-Invoices (GST incl. IGST, payment memo, void) · Payments & Outstanding (partial, Pay Later, receipts, ageing) · Vehicle Delivery (checklist, gate pass, OTP + scan verify) · RWR (all five stages, follow-up, reopen) · Completed Services · printable Tax Invoice with UPI QR, Receipt, Gate Pass (4×6), QR sticker.
+Invoices (GST incl. IGST, payment memo, void) · Payments & Outstanding (partial, Pay Later, receipts, ageing) · Vehicle Delivery (checklist, gate pass, OTP + scan verify) · RWR (all five stages, follow-up, reopen) · Completed Jobs · printable Tax Invoice with UPI QR, Receipt, Gate Pass (4×6), QR sticker.
 
 Done when: the full visit closes, no vehicle can leave unpaid or unverified, and the GST numbers match a hand calculation.
 

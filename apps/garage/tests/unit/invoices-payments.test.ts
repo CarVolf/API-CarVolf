@@ -49,7 +49,7 @@ describe("invoice schema", () => {
     expect(issues({ ...base, customerGstin: "27AAPFU0939F1ZA" })).toContain("customerGstin");
     expect(issues({ ...base, lines: [{ ...base.lines[0]!, discount: "700" }] })).toContain("lines.0.discount");
     expect(issues({ ...base, lines: [{ ...base.lines[0]!, kind: "part", description: "Oil filter" }] })).toContain("lines.0.partId");
-    // A job's draft may carry a part line from the job sheet with no inventory part.
+    // A job's draft may carry a part line from the job card with no inventory part.
     expect(issues({ ...base, jobInvoice: true, customerId: "", lines: [{ ...base.lines[0]!, kind: "part", description: "Oil filter" }] })).toEqual([]);
     expect(issues({ ...base, lines: [] })).toContain("lines");
   });

@@ -7,7 +7,7 @@ import { PAYMENT_STATES } from "./schemas";
 
 const rupees = (paise: number) => (paise / 100).toFixed(2);
 
-/** CSV of completed services. toCsv prefixes cells starting with = + - @ so spreadsheets don't run them. */
+/** CSV of completed jobs. toCsv prefixes cells starting with = + - @ so spreadsheets don't run them. */
 export function completedCsv(rows: CompletedRow[]): string {
   return toCsv(
     ["Job ID", "Completed", "Customer", "Mobile", "Vehicle", "Registration", "Technician", "Invoices", "Total", "Paid", "Balance", "Payment Status"],

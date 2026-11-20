@@ -27,8 +27,8 @@ export const checkInSchema = z.object({
 export type CheckInInput = z.input<typeof checkInSchema>;
 
 /**
- * Create Service Order (Service Orders page): the check-in fields plus the engineer. Opens the
- * visit and its Service Order in one step, for garages that don't use Check-In.
+ * Create Job Card (Job Cards page): the check-in fields plus the engineer. Opens the
+ * visit and its Job Card in one step, for garages that don't use Check-In.
  */
 export const serviceOrderSchema = checkInSchema.extend({
   complaint: z.string().trim().min(1, "Enter the work the customer wants done.").max(1000, "Keep this under 1000 characters."),

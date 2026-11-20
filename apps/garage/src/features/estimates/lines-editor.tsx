@@ -8,9 +8,10 @@ import { Card, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
-import { ComboboxInput, SelectInput } from "@/components/forms/fields";
+import { SelectInput } from "@/components/forms/fields";
+import { CatalogPicker, type CatalogGroup } from "@/components/forms/catalog-picker";
 import { formatRateBp, TAX_RATE_OPTIONS } from "@/features/settings/settings-schemas";
-import { formatDuration, formatINR } from "@/lib/format";
+import { formatDuration, formatINR, formatPricePaise } from "@/lib/format";
 import { formatQty, toMilli } from "@/lib/quantity";
 import {
   CHARGE_KIND_LABELS,
@@ -27,7 +28,7 @@ import type { EstimateFormOptions } from "./queries";
 
 /*
  * Services, Parts and Labour & Other Charges cards plus the GST/discount summary, shared by the
- * estimate builder and Create Service Order. Both forms hold these fields at the top level
+ * estimate builder and Create Job Card. Both forms hold these fields at the top level
  * (`linesShape` in ./schemas), so the editor works on the parent's react-hook-form.
  */
 
@@ -66,8 +67,20 @@ function rateOptions(current: string | undefined) {
   return rates.sort((a, b) => a - b).map((bp) => ({ value: String(bp), label: formatRateBp(bp) }));
 }
 
-/** Combobox value standing for a name typed in, not picked from the catalogue. */
-const TYPED = "__typed__";
+function groupBy<T>(items: T[], key: (t: T) => string, item: (t: T) => CatalogGroup["items"][number]): CatalogGroup[] {
+  const map = new Map<string, CatalogGroup>();
+  for (const t of items) {
+    const k = key(t);
+    if (!map.has(k)) map.set(k, { label: k, items: [] });
+    map.get(k)!.items.push(item(t));
+  }
+  return [...map.values()];
+}
+
+/** Items already on another line can't be picked twice. */
+function disableChosen(groups: CatalogGroup[], chosen: Set<string | undefined>, current: string): CatalogGroup[] {
+  return groups.map((g) => ({ ...g, items: g.items.map((i) => ({ ...i, disabled: i.value !== current && chosen.has(i.value) })) }));
+}
 
 export function Err({ message }: { message?: string }) {
   return message ? <p className="text-sm text-destructive">{message}</p> : null;
@@ -140,18 +153,27 @@ export function LineCards({
   const chosenParts = new Set((values.parts ?? []).map((p) => p?.partId).filter(Boolean));
   const keepServices = keep.services.join(",");
   const keepParts = keep.parts.join(",");
-  const serviceOptions = useMemo(
+  // Grouped by category, each with its price and time / stock under the name.
+  const serviceGroups = useMemo(
     () =>
-      options.services
-        .filter((s) => s.isActive || keepServices.split(",").includes(s.id))
-        .map((s) => ({ value: s.id, label: s.category ? `${s.name} · ${s.category}` : s.name })),
+      groupBy(
+        options.services.filter((s) => s.isActive || keepServices.split(",").includes(s.id)),
+        (s) => s.category || "Other Services",
+        (s) => ({ value: s.id, label: s.name, sub: [formatPricePaise(s.unitPrice), s.minutes ? formatDuration(s.minutes) : null].filter(Boolean).join(" · ") }),
+      ),
     [options.services, keepServices],
   );
-  const partOptions = useMemo(
+  const partGroups = useMemo(
     () =>
-      options.parts
-        .filter((p) => p.isActive || keepParts.split(",").includes(p.id))
-        .map((p) => ({ value: p.id, label: `${p.partNumber} · ${p.name} — ${formatQty(toMilli(p.available) > 0 ? p.available : "0", p.unit)} available` })),
+      groupBy(
+        options.parts.filter((p) => p.isActive || keepParts.split(",").includes(p.id)),
+        (p) => p.category || "Other Parts",
+        (p) => ({
+          value: p.id,
+          label: p.name,
+          sub: [p.partNumber, p.brand, formatPricePaise(p.sellingPrice), toMilli(p.available) > 0 ? `${formatQty(p.available, p.unit)} available` : "Out of stock"].filter(Boolean).join(" · "),
+        }),
+      ),
     [options.parts, keepParts],
   );
 
@@ -178,15 +200,14 @@ export function LineCards({
                     render={({ field }) => {
                       // A typed name that isn't in the catalogue is kept as a custom service line.
                       const name = l?.description ?? f.description;
-                      const typed = custom && name ? [{ value: TYPED, label: name }] : [];
                       return (
-                        <ComboboxInput
+                        <CatalogPicker
                           aria-label={`Service, line ${i + 1}`}
                           aria-invalid={e?.garageServiceId || e?.description ? true : undefined}
-                          value={custom ? (name ? TYPED : "") : field.value}
+                          value={custom ? "" : field.value}
+                          display={name}
                           onBlur={field.onBlur}
                           onChange={(v) => {
-                            if (v === TYPED) return;
                             field.onChange(v);
                             setValue(`services.${i}.custom`, false);
                             const s = svcById.get(v);
@@ -201,9 +222,9 @@ export function LineCards({
                             setValue(`services.${i}.custom`, true);
                             setValue(`services.${i}.description`, text, { shouldValidate: formState.isSubmitted });
                           }}
-                          options={[...typed, ...serviceOptions.map((o) => ({ ...o, disabled: o.value !== field.value && chosenSvc.has(o.value) }))]}
-                          placeholder="Search a service, or type a new one"
-                          emptyText="Type the service name to add it."
+                          groups={disableChosen(serviceGroups, chosenSvc, field.value)}
+                          placeholder="Select or type a service"
+                          searchPlaceholder="Search services"
                         />
                       );
                     }}
@@ -270,15 +291,14 @@ export function LineCards({
                     render={({ field }) => {
                       // A typed name that isn't in the catalogue is an outside part: billed, not taken from stock.
                       const name = l?.description ?? f.description;
-                      const outside = !field.value && Boolean(name);
                       return (
-                        <ComboboxInput
+                        <CatalogPicker
                           aria-label={`Part, line ${i + 1}`}
                           aria-invalid={e?.partId || e?.description ? true : undefined}
-                          value={outside ? TYPED : field.value}
+                          value={field.value}
+                          display={name}
                           onBlur={field.onBlur}
                           onChange={(v) => {
-                            if (v === TYPED) return;
                             field.onChange(v);
                             const chosen = partById.get(v);
                             setValue(`parts.${i}.description`, chosen?.name ?? "");
@@ -290,9 +310,9 @@ export function LineCards({
                             field.onChange("");
                             setValue(`parts.${i}.description`, text, { shouldValidate: formState.isSubmitted });
                           }}
-                          options={[...(outside ? [{ value: TYPED, label: name! }] : []), ...partOptions.map((o) => ({ ...o, disabled: o.value !== field.value && chosenParts.has(o.value) }))]}
-                          placeholder="Search part no. or name, or type a new one"
-                          emptyText="Type the part name to add it."
+                          groups={disableChosen(partGroups, chosenParts, field.value)}
+                          placeholder="Select or type a part"
+                          searchPlaceholder="Search part no., name or brand"
                         />
                       );
                     }}

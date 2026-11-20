@@ -26,7 +26,7 @@ import { offsetOf, type ListParams } from "@/lib/list-params";
 import type { CompletedFilters, PaymentState } from "./schemas";
 
 /*
- * Reads for Completed Services: delivered visits at the active branch with their issued-invoice
+ * Reads for Completed Jobs: delivered visits at the active branch with their issued-invoice
  * totals. Callers pass the garage and branch from a page or handler that has passed
  * requireModule/assertCan("completed"). Every query filters by garage.
  */
@@ -227,7 +227,7 @@ export async function completedStats(garageId: string, branchId: string, f: Comp
   };
 }
 
-/** Filter options: years with deliveries (plus this one), the service catalogue, and engineers on job sheets. */
+/** Filter options: years with deliveries (plus this one), the service catalogue, and engineers on job cards. */
 export async function completedFilterOptions(garageId: string, branchId: string, currentYear: number) {
   const completedAt = sql`coalesce(${delivery.deliveredAt}, ${job.closedAt}, ${job.updatedAt})`;
   const [years, services, technicians] = await Promise.all([
@@ -252,7 +252,7 @@ export async function completedFilterOptions(garageId: string, branchId: string,
   return { years: ys, services, technicians };
 }
 
-/** One delivered visit with its job sheet lines, documents, invoices and payments. */
+/** One delivered visit with its job card lines, documents, invoices and payments. */
 export async function getCompletedJob(garageId: string, branchIds: string[], jobId: string, q: DbOrTx = db) {
   if (!isUuid(jobId)) return null;
   const summary = await getJobSummary(garageId, jobId);

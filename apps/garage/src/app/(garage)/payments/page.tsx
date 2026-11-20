@@ -50,7 +50,7 @@ export default async function PaymentsPage({ searchParams }: Props) {
     <>
       <PageHeader
         title="Payments & Outstanding"
-        description={`Money received and dues at ${ctx.branch.name}. Vehicles waiting for payment are under Service Orders → Payments.`}
+        description={`Money received and dues at ${ctx.branch.name}. Vehicles waiting for payment are under Job Cards → Payments.`}
       />
       <TabsRow actions={tab === "outstanding" ? <ExportCsvButton href="/payments/export" access={ctx.access} module="payments" /> : undefined}>
         <SectionTabs entry="billing" access={ctx.access} label="Payments & Invoices" className="mb-0" />

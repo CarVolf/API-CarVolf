@@ -13,8 +13,11 @@ describe("document numbers", () => {
   const opts = { garageCode: "CVG001", period: "2026-27" };
   it("formats each series", () => {
     expect(formatDocumentNumber("job", 142, opts)).toBe("CVG001_0142");
-    expect(formatDocumentNumber("invoice", 418, opts)).toBe("INV/2026-27/0418");
-    expect(formatDocumentNumber("work_order", 214, { ...opts, period: "2026" })).toBe("WO-2026-0214");
+    expect(formatDocumentNumber("invoice", 418, opts)).toBe("CVG001-0418");
+    expect(formatDocumentNumber("receipt", 7, opts)).toBe("CVG001-0007");
+    expect(formatDocumentNumber("payment_memo", 3, opts)).toBe("CVG001/0003");
+    expect(formatDocumentNumber("estimate", 12, opts)).toBe("CVG001_0012");
+    expect(formatDocumentNumber("work_order", 214, opts)).toBe("CVG001_0214");
     expect(formatDocumentNumber("job", 12345, opts)).toBe("CVG001_12345");
   });
 
@@ -22,10 +25,11 @@ describe("document numbers", () => {
     expect(formatDocumentNumber("invoice", 9999, opts).length).toBeLessThanOrEqual(16);
   });
 
-  it("picks the right counter period", () => {
+  it("uses one running counter per series", () => {
     const d = new Date(2026, 10, 13);
-    expect(sequencePeriod("invoice", d)).toBe("2026-27");
-    expect(sequencePeriod("gate_pass", d)).toBe("2026");
+    // One running count per garage for every series.
+    expect(sequencePeriod("invoice", d)).toBe("");
+    expect(sequencePeriod("gate_pass", d)).toBe("");
     expect(sequencePeriod("job", d)).toBe("");
   });
 });

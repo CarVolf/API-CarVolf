@@ -15,6 +15,7 @@ import { formatRateBp } from "@/features/settings/settings-schemas";
 import { can } from "@/lib/access";
 import { formatDate, formatINR, formatRelativeDate } from "@/lib/format";
 import { formatQty, toMilli } from "@/lib/quantity";
+import { SuperAdminDeleteButton } from "@/features/platform/support/erase-ui";
 import { requireModule } from "@/server/auth/session";
 
 export const metadata: Metadata = { title: "Purchase Order" };
@@ -36,10 +37,11 @@ export default async function PurchaseOrderPage({ params }: PageProps<"/inventor
 
   return (
     <>
-      <PageHeader
+      <PageHeader back="/inventory/purchase-orders"
         title={po.number}
         description={`${supplier.name} · deliver to ${branch.name}`}
         actions={
+          <>
           <PurchaseOrderActions
             poId={po.id}
             number={po.number}
@@ -55,6 +57,8 @@ export default async function PurchaseOrderPage({ params }: PageProps<"/inventor
             }))}
             can={{ edit: can(ctx.access, "inventory", "edit"), cancel: can(ctx.access, "inventory", "delete") }}
           />
+            {ctx.support && <SuperAdminDeleteButton kind="purchase_order" id={po.id} number={po.number} />}
+          </>
         }
       />
 

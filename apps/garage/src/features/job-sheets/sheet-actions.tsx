@@ -128,8 +128,8 @@ export function SheetActions({
               {blocked
                 ? `${blocked} Finish or skip every task and wait for pending parts before marking work complete.`
                 : qc
-                  ? "Reserved parts are issued from stock and the Service Order waits for the QC inspector. Services and parts can't be changed after this."
-                  : "Reserved parts are issued from stock, the Service Order is completed and locked, and its invoice is drafted. Services and parts can't be changed after this."}
+                  ? "Reserved parts are issued from stock and the Job Card waits for the QC inspector. Services and parts can't be changed after this."
+                  : "Reserved parts are issued from stock, the Job Card is completed and locked, and its invoice is drafted. Services and parts can't be changed after this."}
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
@@ -147,7 +147,7 @@ export function SheetActions({
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
             <DialogTitle>{`Complete ${number} without QC?`}</DialogTitle>
-            <DialogDescription>Quality Control is switched off for this garage. The Service Order is completed and locked, and its invoice is drafted.</DialogDescription>
+            <DialogDescription>Quality Control is switched off for this garage. The Job Card is completed and locked, and its invoice is drafted.</DialogDescription>
           </DialogHeader>
           <DialogFooter>
             <DialogClose asChild><Button variant="ghost">Not Yet</Button></DialogClose>

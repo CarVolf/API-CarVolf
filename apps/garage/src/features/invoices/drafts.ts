@@ -19,7 +19,7 @@ import { priceInvoice, type InvoiceLineDraft } from "./schemas";
  * job invoices) in the same transaction.
  *
  * Stock: a counter sale (no job) takes its parts out of the branch store when it is issued and
- * puts them back if it is voided. Job invoices never move stock: the job sheet already issued
+ * puts them back if it is voided. Job invoices never move stock: the job card already issued
  * the parts it fitted.
  */
 

@@ -135,6 +135,8 @@ export async function purchaseOrderFormOptions() {
         id: part.id,
         partNumber: part.partNumber,
         name: part.name,
+        category: part.category,
+        brand: part.brand,
         unit: part.unit,
         taxRate: part.taxRate,
         purchasePrice: part.purchasePrice,

@@ -26,8 +26,8 @@ export default async function InspectionsPage({ searchParams }: { searchParams: 
 
   return (
     <>
-      <PageHeader title="Inspections" description={`Checklists at ${ctx.branch.name}. Completing one opens the job sheet.`} />
-      <SectionTabs entry="service_order" access={ctx.access} label="Service Orders" />
+      <PageHeader title="Inspections" description={`Checklists at ${ctx.branch.name}. Completing one opens the job card.`} />
+      <SectionTabs entry="service_order" access={ctx.access} label="Job Cards" />
       <div className="mb-4 grid grid-cols-2 gap-4 lg:grid-cols-3">
         <StatCard label="Pending" value={stats.pending} />
         <StatCard label="Completed Today" value={stats.completedToday} />

@@ -218,7 +218,7 @@ export function InspectionChecklist({ inspection, job, items, parts, workOrder, 
 
   return (
     <>
-      <PageHeader
+      <PageHeader back="/inspections"
         title={inspection.number}
         description={[
           `${INSPECTION_TYPES[inspection.type]} inspection`,
@@ -256,7 +256,7 @@ export function InspectionChecklist({ inspection, job, items, parts, workOrder, 
           </div>
 
           <aside
-            aria-label="Job sheet preview"
+            aria-label="Job card preview"
             className="order-2 flex flex-col gap-4 rounded-xl border border-border bg-card p-5 xl:sticky xl:top-4 xl:order-none"
           >
             <div className="flex flex-col gap-2">
@@ -297,8 +297,8 @@ export function InspectionChecklist({ inspection, job, items, parts, workOrder, 
             <DialogTitle>Complete {inspection.number}?</DialogTitle>
             <DialogDescription>
               {workOrder
-                ? `Job sheet ${workOrder.number} already exists for ${job.jobNumber} and stays as it is. The checklist can't be changed afterwards.`
-                : `Opens the job sheet for ${job.jobNumber} with ${planSummary(plan)} and holds the parts in stock. The checklist can't be changed afterwards.`}
+                ? `Job card ${workOrder.number} already exists for ${job.jobNumber} and stays as it is. The checklist can't be changed afterwards.`
+                : `Opens the job card for ${job.jobNumber} with ${planSummary(plan)} and holds the parts in stock. The checklist can't be changed afterwards.`}
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
@@ -476,7 +476,9 @@ function ItemRow({
     () =>
       parts.map((p) => ({
         value: p.id,
-        label: `${p.name} · ${p.partNumber} · ${formatQty(p.available, p.unit)} available`,
+        label: p.name,
+        group: p.category || "Other Parts",
+        sub: [p.partNumber, p.brand, `${formatQty(p.available, p.unit)} available`].filter(Boolean).join(" · "),
       })),
     [parts],
   );
@@ -571,7 +573,7 @@ function ItemRow({
       {part && (
         <p className={cn("text-sm", short ? "text-warning-text" : "text-muted-foreground")}>
           {formatINR(part.sellingPrice / 100)} · {formatQty(part.available, part.unit)} available
-          {short ? " at this branch; the job sheet will mark it pending." : ""}
+          {short ? " at this branch; the job card will mark it pending." : ""}
         </p>
       )}
     </li>
@@ -634,7 +636,7 @@ function JobSheetPreview({
   if (workOrder) {
     return (
       <div className="flex flex-col gap-2 border-t border-border pt-4">
-        <p className="text-sm font-medium text-foreground">{completed ? "Job sheet" : "Job sheet already open"}</p>
+        <p className="text-sm font-medium text-foreground">{completed ? "Job card" : "Job card already open"}</p>
         <p className="text-sm text-muted-foreground">
           <Link href={`/job-sheets/${workOrder.id}`} className="font-mono text-primary hover:underline">
             {workOrder.number}
@@ -647,7 +649,7 @@ function JobSheetPreview({
   if (completed) return null;
   return (
     <div className="flex flex-col gap-3 border-t border-border pt-4">
-      <p className="text-sm font-medium text-foreground">Will create job sheet: {planSummary(plan)}</p>
+      <p className="text-sm font-medium text-foreground">Will create job card: {planSummary(plan)}</p>
 
       {plan.tasks.length === 0 ? (
         <p className="text-sm text-muted-foreground">Nothing to do yet. Items with an action other than No Action or Monitor become tasks.</p>

@@ -25,8 +25,8 @@ import { createServiceOrderSchema, type CreateServiceOrderInput } from "./create
 type Staff = { id: string; name: string }[];
 
 /**
- * Create Service Order on one page, as in the reference flow: vehicle and owner, the visit,
- * services, parts and charges with the GST summary. Saves the Job ID and the Service Order
+ * Create Job Card on one page, as in the reference flow: vehicle and owner, the visit,
+ * services, parts and charges with the GST summary. Saves the Job ID and the Job Card
  * together, then opens it.
  */
 export function CreateServiceOrderForm({
@@ -163,11 +163,11 @@ export function CreateServiceOrderForm({
             </CardContent>
           </Card>
 
-          <LineCards form={lines} options={options} partsHint="Parts picked from inventory are reserved when the Service Order is created; a typed name is an outside part, billed but not taken from stock." />
+          <LineCards form={lines} options={options} partsHint="Parts picked from inventory are reserved when the Job Card is created; a typed name is an outside part, billed but not taken from stock." />
 
           <Card>
             <CardContent>
-              <FormField label="Notes" error={errors.notes?.message} help="Instructions for the workshop. Shown on the Service Order.">
+              <FormField label="Notes" error={errors.notes?.message} help="Instructions for the workshop. Shown on the Job Card.">
                 {(p) => <Textarea {...p} {...register("notes")} rows={3} placeholder="Customer will collect after 6 pm. Keep the old brake pads." />}
               </FormField>
             </CardContent>
@@ -177,17 +177,17 @@ export function CreateServiceOrderForm({
         <div className="xl:sticky xl:top-4 xl:self-start">
           <Card>
             <CardHeader>
-              <CardTitle>Service Order Summary</CardTitle>
+              <CardTitle>Job Card Summary</CardTitle>
             </CardHeader>
             <CardContent className="flex flex-col gap-4">
               <SummaryFields form={lines} interState={false} />
               <div className="flex flex-col gap-2">
                 <Button type="submit" disabled={pending}>
-                  {pending ? "Creating…" : "Create Service Order"}
+                  {pending ? "Creating…" : "Create Job Card"}
                 </Button>
                 <Button variant="ghost" asChild><Link href="/job-sheets">Cancel</Link></Button>
               </div>
-              <p className="text-xs text-muted-foreground">Creates the Job ID and the Service Order. Services and parts can still be changed until work is complete.</p>
+              <p className="text-xs text-muted-foreground">Creates the Job ID and the Job Card. Services and parts can still be changed until work is complete.</p>
             </CardContent>
           </Card>
         </div>

@@ -41,7 +41,7 @@ export default async function SubscriptionsPage({ searchParams }: PageProps<"/ad
   const filters = parseSubscriptionFilters(sp);
   const { q, page, size } = parseListParams(sp);
   const [plans, totals, { rows, total }] = await Promise.all([listPlans(), subscriptionTotals(), listSubscriptions(filters, q, page, size)]);
-  const filtered = Boolean(q || filters.cycle || filters.planId || filters.status !== "live");
+  const filtered = Boolean(q || filters.cycle || filters.planId || filters.status !== "all");
 
   return (
     <>
@@ -59,7 +59,7 @@ export default async function SubscriptionsPage({ searchParams }: PageProps<"/ad
         param="status"
         label="Subscription status"
         value={filters.status}
-        defaultValue="live"
+        defaultValue="all"
         options={SUBSCRIPTION_FILTERS.status.map((s) => ({ value: s, label: STATUS_LABELS[s] }))}
       />
 

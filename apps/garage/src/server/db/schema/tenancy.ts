@@ -249,7 +249,7 @@ export const staff = pgTable(
       .references(() => garage.id, { onDelete: "cascade" }),
     userId: text().references(() => user.id, { onDelete: "set null" }),
     roleId: uuid().references(() => role.id, { onDelete: "set null" }),
-    employeeCode: text().notNull(), // EMP-0012
+    employeeCode: text().notNull(), // CVG001_0012
     name: text().notNull(),
     phone: text(),
     email: text(),

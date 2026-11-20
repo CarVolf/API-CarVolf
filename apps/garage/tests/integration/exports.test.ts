@@ -260,11 +260,11 @@ describe.skipIf(!url)("CSV exports (integration)", () => {
         excluded: (t) => `MH 12 ${t}A 1001`,
       },
       {
-        name: "job sheets",
+        name: "job cards",
         route: () => import("@/app/(garage)/job-sheets/export/route"),
         right: "job_sheets.export",
         query: "tab=all&status=awaiting_qc&engineer=all",
-        header: "WO No.,Job ID,Customer,Vehicle,Registration,Engineer,Bay,Started,Expected,Overdue,Status,Est. Total",
+        header: "Job Card No.,Job ID,Customer,Vehicle,Registration,Engineer,Bay,Started,Expected,Overdue,Status,Est. Total",
         match: (t) => `WO-${t}1,JOB${t}${stamp}1,Ravi Sharma ${t}`,
         excluded: (t) => `WO-${t}2`,
       },
@@ -299,17 +299,18 @@ describe.skipIf(!url)("CSV exports (integration)", () => {
         name: "delivery",
         route: () => import("@/app/(garage)/delivery/export/route"),
         right: "delivery.export",
-        query: "tab=delivered",
-        header: "Job ID,WO No.,Customer,Vehicle,Registration,Bill,Balance,Status,Gate Pass No.,Ready Since,Delivered",
-        match: (t) => `JOB${t}${stamp}2,WO-${t}2,Pune Fleet ${t}`,
-        excluded: (t) => `JOB${t}${stamp}1`,
+        // Delivered vehicles are under Completed Jobs now, so the delivery list only has what's still to leave.
+        query: "tab=ready",
+        header: "Job ID,Job Card No.,Customer,Vehicle,Registration,Bill,Balance,Status,Gate Pass No.,Ready Since,Delivered",
+        match: (t) => `JOB${t}${stamp}1,WO-${t}1,Ravi Sharma ${t}`,
+        excluded: (t) => `JOB${t}${stamp}2`,
       },
       {
         name: "QC history",
         route: () => import("@/app/(garage)/qc/history/export/route"),
         right: "qc.export",
         query: "result=fail",
-        header: "Checked,WO No.,Job ID,Vehicle,Registration,Attempt,Result,Score,Failed Items,Inspector",
+        header: "Checked,Job Card No.,Job ID,Vehicle,Registration,Attempt,Result,Score,Failed Items,Inspector",
         match: (t) => `WO-${t}2,JOB${t}${stamp}2`,
         excluded: (t) => `WO-${t}1`,
       },
@@ -329,10 +330,12 @@ describe.skipIf(!url)("CSV exports (integration)", () => {
       expect(filtered[1]).toContain(c.match("B"));
       expect(filtered.join("\n")).not.toContain(c.excluded("B"));
 
-      // Unfiltered, garage B sees both of its rows and none of garage A's.
-      const all = (await lines(await GET(req(c.name === "job sheets" ? "tab=all&engineer=all" : c.name === "delivery" ? "tab=all" : "")))).join("\n");
+      // Unfiltered, garage B sees its rows and none of garage A's. For job cards and delivery,
+      // "All" is only what that page works on (open job cards, vehicles still to leave), so a
+      // row in another state stays out.
+      const all = (await lines(await GET(req("")))).join("\n");
       expect(all).toContain(c.match("B"));
-      expect(all).toContain(c.excluded("B"));
+      if (c.name !== "job cards" && c.name !== "delivery") expect(all).toContain(c.excluded("B"));
       expect(all).not.toContain(c.match("A"));
       expect(all).not.toContain(c.excluded("A"));
       expect(all).not.toContain(`EXPA${stamp}`);

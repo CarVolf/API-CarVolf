@@ -19,7 +19,7 @@ export function QcQueueTable({ rows, now }: { rows: QcQueueRow[]; now: string })
   const at = new Date(now);
   const columns: Columns<QcQueueRow> = [
     q.accessor("number", {
-      header: "WO No.",
+      header: "Job Card No.",
       cell: ({ row }) => (
         <Link href={`/qc/${row.original.id}`} className="font-mono whitespace-nowrap text-primary hover:underline">
           {row.original.number}
@@ -65,8 +65,8 @@ export function QcQueueTable({ rows, now }: { rows: QcQueueRow[]; now: string })
       data={rows}
       getRowId={(r) => r.id}
       onRowClick={(r) => router.push(`/qc/${r.id}`)}
-      caption="Job sheets waiting for QC"
-      empty={<EmptyState icon={ClipboardCheck} title="Nothing waiting for QC" description="Job sheets appear here when the technician marks work complete." />}
+      caption="Job cards waiting for QC"
+      empty={<EmptyState icon={ClipboardCheck} title="Nothing waiting for QC" description="Job cards appear here when the technician marks work complete." />}
     />
   );
 }
@@ -75,7 +75,7 @@ const h = columnHelper<QcHistoryRow>();
 
 const historyColumns: Columns<QcHistoryRow> = [
   h.accessor("checkedAt", { header: "Checked", cell: ({ row }) => <span className="whitespace-nowrap">{formatDateTime(row.original.checkedAt)}</span> }),
-  h.accessor("number", { header: "WO No.", cell: ({ row }) => <span className="font-mono whitespace-nowrap">{row.original.number}</span> }),
+  h.accessor("number", { header: "Job Card No.", cell: ({ row }) => <span className="font-mono whitespace-nowrap">{row.original.number}</span> }),
   h.accessor("vehicle", {
     header: "Vehicle",
     cell: ({ row }) => (
@@ -113,7 +113,7 @@ export function QcHistoryTable({ rows, filtered }: { rows: QcHistoryRow[]; filte
       meta={{ checkedAt: { sortKey: "checked" }, attempt: { align: "right" }, score: { align: "right", sortKey: "score" } }}
       empty={
         filtered ? (
-          <EmptyState icon={History} title="No QC checks match" description="Try a WO number, Job ID or registration number, or clear the filter." action={<ClearFiltersButton />} />
+          <EmptyState icon={History} title="No QC checks match" description="Try a job card number, Job ID or registration number, or clear the filter." action={<ClearFiltersButton />} />
         ) : (
           <EmptyState icon={History} title="No QC checks yet" description="Every pass and fail is recorded here." />
         )

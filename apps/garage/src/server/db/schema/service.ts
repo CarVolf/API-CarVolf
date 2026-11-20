@@ -31,7 +31,7 @@ import { bay, branch, garage, garageService, staff } from "./tenancy";
 
 /*
  * The service journey. One job = one customer visit = one Job ID (CVG001_0142).
- * Every document of the visit (inspection, estimate, job sheet, invoice, gate pass) points at it.
+ * Every document of the visit (inspection, estimate, job card, invoice, gate pass) points at it.
  */
 
 const garageId = () =>
@@ -110,7 +110,7 @@ export const inspection = pgTable(
     jobId: uuid()
       .notNull()
       .references(() => job.id, { onDelete: "cascade" }),
-    number: text().notNull(), // INS-0218
+    number: text().notNull(), // CVG001_0218
     type: inspectionType().notNull().default("pre_service"),
     status: inspectionStatus().notNull().default("draft"),
     priority: priority().notNull().default("medium"),
@@ -157,7 +157,7 @@ export const estimate = pgTable(
     jobId: uuid()
       .notNull()
       .references(() => job.id, { onDelete: "cascade" }),
-    number: text().notNull(), // EST-0387
+    number: text().notNull(), // CVG001_0387
     version: smallint().notNull().default(1),
     isCurrent: boolean().notNull().default(true),
     status: estimateStatus().notNull().default("draft"),
@@ -182,7 +182,7 @@ export const estimate = pgTable(
   ],
 );
 
-/** Shared shape of a priced document line (estimate, job sheet, invoice). Amounts in paise. */
+/** Shared shape of a priced document line (estimate, job card, invoice). Amounts in paise. */
 const pricedLine = () => ({
   kind: lineKind().notNull(),
   garageServiceId: uuid().references(() => garageService.id, { onDelete: "set null" }),
@@ -213,7 +213,7 @@ export const estimateLine = pgTable(
   (t) => [index("estimate_line_estimate_idx").on(t.estimateId, t.sortOrder)],
 );
 
-// ---------- Job sheet (work order) ----------
+// ---------- Job card (job card) ----------
 
 export const workOrder = pgTable(
   "work_order",
@@ -223,7 +223,7 @@ export const workOrder = pgTable(
     jobId: uuid()
       .notNull()
       .references(() => job.id, { onDelete: "cascade" }),
-    number: text().notNull(), // WO-2026-0214
+    number: text().notNull(), // CVG001_0214 (older: WO-2026-0214)
     source: workOrderSource().notNull().default("manual"),
     sourceInspectionId: uuid().references(() => inspection.id, { onDelete: "set null" }),
     sourceEstimateId: uuid().references(() => estimate.id, { onDelete: "set null" }),
@@ -234,7 +234,7 @@ export const workOrder = pgTable(
     startedAt: tstz(),
     expectedDeliveryAt: tstz(),
     completedAt: tstz(),
-    /** Completed job sheets lock; reopening increments this and unlocks services/parts. */
+    /** Completed job cards lock; reopening increments this and unlocks services/parts. */
     isLocked: boolean().notNull().default(false),
     reopenCount: smallint().notNull().default(0),
     estimatedTotal: money().notNull().default(0),
@@ -245,9 +245,9 @@ export const workOrder = pgTable(
     index("work_order_job_idx").on(t.jobId),
     index("work_order_garage_status_idx").on(t.garageId, t.status, t.expectedDeliveryAt),
     index("work_order_engineer_idx").on(t.engineerStaffId, t.status),
-    // Job sheets list (All tab): newest first.
+    // Job cards list (All tab): newest first.
     index("work_order_garage_created_idx").on(t.garageId, t.createdAt, t.id),
-    // Completed today (job sheet stats), engineer performance by QC-pass date.
+    // Completed today (job card stats), engineer performance by QC-pass date.
     index("work_order_garage_completed_idx").on(t.garageId, t.completedAt).where(sql`${t.completedAt} is not null`),
   ],
 );
@@ -380,7 +380,7 @@ export const gatePass = pgTable(
     deliveryId: uuid()
       .notNull()
       .references(() => delivery.id, { onDelete: "cascade" }),
-    number: text().notNull(), // GP-2026-0077
+    number: text().notNull(), // CVG001_0077
     receiverName: text().notNull(),
     receiverPhone: text().notNull(),
     relation: receiverRelation().notNull().default("owner"),

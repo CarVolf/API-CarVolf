@@ -160,11 +160,11 @@ export default async function OverviewPage({
             />
           </Suspense>
           <p className="border-t border-border px-4 py-3 text-xs text-muted-foreground">
-            Jobs Completed counts Service Orders completed{" "}
+            Jobs Completed counts Job Cards completed{" "}
             {PERIOD_PHRASE[f.period]}. Avg. Turnaround runs from work started to
             work marked complete, before QC (the QC pass time when no completion
             was recorded). Rework Rate is failed QC attempts out of all QC
-            attempts {PERIOD_PHRASE[f.period]}. Active is open job sheets now.
+            attempts {PERIOD_PHRASE[f.period]}. Active is open job cards now.
           </p>
         </Card>
       )}
@@ -505,7 +505,7 @@ async function RecentActivity({ ctx }: { ctx: GarageContext }) {
       <EmptyState
         icon={History}
         title="No activity yet"
-        description="Check-ins, job sheets, invoices and payments are recorded here as they happen."
+        description="Check-ins, job cards, invoices and payments are recorded here as they happen."
       />
     );
   }
@@ -556,11 +556,11 @@ async function Engineers({
       <EmptyState
         icon={Wrench}
         title="No engineer activity in this period"
-        description="Rows appear once job sheets have an engineer assigned."
+        description="Rows appear once job cards have an engineer assigned."
         action={
           canJobSheets ? (
             <Button
-              variant="outline" asChild><Link href="/job-sheets">Go to Job Sheets</Link></Button>
+              variant="outline" asChild><Link href="/job-sheets">Go to Job Cards</Link></Button>
           ) : undefined
         }
       />

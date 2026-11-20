@@ -1,11 +1,8 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft } from "lucide-react";
 import { DocumentHeader, DocumentParties, DocumentSheet, DocumentSignatures, DocumentStyles } from "@/components/documents/document";
 import { PageHeader } from "@/components/layout/page-header";
 import { PrintButton } from "@/components/layout/print-button";
-import { Button } from "@/components/ui/button";
 import { getReceipt } from "@/features/payments/queries";
 import { PAYMENT_METHODS } from "@/features/payments/service";
 import { formatDate, formatDateTime, formatINR } from "@/lib/format";
@@ -30,12 +27,11 @@ export default async function ReceiptPage({ params }: Props) {
   return (
     <>
       <DocumentStyles />
-      <PageHeader
+      <PageHeader back={back.href}
         title={`Receipt ${p.receiptNumber}`}
         description={`${formatINR(p.amount / 100)} from ${r.customerName} by ${PAYMENT_METHODS[p.method]}. Print or save as PDF for the customer.`}
         actions={
           <>
-            <Button variant="outline" asChild><Link href={back.href}><ArrowLeft />{back.label}</Link></Button>
             <PrintButton label="Print Receipt" />
           </>
         }
@@ -44,14 +40,13 @@ export default async function ReceiptPage({ params }: Props) {
         <DocumentHeader
           issuer={r.print.issuer}
           title="Payment Receipt"
-          number={p.receiptNumber}
           flag={flag}
-          meta={[
-            { label: "Date", value: formatDate(p.receivedAt) },
-            { label: "Branch", value: r.branchName },
-          ]}
         />
         <DocumentParties
+          details={{ title: "Receipt Details", numberLabel: "Receipt No.", number: p.receiptNumber, meta: [
+            { label: "Date", value: formatDate(p.receivedAt) },
+            { label: "Branch", value: r.branchName },
+          ] }}
           left={{ label: "Received From", lines: [r.customerName, <span key="c" className="font-mono">{r.customerCode}</span>, `Mobile ${formatMobile(r.customerPhone)}`] }}
           right={{
             label: "Payment",

@@ -84,7 +84,7 @@ export function BrandingForm({ defaults, canEdit }: { defaults: BrandingInput; c
                   render={({ field }) => (
                     <label className="flex min-h-10 items-center gap-2 text-sm">
                       <Checkbox checked={Boolean(field.value)} disabled={!canEdit} onCheckedChange={(v) => field.onChange(Boolean(v))} />
-                      Invoices, estimates, job sheets and receipts
+                      Invoices, estimates, job cards and receipts
                     </label>
                   )}
                 />

@@ -1,9 +1,6 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { connection } from "next/server";
-import { ArrowLeft } from "lucide-react";
 import { PageHeader } from "@/components/layout/page-header";
-import { Button } from "@/components/ui/button";
 import { GateView } from "@/features/delivery/gate-view";
 import { findGatePassByNumber, findGatePassByToken } from "@/features/delivery/queries";
 import { requireModule } from "@/server/auth/session";
@@ -25,12 +22,9 @@ export default async function GatePage({ searchParams }: PageProps<"/delivery/ga
 
   return (
     <>
-      <PageHeader
+      <PageHeader back="/delivery"
         title="Gate"
         description="Scan the gate pass QR or enter the pass number and OTP. Release only on a green result."
-        actions={
-          <Button variant="outline" size="lg" asChild><Link href="/delivery"><ArrowLeft />Ready to Deliver</Link></Button>
-        }
       />
       <GateView key={`${mode}:${lookup?.passId ?? gp ?? ""}`} mode={mode} lookup={lookup} token={token && lookup ? token : null} searched={gp} />
     </>

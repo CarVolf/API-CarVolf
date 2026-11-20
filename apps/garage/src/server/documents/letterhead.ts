@@ -17,7 +17,7 @@ export type Letterhead = Awaited<ReturnType<typeof letterhead>>;
 export async function letterhead(garageId: string, branchId: string) {
   const [[g], [b], settings] = await Promise.all([
     db
-      .select({ name: garage.name, legalName: garage.legalName, gstin: garage.gstin, pan: garage.pan, phone: garage.phone, email: garage.email })
+      .select({ name: garage.name, legalName: garage.legalName, gstin: garage.gstin, pan: garage.pan, phone: garage.phone, email: garage.email, website: garage.website })
       .from(garage)
       .where(eq(garage.id, garageId)),
     db
@@ -47,6 +47,7 @@ export async function letterhead(garageId: string, branchId: string) {
     address,
     phone: br?.phone ?? g!.phone,
     email: br?.email ?? g!.email,
+    website: g!.website,
     gstin: br?.gstin ?? g!.gstin,
   } satisfies DocumentIssuer;
   return {
@@ -60,7 +61,7 @@ export async function letterhead(garageId: string, branchId: string) {
   };
 }
 
-/** Issuer line for branch documents (job sheet, RWR report): "Garage · Branch". */
+/** Issuer line for branch documents (job card, RWR report): "Garage · Branch". */
 export function branchIssuer(lh: Letterhead): DocumentIssuer {
   const suffix = lh.branchName ? ` · ${lh.branchName}` : "";
   return {

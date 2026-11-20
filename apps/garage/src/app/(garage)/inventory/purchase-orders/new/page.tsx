@@ -41,7 +41,7 @@ export default async function NewPurchaseOrderPage({ searchParams }: PageProps<"
 
   return (
     <>
-      <PageHeader title="Create Purchase Order" description="The PO number is assigned when you first save. Unit costs can be left blank for the supplier to fill." />
+      <PageHeader back="/inventory/purchase-orders" title="Create Purchase Order" description="The PO number is assigned when you first save. Unit costs can be left blank for the supplier to fill." />
       <PurchaseOrderForm options={options} defaults={defaults} canPlace={can(ctx.access, "inventory", "edit")} />
     </>
   );

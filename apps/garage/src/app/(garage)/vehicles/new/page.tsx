@@ -18,7 +18,7 @@ export default async function NewCustomerVehiclePage({ searchParams }: PageProps
 
   return (
     <>
-      <PageHeader
+      <PageHeader back="/vehicles"
         title={owner ? `Add Vehicle for ${owner.name}` : "Add Customer & Vehicle"}
         description={owner ? "The vehicle is added to this customer." : "Every customer comes in with their vehicle. Search the name first to avoid a duplicate."}
       />

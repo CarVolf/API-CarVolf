@@ -16,7 +16,7 @@ import { requireModule } from "@/server/auth/session";
 import { SectionTabs } from "@/components/layout/section-tabs";
 import { TabsRow } from "@/components/layout/tabs-row";
 
-export const metadata: Metadata = { title: "Completed Services" };
+export const metadata: Metadata = { title: "Completed Jobs" };
 
 export default async function CompletedPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const ctx = await requireModule("completed");
@@ -39,7 +39,7 @@ export default async function CompletedPage({ searchParams }: { searchParams: Pr
   return (
     <>
       <PageHeader
-        title="Completed Services"
+        title="Completed Jobs"
         description={`Vehicles delivered from ${ctx.branch.name}, with what was billed and what is still due.`}
       />
       {/* One row: section tabs, then the filters and Export facing them (design system → TabsRow). */}
@@ -51,7 +51,7 @@ export default async function CompletedPage({ searchParams }: { searchParams: Pr
           </>
         }
       >
-        <SectionTabs entry="service_order" access={ctx.access} label="Service Orders" className="mb-0" />
+        <SectionTabs entry="service_order" access={ctx.access} label="Job Cards" className="mb-0" />
       </TabsRow>
       <div className="mb-4 grid grid-cols-2 gap-4 lg:grid-cols-4">
         <StatCard label={`Completed (${period})`} value={stats.completed} />

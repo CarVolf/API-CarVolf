@@ -2,7 +2,7 @@
 
 import { and, eq } from "drizzle-orm";
 import { db } from "@/server/db";
-import { invoice, job } from "@/server/db/schema";
+import { invoice } from "@/server/db/schema";
 import { assertCan, ForbiddenError, type GarageContext } from "@/server/auth/session";
 import { StockError } from "@/server/inventory/stock";
 import { limitAll, RATE_LIMITS, tooManyMessage } from "@/server/rate-limit";

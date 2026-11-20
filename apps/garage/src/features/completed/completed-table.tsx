@@ -83,9 +83,9 @@ export function CompletedTable({ rows, filtered }: { rows: CompletedRow[]; filte
       }}
       empty={
         filtered ? (
-          <EmptyState icon={CircleCheckBig} title="No completed services match" description="Try another year, service, technician or payment status, or clear the search." action={<ClearFiltersButton />} />
+          <EmptyState icon={CircleCheckBig} title="No completed jobs match" description="Try another year, service, technician or payment status, or clear the search." action={<ClearFiltersButton />} />
         ) : (
-          <EmptyState icon={CircleCheckBig} title="No completed services yet" description="Jobs appear here once the vehicle is delivered to the customer." />
+          <EmptyState icon={CircleCheckBig} title="No completed jobs yet" description="Jobs appear here once the vehicle is delivered to the customer." />
         )
       }
     />

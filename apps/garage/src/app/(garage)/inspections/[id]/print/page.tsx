@@ -1,27 +1,17 @@
+import { customerRows, vehicleRows } from "@/components/documents/party-rows";
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft } from "lucide-react";
+
 import { DocumentHeader, DocumentParties, DocumentSheet, DocumentSignatures, DocumentStyles } from "@/components/documents/document";
 import { PageHeader } from "@/components/layout/page-header";
 import { PrintButton } from "@/components/layout/print-button";
-import { Button } from "@/components/ui/button";
-import {
-  CUSTOM_SECTION,
-  FUEL_LEVELS,
-  INSPECTION_ACTIONS,
-  INSPECTION_CONDITIONS,
-  INSPECTION_SECTIONS,
-  INSPECTION_TYPES,
-  inspectionSectionLabel,
-  type InspectionAction,
-  type InspectionCondition,
-} from "@/config/checklists";
+
+import { CUSTOM_SECTION, INSPECTION_ACTIONS, INSPECTION_CONDITIONS, INSPECTION_SECTIONS, INSPECTION_TYPES, inspectionSectionLabel, type InspectionAction, type InspectionCondition } from "@/config/checklists";
 import { inspectionResult, priorityTag } from "@/config/status";
 import { getInspection } from "@/features/inspections/queries";
 import { letterhead } from "@/server/documents/letterhead";
-import { formatDate, formatDateTime, formatKm } from "@/lib/format";
-import { formatMobile } from "@/lib/validation";
+import { formatDate } from "@/lib/format";
+
 import { requireModule } from "@/server/auth/session";
 
 export const metadata: Metadata = { title: "Print Inspection Report" };
@@ -47,12 +37,11 @@ export default async function PrintInspectionPage({ params }: { params: Promise<
   return (
     <>
       <DocumentStyles />
-      <PageHeader
+      <PageHeader back={`/inspections/${data.id}`}
         title={`Print ${data.number}`}
         description={data.status === "completed" ? "A4 inspection report for the customer." : "This inspection isn't completed yet; the report is marked Draft."}
         actions={
           <>
-            <Button variant="outline" asChild><Link href={`/inspections/${data.id}`}><ArrowLeft />Back to Inspection</Link></Button>
             <PrintButton label="Print Report" />
           </>
         }
@@ -61,31 +50,20 @@ export default async function PrintInspectionPage({ params }: { params: Promise<
         <DocumentHeader
           issuer={issuer}
           title="Inspection Report"
-          number={data.number}
           flag={data.status === "completed" ? null : "Draft"}
-          meta={[
+        />
+        <DocumentParties
+          details={{ title: "Service Details", numberLabel: "Inspection No.", number: data.number, meta: [
             { label: "Job ID", value: <span className="font-mono">{job.jobNumber}</span> },
             { label: "Date", value: formatDate(data.completedAt ?? data.createdAt) },
             { label: "Type", value: INSPECTION_TYPES[data.type] },
             { label: "Priority", value: priorityTag[data.priority].label },
             { label: "Inspector", value: data.inspector ?? "—" },
-          ]}
-        />
-        <DocumentParties
-          left={{
-            label: "Customer",
-            lines: [job.customer.name, `Phone ${formatMobile(job.customer.phone)}`, job.customer.gstin ? `GSTIN ${job.customer.gstin}` : null],
-          }}
+          ] }}
+          left={{ label: "Customer Details", rows: customerRows(job.customer) }}
           right={{
-            label: "Vehicle",
-            lines: [
-              [job.vehicle.make, job.vehicle.model, job.vehicle.variant].filter(Boolean).join(" "),
-              <span key="r" className="font-mono">
-                {job.vehicle.registrationNo}
-              </span>,
-              [job.odometerIn != null ? `Odometer ${formatKm(job.odometerIn)}` : null, job.fuelIn ? `Fuel ${FUEL_LEVELS[job.fuelIn]}` : null].filter(Boolean).join(" · ") || null,
-              `Checked in ${formatDateTime(job.checkedInAt)}`,
-            ],
+            label: "Vehicle Details",
+            rows: vehicleRows({ ...job.vehicle, fuel: job.vehicle.fuelType, title: [job.vehicle.make, job.vehicle.model, job.vehicle.variant].filter(Boolean).join(" "), odometerKm: job.odometerIn }),
           }}
         />
 

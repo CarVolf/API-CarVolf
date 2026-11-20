@@ -38,7 +38,7 @@ export default async function EstimatesPage({ searchParams }: Props) {
     <>
       <PageHeader
         title="Estimates"
-        description={`Quotes for vehicles at ${ctx.branch.name}. Current versions only; approval opens the job sheet.`}
+        description={`Quotes for vehicles at ${ctx.branch.name}. Current versions only; approval opens the job card.`}
         actions={
           <>
             <ExportCsvButton href="/estimates/export" params={sp} access={ctx.access} module="estimates" />

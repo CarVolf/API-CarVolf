@@ -29,7 +29,7 @@ export const STOCK_REASON_LABELS = {
 } as const;
 export type StockReasonKey = keyof typeof STOCK_REASON_LABELS;
 
-/** Manual adjustments only; receipts and job sheet issues have their own flows. */
+/** Manual adjustments only; receipts and job card issues have their own flows. */
 export const ADJUST_REASONS = {
   add: ["correction", "customer_return"],
   remove: ["damaged", "correction"],

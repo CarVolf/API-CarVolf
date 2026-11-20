@@ -29,9 +29,9 @@ function actorOf(ctx: GarageContext) {
   return { permissions: ctx.access.permissions, hasStaffSettings: can(ctx.access, "staff", "settings") };
 }
 
-/** Start the employee series after the highest code already in use (the seed wrote EMP-0001.. directly). */
+/** Start the employee series after the highest code already in use (the seed wrote EMP-0001.. directly; new codes are CVG001_0001). */
 async function alignEmployeeSequence(tx: Tx, garageId: string) {
-  const maxUsed = sql<number>`coalesce((select max(substring(${staff.employeeCode} from '^EMP-([0-9]+)$')::bigint) from ${staff} where ${staff.garageId} = ${garageId}), 0) + 1`;
+  const maxUsed = sql<number>`coalesce((select max(substring(${staff.employeeCode} from '^(?:EMP-|[A-Z0-9-]+_)([0-9]+)$')::bigint) from ${staff} where ${staff.garageId} = ${garageId}), 0) + 1`;
   await tx
     .insert(documentSequence)
     .values({ garageId, kind: "employee", period: "", nextValue: maxUsed })

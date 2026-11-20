@@ -27,10 +27,10 @@ export default async function QcHistoryPage({ searchParams }: PageProps<"/qc/his
       <QcOverview
         branchName={ctx.branch.name}
         actions={<ExportCsvButton href="/qc/history/export" params={sp} access={ctx.access} module="qc" />}
-        sectionTabs={<SectionTabs entry="service_order" access={ctx.access} label="Service Orders" className="mb-0" />}
+        sectionTabs={<SectionTabs entry="service_order" access={ctx.access} label="Job Cards" className="mb-0" />}
       />
       <Card className="gap-0 py-0">
-        <TableToolbar placeholder="WO number, Job ID or registration">
+        <TableToolbar placeholder="job card number, Job ID or registration">
           <UrlSelectFilter param="result" label="Result" options={RESULT_OPTIONS} />
         </TableToolbar>
         <QcHistoryTable rows={rows} filtered={Boolean(params.q || result)} />

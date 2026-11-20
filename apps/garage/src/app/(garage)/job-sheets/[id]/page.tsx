@@ -24,9 +24,10 @@ import { can } from "@/lib/access";
 import { formatDate, formatDateTime, formatDuration, formatINR } from "@/lib/format";
 import { documentTotals } from "@/lib/money";
 import { formatQty, toMilli } from "@/lib/quantity";
+import { SuperAdminDeleteButton } from "@/features/platform/support/erase-ui";
 import { requireModule } from "@/server/auth/session";
 
-export const metadata: Metadata = { title: "Service Order" };
+export const metadata: Metadata = { title: "Job Card" };
 
 type Line = JobSheetDetail["lines"][number];
 
@@ -151,7 +152,7 @@ export default async function JobSheetPage({ params }: PageProps<"/job-sheets/[i
 
   return (
     <>
-      <PageHeader
+      <PageHeader back="/job-sheets"
         title={wo.number}
         description={
           <>
@@ -162,6 +163,7 @@ export default async function JobSheetPage({ params }: PageProps<"/job-sheets/[i
           </>
         }
         actions={
+          <>
           <SheetActions
             woId={wo.id}
             number={wo.number}
@@ -172,6 +174,8 @@ export default async function JobSheetPage({ params }: PageProps<"/job-sheets/[i
             qc={qcOn}
             can={{ edit: canEdit, reopen: can(ctx.access, "job_sheets", "settings"), rwr: can(ctx.access, "rwr", "create") }}
           />
+            {ctx.support && <SuperAdminDeleteButton kind="service_order" id={wo.id} number={wo.number} />}
+          </>
         }
       />
 
@@ -209,7 +213,7 @@ export default async function JobSheetPage({ params }: PageProps<"/job-sheets/[i
         {wo.isLocked && (
           <p className="flex items-center gap-2 rounded-md bg-muted px-3 py-2 text-sm text-muted-foreground">
             <Lock className="size-4 text-muted-foreground" aria-hidden />
-            Completed {wo.completedAt ? formatDateTime(wo.completedAt) : ""} and locked. Reopening needs the Service Orders settings right.
+            Completed {wo.completedAt ? formatDateTime(wo.completedAt) : ""} and locked. Reopening needs the Job Cards settings right.
           </p>
         )}
         {wo.status === "awaiting_qc" && (
@@ -252,7 +256,7 @@ export default async function JobSheetPage({ params }: PageProps<"/job-sheets/[i
             {pendingParts > 0 && (
               <p className="mx-4 mb-3 rounded-md bg-background px-3 py-2 text-sm text-muted-foreground">
                 {pendingParts} {pendingParts === 1 ? "part is" : "parts are"} short. {openPos.length ? `On order: ${openPos.map((p) => p.number).join(", ")}. ` : ""}
-                Parts received against a PO are reserved for this Service Order automatically.
+                Parts received against a PO are reserved for this Job Card automatically.
               </p>
             )}
             {amountTable(partLines, { parts: true, empty: "No parts. Add one from Quick Actions." })}
@@ -383,10 +387,10 @@ export default async function JobSheetPage({ params }: PageProps<"/job-sheets/[i
                   <Link href={`/inspections/${data.inspection.id}`} className="font-mono text-primary hover:underline">
                     {data.inspection.number}
                   </Link>
-                  . Tasks marked with an action there became tasks on this Service Order.
+                  . Tasks marked with an action there became tasks on this Job Card.
                 </p>
               ) : (
-                <EmptyState icon={ClipboardCheck} title="No inspection" description={wo.source === "estimate" ? "This Service Order was opened from an approved estimate." : wo.source === "manual" ? "This Service Order was created directly." : "This Service Order wasn't opened from an inspection."} />
+                <EmptyState icon={ClipboardCheck} title="No inspection" description={wo.source === "estimate" ? "This Job Card was opened from an approved estimate." : wo.source === "manual" ? "This Job Card was created directly." : "This Job Card wasn't opened from an inspection."} />
               )}
             </CardContent>
           </Card>

@@ -100,7 +100,7 @@ describe.skipIf(!url)("quality control (integration)", () => {
   });
 
   it("only checks sheets awaiting QC, with every item answered", async () => {
-    await expect(db.transaction((tx) => submitQcCheck(tx, ctx, { workOrderId: woId, inspectorStaffId: inspectorId, items: allItems() }))).rejects.toThrow(/only job sheets awaiting QC/);
+    await expect(db.transaction((tx) => submitQcCheck(tx, ctx, { workOrderId: woId, inspectorStaffId: inspectorId, items: allItems() }))).rejects.toThrow(/only job cards awaiting QC/);
     await db.transaction((tx) => startWorkOrder(tx, ctx, woId));
     await finishTasks();
     await db.transaction((tx) => completeWork(tx, ctx, woId));

@@ -1,11 +1,8 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { connection } from "next/server";
-import { ArrowLeft } from "lucide-react";
 import { DocumentHeader, DocumentSheet, DocumentStyles } from "@/components/documents/document";
 import { PageHeader } from "@/components/layout/page-header";
 import { PrintButton } from "@/components/layout/print-button";
-import { Button } from "@/components/ui/button";
 import { RWR_REASONS } from "@/config/checklists";
 import { RWR_EXPORT_LIMIT, rwrCasesForExport, rwrStats } from "@/features/rwr/queries";
 import { branchIssuer, letterhead } from "@/server/documents/letterhead";
@@ -55,12 +52,11 @@ export default async function RwrReportPage({ searchParams }: { searchParams: Pr
   return (
     <>
       <DocumentStyles />
-      <PageHeader
+      <PageHeader back={rwrHref(filters)}
         title="RWR Report"
         description={`${periodLabel(filters.period)} at ${ctx.branch.name}. Print or save as PDF from the print dialog.`}
         actions={
           <>
-            <Button variant="outline" asChild><Link href={rwrHref(filters)}><ArrowLeft />Back to RWR</Link></Button>
             <PrintButton label="Print Report" />
           </>
         }

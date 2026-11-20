@@ -17,6 +17,7 @@ import { PAYMENT_METHODS } from "@/features/payments/service";
 import { daysPastDue } from "@/features/payments/periods";
 import { can } from "@/lib/access";
 import { formatDate, formatDateTime, formatINR, formatRelativeDate } from "@/lib/format";
+import { SuperAdminDeleteButton } from "@/features/platform/support/erase-ui";
 import { requireModule } from "@/server/auth/session";
 
 export const metadata: Metadata = { title: "Invoice" };
@@ -41,10 +42,11 @@ export default async function InvoicePage({ params }: Props) {
   return (
     <>
       <DocumentStyles />
-      <PageHeader
+      <PageHeader back="/invoices"
         title={label}
         description={`${inv.customerName} · ${INVOICE_KIND_LABELS[inv.kind]}${data.job ? ` · ${data.job.jobNumber}` : " · Counter sale"}`}
         actions={
+          <>
           <InvoiceHeaderActions
             invoiceId={inv.id}
             label={label}
@@ -65,6 +67,8 @@ export default async function InvoicePage({ params }: Props) {
               reissue: can(ctx.access, "invoices", "create"),
             }}
           />
+            {ctx.support && <SuperAdminDeleteButton kind="invoice" id={inv.id} number={inv.number} />}
+          </>
         }
       />
 

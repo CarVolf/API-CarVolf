@@ -8,7 +8,7 @@ import { Progress } from "@/components/ui/progress"
 export interface ServiceCardProps extends Omit<React.ComponentProps<"div">, "title" | "children"> {
   /** Job name, e.g. `Brake overhaul`. */
   title: string
-  /** Secondary line, usually the service order number. */
+  /** Secondary line, usually the job card number. */
   subtitle?: string
   /** Completion, 0–100. @default 0 */
   progress?: number

@@ -232,13 +232,13 @@ export async function partFormOptions(): Promise<PartFormOptions> {
   return { categories, brands, models };
 }
 
-export type AdjustablePart = { id: string; name: string; partNumber: string; unit: string; onHand: string; reserved: string };
+export type AdjustablePart = { id: string; name: string; partNumber: string; category: string | null; unit: string; onHand: string; reserved: string };
 
 /** Live parts with their level in the active branch, for the Adjust Stock picker. */
 export async function adjustableParts(): Promise<AdjustablePart[]> {
   const ctx = await requireModule("inventory");
   return db
-    .select({ id: part.id, name: part.name, partNumber: part.partNumber, unit: part.unit, onHand: onHandSql, reserved: reservedSql })
+    .select({ id: part.id, name: part.name, partNumber: part.partNumber, category: part.category, unit: part.unit, onHand: onHandSql, reserved: reservedSql })
     .from(part)
     .leftJoin(stockLevel, and(eq(stockLevel.partId, part.id), eq(stockLevel.branchId, ctx.branch.id), eq(stockLevel.garageId, ctx.garage.id)))
     .where(liveInGarage(part, ctx.garage.id))
@@ -339,7 +339,7 @@ export async function getPart(id: string) {
 
 function refOf(m: { refType: string | null; poId: string | null; poNumber: string | null; woNumber: string | null }): LedgerRow["ref"] {
   if (m.refType === "purchase_order_line") return m.poId ? { kind: "purchase_order", id: m.poId, label: m.poNumber ?? "Purchase order" } : { kind: "other", label: "Purchase order" };
-  if (m.refType === "work_order_line") return { kind: "work_order", label: m.woNumber ?? "Job sheet" };
+  if (m.refType === "work_order_line") return { kind: "work_order", label: m.woNumber ?? "Job card" };
   if (m.refType) return { kind: "other", label: m.refType.replace(/_/g, " ") };
   return null;
 }

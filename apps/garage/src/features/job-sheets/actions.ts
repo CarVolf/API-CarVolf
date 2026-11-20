@@ -55,7 +55,7 @@ import {
  */
 
 const isUuid = (v: string) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v);
-const GONE: ActionResult<never> = { ok: false, message: "This job sheet no longer exists." };
+const GONE: ActionResult<never> = { ok: false, message: "This job card no longer exists." };
 
 async function guard(module: ModuleKey, right: Right): Promise<{ ctx: GarageContext; error?: never } | { ctx?: never; error: ActionResult<never> }> {
   try {
@@ -86,7 +86,7 @@ async function run<T>(module: ModuleKey, right: Right, id: string, work: (ctx: G
 type CreateServiceOrderResult = { id: string; number: string; jobNumber: string } | { openJob: { jobNumber: string } };
 
 /**
- * Create Service Order (one page): opens the visit (Job ID) and its Service Order with its
+ * Create Job Card (one page): opens the visit (Job ID) and its Job Card with its
  * services, parts and charges in one transaction. The owner comes from the vehicle record.
  * Lines are priced like an estimate (document discount spread over the lines; 0% without GST)
  * and parts reserve stock through createWorkOrder.
@@ -151,11 +151,11 @@ export async function createServiceOrder(input: CreateServiceOrderInput): Promis
         })),
       });
       await setJobStage(tx, ctx, await lockJob(tx, ctx.garage.id, visit.id), "in_service", "Moved to In Service");
-      await addJobEvent(tx, ctx, visit.id, "work_order_created", `Service Order ${wo.number} created`, { workOrderId: wo.id, source: "manual" });
-      await logActivity(tx, ctx, { action: "create", entityType: "work_order", entityId: wo.id, summary: `Created Service Order ${wo.number} for ${veh.registrationNo} (${visit.jobNumber})` });
+      await addJobEvent(tx, ctx, visit.id, "work_order_created", `Job Card ${wo.number} created`, { workOrderId: wo.id, source: "manual" });
+      await logActivity(tx, ctx, { action: "create", entityType: "work_order", entityId: wo.id, summary: `Created Job Card ${wo.number} for ${veh.registrationNo} (${visit.jobNumber})` });
       return { id: wo.id, number: wo.number, jobNumber: visit.jobNumber };
     });
-    return { ok: true, data: r, message: `Service Order ${r.number} created.` };
+    return { ok: true, data: r, message: `Job Card ${r.number} created.` };
   } catch (err) {
     return known(err);
   }
@@ -166,7 +166,7 @@ export async function startWork(id: string) {
 }
 
 export async function updateTask(id: string, taskId: string, status: string) {
-  if (!isUuid(taskId) || !(TASK_STATUSES as readonly string[]).includes(status)) return { ok: false as const, message: "That task is no longer on the job sheet." };
+  if (!isUuid(taskId) || !(TASK_STATUSES as readonly string[]).includes(status)) return { ok: false as const, message: "That task is no longer on the job card." };
   return run("job_sheets", "edit", id, (ctx) => db.transaction((tx) => setTaskStatus(tx, ctx, id, taskId, status as TaskStatus)), (r) => `${r.title}: ${r.status === "done" ? "done" : r.status === "skipped" ? "skipped" : "not done"}.`);
 }
 
@@ -314,7 +314,7 @@ export async function addLine(id: string, input: AddLineInput): Promise<ActionRe
 }
 
 export async function removeLine(id: string, lineId: string) {
-  if (!isUuid(lineId)) return { ok: false as const, message: "That line is no longer on the job sheet." };
+  if (!isUuid(lineId)) return { ok: false as const, message: "That line is no longer on the job card." };
   return run("job_sheets", "edit", id, (ctx) => db.transaction((tx) => removeSheetLine(tx, ctx, id, lineId)), (r) => `${r.description} removed.`);
 }
 

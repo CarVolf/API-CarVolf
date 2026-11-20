@@ -1,11 +1,10 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft } from "lucide-react";
+
 import { DocumentHeader, DocumentParties, DocumentSheet, DocumentSignatures, DocumentStyles } from "@/components/documents/document";
 import { PageHeader } from "@/components/layout/page-header";
 import { PrintButton } from "@/components/layout/print-button";
-import { Button } from "@/components/ui/button";
+
 import { getPurchaseOrder } from "@/features/inventory/purchase-orders/queries";
 import { isInterState, lineGross, poTotals } from "@/features/inventory/purchase-orders/schemas";
 import { paymentTermsLabel } from "@/features/inventory/suppliers/schemas";
@@ -36,12 +35,11 @@ export default async function PrintPurchaseOrderPage({ params }: PageProps<"/inv
   return (
     <>
       <DocumentStyles />
-      <PageHeader
+      <PageHeader back={`/inventory/purchase-orders/${po.id}`}
         title={`Print ${po.number}`}
         description="A4. Prices left blank are for the supplier to fill in."
         actions={
           <>
-            <Button variant="outline" asChild><Link href={`/inventory/purchase-orders/${po.id}`}><ArrowLeft />Back to PO</Link></Button>
             <PrintButton label="Print PO" />
           </>
         }
@@ -50,16 +48,15 @@ export default async function PrintPurchaseOrderPage({ params }: PageProps<"/inv
         <DocumentHeader
           issuer={issuer}
           title="Purchase Order"
-          number={po.number}
           flag={po.status === "cancelled" ? "Cancelled" : null}
-          meta={[
-            { label: "Date", value: formatDate(po.approvedAt ?? po.createdAt) },
-            ...(po.expectedDate ? [{ label: "Expected", value: formatDate(po.expectedDate) }] : []),
-            { label: "Terms", value: paymentTermsLabel(po.paymentTermsDays) },
-          ]}
         />
 
         <DocumentParties
+          details={{ title: "Order Details", numberLabel: "PO No.", number: po.number, meta: [
+            { label: "Date", value: formatDate(po.approvedAt ?? po.createdAt) },
+            ...(po.expectedDate ? [{ label: "Expected", value: formatDate(po.expectedDate) }] : []),
+            { label: "Terms", value: paymentTermsLabel(po.paymentTermsDays) },
+          ] }}
           left={{
             label: "Supplier",
             lines: [

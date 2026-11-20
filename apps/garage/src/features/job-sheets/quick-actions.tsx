@@ -9,14 +9,14 @@ import { Input } from "@/components/ui/input";
 import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { useKept } from "@/components/ui/presence-for";
 import { fieldErrorsFrom } from "@/lib/action";
-import { formatINR } from "@/lib/format";
+import { formatDuration, formatPricePaise } from "@/lib/format";
 import { formatQty, toMilli } from "@/lib/quantity";
 import { addLine } from "./actions";
 import { addLineSchema, GST_RATES, paiseToInput } from "./schemas";
 import { useSheetAction } from "./sheet-actions";
 
-export type CatalogueService = { id: string; name: string; price: number; priceIncludesTax: boolean; taxRate: number; minutes: number };
-export type CataloguePart = { id: string; partNumber: string; name: string; unit: string; sellingPrice: number; taxRate: number; available: string };
+export type CatalogueService = { id: string; name: string; category: string | null; price: number; priceIncludesTax: boolean; taxRate: number; minutes: number };
+export type CataloguePart = { id: string; partNumber: string; name: string; category: string | null; brand: string | null; unit: string; sellingPrice: number; taxRate: number; available: string };
 
 type Mode = "service" | "part" | "labour";
 const TITLES: Record<Mode, string> = { service: "Add Service", part: "Add Part", labour: "Add Labour" };
@@ -75,9 +75,12 @@ function AddLineForm({ mode, woId, services, parts, onDone }: { mode: Mode; woId
   const [taxRate, setTaxRate] = useState("1800");
   const [errors, setErrors] = useState<Record<string, string[]>>({});
 
-  const serviceOptions = useMemo(() => services.map((s) => ({ value: s.id, label: `${s.name} · ${formatINR(s.price / 100)}` })), [services]);
+  const serviceOptions = useMemo(
+    () => services.map((s) => ({ value: s.id, label: s.name, group: s.category || "Other Services", sub: [formatPricePaise(s.price), s.minutes ? formatDuration(s.minutes) : null].filter(Boolean).join(" · ") })),
+    [services],
+  );
   const partOptions = useMemo(
-    () => parts.map((p) => ({ value: p.id, label: `${p.name} · ${p.partNumber} · ${formatQty(p.available, p.unit)} available` })),
+    () => parts.map((p) => ({ value: p.id, label: p.name, group: p.category || "Other Parts", sub: [p.partNumber, p.brand, formatPricePaise(p.sellingPrice), `${formatQty(p.available, p.unit)} available`].filter(Boolean).join(" · ") })),
     [parts],
   );
   const selectedPart = mode === "part" ? parts.find((p) => p.id === itemId) : undefined;
@@ -122,7 +125,7 @@ function AddLineForm({ mode, woId, services, parts, onDone }: { mode: Mode; woId
       <SheetHeader className="p-0 pb-6">
         <SheetTitle>{TITLES[mode]}</SheetTitle>
         <SheetDescription>
-          {mode === "part" ? "Stock is reserved for this job sheet now and issued at Work Complete." : mode === "service" ? "Adds the service and a task for it." : "Adds a labour line and a task for it."}
+          {mode === "part" ? "Stock is reserved for this job card now and issued at Work Complete." : mode === "service" ? "Adds the service and a task for it." : "Adds a labour line and a task for it."}
         </SheetDescription>
       </SheetHeader>
       <form id="add-line-form" method="post" noValidate onSubmit={submit} className="flex flex-1 flex-col gap-5 overflow-y-auto">

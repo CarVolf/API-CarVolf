@@ -17,7 +17,7 @@ export default async function QcQueuePage() {
     <>
       <QcOverview
         branchName={ctx.branch.name}
-        sectionTabs={<SectionTabs entry="service_order" access={ctx.access} label="Service Orders" className="mb-0" />}
+        sectionTabs={<SectionTabs entry="service_order" access={ctx.access} label="Job Cards" className="mb-0" />}
       />
       <Card className="gap-0 py-0">
         <QcQueueTable rows={rows} now={new Date().toISOString()} />

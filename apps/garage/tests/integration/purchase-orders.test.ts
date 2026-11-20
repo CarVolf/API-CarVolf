@@ -76,7 +76,7 @@ describe.skipIf(!url)("purchase orders (integration)", () => {
       createPurchaseOrderDraft(tx, ctx, { branchId, lines: [{ partId: pads, quantity: "10" }, { partId: oil, quantity: "5.5", unitCost: null }] }),
     );
     poId = po.id;
-    expect(po.number).toMatch(/^PO-\d+$/);
+    expect(po.number).toMatch(/^[A-Z0-9-]+_\d{4}$/);
     const [row] = await db.select().from(schema.purchaseOrder).where(eq(schema.purchaseOrder.id, poId));
     expect(row).toMatchObject({ status: "draft", paymentTermsDays: 30 });
     // 10 × ₹980 = ₹9,800 + 28% GST ₹2,744 = ₹12,544; oil unpriced counts as ₹0.
@@ -164,6 +164,6 @@ describe.skipIf(!url)("purchase orders (integration)", () => {
       .select({ summary: schema.activityLog.summary })
       .from(schema.activityLog)
       .where(and(eq(schema.activityLog.garageId, garageId), eq(schema.activityLog.entityId, po.id)));
-    expect(log.map((l) => l.summary)).toEqual(expect.arrayContaining([expect.stringMatching(/^Cancelled PO-/)]));
+    expect(log.map((l) => l.summary)).toEqual(expect.arrayContaining([expect.stringMatching(/^Cancelled [A-Z0-9-]+_\d{4}/)]));
   });
 });

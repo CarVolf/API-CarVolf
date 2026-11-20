@@ -1,7 +1,7 @@
 import { MODULE_GROUPS, type ModuleDef, type ModuleGroup, type ModuleKey } from "./modules";
 
 /*
- * The garage sidebar. One entry can stand for several modules (Service Order covers every
+ * The garage sidebar. One entry can stand for several modules (Job Card covers every
  * stage from Check-In to Completed); those pages share section tabs, see `sectionTabs`.
  * Access stays per module: an entry shows when its person can view any of its modules, and
  * it links to the first of them they can open. No UI imports, so tests can load it.
@@ -23,7 +23,7 @@ export type NavEntry = {
   match?: readonly string[];
   /**
    * Section tabs, in order, when they differ from `modules`. A tab can also be a screen of its
-   * own inside this section, guarded by another module (Service Orders → Payments, a page under
+   * own inside this section, guarded by another module (Job Cards → Payments, a page under
    * /job-sheets that needs the payments module). Such a screen counts for the entry: it shows,
    * links and lights up for anyone who can open it.
    */
@@ -42,7 +42,7 @@ export const NAV_ENTRIES = [
   // Check-In, Inspections and QC show only when the garage turns them on (Settings → Workflow).
   {
     key: "service_order",
-    label: "Service Orders",
+    label: "Job Cards",
     group: "service",
     modules: ["check_in", "inspections", "job_sheets", "qc", "delivery", "completed"],
     // Payments holds a completed vehicle until its bill is paid; it is part of this section.

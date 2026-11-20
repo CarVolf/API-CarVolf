@@ -187,8 +187,8 @@ describe.skipIf(!url)("platform garages (integration)", () => {
       .where(eq(schema.staff.garageId, garageId))
       .orderBy(schema.staff.employeeCode);
     expect(team.map((t) => [t.code, t.roleKey])).toEqual([
-      ["EMP-0001", "garage_admin"],
-      ["EMP-0002", "technician"],
+      [expect.stringMatching(/_0001$/), "garage_admin"],
+      [expect.stringMatching(/_0002$/), "technician"],
     ]);
     const owner = team[0]!;
     expect(owner.userId).toBeTruthy();
@@ -282,7 +282,7 @@ describe.skipIf(!url)("platform garages (integration)", () => {
     const [owner] = await db
       .select({ userId: schema.staff.userId })
       .from(schema.staff)
-      .where(and(eq(schema.staff.garageId, id), eq(schema.staff.employeeCode, "EMP-0001")));
+      .where(and(eq(schema.staff.garageId, id), like(schema.staff.employeeCode, "%_0001")));
     const [u] = await db.select().from(schema.user).where(eq(schema.user.id, owner!.userId!));
     session.user = { id: u!.id, name: u!.name, email: u!.email };
     const { assertGarage, getContext, ForbiddenError } = await import("@/server/auth/session");
@@ -388,7 +388,7 @@ describe.skipIf(!url)("platform garages (integration)", () => {
     const [g] = await db.select({ deletedAt: schema.garage.deletedAt, status: schema.garage.status }).from(schema.garage).where(eq(schema.garage.id, id));
     expect(g!.deletedAt).not.toBeNull();
 
-    const [owner] = await db.select({ userId: schema.staff.userId }).from(schema.staff).where(and(eq(schema.staff.garageId, id), eq(schema.staff.employeeCode, "EMP-0001")));
+    const [owner] = await db.select({ userId: schema.staff.userId }).from(schema.staff).where(and(eq(schema.staff.garageId, id), like(schema.staff.employeeCode, "%_0001")));
     const [u] = await db.select().from(schema.user).where(eq(schema.user.id, owner!.userId!));
     session.user = { id: u!.id, name: u!.name, email: u!.email };
     const { getContext } = await import("@/server/auth/session");
@@ -422,7 +422,7 @@ describe.skipIf(!url)("platform garages (integration)", () => {
     const other = garageIds[0]!;
     const [otherRole] = await db.select({ id: schema.role.id }).from(schema.role).where(and(eq(schema.role.garageId, other), eq(schema.role.key, "technician")));
     await db.insert(schema.staff).values({ garageId: other, userId: raviId, roleId: otherRole!.id, name: "Ravi Kumar", employeeCode: `EMP-R${stamp}` });
-    const [ownerRow] = await db.select({ userId: schema.staff.userId }).from(schema.staff).where(and(eq(schema.staff.garageId, id), eq(schema.staff.employeeCode, "EMP-0001")));
+    const [ownerRow] = await db.select({ userId: schema.staff.userId }).from(schema.staff).where(and(eq(schema.staff.garageId, id), like(schema.staff.employeeCode, "%_0001")));
     const ownerId = ownerRow!.userId!;
 
     // Records whose links block a plain delete: job → customer/vehicle/branch, invoice → job, payment allocation → invoice, stock → part.
@@ -459,7 +459,7 @@ describe.skipIf(!url)("platform garages (integration)", () => {
     const r = await create(input({ owner: "temp" }));
     if (!r.ok) throw new Error(JSON.stringify(r));
     const id = r.result.garageId;
-    const [owner] = await db.select({ userId: schema.staff.userId }).from(schema.staff).where(and(eq(schema.staff.garageId, id), eq(schema.staff.employeeCode, "EMP-0001")));
+    const [owner] = await db.select({ userId: schema.staff.userId }).from(schema.staff).where(and(eq(schema.staff.garageId, id), like(schema.staff.employeeCode, "%_0001")));
     const ownerId = owner!.userId!;
     await db.insert(schema.session).values({ id: `s-${stamp}`, token: `t-${stamp}`, userId: ownerId, expiresAt: new Date(Date.now() + 86_400_000) });
     expect(await db.select().from(schema.verification).where(eq(schema.verification.identifier, inviteIdentifier(ownerId)))).toHaveLength(1);

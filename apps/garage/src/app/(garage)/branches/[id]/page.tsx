@@ -39,7 +39,7 @@ export default async function BranchPage({ params }: PageProps<"/branches/[id]">
 
   return (
     <>
-      <PageHeader
+      <PageHeader back="/branches"
         title={b.name}
         description={[b.code, b.type, [data.cityName, data.stateName].filter(Boolean).join(", ")].filter(Boolean).join(" · ")}
       />

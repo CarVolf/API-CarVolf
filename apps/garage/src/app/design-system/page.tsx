@@ -69,7 +69,7 @@ export default function DesignSystemPage() {
       <section className="mb-10">
         <h2 className="mb-3 text-lg font-semibold">Type</h2>
         <div className="space-y-2">
-          <p className="text-2xl font-semibold">text-2xl · Service Orders</p>
+          <p className="text-2xl font-semibold">text-2xl · Job Cards</p>
           <p className="text-lg font-semibold">text-lg · Customer & Vehicle</p>
           <p className="text-base font-semibold">text-base semibold · Payment Summary</p>
           <p className="text-sm">text-sm · Body text in forms and panels.</p>
@@ -140,7 +140,7 @@ export default function DesignSystemPage() {
       <section className="mb-10">
         <Card className="gap-0 py-0">
           <CardHeader className="border-b border-border py-4">
-            <CardTitle>Service Orders</CardTitle>
+            <CardTitle>Job Cards</CardTitle>
             <CardDescription>4 active · 1 awaiting parts</CardDescription>
           </CardHeader>
           <CardContent className="overflow-x-auto px-0">

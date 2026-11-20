@@ -138,7 +138,7 @@ export function parseSubscriptionFilters(sp: Record<string, string | string[] | 
   const cycle = one(sp.cycle);
   const planId = one(sp.plan);
   return {
-    status: (SUBSCRIPTION_FILTERS.status as readonly string[]).includes(status ?? "") ? (status as (typeof SUBSCRIPTION_FILTERS.status)[number]) : "live",
+    status: (SUBSCRIPTION_FILTERS.status as readonly string[]).includes(status ?? "") ? (status as (typeof SUBSCRIPTION_FILTERS.status)[number]) : "all",
     cycle: (SUBSCRIPTION_FILTERS.cycle as readonly string[]).includes(cycle ?? "") ? (cycle as "monthly" | "yearly") : undefined,
     planId: planId && /^[0-9a-f-]{36}$/i.test(planId) ? planId : undefined,
   };

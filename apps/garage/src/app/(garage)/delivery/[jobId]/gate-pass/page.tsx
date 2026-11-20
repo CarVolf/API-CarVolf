@@ -1,11 +1,10 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft } from "lucide-react";
+
 import { Logo } from "@/components/brand/logo";
 import { PageHeader } from "@/components/layout/page-header";
 import { PrintButton } from "@/components/layout/print-button";
-import { Button } from "@/components/ui/button";
+
 import { gateScanPath } from "@/features/delivery/otp";
 import { getGatePassForPrint } from "@/features/delivery/queries";
 import { ID_PROOF_LABELS, RELATION_LABELS } from "@/features/delivery/schemas";
@@ -25,11 +24,12 @@ const PRINT_CSS = `
   #gate-pass, #gate-pass * { visibility: visible !important; }
   #gate-pass { position: fixed; left: 0; top: 0; margin: 0; border: 0 !important; border-radius: 0 !important; }
 }
-#gate-pass { width: 4in; height: 6in; background: #fff; color: #111; -webkit-print-color-adjust: exact; print-color-adjust: exact; font-size: 11px; line-height: 1.4; }
-#gate-pass .muted { color: #555; }
-#gate-pass .rule { border-top: 1px solid #cfcfcf; }
-#gate-pass .sign { border-top: 1px solid #999; }
-#gate-pass .label { color: #555; font-size: 9px; font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase; }
+#gate-pass { width: 4in; height: 6in; background: #fff; color: #202020; -webkit-print-color-adjust: exact; print-color-adjust: exact; font-size: 11px; line-height: 1.4; }
+#gate-pass .muted { color: #5C6B82; }
+#gate-pass .rule { border-top: 0.6px solid #E6E6E6; }
+#gate-pass .sign { border-top: 1px solid #0759BD; }
+#gate-pass .label { color: #5C6B82; font-size: 9px; font-weight: 500; letter-spacing: 0.05em; text-transform: uppercase; }
+#gate-pass .card { background: #F6F8F9; border-radius: 12px; padding: 8px 10px; }
 `;
 
 export default async function GatePassPrintPage({ params }: PageProps<"/delivery/[jobId]/gate-pass">) {
@@ -52,12 +52,11 @@ export default async function GatePassPrintPage({ params }: PageProps<"/delivery
   return (
     <>
       <style>{PRINT_CSS}</style>
-      <PageHeader
+      <PageHeader back={`/delivery/${job.id}`}
         title={`Print ${pass.number}`}
         description="4 × 6 in gate pass. Print at 100% scale; the gate scans the QR or asks for the OTP."
         actions={
           <>
-            <Button variant="outline" asChild><Link href={`/delivery/${job.id}`}><ArrowLeft />Back to Delivery</Link></Button>
             <PrintButton label="Print Gate Pass" />
           </>
         }
@@ -77,15 +76,16 @@ export default async function GatePassPrintPage({ params }: PageProps<"/delivery
               {phone && <p className="muted">Phone {formatMobile(phone)}</p>}
             </div>
             <div className="shrink-0 text-right">
-              <p className="text-[15px] font-semibold">Gate Pass</p>
-              <p className="font-mono text-[12px]">{pass.number}</p>
+              <p className="text-[20px] leading-none font-bold">GATE PASS</p>
+              <span aria-hidden className="mt-1 ml-auto block h-[3px] w-10 rounded-[6px]" style={{ background: "#FE1423" }} />
+              <p className="mt-1 font-mono text-[12px] font-semibold">{pass.number}</p>
               <p className="muted mt-0.5">
                 Job ID <span className="font-mono">{job.jobNumber}</span>
               </p>
             </div>
           </header>
 
-          <section className="rule mt-3 pt-2">
+          <section className="card mt-3">
             <p className="label">Vehicle</p>
             <p className="font-mono text-[20px] leading-tight font-semibold tracking-wide">{job.vehicle.registrationNo}</p>
             <p>

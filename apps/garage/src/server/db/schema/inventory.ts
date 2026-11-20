@@ -109,7 +109,7 @@ export const stockLevel = pgTable(
       .notNull()
       .references(() => branch.id, { onDelete: "cascade" }),
     onHand: qty().notNull().default("0"),
-    /** Held by open job sheets, not yet issued. available = on_hand − reserved. */
+    /** Held by open job cards, not yet issued. available = on_hand − reserved. */
     reserved: qty().notNull().default("0"),
     rack: text(),
     shelf: text(),
@@ -191,9 +191,9 @@ export const purchaseOrder = pgTable(
     supplierId: uuid()
       .notNull()
       .references(() => supplier.id, { onDelete: "restrict" }),
-    number: text().notNull(), // PO-0091
+    number: text().notNull(), // CVG001_0091
     status: purchaseOrderStatus().notNull().default("draft"),
-    /** Raised from a job sheet's missing parts; such POs cannot be deleted. */
+    /** Raised from a job card's missing parts; such POs cannot be deleted. */
     workOrderId: uuid().references(() => workOrder.id, { onDelete: "set null" }),
     expectedDate: date(),
     paymentTermsDays: smallint(),

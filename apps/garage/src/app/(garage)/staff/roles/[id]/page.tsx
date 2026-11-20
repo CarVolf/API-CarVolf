@@ -2,11 +2,10 @@ import type { Metadata } from "next";
 import { TabsRow } from "@/components/layout/tabs-row";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, Users } from "lucide-react";
+import { Users } from "lucide-react";
 import { EmptyState } from "@/components/layout/empty-state";
 import { PageHeader } from "@/components/layout/page-header";
 import { StatusBadge } from "@/components/carvolf/status-badge";
-import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -28,16 +27,13 @@ export default async function RolePage({ params }: PageProps<"/staff/roles/[id]"
 
   return (
     <>
-      <PageHeader
+      <PageHeader back="/staff/roles"
         title={role.name}
         description={[role.isSystem ? "System role" : "Custom role", `${assigned.length} assigned`, role.description].filter(Boolean).join(" · ")}
       />
       <Tabs defaultValue="permissions">
         <TabsRow
           className="mb-0"
-          actions={
-            <Button variant="ghost" asChild><Link href="/staff/roles"><ArrowLeft />Roles & Permissions</Link></Button>
-        }
         >
           <TabsList>
             <TabsTrigger value="permissions">Permissions</TabsTrigger>

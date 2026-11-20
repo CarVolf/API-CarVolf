@@ -35,7 +35,7 @@ describe("completed filters", () => {
   });
 });
 
-describe.skipIf(!url)("completed services (integration)", () => {
+describe.skipIf(!url)("completed jobs (integration)", () => {
   const pool = new Pool({ connectionString: url, max: 1 });
   const db = drizzle(pool, { schema, casing: "snake_case" });
   const stamp = Date.now().toString().slice(-8);

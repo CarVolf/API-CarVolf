@@ -20,7 +20,7 @@ import { InvoiceError } from "./service";
 type Actor = Pick<GarageContext, "user" | "garage" | "staff">;
 export type InvoiceRow = typeof invoice.$inferSelect;
 
-/** Visit stages after the Service Order is completed (QC passed, or QC switched off): the only stages a job invoice can be issued in. */
+/** Visit stages after the Job Card is completed (QC passed, or QC switched off): the only stages a job invoice can be issued in. */
 const BILLABLE_STAGES = ["ready_for_delivery", "delivered"] as const;
 
 /** Today's date in India as YYYY-MM-DD (due dates are calendar dates). */
@@ -58,7 +58,7 @@ export async function lockInvoice(tx: Tx, garageId: string, id: string): Promise
 }
 
 /**
- * Issue a draft: allocates INV/2026-27/0001 (or PM/… for a payment memo), stamps the financial
+ * Issue a draft: allocates CVG001-0001 (CVG001/0001 for a payment memo), stamps the financial
  * year and issue time, and sets the due date (today unless one was set). Job invoices only
  * after QC pass.
  */
@@ -74,7 +74,7 @@ export async function issueInvoice(tx: Tx, ctx: Actor, id: string, opts: { dueDa
   if (inv.jobId) {
     const [j] = await tx.select({ stage: job.stage, jobNumber: job.jobNumber }).from(job).where(and(eq(job.id, inv.jobId), eq(job.garageId, g)));
     if (!j) throw new InvoiceError("The job for this invoice no longer exists.");
-    if (!(BILLABLE_STAGES as readonly string[]).includes(j.stage)) throw new InvoiceError(`${j.jobNumber} isn't completed yet. Invoice it once its Service Order is completed.`);
+    if (!(BILLABLE_STAGES as readonly string[]).includes(j.stage)) throw new InvoiceError(`${j.jobNumber} isn't completed yet. Invoice it once its Job Card is completed.`);
     jobNumber = j.jobNumber;
   }
 

@@ -42,7 +42,7 @@ export function placeOfSupply(input: {
 }
 
 /**
- * Create (or refresh) the job's draft invoice from its job sheet lines. One draft per job:
+ * Create (or refresh) the job's draft invoice from its job card lines. One draft per job:
  * a second call replaces the draft's lines (e.g. QC passed again after a reopen). If the job
  * already has an issued invoice nothing changes and that invoice is returned.
  */
@@ -52,7 +52,7 @@ export async function createDraftInvoiceFromWorkOrder(tx: Tx, ctx: Actor, workOr
     .select({ id: workOrder.id, number: workOrder.number, jobId: workOrder.jobId })
     .from(workOrder)
     .where(and(eq(workOrder.id, workOrderId), eq(workOrder.garageId, g)));
-  if (!wo) throw new InvoiceError("This job sheet no longer exists.");
+  if (!wo) throw new InvoiceError("This job card no longer exists.");
 
   const [j] = await tx
     .select({

@@ -31,7 +31,7 @@ export default async function StaffProfilePage({ params }: PageProps<"/staff/[id
 
   return (
     <>
-      <PageHeader
+      <PageHeader back="/staff"
         title={s.name}
         description={[s.employeeCode, data.roleName ?? "No role", s.designation, s.department].filter(Boolean).join(" · ")}
         actions={

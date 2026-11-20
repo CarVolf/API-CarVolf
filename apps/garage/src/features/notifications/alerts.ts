@@ -118,7 +118,7 @@ async function overdueInvoices(conn: DbOrTx, s: AlertScope): Promise<BusinessAle
   };
 }
 
-/** Job sheets at the branch waiting for parts. */
+/** Job cards at the branch waiting for parts. */
 async function awaitingParts(conn: DbOrTx, s: AlertScope): Promise<BusinessAlert | null> {
   const rows = await conn
     .select({
@@ -137,7 +137,7 @@ async function awaitingParts(conn: DbOrTx, s: AlertScope): Promise<BusinessAlert
   return {
     key: "awaiting_parts",
     severity: "warning",
-    title: `${plural(total, "job sheet")} awaiting parts`,
+    title: `${plural(total, "job card")} awaiting parts`,
     body: "Receive the parts or follow up the purchase orders.",
     href: "/job-sheets?tab=awaiting_parts",
     items: rows.map((r) => ({ id: r.id, label: r.number, detail: r.jobNumber, href: `/job-sheets/${r.id}` })),

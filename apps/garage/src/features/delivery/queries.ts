@@ -38,10 +38,9 @@ function tabWhere(tab: DeliveryTab): SQL | undefined {
       return and(releasable, or(isNull(delivery.id), eq(delivery.status, "ready")));
     case "gate_pass_issued":
       return and(releasable, eq(delivery.status, "gate_pass_issued"));
-    case "delivered":
-      return and(eq(job.stage, "delivered"), eq(delivery.status, "delivered"));
     default:
-      return or(releasable, and(eq(job.stage, "delivered"), eq(delivery.status, "delivered")));
+      // All = everything this page works on: ready and gate pass issued (delivered is under Completed Jobs).
+      return releasable;
   }
 }
 

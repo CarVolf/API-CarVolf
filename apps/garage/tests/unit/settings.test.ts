@@ -77,11 +77,11 @@ describe("company and tax", () => {
 describe("numbering rows", () => {
   const now = new Date(2026, 10, 13);
   it("shows next numbers from counters, or 1", () => {
-    const rows = numberingRows("CVG001", [{ kind: "invoice", period: "2026-27", nextValue: 419 }, { kind: "job", period: "", nextValue: 142 }], now);
+    const rows = numberingRows("CVG001", [{ kind: "invoice", period: "", nextValue: 419 }, { kind: "job", period: "", nextValue: 142 }], now);
     const by = Object.fromEntries(rows.map((r) => [r.kind, r]));
-    expect(by.invoice!.nextNumber).toBe("INV/2026-27/0419");
+    expect(by.invoice!.nextNumber).toBe("CVG001-0419");
     expect(by.job!.nextNumber).toBe("CVG001_0142");
-    expect(by.gate_pass!.period).toBe("2026");
+    expect(by.gate_pass!.period).toBe("");
     expect(by.estimate!.next).toBe(1);
   });
   it("ignores counters from an older period", () => {

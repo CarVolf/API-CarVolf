@@ -17,6 +17,7 @@ import {
 } from "@/components/ui/combobox";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Select, SelectContent, SelectItem, SelectTrigger } from "@/components/ui/select";
+import { CatalogPicker, type CatalogGroup } from "@/components/forms/catalog-picker";
 import { cn } from "@/lib/utils";
 
 /**
@@ -25,7 +26,8 @@ import { cn } from "@/lib/utils";
  * Pass the FormField render props ({ id, aria-* }) straight through for labels and errors.
  */
 
-export type Option = { value: string; label: string; disabled?: boolean };
+/** `group` and `sub` switch a ComboboxInput to the grouped catalogue list (category headings, a detail line per item). */
+export type Option = { value: string; label: string; disabled?: boolean; group?: string; sub?: string };
 
 const EMPTY_OPTION = "__empty__";
 const CREATE_OPTION = "__create__";
@@ -115,6 +117,16 @@ export function ComboboxInput({
   onCreate?: (text: string) => void;
   createLabel?: (text: string) => string;
 }) {
+  const grouped = options.some((o) => o.group || o.sub);
+  const groups = useMemo(() => {
+    const map = new Map<string, CatalogGroup>();
+    for (const o of options) {
+      const k = o.group ?? "";
+      if (!map.has(k)) map.set(k, { label: k, items: [] });
+      map.get(k)!.items.push({ value: o.value, label: o.label, sub: o.sub, disabled: o.disabled });
+    }
+    return [...map.values()];
+  }, [options]);
   const [query, setQuery] = useState("");
   const text = query.trim();
   const canCreate = Boolean(onCreate) && text.length > 0 && !options.some((o) => o.label.toLowerCase() === text.toLowerCase());
@@ -122,6 +134,26 @@ export function ComboboxInput({
     const all = canCreate ? [...options, { value: CREATE_OPTION, label: createLabel(text) }] : options;
     return ComboboxPrimitive.createItems(all, { getValue: (o) => o.value, getLabel: (o) => o.label });
   }, [options, canCreate, text, createLabel]);
+  if (grouped) {
+    return (
+      <CatalogPicker
+        id={a11y.id}
+        aria-describedby={a11y["aria-describedby"]}
+        aria-label={a11y["aria-label"]}
+        aria-invalid={a11y["aria-invalid"]}
+        value={value ?? ""}
+        display={options.find((o) => o.value === value)?.label}
+        groups={groups}
+        onChange={onChange}
+        onCreate={onCreate}
+        onBlur={onBlur}
+        placeholder={placeholder}
+        searchPlaceholder={placeholder}
+        emptyText={emptyText}
+        className={className}
+      />
+    );
+  }
   return (
     <Combobox
       items={items}

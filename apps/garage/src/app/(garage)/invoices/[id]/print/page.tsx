@@ -1,11 +1,10 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft } from "lucide-react";
+
 import { DocumentStyles } from "@/components/documents/document";
 import { PageHeader } from "@/components/layout/page-header";
 import { PrintButton } from "@/components/layout/print-button";
-import { Button } from "@/components/ui/button";
+
 import { InvoiceDocument } from "@/features/invoices/invoice-document";
 import { getInvoice, invoicePrintContext } from "@/features/invoices/queries";
 import { invoiceLabel } from "@/features/invoices/schemas";
@@ -30,12 +29,11 @@ export default async function PrintInvoicePage({ params }: Props) {
   return (
     <>
       <DocumentStyles />
-      <PageHeader
+      <PageHeader back={`/invoices/${inv.id}`}
         title={`Print ${label}`}
         description="A4. Use your browser's print dialog to print or save as PDF for the customer."
         actions={
           <>
-            <Button variant="outline" asChild><Link href={`/invoices/${inv.id}`}><ArrowLeft />Back to Invoice</Link></Button>
             <PrintButton label={memo ? "Print Payment Memo" : "Print Invoice"} />
           </>
         }

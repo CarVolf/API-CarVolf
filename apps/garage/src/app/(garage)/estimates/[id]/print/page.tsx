@@ -1,19 +1,18 @@
+import { customerRows, vehicleRows } from "@/components/documents/party-rows";
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
-import { ArrowLeft } from "lucide-react";
+
 import { DocumentHeader, DocumentParties, DocumentSheet, DocumentSignatures, DocumentStyles, DocumentTotals } from "@/components/documents/document";
 import { PageHeader } from "@/components/layout/page-header";
 import { PrintButton } from "@/components/layout/print-button";
-import { Button } from "@/components/ui/button";
-import { FUEL_LEVELS } from "@/config/checklists";
+
 import { estimatePrintContext, getEstimate, type EstimateLineRow } from "@/features/estimates/queries";
 import { CHARGE_KIND_LABELS, displayStatus, estimateLabel, isInterState, lineGross, savedTotals } from "@/features/estimates/schemas";
 import { formatRateBp } from "@/features/settings/settings-schemas";
-import { formatDate, formatDuration, formatINR, formatKm } from "@/lib/format";
+import { formatDate, formatDuration, formatINR } from "@/lib/format";
 import { formatQty } from "@/lib/quantity";
-import { formatMobile } from "@/lib/validation";
+
 import { requireModule } from "@/server/auth/session";
 
 export const metadata: Metadata = { title: "Print Estimate" };
@@ -82,12 +81,11 @@ export default async function PrintEstimatePage({ params }: Props) {
   return (
     <>
       <DocumentStyles />
-      <PageHeader
+      <PageHeader back={`/estimates/${e.id}`}
         title={`Print ${label}`}
         description="A4. Use your browser's print dialog to print or save as PDF for the customer."
         actions={
           <>
-            <Button variant="outline" asChild><Link href={`/estimates/${e.id}`}><ArrowLeft />Back to Estimate</Link></Button>
             <PrintButton label="Print Estimate" />
           </>
         }
@@ -96,36 +94,18 @@ export default async function PrintEstimatePage({ params }: Props) {
         <DocumentHeader
           issuer={issuer}
           title="Estimate"
-          number={label}
           flag={flag}
-          meta={[
-            { label: "Date", value: formatDate(e.sentAt ?? e.createdAt) },
-            ...(e.validUntil ? [{ label: "Valid Until", value: formatDate(e.validUntil) }] : []),
-            { label: "Job ID", value: <span className="font-mono">{job.jobNumber}</span> },
-          ]}
         />
         <DocumentParties
-          left={{
-            label: "Customer",
-            lines: [
-              job.customer.name,
-              `Mobile ${formatMobile(job.customer.phone)}`,
-              job.customer.gstin ? (
-                <>
-                  GSTIN <span className="font-mono">{job.customer.gstin}</span>
-                </>
-              ) : null,
-            ],
-          }}
+          details={{ title: "Service Details", numberLabel: "Estimate No.", number: label, meta: [
+            { label: "Job ID", value: <span className="font-mono">{job.jobNumber}</span> },
+            { label: "Date", value: formatDate(e.sentAt ?? e.createdAt) },
+            ...(e.validUntil ? [{ label: "Valid Until", value: formatDate(e.validUntil) }] : []),
+          ] }}
+          left={{ label: "Customer Details", rows: customerRows(job.customer) }}
           right={{
-            label: "Vehicle",
-            lines: [
-              `${job.vehicle.make} ${job.vehicle.model}${job.vehicle.variant ? ` ${job.vehicle.variant}` : ""}`,
-              <span key="r" className="font-mono">
-                {job.vehicle.registrationNo}
-              </span>,
-              [job.odometerIn != null ? `Odometer ${formatKm(job.odometerIn)}` : null, job.fuelIn ? `Fuel ${FUEL_LEVELS[job.fuelIn]}` : null].filter(Boolean).join(" · ") || null,
-            ],
+            label: "Vehicle Details",
+            rows: vehicleRows({ ...job.vehicle, fuel: job.vehicle.fuelType, title: [job.vehicle.make, job.vehicle.model, job.vehicle.variant].filter(Boolean).join(" "), odometerKm: job.odometerIn }),
           }}
         />
         {job.complaint && (

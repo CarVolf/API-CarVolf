@@ -102,7 +102,7 @@ function Section({ title, description, action, compact, children }: { title: str
 
 /**
  * Add Customer & Vehicle: the one form for a new customer anywhere in the garage app (Vehicles &
- * Customers, Check-In, Service Order, Invoice). The customer name searches existing customers
+ * Customers, Check-In, Job Card, Invoice). The customer name searches existing customers
  * first; picking one adds only the vehicle to them.
  */
 export function CustomerVehicleForm({ master, locations, initialCustomer = null, canCreateCustomer, onSaved, footer, onDirtyChange, compact, id = "customer-vehicle-form" }: CustomerVehicleFormProps) {

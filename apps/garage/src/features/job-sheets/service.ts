@@ -1,7 +1,8 @@
 import "server-only";
 import { and, asc, eq, inArray, isNull, notInArray, sql } from "drizzle-orm";
 import { garageService, job, part, workOrder, workOrderLine, workOrderTask } from "@/server/db/schema";
-import { allocateNumber } from "@/server/db/sequence";
+
+import { visitNumber } from "@/server/db/visit-number";
 import type { Tx } from "@/server/db/types";
 import { logActivity } from "@/server/audit";
 import { addJobEvent } from "@/features/jobs/events";
@@ -11,7 +12,7 @@ import { fromMilli, toMilli } from "@/lib/quantity";
 import type { GarageContext } from "@/server/auth/session";
 
 /*
- * Job sheet (work_order) core: creation, priced lines with stock reservation, and syncing a
+ * Job card (work_order) core: creation, priced lines with stock reservation, and syncing a
  * sheet to an approved estimate. Every function runs in the caller's transaction and locks
  * the work_order row it changes. Stock only moves through src/server/inventory/stock.ts.
  *
@@ -79,7 +80,7 @@ export async function lockWorkOrder(tx: Tx, garageId: string, id: string): Promi
     .from(workOrder)
     .where(and(eq(workOrder.id, id), eq(workOrder.garageId, garageId)))
     .for("update");
-  if (!row) throw new WorkOrderError("This job sheet no longer exists.");
+  if (!row) throw new WorkOrderError("This job card no longer exists.");
   return row;
 }
 
@@ -185,7 +186,7 @@ async function insertLines(tx: Tx, ctx: Actor, wo: { id: string; branchId: strin
  */
 export async function refreshWorkOrder(tx: Tx, garageId: string, woId: string): Promise<{ status: WorkOrderStatus; pending: number; estimatedTotal: number }> {
   const [wo] = await tx.select({ status: workOrder.status, startedAt: workOrder.startedAt }).from(workOrder).where(and(eq(workOrder.id, woId), eq(workOrder.garageId, garageId)));
-  if (!wo) throw new WorkOrderError("This job sheet no longer exists.");
+  if (!wo) throw new WorkOrderError("This job card no longer exists.");
   const lines = await tx
     .select({ quantity: workOrderLine.quantity, unitPrice: workOrderLine.unitPrice, discount: workOrderLine.discount, taxRate: workOrderLine.taxRate, availability: workOrderLine.availability })
     .from(workOrderLine)
@@ -213,7 +214,7 @@ export type CreateWorkOrderInput = {
 };
 
 /**
- * Create the visit's job sheet with its tasks and lines, reserving stock for parts. Throws if
+ * Create the visit's job card with its tasks and lines, reserving stock for parts. Throws if
  * the job already has one (callers update it with syncWorkOrderLines / addWorkOrderLines).
  * Does not move the job stage; callers do that with setJobStage in the same transaction.
  */
@@ -221,9 +222,9 @@ export async function createWorkOrder(tx: Tx, ctx: Actor, input: CreateWorkOrder
   const g = ctx.garage.id;
   const j = await jobBranch(tx, g, input.jobId);
   const existing = await findWorkOrderForJob(tx, g, input.jobId);
-  if (existing) throw new WorkOrderError(`${j.jobNumber} already has job sheet ${existing.number}.`);
+  if (existing) throw new WorkOrderError(`${j.jobNumber} already has job card ${existing.number}.`);
   const lines = await resolveCatalogue(tx, g, input.lines);
-  const number = await allocateNumber(tx, { garageId: g, garageCode: ctx.garage.code, kind: "work_order" });
+  const number = await visitNumber(tx, "work_order", g, j.jobNumber);
   const [wo] = await tx
     .insert(workOrder)
     .values({
@@ -258,7 +259,7 @@ export async function createWorkOrder(tx: Tx, ctx: Actor, input: CreateWorkOrder
     action: "create",
     entityType: "work_order",
     entityId: woId,
-    summary: `Opened job sheet ${number} for ${j.jobNumber} (${input.tasks.length} ${input.tasks.length === 1 ? "task" : "tasks"}, ${lines.length} ${lines.length === 1 ? "line" : "lines"})`,
+    summary: `Opened job card ${number} for ${j.jobNumber} (${input.tasks.length} ${input.tasks.length === 1 ? "task" : "tasks"}, ${lines.length} ${lines.length === 1 ? "line" : "lines"})`,
   });
   return { id: woId, number, status: r.status, pending: r.pending };
 }
@@ -298,7 +299,7 @@ export async function removeWorkOrderLine(tx: Tx, ctx: Actor, woId: string, line
   const wo = await lockWorkOrder(tx, g, woId);
   assertEditable(wo);
   const [line] = await tx.select().from(workOrderLine).where(and(eq(workOrderLine.id, lineId), eq(workOrderLine.workOrderId, woId)));
-  if (!line) throw new WorkOrderError("That line is no longer on the job sheet.");
+  if (!line) throw new WorkOrderError("That line is no longer on the job card.");
   if (line.availability === "issued") throw new WorkOrderError(`${line.description} has been fitted and can't be removed.`);
   if (line.partId && toMilli(line.reservedQuantity) > 0) {
     const j = await jobBranch(tx, g, wo.jobId);
@@ -443,9 +444,9 @@ export async function releaseWorkOrderReservations(tx: Tx, ctx: Actor, jobId: st
 }
 
 /**
- * Open job sheets of a branch with pending lines for any of these parts, oldest first, locked.
+ * Open job cards of a branch with pending lines for any of these parts, oldest first, locked.
  * Called by the PO receipt before stock moves, so the lock order stays sheet → stock_level
- * (the same order every job sheet change uses).
+ * (the same order every job card change uses).
  */
 export async function lockSheetsWaitingFor(tx: Tx, garageId: string, branchId: string, partIds: string[]): Promise<{ id: string; number: string; jobId: string }[]> {
   if (partIds.length === 0) return [];

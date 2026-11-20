@@ -45,7 +45,7 @@ export function CustomerVehiclePage(props: { master: VehicleMasterOptions; locat
 
 /**
  * The same form in a side sheet, for screens that need a new customer without leaving
- * (Check-In, Service Order, Invoice). Loads the vehicle and location lists when it opens and
+ * (Check-In, Job Card, Invoice). Loads the vehicle and location lists when it opens and
  * hands the new customer and vehicle back through `onSaved`.
  */
 export function CustomerVehicleSheet({

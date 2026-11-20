@@ -297,7 +297,7 @@ describe.skipIf(!url)("notifications (integration)", () => {
     expect(overdue).toMatchObject({ severity: "warning", href: "/payments?tab=outstanding" });
     expect(overdue.body).toContain("1,000.00");
 
-    // Awaiting parts: a job sheet at b1 waiting for parts.
+    // Awaiting parts: a job card at b1 waiting for parts.
     const j = await checkIn(b1);
     const wo = await db.transaction((tx) => createWorkOrder(tx, ctx, { jobId: j.id, source: "manual", tasks: [{ title: "Clutch" }], lines: [] }));
     await db.update(schema.workOrder).set({ status: "awaiting_parts" }).where(eq(schema.workOrder.id, wo.id));
@@ -305,7 +305,7 @@ describe.skipIf(!url)("notifications (integration)", () => {
     // Plan limit: 2 of 2 branches.
     expect(await keys()).toEqual(["awaiting_parts", "branch_limit", "low_stock", "overdue_invoices"]);
 
-    // Only modules the person can view: technicians see stock and job sheets, not money or plan limits.
+    // Only modules the person can view: technicians see stock and job cards, not money or plan limits.
     expect(await keys({ ...admin, access: accessOf("technician") })).toEqual(["awaiting_parts", "low_stock"]);
     // Branch scope: b2 has no overdue invoices or parts waits (its parts are unstocked, so low).
     expect(await keys({ ...admin, branchId: b2 })).toEqual(["branch_limit", "low_stock"]);

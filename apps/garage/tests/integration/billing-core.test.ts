@@ -89,7 +89,7 @@ describe.skipIf(!url)("billing core (integration)", () => {
     await expect(db.transaction((tx) => issueInvoice(tx, ctx, id))).rejects.toThrow(InvoiceError);
     await db.update(schema.job).set({ stage: "ready_for_delivery" }).where(eq(schema.job.id, jobId));
     const { number } = await db.transaction((tx) => issueInvoice(tx, ctx, id));
-    expect(number).toBe(`INV/${financialYear(new Date())}/0001`);
+    expect(number).toMatch(/^[A-Z0-9-]+-0001$/);
     const inv = await get(id);
     expect(inv).toMatchObject({ status: "issued", dueDate: todayIST(), financialYear: financialYear(new Date()) });
     await expect(db.transaction((tx) => issueInvoice(tx, ctx, id))).rejects.toThrow(InvoiceError);
@@ -101,7 +101,7 @@ describe.skipIf(!url)("billing core (integration)", () => {
     const pay = (amount: number) =>
       db.transaction((tx) => recordPayment(tx, ctx, { customerId, method: "upi", amount, allocations: [{ invoiceId: inv!.id, amount }] }));
     const first = await pay(1000_00);
-    expect(first.receiptNumber).toBe(`RCT/${financialYear(new Date())}/0001`);
+    expect(first.receiptNumber).toMatch(/^[A-Z0-9-]+-0001$/);
     expect(await get(inv!.id)).toMatchObject({ amountPaid: 1000_00, paymentStatus: "partial" });
     await expect(pay(2000_00)).rejects.toThrow(PaymentError);
     await expect(

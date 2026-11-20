@@ -30,7 +30,7 @@ export default async function SupplierPage({ params }: PageProps<"/inventory/sup
 
   return (
     <>
-      <PageHeader
+      <PageHeader back="/inventory/suppliers"
         title={s.name}
         description={[s.type, s.isDefault ? "Default supplier" : null, s.isActive ? null : "Inactive"].filter(Boolean).join(" · ") || undefined}
         actions={

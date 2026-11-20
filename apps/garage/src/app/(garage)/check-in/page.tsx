@@ -61,7 +61,7 @@ export default async function CheckInPage({ searchParams }: { searchParams: Prom
           ) : undefined
         }
       >
-        <SectionTabs entry="service_order" access={ctx.access} label="Service Orders" className="mb-0" />
+        <SectionTabs entry="service_order" access={ctx.access} label="Job Cards" className="mb-0" />
       </TabsRow>
       <div className="mb-4 grid grid-cols-2 gap-4 lg:grid-cols-4">
         <StatCard label="Awaiting Decision" value={stats.awaiting} />

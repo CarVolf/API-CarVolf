@@ -24,7 +24,7 @@ export default async function DeliveryPage({ searchParams }: PageProps<"/deliver
   const sp = await searchParams;
   const params = parseListParams(sp, DELIVERY_SORT);
   const rawTab = typeof sp.tab === "string" ? sp.tab : "";
-  const tab: DeliveryTab = (DELIVERY_TABS as readonly string[]).includes(rawTab) ? (rawTab as DeliveryTab) : "ready";
+  const tab: DeliveryTab = (DELIVERY_TABS as readonly string[]).includes(rawTab) ? (rawTab as DeliveryTab) : "all";
   const { rows, total, counts } = await listDeliveries(ctx, params, tab);
   const tabs = DELIVERY_TABS.map((t) => ({ value: t, label: DELIVERY_TAB_LABELS[t], count: t === "ready" || t === "gate_pass_issued" ? counts[t] : undefined }));
 
@@ -44,11 +44,11 @@ export default async function DeliveryPage({ searchParams }: PageProps<"/deliver
           </>
         }
       >
-        <SectionTabs entry="service_order" access={ctx.access} label="Service Orders" className="mb-0" />
+        <SectionTabs entry="service_order" access={ctx.access} label="Job Cards" className="mb-0" />
       </TabsRow>
       <QueryTabs param="tab" label="Delivery status" tabs={tabs} value={tab} />
       <Card className="gap-0 py-0">
-        <TableToolbar placeholder="Job ID, WO number, gate pass, registration or customer" />
+        <TableToolbar placeholder="Job ID, job card number, gate pass, registration or customer" />
         <DeliveryTable rows={rows} filtered={Boolean(params.q)} tab={tab} />
         <Pagination total={total} page={params.page} size={params.size} />
       </Card>

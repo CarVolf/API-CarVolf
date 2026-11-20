@@ -41,7 +41,7 @@ export function AdjustStockDialog({ open, onOpenChange, parts, partId, branchNam
   const quantity = useWatch({ control, name: "quantity" });
   const selected = parts.find((p) => p.id === selectedId);
 
-  const partOptions = useMemo(() => parts.map((p) => ({ value: p.id, label: `${p.name} · ${p.partNumber}` })), [parts]);
+  const partOptions = useMemo(() => parts.map((p) => ({ value: p.id, label: p.name, group: p.category || "Other Parts", sub: p.partNumber })), [parts]);
   const reasonOptions = ADJUST_REASONS[direction].map((r) => ({ value: r, label: STOCK_REASON_LABELS[r] }));
 
   function setDirection(next: "add" | "remove") {

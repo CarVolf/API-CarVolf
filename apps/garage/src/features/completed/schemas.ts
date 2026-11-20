@@ -1,4 +1,4 @@
-/** Client-safe constants and URL filter parsing for Completed Services. */
+/** Client-safe constants and URL filter parsing for Completed Jobs. */
 
 export const PAYMENT_STATES = [
   { value: "paid", label: "Paid" },

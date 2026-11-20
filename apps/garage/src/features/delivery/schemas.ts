@@ -16,12 +16,12 @@ export const MANUAL_CHECK_KEYS = MANUAL_CHECKS.map((c) => c.key) as [ManualCheck
 
 export const MAX_OTP_ATTEMPTS = 5;
 
-export const DELIVERY_TABS = ["ready", "gate_pass_issued", "delivered", "all"] as const;
+/** Delivered vehicles live under Completed Jobs, so this page only lists what is still to leave. */
+export const DELIVERY_TABS = ["ready", "gate_pass_issued", "all"] as const;
 export type DeliveryTab = (typeof DELIVERY_TABS)[number];
 export const DELIVERY_TAB_LABELS: Record<DeliveryTab, string> = {
   ready: "Ready for Delivery",
   gate_pass_issued: "Gate Pass Issued",
-  delivered: "Delivered",
   all: "All",
 };
 
@@ -93,4 +93,5 @@ export type OtpInput = z.input<typeof otpSchema>;
 export const reasonSchema = z.object({ reason: z.string().trim().min(3, "Give a reason.").max(300, "Keep the reason under 300 characters.") });
 export type ReasonInput = z.input<typeof reasonSchema>;
 
-export const GATE_PASS_NUMBER = /^GP-\d{4}-\d{3,6}$/i;
+/** GP-2026-0077 (older passes) or CVG001_0077. */
+export const GATE_PASS_NUMBER = /^(?:GP-\d{4}-\d{3,6}|[A-Z0-9-]{3,16}_\d{4,6})$/i;

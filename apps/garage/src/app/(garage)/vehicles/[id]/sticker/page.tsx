@@ -1,10 +1,9 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft } from "lucide-react";
+
 import { Logo } from "@/components/brand/logo";
 import { PageHeader } from "@/components/layout/page-header";
-import { Button } from "@/components/ui/button";
+
 import { PrintButton } from "@/components/layout/print-button";
 import { publicVehicleUrl, qrSvg } from "@/features/vehicles/qr";
 import { getVehicle } from "@/features/vehicles/queries";
@@ -37,12 +36,11 @@ export default async function VehicleStickerPage({ params }: PageProps<"/vehicle
   return (
     <>
       <style>{PRINT_CSS}</style>
-      <PageHeader
+      <PageHeader back={`/vehicles/${v.id}`}
         title="QR Sticker"
         description={`${v.registrationNo} · ${vehicleTitle(v)}. Print at 100% scale on a 600 × 300 px label.`}
         actions={
           <>
-            <Button variant="outline" asChild><Link href={`/vehicles/${v.id}`}><ArrowLeft />Back to Vehicle</Link></Button>
             <PrintButton label="Print Sticker" />
           </>
         }

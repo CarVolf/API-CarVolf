@@ -26,7 +26,7 @@ import { submitQcCheck } from "@/features/qc/service";
 
 const url = process.env.TEST_DATABASE_URL;
 
-describe.skipIf(!url)("job sheets workflow (integration)", () => {
+describe.skipIf(!url)("job cards workflow (integration)", () => {
   const pool = new Pool({ connectionString: url, max: 1 });
   const db = drizzle(pool, { schema, casing: "snake_case" });
   const stamp = Date.now().toString().slice(-8);
@@ -53,7 +53,7 @@ describe.skipIf(!url)("job sheets workflow (integration)", () => {
 
   beforeAll(async () => {
     await db.insert(schema.user).values({ id: userId, name: "Workshop Lead", email: `${userId}@example.test` });
-    const [g] = await db.insert(schema.garage).values({ code: `JST${stamp}`, name: "Job Sheet Test Garage" }).returning();
+    const [g] = await db.insert(schema.garage).values({ code: `JST${stamp}`, name: "Job Card Test Garage" }).returning();
     garageId = g!.id;
     const [b] = await db.insert(schema.branch).values({ garageId, code: "T1", name: "Test Branch" }).returning();
     branchId = b!.id;
@@ -184,7 +184,7 @@ describe.skipIf(!url)("job sheets workflow (integration)", () => {
     ).rejects.toThrow(WorkOrderError);
   });
 
-  it("reopen needs the Job Sheets settings right and a reason", async () => {
+  it("reopen needs the Job Cards settings right and a reason", async () => {
     await db.transaction((tx) =>
       submitQcCheck(tx, ctx, {
         workOrderId: woId,

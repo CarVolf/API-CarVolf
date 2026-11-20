@@ -40,14 +40,14 @@ export async function AwaitingPayment({ ctx }: { ctx: GarageContext }) {
           <p className="text-sm text-muted-foreground">A vehicle moves to Ready to Deliver once its invoice is paid in full or allowed Pay Later.</p>
         </CardHeader>
         {rows.length === 0 ? (
-          <EmptyState icon={CircleCheck} title="No vehicles waiting for payment" description="Completed Service Orders appear here until their bill is paid." />
+          <EmptyState icon={CircleCheck} title="No vehicles waiting for payment" description="Completed Job Cards appear here until their bill is paid." />
         ) : (
           <Table label="Vehicles awaiting payment">
             <TableHeader>
               <TableRow>
                 <TableHead>Job ID</TableHead>
                 <TableHead>Customer & Vehicle</TableHead>
-                <TableHead>Service Order</TableHead>
+                <TableHead>Job Card</TableHead>
                 <TableHead>Completed</TableHead>
                 <TableHead>Bill</TableHead>
                 <TableHead className="text-right">Balance</TableHead>

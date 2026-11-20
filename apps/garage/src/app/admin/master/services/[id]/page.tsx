@@ -1,14 +1,11 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft } from "lucide-react";
 import { Pagination } from "@/components/data-table/pagination";
 import { TableToolbar } from "@/components/data-table/table-toolbar";
 import { UrlSelectFilter } from "@/components/data-table/url-select-filter";
 import { DetailList } from "@/components/layout/detail-list";
 import { PageHeader } from "@/components/layout/page-header";
 import { StatusBadge } from "@/components/carvolf/status-badge";
-import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { formatRate } from "@/features/platform/masters/schemas";
 import { getService, listGarageOverrides, listPlanColumns, listServiceCategories, OVERRIDE_SORT } from "@/features/platform/masters/service-queries";
@@ -36,12 +33,11 @@ export default async function MasterServicePage({ params, searchParams }: PagePr
 
   return (
     <>
-      <PageHeader
+      <PageHeader back="/admin/master/services"
         title={service.name}
         description={service.categoryName}
         actions={
           <>
-            <Button variant="ghost" asChild><Link href="/admin/master/services"><ArrowLeft />Service Master</Link></Button>
             <EditServiceButton row={service} categories={categories} />
           </>
         }

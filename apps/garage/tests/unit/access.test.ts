@@ -75,7 +75,7 @@ describe("role templates", () => {
     expect(can(tech, "staff")).toBe(false);
   });
 
-  it("lets accountants void but not touch job sheets", () => {
+  it("lets accountants void but not touch job cards", () => {
     const acc = access("accountant");
     expect(can(acc, "invoices", "delete")).toBe(true);
     expect(can(acc, "job_sheets", "edit")).toBe(false);

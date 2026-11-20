@@ -9,7 +9,7 @@ import { Card } from "@/components/ui/card";
 import { JobSheetsTable } from "@/features/job-sheets/job-sheets-table";
 import { QueryTabs } from "@/components/layout/query-tabs";
 import { EngineerFilter } from "@/features/job-sheets/list-controls";
-import { engineerOptions, hasAssignedSheets, JOB_SHEET_SORT, jobSheetStats, listJobSheets } from "@/features/job-sheets/queries";
+import { engineerOptions, JOB_SHEET_SORT, jobSheetStats, listJobSheets } from "@/features/job-sheets/queries";
 import { DATE_FILTER_LABELS, DATE_FILTERS, JOB_SHEET_TAB_LABELS, JOB_SHEET_TABS, type JobSheetTab } from "@/features/job-sheets/schemas";
 import { parseListParams } from "@/lib/list-params";
 import { requireModule } from "@/server/auth/session";
@@ -20,7 +20,7 @@ import { Button } from "@/components/ui/button";
 import { can } from "@/lib/access";
 import { TabsRow } from "@/components/layout/tabs-row";
 
-export const metadata: Metadata = { title: "Service Orders" };
+export const metadata: Metadata = { title: "Job Cards" };
 
 const DATE_OPTIONS = DATE_FILTERS.map((d) => ({ value: d, label: DATE_FILTER_LABELS[d] }));
 
@@ -32,14 +32,14 @@ export default async function JobSheetsPage({ searchParams }: PageProps<"/job-sh
   // Awaiting QC is a filter only for garages that use QC (Settings → Workflow).
   const qcOn = ctx.access.modules.includes("qc");
   const tabKeys = JOB_SHEET_TABS.filter((t) => qcOn || t !== "awaiting_qc");
-  const tab: JobSheetTab = (tabKeys as readonly string[]).includes(str("tab") ?? "") ? (str("tab") as JobSheetTab) : "in_progress";
+  const tab: JobSheetTab = (tabKeys as readonly string[]).includes(str("tab") ?? "") ? (str("tab") as JobSheetTab) : "all";
   const status = str("status");
   const date = str("date");
 
   // People who are the engineer on an open sheet here start on My Jobs (from the staff link, not the role).
   const canCreate = can(ctx.access, "job_sheets", "create");
-  const [assigned, engineers, stats] = await Promise.all([hasAssignedSheets(), engineerOptions(), jobSheetStats()]);
-  const engineer = str("engineer") ?? (assigned ? "me" : "all");
+  const [engineers, stats] = await Promise.all([engineerOptions(), jobSheetStats()]);
+  const engineer = str("engineer") ?? "all";
   const { rows, total, tabCounts } = await listJobSheets(params, { tab, status, engineer, date });
   const TABS = tabKeys.map((t) => ({ value: t, label: JOB_SHEET_TAB_LABELS[t], count: tabCounts[t] }));
   const filtered = Boolean(params.q || status || date || engineer !== "all");
@@ -47,7 +47,7 @@ export default async function JobSheetsPage({ searchParams }: PageProps<"/job-sh
   return (
     <>
       <PageHeader
-        title="Service Orders"
+        title="Job Cards"
         description={`Repair work at ${ctx.branch.name}: services, parts, engineer and progress.`}
       />
       <TabsRow
@@ -55,12 +55,12 @@ export default async function JobSheetsPage({ searchParams }: PageProps<"/job-sh
           <>
             <ExportCsvButton href="/job-sheets/export" params={{ ...sp, tab, engineer }} access={ctx.access} module="job_sheets" />
             {canCreate && (
-              <Button asChild><Link href="/job-sheets/new"><Plus />Create Service Order</Link></Button>
+              <Button asChild><Link href="/job-sheets/new"><Plus />Create Job Card</Link></Button>
             )}
           </>
         }
       >
-        <SectionTabs entry="service_order" access={ctx.access} label="Service Orders" className="mb-0" />
+        <SectionTabs entry="service_order" access={ctx.access} label="Job Cards" className="mb-0" />
       </TabsRow>
       <div className="mb-4 grid grid-cols-2 gap-4 lg:grid-cols-4">
         <StatCard label="Active" value={stats.active} />
@@ -68,9 +68,9 @@ export default async function JobSheetsPage({ searchParams }: PageProps<"/job-sh
         <StatCard label="Overdue" value={stats.overdue} hint="Expected delivery has passed" />
         <StatCard label="Awaiting Parts" value={stats.awaitingParts} />
       </div>
-      <QueryTabs param="tab" label="Service Order status" tabs={TABS} value={tab} />
+      <QueryTabs param="tab" label="Job Card status" tabs={TABS} value={tab} />
       <Card className="gap-0 py-0">
-        <TableToolbar placeholder="WO number, Job ID, registration or customer">
+        <TableToolbar placeholder="job card number, Job ID, registration or customer">
           <EngineerFilter value={engineer} options={engineers} showMine />
           <UrlSelectFilter param="date" label="Opened" options={DATE_OPTIONS} />
         </TableToolbar>

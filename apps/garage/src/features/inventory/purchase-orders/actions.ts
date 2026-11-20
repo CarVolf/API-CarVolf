@@ -99,7 +99,7 @@ export async function receiveItems(id: string, input: ReceiveInput): Promise<Act
       ),
     );
     const base = r.status === "received" ? `${r.number} received in full.` : `Receipt recorded on ${r.number}.`;
-    const held = r.reservedForJobs ? ` ${r.reservedForJobs} pending ${r.reservedForJobs === 1 ? "part" : "parts"} now reserved for job sheets.` : "";
+    const held = r.reservedForJobs ? ` ${r.reservedForJobs} pending ${r.reservedForJobs === 1 ? "part" : "parts"} now reserved for job cards.` : "";
     return { ok: true, data: undefined, message: base + held };
   } catch (err) {
     return known(err);

@@ -48,7 +48,7 @@ export default async function VehicleProfilePage({ params }: PageProps<"/vehicle
 
   return (
     <>
-      <PageHeader
+      <PageHeader back="/vehicles"
         title={v.registrationNo}
         description={
           <>

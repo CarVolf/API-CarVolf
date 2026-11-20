@@ -22,7 +22,7 @@ export default async function GarageDetailLayout({ children, params }: LayoutPro
   const base = `/admin/garages/${g.id}`;
   return (
     <>
-      <PageHeader
+      <PageHeader back="/admin/garages"
         title={g.name}
         description={[g.code, g.planName ? `${g.planName}${g.cycle ? ` · ${CYCLE_LABELS[g.cycle]}` : ""}` : "No live plan"].join(" · ")}
       />

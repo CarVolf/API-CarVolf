@@ -1,6 +1,7 @@
 import "server-only";
 import { and, desc, eq, isNull, ne, sql } from "drizzle-orm";
 import { delivery, gatePass, invoice, workOrder } from "@/server/db/schema";
+
 import { allocateNumber } from "@/server/db/sequence";
 import { uuidv7 } from "@/server/db/id";
 import type { Tx } from "@/server/db/types";
@@ -17,7 +18,7 @@ import { MANUAL_CHECKS, MANUAL_CHECK_KEYS, MAX_OTP_ATTEMPTS, RELATION_LABELS, ty
 /*
  * Vehicle delivery: handover checklist, gate pass and release at the gate
  * (docs/architecture/data-model.md §4). Every function runs in the caller's transaction and
- * locks in the order job → delivery → gate pass (job sheets come after, as RWR and reopen
+ * locks in the order job → delivery → gate pass (job cards come after, as RWR and reopen
  * already lock job → sheet), then writes job_event and activity_log in the same transaction.
  *
  * Rules enforced here, not only in the UI: a gate pass only with every manual check ticked,
@@ -98,7 +99,7 @@ export async function setChecklistItem(tx: Tx, ctx: ServiceActor, jobId: string,
   const jobRow = await lockJob(tx, ctx.garage.id, jobId);
   if (jobRow.stage !== "ready_for_delivery") throw new DeliveryError(`${jobRow.jobNumber} isn't ready for delivery.`);
   const d = await ensureDeliveryLocked(tx, ctx, jobRow);
-  if (d.status !== "ready") throw new DeliveryError("The checklist is locked once a gate pass is issued. Reopen the job sheet to change it.");
+  if (d.status !== "ready") throw new DeliveryError("The checklist is locked once a gate pass is issued. Reopen the job card to change it.");
   if (value) {
     // The vehicle is held under Payments until its bill is cleared; the handover starts after that.
     const inv = await jobInvoiceForUpdate(tx, ctx.garage.id, jobRow.id);
@@ -154,7 +155,7 @@ export async function issueGatePass(tx: Tx, ctx: ServiceActor, jobId: string, in
   const { gatePassOtpMinutes } = await getDocumentSettings(g, tx);
   const now = new Date();
   const otpExpiresAt = new Date(now.getTime() + gatePassOtpMinutes * 60_000);
-  const number = await allocateNumber(tx, { garageId: g, garageCode: ctx.garage.code, kind: "gate_pass", date: now });
+  const number = await allocateNumber(tx, { garageId: g, garageCode: ctx.garage.code, kind: "gate_pass" });
   const id = uuidv7();
   const otp = newOtp();
   await tx.insert(gatePass).values({
@@ -194,7 +195,7 @@ const refuse = (reason: Exclude<GateOutcome, { released: true }>["reason"], mess
 /**
  * Release at the gate on a matching scan token or OTP. A mismatch is returned (not thrown) so
  * the attempt counter commits with the transaction. Success closes the visit: pass verified,
- * delivery delivered, job sheet delivered, job delivered (closedAt).
+ * delivery delivered, job card delivered, job delivered (closedAt).
  */
 export async function verifyAtGate(tx: Tx, ctx: ServiceActor, input: { token: string } | { gatePassId: string; otp: string }): Promise<GateOutcome> {
   const g = ctx.garage.id;
@@ -281,7 +282,7 @@ export async function returnWithoutRepairAtDelivery(tx: Tx, ctx: ServiceActor, j
 }
 
 /**
- * Reopen the job sheet from delivery (Job Sheets settings right): revokes active passes, puts
+ * Reopen the job card from delivery (Job Cards settings right): revokes active passes, puts
  * the delivery back to ready with the manual checks cleared, then reopens the sheet. The sheet
  * refuses while an invoice is issued (void it first); the whole change then rolls back.
  */
@@ -303,7 +304,7 @@ export async function reopenFromDelivery(tx: Tx, ctx: ServiceActor & { access: A
     .where(and(eq(workOrder.garageId, g), eq(workOrder.jobId, jobId), eq(workOrder.status, "completed")))
     .orderBy(desc(workOrder.createdAt))
     .limit(1);
-  if (!wo) throw new DeliveryError(`${jobRow.jobNumber} has no completed job sheet to reopen.`);
+  if (!wo) throw new DeliveryError(`${jobRow.jobNumber} has no completed job card to reopen.`);
   const r = await reopenWorkOrder(tx, ctx, wo.id, reason);
   return { number: r.number, revoked };
 }

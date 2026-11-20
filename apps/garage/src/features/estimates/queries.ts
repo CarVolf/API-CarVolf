@@ -259,7 +259,7 @@ export async function lineCatalogue(g: string, branchId: string) {
       .where(and(eq(garageService.garageId, g), or(isNull(garageService.branchId), eq(garageService.branchId, branchId))))
       .orderBy(asc(garageService.category), asc(garageService.name)),
     db
-      .select({ id: part.id, partNumber: part.partNumber, name: part.name, unit: part.unit, taxRate: part.taxRate, sellingPrice: part.sellingPrice, isActive: part.isActive })
+      .select({ id: part.id, partNumber: part.partNumber, name: part.name, category: part.category, brand: part.brand, unit: part.unit, taxRate: part.taxRate, sellingPrice: part.sellingPrice, isActive: part.isActive })
       .from(part)
       .where(and(eq(part.garageId, g), isNull(part.deletedAt)))
       .orderBy(asc(part.name)),

@@ -4,14 +4,14 @@ import { activeNavKey, buildNav, sectionTabs } from "@/config/navigation";
 
 const only = (...keys: string[]) => MODULES.filter((m) => keys.includes(m.key));
 
-describe("Service Orders section", () => {
+describe("Job Cards section", () => {
   it("puts Payments inside the section, between the order and delivery", () => {
     const tabs = sectionTabs("service_order", only("job_sheets", "payments", "delivery", "completed"));
-    expect(tabs.map((t) => t.label)).toEqual(["Service Orders", "Payments", "Ready to Deliver", "Completed Services"]);
+    expect(tabs.map((t) => t.label)).toEqual(["Job Cards", "Payments", "Ready to Deliver", "Completed Jobs"]);
     expect(tabs[1]!.href).toBe("/job-sheets/payments");
   });
 
-  it("lights Service Orders, not Finance, on the Payments step", () => {
+  it("lights Job Cards, not Finance, on the Payments step", () => {
     const items = buildNav(only("job_sheets", "payments", "invoices")).flatMap((s) => s.items);
     expect(activeNavKey(items, "/job-sheets/payments")).toBe("service_order");
     expect(activeNavKey(items, "/payments")).toBe("billing");

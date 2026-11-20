@@ -33,7 +33,7 @@ export function PartDetailActions({
   options: PartFormOptions;
   adjustable: AdjustablePart | null;
   branchName: string;
-  /** Any branch holds stock for open job sheets; archive is blocked. */
+  /** Any branch holds stock for open job cards; archive is blocked. */
   reserved: boolean;
   can: { edit: boolean; archive: boolean };
 }) {
@@ -75,7 +75,7 @@ export function PartDetailActions({
             </DialogTitle>
             <DialogDescription>
               {reserved
-                ? "Stock of this part is reserved for open job sheets. Issue or release it before archiving."
+                ? "Stock of this part is reserved for open job cards. Issue or release it before archiving."
                 : "It will be hidden from the catalogue and pickers. Its stock ledger, purchase orders and invoices stay on record, and the part number can be reused."}
             </DialogDescription>
           </DialogHeader>

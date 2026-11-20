@@ -4,7 +4,7 @@ import { parseCompletedFilters } from "@/features/completed/schemas";
 import { exportCsv } from "@/server/export";
 
 /**
- * GET /completed/export: completed services for the active branch with the list's filters
+ * GET /completed/export: completed jobs for the active branch with the list's filters
  * (?year=&service=&technician=&payment=&q=), capped at COMPLETED_EXPORT_LIMIT rows.
  */
 export function GET(request: Request) {
@@ -17,7 +17,7 @@ export function GET(request: Request) {
       const rows = await completedForExport(ctx.garage.id, ctx.branch.id, filters);
       return {
         csv: completedCsv(rows),
-        audit: { entityType: "job", summary: `Exported ${rows.length} completed services (${ctx.branch.name}, ${filters.year ?? "all years"})` },
+        audit: { entityType: "job", summary: `Exported ${rows.length} completed jobs (${ctx.branch.name}, ${filters.year ?? "all years"})` },
       };
     },
   });

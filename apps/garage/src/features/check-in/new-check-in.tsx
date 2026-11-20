@@ -13,7 +13,7 @@ import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetT
 import { Textarea } from "@/components/ui/textarea";
 import { FormField } from "@/components/forms/form-field";
 import { useUnsavedChanges } from "@/components/forms/use-unsaved-changes";
-import { FormSelect, SelectInput } from "@/components/forms/fields";
+import { FormSelect } from "@/components/forms/fields";
 import { FUEL_LEVELS, JOB_SOURCES } from "@/config/checklists";
 import { CustomerVehicleSheet } from "@/features/customers/customer-vehicle-shells";
 import { formatMobile } from "@/lib/validation";

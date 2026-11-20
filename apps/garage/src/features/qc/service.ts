@@ -12,8 +12,8 @@ import { notify } from "@/features/notifications/notify";
 
 /*
  * Quality control. One submission = one qc_check attempt with its items, in one transaction:
- *   pass → job sheet completed and locked, visit Ready for Delivery, draft invoice created;
- *   fail → job sheet back in progress with a rework task per failed item, visit In Service.
+ *   pass → job card completed and locked, visit Ready for Delivery, draft invoice created;
+ *   fail → job card back in progress with a rework task per failed item, visit In Service.
  */
 
 export class QcError extends Error {
@@ -58,10 +58,10 @@ export async function submitQcCheck(tx: Tx, ctx: ServiceActor, input: QcSubmissi
   const g = ctx.garage.id;
   const items = normalise(input.items);
   const [ref] = await tx.select({ jobId: workOrder.jobId }).from(workOrder).where(and(eq(workOrder.id, input.workOrderId), eq(workOrder.garageId, g)));
-  if (!ref) throw new WorkOrderError("This job sheet no longer exists.");
+  if (!ref) throw new WorkOrderError("This job card no longer exists.");
   const jobRow = await lockJob(tx, g, ref.jobId);
   const wo = await lockWorkOrder(tx, g, input.workOrderId);
-  if (wo.status !== "awaiting_qc") throw new QcError(`${wo.number} is ${WO_TAGS[wo.status].label.toLowerCase()}; only job sheets awaiting QC can be checked.`);
+  if (wo.status !== "awaiting_qc") throw new QcError(`${wo.number} is ${WO_TAGS[wo.status].label.toLowerCase()}; only job cards awaiting QC can be checked.`);
   if (input.inspectorStaffId) {
     const [s] = await tx
       .select({ id: staff.id })

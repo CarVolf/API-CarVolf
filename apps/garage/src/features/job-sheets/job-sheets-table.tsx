@@ -16,11 +16,11 @@ const col = columnHelper<JobSheetRow>();
 // Columns follow the reference flow: Job ID · Customer · Vehicle · Status · Assigned To · Start Date · Amount.
 const columns: Columns<JobSheetRow> = [
   col.accessor("jobNumber", {
-    header: "Job ID",
+    header: "Job Card No.",
     cell: ({ row }) => (
       <div className="whitespace-nowrap">
         <div className="font-mono">{row.original.jobNumber}</div>
-        <div className="font-mono text-xs text-muted-foreground">{row.original.number}</div>
+        {row.original.number !== row.original.jobNumber && <div className="font-mono text-xs text-muted-foreground">{row.original.number}</div>}
       </div>
     ),
   }),
@@ -70,7 +70,7 @@ export function JobSheetsTable({ rows, filtered, mine, canCreate = false }: { ro
       data={rows}
       getRowId={(r) => r.id}
       onRowClick={(r) => router.push(`/job-sheets/${r.id}`)}
-      caption="Service Orders"
+      caption="Job Cards"
       meta={{
         jobNumber: { sortKey: "number" },
         startedAt: { sortKey: "started" },
@@ -80,14 +80,14 @@ export function JobSheetsTable({ rows, filtered, mine, canCreate = false }: { ro
         filtered ? (
           <EmptyState
             icon={Wrench}
-            title={mine ? "None of your Service Orders match" : "No Service Orders match"}
-            description="Try a WO number, Job ID, registration number or customer name, or clear the filters." action={<ClearFiltersButton />}
+            title={mine ? "None of your Job Cards match" : "No Job Cards match"}
+            description="Try a job card number, Job ID, registration number or customer name, or clear the filters." action={<ClearFiltersButton />}
           />
         ) : (
           <EmptyState
             icon={Wrench}
-            title="No Service Orders here"
-            description={canCreate ? "Use Create Service Order for a vehicle in the workshop. Completed inspections and approved estimates open one too." : "A Service Order opens when one is created, an inspection is completed or an estimate is approved."}
+            title="No Job Cards here"
+            description={canCreate ? "Use Create Job Card for a vehicle in the workshop. Completed inspections and approved estimates open one too." : "A Job Card opens when one is created, an inspection is completed or an estimate is approved."}
           />
         )
       }

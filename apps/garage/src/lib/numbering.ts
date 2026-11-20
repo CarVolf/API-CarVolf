@@ -23,47 +23,32 @@ export function financialYear(date: Date): string {
   return `${start}-${String((start + 1) % 100).padStart(2, "0")}`;
 }
 
-/** Which counter period a document uses. Lifetime series use "". */
-export function sequencePeriod(kind: SequenceKind, date: Date): string {
-  switch (kind) {
-    case "invoice":
-    case "payment_memo":
-    case "receipt":
-      return financialYear(date);
-    case "work_order":
-    case "gate_pass":
-      return String(date.getFullYear());
-    default:
-      return "";
-  }
+/**
+ * Which counter period a document uses. Every series is now one running count per garage
+ * (""), so numbers never repeat; older documents keep the numbers they were issued with.
+ */
+// eslint-disable-next-line @typescript-eslint/no-unused-vars -- kept so a dated series can come back without touching callers
+export function sequencePeriod(_kind: SequenceKind, _date: Date): string {
+  return "";
 }
 
 const pad = (n: number, width = 4) => String(n).padStart(width, "0");
 
-export function formatDocumentNumber(kind: SequenceKind, n: number, opts: { garageCode: string; period: string }): string {
+/**
+ * Every number starts with the garage code: CVG001_0001. Tax invoices and receipts use a
+ * hyphen (CVG001-0001) and payment memos a slash (CVG001/0001): GST allows only letters,
+ * digits, "-" and "/" on an invoice, and memos share the invoice table, so they need their own
+ * shape to stay unique.
+ */
+export function formatDocumentNumber(kind: SequenceKind, n: number, opts: { garageCode: string; period?: string }): string {
   switch (kind) {
-    case "job":
-      return `${opts.garageCode}_${pad(n)}`;
     case "invoice":
-      return `INV/${opts.period}/${pad(n)}`;
-    case "payment_memo":
-      return `PM/${opts.period}/${pad(n)}`;
     case "receipt":
-      return `RCT/${opts.period}/${pad(n)}`;
-    case "work_order":
-      return `WO-${opts.period}-${pad(n)}`;
-    case "gate_pass":
-      return `GP-${opts.period}-${pad(n)}`;
-    case "estimate":
-      return `EST-${pad(n)}`;
-    case "inspection":
-      return `INS-${pad(n)}`;
-    case "purchase_order":
-      return `PO-${pad(n)}`;
-    case "customer":
-      return `CU-${pad(n)}`;
-    case "employee":
-      return `EMP-${pad(n)}`;
+      return `${opts.garageCode}-${pad(n)}`;
+    case "payment_memo":
+      return `${opts.garageCode}/${pad(n)}`;
+    default:
+      return `${opts.garageCode}_${pad(n)}`;
   }
 }
 

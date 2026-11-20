@@ -15,7 +15,7 @@ export function GET(request: Request) {
     build: async (ctx, sp) => {
       const { rows, total } = await qcHistory(exportListParams(sp, QC_HISTORY_SORT), { result: param(sp, "result") }, ctx);
       return {
-        header: ["Checked", "WO No.", "Job ID", "Vehicle", "Registration", "Attempt", "Result", "Score", "Failed Items", "Inspector"],
+        header: ["Checked", "Job Card No.", "Job ID", "Vehicle", "Registration", "Attempt", "Result", "Score", "Failed Items", "Inspector"],
         rows: rows.map((r) => [
           isoDateTimeIST(r.checkedAt),
           r.number,

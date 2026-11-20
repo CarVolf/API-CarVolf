@@ -117,7 +117,7 @@ export const chargeLineSchema = z.object({
 
 export const DISCOUNT_MODES = ["amount", "percent"] as const;
 
-/** Services, parts, charges, discount and GST: shared by estimates and Create Service Order. */
+/** Services, parts, charges, discount and GST: shared by estimates and Create Job Card. */
 export const linesShape = {
   services: z.array(serviceLineSchema).max(100),
   parts: z.array(partLineSchema).max(100),
@@ -215,7 +215,7 @@ export type PricedEstimateLine = EstimateLineDraft & {
   total: number;
 };
 
-/** Services first, then parts, then labour/other charges: the order on the estimate and the job sheet. */
+/** Services first, then parts, then labour/other charges: the order on the estimate and the job card. */
 export function formLines(v: Pick<EstimateValues, "services" | "parts" | "charges">): EstimateLineDraft[] {
   return [
     ...v.services.map((s) => ({
@@ -365,7 +365,7 @@ export function paiseToInput(paise: number | null | undefined): string {
   return paise % 100 === 0 ? String(paise / 100) : (paise / 100).toFixed(2);
 }
 
-/** Estimate number with its version: "EST-0012", "EST-0012 v2". */
+/** Estimate number with its version: "CVG001_0012", "CVG001_0012 v2". */
 export function estimateLabel(number: string, version: number): string {
   return version > 1 ? `${number} v${version}` : number;
 }

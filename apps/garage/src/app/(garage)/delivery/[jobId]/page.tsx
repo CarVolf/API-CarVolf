@@ -1,11 +1,9 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
-import { ArrowLeft, Info } from "lucide-react";
+import { Info } from "lucide-react";
 import { PageHeader } from "@/components/layout/page-header";
 import { StatusBadge } from "@/components/carvolf/status-badge";
-import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { deliveryStatus, jobStage } from "@/config/status";
 import { DeliveryActions } from "@/features/delivery/delivery-actions";
@@ -68,7 +66,7 @@ export default async function DeliveryDetailPage({ params }: PageProps<"/deliver
 
   return (
     <>
-      <PageHeader
+      <PageHeader back="/delivery"
         title={`Deliver ${job.vehicle.registrationNo}`}
         description={
           <span>
@@ -83,7 +81,6 @@ export default async function DeliveryDetailPage({ params }: PageProps<"/deliver
         }
         actions={
           <>
-            <Button variant="ghost" asChild><Link href="/delivery"><ArrowLeft />All Deliveries</Link></Button>
             {ready && (
               <DeliveryActions
                 jobId={job.id}
@@ -129,7 +126,7 @@ export default async function DeliveryDetailPage({ params }: PageProps<"/deliver
           paymentCleared={settled}
           qcPassed={qcPassed}
           editable={ready && status === "ready" && can(ctx.access, "delivery", "edit")}
-          lockedReason={ready && status === "gate_pass_issued" ? "Locked while a gate pass is issued. Reopen the job sheet to change it." : null}
+          lockedReason={ready && status === "gate_pass_issued" ? "Locked while a gate pass is issued. Reopen the job card to change it." : null}
         />
         <GatePassPanel
           jobId={job.id}

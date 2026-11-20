@@ -81,7 +81,7 @@ Enforcement:
 2. Every page calls `requireModule(module)` (or `requirePlatform(area)`); server actions call `assertCan(module, right)`. These are the security boundary.
 3. Queries authorise themselves and filter by `garage_id` (`src/features/staff/queries.ts` is the reference).
 4. Navigation hides what the person can't open, using the same `can()`. Cosmetic only.
-5. After sign-in each person lands on the first screen their role allows (technicians on Job Sheets).
+5. After sign-in each person lands on the first screen their role allows (technicians on Job Cards).
 
 ## Getting started
 
@@ -110,10 +110,10 @@ Open http://localhost:3000. With the demo seed, every login below uses `SEED_OWN
 | `owner@…` (your `SEED_OWNER_EMAIL`) | Garage Admin | Overview, everything |
 | `manager@…` | Garage Manager | Overview |
 | `advisor@…` | Service Advisor | Overview |
-| `technician@…` | Technician | Job Sheets |
-| `qc@…` | QC Inspector | Job Sheets |
+| `technician@…` | Technician | Job Cards |
+| `qc@…` | QC Inspector | Job Cards |
 | `reception@…` | Receptionist | Overview |
-| `store@…` | Store Keeper | Job Sheets |
+| `store@…` | Store Keeper | Job Cards |
 | `accounts@…` | Accountant | Overview |
 | `superadmin@…` | CarVolf Super Admin | Platform console |
 

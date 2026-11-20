@@ -104,7 +104,7 @@ const OUT_REASONS: StockReason[] = ["damaged", "transfer_out", "correction", "us
 
 /**
  * Add (+) or remove (−) stock on hand. Removals can't take on_hand below what's reserved
- * for open job sheets, and never below zero.
+ * for open job cards, and never below zero.
  */
 export async function adjustStock(
   tx: Tx,
@@ -119,7 +119,7 @@ export async function adjustStock(
   const onHand = level.onHand + qty;
   if (onHand < 0) throw new StockError(`Only ${fromMilli(level.onHand)} in stock.`);
   if (onHand < level.reserved) {
-    throw new StockError(`${fromMilli(level.reserved)} is reserved for open job sheets; only ${fromMilli(level.onHand - level.reserved)} can be removed.`);
+    throw new StockError(`${fromMilli(level.reserved)} is reserved for open job cards; only ${fromMilli(level.onHand - level.reserved)} can be removed.`);
   }
   await insertMovement(tx, s, qty, change.reason, change);
   return writeLevel(tx, s, onHand, level.reserved, level);
@@ -138,7 +138,7 @@ export async function receiveStock(tx: Tx, s: Scope, r: { quantity: string; unit
 }
 
 /**
- * Hold stock for a job sheet line. Reserves what's available and reports the shortfall
+ * Hold stock for a job card line. Reserves what's available and reports the shortfall
  * (the line goes "pending" and can raise a purchase order). Reservations don't move stock,
  * so no ledger row is written.
  */

@@ -21,11 +21,11 @@ Garage staff are the main audience, so the garage app uses root-level routes. Th
 | Service Operations | Check-In | `/check-in` | ✓ |
 | | Inspections | `/inspections` | ✓ |
 | | Estimates | `/estimates` | ✓ |
-| | Job Sheets | `/job-sheets` | ✓ |
+| | Job Cards | `/job-sheets` | ✓ |
 | | Quality Control | `/qc` | ✓ |
 | | Ready to Deliver | `/delivery` | ✓ |
 | | RWR | `/rwr` | ✓ |
-| | Completed Services | `/completed` | ✓ |
+| | Completed Jobs | `/completed` | ✓ |
 | | Pick & Drop · Appointments · Workshop Monitor | `/pick-drop` · `/appointments` · `/workshop` | R2 · R2 · R3 |
 | Vehicles & Customers | Vehicles | `/vehicles` | ✓ |
 | | Customers | `/customers` | ✓ |
@@ -105,7 +105,7 @@ One list for both: each customer with the vehicles they own. A customer can own 
 - **Filters:** search (name, mobile, code, registration; mobile is matched only when the search has no letters) · type.
 - **Add Vehicle & Owner** (`/vehicles/new`, `?customer=` prefills the owner): Owner (existing search / new inline customer) → Registration* (auto-formatted, duplicate check with "Use Existing"), Make/Model/Variant from Vehicle Master (custom allowed), Year, Fuel, Transmission, Colour, VIN, Engine No., Odometer, Insurance provider/policy/expiry, PUC expiry, RC expiry, Warranty expiry, Notes.
 - **Add Customer / Edit Customer** (sheet): Full Name*, Phone* (+91, 10 digits), WhatsApp (same-as-phone), Email, Type (Individual/Business/Fleet), Company + GSTIN (Business/Fleet), DOB, Gender, Address, City, State, PIN, Preferred Channel, Referred By, Tags, Notes. Duplicate phone shows the matching customer with "Use Existing" / "Create Anyway".
-- **Add Customer & Vehicle** (`/vehicles/new`; the same form opens as a side sheet from Check-In, Create Service Order and the Invoice customer picker): there is no customer-only add. Customer Details (Individual / Business toggle; Customer Name searches existing customers and picking one adds only the vehicle; Phone and WhatsApp with +91, WhatsApp "same as phone" by default; Email, Date of Birth, Gender, Preferred Communication, Address; State*, City*, PIN Code*; Business adds Company Name* and GSTIN). Vehicle Information (VIN, typed or scanned with the camera, fills brand and year from the WMI and year code; Select Vehicle searches the master and fills brand, model, variant, fuel and transmission; or manually: Registration*, Brand*, Model*, Variant, Fuel*, Engine No., Transmission, Colour, Year, Odometer* km). One transaction creates customer, vehicle, ownership and both log entries; a shared mobile asks to confirm, a known registration is refused.
+- **Add Customer & Vehicle** (`/vehicles/new`; the same form opens as a side sheet from Check-In, Create Job Card and the Invoice customer picker): there is no customer-only add. Customer Details (Individual / Business toggle; Customer Name searches existing customers and picking one adds only the vehicle; Phone and WhatsApp with +91, WhatsApp "same as phone" by default; Email, Date of Birth, Gender, Preferred Communication, Address; State*, City*, PIN Code*; Business adds Company Name* and GSTIN). Vehicle Information (VIN, typed or scanned with the camera, fills brand and year from the WMI and year code; Select Vehicle searches the master and fills brand, model, variant, fuel and transmission; or manually: Registration*, Brand*, Model*, Variant, Fuel*, Engine No., Transmission, Colour, Year, Odometer* km). One transaction creates customer, vehicle, ownership and both log entries; a shared mobile asks to confirm, a known registration is refused.
 - **Customer profile:** header (name, code, type, preferred channel, city; WhatsApp, Edit, Add Vehicle); stat row: Vehicles · Total Jobs · Total Spent · Next Service. Tabs: Overview (recent activity) · Vehicles (cards with live status + nearest paperwork deadline, Job Card / QR Sticker) · Service History · Invoices · Notes.
 - **Vehicle profile:** header with registration, owner, status; quick actions **Create Job Card** (→ Check-In prefilled), **Create Invoice** (counter sale), **Print QR Sticker**, **Change Owner**, **Mark Inactive**. Tabs: Overview (summary, last service, recommendations) · Service History & Invoices · Documents & Photos · Reminders (insurance, PUC, next service) · Notes.
 - **Rules:** archive customers only (never delete) once they have jobs or invoices; phone stored E.164; registration unique per garage; owner change writes `vehicle_ownership`; QR token regenerable.
@@ -121,7 +121,7 @@ One list for both: each customer with the vehicles they own. A customer can own 
 - **Add/Edit:** Full Name*, Phone*, Email (needed for login), Employee Code (auto `EMP-0012`), Role*, Department, Designation, Branches*, Joining Date, Employment Type, Shift, Reporting Manager, Skills, Mark as Driver, Emergency Contact, Salary (needs staff settings right). "Give login access" sends an email invite; no passwords are typed by admins.
 - **Roles:** list of roles (system + custom) → permission matrix: modules × six rights, row toggle, Reset to Template, Save; Assigned Staff tab; Duplicate role. At least one Garage Admin must remain.
 - **Data:** `staff`, `staff_branch`, `role`, `user` (invite).
-- **Done when:** a new Technician signs in from an invite and sees only job sheets, vehicles and inventory (view).
+- **Done when:** a new Technician signs in from an invite and sees only job cards, vehicles and inventory (view).
 
 ### 3.4 Branch and Bays
 *`/branches/[id]` · `branches` · owner*
@@ -160,8 +160,8 @@ One list for both: each customer with the vehicles they own. A customer can own 
 - **Parts:** browse by Car (make → model) / Category / Brand. Table: Part (name + compatible models) · Category · Brand · Part No. (mono) · Price · Available (right) · Status (In Stock/Low/Out) · actions (Edit, Adjust Stock, Stock Card). Header: Import (CSV), Export, Adjust Stock, Add Part.
 - **Add/Edit Part:** Name*, Part No.* (auto suggestion, unique), Type (Part/Consumable/Tool/Other), Category*, Brand, Compatible models (multi) or Universal, Unit, HSN, Tax rate, Purchase / Selling* / MRP, Opening stock + rack/shelf (per branch), Reorder level, Max level, Description, Images.
 - **Adjust Stock** (dialog): part, Add/Remove, quantity (can't go below zero available), reason (New Purchase / Customer Return / Correction / Damaged / Other), note. Writes a ledger row.
-- **Stock Card** (sheet): every movement with reference links (PO, job sheet).
-- **Purchase Orders:** table PO No. · Date · Supplier · Items · Total · Status · Expected · Received; Create PO (supplier, deliver-to branch, expected date, terms, lines, GST toggle, notes, attachments); detail with Receive (per-line quantities → partial/received), Cancel, Print (prices blank for supplier); "Create from job sheet shortages".
+- **Stock Card** (sheet): every movement with reference links (PO, job card).
+- **Purchase Orders:** table PO No. · Date · Supplier · Items · Total · Status · Expected · Received; Create PO (supplier, deliver-to branch, expected date, terms, lines, GST toggle, notes, attachments); detail with Receive (per-line quantities → partial/received), Cancel, Print (prices blank for supplier); "Create from job card shortages".
 - **Suppliers:** table Supplier · Contact · Phone · GSTIN · Terms · POs; form: name*, type, GSTIN (validated), PAN, contact, phone*, email, address, payment terms, credit limit, bank details (masked), categories, default, active.
 - **Data:** `part`, `part_compatibility`, `stock_level`, `stock_movement`, `supplier`, `purchase_order`, `purchase_order_line`.
 - **Done when:** ledger and levels always agree; PO partial receipt and cancel work.
@@ -170,12 +170,12 @@ One list for both: each customer with the vehicles they own. A customer can own 
 
 ## 5. Phase 4 · Service journey
 
-### 5.0 Service Orders section and workflow switches
+### 5.0 Job Cards section and workflow switches
 
-One sidebar entry, **Service Orders**, with tabs in flow order: Check-In* · Inspections* · **Service Orders** · Quality Control* · Payments · Ready to Deliver · Completed Services (follows the reference prototype at carvolfgarage.vercel.app). Tabs marked * are optional steps a garage turns on in **Settings → Workflow** (stored in `garage_setting` key `workflow`; off by default; only steps the plan includes can be turned on). A step that is off is removed from the garage's modules for the session (`garageModules` in `src/lib/access.ts`), so its tab, pages, actions and notifications all disappear together. **Payments** (`/job-sheets/payments`, `payments` module) is a step of this section, not a link to Finance: it holds completed vehicles until their bill is cleared. Finance → Payments keeps Collections and Outstanding.
+One sidebar entry, **Job Cards**, with tabs in flow order: Check-In* · Inspections* · **Job Cards** · Quality Control* · Payments · Ready to Deliver · Completed Jobs (follows the reference prototype at carvolfgarage.vercel.app). Tabs marked * are optional steps a garage turns on in **Settings → Workflow** (stored in `garage_setting` key `workflow`; off by default; only steps the plan includes can be turned on). A step that is off is removed from the garage's modules for the session (`garageModules` in `src/lib/access.ts`), so its tab, pages, actions and notifications all disappear together. **Payments** (`/job-sheets/payments`, `payments` module) is a step of this section, not a link to Finance: it holds completed vehicles until their bill is cleared. Finance → Payments keeps Collections and Outstanding.
 
-- **Default flow (all optional steps off):** Create Service Order → add services and parts → Start Work → Work Complete (completes, locks, drafts the invoice; visit Ready for Delivery) → Payments → Ready to Deliver → Completed Services.
-- **Payment hold:** a completed vehicle waits under Service Orders → Payments (Job ID · Customer & Vehicle · Service Order · Completed · Bill · Balance · Issue Invoice / Record Payment) until its invoice is issued and paid in full or allowed Pay Later. Only then does it appear in the Ready to Deliver queue and counts; ticking the handover checklist is refused until then (`billClearedSql` in `src/features/delivery/queries.ts`, `setChecklistItem`).
+- **Default flow (all optional steps off):** Create Job Card → add services and parts → Start Work → Work Complete (completes, locks, drafts the invoice; visit Ready for Delivery) → Payments → Ready to Deliver → Completed Jobs.
+- **Payment hold:** a completed vehicle waits under Job Cards → Payments (Job ID · Customer & Vehicle · Job Card · Completed · Bill · Balance · Issue Invoice / Record Payment) until its invoice is issued and paid in full or allowed Pay Later. Only then does it appear in the Ready to Deliver queue and counts; ticking the handover checklist is refused until then (`billClearedSql` in `src/features/delivery/queries.ts`, `setChecklistItem`).
 - **With Check-In / Inspections / QC on:** the full journey below.
 
 ### 5.1 Check-In
@@ -200,9 +200,9 @@ One sidebar entry, **Service Orders**, with tabs in flow order: Check-In* · Ins
   - Header strip: job, vehicle, odometer, fuel. Actions: Save as Draft, Print, Mark RWR, Complete Inspection (primary).
   - Section rail with progress (Exterior · Interior · Engine & Fluids · Brakes · Tyres & Wheels · Suspension & Steering · Electrical & Lights · AC & HVAC · custom).
   - One row per component: Result (OK / Attention / Issue, segmented), Condition (picking a condition preselects the action: Worn → Replace), Action, Part (from inventory when Replace), Photo, Remarks. Add item.
-  - Live side panel: **"Will create job sheet: 2 tasks · 1 part"** with the list.
+  - Live side panel: **"Will create job card: 2 tasks · 1 part"** with the list.
 - **Type:** Pre-Service / Insurance Survey / Pre-Delivery / Diagnostics / Full. **Priority:** Low / Medium / High.
-- **Complete:** creates the job sheet (tasks from actioned items, parts from Replace) and reserves stock; job → in_service.
+- **Complete:** creates the job card (tasks from actioned items, parts from Replace) and reserves stock; job → in_service.
 - **Tablet-first:** 40px controls, large segmented results, camera capture.
 - **Data:** `inspection`, `inspection_item`, `attachment`, `work_order*`.
 
@@ -219,20 +219,20 @@ One sidebar entry, **Service Orders**, with tabs in flow order: Check-In* · Ins
   - Sticky Summary: Labour, Parts, Other, Discount, GST (CGST/SGST or IGST), Grand Total.
   - Actions: Save as Draft, Save & Send.
 - **Detail:** document view + Customer Decision (Approve / Reject with reason) + Send (WhatsApp/email link in R2; R1 prints/PDF) + Edit (creates revision).
-- **Rules:** valid 15 days (setting); editing sent/approved → new version, status back to Draft; approve creates or updates the job sheet; reject → RWR (stage estimate).
+- **Rules:** valid 15 days (setting); editing sent/approved → new version, status back to Draft; approve creates or updates the job card; reject → RWR (stage estimate).
 - **Data:** `estimate`, `estimate_line`, `work_order*`, `rwr_case`.
 
-### 5.4 Service Orders (job sheets)
+### 5.4 Job Cards (job cards)
 *`/job-sheets`, `/job-sheets/[id]` · `job_sheets` · advisors, engineers, manager*
 
-- **Create Service Order** (`/job-sheets/new`, `job_sheets` create), one page as in the reference: Vehicle and Owner (find, or add vehicle and customer inline) · Visit (Odometer*, Fuel, Source, Work Requested*, Service Advisor, Assigned Engineer, Expected Delivery) · Services · Parts · Labour and Other Charges · Notes, with the Service Order Summary (With GST, discount ₹/%, CGST/SGST, Grand Total) beside it. The line cards and summary are the estimate builder's (`src/features/estimates/lines-editor.tsx`). Saves the visit (Job ID) and the Service Order (source `manual`) with its lines in one transaction: lines priced like an estimate (discount spread over lines, 0% without GST), a task per service and labour line, parts reserved; then opens it. Lines are optional.
+- **Create Job Card** (`/job-sheets/new`, `job_sheets` create), one page as in the reference: Vehicle and Owner (find, or add vehicle and customer inline) · Visit (Odometer*, Fuel, Source, Work Requested*, Service Advisor, Assigned Engineer, Expected Delivery) · Services · Parts · Labour and Other Charges · Notes, with the Job Card Summary (With GST, discount ₹/%, CGST/SGST, Grand Total) beside it. The line cards and summary are the estimate builder's (`src/features/estimates/lines-editor.tsx`). Saves the visit (Job ID) and the Job Card (source `manual`) with its lines in one transaction: lines priced like an estimate (discount spread over lines, 0% without GST), a task per service and labour line, parts reserved; then opens it. Lines are optional.
 - **List tabs:** In Progress · Awaiting Parts · Awaiting QC (only with QC on) · All. **Filters:** date, engineer, status. **Stats:** Active · Completed Today · Overdue · Awaiting Parts.
 - **Table:** WO No. · Job ID · Customer & Vehicle · Engineer · Bay · Started · Expected · Status · Est. Total.
 - **Detail page:**
   - Progress bar: Received › In Progress › Quality Check (only with QC on) › Ready for Delivery › Completed.
   - Strip: elapsed time · est. remaining · checklist n/m · bay · engineer.
   - Layout as in the reference, no tabs. Left: Tasks (done toggles) · Services · Parts Used (availability Reserved/Issued/Pending, PO badge) · Labour and Other Charges · Payment Summary (totals and billing status) · Timeline. Right: Assign To (engineer, bay, expected delivery) · Quick Actions (Add Service, Add Part, Add Labour) · Inspection · Recommendations · Notes (work requested and workshop instructions).
-  - Header: Service Order number with its status badge, vehicle and customer.
+  - Header: Job Card number with its status badge, vehicle and customer.
   - Header actions: Print, PDF, RWR, Pause/Resume, **Work Complete** (primary).
 - **Rules:** a part out of stock → Pending, enables "Pending for Parts" and "Create PO"; Work Complete → awaiting QC, or with QC off → completed, locked, invoice drafted, visit Ready for Delivery (job event `work_completed` with `qcSkipped`); a sheet left awaiting QC after QC is switched off gets **Mark Completed**; completed sheets lock; Reopen (reason, manager right) unlocks services and parts.
 - **Tablet view for engineers:** "My Jobs" filter default for Technicians, large task toggles.
@@ -244,7 +244,7 @@ One sidebar entry, **Service Orders**, with tabs in flow order: Check-In* · Ins
 - **Tabs:** Queue · Checklist (opened from the queue) · History.
 - **Stats:** Pending QC · 7-day pass rate · Ready for Delivery · Common Failure Points (top 5).
 - **Queue table:** WO No. · Vehicle · Engineer · Bay · Waiting Since · Attempt.
-- **Checklist:** sections (Engine & Mechanical, Brakes & Suspension, … configurable per garage) with Pass/Fail and remarks per item; score; Pass All shortcut; **Submit** → pass: job sheet Completed + invoice draft created; fail: back to In Progress with rework tasks for failed items.
+- **Checklist:** sections (Engine & Mechanical, Brakes & Suspension, … configurable per garage) with Pass/Fail and remarks per item; score; Pass All shortcut; **Submit** → pass: job card Completed + invoice draft created; fail: back to In Progress with rework tasks for failed items.
 - **Data:** `qc_check`, `qc_check_item`, `work_order`, `invoice` (draft).
 
 ---
@@ -279,7 +279,7 @@ One sidebar entry, **Service Orders**, with tabs in flow order: Check-In* · Ins
   2. **Handover checklist:** payment cleared (auto), QC passed (auto), washed, belongings returned, old parts handed over, keys and documents.
   3. **Gate pass:** receiver name, phone, relation, ID type + last 4, odometer out, fuel out, remarks → Issue Gate Pass. The system generates a 6-digit OTP and shows it once on screen for the desk to give the receiver (nothing is sent to the phone; only its hash is stored, so a lost OTP means issuing a new pass). Prints 4×6 with QR.
   4. **Verify at gate:** Scan or Enter OTP → Mark Delivered. On mismatch: "Do not release the vehicle."
-- **Rules:** gate pass only when every check is ticked and the bill is paid or Pay Later; OTP expires (30 min, setting), 5 attempts; RWR allowed until exit; Reopen Job Sheet (reason) resets delivery.
+- **Rules:** gate pass only when every check is ticked and the bill is paid or Pay Later; OTP expires (30 min, setting), 5 attempts; RWR allowed until exit; Reopen Job Card (reason) resets delivery.
 - **Gate view:** tablet layout with only scan / OTP and the vehicle photo strip.
 - **Data:** `delivery`, `gate_pass`, `invoice`, `payment`, `job`.
 
@@ -293,18 +293,18 @@ One sidebar entry, **Service Orders**, with tabs in flow order: Check-In* · Ins
 - **Panel:** follow-up outcome + notes, Mark Handed Back, **Customer Returned · Reopen in Check-In**. Download report (CSV/PDF).
 - **Data:** `rwr_case`, `job`.
 
-### 6.5 Completed Services
+### 6.5 Completed Jobs
 *`/completed`, `/completed/[jobId]` · `completed` · advisor, owner, accountant*
 
 - **Stats:** Completed (period) · Revenue · Top Visiting Customer · Top Spending Customer.
 - **Filters:** year, service, technician, payment status; Download Report.
 - **Table:** Job ID · Completed · Customer · Vehicle · Technician · Total · Paid · Balance.
-- **Detail:** services, parts, documents (inspection, job sheet, invoice; print/PDF), Record Late Payment, Copy to New Inspection.
+- **Detail:** services, parts, documents (inspection, job card, invoice; print/PDF), Record Late Payment, Copy to New Inspection.
 - **Data:** `job`, `work_order*`, `invoice`, `payment_allocation`.
 
 ### 6.6 Documents (shared components)
 
-Server-rendered A4 layouts in `src/components/documents/`: Inspection Report, Estimate, Job Sheet, Tax Invoice, Payment Memo, Receipt, Purchase Order, RWR Report; plus Gate Pass (4×6 in) and QR Sticker. Common header (garage logo, name, address, GSTIN, contact), customer and vehicle blocks, item tables, summary, Indian amount in words, signatory and a thank-you line; the same Job ID on all. PDF via a headless renderer (evaluate `@react-pdf/renderer` vs Playwright PDF in phase 4).
+Server-rendered A4 layouts in `src/components/documents/`: Inspection Report, Estimate, Job Card, Tax Invoice, Payment Memo, Receipt, Purchase Order, RWR Report; plus Gate Pass (4×6 in) and QR Sticker. Common header (garage logo, name, address, GSTIN, contact), customer and vehicle blocks, item tables, summary, Indian amount in words, signatory and a thank-you line; the same Job ID on all. PDF via a headless renderer (evaluate `@react-pdf/renderer` vs Playwright PDF in phase 4).
 
 ---
 
@@ -344,7 +344,7 @@ Feed of staff events (checked in, sent to QC, invoice raised, payment received, 
   3. Plan & cycle: plus service availability.
   4. Preferences: require approval, welcome email, WhatsApp, custom memberships.
   5. Review & create.
-- **Detail tabs:** Overview · Subscription · Usage (vehicles, customers, job sheets, branches, staff vs limits) · Services · Team.
+- **Detail tabs:** Overview · Subscription · Usage (vehicles, customers, job cards, branches, staff vs limits) · Services · Team.
 - **Open Garage** (Super Admin, header button): support mode. The `cv_support` cookie (session-length, re-checked against the live admin row on every request) makes the session resolve that garage with its own Garage Admin role and no staff record (`SUPPORT_STAFF_ID`; `actingStaffId()` stores null for "done by" columns). Works for any non-archived garage, including suspended or pending ones. Every page of the garage app is then usable and editable, actions are logged as "<name> (CarVolf Support)", a banner offers Exit Support Mode, and entering and leaving are logged too.
 - **Direct edits in the console:** Edit Details (profile and primary address), Team tab row edit (name, mobile, email, which is also the sign-in email when they have a login, role and active status; Super Admin only; one working Garage Admin must remain and the plan's staff limit applies), and Overview → Branches row edit (name, phone, email, GSTIN, address).
 - **Owner login (Team tab):** *New Owner Link* (one-time set-password link, while the owner has no password) and, for a Super Admin, *Set Temporary Password*. The temporary password is generated (three groups of four, no look-alike characters) and shown once. It replaces the owner's password, signs them out everywhere and voids unused links, and sets `user.must_change_password`. Until they choose their own password at `/change-password` (retyping the temporary one), every page guard redirects there and every action refuses. Refused for an owner who is also a CarVolf admin.

@@ -37,11 +37,11 @@ export const MODULES = [
   { key: "check_in", label: "Check-In", group: "service", href: "/check-in", release: 1 },
   { key: "inspections", label: "Inspections", group: "service", href: "/inspections", release: 1 },
   { key: "estimates", label: "Estimates", group: "service", href: "/estimates", release: 1 },
-  { key: "job_sheets", label: "Service Orders", group: "service", href: "/job-sheets", release: 1 },
+  { key: "job_sheets", label: "Job Cards", group: "service", href: "/job-sheets", release: 1 },
   { key: "qc", label: "Quality Control", group: "service", href: "/qc", release: 1 },
   { key: "delivery", label: "Ready to Deliver", group: "service", href: "/delivery", release: 1 },
   { key: "rwr", label: "RWR", group: "service", href: "/rwr", release: 1 },
-  { key: "completed", label: "Completed Services", group: "service", href: "/completed", release: 1 },
+  { key: "completed", label: "Completed Jobs", group: "service", href: "/completed", release: 1 },
   { key: "pick_drop", label: "Pick & Drop", group: "service", href: "/pick-drop", release: 2 },
   { key: "appointments", label: "Appointments", group: "service", href: "/appointments", release: 2 },
   { key: "workshop", label: "Workshop Monitor", group: "service", href: "/workshop", release: 3 },
@@ -79,7 +79,7 @@ export const CURRENT_RELEASE = 1;
 
 /**
  * Where people land after sign-in: the first of these their role can open. Technicians
- * land on Job Sheets, accountants on Invoices, without anyone configuring it.
+ * land on Job Cards, accountants on Invoices, without anyone configuring it.
  */
 export const LANDING_ORDER: ModuleKey[] = [
   "dashboard", "job_sheets", "check_in", "qc", "inspections", "delivery", "invoices", "payments",
@@ -97,7 +97,7 @@ export function moduleDef(key: ModuleKey): ModuleDef {
 /**
  * Default modules per plan (product doc §07). The seed writes these to plan_module;
  * after that the platform console owns them.
- * Check-In, inspections, delivery, RWR and completed services are part of the core loop,
+ * Check-In, inspections, delivery, RWR and completed jobs are part of the core loop,
  * so every plan has them. Without QC, Work Complete goes straight to Completed.
  */
 const CORE: ModuleKey[] = [

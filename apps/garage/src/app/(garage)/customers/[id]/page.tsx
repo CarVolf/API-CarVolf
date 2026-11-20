@@ -45,7 +45,7 @@ export default async function CustomerProfilePage({ params }: PageProps<"/custom
 
   return (
     <>
-      <PageHeader
+      <PageHeader back="/vehicles"
         title={c.name}
         description={[c.code, CUSTOMER_TYPE_LABELS[c.type], c.companyName, `prefers ${CHANNEL_LABELS[c.preferredChannel]}`, data.cityName].filter(Boolean).join(" · ")}
       />

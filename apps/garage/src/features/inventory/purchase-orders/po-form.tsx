@@ -68,7 +68,9 @@ export function PurchaseOrderForm({
     () =>
       options.parts.map((p) => ({
         value: p.id,
-        label: `${p.partNumber} · ${p.name} — ${p.available[branchId] ?? "0"} ${p.unit} available`,
+        label: p.name,
+        group: p.category || "Other Parts",
+        sub: [p.partNumber, p.brand, `${p.available[branchId] ?? "0"} ${p.unit} available`].filter(Boolean).join(" · "),
       })),
     [options.parts, branchId],
   );

@@ -6,7 +6,7 @@ export const NUMBERING_SERIES: { kind: SequenceKind; label: string }[] = [
   { kind: "job", label: "Job ID" },
   { kind: "inspection", label: "Inspection" },
   { kind: "estimate", label: "Estimate" },
-  { kind: "work_order", label: "Work Order" },
+  { kind: "work_order", label: "Job Card" },
   { kind: "invoice", label: "Tax Invoice" },
   { kind: "payment_memo", label: "Payment Memo" },
   { kind: "receipt", label: "Receipt" },

@@ -38,7 +38,7 @@ function useRun() {
   return { pending, run };
 }
 
-/** Header actions before exit: RWR (rwr.create) and Reopen Job Sheet (job_sheets.settings). */
+/** Header actions before exit: RWR (rwr.create) and Reopen Job Card (job_sheets.settings). */
 export function DeliveryActions({
   jobId,
   jobNumber,
@@ -65,7 +65,7 @@ export function DeliveryActions({
       {can.reopen && (
         <Button variant="outline" onClick={() => setReopenOpen(true)}>
           <RotateCcw />
-          Reopen Job Sheet
+          Reopen Job Card
         </Button>
       )}
       <Presence open={rwrOpen}>{(o) => <RwrDialog jobId={jobId} jobNumber={jobNumber} activePass={activePass} open={o} onOpenChange={setRwrOpen} />}</Presence>
@@ -127,10 +127,10 @@ function ReopenDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>{invoiceIssued ? `Void ${invoiceIssued} first` : `Reopen the job sheet for ${jobNumber}?`}</DialogTitle>
+          <DialogTitle>{invoiceIssued ? `Void ${invoiceIssued} first` : `Reopen the job card for ${jobNumber}?`}</DialogTitle>
           <DialogDescription>
             {invoiceIssued
-              ? `Invoice ${invoiceIssued} has been issued for this visit. Void it from Invoices, then reopen the job sheet here.`
+              ? `Invoice ${invoiceIssued} has been issued for this visit. Void it from Invoices, then reopen the job card here.`
               : `The vehicle goes back to In Service and needs QC again. The handover checklist is cleared${activePass ? ` and gate pass ${activePass} is cancelled` : ""}.`}
           </DialogDescription>
         </DialogHeader>
@@ -145,7 +145,7 @@ function ReopenDialog({
           <DialogClose asChild><Button variant="ghost">{invoiceIssued ? "Close" : "Cancel"}</Button></DialogClose>
           {!invoiceIssued && (
             <Button type="submit" form="delivery-reopen-form" disabled={pending}>
-              Reopen Job Sheet
+              Reopen Job Card
             </Button>
           )}
         </DialogFooter>

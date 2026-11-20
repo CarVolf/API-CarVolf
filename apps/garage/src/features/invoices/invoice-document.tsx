@@ -1,9 +1,9 @@
-import { DocumentHeader, DocumentParties, DocumentSheet, DocumentSignatures, DocumentTotals, type DocumentIssuer } from "@/components/documents/document";
+import { DocumentHeader, DocumentNotes, DocumentParties, DocumentScanToPay, DocumentSheet, DocumentSignatures, DocumentTotals, type DocumentIssuer } from "@/components/documents/document";
+import { customerRows, vehicleRows } from "@/components/documents/party-rows";
 import { formatRateBp } from "@/features/settings/settings-schemas";
 import { lineGross } from "@/features/estimates/schemas";
-import { formatDate, formatINR, formatKm } from "@/lib/format";
+import { formatDate, formatINR } from "@/lib/format";
 import { formatQty } from "@/lib/quantity";
-import { formatMobile } from "@/lib/validation";
 import type { InvoiceDetail } from "./queries";
 import { invoiceLabel, taxBySlab } from "./schemas";
 
@@ -41,44 +41,35 @@ export function InvoiceDocument({
       <DocumentHeader
         issuer={issuer}
         title={memo ? "Payment Memo" : "Tax Invoice"}
-        number={inv.number ?? "Draft"}
         flag={flag}
-        meta={[
+      />
+      <DocumentParties
+          details={{ title: "Service Details", numberLabel: (memo ? "Memo No." : "Invoice No."), number: inv.number ?? "Draft", meta: [
           { label: "Date", value: formatDate(inv.issuedAt ?? inv.createdAt) },
           ...(inv.dueDate ? [{ label: "Due Date", value: formatDate(inv.dueDate) }] : []),
           ...(data.job ? [{ label: "Job ID", value: <span className="font-mono">{data.job.jobNumber}</span> }] : []),
           ...(withGst && data.placeOfSupply ? [{ label: "Place of Supply", value: `${data.placeOfSupply.name} (${data.placeOfSupply.gstCode})` }] : []),
-        ]}
-      />
-      <DocumentParties
+        ] }}
         left={{
-          label: "Bill To",
-          lines: [
-            inv.customerName,
+          label: "Customer Details",
+          rows: customerRows({
+            name: inv.customerName,
+            phone: data.customer.phone,
+            email: data.customer.email,
+            dateOfBirth: data.customer.dateOfBirth,
+            gender: data.customer.gender,
             address,
-            data.customer.phone ? `Mobile ${formatMobile(data.customer.phone)}` : null,
-            inv.customerGstin ? (
-              <>
-                GSTIN <span className="font-mono">{inv.customerGstin}</span>
-              </>
-            ) : null,
-          ],
+            gstin: inv.customerGstin,
+          }),
         }}
-        right={{
-          label: "Vehicle",
-          lines: data.vehicle
-            ? [
-                data.vehicle.title,
-                <span key="r" className="font-mono">
-                  {data.vehicle.registrationNo}
-                </span>,
-                data.job?.odometerIn != null ? `Odometer ${formatKm(data.job.odometerIn)}` : null,
-              ]
-            : ["Counter sale"],
-        }}
+        right={
+          data.vehicle
+            ? { label: "Vehicle Details", rows: vehicleRows({ ...data.vehicle, odometerKm: data.job?.odometerIn ?? null }) }
+            : { label: "Vehicle Details", lines: ["Counter sale"] }
+        }
       />
 
-      <section className="mt-6">
+      <section>
         <table>
           <thead>
             <tr>
@@ -119,22 +110,29 @@ export function InvoiceDocument({
         interState={inv.isInterState}
         withGst={withGst}
         totalLabel={memo ? "Total" : "Invoice Total"}
+        extra={
+          inv.status === "issued" && inv.amountPaid > 0
+            ? [
+                { label: "Paid", paise: inv.amountPaid },
+                { label: "Balance Due", paise: balance, strong: true },
+              ]
+            : undefined
+        }
+        notes={
+          memo || terms || inv.notes ? (
+            <>
+              {memo && <p>No GST is charged on this payment memo; it is not a tax invoice.</p>}
+              {terms && <DocumentNotes title="Terms">{terms}</DocumentNotes>}
+              {inv.notes && <DocumentNotes title="Notes">{inv.notes}</DocumentNotes>}
+            </>
+          ) : undefined
+        }
       />
-      {inv.status === "issued" && inv.amountPaid > 0 && (
-        <section className="mt-2 flex justify-end">
-          <dl className="grid w-72 grid-cols-[1fr_auto] gap-x-4 gap-y-1">
-            <dt className="muted">Paid</dt>
-            <dd className="num">{formatINR(inv.amountPaid / 100)}</dd>
-            <dt className="font-semibold">Balance Due</dt>
-            <dd className="num font-semibold">{formatINR(balance / 100)}</dd>
-          </dl>
-        </section>
-      )}
 
       {withGst && slabs.some((s) => s.rate > 0) && (
-        <section className="avoid-break mt-6">
-          <p className="label">Tax Summary</p>
-          <table className="mt-1">
+        <section className="avoid-break">
+          <p className="label" style={{ marginBottom: 6 }}>Tax Summary</p>
+          <table>
             <thead>
               <tr>
                 <th>GST Rate</th>
@@ -169,36 +167,12 @@ export function InvoiceDocument({
         </section>
       )}
 
-      <section className="avoid-break rule mt-6 flex justify-between gap-6 border-t pt-4">
-        <div className="min-w-0 flex-1">
-          {memo && <p className="mb-2">No GST is charged on this payment memo; it is not a tax invoice.</p>}
-          {terms && (
-            <>
-              <p className="font-semibold">Terms</p>
-              <p className="whitespace-pre-line">{terms}</p>
-            </>
-          )}
-          {inv.notes && (
-            <>
-              <p className={terms ? "mt-3 font-semibold" : "font-semibold"}>Notes</p>
-              <p className="whitespace-pre-line">{inv.notes}</p>
-            </>
-          )}
-        </div>
-        {upi && (
-          <div className="w-40 shrink-0 text-center">
-            <p className="font-semibold">Scan to Pay</p>
-            <div className="mx-auto mt-1 size-32 [&>svg]:size-full" role="img" aria-label={`UPI QR code for ${formatINR(upi.amount / 100)}`} dangerouslySetInnerHTML={{ __html: upi.svg }} />
-            <p className="mt-1 num" style={{ textAlign: "center" }}>
-              {formatINR(upi.amount / 100)}
-            </p>
-            <p className="muted font-mono text-[11px] break-all">{upi.upiId}</p>
-          </div>
-        )}
-      </section>
-
-      <DocumentSignatures issuerName={issuer.legalName ?? issuer.name} customer />
-      {footerLine && <p className="muted mt-6 text-center">{footerLine}</p>}
+      <DocumentSignatures
+        issuerName={issuer.legalName ?? issuer.name}
+        customer
+        pay={upi ? <DocumentScanToPay svg={upi.svg} amount={upi.amount} upiId={upi.upiId} /> : undefined}
+      />
+      {footerLine && <p className="muted text-center">{footerLine}</p>}
     </DocumentSheet>
   );
 }

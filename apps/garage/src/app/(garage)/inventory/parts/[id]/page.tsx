@@ -41,7 +41,7 @@ export default async function PartPage({ params }: PageProps<"/inventory/parts/[
 
   return (
     <>
-      <PageHeader
+      <PageHeader back="/inventory/parts"
         title={p.name}
         description={[p.partNumber, p.category, p.brand].filter(Boolean).join(" · ")}
         actions={
@@ -52,7 +52,7 @@ export default async function PartPage({ params }: PageProps<"/inventory/parts/[
               partNumber={p.partNumber}
               defaults={partToInput(p, data.models.map((m) => m.id), here ?? null)}
               options={options}
-              adjustable={{ id: p.id, name: p.name, partNumber: p.partNumber, unit: p.unit, onHand: here?.onHand ?? "0", reserved: here?.reserved ?? "0" }}
+              adjustable={{ id: p.id, name: p.name, partNumber: p.partNumber, category: p.category ?? null, unit: p.unit, onHand: here?.onHand ?? "0", reserved: here?.reserved ?? "0" }}
               branchName={data.activeBranch.name}
               reserved={anyReserved}
               can={rights}
@@ -143,7 +143,7 @@ export default async function PartPage({ params }: PageProps<"/inventory/parts/[
           <CardDescription>Every movement at {data.activeBranch.name}, newest first, with the balance after each.</CardDescription>
         </CardHeader>
         {data.ledger.length === 0 ? (
-          <EmptyState icon={History} title="No movements yet" description="Opening stock, receipts, adjustments and job sheet issues are recorded here." />
+          <EmptyState icon={History} title="No movements yet" description="Opening stock, receipts, adjustments and job card issues are recorded here." />
         ) : (
           <Table label="Stock card">
             <TableHeader>

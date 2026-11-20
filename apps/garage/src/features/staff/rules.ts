@@ -72,11 +72,11 @@ export function canManageRole(actor: { permissions: Permissions; hasStaffSetting
   return actor.hasStaffSettings || isWithin(rolePermissions, actor.permissions);
 }
 
-/** Highest numeric suffix among EMP-0001 style codes, 0 when none. */
+/** Highest numeric suffix among EMP-0001 or CVG001_0001 style codes, 0 when none. */
 export function maxEmployeeNumber(codes: readonly string[]): number {
   let max = 0;
   for (const code of codes) {
-    const m = /^EMP-(\d+)$/.exec(code);
+    const m = /^(?:EMP-|[A-Z0-9-]+_)(\d+)$/.exec(code);
     if (m) max = Math.max(max, Number(m[1]));
   }
   return max;

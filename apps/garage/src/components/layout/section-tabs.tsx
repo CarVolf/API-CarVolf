@@ -3,7 +3,7 @@ import { visibleModules, type Access } from "@/lib/access";
 import { RouteTabs } from "./route-tabs";
 
 /**
- * Tabs across the pages one sidebar entry covers (Service Orders: Check-In to Completed),
+ * Tabs across the pages one sidebar entry covers (Job Cards: Check-In to Completed),
  * limited to the pages this person can open. Renders nothing when only one is open to them.
  * Goes under the page title, like every other tab row.
  */

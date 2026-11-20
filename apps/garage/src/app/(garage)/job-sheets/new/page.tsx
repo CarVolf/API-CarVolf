@@ -7,7 +7,7 @@ import { CreateServiceOrderForm } from "@/features/job-sheets/create-service-ord
 import { can } from "@/lib/access";
 import { requireModule } from "@/server/auth/session";
 
-export const metadata: Metadata = { title: "Create Service Order" };
+export const metadata: Metadata = { title: "Create Job Card" };
 
 /** One page: vehicle and owner, visit, services, parts and charges. ?vehicle=<id> preselects the vehicle. */
 export default async function NewServiceOrderPage({ searchParams }: PageProps<"/job-sheets/new">) {
@@ -22,7 +22,7 @@ export default async function NewServiceOrderPage({ searchParams }: PageProps<"/
 
   return (
     <>
-      <PageHeader title="Create Service Order" description={`Opens a Job ID and its Service Order at ${ctx.branch.name}.`} />
+      <PageHeader back="/job-sheets" title="Create Job Card" description={`Opens a Job ID and its Job Card at ${ctx.branch.name}.`} />
       <CreateServiceOrderForm
         staff={staff}
         prefill={prefill}

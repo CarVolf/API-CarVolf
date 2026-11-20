@@ -3,7 +3,7 @@ import { fromMilli, toMilli } from "@/lib/quantity";
 import { rupeesToPaise } from "@/lib/money";
 import { RWR_REASONS } from "@/config/checklists";
 
-/* Shared between the job sheet forms and their server actions. */
+/* Shared between the job card forms and their server actions. */
 
 export const WO_STATUSES = ["received", "in_progress", "awaiting_parts", "paused", "awaiting_qc", "completed", "delivered", "rwr", "cancelled"] as const;
 export type WoStatus = (typeof WO_STATUSES)[number];

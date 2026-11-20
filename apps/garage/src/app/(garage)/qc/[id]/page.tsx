@@ -34,14 +34,14 @@ export default async function QcChecklistPage({ params }: PageProps<"/qc/[id]">)
 
   return (
     <>
-      <PageHeader
+      <PageHeader back="/qc"
         title={`QC · ${wo.number}`}
         description={`Attempt ${data.checks.length + 1}${data.engineer ? ` · Engineer ${data.engineer}` : ""}${data.bayName ? ` · ${data.bayName}` : ""}`}
       />
       <TabsRow
         actions={
           can(ctx.access, "job_sheets", "view") ? (
-            <Button variant="outline" size="lg" asChild><Link href={`/job-sheets/${wo.id}`}>Open Job Sheet</Link></Button>
+            <Button variant="outline" size="lg" asChild><Link href={`/job-sheets/${wo.id}`}>Open Job Card</Link></Button>
           ) : undefined
         }
       >
@@ -57,7 +57,7 @@ export default async function QcChecklistPage({ params }: PageProps<"/qc/[id]">)
             <EmptyState
               icon={ClipboardCheck}
               title={`${wo.number} isn't waiting for QC`}
-              description={`It's ${tag.label.toLowerCase()}. Only job sheets marked work complete can be checked.`}
+              description={`It's ${tag.label.toLowerCase()}. Only job cards marked work complete can be checked.`}
               action={
                 <Button variant="outline" asChild><Link href="/qc">Back to Queue</Link></Button>
               }
@@ -111,7 +111,7 @@ export default async function QcChecklistPage({ params }: PageProps<"/qc/[id]">)
               </CardHeader>
               <CardContent>
                 {data.checks.length === 0 ? (
-                  <p className="text-sm text-muted-foreground">First check for this job sheet.</p>
+                  <p className="text-sm text-muted-foreground">First check for this job card.</p>
                 ) : (
                   <ol className="flex flex-col gap-3">
                     {data.checks.map((c) => (

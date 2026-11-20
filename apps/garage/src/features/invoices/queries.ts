@@ -217,7 +217,14 @@ export async function getInvoice(id: string) {
       customerEmail: customer.email,
       customerCurrentGstin: customer.gstin,
       customerStateId: customer.stateId,
+      customerDob: customer.dateOfBirth,
+      customerGender: customer.gender,
       vehicleRegistration: vehicle.registrationNo,
+      vehicleVin: vehicle.vin,
+      vehicleFuel: vehicle.fuel,
+      vehicleTransmission: vehicle.transmission,
+      vehicleColour: vehicle.colour,
+      vehicleYear: vehicle.year,
       vehicleMake: vehicle.make,
       vehicleModel: vehicle.model,
       vehicleVariant: vehicle.variant,
@@ -294,9 +301,17 @@ export async function getInvoice(id: string) {
   return {
     invoice: inv,
     job: inv.jobId ? { id: inv.jobId, jobNumber: row.jobNumber!, stage: row.jobStage!, odometerIn: row.odometerIn } : null,
-    customer: { id: inv.customerId, code: row.customerCode, phone: row.customerPhone, email: row.customerEmail, gstin: row.customerCurrentGstin, stateId: row.customerStateId },
+    customer: { id: inv.customerId, code: row.customerCode, phone: row.customerPhone, email: row.customerEmail, gstin: row.customerCurrentGstin, stateId: row.customerStateId, dateOfBirth: row.customerDob, gender: row.customerGender },
     vehicle: row.vehicleRegistration
-      ? { registrationNo: row.vehicleRegistration, title: [row.vehicleMake, row.vehicleModel, row.vehicleVariant].filter(Boolean).join(" ") }
+      ? {
+          registrationNo: row.vehicleRegistration,
+          title: [row.vehicleMake, row.vehicleModel, row.vehicleVariant].filter(Boolean).join(" "),
+          vin: row.vehicleVin,
+          fuel: row.vehicleFuel,
+          transmission: row.vehicleTransmission,
+          colour: row.vehicleColour,
+          year: row.vehicleYear,
+        }
       : null,
     placeOfSupply: row.posName ? { name: row.posName, gstCode: row.posGstCode! } : null,
     issuedByName: row.issuedByName,
@@ -347,7 +362,7 @@ export async function invoiceFormOptions(branchId: string) {
       .where(and(eq(garageService.garageId, g), or(isNull(garageService.branchId), eq(garageService.branchId, branchId))))
       .orderBy(asc(garageService.category), asc(garageService.name)),
     db
-      .select({ id: part.id, partNumber: part.partNumber, name: part.name, unit: part.unit, hsnCode: part.hsnCode, taxRate: part.taxRate, sellingPrice: part.sellingPrice, isActive: part.isActive })
+      .select({ id: part.id, partNumber: part.partNumber, name: part.name, category: part.category, brand: part.brand, unit: part.unit, hsnCode: part.hsnCode, taxRate: part.taxRate, sellingPrice: part.sellingPrice, isActive: part.isActive })
       .from(part)
       .where(and(eq(part.garageId, g), isNull(part.deletedAt)))
       .orderBy(asc(part.name)),

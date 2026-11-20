@@ -9,7 +9,7 @@ import { createServiceOrder } from "@/features/job-sheets/actions";
 import type { CreateServiceOrderInput } from "@/features/job-sheets/create-schema";
 
 /*
- * Create Service Order (one page): the visit and its Service Order with lines in one
+ * Create Job Card (one page): the visit and its Job Card with lines in one
  * transaction, priced like an estimate, with parts reserved.
  */
 
@@ -32,7 +32,7 @@ vi.mock("@/server/auth/session", () => {
   };
 });
 
-describe.skipIf(!url)("create service order (integration)", () => {
+describe.skipIf(!url)("create job card (integration)", () => {
   const pool = new Pool({ connectionString: url, max: 1 });
   const db = drizzle(pool, { schema, casing: "snake_case" });
   const stamp = Date.now().toString().slice(-8);
@@ -103,17 +103,17 @@ describe.skipIf(!url)("create service order (integration)", () => {
     await (globalThis as { pool?: Pool }).pool?.end();
   });
 
-  it("needs the Service Orders create right", async () => {
+  it("needs the Job Cards create right", async () => {
     auth.rights = new Set(["job_sheets.view"]);
     const r = await createServiceOrder(base(vehicleIds[0]!));
     expect(r.ok).toBe(false);
   });
 
-  it("opens the visit and the Service Order with priced lines, tasks and reserved parts", async () => {
+  it("opens the visit and the Job Card with priced lines, tasks and reserved parts", async () => {
     auth.rights = new Set(["job_sheets.create"]);
     const r = await createServiceOrder(base(vehicleIds[0]!));
     expect(r.ok).toBe(true);
-    if (!r.ok || "openJob" in r.data) throw new Error("expected a new Service Order");
+    if (!r.ok || "openJob" in r.data) throw new Error("expected a new Job Card");
 
     const [wo] = await db.select().from(schema.workOrder).where(eq(schema.workOrder.id, r.data.id));
     expect(wo).toMatchObject({ source: "manual", garageId });
@@ -121,6 +121,8 @@ describe.skipIf(!url)("create service order (integration)", () => {
     expect(wo!.expectedDeliveryAt).not.toBeNull();
     const [j] = await db.select().from(schema.job).where(eq(schema.job.id, wo!.jobId));
     expect(j).toMatchObject({ stage: "in_service", odometerIn: 45_210, fuelIn: "half" });
+    // One Job ID per visit: the Job Card carries the visit's Job number.
+    expect(wo!.number).toBe(j!.jobNumber);
     // The km received becomes the vehicle's saved reading, and the next visit's picker starts from it.
     const [veh] = await db.select({ km: schema.vehicle.odometerKm }).from(schema.vehicle).where(eq(schema.vehicle.id, vehicleIds[0]!));
     expect(veh!.km).toBe(45_210);
@@ -147,7 +149,7 @@ describe.skipIf(!url)("create service order (integration)", () => {
     expect(again.ok && "openJob" in again.data).toBe(true);
 
     const r = await createServiceOrder({ ...base(vehicleIds[1]!), withGst: false, parts: [], discountValue: "" });
-    if (!r.ok || "openJob" in r.data) throw new Error("expected a new Service Order");
+    if (!r.ok || "openJob" in r.data) throw new Error("expected a new Job Card");
     const lines = await db.select().from(schema.workOrderLine).where(eq(schema.workOrderLine.workOrderId, r.data.id));
     expect(lines.map((l) => l.taxRate)).toEqual([0, 0]);
   });
@@ -156,10 +158,25 @@ describe.skipIf(!url)("create service order (integration)", () => {
     auth.rights = new Set(["job_sheets.create"]);
     const dup = await createServiceOrder({ ...base(vehicleIds[1]!), allowSecondOpenJob: true, parts: [base("x").parts[0]!, base("x").parts[0]!] });
     expect(dup.ok).toBe(false);
-    if (!dup.ok) expect(JSON.stringify(dup.fieldErrors)).toMatch(/already on the Service Order/);
+    if (!dup.ok) expect(JSON.stringify(dup.fieldErrors)).toMatch(/already on the Job Card/);
 
     const foreign = await createServiceOrder({ ...base(vehicleIds[1]!), allowSecondOpenJob: true, parts: [{ ...base("x").parts[0]!, partId: "00000000-0000-7000-8000-000000000001" }] });
     expect(foreign.ok).toBe(false);
+  });
+
+  it("Super Admin delete removes a Job Card and gives its reserved parts back", async () => {
+    auth.rights = new Set(["job_sheets.create"]);
+    const r = await createServiceOrder({ ...base(vehicleIds[1]!), allowSecondOpenJob: true, services: [], charges: [], discountValue: "" });
+    if (!r.ok || "openJob" in r.data) throw new Error(JSON.stringify(r));
+    const woId = r.data.id;
+    const [held] = await db.select().from(schema.stockLevel).where(eq(schema.stockLevel.partId, oil));
+    const { eraseServiceOrder } = await import("@/features/platform/support/erase-records");
+    const gone = await db.transaction((tx) => eraseServiceOrder(tx, garageId, woId, userId));
+    expect(gone.label).toBe("Job Card");
+    expect(await db.select().from(schema.workOrder).where(eq(schema.workOrder.id, woId))).toHaveLength(0);
+    expect(await db.select().from(schema.workOrderLine).where(eq(schema.workOrderLine.workOrderId, woId))).toHaveLength(0);
+    const [after] = await db.select().from(schema.stockLevel).where(eq(schema.stockLevel.partId, oil));
+    expect(toMilli(held!.reserved) - toMilli(after!.reserved)).toBe(4000);
   });
 
   it("keeps a typed service and an outside part, billed but not taken from stock", async () => {

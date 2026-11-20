@@ -12,7 +12,7 @@ import { saveInspectionSchema, type InspectionItemInput } from "@/features/inspe
 
 const url = process.env.TEST_DATABASE_URL;
 
-describe.skipIf(!url)("check-in → inspection → job sheet (integration)", () => {
+describe.skipIf(!url)("check-in → inspection → job card (integration)", () => {
   const pool = new Pool({ connectionString: url, max: 1 });
   const db = drizzle(pool, { schema, casing: "snake_case" });
   const stamp = Date.now().toString().slice(-8);
@@ -80,7 +80,7 @@ describe.skipIf(!url)("check-in → inspection → job sheet (integration)", () 
   it("sends a checked-in job to inspection with the default checklist", async () => {
     const j = await checkIn(swift);
     const ins = await db.transaction((tx) => startInspection(tx, ctx, j.id, { type: "pre_service", priority: "medium" }));
-    expect(ins.number).toMatch(/^INS-/);
+    expect(ins.number).toMatch(/^[A-Z0-9-]+_\d{4}$/);
     const rows = await items(ins.id);
     expect(rows).toHaveLength(defaultCount);
     expect(rows.every((r) => r.result === null)).toBe(true);
@@ -89,7 +89,7 @@ describe.skipIf(!url)("check-in → inspection → job sheet (integration)", () 
     await expect(db.transaction((tx) => startInspection(tx, ctx, j.id, { type: "full", priority: "high" }))).rejects.toThrow(InspectionError);
   });
 
-  it("completes the inspection: job sheet with tasks and reserved parts, job in service, then read-only", async () => {
+  it("completes the inspection: job card with tasks and reserved parts, job in service, then read-only", async () => {
     const [ins] = await db.select().from(schema.inspection).where(eq(schema.inspection.garageId, garageId));
     const rows = asInput(await items(ins!.id));
     const at = (component: string) => rows.findIndex((r) => r.component === component);
@@ -104,7 +104,7 @@ describe.skipIf(!url)("check-in → inspection → job sheet (integration)", () 
     filled[at("Rear Brake Pads / Shoes")] = { ...filled[at("Rear Brake Pads / Shoes")]!, result: "issue", condition: "damaged", action: "replace", partId: pads };
     filled[at("Engine Oil")] = { ...filled[at("Engine Oil")]!, result: "attention", condition: "low", action: "top_up" };
     filled[at("Wipers & Washers")] = { ...filled[at("Wipers & Washers")]!, result: "attention", condition: "worn", action: "monitor", remarks: "Blades streaking" };
-    // A part on a non-Replace row is dropped, not put on the job sheet.
+    // A part on a non-Replace row is dropped, not put on the job card.
     filled[at("Battery")] = { ...filled[at("Battery")]!, result: "attention", condition: "corroded", action: "clean_treat", partId: pads };
     filled.push({ section: "custom", component: "Roof Rails", result: "issue", condition: "loose", action: "tighten", partId: null, remarks: "" });
 

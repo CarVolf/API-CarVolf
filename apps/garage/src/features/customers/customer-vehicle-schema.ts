@@ -16,7 +16,7 @@ import { CHANNELS, GENDERS } from "./schemas";
 /*
  * Add Customer & Vehicle: one form, one save. The customer is either new (all the customer
  * fields below) or an existing one picked by name (`existingCustomerId`), in which case only the
- * vehicle is added. Used as a full page and as a side sheet inside Check-In, Service Order and
+ * vehicle is added. Used as a full page and as a side sheet inside Check-In, Job Card and
  * Invoice.
  */
 

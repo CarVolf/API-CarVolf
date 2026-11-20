@@ -30,7 +30,7 @@ export default async function EditPurchaseOrderPage({ params }: PageProps<"/inve
 
   return (
     <>
-      <PageHeader title={`Edit ${po.number}`} description={`Draft for ${data.supplier.name}.`} />
+      <PageHeader back={`/inventory/purchase-orders/${id}`} title={`Edit ${po.number}`} description={`Draft for ${data.supplier.name}.`} />
       <PurchaseOrderForm options={options} poId={po.id} defaults={defaults} canPlace />
     </>
   );

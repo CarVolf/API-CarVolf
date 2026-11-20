@@ -17,8 +17,8 @@ export const RWR_TABS = [
   { key: "all", label: "All" },
 ] as const;
 export type RwrTab = (typeof RWR_TABS)[number]["key"];
-export const DEFAULT_RWR_PERIOD: RwrPeriod = "30";
-export const DEFAULT_RWR_TAB: RwrTab = "awaiting";
+export const DEFAULT_RWR_PERIOD: RwrPeriod = "all";
+export const DEFAULT_RWR_TAB: RwrTab = "all";
 
 export type RwrReasonKey = keyof typeof RWR_REASONS;
 export const RWR_REASON_KEYS = Object.keys(RWR_REASONS) as RwrReasonKey[];
@@ -28,7 +28,7 @@ export const RWR_STAGE_LABELS = {
   check_in: "Check-In",
   inspection: "Inspection",
   estimate: "Estimate",
-  service_order: "Service Order",
+  service_order: "Job Card",
   delivery: "Delivery",
 } as const;
 export type RwrStageKey = keyof typeof RWR_STAGE_LABELS;

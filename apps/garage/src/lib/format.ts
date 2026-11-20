@@ -4,6 +4,8 @@ const int = new Intl.NumberFormat("en-IN");
 const date = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", year: "numeric" });
 
 export const formatINR = (amount: number) => inr.format(amount);
+/** ₹4,999 for whole rupees, ₹4,999.50 otherwise (catalogue lists). Takes paise. */
+export const formatPricePaise = (paise: number) => (paise % 100 === 0 ? `₹${(paise / 100).toLocaleString("en-IN")}` : inr.format(paise / 100));
 export const formatNumber = (value: number) => int.format(value);
 export const formatDate = (value: Date | string | number) => date.format(new Date(value));
 export const formatKm = (km: number) => `${int.format(km)} km`;

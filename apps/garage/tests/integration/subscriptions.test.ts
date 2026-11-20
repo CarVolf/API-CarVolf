@@ -92,7 +92,7 @@ describe.skipIf(!url)("subscriptions (integration)", () => {
     );
     if (!r.ok) throw new Error(JSON.stringify(r));
     garageId = r.result.garageId;
-    const [owner] = await db.select().from(schema.staff).where(and(eq(schema.staff.garageId, garageId), eq(schema.staff.employeeCode, "EMP-0001")));
+    const [owner] = await db.select().from(schema.staff).where(and(eq(schema.staff.garageId, garageId), like(schema.staff.employeeCode, "%_0001")));
     garageCtx = {
       user: { id: owner!.userId!, name: owner!.name, email: owner!.email! },
       garage: { id: garageId, name: "Balaji Auto Works", code: r.result.code, status: "active" },
@@ -115,7 +115,7 @@ describe.skipIf(!url)("subscriptions (integration)", () => {
     );
     expect((await live()).live[0]!.planId).toBe(big);
 
-    await db.update(schema.staff).set({ status: "disabled" }).where(and(eq(schema.staff.garageId, garageId), eq(schema.staff.employeeCode, "EMP-0003")));
+    await db.update(schema.staff).set({ status: "disabled" }).where(and(eq(schema.staff.garageId, garageId), like(schema.staff.employeeCode, "%_0003")));
     const r = await db.transaction((tx) => subs.changePlan(tx, { kind: "platform", ctx }, garageId, small, "monthly", { note: "Owner asked" }));
     expect(r.status).toBe("active");
     const { rows, live: now } = await live();

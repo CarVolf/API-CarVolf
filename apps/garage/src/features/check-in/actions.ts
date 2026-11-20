@@ -27,7 +27,7 @@ function known(err: unknown): ActionResult<never> {
   throw err;
 }
 
-/** Check-In "create", or Service Orders "create" (Create Service Order uses the same vehicle search). */
+/** Check-In "create", or Job Cards "create" (Create Job Card uses the same vehicle search). */
 async function assertCanOpenVisit() {
   try {
     return await assertCan("check_in", "create");
@@ -37,7 +37,7 @@ async function assertCanOpenVisit() {
   }
 }
 
-/** Vehicle search for New Check-In and Create Service Order: registration, owner mobile or owner name. */
+/** Vehicle search for New Check-In and Create Job Card: registration, owner mobile or owner name. */
 export async function searchCheckInVehicles(q: string): Promise<ActionResult<CheckInVehicleOption[]>> {
   try {
     const ctx = await assertCanOpenVisit();

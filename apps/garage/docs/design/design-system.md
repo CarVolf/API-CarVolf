@@ -134,7 +134,7 @@ Never `rounded-full`: radio buttons are the only circles (`.cn-radio-group-item`
 
 ### Control sizes
 
-40px default (`size="default"`), 32px small (`sm`), 48px large (`lg`) for tablet screens (job sheet progress, QC, gate). Icon buttons: `icon` 40, `icon-sm` 32, `icon-lg` 48.
+40px default (`size="default"`), 32px small (`sm`), 48px large (`lg`) for tablet screens (job card progress, QC, gate). Icon buttons: `icon` 40, `icon-sm` 32, `icon-lg` 48.
 
 ### Spacing
 
@@ -177,7 +177,7 @@ Lucide via `lucide-react`, with a global stroke of 1.5.
 - **Page header:** `text-2xl font-semibold` title, an optional one-line description, and actions on the right (they stay right-aligned when the header wraps), with the primary action last. Both columns are top-aligned and the actions row is pulled up 4px, so a 40px button row centres on the 32px title line and the title never drops.
 - **Width:** forms max 720px; tables use the full width; detail pages use a main + 320px side panel grid from `lg`.
 - **Breakpoints:** design and test at 375 (phone), 768 (tablet: technicians and the gate) and 1280+ (desk).
-- **Touch:** default controls are 40px; tablet screens (job sheet progress, QC, gate) use `size="large"` (48px).
+- **Touch:** default controls are 40px; tablet screens (job card progress, QC, gate) use `size="large"` (48px).
 
 ---
 
@@ -280,7 +280,7 @@ Ghost-UI `Dialog` (and `AlertDialog` for confirmations): centred card, 16px corn
 - **Tone:** neutral and matter-of-fact. Name the thing and stop.
 - **Casing:** Title Case for labels, headings, buttons, tabs and nav; sentence case for descriptions, helper text, errors and toasts.
 - **Length:** labels 1–3 words; helper and error text one line.
-- **Garage vocabulary:** Job ID, job sheet, bay, estimate, gate pass, RWR, odometer, GSTIN, HSN/SAC.
+- **Garage vocabulary:** Job ID, job card, bay, estimate, gate pass, RWR, odometer, GSTIN, HSN/SAC.
 - **Numbers:** `formatINR` (₹1,23,456.00), `formatDate` (12 Jan 2027), `formatKm` (42,310 km).
 - **User content stays as written** (Hinglish notes and reviews are not rewritten).
 - **No emoji**, no exclamation marks except real warnings, no marketing words.

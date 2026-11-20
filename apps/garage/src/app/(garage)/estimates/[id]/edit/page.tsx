@@ -32,7 +32,7 @@ export default async function EditEstimatePage({ params }: Props) {
 
   return (
     <>
-      <PageHeader
+      <PageHeader back={`/estimates/${id}`}
         title={revising ? `Revise ${label}` : `Edit ${label}`}
         description={revising ? `Changes are saved as ${next}, a new draft. The customer's decision on ${label} stays on record.` : "Draft: changes replace this version."}
       />

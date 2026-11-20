@@ -23,13 +23,13 @@ What is left falls into three groups:
 
 **2. Features from the shared checklist (built 15 Nov 2026)**
 - [x] **F4** Unsaved-changes warning on long forms (estimate, invoice, PO, customer, vehicle, staff, settings, garage profile). One shared hook. Effort M.
-- [x] **Tl6** CSV export on 10 more lists (invoices, estimates, customers, vehicles, job sheets, purchase orders, suppliers, staff, delivery, QC history). Effort L.
+- [x] **Tl6** CSV export on 10 more lists (invoices, estimates, customers, vehicles, job cards, purchase orders, suppliers, staff, delivery, QC history). Effort L.
 
 **3. Polish (done 15 Nov 2026)**
 - [x] Dialogs keep the selected item's name while they fade out: role matrix, plan access, plan picker, invite-link dialogs (`useKept` from `src/components/ui/presence-for.tsx`).
 - [x] `ListDetailWorkspace`, `ClearFilters` and `PresenceFor` moved to `src/components/` (layout, data-table, ui).
 - [x] Redundant `p-6` on `DialogContent` and `stopPropagation()` on links inside `DataTable` cells removed (wrappers around action menus keep theirs on purpose, so a click on the cell's padding doesn't open the row).
-- [x] Job sheet Instructions (up to 4,000 characters) is guarded too.
+- [x] Job card Instructions (up to 4,000 characters) is guarded too.
 - [x] Accepted as is: `plan-access-matrix` keeps its own table markup for the sticky header inside a scrolling card (padding and type match the `Table` primitives); Check-In's empty list has no second "New Check-In" button because the page header already has one.
 
 **Reusable components:** pages now use the shared building blocks throughout: `PageHeader`, `QueryTabs`/`RouteTabs`/`Tabs` (one segmented style), `FilterChips`, `DataTable` and the `Table` primitives with `ScrollRegion`, `EmptyState` (with Clear Filters on no-results), `BarList`, `Presence` for every overlay, `document.tsx` for every printed document with one `letterhead()` query, and every status colour and label from `src/config/status.ts`.
@@ -101,7 +101,7 @@ Not everything follows the guidelines yet, but the base is sound. Feature code i
 - [x] Every `<form>` sets `method="post"` (0 exceptions).
 - [x] No native `<select>`, date or time inputs in rendered pages (only mentioned in a comment in `forms/fields.tsx`).
 - [x] Labels above fields through `FormField`; inline errors linked by `aria-describedby`.
-- [x] Tablet screens use `size="large"`: gate view, QC checklist, job sheet actions and task ticks (`icon-large`).
+- [x] Tablet screens use `size="large"`: gate view, QC checklist, job card actions and task ticks (`icon-large`).
 - [x] **F1 · Every combobox shows a double border.** `ui/input-group.tsx:127` passes `border-0` to `Input`, but `Input` draws its border with the custom `hairline` utility, which `border-0` does not remove; the group itself is stock (`h-8 border border-input`, `:17`). Visible on `/vehicles/new` (Make, Model, Variant), the garage wizard and location masters. Fix: add a `hairline-none` override (or `[&]:border-0` on the control) and restyle the group like `Input` (40px, `bg-ui-bg-field`, `border-ui-border-field`). Effort S. **Q**
 - [x] **F2 · Textarea does not match Input.** `ui/textarea.tsx:9`: transparent background, 1px `border-input`, `px-2.5`, `ring-3` focus, 16px text on phones. Used in 27 files. Fix: copy the `Input` classes (`bg-ui-bg-field hairline border-ui-border-field px-3.5 txt-compact-medium`, blue border on focus). Effort S. **Q**
 - [x] **F3 · 24px controls inside forms.** Clear and trigger buttons in comboboxes and line-item rows: 3 on `/vehicles/new`, 4 on `/estimates/[id]/edit`, 2 on invoice and PO forms. Why: smallest size in the spec is 32px. Fix: `icon-small` (32px) for these buttons. Effort S.
@@ -114,12 +114,12 @@ Not everything follows the guidelines yet, but the base is sound. Feature code i
 - [x] Money right-aligned in `txt-numeric`; customer and vehicle share a cell.
 - [x] Clickable rows are keyboard reachable (`tabIndex` and Enter/Space in `data-table.tsx`).
 - [x] **Tl1 · `ui/table.tsx` uses stock library defaults.** `h-10 px-2` header cells, `border-b`, `text-foreground`, `text-sm`. Used by `/payments` Recent Transactions and the overview Engineer Performance table: first column sits 8px left of the card title and the last column hugs the edge. Fix: restyle to the DataTable spec (`px-4 py-3`, `txt-compact-small-plus text-ui-fg-subtle`, hairline rows). Effort S. **Q**
-- [x] **Tl2 · About 25 hand-rolled `<table>`s at two densities.** 14px/`py-3` in completed, PO, supplier, job sheet, estimate lines and console tables; 13px/`py-2.5` (44px rows) in `customers/[id]:175`, `vehicles/[id]:208`, `inventory/page.tsx:61,113`, `inventory/parts/[id]:111,150`, `settings/page.tsx:64`, `staff/roles/[id]:54`, `branches/bays-table.tsx:47`, `settings/tax-rates.tsx:43`, `settings/alerts-form.tsx:51`, `staff/role-matrix.tsx:144,172`, `platform/approvals/approval-card.tsx:76`. Fix: after Tl1, migrate them to the `Table*` primitives so density lives in one place. Effort M.
+- [x] **Tl2 · About 25 hand-rolled `<table>`s at two densities.** 14px/`py-3` in completed, PO, supplier, job card, estimate lines and console tables; 13px/`py-2.5` (44px rows) in `customers/[id]:175`, `vehicles/[id]:208`, `inventory/page.tsx:61,113`, `inventory/parts/[id]:111,150`, `settings/page.tsx:64`, `staff/roles/[id]:54`, `branches/bays-table.tsx:47`, `settings/tax-rates.tsx:43`, `settings/alerts-form.tsx:51`, `staff/role-matrix.tsx:144,172`, `platform/approvals/approval-card.tsx:76`. Fix: after Tl1, migrate them to the `Table*` primitives so density lives in one place. Effort M.
 - [x] **Tl3 · Empty states are cut off on phones.** `components/data-table/data-table.tsx:93-95` renders the empty state in a cell as wide as the scrolling table, so at 375 the message is centred off-screen ("No vehicles waiting for…" on `/delivery`). Affects every list. Fix: render the empty state outside the `<table>` (or make the cell `sticky left-0` with viewport width). Effort S. **Q**
 - [x] **Tl4 · Scroll containers are not keyboard focusable (axe, serious).** `/inventory/parts/[id]`, `/inventory/purchase-orders/[id]`, `/completed/[jobId]`; the same wrapper is in `data-table.tsx:58` and fails as soon as a table overflows. Fix: `tabIndex={0} role="region" aria-label={caption}` on each `overflow-x-auto` table wrapper. Effort S. **Q**
 - [x] **Tl5 · No sticky header in `DataTable`.** Spec: lists over about 50 rows keep a sticky header. Fix: `sticky top-0 bg-ui-bg-base` on `thead`. Effort S.
-- [x] **Tl6 · CSV export on 6 lists only** (overview, payments, completed, RWR, parts, console garages). Missing on invoices, estimates, customers, vehicles, job sheets, purchase orders, suppliers, staff, delivery, QC history (§9 "where the right allows"). Fix: a shared export route helper plus an Export CSV action in `TableToolbar`. Effort L. Done: `exportCsv` in `src/server/export.ts` and `ExportCsvButton` on all 16 lists, in the page header (where the first six already had it) rather than the toolbar.
-- [x] **Tl7 · Job sheet toolbar wraps at 1280 and duplicates the tabs.** `/job-sheets`: the Opened filter drops to a second row and the Status filter repeats the status tabs. Fix: remove the Status filter. Effort S.
+- [x] **Tl6 · CSV export on 6 lists only** (overview, payments, completed, RWR, parts, console garages). Missing on invoices, estimates, customers, vehicles, job cards, purchase orders, suppliers, staff, delivery, QC history (§9 "where the right allows"). Fix: a shared export route helper plus an Export CSV action in `TableToolbar`. Effort L. Done: `exportCsv` in `src/server/export.ts` and `ExportCsvButton` on all 16 lists, in the page header (where the first six already had it) rather than the toolbar.
+- [x] **Tl7 · Job card toolbar wraps at 1280 and duplicates the tabs.** `/job-sheets`: the Opened filter drops to a second row and the Status filter repeats the status tabs. Fix: remove the Status filter. Effort S.
 - [x] **Tl8 · Two `toCsv` helpers that behave differently.** `features/payments/csv.ts:9` quotes any cell starting with "-", so negative amounts (round-off, refunds) export as text; `lib/csv.ts:2` leaves numbers alone. Used by payments and overview exports. Fix: delete `features/payments/csv.ts`, move `paiseToCsv` into `lib/csv.ts`. Effort S. **Q**
 
 ## Charts
@@ -164,7 +164,7 @@ Not everything follows the guidelines yet, but the base is sound. Feature code i
 
 - [x] No page-level horizontal scroll at 375 on any route; at 768 only `/admin/plans` (L8).
 - [x] Sidebar becomes the dark top bar below `md`; header actions wrap and stay right-aligned.
-- [x] Tablet screens (gate, QC, job sheet) use 48px controls.
+- [x] Tablet screens (gate, QC, job card) use 48px controls.
 - [x] Phone issues tracked above (fixed): empty states off-screen (Tl3), hidden tabs (Tb4), one-column stat grids (L4). Combobox and textarea issues (F1, F2) are as visible at 375 as at 1280.
 
 ## Reusable components (duplicates to consolidate)
@@ -308,7 +308,7 @@ Quick mechanical fixes (26): T2, Ty1, Ty3, L1, L4, L6, L8, Tb1, Tb3, Tb6, D2, F1
 Carried forward from `docs/plan/roadmap.md`:
 
 - **Providers:** email provider for invites and password reset; SMS/WhatsApp provider for reminders (the gate OTP is shown on screen at issue, not sent); welcome email/WhatsApp to new garages; notifying garages when an approval is decided; outbound notification channels and the `/notifications` page.
-- **Storage:** file storage (S3-compatible) for job sheet photos and files, part images, PO attachments, garage logo and seal uploads, vehicle photo strip at the gate.
+- **Storage:** file storage (S3-compatible) for job card photos and files, part images, PO attachments, garage logo and seal uploads, vehicle photo strip at the gate.
 - **Documents and money:** server-side PDF (print covers it today), refunds and credit notes, deleting drafts, payment gateway for plan upgrades (R2), branding seal on documents.
 - **Data and inventory:** CSV import, server-side part search in pickers, per-garage inspection and QC checklists, "Monitor" items as recommendations, inline vehicle form in Check-In, `use cache` for master-data reads, branch on `activity_log`, Payments branch filter for cross-branch Collect links, sparklines.
 - **Console:** support mode (Open Garage) is built; see screens.md 8.1.

@@ -27,7 +27,7 @@ import { getJobSummary, getJobTimeline } from "@/features/jobs/queries";
 import { DATE_FILTERS, JOB_SHEET_TABS, WO_STATUSES, type DateFilter, type JobSheetTab, type WoStatus } from "./schemas";
 
 /*
- * Job sheet reads. Lists and stats cover the active branch (the header switcher); a sheet
+ * Job card reads. Lists and stats cover the active branch (the header switcher); a sheet
  * opens only if its branch is one the person can see. Every query filters by garage.
  */
 
@@ -40,7 +40,9 @@ const TAB_STATUSES: Record<JobSheetTab, WoStatus[] | null> = {
   in_progress: ["received", "in_progress", "paused"],
   awaiting_parts: ["awaiting_parts"],
   awaiting_qc: ["awaiting_qc"],
-  all: null,
+  // All = the open job cards this page works on; completed ones move to Ready to Deliver and
+  // Completed Jobs, RWR ones to RWR.
+  all: ["received", "in_progress", "paused", "awaiting_parts", "awaiting_qc"],
 };
 
 const istDayStart = sql`(date_trunc('day', now() at time zone 'Asia/Kolkata') at time zone 'Asia/Kolkata')`;
@@ -147,7 +149,7 @@ export async function listJobSheets(params: ListParams, filters: JobSheetFilters
           .where(where)
       : db.select({ total: count() }).from(workOrder).innerJoin(job, eq(job.id, workOrder.jobId)).where(where),
     db
-      .select({ in_progress: inTab("in_progress"), awaiting_parts: inTab("awaiting_parts"), awaiting_qc: inTab("awaiting_qc"), all: sql<number>`count(*)::int` })
+      .select({ in_progress: inTab("in_progress"), awaiting_parts: inTab("awaiting_parts"), awaiting_qc: inTab("awaiting_qc"), all: inTab("all") })
       .from(workOrder)
       .innerJoin(job, eq(job.id, workOrder.jobId))
       .innerJoin(customer, eq(customer.id, job.customerId))
@@ -313,6 +315,7 @@ export async function jobSheetEditOptions(branchId: string) {
       .select({
         id: garageService.id,
         name: garageService.name,
+        category: garageService.category,
         price: garageService.price,
         priceIncludesTax: garageService.priceIncludesTax,
         taxRate: garageService.taxRate,
@@ -326,6 +329,8 @@ export async function jobSheetEditOptions(branchId: string) {
         id: part.id,
         partNumber: part.partNumber,
         name: part.name,
+        category: part.category,
+        brand: part.brand,
         unit: part.unit,
         sellingPrice: part.sellingPrice,
         taxRate: part.taxRate,
@@ -339,7 +344,7 @@ export async function jobSheetEditOptions(branchId: string) {
   return { bays, engineers, services, parts };
 }
 
-/** Garage and branch letterhead plus the sheet, for the printed job sheet. */
+/** Garage and branch letterhead plus the sheet, for the printed job card. */
 export async function getJobSheetForPrint(id: string) {
   const data = await getJobSheet(id);
   if (!data) return null;

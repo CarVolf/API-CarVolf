@@ -296,8 +296,8 @@ export function QcChecklist({
             </DialogTitle>
             <DialogDescription>
               {failed.length
-                ? `The job sheet goes back to In Progress with ${failed.length} rework ${failed.length === 1 ? "task" : "tasks"}: ${failed.map((f) => f.item).join(", ")}.`
-                : "The job sheet is completed and locked, the vehicle is marked Ready for Delivery and a draft invoice is created."}
+                ? `The job card goes back to In Progress with ${failed.length} rework ${failed.length === 1 ? "task" : "tasks"}: ${failed.map((f) => f.item).join(", ")}.`
+                : "The job card is completed and locked, the vehicle is marked Ready for Delivery and a draft invoice is created."}
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>

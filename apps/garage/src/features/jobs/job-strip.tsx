@@ -6,7 +6,7 @@ import { formatKm } from "@/lib/format";
 import type { JobSummary } from "./queries";
 
 /**
- * One-line visit header shared by inspection, estimate and job sheet pages:
+ * One-line visit header shared by inspection, estimate and job card pages:
  * Job ID · vehicle · customer · odometer · fuel · stage.
  */
 export function JobStrip({ job, showStage = true }: { job: JobSummary; showStage?: boolean }) {

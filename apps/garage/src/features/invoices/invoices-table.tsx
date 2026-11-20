@@ -72,7 +72,7 @@ export function InvoicesTable({ rows, filtered, canCreate }: { rows: InvoiceList
           <EmptyState
             icon={ReceiptText}
             title="No invoices yet"
-            description={canCreate ? "A draft appears here when a Service Order is completed. Create a counter sale for parts sold over the counter." : "Invoices appear here once Service Orders are completed."}
+            description={canCreate ? "A draft appears here when a Job Card is completed. Create a counter sale for parts sold over the counter." : "Invoices appear here once Job Cards are completed."}
             action={
               canCreate ? (
                 <Button variant="outline" asChild><Link href="/invoices/new">Create Counter Sale</Link></Button>

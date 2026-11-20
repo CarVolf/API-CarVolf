@@ -97,7 +97,7 @@ export function EstimateDecisionButtons({
   estimateId: string;
   label: string;
   jobNumber: string;
-  /** The visit's job sheet, when work has already started (a revision mid-job). */
+  /** The visit's job card, when work has already started (a revision mid-job). */
   workOrderNumber: string | null;
   expired: boolean;
 }) {
@@ -140,8 +140,8 @@ export function EstimateDecisionButtons({
             <DialogTitle>Approve {label}?</DialogTitle>
             <DialogDescription>
               {workOrderNumber
-                ? `Job sheet ${workOrderNumber} is updated to match this estimate and part reservations are adjusted.`
-                : `A job sheet opens with these services and parts, stock is reserved, and ${jobNumber} moves into service.`}
+                ? `Job card ${workOrderNumber} is updated to match this estimate and part reservations are adjusted.`
+                : `A job card opens with these services and parts, stock is reserved, and ${jobNumber} moves into service.`}
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
@@ -205,7 +205,7 @@ function RejectDialog({
           <DialogTitle>Reject {label}?</DialogTitle>
           <DialogDescription>
             {workOrderNumber
-              ? `Work is already under way, so ${jobNumber} continues on job sheet ${workOrderNumber} as it is.`
+              ? `Work is already under way, so ${jobNumber} continues on job card ${workOrderNumber} as it is.`
               : `No work has started, so ${jobNumber} is marked return without repair.`}
           </DialogDescription>
         </DialogHeader>

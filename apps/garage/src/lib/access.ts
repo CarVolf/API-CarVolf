@@ -22,7 +22,7 @@ export function enabledModules(planModules: readonly string[], overrides: readon
 
 /**
  * Service steps a garage turns on for itself in Settings → Workflow. Off by default: a new
- * garage creates Service Orders directly and completes them without QC. A step can only be
+ * garage creates Job Cards directly and completes them without QC. A step can only be
  * switched on if the plan (with overrides) includes it.
  */
 export const WORKFLOW_MODULES = ["check_in", "inspections", "qc"] as const satisfies readonly ModuleKey[];

@@ -40,7 +40,7 @@ export type PurchaseOrderDraftInput = {
   /** Defaults to the garage's default supplier. */
   supplierId?: string | null;
   branchId: string;
-  /** Set when raised from a job sheet's shortages; such POs are never deleted. */
+  /** Set when raised from a job card's shortages; such POs are never deleted. */
   workOrderId?: string | null;
   expectedDate?: string | null;
   paymentTermsDays?: number | null;
@@ -172,7 +172,7 @@ export async function createPurchaseOrder(
 }
 
 /**
- * Raise a draft PO (e.g. from a job sheet's shortages in Phase 4). Without a supplier it
+ * Raise a draft PO (e.g. from a job card's shortages in Phase 4). Without a supplier it
  * goes to the garage's default supplier; blank unit costs fall back to the part's purchase price.
  */
 export function createPurchaseOrderDraft(tx: Tx, ctx: PoActor, input: PurchaseOrderDraftInput) {
@@ -244,7 +244,7 @@ export type ReceiptLine = {
  * Receive goods. Each line with a quantity goes into stock at the PO's branch through
  * receiveStock, quantity_received moves up, and the status becomes partially received or
  * received. Receiving more than what's outstanding is rejected (and the DB check backs it up).
- * Open job sheets at that branch waiting on the received parts then get their pending lines
+ * Open job cards at that branch waiting on the received parts then get their pending lines
  * reserved, oldest sheet first, in the same transaction.
  */
 export async function receivePurchaseOrder(
@@ -274,7 +274,7 @@ export async function receivePurchaseOrder(
     .orderBy(asc(purchaseOrderLine.sortOrder));
   const byId = new Map(lines.map((l) => [l.id, l]));
 
-  // Lock the job sheets waiting on these parts before stock moves (sheet → stock lock order).
+  // Lock the job cards waiting on these parts before stock moves (sheet → stock lock order).
   const incoming = receipt.flatMap((r) => {
     const line = byId.get(r.lineId);
     try {

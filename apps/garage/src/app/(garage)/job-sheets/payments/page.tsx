@@ -9,7 +9,7 @@ import { requireModule } from "@/server/auth/session";
 export const metadata: Metadata = { title: "Payments" };
 
 /**
- * Service Orders → Payments: the step between a completed Service Order and Ready to Deliver.
+ * Job Cards → Payments: the step between a completed Job Card and Ready to Deliver.
  * The vehicle is held here until its bill is paid in full or allowed Pay Later.
  */
 export default async function ServiceOrderPaymentsPage() {
@@ -20,7 +20,7 @@ export default async function ServiceOrderPaymentsPage() {
     <>
       <PageHeader title="Payments" description={`Completed vehicles at ${ctx.branch.name} held until their bill is paid. Paid or Pay Later vehicles move to Ready to Deliver.`} />
       <TabsRow>
-        <SectionTabs entry="service_order" access={ctx.access} label="Service Orders" className="mb-0" />
+        <SectionTabs entry="service_order" access={ctx.access} label="Job Cards" className="mb-0" />
       </TabsRow>
       <AwaitingPayment ctx={ctx} />
     </>

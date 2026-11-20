@@ -152,6 +152,8 @@ export type InspectionPartOption = {
   id: string;
   partNumber: string;
   name: string;
+  category: string | null;
+  brand: string | null;
   unit: string;
   sellingPrice: number;
   taxRate: number;
@@ -166,6 +168,8 @@ export async function partOptions(garageId: string, branchId: string): Promise<I
       id: part.id,
       partNumber: part.partNumber,
       name: part.name,
+      category: part.category,
+      brand: part.brand,
       unit: part.unit,
       sellingPrice: part.sellingPrice,
       taxRate: part.taxRate,

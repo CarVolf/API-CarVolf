@@ -58,7 +58,7 @@ export function CreatePoButton({ woId, pendingCount }: { woId: string; pendingCo
             <DialogTitle>{created ? `${created.number} saved as a draft` : "Create a purchase order?"}</DialogTitle>
             <DialogDescription>
               {created
-                ? "Review and place it with the supplier from Purchase Orders. When the parts arrive, they're reserved for this job sheet automatically."
+                ? "Review and place it with the supplier from Purchase Orders. When the parts arrive, they're reserved for this job card automatically."
                 : `A draft PO goes to the default supplier for the short quantity of ${pendingCount === 1 ? "the pending part" : `${pendingCount} pending parts`}, delivered to this branch.`}
             </DialogDescription>
           </DialogHeader>

@@ -41,7 +41,7 @@ export type AwaitingPaymentRow = {
 };
 
 /**
- * Vehicles held for payment at the active branch: the Service Order is completed (visit Ready
+ * Vehicles held for payment at the active branch: the Job Card is completed (visit Ready
  * for Delivery) but the bill isn't cleared (issued and paid in full, or Pay Later). They move to
  * Ready to Deliver once it is. Oldest first, so the longest wait is at the top.
  */

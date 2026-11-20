@@ -84,13 +84,13 @@ describe("MRR", () => {
 });
 
 describe("subscription filters", () => {
-  it("defaults to live and ignores unknown values", () => {
-    expect(parseSubscriptionFilters({})).toEqual({ status: "live", cycle: undefined, planId: undefined });
+  it("defaults to all and ignores unknown values", () => {
+    expect(parseSubscriptionFilters({})).toEqual({ status: "all", cycle: undefined, planId: undefined });
     expect(parseSubscriptionFilters({ status: "past_due", cycle: "yearly", plan: "0190a3b4-0000-7000-8000-000000000003" })).toEqual({
       status: "past_due",
       cycle: "yearly",
       planId: "0190a3b4-0000-7000-8000-000000000003",
     });
-    expect(parseSubscriptionFilters({ status: "x", cycle: "weekly", plan: "1; drop" })).toEqual({ status: "live", cycle: undefined, planId: undefined });
+    expect(parseSubscriptionFilters({ status: "x", cycle: "weekly", plan: "1; drop" })).toEqual({ status: "all", cycle: undefined, planId: undefined });
   });
 });

@@ -20,7 +20,7 @@ export async function submitQc(workOrderId: string, input: QcSubmitInput): Promi
     if (err instanceof ForbiddenError) return { ok: false, message: err.message };
     throw err;
   }
-  if (!isUuid(workOrderId)) return { ok: false, message: "This job sheet no longer exists." };
+  if (!isUuid(workOrderId)) return { ok: false, message: "This job card no longer exists." };
   const parsed = qcSubmitSchema.safeParse(input);
   if (!parsed.success) return { ok: false, message: "Mark every item pass or fail.", fieldErrors: fieldErrorsFrom(parsed.error) };
   const v = parsed.data;

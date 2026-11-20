@@ -85,7 +85,7 @@ export async function approveCustomerEstimate(id: string): Promise<ActionResult<
     return {
       ok: true,
       data: { workOrderId: r.workOrder.id, workOrderNumber: r.workOrder.number },
-      message: `${r.label} approved. Job sheet ${r.workOrder.number} ${r.workOrder.created ? "opened" : "updated"}.${pending}`,
+      message: `${r.label} approved. Job card ${r.workOrder.number} ${r.workOrder.created ? "opened" : "updated"}.${pending}`,
     };
   } catch (err) {
     return known(err);
@@ -103,7 +103,7 @@ export async function rejectCustomerEstimate(id: string, input: RejectInput): Pr
     return {
       ok: true,
       data: { rwr: r.rwr },
-      message: r.rwr ? `${r.label} rejected. The job is marked return without repair.` : `${r.label} rejected. Work continues on job sheet ${r.workOrderNumber}.`,
+      message: r.rwr ? `${r.label} rejected. The job is marked return without repair.` : `${r.label} rejected. Work continues on job card ${r.workOrderNumber}.`,
     };
   } catch (err) {
     return known(err);

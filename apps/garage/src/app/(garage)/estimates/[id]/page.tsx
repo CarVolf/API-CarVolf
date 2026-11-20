@@ -16,6 +16,7 @@ import { EstimateStatusBadge } from "@/features/estimates/status-badge";
 import { getDocumentSettings } from "@/features/settings/settings-store";
 import { can } from "@/lib/access";
 import { formatDate, formatDateTime, formatINR, formatRelativeDate } from "@/lib/format";
+import { SuperAdminDeleteButton } from "@/features/platform/support/erase-ui";
 import { requireModule } from "@/server/auth/session";
 
 export const metadata: Metadata = { title: "Estimate" };
@@ -49,10 +50,11 @@ export default async function EstimatePage({ params }: Props) {
 
   return (
     <>
-      <PageHeader
+      <PageHeader back="/estimates"
         title={label}
         description={`${job.customer.name} · ${job.vehicle.make} ${job.vehicle.model} · created ${formatDate(e.createdAt)}`}
         actions={
+          <>
           <EstimateHeaderActions
             estimateId={e.id}
             label={label}
@@ -62,6 +64,8 @@ export default async function EstimatePage({ params }: Props) {
             canEdit={canEdit}
             validityDays={settings.estimateValidityDays}
           />
+            {ctx.support && <SuperAdminDeleteButton kind="estimate" id={e.id} number={e.number} />}
+          </>
         }
       />
 
@@ -146,7 +150,7 @@ export default async function EstimatePage({ params }: Props) {
               )}
               {workOrder && (
                 <p>
-                  Job sheet{" "}
+                  Job card{" "}
                   <Link href={`/job-sheets/${workOrder.id}`} className="font-mono text-primary hover:underline">
                     {workOrder.number}
                   </Link>

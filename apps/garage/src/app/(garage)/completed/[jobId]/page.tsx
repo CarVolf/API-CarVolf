@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
-import { ArrowLeft, RotateCcw } from "lucide-react";
+import { RotateCcw } from "lucide-react";
 import { PageHeader } from "@/components/layout/page-header";
 import { StatusBadge } from "@/components/carvolf/status-badge";
 import { Button } from "@/components/ui/button";
@@ -20,7 +20,7 @@ import { formatDate, formatDateTime, formatINR } from "@/lib/format";
 import { formatQty } from "@/lib/quantity";
 import { requireModule } from "@/server/auth/session";
 
-export const metadata: Metadata = { title: "Completed Service" };
+export const metadata: Metadata = { title: "Completed Job" };
 
 const money = (paise: number) => formatINR(paise / 100);
 
@@ -89,7 +89,7 @@ export default async function CompletedJobPage({ params }: { params: Promise<{ j
     })),
     ...data.sheets.map((s) => ({
       key: s.id,
-      kind: "Job Sheet",
+      kind: "Job Card",
       number: s.number,
       meta: <StatusBadge tone={workOrderStatus[s.status].color}>{workOrderStatus[s.status].label}</StatusBadge>,
       view: can(a, "job_sheets") ? `/job-sheets/${s.id}` : null,
@@ -133,12 +133,11 @@ export default async function CompletedJobPage({ params }: { params: Promise<{ j
 
   return (
     <>
-      <PageHeader
+      <PageHeader back="/completed"
         title={job.jobNumber}
         description={`Delivered${data.delivery?.deliveredAt ? ` ${formatDate(data.delivery.deliveredAt)}` : ""} · ${job.customer.name}`}
         actions={
           <>
-            <Button variant="outline" asChild><Link href="/completed"><ArrowLeft />Completed Services</Link></Button>
             {canCheckIn && (
               <Button variant="outline" asChild><Link href={`/check-in?vehicle=${job.vehicle.id}`}><RotateCcw />Check In Again</Link></Button>
             )}
@@ -157,7 +156,7 @@ export default async function CompletedJobPage({ params }: { params: Promise<{ j
             <CardHeader className="pb-3">
               <CardTitle>Services and Labour</CardTitle>
             </CardHeader>
-            <LineTable lines={services} empty="No services on the job sheet." />
+            <LineTable lines={services} empty="No services on the job card." />
           </Card>
 
           <Card className="gap-0 pb-0">

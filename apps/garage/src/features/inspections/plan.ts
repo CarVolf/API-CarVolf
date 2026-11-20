@@ -2,7 +2,7 @@ import { actionCreatesTask, taskTitle } from "@/config/checklists";
 import { fromMilli, toMilli } from "@/lib/quantity";
 
 /*
- * What completing an inspection puts on the job sheet. Pure, so the checklist's live side
+ * What completing an inspection puts on the job card. Pure, so the checklist's live side
  * panel and the server's Complete Inspection agree on the same list.
  *
  *  - one task per item whose action creates work (not "No Action", not "Monitor");

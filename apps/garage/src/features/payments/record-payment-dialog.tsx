@@ -39,7 +39,7 @@ const todayIST = () =>
 
 /**
  * Record Payment: Full / Partial / Pay Later against one or more of a customer's issued
- * invoices. Used from invoices, delivery, payments and completed services. The server
+ * invoices. Used from invoices, delivery, payments and completed jobs. The server
  * re-checks every amount under row locks; the UI only guides. On success the toast offers the receipt.
  */
 export function RecordPaymentDialog({

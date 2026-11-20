@@ -124,7 +124,7 @@ export const INSPECTION_ACTIONS = {
 } as const;
 export type InspectionAction = keyof typeof INSPECTION_ACTIONS;
 
-/** Actions that become a job sheet task. "monitor" becomes a recommendation instead. */
+/** Actions that become a job card task. "monitor" becomes a recommendation instead. */
 export function actionCreatesTask(action: string | null | undefined): boolean {
   return !!action && action !== "no_action" && action !== "monitor";
 }
@@ -177,7 +177,7 @@ export const QC_SECTIONS: QcSection[] = [
   {
     key: "finish",
     label: "Finish & Handover",
-    items: ["Replaced parts kept for customer", "Interior and exterior clean", "Work matches the job sheet"],
+    items: ["Replaced parts kept for customer", "Interior and exterior clean", "Work matches the job card"],
   },
 ];
 

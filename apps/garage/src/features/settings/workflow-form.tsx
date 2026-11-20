@@ -18,20 +18,20 @@ const STEPS: { key: WorkflowModule; label: string; on: string; off: string }[] =
   {
     key: "check_in",
     label: "Check-In",
-    on: "Vehicles are checked in first, then sent to inspection, estimate or straight to a Service Order.",
-    off: "Service Orders are created directly with the customer, vehicle and odometer.",
+    on: "Vehicles are checked in first, then sent to inspection, estimate or straight to a Job Card.",
+    off: "Job Cards are created directly with the customer, vehicle and odometer.",
   },
   {
     key: "inspections",
     label: "Inspections",
-    on: "Inspection checklists can open a Service Order with its tasks and parts.",
-    off: "No inspection step. Estimates and Service Orders still work.",
+    on: "Inspection checklists can open a Job Card with its tasks and parts.",
+    off: "No inspection step. Estimates and Job Cards still work.",
   },
   {
     key: "qc",
     label: "Quality Control",
-    on: "Work Complete sends the Service Order to QC; it's completed and invoiced when QC passes.",
-    off: "Work Complete completes the Service Order and drafts its invoice. It's recorded as completed without QC.",
+    on: "Work Complete sends the Job Card to QC; it's completed and invoiced when QC passes.",
+    off: "Work Complete completes the Job Card and drafts its invoice. It's recorded as completed without QC.",
   },
 ];
 
@@ -62,7 +62,7 @@ export function WorkflowForm({ defaults, inPlan, canEdit }: { defaults: Workflow
   return (
     <form method="post" onSubmit={handleSubmit(submit)} className="flex max-w-[720px] flex-col gap-4" noValidate>
       <p className="text-sm text-muted-foreground">
-        Service Orders, Ready to Deliver and Completed Services are always on. Turn on the extra steps your workshop uses; their tabs appear under Service Orders.
+        Job Cards, Ready to Deliver and Completed Jobs are always on. Turn on the extra steps your workshop uses; their tabs appear under Job Cards.
       </p>
       <div className="flex flex-col divide-y divide-border overflow-hidden rounded-xl border border-border bg-card">
         {STEPS.map((s) => {

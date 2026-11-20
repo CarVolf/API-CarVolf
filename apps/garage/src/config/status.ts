@@ -1,6 +1,6 @@
 /**
  * One mapping from domain status → tag colour, used by every list and detail screen.
- * Statuses come from the product document (job sheet lifecycle, estimates, invoices, stock).
+ * Statuses come from the product document (job card lifecycle, estimates, invoices, stock).
  * Colour meanings: green done/healthy · blue active · purple waiting on a check ·
  * orange needs attention · red blocked/lost/overdue · neutral inactive or not started.
  */
@@ -22,7 +22,7 @@ export const jobStage = {
   cancelled: { label: "Cancelled", color: "neutral" },
 } as const satisfies Record<string, { label: string; color: TagColor }>;
 
-/** Job sheet lifecycle (work_order.status). */
+/** Job card lifecycle (work_order.status). */
 export const workOrderStatus = {
   received: { label: "Received", color: "neutral" },
   in_progress: { label: "In Progress", color: "info" },
