@@ -45,6 +45,16 @@ describe("environment hardening", () => {
     expect(parse({ BETTER_AUTH_URL: "http://localhost:3000" }).BETTER_AUTH_URL).toBe("http://localhost:3000");
   });
 
+  it("imports without runtime secrets (next build) and fails loudly on first use", async () => {
+    vi.resetModules();
+    for (const k of ["DATABASE_URL", "BETTER_AUTH_SECRET", "BETTER_AUTH_URL"]) vi.stubEnv(k, undefined);
+    const { env } = await import("@/env");
+    expect(() => env.DATABASE_URL).toThrow(/Invalid environment variables:[\s\S]*DATABASE_URL[\s\S]*BETTER_AUTH_SECRET[\s\S]*BETTER_AUTH_URL/);
+    // Not cached as broken: once the variables exist, the next use validates and succeeds.
+    for (const [k, v] of Object.entries(base)) vi.stubEnv(k, v);
+    expect(env.BETTER_AUTH_URL).toBe(base.BETTER_AUTH_URL);
+  });
+
   it("never echoes secret values in the error", async () => {
     const parse = await load({});
     try {

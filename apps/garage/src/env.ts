@@ -1,8 +1,13 @@
 import { z } from "zod";
+import { lazyObject } from "@/lib/lazy";
 
 /**
- * Server-side environment, validated once at boot. Import from server code only.
- * Add new variables here so a misconfigured deploy fails fast instead of at runtime.
+ * Server-side environment. Import from server code only. Add new variables here so a
+ * misconfigured deploy fails with one readable error naming every bad variable.
+ *
+ * Validated on first use, not at import: `next build` loads route modules to collect their
+ * configuration, and the build has no runtime secrets. The first request that touches `env`
+ * (directly, or through db or auth) validates everything and throws if anything is wrong.
  */
 
 const optional = z
@@ -68,4 +73,4 @@ export function parseEnv(source: Record<string, string | undefined>): Env {
   throw new Error(`Invalid environment variables:\n${lines.join("\n")}`);
 }
 
-export const env = parseEnv(process.env);
+export const env: Env = lazyObject(() => parseEnv(process.env));

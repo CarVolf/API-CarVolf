@@ -60,7 +60,7 @@ Set these per environment (Production, Preview). Never commit values; `.env.loca
 
 Never set in production or preview: `DEV_LOGIN_AUTOFILL`, `SEED_DEMO_USERS`, `SEED_OWNER_EMAIL`, `SEED_OWNER_PASSWORD`, `SEED_OWNER_NAME`. They exist only for local development; `DEV_LOGIN_AUTOFILL` would pre-fill a password on the login page.
 
-`src/env.ts` validates the server variables at boot, so a missing or malformed value fails the deployment instead of failing at the first request. The security/reliability work in Phase 8 may add variables there (Sentry, rate limits); keep this table in step with `src/env.ts` and `.env.example`.
+`src/env.ts` validates the server variables on first use, not at import: `next build` loads every route module and has no runtime secrets, so the build succeeds without them. A missing or malformed value makes every request that touches the database or auth fail with one error naming each bad variable (names only, never values). The build passing does **not** prove the variables are set: after setting or changing them, open `/api/health` on the new deployment before promoting it. The security/reliability work in Phase 8 may add variables there (Sentry, rate limits); keep this table in step with `src/env.ts` and `.env.example`.
 
 ## Neon database
 
