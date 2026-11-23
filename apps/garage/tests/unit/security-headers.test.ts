@@ -13,8 +13,11 @@ describe("security headers", () => {
     expect(d["frame-ancestors"]).toEqual(["'none'"]);
     expect(d["connect-src"]).toEqual(["'self'"]);
     expect(d["img-src"]).toContain("data:");
+    // The one remote host: uploaded logos and covers in Vercel Blob, images only.
+    expect(d["img-src"]).toEqual(["'self'", "data:", "blob:", "https://*.public.blob.vercel-storage.com"]);
     expect(d["upgrade-insecure-requests"]).toEqual([]);
-    expect(Object.values(d).flat().join(" ")).not.toMatch(/unsafe-eval|https?:\/\/|\*/);
+    const rest = Object.fromEntries(Object.entries(d).filter(([k]) => k !== "img-src"));
+    expect(Object.values(rest).flat().join(" ")).not.toMatch(/unsafe-eval|https?:\/\/|\*/);
   });
 
   it("adds the Sentry ingest origin only when a DSN is set, and eval/websockets only in dev", () => {

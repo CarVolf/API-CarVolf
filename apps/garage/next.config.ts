@@ -32,8 +32,9 @@ export function contentSecurityPolicy(opts: { dev: boolean; https: boolean; sent
     "script-src": ["'self'", "'unsafe-inline'", ...(opts.dev ? ["'unsafe-eval'"] : [])],
     // Inline style attributes come from Recharts, Base UI positioning and next/font.
     "style-src": ["'self'", "'unsafe-inline'"],
-    // data: for QR codes and chart exports; blob: for downloads and previews.
-    "img-src": ["'self'", "data:", "blob:"],
+    // data: for QR codes and chart exports; blob: for downloads and previews; Vercel Blob for
+    // uploaded logos and covers (src/server/storage.ts).
+    "img-src": ["'self'", "data:", "blob:", "https://*.public.blob.vercel-storage.com"],
     // next/font self-hosts Google Sans; nothing is fetched from Google at runtime.
     "font-src": ["'self'", "data:"],
     "connect-src": ["'self'", ...(sentry ? [sentry] : []), ...(opts.dev ? ["ws:", "wss:"] : [])],
@@ -72,6 +73,8 @@ const nextConfig: NextConfig = {
   partialPrefetching: true,
   poweredByHeader: false,
   experimental: {
+    // Logo and cover uploads go through server actions (covers up to 3 MB, under Vercel's 4.5 MB body limit).
+    serverActions: { bodySizeLimit: "4mb" },
     // Validate instant navigation only on segments that declare `export const instant`.
     // Module pages opt in as they are built with page-level Suspense boundaries.
     instantInsights: { validationLevel: "manual-warning" },

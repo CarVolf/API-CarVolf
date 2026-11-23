@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { getBrandAssets, getBrandingSettings } from "@/features/platform/branding/queries";
 import { Logo } from "@/components/brand/logo";
 import { formatINR } from "@/lib/format";
 import { amountInWords } from "@/lib/money";
@@ -103,6 +104,8 @@ export type DocumentIssuer = {
   legalName?: string | null;
   /** Branch name, printed small under the garage name. */
   branch?: string | null;
+  /** Garage icon for the letterhead; the built-in CarVolf logo when null. */
+  logoUrl?: string | null;
   address?: string | null;
   phone?: string | null;
   email?: string | null;
@@ -154,7 +157,12 @@ export function DocumentHeader({
   return (
     <header className="flex flex-col gap-2.5">
       <div className="flex items-center gap-5">
-        <Logo variant="dark" className="w-[160px] shrink-0" />
+        {issuer.logoUrl ? (
+          // eslint-disable-next-line @next/next/no-img-element -- uploaded garage icon from storage, printed as is
+          <img src={issuer.logoUrl} alt={issuer.name} className="shrink-0 object-contain" style={{ width: 160, maxHeight: 72 }} />
+        ) : (
+          <Logo variant="dark" className="w-[160px] shrink-0" />
+        )}
         <div className="flex min-w-0 flex-1 flex-col gap-0.5">
           <div className="flex items-start justify-between gap-4">
             <div className="flex min-w-0 flex-col gap-0.5">
@@ -695,6 +703,24 @@ export function DocumentScanToPay({
 }
 
 /** CarVolf footer at the page bottom: thank-you and tagline on the left, signatures on the right. The promises strip sits in DocumentHeader. */
+/**
+ * "Powered by" + the CarVolf logo, under the thank-you on every document. Follows Console →
+ * Branding: hidden when "Show on documents" is off, text only for the text variant, and the
+ * Super Admin's brand logo when one is uploaded.
+ */
+async function PoweredBy() {
+  const [seal, assets] = await Promise.all([getBrandingSettings(), getBrandAssets()]);
+  if (!seal.showOnDocuments) return null;
+  if (seal.variant === "text") return <span style={{ fontSize: 9, color: C.label }}>{seal.text}</span>;
+  return (
+    <div className="flex items-center" style={{ gap: 6 }}>
+      <span style={{ fontSize: 9, color: C.label, whiteSpace: "nowrap" }}>Powered by</span>
+      {/* eslint-disable-next-line @next/next/no-img-element -- brand logo, printed as is */}
+      <img src={assets.brandLogoLight ?? "/brand/carvolf-logo.svg"} alt="CarVolf" style={{ height: 16, width: "auto" }} />
+    </div>
+  );
+}
+
 export function DocumentFooter({ signatures }: { signatures?: ReactNode }) {
   return (
     // At the bottom of the page: MORE THAN A GARAGE over the thank-you on the left, signatures bottom right.
@@ -740,6 +766,7 @@ export function DocumentFooter({ signatures }: { signatures?: ReactNode }) {
             FOR YOUR TRUST
           </span>
         </div>
+        <PoweredBy />
       </div>
       {signatures}
     </footer>

@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ShieldAlert } from "lucide-react";
-import { Logo } from "@/components/brand/logo";
+import { BrandLogo } from "@/components/brand/brand-logo";
 import { EmptyState } from "@/components/layout/empty-state";
 import { buttonVariants } from "@/components/ui/button";
 import { isModuleKey, moduleDef } from "@/config/modules";
@@ -18,7 +18,7 @@ const REASONS: Record<string, { title: string; description: string }> = {
 export default function NoAccess({ searchParams }: PageProps<"/no-access">) {
   return (
     <main className="flex flex-1 flex-col items-center justify-center gap-8 bg-background p-6">
-      <Logo variant="dark" className="w-40" />
+      <BrandLogo variant="dark" className="w-40" />
       <div className="w-full max-w-md rounded-xl border border-border bg-card">
         <Suspense fallback={<div className="h-56" />}>
           <Message searchParams={searchParams} />

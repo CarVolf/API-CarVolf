@@ -7,11 +7,6 @@ export const BRANDING_TAG = "platform:branding";
 
 export const SEAL_VARIANTS = ["seal", "wordmark", "text"] as const;
 export type SealVariant = (typeof SEAL_VARIANTS)[number];
-export const SEAL_VARIANT_LABELS: Record<SealVariant, string> = {
-  seal: "Seal artwork",
-  wordmark: "Line with CarVolf logo",
-  text: "Text only",
-};
 
 export const brandingSchema = z.object({
   showOnDocuments: z.boolean(),
@@ -25,7 +20,7 @@ export type BrandingSettings = z.output<typeof brandingSchema>;
 export const DEFAULT_BRANDING: BrandingSettings = {
   showOnDocuments: true,
   showOnPublicPages: true,
-  variant: "seal",
+  variant: "wordmark",
   text: "Powered by CarVolf",
 };
 

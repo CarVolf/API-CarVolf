@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Logo } from "@/components/brand/logo";
+import { BrandLogo } from "@/components/brand/brand-logo";
 import { buttonVariants } from "@/components/ui/button";
 import { SetPasswordForm } from "@/features/staff/set-password-form";
 
@@ -10,7 +10,7 @@ export const metadata: Metadata = { title: "Set Password", robots: { index: fals
 export default function SetPasswordPage({ searchParams }: PageProps<"/set-password">) {
   return (
     <div className="flex flex-1 flex-col items-center justify-center gap-8 bg-background p-6">
-      <Logo variant="dark" className="w-40" />
+      <BrandLogo variant="dark" className="w-40" />
       <div className="w-full max-w-md rounded-xl border border-border bg-card p-6">
         <Suspense fallback={<div className="h-72" />}>
           <Body searchParams={searchParams} />

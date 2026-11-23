@@ -32,6 +32,8 @@ export const envSchema = z
     SENTRY_AUTH_TOKEN: optional,
     SENTRY_ORG: optional,
     SENTRY_PROJECT: optional,
+    // Vercel Blob store token for uploaded images (src/server/storage.ts). Linked by Vercel when the store is connected.
+    BLOB_READ_WRITE_TOKEN: optional,
     // Development helpers, read here only so production can refuse them.
     DEV_LOGIN_AUTOFILL: optional,
     SEED_DEMO_USERS: optional,

@@ -70,7 +70,12 @@ export default async function GatePassPrintPage({ params }: PageProps<"/delivery
         <article id="gate-pass" data-print-document aria-label={`Gate pass ${pass.number}`} className="flex shrink-0 flex-col rounded-xl border border-border p-[0.25in]">
           <header className="flex items-start justify-between gap-3">
             <div className="min-w-0">
-              <Logo className="w-24" />
+              {lh.issuer.logoUrl ? (
+                // eslint-disable-next-line @next/next/no-img-element -- uploaded garage icon from storage
+                <img src={lh.issuer.logoUrl} alt={lh.issuer.name} className="w-24 object-contain" style={{ maxHeight: 48 }} />
+              ) : (
+                <Logo className="w-24" />
+              )}
               <p className="mt-1.5 text-[12px] font-semibold">{lh.issuer.name}</p>
               {lh.branchName && <p className="muted">{lh.branchName}</p>}
               {address && <p className="muted">{address}</p>}

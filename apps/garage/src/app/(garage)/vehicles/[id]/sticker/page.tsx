@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
-import { Logo } from "@/components/brand/logo";
+import { BrandLogo } from "@/components/brand/brand-logo";
 import { PageHeader } from "@/components/layout/page-header";
 
 import { PrintButton } from "@/components/layout/print-button";
@@ -52,7 +52,7 @@ export default async function VehicleStickerPage({ params }: PageProps<"/vehicle
           style={{ width: 600, height: 300 }}
         >
           <div className="flex h-full min-w-0 flex-1 flex-col justify-between">
-            <Logo className="w-40" />
+            <BrandLogo className="w-40" />
             <div>
               <p className="font-mono text-[28px] leading-tight font-semibold tracking-wide">{v.registrationNo}</p>
               <p className="mt-1 text-sm">{vehicleTitle(v)}</p>

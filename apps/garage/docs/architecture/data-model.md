@@ -193,6 +193,7 @@ Name search beyond prefix matching will use `pg_trgm` GIN indexes on customer na
 | Connections | Serverless deploys use a pooler (PgBouncer / Neon pooler); the app pool is capped at 10. |
 | Backups / DR | Managed Postgres with point-in-time recovery; restore drill before go-live. |
 | Files | `attachment` stores metadata only; files go to S3/R2 with signed URLs. |
+| Images | Brand logos, garage icons and covers are public images in Vercel Blob (`src/server/storage.ts`; `public/uploads` locally). `garage.logo_key` / `cover_key` hold the image URL; null shows the Super Admin's default from `platform_setting` `brand_assets` (`brandLogoLight`, `brandLogoDark`, `garageIcon`, `garageCover`), then the built-in artwork. Only a Super Admin changes `brand_assets`; a garage changes its own icon and cover with Garage Profile edit. The garage icon prints at the top of every document. |
 | Data residency | Choose an India region (open question). |
 
 ---

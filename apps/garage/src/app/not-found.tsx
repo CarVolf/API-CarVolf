@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { SearchX } from "lucide-react";
-import { Logo } from "@/components/brand/logo";
+import { BrandLogo } from "@/components/brand/brand-logo";
 import { EmptyState } from "@/components/layout/empty-state";
 import { buttonVariants } from "@/components/ui/button";
 
@@ -10,7 +10,7 @@ export const metadata: Metadata = { title: "Page Not Found", robots: { index: fa
 export default function NotFound() {
   return (
     <div className="flex flex-1 flex-col items-center justify-center gap-8 bg-background p-6">
-      <Logo variant="dark" className="w-40" />
+      <BrandLogo variant="dark" className="w-40" />
       <div className="w-full max-w-md rounded-xl border border-border bg-card">
         <EmptyState
           icon={SearchX}

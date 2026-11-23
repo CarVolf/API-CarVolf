@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
-import { Logo } from "@/components/brand/logo";
+import { BrandLogo } from "@/components/brand/brand-logo";
 import { ChangePasswordForm, SignOutLink } from "@/features/account/change-password-form";
 import { getContext, homeFor } from "@/server/auth/session";
 
@@ -14,7 +14,7 @@ export const metadata: Metadata = { title: "Change Password", robots: { index: f
 export default function ChangePasswordPage() {
   return (
     <div className="flex flex-1 flex-col items-center justify-center gap-8 bg-background p-6">
-      <Logo variant="dark" className="w-40" />
+      <BrandLogo variant="dark" className="w-40" />
       <div className="w-full max-w-md rounded-xl border border-border bg-card p-6">
         <Suspense fallback={<div className="h-96" />}>
           <Body />

@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { Logo } from "@/components/brand/logo";
+import { BrandLogo } from "@/components/brand/brand-logo";
 import { Skeleton } from "@/components/ui/skeleton";
 import { getPublicVehicle } from "@/features/vehicles/queries";
 import { vehicleTitle } from "@/features/vehicles/schemas";
@@ -15,7 +15,7 @@ export default function PublicVehiclePage({ params }: PageProps<"/v/[token]">) {
   return (
     <div className="flex flex-1 flex-col bg-background">
     <main className="mx-auto flex w-full max-w-md flex-col gap-6 px-4 py-8">
-      <Logo className="w-36" eager />
+      <BrandLogo className="w-36" eager />
       <Suspense fallback={<HistorySkeleton />}>
         <VehicleHistory params={params} />
       </Suspense>

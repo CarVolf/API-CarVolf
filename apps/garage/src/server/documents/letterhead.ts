@@ -3,6 +3,7 @@ import { and, eq } from "drizzle-orm";
 import { db } from "@/server/db";
 import { branch, city, garage, state } from "@/server/db/schema";
 import { getDocumentSettings } from "@/features/settings/settings-store";
+import { getBrandAssets } from "@/features/platform/branding/queries";
 import type { DocumentIssuer } from "@/components/documents/document";
 
 /*
@@ -15,9 +16,9 @@ import type { DocumentIssuer } from "@/components/documents/document";
 export type Letterhead = Awaited<ReturnType<typeof letterhead>>;
 
 export async function letterhead(garageId: string, branchId: string) {
-  const [[g], [b], settings] = await Promise.all([
+  const [[g], [b], settings, brand] = await Promise.all([
     db
-      .select({ name: garage.name, legalName: garage.legalName, gstin: garage.gstin, pan: garage.pan, phone: garage.phone, email: garage.email, website: garage.website })
+      .select({ name: garage.name, legalName: garage.legalName, gstin: garage.gstin, pan: garage.pan, phone: garage.phone, email: garage.email, website: garage.website, logoKey: garage.logoKey })
       .from(garage)
       .where(eq(garage.id, garageId)),
     db
@@ -38,6 +39,7 @@ export async function letterhead(garageId: string, branchId: string) {
       .leftJoin(state, eq(state.id, branch.stateId))
       .where(and(eq(branch.id, branchId), eq(branch.garageId, garageId))),
     getDocumentSettings(garageId),
+    getBrandAssets(),
   ]);
   const br = b ?? null;
   const address = br ? [br.addressLine1, br.addressLine2, [br.city, br.state].filter(Boolean).join(", "), br.pincode].filter(Boolean).join(", ") || null : null;
@@ -45,6 +47,8 @@ export async function letterhead(garageId: string, branchId: string) {
     name: g!.name,
     legalName: g!.legalName,
     branch: br?.name ?? null,
+    // The garage's own icon, else the Super Admin's default garage icon, else the brand logo.
+    logoUrl: g!.logoKey ?? brand.garageIcon ?? brand.brandLogoLight ?? null,
     address,
     phone: br?.phone ?? g!.phone,
     email: br?.email ?? g!.email,

@@ -53,6 +53,7 @@ Set these per environment (Production, Preview). Never commit values; `.env.loca
 | `BETTER_AUTH_SECRET` | Yes | 32+ random bytes: `openssl rand -base64 32` | Signs session cookies and tokens. Rotating it signs everyone out |
 | `BETTER_AUTH_URL` | No | `https://<production domain>` | Public base URL; used for auth callbacks, trusted origins and the set-password links |
 | `NODE_ENV` | No | Set by Vercel to `production` | Disables demo seeding and dev conveniences |
+| `BLOB_READ_WRITE_TOKEN` | Yes | Set by Vercel when a Blob store is connected to the project | Uploaded brand logos, garage icons and covers. Unset in production = uploads refused with a message; locally, unset = files saved under `public/uploads` |
 | `SENTRY_DSN` | No (treat as config) | From Sentry project settings | Server-side error reporting. Optional: unset = Sentry off |
 | `NEXT_PUBLIC_SENTRY_DSN` | No | Same DSN | Browser error reporting. Inlined into client JS at build time |
 | `SENTRY_AUTH_TOKEN` | Yes | Sentry org token with release scope | Build-time only: uploads source maps. Optional |

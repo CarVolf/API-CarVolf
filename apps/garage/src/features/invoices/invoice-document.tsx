@@ -5,7 +5,7 @@ import { lineGross } from "@/features/estimates/schemas";
 import { formatDate, formatINR } from "@/lib/format";
 import { formatQty } from "@/lib/quantity";
 import type { InvoiceDetail } from "./queries";
-import { invoiceLabel, taxBySlab } from "./schemas";
+import { invoiceLabel } from "./schemas";
 
 /*
  * The A4 Tax Invoice / Payment Memo, shared by the detail page and the print page. Server
@@ -34,7 +34,6 @@ export function InvoiceDocument({
   const flag = inv.status === "draft" ? (memo ? "Draft, not a payment memo yet" : "Draft, not a tax invoice") : inv.status === "void" ? `Void${inv.voidReason ? `: ${inv.voidReason}` : ""}` : null;
   const balance = inv.total - inv.amountPaid;
   const address = inv.billingAddress ? [inv.billingAddress.line1, inv.billingAddress.line2, inv.billingAddress.pincode].filter(Boolean).join(", ") : null;
-  const slabs = taxBySlab(lines);
 
   return (
     <DocumentSheet
@@ -135,44 +134,6 @@ export function InvoiceDocument({
           ) : undefined
         }
       />
-
-      {withGst && slabs.some((s) => s.rate > 0) && (
-        <section className="avoid-break">
-          <p className="label" style={{ marginBottom: 6 }}>Tax Summary</p>
-          <table>
-            <thead>
-              <tr>
-                <th>GST Rate</th>
-                <th className="num">Taxable Value</th>
-                {inv.isInterState ? (
-                  <th className="num">IGST</th>
-                ) : (
-                  <>
-                    <th className="num">CGST</th>
-                    <th className="num">SGST</th>
-                  </>
-                )}
-              </tr>
-            </thead>
-            <tbody>
-              {slabs.map((s) => (
-                <tr key={s.rate}>
-                  <td>{formatRateBp(s.rate)}</td>
-                  <td className="num">{formatINR(s.taxable / 100)}</td>
-                  {inv.isInterState ? (
-                    <td className="num">{formatINR(s.igst / 100)}</td>
-                  ) : (
-                    <>
-                      <td className="num">{formatINR(s.cgst / 100)}</td>
-                      <td className="num">{formatINR(s.sgst / 100)}</td>
-                    </>
-                  )}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </section>
-      )}
 
       {footerLine && <p className="muted text-center">{footerLine}</p>}
     </DocumentSheet>

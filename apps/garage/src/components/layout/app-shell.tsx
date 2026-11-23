@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Store } from "lucide-react";
-import { Logo } from "@/components/brand/logo";
+import { BrandLogo } from "@/components/brand/brand-logo";
 import { MobileNav } from "./mobile-nav";
 import { PageTransition } from "./page-transition";
 import { ProfileMenu } from "./profile-menu";
@@ -39,7 +39,7 @@ function SidebarContent({ context, groups, switcher, notifications }: Pick<Props
       <div className="flex flex-col gap-3 px-6 pt-6 pb-4">
         <div className="flex items-center justify-between gap-2">
           <Link href="/" aria-label="CarVolf Garage home">
-            <Logo variant="light" eager className="w-36" />
+            <BrandLogo variant="light" eager className="w-36" />
           </Link>
           {notifications && (
             <ShowAt media="(min-width: 768px)">
@@ -78,7 +78,7 @@ export function AppShell({ context, contextMenu, groups, user, switcher, notific
           <MobileNav>
             <SidebarContent context={context} groups={groups} switcher={switcher} />
           </MobileNav>
-          <Logo variant="light" eager className="w-28" />
+          <BrandLogo variant="light" eager className="w-28" />
           {notifications ? <ShowAt media="(max-width: 767.98px)">{notifications}</ShowAt> : <span className="size-8" aria-hidden />}
         </header>
         {banner && <div className="md:mt-2 md:mr-2">{banner}</div>}

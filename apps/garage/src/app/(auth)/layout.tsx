@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import Image from "next/image";
 import { redirect } from "next/navigation";
 import { getContext, homeFor } from "@/server/auth/session";
-import { Logo } from "@/components/brand/logo";
+import { BrandLogo } from "@/components/brand/brand-logo";
 import banner from "../../../public/brand/login-banner.jpg";
 
 export default function AuthLayout({ children }: LayoutProps<"/">) {
@@ -21,7 +21,7 @@ export default function AuthLayout({ children }: LayoutProps<"/">) {
       </div>
       <div className="flex flex-col items-center justify-center px-4 py-10 sm:px-8">
         <div className="w-full max-w-sm">
-          <Logo variant="dark" eager className="mb-10 w-44" />
+          <BrandLogo variant="dark" eager className="mb-10 w-44" />
           {children}
         </div>
         <Suspense>

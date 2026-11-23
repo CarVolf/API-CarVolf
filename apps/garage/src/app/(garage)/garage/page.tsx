@@ -1,13 +1,13 @@
 import type { Metadata } from "next";
 import { formatMobile } from "@/lib/validation";
 import Link from "next/link";
-import { ImageIcon } from "lucide-react";
 import { DetailList } from "@/components/layout/detail-list";
-import { EmptyState } from "@/components/layout/empty-state";
 import { PageHeader } from "@/components/layout/page-header";
 import { StatusBadge } from "@/components/carvolf/status-badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { GarageProfileForm } from "@/features/garage-profile/profile-form";
+import { GarageImagesPanel } from "@/features/garage-profile/garage-images-panel";
+import { getBrandAssets } from "@/features/platform/branding/queries";
 import { getGarageProfile } from "@/features/garage-profile/queries";
 import { daysLeft } from "@/features/garage-profile/schemas";
 import { garageStatus } from "@/config/status";
@@ -20,7 +20,7 @@ export const metadata: Metadata = { title: "Garage Profile" };
 
 export default async function GarageProfilePage() {
   const ctx = await requireModule("garage_profile");
-  const data = await getGarageProfile();
+  const [data, brand] = await Promise.all([getGarageProfile(), getBrandAssets()]);
   const g = data.garage;
   const p = data.profile;
   const sub = data.subscription;
@@ -37,9 +37,16 @@ export default async function GarageProfilePage() {
         <div className="flex min-w-0 flex-col gap-4">
           <Card>
             <CardHeader>
-              <CardTitle>Logo and Photos</CardTitle>
+              <CardTitle>Icon and Cover</CardTitle>
             </CardHeader>
-            <EmptyState icon={ImageIcon} title="Uploads arrive with file storage" description="Logo, cover image and up to 10 workshop photos can be added once file storage is switched on." />
+            <CardContent>
+              <GarageImagesPanel
+                icon={g.logoKey}
+                cover={g.coverKey}
+                defaults={{ icon: brand.garageIcon ?? "/brand/carvolf-logo.svg", cover: brand.garageCover ?? null }}
+                canEdit={can(ctx.access, "garage_profile", "edit")}
+              />
+            </CardContent>
           </Card>
           <GarageProfileForm
             canEdit={can(ctx.access, "garage_profile", "edit")}
