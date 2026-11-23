@@ -2,6 +2,13 @@
 
 Everything written about the product lives here. The repository root keeps only `README.md` (setup and architecture), `CLAUDE.md` and `AGENTS.md` (instructions for coding agents; `next dev` rewrites `AGENTS.md`).
 
+## Business
+
+The numbered folders (`01-business`, then `02-…`) hold the business and product documents. Each Markdown file is the source; `npm run docs:export` writes its `.html` and `.pdf` beside it.
+
+
+- [Business overview](01-business/01-business-overview.md) (also as [web page](01-business/01-business-overview.html) and [PDF](01-business/01-business-overview.pdf)): Business Requirements Document for CarVolf BOS: market, segments, pain points, value proposition, plans and pricing, business requirements with what is available vs planned, MVP scope, goals, metrics, assumptions, risks and open decisions.
+
 ## Plan
 
 - [Roadmap](plan/roadmap.md): releases and phases, what's done, decisions taken and what's still open before the pilot.

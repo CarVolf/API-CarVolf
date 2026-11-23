@@ -19,6 +19,7 @@
     "test:watch": "vitest",
     "test:e2e": "playwright test",
     "test:e2e:ui": "playwright test --ui",
+    "docs:export": "node scripts/docs-export.mjs",
     "check:design": "node scripts/check-design-rules.mjs"
   },
   "dependencies": {
