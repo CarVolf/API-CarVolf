@@ -20,9 +20,10 @@ import { activeState } from "@/config/status";
 
 export const metadata: Metadata = { title: "Supplier" };
 
-export default async function SupplierPage({ params }: PageProps<"/inventory/suppliers/[id]">) {
+export default async function SupplierPage({ params, searchParams }: PageProps<"/inventory/suppliers/[id]">) {
   const ctx = await requireModule("inventory");
   const { id } = await params;
+  const openEdit = (await searchParams).edit === "1";
   const data = await getSupplier(id);
   if (!data) notFound();
   const s = data.supplier;
@@ -38,9 +39,10 @@ export default async function SupplierPage({ params }: PageProps<"/inventory/sup
             supplierId={s.id}
             name={s.name}
             openPos={data.openPos}
+            openEdit={openEdit}
             can={{
               edit: can(ctx.access, "inventory", "edit"),
-              archive: can(ctx.access, "inventory", "delete"),
+              delete: can(ctx.access, "inventory", "delete"),
               createPo: can(ctx.access, "inventory", "create") && s.isActive,
               editBank: data.canSeeBank,
             }}

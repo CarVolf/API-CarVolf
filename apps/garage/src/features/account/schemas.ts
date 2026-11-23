@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { optionalIndianMobile } from "@/lib/validation";
+import { optionalEmail, optionalIndianMobile } from "@/lib/validation";
 
 /** Replacing a temporary password from CarVolf with the person's own. */
 export const changePasswordSchema = z
@@ -12,11 +12,17 @@ export const changePasswordSchema = z
   .refine((v) => v.password !== v.current, { path: ["password"], message: "Choose a password different from the temporary one." });
 export type ChangePasswordInput = z.input<typeof changePasswordSchema>;
 
-/** My Profile: the signed-in person's own name and mobile. The email is their sign-in ID and isn't edited here. */
+/**
+ * My Profile: the signed-in person's own name, mobile and recovery email. The sign-in email is
+ * their ID and isn't edited here; the recovery email must be a different address.
+ */
 export const profileSchema = z.object({
   name: z.string().trim().min(2, "Enter your full name.").max(120, "Keep the name under 120 characters."),
   phone: optionalIndianMobile,
+  recoveryEmail: optionalEmail,
 });
+
+export const SAME_AS_SIGN_IN = "Use a different email from the one you sign in with.";
 export type ProfileInput = z.input<typeof profileSchema>;
 
 /** My Profile → Change Password. */

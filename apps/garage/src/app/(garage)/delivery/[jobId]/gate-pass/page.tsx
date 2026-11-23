@@ -1,3 +1,4 @@
+import { printOnlyCss } from "@/components/documents/document";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
@@ -19,10 +20,9 @@ export const metadata: Metadata = { title: "Print Gate Pass" };
 // A 4 × 6 in label, always black on white. Only the pass prints.
 const PRINT_CSS = `
 @page { size: 4in 6in; margin: 0; }
+${printOnlyCss("#gate-pass")}
 @media print {
-  body * { visibility: hidden !important; }
-  #gate-pass, #gate-pass * { visibility: visible !important; }
-  #gate-pass { position: fixed; left: 0; top: 0; margin: 0; border: 0 !important; border-radius: 0 !important; }
+  #gate-pass { border: 0 !important; border-radius: 0 !important; }
 }
 #gate-pass { width: 4in; height: 6in; background: #fff; color: #202020; -webkit-print-color-adjust: exact; print-color-adjust: exact; font-size: 11px; line-height: 1.4; }
 #gate-pass .muted { color: #5C6B82; }

@@ -27,12 +27,13 @@ export default async function SettingsPage() {
 
   return (
     <>
-      <PageHeader title="Settings" description="Company, workflow, GST, documents and alerts." />
+      <PageHeader title="Settings" description="Company, GST, documents and alerts." />
       <PageTabs section="settings" access={ctx.access} label="Settings" />
       <Tabs defaultValue="company">
         <TabsList>
           <TabsTrigger value="company">Company</TabsTrigger>
-          <TabsTrigger value="workflow">Workflow</TabsTrigger>
+          {/* Service workflow (Check-In, Inspections, QC) is set by CarVolf, in support mode only. */}
+          {ctx.support && <TabsTrigger value="workflow">Workflow</TabsTrigger>}
           <TabsTrigger value="tax">Tax</TabsTrigger>
           {ctx.support && <TabsTrigger value="numbering">Numbering</TabsTrigger>}
           <TabsTrigger value="documents">Documents</TabsTrigger>
@@ -58,9 +59,11 @@ export default async function SettingsPage() {
           </Card>
         </TabsContent>
 
-        <TabsContent value="workflow" className="mt-4">
-          <WorkflowForm defaults={data.workflow} inPlan={data.workflowInPlan} canEdit={canConfigure} />
-        </TabsContent>
+        {ctx.support && (
+          <TabsContent value="workflow" className="mt-4">
+            <WorkflowForm defaults={data.workflow} inPlan={data.workflowInPlan} canEdit={canConfigure} />
+          </TabsContent>
+        )}
 
         <TabsContent value="tax" className="mt-4">
           <TaxRatesTable rows={data.rates} canEdit={canConfigure} />

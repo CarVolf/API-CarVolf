@@ -79,6 +79,21 @@ describe.skipIf(!url)("my profile (integration)", () => {
     if (!noPhone.ok) expect(noPhone.fieldErrors?.phone?.[0]).toMatch(/reaches you/);
   });
 
+  it("saves a recovery email that differs from the sign-in email", async () => {
+    const { updateMyProfile } = await import("@/features/account/profile-actions");
+    const [me] = await db.select({ email: schema.user.email, name: schema.user.name, phone: schema.user.phone }).from(schema.user).where(eq(schema.user.id, userId));
+    const same = await updateMyProfile({ name: me!.name, phone: "97000 12345", recoveryEmail: me!.email.toUpperCase() });
+    expect(same.ok).toBe(false);
+    if (!same.ok) expect(same.fieldErrors?.recoveryEmail?.[0]).toMatch(/different email/);
+    const r = await updateMyProfile({ name: me!.name, phone: "97000 12345", recoveryEmail: "  Ravi.Backup@Gmail.com " });
+    expect(r).toMatchObject({ ok: true });
+    const [u] = await db.select({ recoveryEmail: schema.user.recoveryEmail }).from(schema.user).where(eq(schema.user.id, userId));
+    expect(u!.recoveryEmail).toBe("ravi.backup@gmail.com");
+    expect((await updateMyProfile({ name: me!.name, phone: "97000 12345", recoveryEmail: "" })).ok).toBe(true);
+    const [cleared] = await db.select({ recoveryEmail: schema.user.recoveryEmail }).from(schema.user).where(eq(schema.user.id, userId));
+    expect(cleared!.recoveryEmail).toBeNull();
+  });
+
   it("changes the password only with the current one, and signs out the other devices", async () => {
     const { changeMyPassword } = await import("@/features/account/profile-actions");
     const wrong = await changeMyPassword({ current: "nope-nope-1", password: "new-password-2", confirm: "new-password-2" });

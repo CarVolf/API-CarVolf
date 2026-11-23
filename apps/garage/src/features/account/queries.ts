@@ -13,7 +13,7 @@ export async function myProfile(ctx: AppContext) {
   await connection(); // live sessions are counted against the current time
   const staffId = actingStaffId(ctx);
   const [[me], [sessions], current, member] = await Promise.all([
-    db.select({ email: user.email, phone: user.phone, createdAt: user.createdAt }).from(user).where(eq(user.id, ctx.user.id)),
+    db.select({ email: user.email, phone: user.phone, recoveryEmail: user.recoveryEmail, createdAt: user.createdAt }).from(user).where(eq(user.id, ctx.user.id)),
     db.select({ n: count() }).from(session).where(and(eq(session.userId, ctx.user.id), gt(session.expiresAt, new Date()))),
     auth.api.getSession({ headers: await headers() }),
     staffId && ctx.garage
@@ -26,6 +26,7 @@ export async function myProfile(ctx: AppContext) {
   return {
     email: me?.email ?? ctx.user.email,
     phone: me?.phone ?? member[0]?.phone ?? null,
+    recoveryEmail: me?.recoveryEmail ?? null,
     memberSince: me?.createdAt ?? null,
     signedInSince: current?.session.createdAt ?? null,
     otherDevices: Math.max(0, (sessions?.n ?? 1) - 1),

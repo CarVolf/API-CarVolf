@@ -1,3 +1,4 @@
+import { printOnlyCss } from "@/components/documents/document";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
@@ -16,10 +17,9 @@ export const metadata: Metadata = { title: "QR Sticker" };
 // The sticker is a physical label: always black on white, 600 × 300 px (6.25 × 3.125 in at 96 dpi).
 const PRINT_CSS = `
 @page { size: 6.25in 3.125in; margin: 0; }
+${printOnlyCss("#vehicle-sticker")}
 @media print {
-  body * { visibility: hidden !important; }
-  #vehicle-sticker, #vehicle-sticker * { visibility: visible !important; }
-  #vehicle-sticker { position: fixed; left: 0; top: 0; margin: 0; border: 0 !important; border-radius: 0 !important; }
+  #vehicle-sticker { border: 0 !important; border-radius: 0 !important; }
 }
 #vehicle-sticker { background: #fff; color: #111; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 `;

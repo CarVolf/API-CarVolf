@@ -85,6 +85,13 @@
       "when": 1795173010388,
       "tag": "0011_staff_permission_overrides",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1795434862738,
+      "tag": "0012_user_recovery_email",
+      "breakpoints": true
     }
   ]
 }

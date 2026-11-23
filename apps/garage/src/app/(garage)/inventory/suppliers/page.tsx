@@ -13,7 +13,7 @@ import { SuppliersTable } from "@/features/inventory/suppliers/suppliers-table";
 import { can } from "@/lib/access";
 import { parseListParams } from "@/lib/list-params";
 import { requireModule } from "@/server/auth/session";
-import { PURCHASE_TABS } from "@/features/inventory/inventory-tabs";
+import { INVENTORY_TABS } from "@/features/inventory/inventory-tabs";
 
 export const metadata: Metadata = { title: "Suppliers" };
 
@@ -42,7 +42,7 @@ export default async function SuppliersPage({ searchParams }: PageProps<"/invent
             <ExportCsvButton href="/inventory/suppliers/export" params={sp} access={ctx.access} module="inventory" />
             {canCreate && <AddSupplierButton canEditBank={can(ctx.access, "inventory", "settings")} />}
           </>
-        } tabs={PURCHASE_TABS} label="Purchase sections" />
+        } tabs={INVENTORY_TABS} label="Inventory sections" />
       <TabsRow
         filters={
           <TableToolbar inline placeholder="Name, contact, phone or GSTIN">
@@ -51,7 +51,7 @@ export default async function SuppliersPage({ searchParams }: PageProps<"/invent
         }
       />
       <Card className="gap-0 py-0">
-        <SuppliersTable rows={rows} filtered={Boolean(params.q || status)} canCreate={canCreate} createAction={<AddSupplierButton canEditBank={can(ctx.access, "inventory", "settings")} variant="outline" />} />
+        <SuppliersTable rows={rows} filtered={Boolean(params.q || status)} canCreate={canCreate} canEdit={can(ctx.access, "inventory", "edit")} canDelete={can(ctx.access, "inventory", "delete")} createAction={<AddSupplierButton canEditBank={can(ctx.access, "inventory", "settings")} variant="outline" />} />
         <Pagination total={total} page={params.page} size={params.size} />
       </Card>
     </>

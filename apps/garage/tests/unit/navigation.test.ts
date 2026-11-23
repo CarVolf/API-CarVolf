@@ -41,10 +41,12 @@ describe("section links", () => {
 });
 
 describe("purchase orders", () => {
-  it("lights Purchase Orders on its own pages and Suppliers, Inventory on parts", () => {
+  it("lights Purchase Orders on its own pages, and Inventory on parts and suppliers", () => {
     const nav = buildNav(MODULES.filter((m) => m.release <= 1)).flatMap((g) => g.items);
     expect(activeNavKey(nav, "/inventory/purchase-orders")).toBe("purchase_orders");
-    expect(activeNavKey(nav, "/inventory/suppliers")).toBe("purchase_orders");
+    expect(activeNavKey(nav, "/inventory/suppliers")).toBe("inventory");
+    expect(activeNavKey(nav, "/inventory/part-in")).toBe("purchase_orders");
+    expect(activeNavKey(nav, "/inventory/suppliers/01a1eed7-d1ba-7bd7-90df-b6a73252c084")).toBe("inventory");
     expect(activeNavKey(nav, "/inventory/parts")).toBe("inventory");
   });
 });

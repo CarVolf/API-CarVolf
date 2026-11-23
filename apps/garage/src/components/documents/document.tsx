@@ -28,13 +28,31 @@ const C = {
   red: "#FE1423",
 };
 
+/**
+ * Print only `selector`: everything else on the page is removed (display: none, so nothing
+ * hidden still takes space and adds blank pages), and the containers around the document stop
+ * clipping, scrolling or padding it. Without this the app layout's scroll box clipped the sheet
+ * to a thin strip. Shared by the A4 documents, the gate pass and the vehicle sticker.
+ */
+export function printOnlyCss(selector: string): string {
+  return `@media print {
+  html, body { height: auto !important; min-height: 0 !important; overflow: visible !important; background: #fff !important; }
+  body *:not(:has(${selector})):not(${selector}):not(${selector} *) { display: none !important; }
+  body *:has(${selector}) { display: block !important; position: static !important; overflow: visible !important; height: auto !important; min-height: 0 !important; max-height: none !important; width: auto !important; min-width: 0 !important; max-width: none !important; margin: 0 !important; padding: 0 !important; border: 0 !important; border-radius: 0 !important; background: transparent !important; box-shadow: none !important; transform: none !important; }
+  ${selector} { position: static !important; margin: 0 !important; box-shadow: none !important; }
+}`;
+}
+
+/*
+ * A4 with no page margin: the 10mm margin is the sheet's own padding, so the browser has no room
+ * to add its header and footer (date, title, address, page numbers) around the document.
+ */
 const DOCUMENT_CSS = `
-@page { size: A4 portrait; margin: 10mm; }
+@page { size: A4 portrait; margin: 0; }
+${printOnlyCss(".cv-doc")}
 @media print {
-  body * { visibility: hidden !important; }
-  .cv-doc, .cv-doc * { visibility: visible !important; }
-  /* A4 with 10mm margins on every page: the 190mm content width matches the on-screen sheet exactly. */
-  .cv-doc { position: absolute; left: 0; top: 0; width: 190mm !important; min-height: 0 !important; margin: 0; padding: 0 !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; }
+  /* clone: the 10mm padding repeats at the top and bottom of every printed page, not only the first and last. */
+  .cv-doc { width: 210mm !important; min-height: 0 !important; padding: 10mm !important; border: 0 !important; border-radius: 0 !important; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
   .cv-doc .avoid-break { break-inside: avoid; }
 }
 .cv-doc { background: #fff; color: ${C.ink}; -webkit-print-color-adjust: exact; print-color-adjust: exact; font-size: 11px; line-height: 1.4; display: flex; flex-direction: column; gap: 16px; }

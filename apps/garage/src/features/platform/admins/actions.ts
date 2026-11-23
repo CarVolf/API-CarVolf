@@ -1,9 +1,9 @@
 "use server";
 
 import { randomUUID } from "node:crypto";
-import { and, eq } from "drizzle-orm";
+import { and, eq, isNull } from "drizzle-orm";
 import { db } from "@/server/db";
-import { platformAdmin, verification } from "@/server/db/schema";
+import { platformAdmin, user, verification } from "@/server/db/schema";
 import type { Tx } from "@/server/db/types";
 import { auth } from "@/server/auth/auth";
 import { assertPlatform, ForbiddenError, type PlatformContext } from "@/server/auth/session";
@@ -12,7 +12,7 @@ import { fieldErrorsFrom, type ActionResult } from "@/lib/action";
 import { env } from "@/env";
 import { hashInviteToken, INVITE_TTL_MS, inviteIdentifier, newInviteToken, setPasswordUrl } from "@/features/staff/invite-token";
 import { adminChangeBlocked } from "./rules";
-import { ADMIN_ROLE_LABELS, inviteAdminSchema, updateAdminSchema, type AdminStatus, type InviteAdminInput, type InviteLink, type UpdateAdminInput } from "./schemas";
+import { ADMIN_ROLE_LABELS, inviteAdminSchema, SAME_AS_SIGN_IN, updateAdminSchema, type AdminStatus, type InviteAdminInput, type InviteLink, type UpdateAdminInput } from "./schemas";
 import { limitByUser, RATE_LIMITS, tooManyMessage } from "@/server/rate-limit";
 
 /*
@@ -94,6 +94,9 @@ export async function inviteAdmin(input: InviteAdminInput): Promise<ActionResult
         ? `${v.email} already has a console account that is disabled. Enable it from the list instead.`
         : `${v.email} already has console access.`;
     }
+    // Contact details: a new login takes them; an existing login keeps what its owner set and only fills gaps.
+    if (v.phone) await tx.update(user).set({ phone: v.phone }).where(found ? and(eq(user.id, userId), isNull(user.phone)) : eq(user.id, userId));
+    if (v.recoveryEmail) await tx.update(user).set({ recoveryEmail: v.recoveryEmail }).where(found ? and(eq(user.id, userId), isNull(user.recoveryEmail)) : eq(user.id, userId));
     const status: AdminStatus = hasPassword ? "active" : "invited";
     const [row] = await tx
       .insert(platformAdmin)
@@ -132,23 +135,42 @@ export async function updateAdmin(id: string, input: UpdateAdminInput): Promise<
     const supers = await lockedSuperAdminCount(tx);
     const [target] = await tx.select().from(platformAdmin).where(eq(platformAdmin.id, id)).for("update");
     if (!target) return "This admin no longer exists.";
-    const blocked = adminChangeBlocked(ctx.user.id, target, { role: v.role }, supers);
-    if (blocked) return blocked;
+    const [login] = await tx.select({ email: user.email, phone: user.phone, recoveryEmail: user.recoveryEmail }).from(user).where(eq(user.id, target.userId));
+    if (!login) return "This admin no longer exists.";
+    if (v.recoveryEmail && v.recoveryEmail === login.email) return { field: "recoveryEmail", message: SAME_AS_SIGN_IN };
+
     const sameAreas = JSON.stringify([...target.areas].sort()) === JSON.stringify(v.areas);
-    if (target.role === v.role && sameAreas) return null;
-    await tx.update(platformAdmin).set({ role: v.role, areas: v.areas }).where(eq(platformAdmin.id, id));
-    await logPlatformActivity(tx, ctx, null, {
-      action: "update",
-      entityType: "platform_admin",
-      entityId: id,
-      summary: `Changed console access to ${ADMIN_ROLE_LABELS[v.role]}${v.role === "admin" ? ` (${v.areas.length} areas)` : ""}`,
-      before: { role: target.role, areas: target.areas },
-      after: { role: v.role, areas: v.areas },
-    });
+    const accessChanged = target.role !== v.role || !sameAreas;
+    const contactChanged = (login.phone ?? null) !== (v.phone ?? null) || (login.recoveryEmail ?? null) !== (v.recoveryEmail ?? null);
+    if (accessChanged) {
+      const blocked = adminChangeBlocked(ctx.user.id, target, { role: v.role }, supers);
+      if (blocked) return blocked;
+      await tx.update(platformAdmin).set({ role: v.role, areas: v.areas }).where(eq(platformAdmin.id, id));
+      await logPlatformActivity(tx, ctx, null, {
+        action: "update",
+        entityType: "platform_admin",
+        entityId: id,
+        summary: `Changed console access to ${ADMIN_ROLE_LABELS[v.role]}${v.role === "admin" ? ` (${v.areas.length} areas)` : ""}`,
+        before: { role: target.role, areas: target.areas },
+        after: { role: v.role, areas: v.areas },
+      });
+    }
+    if (contactChanged) {
+      await tx.update(user).set({ phone: v.phone ?? null, recoveryEmail: v.recoveryEmail ?? null, updatedAt: new Date() }).where(eq(user.id, target.userId));
+      await logPlatformActivity(tx, ctx, null, {
+        action: "update",
+        entityType: "platform_admin",
+        entityId: id,
+        summary: `Updated contact details for ${login.email}`,
+        before: { phone: login.phone, recoveryEmail: login.recoveryEmail },
+        after: { phone: v.phone ?? null, recoveryEmail: v.recoveryEmail ?? null },
+      });
+    }
     return null;
   });
+  if (outcome && typeof outcome === "object") return { ok: false, message: "Check the highlighted fields.", fieldErrors: { [outcome.field]: [outcome.message] } };
   if (outcome) return { ok: false, message: outcome };
-  return { ok: true, data: undefined, message: "Access updated." };
+  return { ok: true, data: undefined, message: "Admin updated." };
 }
 
 /** Disable (console access ends on their next request; their login stays for any garage work) or enable again. */

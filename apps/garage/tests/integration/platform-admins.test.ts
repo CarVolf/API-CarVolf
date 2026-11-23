@@ -181,4 +181,21 @@ describe.skipIf(!url)("platform admins (integration)", () => {
     expect(stats.total).toBeGreaterThanOrEqual(4);
     expect(stats.invited).toBeGreaterThanOrEqual(1);
   });
+
+  it("records an admin's mobile and recovery email on invite and edit", async () => {
+    asSuper();
+    const sameEmail = await actions.inviteAdmin({ name: "Neha Jain", email: `neha@${domain}`, recoveryEmail: `neha@${domain}`, role: "admin", areas: ["garages"] });
+    expect(sameEmail.ok).toBe(false);
+    const r = await actions.inviteAdmin({ name: "Neha Jain", email: `neha@${domain}`, phone: "94140 55678", recoveryEmail: "Neha.Personal@Gmail.com", role: "admin", areas: ["garages"] });
+    expect(r.ok).toBe(true);
+    const contact = async () => (await db.select({ phone: schema.user.phone, recoveryEmail: schema.user.recoveryEmail }).from(schema.user).where(eq(schema.user.email, `neha@${domain}`)))[0];
+    expect(await contact()).toEqual({ phone: "+919414055678", recoveryEmail: "neha.personal@gmail.com" });
+    const neha = await rowFor(`neha@${domain}`);
+    // Contact change only: access is untouched.
+    expect((await actions.updateAdmin(neha!.id, { phone: "98290 12345", recoveryEmail: "neha.alt@gmail.com", role: "admin", areas: ["garages"] })).ok).toBe(true);
+    expect(await contact()).toEqual({ phone: "+919829012345", recoveryEmail: "neha.alt@gmail.com" });
+    expect(await rowFor(`neha@${domain}`)).toMatchObject({ role: "admin", areas: ["garages"] });
+    const same = await actions.updateAdmin(neha!.id, { recoveryEmail: `neha@${domain}`, role: "admin", areas: ["garages"] });
+    expect(same).toMatchObject({ ok: false, fieldErrors: { recoveryEmail: [expect.stringMatching(/different email/)] } });
+  });
 });

@@ -10,7 +10,7 @@ import { logActivity } from "@/server/audit";
 import { limitByUser, RATE_LIMITS, tooManyMessage } from "@/server/rate-limit";
 import { actingStaffId } from "@/lib/support";
 import { fieldErrorsFrom, type ActionResult } from "@/lib/action";
-import { passwordChangeSchema, profileSchema, type PasswordChangeInput, type ProfileInput } from "./schemas";
+import { passwordChangeSchema, profileSchema, SAME_AS_SIGN_IN, type PasswordChangeInput, type ProfileInput } from "./schemas";
 
 /** Any signed-in person may edit their own profile; a temporary password only opens Change Password. */
 async function me(): Promise<AppContext | ActionResult<never>> {
@@ -36,14 +36,17 @@ export async function updateMyProfile(input: ProfileInput): Promise<ActionResult
   if (isError(ctx)) return ctx;
   const parsed = profileSchema.safeParse(input);
   if (!parsed.success) return { ok: false, message: "Check the highlighted fields.", fieldErrors: fieldErrorsFrom(parsed.error) };
-  const { name, phone } = parsed.data;
+  const { name, phone, recoveryEmail } = parsed.data;
   const isStaff = Boolean(actingStaffId(ctx));
   if (isStaff && !phone) return { ok: false, message: "Check the highlighted fields.", fieldErrors: { phone: ["Your garage reaches you on this number. Enter it."] } };
 
-  const [before] = await db.select({ name: user.name, phone: user.phone }).from(user).where(eq(user.id, ctx.user.id));
-  if (before?.name === name && (before?.phone ?? null) === (phone ?? null)) return { ok: false, message: "Nothing changed." };
+  const [before] = await db.select({ name: user.name, phone: user.phone, email: user.email, recoveryEmail: user.recoveryEmail }).from(user).where(eq(user.id, ctx.user.id));
+  if (recoveryEmail && recoveryEmail === before?.email) return { ok: false, message: "Check the highlighted fields.", fieldErrors: { recoveryEmail: [SAME_AS_SIGN_IN] } };
+  if (before?.name === name && (before?.phone ?? null) === (phone ?? null) && (before?.recoveryEmail ?? null) === (recoveryEmail ?? null)) {
+    return { ok: false, message: "Nothing changed." };
+  }
   await db.transaction(async (tx) => {
-    await tx.update(user).set({ name, phone: phone ?? null, updatedAt: new Date() }).where(eq(user.id, ctx.user.id));
+    await tx.update(user).set({ name, phone: phone ?? null, recoveryEmail: recoveryEmail ?? null, updatedAt: new Date() }).where(eq(user.id, ctx.user.id));
     // tenant-scope: the person's own staff records, in every garage they belong to
     await tx.update(staff).set({ name, ...(phone ? { phone } : {}), updatedAt: new Date() }).where(and(eq(staff.userId, ctx.user.id), isNull(staff.deletedAt)));
     await logActivity(tx, actor(ctx), {
@@ -51,8 +54,8 @@ export async function updateMyProfile(input: ProfileInput): Promise<ActionResult
       entityType: "user",
       entityId: ctx.user.id,
       summary: `${name} updated their profile`,
-      before: { name: before?.name ?? null, phone: before?.phone ?? null },
-      after: { name, phone: phone ?? null },
+      before: { name: before?.name ?? null, phone: before?.phone ?? null, recoveryEmail: before?.recoveryEmail ?? null },
+      after: { name, phone: phone ?? null, recoveryEmail: recoveryEmail ?? null },
     });
   });
   return { ok: true, data: undefined, message: "Profile updated." };

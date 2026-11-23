@@ -53,7 +53,7 @@ export async function ProfileView({ ctx, place }: { ctx: AppContext; place: "gar
             </CardHeader>
             <CardContent>
               <PersonalDetailsForm
-                defaults={{ name: ctx.user.name, phone: p.phone ? formatMobile(p.phone) : "" }}
+                defaults={{ name: ctx.user.name, phone: p.phone ? formatMobile(p.phone) : "", recoveryEmail: p.recoveryEmail ?? "" }}
                 email={p.email}
                 emailHelp={emailHelp}
                 mobileRequired={staffMember}
@@ -100,6 +100,23 @@ export async function ProfileView({ ctx, place }: { ctx: AppContext; place: "gar
                   ]}
                 />
               )}
+            </CardContent>
+          </Card>
+          <Card>
+            <CardHeader>
+              <CardTitle>Sign-in &amp; Recovery</CardTitle>
+              <CardDescription>How you sign in and how you get back in.</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <DetailList
+                columns={1}
+                items={[
+                  ["Sign-in Email", p.email],
+                  ["Mobile", p.phone ? formatMobile(p.phone) : "Not set"],
+                  ["Recovery Email", p.recoveryEmail ?? "Not set"],
+                  ["Password Reset", place === "console" ? "A one-time link from another Super Admin" : "A one-time link from your Garage Admin or CarVolf support"],
+                ]}
+              />
             </CardContent>
           </Card>
           <Card>

@@ -19,6 +19,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSepara
 import { Input } from "@/components/ui/input";
 import { PLATFORM_AREAS, type PlatformArea } from "@/config/modules";
 import { formatDate } from "@/lib/format";
+import { formatMobile } from "@/lib/validation";
 import { inviteAdmin, resendAdminInvite, setAdminStatus, updateAdmin } from "./actions";
 import type { AdminRow } from "./queries";
 import { ADMIN_ROLE_LABELS, ADMIN_ROLES, AREA_LABELS, inviteAdminSchema, updateAdminSchema, type InviteAdminInput, type InviteLink, type UpdateAdminInput } from "./schemas";
@@ -121,7 +122,7 @@ export function InviteAdminButton() {
   const [pending, startTransition] = useTransition();
   const form = useForm<InviteAdminInput>({
     resolver: zodResolver(inviteAdminSchema, undefined, { raw: true }) as never,
-    defaultValues: { name: "", email: "", role: "admin", areas: [] },
+    defaultValues: { name: "", email: "", phone: "", recoveryEmail: "", role: "admin", areas: [] },
   });
   const { register, handleSubmit, control, formState, setError, reset } = form;
   const e = formState.errors;
@@ -170,6 +171,7 @@ export function InviteAdminButton() {
                 {(p) => <Input {...p} {...register("email")} type="email" placeholder="priya@carvolf.in" autoComplete="off" />}
               </FormField>
             </div>
+            <ContactFields register={register as never} errors={e} />
             <AccessFields control={control} error={e.areas?.message} />
           </form>
           <DialogFooter>
@@ -185,18 +187,38 @@ export function InviteAdminButton() {
   );
 }
 
+/** Mobile and recovery email, shared by the invite and edit forms. */
+function ContactFields({
+  register,
+  errors,
+}: {
+  register: (name: "phone" | "recoveryEmail") => Record<string, unknown>;
+  errors: { phone?: { message?: string }; recoveryEmail?: { message?: string } };
+}) {
+  return (
+    <div className="grid gap-4 sm:grid-cols-2">
+      <FormField label="Mobile" error={errors.phone?.message} help="How CarVolf reaches them">
+        {(p) => <Input {...p} {...register("phone")} inputMode="tel" placeholder="98765 43210" autoComplete="off" />}
+      </FormField>
+      <FormField label="Recovery Email" error={errors.recoveryEmail?.message} help="Second email to confirm it's them before a reset">
+        {(p) => <Input {...p} {...register("recoveryEmail")} type="email" placeholder="priya.sharma@gmail.com" autoComplete="off" />}
+      </FormField>
+    </div>
+  );
+}
+
 function EditAccessDialog({ row, open, onClose }: { row: AdminRow; open: boolean; onClose: () => void }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
-  const { handleSubmit, control, formState, setError } = useForm<UpdateAdminInput>({
+  const { register, handleSubmit, control, formState, setError } = useForm<UpdateAdminInput>({
     resolver: zodResolver(updateAdminSchema, undefined, { raw: true }) as never,
-    defaultValues: { role: row.role, areas: row.areas },
+    defaultValues: { phone: row.phone ? formatMobile(row.phone) : "", recoveryEmail: row.recoveryEmail ?? "", role: row.role, areas: row.areas },
   });
   return (
     <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle>Edit Access for {row.name}</DialogTitle>
+          <DialogTitle>Edit {row.name}</DialogTitle>
           <DialogDescription>{row.email}</DialogDescription>
         </DialogHeader>
         <form
@@ -218,12 +240,13 @@ function EditAccessDialog({ row, open, onClose }: { row: AdminRow; open: boolean
             }),
           )}
         >
+          <ContactFields register={register as never} errors={formState.errors} />
           <AccessFields control={control} error={formState.errors.areas?.message} />
         </form>
         <DialogFooter>
           <DialogClose asChild><Button variant="ghost">Cancel</Button></DialogClose>
           <Button type="submit" form="edit-admin-form" disabled={pending}>
-            {pending ? "Saving…" : "Save Access"}
+            {pending ? "Saving…" : "Save Changes"}
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -308,6 +331,14 @@ export function AdminsTable({ rows, filtered, canManage, selfUserId }: { rows: A
           </div>
         ),
       }),
+      col.accessor("phone", {
+        header: "Mobile",
+        cell: ({ row }) => (row.original.phone ? <span className="tabular-nums whitespace-nowrap">{formatMobile(row.original.phone)}</span> : <span className="text-muted-foreground">Not set</span>),
+      }),
+      col.accessor("recoveryEmail", {
+        header: "Recovery Email",
+        cell: ({ row }) => (row.original.recoveryEmail ? <span className="break-all">{row.original.recoveryEmail}</span> : <span className="text-muted-foreground">Not set</span>),
+      }),
       col.accessor("role", { header: "Role", cell: ({ row }) => ADMIN_ROLE_LABELS[row.original.role] }),
       col.accessor("areas", {
         header: "Areas",
@@ -358,7 +389,7 @@ export function AdminsTable({ rows, filtered, canManage, selfUserId }: { rows: A
               <DropdownMenu>
                 <DropdownMenuTrigger asChild><Button variant="ghost" size="icon-sm" aria-label={`Actions for ${r.name}`}><MoreHorizontal /></Button></DropdownMenuTrigger>
                 <DropdownMenuContent align="end">
-                  <DropdownMenuItem onClick={() => setEditing(r)}>Edit Access</DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => setEditing(r)}>Edit</DropdownMenuItem>
                   {r.status === "invited" && <DropdownMenuItem onClick={() => resend(r)}>{r.hasPassword ? "Activate Access" : "Resend Invite"}</DropdownMenuItem>}
                   <DropdownMenuSeparator />
                   {r.status === "disabled" ? (

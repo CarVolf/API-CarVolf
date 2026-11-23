@@ -191,6 +191,8 @@ export async function saveWorkflowSettings(input: WorkflowSettings): Promise<Act
   } catch (err) {
     return forbidden(err);
   }
+  // Which service steps a garage runs is CarVolf's setting, changed in support mode only.
+  if (!ctx.support) return { ok: false, message: "Only CarVolf can change the service workflow. Contact CarVolf support." };
   const parsed = workflowSettingsSchema.safeParse(input);
   if (!parsed.success) return { ok: false, message: CHECK_FIELDS, fieldErrors: fieldErrorsFrom(parsed.error) };
   const v = parsed.data;

@@ -13,6 +13,8 @@ export const user = pgTable("user", {
   emailVerified: boolean("email_verified").notNull().default(false),
   image: text("image"),
   phone: text("phone"),
+  /** A second email, different from the sign-in email, for account recovery. Set on My Profile or by a Super Admin for console admins. */
+  recoveryEmail: text("recovery_email"),
   /** Set when CarVolf gives a temporary password; every guard sends the person to /change-password until they pick their own. */
   mustChangePassword: boolean("must_change_password").notNull().default(false),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),

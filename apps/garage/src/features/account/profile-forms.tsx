@@ -15,7 +15,7 @@ import { passwordChangeSchema, profileSchema, type PasswordChangeInput, type Pro
 
 type Result = { ok: boolean; message?: string; fieldErrors?: Record<string, string[]> };
 
-/** Name and mobile; the email is shown read-only because it's the sign-in ID. */
+/** Name, mobile and recovery email; the sign-in email is shown read-only because it's the ID. */
 export function PersonalDetailsForm({ defaults, email, emailHelp, mobileRequired }: { defaults: ProfileInput; email: string; emailHelp: string; mobileRequired: boolean }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
@@ -51,6 +51,9 @@ export function PersonalDetailsForm({ defaults, email, emailHelp, mobileRequired
           {(p) => <Input {...p} value={email} readOnly disabled />}
         </FormField>
       </div>
+      <FormField label="Recovery Email" help="A second email to confirm it's you if you lose access. Must differ from your sign-in email." error={errors.recoveryEmail?.message}>
+        {(p) => <Input {...p} {...register("recoveryEmail")} type="email" inputMode="email" autoComplete="off" placeholder="name@gmail.com" />}
+      </FormField>
       <div className="flex justify-end">
         <Button type="submit" disabled={pending || !formState.isDirty}>
           {pending ? "Saving…" : "Save Changes"}

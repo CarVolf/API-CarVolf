@@ -2,7 +2,7 @@
 
 import { and, eq, inArray, isNull, ne, sql } from "drizzle-orm";
 import { db } from "@/server/db";
-import { purchaseOrder, supplier } from "@/server/db/schema";
+import { purchaseOrder, stockMovement, supplier } from "@/server/db/schema";
 import { logActivity } from "@/server/audit";
 import { assertCan, ForbiddenError } from "@/server/auth/session";
 import { can } from "@/lib/access";
@@ -155,8 +155,12 @@ export async function updateSupplier(id: string, input: SupplierInput): Promise<
   }
 }
 
-/** Archive (soft delete). Blocked while the supplier has open purchase orders. */
-export async function archiveSupplier(id: string): Promise<ActionResult> {
+/**
+ * Delete a supplier. Refused while it has open purchase orders. A supplier with no history is
+ * removed outright; one with past purchase orders or Part In receipts leaves every list and
+ * picker but stays on record, so those documents still name it.
+ */
+export async function deleteSupplier(id: string): Promise<ActionResult> {
   let ctx;
   try {
     ctx = await assertCan("inventory", "delete");
@@ -177,10 +181,24 @@ export async function archiveSupplier(id: string): Promise<ActionResult> {
       .where(and(eq(purchaseOrder.garageId, g), eq(purchaseOrder.supplierId, id), inArray(purchaseOrder.status, [...OPEN_PO_STATUSES])))
       .limit(1);
     if (open) return { ok: false as const, message: "This supplier has open purchase orders. Receive or cancel them first." };
-    await tx.update(supplier).set({ deletedAt: new Date(), isDefault: false }).where(and(eq(supplier.id, id), eq(supplier.garageId, g)));
-    await logActivity(tx, ctx, { action: "archive", entityType: "supplier", entityId: id, summary: `Archived supplier ${row.name}` });
+    const [anyPo] = await tx
+      .select({ id: purchaseOrder.id })
+      .from(purchaseOrder)
+      .where(and(eq(purchaseOrder.garageId, g), eq(purchaseOrder.supplierId, id)))
+      .limit(1);
+    const [anyReceipt] = await tx
+      .select({ id: stockMovement.id })
+      .from(stockMovement)
+      .where(and(eq(stockMovement.garageId, g), eq(stockMovement.refType, "supplier"), eq(stockMovement.refId, id)))
+      .limit(1);
+    if (anyPo || anyReceipt) {
+      await tx.update(supplier).set({ deletedAt: new Date(), isDefault: false }).where(and(eq(supplier.id, id), eq(supplier.garageId, g)));
+    } else {
+      await tx.delete(supplier).where(and(eq(supplier.id, id), eq(supplier.garageId, g)));
+    }
+    await logActivity(tx, ctx, { action: "delete", entityType: "supplier", entityId: id, summary: `Deleted supplier ${row.name}` });
     return { ok: true as const, name: row.name };
   });
   if (!result.ok) return result;
-  return { ok: true, data: undefined, message: `${result.name} archived.` };
+  return { ok: true, data: undefined, message: `${result.name} deleted.` };
 }

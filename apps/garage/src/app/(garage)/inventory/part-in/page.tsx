@@ -8,7 +8,7 @@ import { PageTabs } from "@/components/layout/page-tabs";
 import { StatCard } from "@/components/layout/stat-card";
 import { TabsRow } from "@/components/layout/tabs-row";
 import { Card } from "@/components/ui/card";
-import { INVENTORY_TABS } from "@/features/inventory/inventory-tabs";
+import { PURCHASE_TABS } from "@/features/inventory/inventory-tabs";
 import { listPartIn, partInStats } from "@/features/inventory/part-in/queries";
 import { RecordPartInButton } from "@/features/inventory/part-in/record-part-in";
 import { PartInTable } from "@/features/inventory/part-in/part-in-table";
@@ -37,8 +37,8 @@ export default async function PartInPage({ searchParams }: { searchParams: Promi
     <>
       <PageHeader title="Part In" description="Parts received into stock at this branch." />
       <PageTabs
-        tabs={INVENTORY_TABS}
-        label="Inventory sections"
+        tabs={PURCHASE_TABS}
+        label="Purchase sections"
         actions={
           options ? (
             <RecordPartInButton
