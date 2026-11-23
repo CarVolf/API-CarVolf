@@ -69,6 +69,9 @@ table.meta td:first-child { white-space: normal; }
 .tag-off { background: var(--off-bg); color: var(--off-fg); }
 .tag-confirm { background: var(--confirm-bg); color: var(--confirm-fg); }
 .cell-note { color: var(--ink); }
+pre.mermaid { background: var(--paper); border: 1px solid var(--line); text-align: center; }
+pre.mermaid[data-processed] { font-family: inherit; white-space: normal; }
+pre.mermaid svg { max-width: 100%; height: auto; }
 pre.diagram { font-family: var(--font-mono); font-size: 12.5px; line-height: 1.45; background: var(--code-bg); padding: 16px 18px; border-radius: 10px; margin: 0; color: var(--ink); }
 .legend { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 24px; font-size: 13px; color: var(--muted); align-items: center; }
 .foot { margin-top: 40px; padding-top: 16px; border-top: 1px solid var(--line); font-size: 12.5px; color: var(--muted); }
@@ -83,7 +86,7 @@ pre.diagram { font-family: var(--font-mono); font-size: 12.5px; line-height: 1.4
   article > * { max-width: none; }
   h2 { break-after: avoid; page-break-after: avoid; margin-top: 28px; }
   h3 { break-after: avoid; }
-  tr, pre { break-inside: avoid; }
+  tr, pre, .figure { break-inside: avoid; }
   table { font-size: 9pt; }
   .scroll { overflow: visible; }
   a { color: inherit; text-decoration: none; }
@@ -166,7 +169,7 @@ pre.diagram { font-family: var(--font-mono); font-size: 12.5px; line-height: 1.4
 <h3 id="12-6-platform-carvolf">12.6 Platform (CarVolf)</h3>
 <div class="scroll"><table><thead><tr><th>ID</th><th>Requirement</th><th>Status</th></tr></thead><tbody><tr><td>BR-PL-01</td><td>Onboard a garage in one guided flow (garage, main branch, roles, owner login, plan)</td><td><span class="tag tag-ok">Available</span></td></tr><tr><td>BR-PL-02</td><td>Approve changes garages request to sensitive business details (name, GSTIN)</td><td><span class="tag tag-ok">Available</span></td></tr><tr><td>BR-PL-03</td><td>Manage plans, plan access, subscriptions and add-ons</td><td><span class="tag tag-ok">Available</span></td></tr><tr><td>BR-PL-04</td><td>Switch modules on or off per garage</td><td><span class="tag tag-ok">Available</span></td></tr><tr><td>BR-PL-05</td><td>Maintain shared masters (vehicles, services, locations, parts categories and brands)</td><td><span class="tag tag-ok">Available</span></td></tr><tr><td>BR-PL-06</td><td>Manage CarVolf admin users with area-based access</td><td><span class="tag tag-ok">Available</span></td></tr><tr><td>BR-PL-07</td><td>Collect subscription payments in the product</td><td><span class="tag tag-plan">Planned</span> <span class="cell-note">(Release 2)</span></td></tr><tr><td>BR-PL-08</td><td>Send welcome and invite messages automatically</td><td><span class="tag tag-plan">Planned</span> <span class="cell-note">Invite links are shared manually today</span></td></tr></tbody></table></div>
 <h2 id="13-product-ecosystem">13. Product ecosystem</h2>
-<div class="scroll"><pre class="diagram">                       CarVolf (company)
+<div class="scroll figure"><pre class="diagram">                       CarVolf (company)
                               │
                  ┌────────────┴────────────┐
           Platform console            Shared masters

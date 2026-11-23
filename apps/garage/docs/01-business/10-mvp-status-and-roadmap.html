@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" /><title>CarVolf BOS MVP Status and 3–5 Year Roadmap</title><link rel="preconnect" href="https://fonts.googleapis.com" /><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Google+Sans+Flex:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" /><style>
+:root {
+  /* Layout: one reading column with a contents rail on wide screens; tables scroll inside it. */
+  --bg: #f6f8fb; --paper: #ffffff; --ink: #14202e; --muted: #5a6b80; --line: #d9e1ea;
+  --accent: #1c70d4; --navy: #081a3c; --code-bg: #eef2f7;
+  --ok-bg: #e5f4ea; --ok-fg: #1d6b3a; --plan-bg: #e6effb; --plan-fg: #1652a0;
+  --warn-bg: #fdf1dc; --warn-fg: #8a5300; --opp-bg: #efeafb; --opp-fg: #5b3aa6;
+  --off-bg: #eef1f4; --off-fg: #536274; --confirm-bg: #fde8e8; --confirm-fg: #a42323;
+  --font-body: "Google Sans Flex", "Google Sans", Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0c131d; --paper: #111a26; --ink: #e6edf5; --muted: #9aabbf; --line: #253446;
+    --accent: #5aa2f0; --navy: #cfe0f7; --code-bg: #1a2635;
+    --ok-bg: #14321f; --ok-fg: #7fd39d; --plan-bg: #15284a; --plan-fg: #8db9f2; --warn-bg: #3a2a10; --warn-fg: #f0c06b;
+    --opp-bg: #2a2045; --opp-fg: #c2aef2; --off-bg: #1d2836; --off-fg: #a3b2c3; --confirm-bg: #3d1717; --confirm-fg: #f2a3a3;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0c131d; --paper: #111a26; --ink: #e6edf5; --muted: #9aabbf; --line: #253446;
+  --accent: #5aa2f0; --navy: #cfe0f7; --code-bg: #1a2635;
+  --ok-bg: #14321f; --ok-fg: #7fd39d; --plan-bg: #15284a; --plan-fg: #8db9f2; --warn-bg: #3a2a10; --warn-fg: #f0c06b;
+  --opp-bg: #2a2045; --opp-fg: #c2aef2; --off-bg: #1d2836; --off-fg: #a3b2c3; --confirm-bg: #3d1717; --confirm-fg: #f2a3a3;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--ink); font-family: var(--font-body); font-size: 15px; line-height: 1.6; margin: 0; }
+.wrap { display: grid; grid-template-columns: minmax(0, 1fr); gap: 32px; max-width: 1180px; margin: 0 auto;
+  padding-block: 40px 64px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+@media (min-width: 1024px) { .wrap { grid-template-columns: 240px minmax(0, 1fr); } }
+nav.toc { display: none; }
+@media (min-width: 1024px) {
+  nav.toc { display: block; position: sticky; top: calc(24px + env(safe-area-inset-top, 0px)); align-self: start; max-height: calc(100vh - 48px); overflow: auto; font-size: 13px; }
+}
+nav.toc .brand { font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; font-size: 11px; color: var(--accent); margin-bottom: 12px; }
+nav.toc ol { list-style: none; padding: 0; margin: 0; display: grid; gap: 2px; }
+nav.toc a { display: block; padding: 5px 10px; border-radius: 6px; color: var(--muted); text-decoration: none; }
+nav.toc a:hover { background: var(--paper); color: var(--ink); }
+article { background: var(--paper); border: 1px solid var(--line); border-radius: 16px; padding: 40px clamp(20px, 4vw, 56px); min-width: 0; }
+article > * { max-width: 78ch; }
+article > .scroll, article > hr { max-width: none; }
+h1 { font-size: clamp(26px, 3.2vw, 34px); line-height: 1.2; margin: 0 0 20px; color: var(--navy); text-wrap: balance; letter-spacing: -0.01em; }
+h2 { font-size: 22px; margin: 44px 0 12px; color: var(--navy); text-wrap: balance; scroll-margin-top: 24px; padding-top: 20px; border-top: 1px solid var(--line); }
+h3 { font-size: 17px; margin: 28px 0 8px; color: var(--ink); scroll-margin-top: 24px; }
+h4 { font-size: 15px; margin: 20px 0 6px; }
+p, li { color: var(--ink); }
+p { margin: 0 0 12px; }
+ul, ol { margin: 0 0 14px; padding-left: 22px; display: grid; gap: 4px; }
+a { color: var(--accent); }
+strong { font-weight: 650; }
+code { font-family: var(--font-mono); font-size: 0.86em; background: var(--code-bg); padding: 1px 5px; border-radius: 4px; }
+hr { border: 0; height: 0; margin: 8px 0; }
+.scroll { overflow-x: auto; margin: 12px 0 20px; }
+table { border-collapse: separate; border-spacing: 0; width: 100%; font-size: 13.5px; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+th, td { text-align: left; vertical-align: top; padding: 9px 12px; border-bottom: 1px solid var(--line); }
+thead th { background: var(--code-bg); color: var(--muted); font-weight: 600; font-size: 12px; letter-spacing: 0.03em; white-space: nowrap; }
+tbody tr:last-child > * { border-bottom: 0; }
+td:first-child { white-space: nowrap; font-variant-numeric: tabular-nums; }
+table.meta th[scope="row"] { width: 160px; color: var(--muted); font-weight: 600; background: var(--code-bg); }
+table.meta td:first-child { white-space: normal; }
+.tag { display: inline-block; font-size: 11.5px; font-weight: 650; line-height: 1; padding: 4px 7px; border-radius: 6px; white-space: nowrap; vertical-align: 1px; }
+.tag-ok { background: var(--ok-bg); color: var(--ok-fg); }
+.tag-plan { background: var(--plan-bg); color: var(--plan-fg); }
+.tag-warn { background: var(--warn-bg); color: var(--warn-fg); }
+.tag-opp { background: var(--opp-bg); color: var(--opp-fg); }
+.tag-off { background: var(--off-bg); color: var(--off-fg); }
+.tag-confirm { background: var(--confirm-bg); color: var(--confirm-fg); }
+.cell-note { color: var(--ink); }
+pre.mermaid { background: var(--paper); border: 1px solid var(--line); text-align: center; }
+pre.mermaid[data-processed] { font-family: inherit; white-space: normal; }
+pre.mermaid svg { max-width: 100%; height: auto; }
+pre.diagram { font-family: var(--font-mono); font-size: 12.5px; line-height: 1.45; background: var(--code-bg); padding: 16px 18px; border-radius: 10px; margin: 0; color: var(--ink); }
+.legend { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 24px; font-size: 13px; color: var(--muted); align-items: center; }
+.foot { margin-top: 40px; padding-top: 16px; border-top: 1px solid var(--line); font-size: 12.5px; color: var(--muted); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+@media print {
+  @page { size: A4; margin: 16mm 14mm 18mm; }
+  :root { --bg: #fff; --paper: #fff; }
+  body { font-size: 10.5pt; background: #fff; }
+  .wrap { display: block; padding: 0; max-width: none; }
+  nav.toc { display: none !important; }
+  article { border: 0; padding: 0; border-radius: 0; }
+  article > * { max-width: none; }
+  h2 { break-after: avoid; page-break-after: avoid; margin-top: 28px; }
+  h3 { break-after: avoid; }
+  tr, pre, .figure { break-inside: avoid; }
+  table { font-size: 9pt; }
+  .scroll { overflow: visible; }
+  a { color: inherit; text-decoration: none; }
+}
+</style></head><body><div class="wrap"><nav class="toc" aria-label="Contents"><div class="brand">CarVolf BOS</div><ol><li><a href="#1-summary">1. Summary</a></li><li><a href="#2-where-the-mvp-stands-today">2. Where the MVP stands today</a></li><li><a href="#3-next-3-months-prove-it-dec-2026-feb-2027">3. Next 3 months: prove it (Dec 2026 – Feb 2027)</a></li><li><a href="#4-roadmap-principles">4. Roadmap principles</a></li><li><a href="#5-year-1-grow-release-2-dec-2026-nov-2027">5. Year 1: Grow (Release 2) · Dec 2026 – Nov 2027</a></li><li><a href="#6-year-2-scale-dec-2027-nov-2028">6. Year 2: Scale · Dec 2027 – Nov 2028</a></li><li><a href="#7-year-3-differentiate-release-3-dec-2028-nov-2029">7. Year 3: Differentiate (Release 3) · Dec 2028 – Nov 2029</a></li><li><a href="#8-years-4-5-expand-dec-2029-nov-2031">8. Years 4–5: Expand · Dec 2029 – Nov 2031</a></li><li><a href="#9-milestones-and-metrics">9. Milestones and metrics</a></li><li><a href="#10-capabilities-and-team-by-phase">10. Capabilities and team by phase</a></li><li><a href="#11-technical-evolution">11. Technical evolution</a></li><li><a href="#12-dependencies-and-risks">12. Dependencies and risks</a></li><li><a href="#13-decisions-needed">13. Decisions needed</a></li></ol></nav><article><h1>CarVolf BOS: MVP Status and 3–5 Year Roadmap</h1><div class="legend" aria-label="Status labels"><span>Status:</span><span class="tag tag-ok">Available</span><span class="tag tag-plan">Planned</span><span class="tag tag-warn">Partial</span><span class="tag tag-opp">Opportunity</span><span class="tag tag-confirm">Confirm</span></div>
+<div class="scroll"><table class="meta"><tbody><tr><th scope="row">Document</th><td>10 · MVP Status and Roadmap</td></tr><tr><th scope="row">Version</th><td>1.0 (draft for review)</td></tr><tr><th scope="row">Date</th><td>23 Nov 2026</td></tr><tr><th scope="row">Based on</th><td><a href="../plan/roadmap.html">docs/plan/roadmap.md</a> (build plan), <a href="01-business-overview.html">01 · Business Overview</a>, <a href="02-product-requirements.html">02 · Product Requirements</a>, <a href="../02-product-ux/05-functional-specification.html">05 · Functional Specification</a>, <a href="../02-product-ux/06-ui-ux-specification.html">06 · UI/UX</a>, <a href="../03-technical/07-technical-architecture.html">07 · Technical Architecture</a>, <a href="../03-technical/08-database-design.html">08 · Database Design</a></td></tr></tbody></table></div>
+<h3 id="conventions">Conventions</h3>
+<div class="scroll"><table><thead><tr><th>Label</th><th>Meaning</th></tr></thead><tbody><tr><td><strong>Done</strong></td><td>Built and deployed</td></tr><tr><td><span class="tag tag-plan">Planned</span></td><td>In the PRD roadmap (Release 2 or Release 3)</td></tr><tr><td><strong>Proposed</strong></td><td>Added by this document for the 3–5 year expansion; needs a decision</td></tr><tr><td><span class="tag tag-confirm">Confirm</span></td><td>Dates, targets and scope choices for the owner</td></tr></tbody></table></div>
+<p>Calendar years run from December 2026. Dates are proposals: the build plan sets no dates after Release 1. Targets are left for the owner to set; the metric for each milestone is defined so it can be measured from day one.</p>
+<hr />
+<h2 id="1-summary">1. Summary</h2>
+<div class="scroll"><table><thead><tr><th>Horizon</th><th>Theme</th><th>Outcome</th></tr></thead><tbody><tr><td>Now (Nov 2026)</td><td><strong>MVP built</strong></td><td>Release 1 live at garage.carvolf.com; engineering hardening done; pilot not yet run</td></tr><tr><td>Next 3 months</td><td><strong>Prove it</strong></td><td>Pilot-ready infrastructure; 1–3 pilot garages run every visit for a month; pricing tested</td></tr><tr><td>Year 1</td><td><strong>Grow</strong> (Release 2)</td><td>Customer messaging, appointments, reports and GST exports, multi-branch, subscription payments; first city cluster</td></tr><tr><td>Year 2</td><td><strong>Scale</strong></td><td>Payments and partner integrations, mobile experience, finance depth (credit notes, expenses, profit); several cities</td></tr><tr><td>Year 3</td><td><strong>Differentiate</strong> (Release 3)</td><td>Workshop monitor, AI assistance, car owner booking, enterprise integrations</td></tr><tr><td>Years 4–5</td><td><strong>Expand</strong></td><td>New garage segments, organisations and white label, financial and data services with consent, markets beyond India <span class="tag tag-confirm">Confirm</span></td></tr></tbody></table></div>
+<div class="scroll figure"><pre class="diagram mermaid">gantt
+  title CarVolf roadmap (proposed dates)
+  dateFormat YYYY-MM-DD
+  axisFormat %b %Y
+  section Prove
+  Pilot readiness :t1, 2026-12-01, 60d
+  Pilot with 1-3 garages :t2, 2027-01-01, 90d
+  section Year 1 Grow
+  Messaging and reminders :t3, 2027-03-01, 120d
+  Subscription payments :t4, 2027-04-01, 60d
+  Reports and GST exports :t5, 2027-04-01, 120d
+  Appointments and pick and drop :t6, 2027-05-01, 90d
+  Multi-branch and transfers :t7, 2027-07-01, 90d
+  Memberships and campaigns :t8, 2027-08-01, 120d
+  section Year 2 Scale
+  Customer payments and partners :t9, 2027-12-01, 180d
+  Mobile experience :t10, 2028-01-01, 180d
+  Finance depth :t11, 2028-03-01, 150d
+  section Year 3 Differentiate
+  Workshop monitor :t12, 2028-12-01, 120d
+  AI assistance :t13, 2029-01-01, 270d
+  Car owner booking :t14, 2029-04-01, 180d
+  Enterprise integrations :t15, 2029-06-01, 180d
+  section Years 4-5 Expand
+  New segments :t16, 2029-12-01, 365d
+  Organisations and white label :t17, 2030-03-01, 270d
+  Financial and data services :t18, 2030-06-01, 365d
+  New markets :t19, 2031-01-01, 330d</pre></div>
+<h2 id="2-where-the-mvp-stands-today">2. Where the MVP stands today</h2>
+<h3 id="2-1-what-is-built-release-1-phases-1-7-done-13-14-nov-2026-phase-8-engineering-done">2.1 What is built (Release 1, phases 1–7 done 13–14 Nov 2026; phase 8 engineering done)</h3>
+<div class="scroll"><table><thead><tr><th>Area</th><th>Built</th><th>Status</th></tr></thead><tbody><tr><td>Service journey</td><td>Check-In, Inspections, Estimates (versioned), Job Cards (tasks, parts reservation, engineer, bay), Quality Control, Ready to Deliver (handover checklist, gate pass, gate verification by QR or code), Return Without Repair, Completed Jobs</td><td>Done</td></tr><tr><td>Customers and vehicles</td><td>Customers, vehicles with ownership history, document reminders shown, QR sticker and public service history</td><td>Done</td></tr><tr><td>Billing</td><td>GST tax invoices and payment memos, counter sales, void and reissue, UPI QR, payments across invoices, receipts, Pay Later, outstanding ageing</td><td>Done</td></tr><tr><td>Inventory</td><td>Parts catalogue with compatibility, per-branch stock ledger, reservations, adjustments, Part In, suppliers, purchase orders with partial receipt and shortage POs</td><td>Done</td></tr><tr><td>People and setup</td><td>Staff with optional logins, role templates with six rights per module, per-person overrides, branches with bays, settings (workflow, tax, documents, alerts, numbering)</td><td>Done</td></tr><tr><td>Owner view</td><td>Dashboard (revenue, active jobs, workshop status, dues, engineer performance), CSV exports on every list, in-app notifications and alerts</td><td>Done</td></tr><tr><td>Platform</td><td>Garage onboarding wizard, approvals, plans and access, per-garage features, shared masters, admin users with areas, support mode, branding</td><td>Done</td></tr><tr><td>Engineering</td><td>Rate limits, security headers, Sentry hooks, health check, tenant-isolation tests, audit coverage tests, performance pass, accessibility pass, backup and restore scripts</td><td>Done</td></tr><tr><td>Documentation</td><td>Business, product, UX, technical and database documents (01–10)</td><td>Done</td></tr></tbody></table></div>
+<h3 id="2-2-what-is-not-done-before-a-paying-pilot">2.2 What is not done before a paying pilot</h3>
+<p>Collected from documents 05–08. These are the gaps that matter most for the first paying garages.</p>
+<div class="scroll"><table><thead><tr><th>#</th><th>Gap</th><th>Why it matters</th><th>Reference</th></tr></thead><tbody><tr><td>G-1</td><td>Production database in US East, not India</td><td>Data residency expectations; latency from India</td><td>07: TR-12, IMP-16</td></tr><tr><td>G-2</td><td><span class="tag tag-off">No</span> <span class="cell-note">staging environment</span></td><td>Every change meets live data first</td><td>07: TR-01, IMP-01</td></tr><tr><td>G-3</td><td><span class="tag tag-off">No</span> <span class="cell-note">email delivery (invites, password reset)</span></td><td>Admins share links by hand; no self-service reset</td><td>07: IMP-03</td></tr><tr><td>G-4</td><td>Migrations applied by hand</td><td>Risk of a forgotten or out-of-order migration</td><td>07: IMP-02</td></tr><tr><td>G-5</td><td>Daily backup job not proven scheduled; restore drill only on synthetic data</td><td>Recovery not demonstrated on real data</td><td>07: IMP-09</td></tr><tr><td>G-6</td><td><span class="tag tag-off">No</span> <span class="cell-note">two-factor sign-in for CarVolf admins</span></td><td>A console account can change any garage</td><td>07: IMP-06</td></tr><tr><td>G-7</td><td>Fix not merged: build without runtime secrets (branch <code>Sufiyan/lazy-env-build</code>)</td><td>Build failures on Vercel</td><td>07: IMP-12</td></tr><tr><td>G-8</td><td>Tablet buttons below 48px; table rows not links; phone lists hard to use</td><td>Technicians, gate staff and owners on phones</td><td>06: UXR-04, UXR-07, UXR-05</td></tr><tr><td>G-9</td><td>Alert settings show email, WhatsApp and SMS that do nothing yet</td><td>Sets false expectations</td><td>06: UXR-18</td></tr><tr><td>G-10</td><td>Business rules held only in code (one open visit, one open invoice, stock never negative)</td><td>Defence in depth for money and stock</td><td>08: DBR-04, DBR-05</td></tr></tbody></table></div>
+<h3 id="2-3-mvp-exit-criteria-and-status">2.3 MVP exit criteria and status</h3>
+<div class="scroll"><table><thead><tr><th>Criterion</th><th>Status</th></tr></thead><tbody><tr><td>A pilot garage runs every visit for a full month in CarVolf</td><td>Not started</td></tr><tr><td>GST totals match the garage accountant's check</td><td>Not started</td></tr><tr><td>Stock counts match a physical count</td><td>Not started</td></tr><tr><td><span class="tag tag-off">No</span> <span class="cell-note">vehicle left without a verified gate pass</span></td><td>Not started</td></tr><tr><td>The pilot garage is willing to pay for a plan</td><td>Not started <strong>[Confirm pilot terms]</strong></td></tr></tbody></table></div>
+<h2 id="3-next-3-months-prove-it-dec-2026-feb-2027">3. Next 3 months: prove it (Dec 2026 – Feb 2027)</h2>
+<h3 id="3-1-pilot-readiness-first-4-6-weeks">3.1 Pilot readiness (first 4–6 weeks)</h3>
+<div class="scroll"><table><thead><tr><th>#</th><th>Work</th><th>Closes</th><th>Effort</th></tr></thead><tbody><tr><td>P-1</td><td>Move production to India: Neon <code>aws-ap-south-1</code>, Vercel functions in <code>bom1</code>, short maintenance window</td><td>G-1</td><td>M</td></tr><tr><td>P-2</td><td>Staging environment on a Neon branch with its own secrets and domain</td><td>G-2</td><td>S–M</td></tr><tr><td>P-3</td><td>Transactional email for invites and password reset</td><td>G-3</td><td>M</td></tr><tr><td>P-4</td><td>CI runs migrations before promoting the deployment</td><td>G-4</td><td>M</td></tr><tr><td>P-5</td><td>Schedule the encrypted daily backup; run a restore drill on a production branch</td><td>G-5</td><td>S</td></tr><tr><td>P-6</td><td>TOTP two-factor sign-in for console admins</td><td>G-6</td><td>S</td></tr><tr><td>P-7</td><td>Merge the build fix; settle one repository for CI and deploys; update the runbook</td><td>G-7</td><td>S</td></tr><tr><td>P-8</td><td>48px tablet actions; row links; label unused alert channels "Coming soon"</td><td>G-8, G-9</td><td>S</td></tr><tr><td>P-9</td><td>Database guards: partial unique indexes and stock check constraints</td><td>G-10</td><td>S</td></tr><tr><td>P-10</td><td>Uptime monitor on <code>/api/health</code>; Sentry on in production</td><td>Monitoring</td><td>S</td></tr></tbody></table></div>
+<h3 id="3-2-the-pilot-about-3-months-overlapping">3.2 The pilot (about 3 months, overlapping)</h3>
+<div class="scroll"><table><thead><tr><th>Step</th><th>Detail</th></tr></thead><tbody><tr><td>Select</td><td>1–3 garages in one city, covering at least two segments (small independent, medium workshop) <strong>[Confirm city and garages]</strong></td></tr><tr><td>Onboard</td><td>Garage, branch, staff and logins created by CarVolf; opening stock loaded; one day of on-site training</td></tr><tr><td>Run</td><td>Every visit in CarVolf for a full month; weekly check-ins; a support channel</td></tr><tr><td>Measure</td><td>Exit criteria (2.3); usage metrics (section 9); interviews to rank pain points (BRD C-3, C-6)</td></tr><tr><td>Price</td><td>Test the Professional and Business prices and limits; record willingness to pay (BRD A-2)</td></tr><tr><td>Decide</td><td>Release 2 order from what the pilot shows; publish a case study with the garage's permission</td></tr></tbody></table></div>
+<h2 id="4-roadmap-principles">4. Roadmap principles</h2>
+<ol><li><strong>Earn trust with money and stock first.</strong> Nothing ships that weakens GST correctness, the stock ledger or the payment gate.</li><li><strong>Retention before reach.</strong> Year 1 adds the features that make garages stay (reminders, appointments, reports) before features that bring new segments.</li><li><strong>One platform, many garages.</strong> Shared masters, self-service onboarding and per-garage feature switches keep the cost to serve low as garage count grows.</li><li><strong>Data belongs to the garage.</strong> Partner and financial services only with the garage's and the car owner's consent (DPDP Act).</li><li><strong>Extend the stack, don't replace it.</strong> The modular monolith on Postgres scales to thousands of garages; split services only when a measured limit requires it (document 07).</li></ol>
+<h2 id="5-year-1-grow-release-2-dec-2026-nov-2027">5. Year 1: Grow (Release 2) · Dec 2026 – Nov 2027</h2>
+<p>PRD status: <strong>Planned</strong> unless marked Proposed.</p>
+<div class="scroll"><table><thead><tr><th>Theme</th><th>Capabilities</th><th>PRD / design</th></tr></thead><tbody><tr><td>Customer messaging</td><td>WhatsApp and SMS (DLT-registered) and email through an outbox; service and document reminders; vehicle-ready and invoice messages; estimate approval by link; payment reminders; consent per channel</td><td>PR-027, PR-066, PR-151; 07 IMP-03/04; 08 DB-103 – DB-105, DB-111</td></tr><tr><td>Front office</td><td>Appointments converted to check-ins; pick and drop with drivers; leads</td><td>PR-191, PR-192, PR-029</td></tr><tr><td>Owner reporting</td><td>Reports module (sales, collections, GST summary, stock valuation, turnaround); GSTR-1 export; document library; activity log viewer; branch comparison</td><td>PR-143 – PR-145, PR-082, PR-007</td></tr><tr><td>Multi-branch</td><td>Consolidated figures, inter-branch stock transfers</td><td>PR-017, PR-018; 08 DB-108/109</td></tr><tr><td>Retention</td><td>Memberships and coupons, campaigns, feedback and complaints</td><td>PR-028</td></tr><tr><td>Staff</td><td>Attendance and leave, phone OTP sign-in</td><td>PR-097, PR-098</td></tr><tr><td>Monetisation</td><td>Subscription payments in the product (payment gateway); invoices for the subscription</td><td>PR-180</td></tr><tr><td>Media</td><td>Private file storage: job card and inspection photos, vehicle documents, PO bills</td><td>PR-037, PR-055, PR-115; 07 IMP-07</td></tr><tr><td>Platform</td><td>Monthly vehicle limit enforced; welcome and invite messages; garage-defined checklists</td><td>PR-179, PR-181, PR-054</td></tr><tr><td>Engineering</td><td>Outbox and scheduled worker, trigram search, retention jobs, row-level security as a backstop, tenant-aware foreign keys</td><td>07 IMP-04/05/08/10; 08 DBR-01 – DBR-03</td></tr></tbody></table></div>
+<p><strong>Go-to-market:</strong> first city cluster after the pilot; referral programme; first channel partner (parts distributor or lubricant brand) <span class="tag tag-confirm">Confirm</span>.</p>
+<h2 id="6-year-2-scale-dec-2027-nov-2028">6. Year 2: Scale · Dec 2027 – Nov 2028</h2>
+<div class="scroll"><table><thead><tr><th>Theme</th><th>Capabilities</th><th>Status</th></tr></thead><tbody><tr><td>Payments</td><td>Online collection from car owners (payment links, UPI intent, cards) through a gateway partner; automatic reconciliation against invoices</td><td>Proposed (PR-081)</td></tr><tr><td>Finance depth</td><td>Credit notes and refunds; expenses with categories and approval; profit view on the dashboard; supplier bills and payables</td><td><span class="tag tag-plan">Planned</span> <span class="cell-note">/ Proposed (PR-080, PR-131 – PR-134, PR-110; 08 DB-101/102, DB-106/107)</span></td></tr><tr><td>Compliance</td><td>GST e-invoice (IRN) for garages above the threshold; financial-year invoice series</td><td>Proposed (BR-108, BR-109)</td></tr><tr><td>Mobile experience</td><td>Phone card layouts and a technician view; installable app (PWA) with offline notice; evaluate a native technician app</td><td>Proposed (06 UXR-05/06/13; PR-198)</td></tr><tr><td>Partner integrations</td><td>Parts distributor ordering (send PO, catalogue import); accounting exports</td><td>Proposed (PR-106, BR-140)</td></tr><tr><td>Public API</td><td>Versioned API with per-garage keys for partners</td><td>Proposed (07 section 8)</td></tr><tr><td>Sales</td><td>Several cities; inside sales team; partner channel at scale</td><td>Proposed <span class="tag tag-confirm">Confirm</span></td></tr><tr><td>Engineering</td><td>Database partitioning for notifications, events and audit; read replica for reports; data warehouse for analytics</td><td>Proposed (08 section 16)</td></tr></tbody></table></div>
+<h2 id="7-year-3-differentiate-release-3-dec-2028-nov-2029">7. Year 3: Differentiate (Release 3) · Dec 2028 – Nov 2029</h2>
+<div class="scroll"><table><thead><tr><th>Theme</th><th>Capabilities</th><th>Status</th></tr></thead><tbody><tr><td>Workshop monitor</td><td>Live bay board and TV view: who is on which car, time in bay, delays</td><td><span class="tag tag-plan">Planned</span> <span class="cell-note">(PR-193)</span></td></tr><tr><td>AI assistance</td><td>Estimate suggestions from symptoms and history; predictive maintenance from vehicle history and odometer; parts demand forecasting and reorder suggestions; scheduling help</td><td><span class="tag tag-plan">Planned</span> <span class="cell-note">(PR-194)</span></td></tr><tr><td>Car owner experience</td><td>Booking through a CarVolf listing; car owner portal with service history, estimates and payments</td><td><span class="tag tag-plan">Planned</span> <span class="cell-note">(PR-195)</span></td></tr><tr><td>Enterprise</td><td>Fleet, insurance and connected-car integrations; insurer claim workflow from inspections</td><td><span class="tag tag-plan">Planned</span> <span class="cell-note">(PR-196)</span></td></tr><tr><td>Vehicle health</td><td>Health score per vehicle from inspections and services</td><td><span class="tag tag-plan">Planned</span> <span class="cell-note">(data-model R3 tables)</span></td></tr></tbody></table></div>
+<h2 id="8-years-4-5-expand-dec-2029-nov-2031">8. Years 4–5: Expand · Dec 2029 – Nov 2031</h2>
+<p>All <strong>Proposed</strong>; each needs a decision after Year 3 results.</p>
+<div class="scroll"><table><thead><tr><th>Direction</th><th>What it means</th><th>Product work</th><th>Decision</th></tr></thead><tbody><tr><td>New garage segments</td><td>Two-wheeler workshops, body and paint shops, tyre and battery specialists, EV service centres, detailing studios</td><td>Vehicle master for two-wheelers and EVs; segment-specific checklists, services and job card fields; EV battery health data</td><td>Which segments, in what order <span class="tag tag-confirm">Confirm</span></td></tr><tr><td>Organisations and franchise networks</td><td>Groups that own several garages or run a franchise network</td><td>Organisation layer above garages (08 DB-110), consolidated billing and reporting, shared catalogues and price lists</td><td>Demand from Year 2 enterprise accounts</td></tr><tr><td>White label</td><td>Large networks or OEM-independent chains run CarVolf under their brand</td><td>Branding per organisation (already partly in the product: garage icon on documents)</td><td>PR-197</td></tr><tr><td>Parts marketplace</td><td>Garages order parts from multiple distributors inside CarVolf</td><td>Supplier network, price comparison, order tracking; separate storefront (BRD 10.2)</td><td>Partner economics</td></tr><tr><td>Financial services (with consent)</td><td>Working capital and equipment finance for garages, underwritten by partners on invoice and collection history; customer EMI on large repairs</td><td>Consent, data-sharing APIs, lender integrations</td><td>Regulatory review; partner selection</td></tr><tr><td>Data products (anonymised, with consent)</td><td>Service and parts demand insights for brands and insurers</td><td>Aggregation pipeline, consent, anonymisation</td><td>Legal review under the DPDP Act</td></tr><tr><td>New markets</td><td>Countries with similar independent-garage markets</td><td>Tax engine abstraction (VAT/GST variants), currency, languages, local payments, data residency per country</td><td>Which markets <span class="tag tag-confirm">Confirm</span></td></tr><tr><td>Languages</td><td>Hindi and regional languages for staff screens</td><td>Internationalisation of the UI</td><td>Pilot and Year 1 feedback</td></tr></tbody></table></div>
+<h2 id="9-milestones-and-metrics">9. Milestones and metrics</h2>
+<p>Targets are for the owner to set <span class="tag tag-confirm">Confirm</span>; each metric is measurable from the product or finance data (BRD section 16).</p>
+<div class="scroll"><table><thead><tr><th>Milestone</th><th>When (proposed)</th><th>Metric</th><th>Target</th></tr></thead><tbody><tr><td>Pilot complete</td><td>Feb 2027</td><td>All five exit criteria met</td><td>5 of 5</td></tr><tr><td>Paid pilot conversions</td><td>Mar 2027</td><td>Pilot garages on a paid plan</td><td><span class="tag tag-confirm">Confirm</span></td></tr><tr><td>First city cluster</td><td>Nov 2027</td><td>Active garages (a job card in the last 30 days)</td><td><span class="tag tag-confirm">Confirm</span></td></tr><tr><td>Release 2 complete</td><td>Nov 2027</td><td>Garages using reminders; collection rate</td><td><span class="tag tag-confirm">Confirm</span></td></tr><tr><td>Multi-city</td><td>Nov 2028</td><td>Paying garages; monthly recurring revenue; monthly churn</td><td><span class="tag tag-confirm">Confirm</span></td></tr><tr><td>Release 3 complete</td><td>Nov 2029</td><td>Garages using AI estimates; bookings through the listing</td><td><span class="tag tag-confirm">Confirm</span></td></tr><tr><td>Expansion</td><td>Nov 2031</td><td>Share of revenue from new segments and services</td><td><span class="tag tag-confirm">Confirm</span></td></tr></tbody></table></div>
+<div class="scroll"><table><thead><tr><th>Metric family</th><th>Metrics</th></tr></thead><tbody><tr><td>Adoption</td><td>Active garages, job cards per garage per month, module adoption</td></tr><tr><td>Revenue</td><td>Paying garages, MRR, free-to-paid conversion, average revenue per garage</td></tr><tr><td>Retention</td><td>Monthly churn, net revenue retention</td></tr><tr><td>Customer value</td><td>Collection rate, dues over 60 days, RWR rate, stock accuracy</td></tr><tr><td>Operations</td><td>Onboarding time, support issues per garage, uptime</td></tr></tbody></table></div>
+<h2 id="10-capabilities-and-team-by-phase">10. Capabilities and team by phase</h2>
+<div class="scroll"><table><thead><tr><th>Phase</th><th>Product and engineering</th><th>Go-to-market and operations</th></tr></thead><tbody><tr><td>Prove</td><td>Current team; DevOps and security tasks P-1 – P-10</td><td>Pilot manager; on-site trainer</td></tr><tr><td>Year 1</td><td>Messaging and integrations engineer; front-end for mobile layouts; QA</td><td>City sales; customer success and support</td></tr><tr><td>Year 2</td><td>Payments and compliance engineer; data engineer</td><td>Partner manager; inside sales</td></tr><tr><td>Year 3</td><td>Data science / ML; enterprise integrations</td><td>Enterprise sales</td></tr><tr><td>Years 4–5</td><td>Platform team for organisations and white label; localisation</td><td>Market entry teams; risk and compliance for financial services</td></tr></tbody></table></div>
+<p>Headcount and hiring dates <span class="tag tag-confirm">Confirm</span>.</p>
+<h2 id="11-technical-evolution">11. Technical evolution</h2>
+<div class="scroll"><table><thead><tr><th>Phase</th><th>Architecture change</th><th>Reference</th></tr></thead><tbody><tr><td>Prove</td><td>India region; staging; automated migrations; backups proven; admin 2FA</td><td>07 IMP-01/02/06/09/16</td></tr><tr><td>Year 1</td><td>Outbox and scheduled worker; private file storage; trigram search; row-level security backstop; tenant-aware foreign keys; retention jobs</td><td>07 IMP-04/05/07/08/10; 08 DBR-01 – DBR-08</td></tr><tr><td>Year 2</td><td>Public API with keys; payment gateway webhooks; read replica and analytics warehouse; table partitioning</td><td>07 section 8; 08 section 16</td></tr><tr><td>Year 3</td><td>ML services for predictions (separate service reading the warehouse); real-time bay board (server-sent events or a managed realtime service)</td><td>Proposed</td></tr><tr><td>Years 4–5</td><td>Organisation layer; per-country deployments for data residency; internationalised tax engine</td><td>08 DB-110; proposed</td></tr></tbody></table></div>
+<p>The modular monolith stays the core. New services are split out only for workloads with different scaling or compliance needs (ML, payments webhooks, per-country data).</p>
+<h2 id="12-dependencies-and-risks">12. Dependencies and risks</h2>
+<div class="scroll"><table><thead><tr><th>Dependency or risk</th><th>Affects</th><th>Mitigation</th></tr></thead><tbody><tr><td>Pilot results differ from assumptions</td><td>Year 1 order</td><td>Re-plan after the pilot; this roadmap is a starting point</td></tr><tr><td>WhatsApp/SMS provider onboarding and DLT template approval</td><td>Year 1 messaging</td><td>Start registration during the pilot</td></tr><tr><td>Payment gateway onboarding</td><td>Subscription and customer payments</td><td>Start in Year 1 Q1</td></tr><tr><td>Funding</td><td>Pace of Years 1–2</td><td>Phase hiring against milestones (section 9)</td></tr><tr><td>Regulatory: DPDP Act, RBI rules for lending partners, GST e-invoicing</td><td>Years 2–5</td><td>Legal review before each data or financial product</td></tr><tr><td>Competition</td><td>Pricing and positioning</td><td>Competitor research before the city launch (BRD section 11)</td></tr><tr><td>Data residency per market</td><td>New markets</td><td>Per-country deployment design before entry</td></tr></tbody></table></div>
+<h2 id="13-decisions-needed">13. Decisions needed</h2>
+<div class="scroll"><table><thead><tr><th>#</th><th>Decision</th><th>Needed by</th></tr></thead><tbody><tr><td>R-1</td><td>Pilot city, garages and commercial terms</td><td>Dec 2026</td></tr><tr><td>R-2</td><td>Product name: CarVolf BOS or CarVolf Garage</td><td>Before pilot materials</td></tr><tr><td>R-3</td><td>Confirmed prices and plan limits</td><td>End of pilot</td></tr><tr><td>R-4</td><td>Release 2 order after the pilot</td><td>Feb 2027</td></tr><tr><td>R-5</td><td>Messaging and payment providers</td><td>Year 1 Q1</td></tr><tr><td>R-6</td><td>Segments for Years 4–5 and whether to enter markets beyond India</td><td>End of Year 3</td></tr><tr><td>R-7</td><td>Targets for every milestone in section 9</td><td>Dec 2026</td></tr></tbody></table></div><p class="foot">Source: docs/01-business/10-mvp-status-and-roadmap.md. Exported from the Markdown in this repository; edit the Markdown, then run <code>node scripts/docs-export.mjs</code>.</p></article></div><script type="module">
+const root = document.documentElement;
+try {
+  const { default: mermaid } = await import("https://cdn.jsdelivr.net/npm/mermaid@11.4.1/dist/mermaid.esm.min.mjs");
+  const dark = matchMedia("(prefers-color-scheme: dark)").matches;
+  mermaid.initialize({ startOnLoad: false, securityLevel: "strict", theme: dark ? "dark" : "neutral", fontFamily: "Google Sans Flex, system-ui, sans-serif", flowchart: { htmlLabels: true } });
+  await mermaid.run({ querySelector: "pre.mermaid" });
+  root.dataset.diagrams = "done";
+} catch (err) {
+  console.error("Diagrams not drawn:", err);
+  root.dataset.diagrams = "failed";
+}
+</script></body></html>

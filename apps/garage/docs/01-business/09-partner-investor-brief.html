@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" /><title>CarVolf BOS Partner and Investor Brief</title><link rel="preconnect" href="https://fonts.googleapis.com" /><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Google+Sans+Flex:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" /><style>
+:root {
+  /* Layout: one reading column with a contents rail on wide screens; tables scroll inside it. */
+  --bg: #f6f8fb; --paper: #ffffff; --ink: #14202e; --muted: #5a6b80; --line: #d9e1ea;
+  --accent: #1c70d4; --navy: #081a3c; --code-bg: #eef2f7;
+  --ok-bg: #e5f4ea; --ok-fg: #1d6b3a; --plan-bg: #e6effb; --plan-fg: #1652a0;
+  --warn-bg: #fdf1dc; --warn-fg: #8a5300; --opp-bg: #efeafb; --opp-fg: #5b3aa6;
+  --off-bg: #eef1f4; --off-fg: #536274; --confirm-bg: #fde8e8; --confirm-fg: #a42323;
+  --font-body: "Google Sans Flex", "Google Sans", Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0c131d; --paper: #111a26; --ink: #e6edf5; --muted: #9aabbf; --line: #253446;
+    --accent: #5aa2f0; --navy: #cfe0f7; --code-bg: #1a2635;
+    --ok-bg: #14321f; --ok-fg: #7fd39d; --plan-bg: #15284a; --plan-fg: #8db9f2; --warn-bg: #3a2a10; --warn-fg: #f0c06b;
+    --opp-bg: #2a2045; --opp-fg: #c2aef2; --off-bg: #1d2836; --off-fg: #a3b2c3; --confirm-bg: #3d1717; --confirm-fg: #f2a3a3;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0c131d; --paper: #111a26; --ink: #e6edf5; --muted: #9aabbf; --line: #253446;
+  --accent: #5aa2f0; --navy: #cfe0f7; --code-bg: #1a2635;
+  --ok-bg: #14321f; --ok-fg: #7fd39d; --plan-bg: #15284a; --plan-fg: #8db9f2; --warn-bg: #3a2a10; --warn-fg: #f0c06b;
+  --opp-bg: #2a2045; --opp-fg: #c2aef2; --off-bg: #1d2836; --off-fg: #a3b2c3; --confirm-bg: #3d1717; --confirm-fg: #f2a3a3;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--ink); font-family: var(--font-body); font-size: 15px; line-height: 1.6; margin: 0; }
+.wrap { display: grid; grid-template-columns: minmax(0, 1fr); gap: 32px; max-width: 1180px; margin: 0 auto;
+  padding-block: 40px 64px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+@media (min-width: 1024px) { .wrap { grid-template-columns: 240px minmax(0, 1fr); } }
+nav.toc { display: none; }
+@media (min-width: 1024px) {
+  nav.toc { display: block; position: sticky; top: calc(24px + env(safe-area-inset-top, 0px)); align-self: start; max-height: calc(100vh - 48px); overflow: auto; font-size: 13px; }
+}
+nav.toc .brand { font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; font-size: 11px; color: var(--accent); margin-bottom: 12px; }
+nav.toc ol { list-style: none; padding: 0; margin: 0; display: grid; gap: 2px; }
+nav.toc a { display: block; padding: 5px 10px; border-radius: 6px; color: var(--muted); text-decoration: none; }
+nav.toc a:hover { background: var(--paper); color: var(--ink); }
+article { background: var(--paper); border: 1px solid var(--line); border-radius: 16px; padding: 40px clamp(20px, 4vw, 56px); min-width: 0; }
+article > * { max-width: 78ch; }
+article > .scroll, article > hr { max-width: none; }
+h1 { font-size: clamp(26px, 3.2vw, 34px); line-height: 1.2; margin: 0 0 20px; color: var(--navy); text-wrap: balance; letter-spacing: -0.01em; }
+h2 { font-size: 22px; margin: 44px 0 12px; color: var(--navy); text-wrap: balance; scroll-margin-top: 24px; padding-top: 20px; border-top: 1px solid var(--line); }
+h3 { font-size: 17px; margin: 28px 0 8px; color: var(--ink); scroll-margin-top: 24px; }
+h4 { font-size: 15px; margin: 20px 0 6px; }
+p, li { color: var(--ink); }
+p { margin: 0 0 12px; }
+ul, ol { margin: 0 0 14px; padding-left: 22px; display: grid; gap: 4px; }
+a { color: var(--accent); }
+strong { font-weight: 650; }
+code { font-family: var(--font-mono); font-size: 0.86em; background: var(--code-bg); padding: 1px 5px; border-radius: 4px; }
+hr { border: 0; height: 0; margin: 8px 0; }
+.scroll { overflow-x: auto; margin: 12px 0 20px; }
+table { border-collapse: separate; border-spacing: 0; width: 100%; font-size: 13.5px; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+th, td { text-align: left; vertical-align: top; padding: 9px 12px; border-bottom: 1px solid var(--line); }
+thead th { background: var(--code-bg); color: var(--muted); font-weight: 600; font-size: 12px; letter-spacing: 0.03em; white-space: nowrap; }
+tbody tr:last-child > * { border-bottom: 0; }
+td:first-child { white-space: nowrap; font-variant-numeric: tabular-nums; }
+table.meta th[scope="row"] { width: 160px; color: var(--muted); font-weight: 600; background: var(--code-bg); }
+table.meta td:first-child { white-space: normal; }
+.tag { display: inline-block; font-size: 11.5px; font-weight: 650; line-height: 1; padding: 4px 7px; border-radius: 6px; white-space: nowrap; vertical-align: 1px; }
+.tag-ok { background: var(--ok-bg); color: var(--ok-fg); }
+.tag-plan { background: var(--plan-bg); color: var(--plan-fg); }
+.tag-warn { background: var(--warn-bg); color: var(--warn-fg); }
+.tag-opp { background: var(--opp-bg); color: var(--opp-fg); }
+.tag-off { background: var(--off-bg); color: var(--off-fg); }
+.tag-confirm { background: var(--confirm-bg); color: var(--confirm-fg); }
+.cell-note { color: var(--ink); }
+pre.mermaid { background: var(--paper); border: 1px solid var(--line); text-align: center; }
+pre.mermaid[data-processed] { font-family: inherit; white-space: normal; }
+pre.mermaid svg { max-width: 100%; height: auto; }
+pre.diagram { font-family: var(--font-mono); font-size: 12.5px; line-height: 1.45; background: var(--code-bg); padding: 16px 18px; border-radius: 10px; margin: 0; color: var(--ink); }
+.legend { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 24px; font-size: 13px; color: var(--muted); align-items: center; }
+.foot { margin-top: 40px; padding-top: 16px; border-top: 1px solid var(--line); font-size: 12.5px; color: var(--muted); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+@media print {
+  @page { size: A4; margin: 16mm 14mm 18mm; }
+  :root { --bg: #fff; --paper: #fff; }
+  body { font-size: 10.5pt; background: #fff; }
+  .wrap { display: block; padding: 0; max-width: none; }
+  nav.toc { display: none !important; }
+  article { border: 0; padding: 0; border-radius: 0; }
+  article > * { max-width: none; }
+  h2 { break-after: avoid; page-break-after: avoid; margin-top: 28px; }
+  h3 { break-after: avoid; }
+  tr, pre, .figure { break-inside: avoid; }
+  table { font-size: 9pt; }
+  .scroll { overflow: visible; }
+  a { color: inherit; text-decoration: none; }
+}
+</style></head><body><div class="wrap"><nav class="toc" aria-label="Contents"><div class="brand">CarVolf BOS</div><ol><li><a href="#1-at-a-glance">1. At a glance</a></li><li><a href="#2-the-problem">2. The problem</a></li><li><a href="#3-the-solution">3. The solution</a></li><li><a href="#4-why-carvolf-is-different">4. Why CarVolf is different</a></li><li><a href="#5-market">5. Market</a></li><li><a href="#6-business-model">6. Business model</a></li><li><a href="#7-traction-and-status">7. Traction and status</a></li><li><a href="#8-technology">8. Technology</a></li><li><a href="#9-go-to-market-proposed">9. Go-to-market (proposed)</a></li><li><a href="#10-partnership-opportunities">10. Partnership opportunities</a></li><li><a href="#11-roadmap-summary">11. Roadmap summary</a></li><li><a href="#12-risks-and-mitigations">12. Risks and mitigations</a></li><li><a href="#13-team-to-supply">13. Team **[To supply]**</a></li><li><a href="#14-the-ask-to-supply">14. The ask **[To supply]**</a></li><li><a href="#15-contact-to-supply">15. Contact **[To supply]**</a></li></ol></nav><article><h1>CarVolf BOS: Partner and Investor Brief</h1><div class="legend" aria-label="Status labels"><span>Status:</span><span class="tag tag-ok">Available</span><span class="tag tag-plan">Planned</span><span class="tag tag-warn">Partial</span><span class="tag tag-opp">Opportunity</span><span class="tag tag-confirm">Confirm</span></div>
+<div class="scroll"><table class="meta"><tbody><tr><th scope="row">Document</th><td>09 · Partner and Investor Brief</td></tr><tr><th scope="row">Audience</th><td>Prospective investors, strategic partners and channel partners</td></tr><tr><th scope="row">Version</th><td>1.0 (draft for owner review before sharing)</td></tr><tr><th scope="row">Date</th><td>23 Nov 2026</td></tr><tr><th scope="row">Based on</th><td><a href="01-business-overview.html">01 · Business Overview</a>, <a href="02-product-requirements.html">02 · Product Requirements</a>, <a href="../03-technical/07-technical-architecture.html">07 · Technical Architecture</a>, <a href="10-mvp-status-and-roadmap.html">10 · MVP Status and Roadmap</a></td></tr></tbody></table></div>
+<h3 id="before-sharing-this-document">Before sharing this document</h3>
+<p>Everything stated as fact here is taken from the built product, its configuration or the companion documents. Items that need information the repository does not hold are marked <strong>[To supply]</strong> (market size, traction, team, funding) or <span class="tag tag-confirm">Confirm</span> (prices, names, terms). No market statistics, competitor claims or financial projections have been invented. Replace every marker before this document leaves the company.</p>
+<div class="scroll"><table><thead><tr><th>Marker</th><th>Items to resolve before sharing</th></tr></thead><tbody><tr><td>[To supply]</td><td>Market sizing, pilot results, team, funding ask and use of funds, company details</td></tr><tr><td><span class="tag tag-confirm">Confirm</span></td><td>Product name, prices, pilot terms, data residency date</td></tr></tbody></table></div>
+<hr />
+<h2 id="1-at-a-glance">1. At a glance</h2>
+<div class="scroll"><table class="meta"><tbody><tr><th scope="row">Company</th><td>CarVolf <strong>[To supply: legal entity, location, founding date]</strong></td></tr><tr><th scope="row">Product</th><td>CarVolf BOS (in the product today: <strong>CarVolf Garage</strong>), a garage operating system for car service workshops in India <strong>[Confirm name]</strong></td></tr><tr><th scope="row">What it does</th><td>Runs a garage's whole day in one web app: each vehicle's visit from arrival to a verified gate pass, GST invoicing, payments, parts stock, purchasing, staff and branches</td></tr><tr><th scope="row">Who it is for</th><td>Independent and multi-brand car garages, from single workshops to multi-branch businesses</td></tr><tr><th scope="row">Business model</th><td>Software subscription: Free, Professional (₹2,999 a month), Business (₹4,999 a month), Enterprise (by contract) <strong>[Confirm prices; not yet validated with customers]</strong></td></tr><tr><th scope="row">Stage</th><td>Release 1 built and live at garage.carvolf.com; engineering hardening done; <strong>first pilot garage is the next milestone</strong></td></tr><tr><th scope="row">Traction</th><td><strong>[To supply after the pilot]</strong></td></tr><tr><th scope="row">Ask</th><td><strong>[To supply: amount, instrument, use of funds]</strong> for investors; partnership models in section 10 for partners</td></tr></tbody></table></div>
+<h2 id="2-the-problem">2. The problem</h2>
+<p>Independent garages run a high volume of small, multi-step jobs with several people involved (service advisor, technician, store keeper, accountant), parts moving in and out, and money collected at the end. Without a system built for that flow, owners face recurring, costly problems:</p>
+<div class="scroll"><table><thead><tr><th>Problem</th><th>What it costs the owner</th></tr></thead><tbody><tr><td>The state of each vehicle lives on paper or in people's heads</td><td><span class="tag tag-off">No</span> <span class="cell-note">view of what is in the workshop, waiting for parts or ready to leave</span></td></tr><tr><td>Estimates and approvals are informal</td><td>Disputes at billing time; discounts given to settle them</td></tr><tr><td>Parts used are not tied to stock</td><td>Stock drifts; losses go unnoticed</td></tr><tr><td>Invoices are made separately or by hand</td><td>Slow billing; GST errors (CGST/SGST/IGST, HSN/SAC)</td></tr><tr><td>Vehicles can leave without payment</td><td>Bad debt and write-offs</td></tr><tr><td>Customers who decline work are not followed up</td><td>Lost repeat business</td></tr><tr><td>Several branches, no single view</td><td>The owner cannot manage what they cannot see</td></tr></tbody></table></div>
+<p>These problems are inferred from the product's design and from the original prototype. <span class="tag tag-confirm">Confirm</span> with pilot interviews before quoting them as findings; the pilot plan (document 10) includes those interviews.</p>
+<h2 id="3-the-solution">3. The solution</h2>
+<p>CarVolf follows every vehicle on <strong>one Job ID</strong>, from check-in to the gate, with a control at each step where money or trust leaks.</p>
+<div class="scroll figure"><pre class="diagram mermaid">flowchart LR
+  A[Check-In&lt;br/&gt;Job ID, odometer, complaint] --&gt; B[Inspection&lt;br/&gt;component checklist]
+  B --&gt; C[Estimate&lt;br/&gt;versioned, customer approval]
+  C --&gt; D[Job Card&lt;br/&gt;tasks, engineer, bay,&lt;br/&gt;parts reserved from stock]
+  D --&gt; E[Quality Control&lt;br/&gt;pass or rework]
+  E --&gt; F[GST Invoice&lt;br/&gt;UPI QR]
+  F --&gt; G[Payment&lt;br/&gt;or approved Pay Later]
+  G --&gt; H[Gate Pass&lt;br/&gt;QR or one-time code at the gate]</pre></div>
+<div class="scroll"><table><thead><tr><th>Control</th><th>What it prevents</th></tr></thead><tbody><tr><td>Versioned estimates with recorded approval; extra work needs a new approved version</td><td>Billing disputes</td></tr><tr><td>Parts reserved on the job card and issued through one stock ledger</td><td>Stock loss and phantom stock</td></tr><tr><td>Quality check with pass/fail checklist before delivery</td><td>Comebacks and rework at the customer's cost</td></tr><tr><td>Invoice drafted from the job card; issued invoices can't be edited (void and reissue only); gap-free numbers</td><td>GST errors and tampering</td></tr><tr><td>Vehicle released only when paid, or when a manager or accountant allows Pay Later; gate pass verified by QR or code</td><td>Vehicles leaving unpaid</td></tr><tr><td>Return-without-repair tracking with reasons and follow-up</td><td>Lost customers</td></tr><tr><td>Roles with rights per module and branch; activity log of every change</td><td>Staff misuse</td></tr></tbody></table></div>
+<p>Around the visit, the product covers customers and vehicles (with a QR sticker that shows the car's service history), parts catalogue, suppliers and purchase orders, outstanding dues by age, staff and roles, branches with bays, and an owner dashboard.</p>
+<h2 id="4-why-carvolf-is-different">4. Why CarVolf is different</h2>
+<div class="scroll"><table><thead><tr><th>Dimension</th><th>CarVolf's position</th><th>Evidence in the product</th></tr></thead><tbody><tr><td>Workflow depth</td><td>The whole visit with controls at each step, not just billing</td><td>Service journey from check-in to gate pass (document 04)</td></tr><tr><td>Built for India</td><td>GST engine (CGST/SGST/IGST by place of supply, HSN/SAC, payment memo), Indian financial year, UPI QR, Indian formats</td><td>Billing and money modules</td></tr><tr><td>Owner control</td><td>Gate pass, stock ledger, audit log, per-person permissions</td><td>Documents 03, 05</td></tr><tr><td>Starts free</td><td>Free plan with limits, then two published paid tiers</td><td>Plan catalogue</td></tr><tr><td>Low cost to serve</td><td>CarVolf onboards a garage from a console wizard; shared master data (vehicles, services, parts categories) is maintained once for all garages</td><td>Platform console</td></tr><tr><td><span class="tag tag-off">No</span> <span class="cell-note">installation</span></td><td>Web app on counter PCs, tablets and phones</td><td>Responsive design (document 06)</td></tr></tbody></table></div>
+<p>A competitor comparison has not been done. <strong>[To supply]</strong> 3–5 named competitors with pricing and coverage (BRD section 11 lists the fields to collect). No claim of being better than a named competitor should be made until then.</p>
+<h2 id="5-market">5. Market</h2>
+<div class="scroll"><table><thead><tr><th>Item</th><th>Status</th></tr></thead><tbody><tr><td>Geography</td><td>India; the product is India-specific by design</td></tr><tr><td>Customer</td><td>Car service and repair garages: independent, multi-brand, multi-branch</td></tr><tr><td>Market size (number of garages, software spend)</td><td><strong>[To supply from a cited source]</strong></td></tr><tr><td>Segment sizes and willingness to pay</td><td><strong>[To supply from research and pilot pricing tests]</strong></td></tr><tr><td>Adjacent segments not yet served</td><td>Two-wheeler garages, body shops, tyre and battery specialists, detailing studios <strong>[Confirm in or out of scope]</strong></td></tr></tbody></table></div>
+<h3 id="5-1-customer-segments">5.1 Customer segments</h3>
+<div class="scroll"><table><thead><tr><th>Segment</th><th>Profile</th><th>Plan fit</th><th>Product fit today</th></tr></thead><tbody><tr><td>Small independent garage</td><td>Owner-operated, one location</td><td>Free or Professional</td><td><span class="tag tag-ok">Strong</span></td></tr><tr><td>Medium workshop</td><td>One location, separate advisors, technicians, QC and stores</td><td>Professional</td><td><span class="tag tag-ok">Strong</span></td></tr><tr><td>Multi-branch business</td><td>2–5 locations</td><td>Business</td><td><span class="tag tag-warn">Partial</span> <span class="cell-note">branch reporting and stock transfer are on the roadmap</span></td></tr><tr><td>Chains and fleet operators</td><td>Many locations, integrations</td><td>Enterprise</td><td><span class="tag tag-warn">Limited</span> <span class="cell-note">until integrations ship</span></td></tr></tbody></table></div>
+<h2 id="6-business-model">6. Business model</h2>
+<h3 id="6-1-subscription-plans-current-configuration">6.1 Subscription plans (current configuration)</h3>
+<div class="scroll"><table><thead><tr><th>Plan</th><th>Monthly</th><th>Yearly (per month)</th><th>Branches</th><th>Staff</th><th>Vehicles a month</th></tr></thead><tbody><tr><td>Free</td><td>₹0</td><td>₹0</td><td>1</td><td>2</td><td>25</td></tr><tr><td>Professional</td><td>₹2,999</td><td>₹2,490</td><td>1</td><td>15</td><td>500</td></tr><tr><td>Business</td><td>₹4,999</td><td>₹4,150</td><td>5</td><td>50</td><td>2,500</td></tr><tr><td>Enterprise</td><td>By contract</td><td>By contract</td><td>Unlimited</td><td>Unlimited</td><td>Unlimited</td></tr></tbody></table></div>
+<p>Prices and limits are configuration in the platform console, set before any customer conversation. <span class="tag tag-confirm">Confirm</span> after pricing tests in the pilot.</p>
+<h3 id="6-2-revenue-streams">6.2 Revenue streams</h3>
+<div class="scroll"><table><thead><tr><th>Stream</th><th>Status</th></tr></thead><tbody><tr><td>Subscriptions</td><td>Model built; collection is manual today (no payment gateway yet)</td></tr><tr><td>Add-ons</td><td>Supported in the data model and console; catalogue <span class="tag tag-confirm">Confirm</span></td></tr><tr><td>Enterprise contracts</td><td>Plan exists; integrations on the roadmap</td></tr><tr><td>Messaging bundles (WhatsApp/SMS reminders and campaigns)</td><td>Roadmap (Year 1)</td></tr><tr><td>Payments (subscription billing; customer payment collection)</td><td>Roadmap (Years 1–2)</td></tr><tr><td>Partner revenue (parts, lubricants, insurance, financing)</td><td><span class="tag tag-opp">Opportunity</span> <span class="cell-note">(section 10)</span></td></tr></tbody></table></div>
+<h3 id="6-3-how-revenue-scales-arithmetic-not-a-forecast">6.3 How revenue scales (arithmetic, not a forecast)</h3>
+<p>Monthly recurring revenue = paying garages × average monthly price. For orientation only, using the configured list prices:</p>
+<div class="scroll"><table><thead><tr><th>Paying garages</th><th>All on Professional (₹2,999)</th><th>All on Business (₹4,999)</th></tr></thead><tbody><tr><td>100</td><td>₹2,99,900 a month</td><td>₹4,99,900 a month</td></tr><tr><td>1,000</td><td>₹29,99,000 a month</td><td>₹49,99,000 a month</td></tr></tbody></table></div>
+<p>This table is arithmetic on list prices. It is <strong>not</strong> a forecast: it ignores the free tier, yearly discounts, churn and the plan mix. <strong>[To supply]</strong> a model with assumptions once pilot conversion and pricing data exist.</p>
+<h3 id="6-4-unit-economics-to-measure">6.4 Unit economics to measure</h3>
+<div class="scroll"><table><thead><tr><th>Metric</th><th>Definition</th><th>Data source</th></tr></thead><tbody><tr><td>Customer acquisition cost</td><td>Sales and marketing spend ÷ new paying garages</td><td>Finance <strong>[To supply]</strong></td></tr><tr><td>Onboarding time</td><td>Days from garage creation to first job card</td><td>Product (available)</td></tr><tr><td>Activation</td><td>Garages with a job card in the first 14 days</td><td>Product (available)</td></tr><tr><td>Free-to-paid conversion</td><td>Free garages on a paid plan within 90 days</td><td>Product (available)</td></tr><tr><td>Monthly churn</td><td>Paid garages lost in a month</td><td>Product and finance</td></tr><tr><td>Cost to serve</td><td>Hosting + messaging + support per garage per month</td><td>Finance <strong>[To supply]</strong></td></tr></tbody></table></div>
+<h2 id="7-traction-and-status">7. Traction and status</h2>
+<div class="scroll"><table><thead><tr><th>Milestone</th><th>Status</th></tr></thead><tbody><tr><td>Release 1 product (service journey, billing, inventory, staff, branches, platform console)</td><td><strong>Built and deployed</strong> at garage.carvolf.com</td></tr><tr><td>Engineering hardening (rate limits, security headers, error tracking, health checks, tenant-isolation tests, performance and accessibility passes)</td><td><strong>Done</strong></td></tr><tr><td>Documentation set (business, product, UX, technical, database)</td><td>Done (documents 01–10)</td></tr><tr><td>First pilot garage</td><td><strong>Next milestone</strong></td></tr><tr><td>Paying garages, monthly revenue, usage</td><td><strong>[To supply after the pilot]</strong></td></tr></tbody></table></div>
+<p>Pilot success criteria (document 10, section 3): a garage runs every visit in CarVolf for a full month; GST totals match its accountant's check; stock matches a physical count; no vehicle leaves without a verified gate pass; the garage agrees to pay.</p>
+<h2 id="8-technology">8. Technology</h2>
+<div class="scroll"><table><thead><tr><th>Area</th><th>Summary</th></tr></thead><tbody><tr><td>Platform</td><td>Multi-tenant web SaaS: Next.js 16 and React 19 on Vercel; PostgreSQL on Neon; Better Auth for sign-in</td></tr><tr><td>Data integrity</td><td>Money in exact paise, gap-free document numbers, issued invoices locked, stock only through a ledger, every change audited</td></tr><tr><td>Security</td><td>Tenant isolation enforced on every query and tested; rate limits; strict security headers; no third-party scripts in the app</td></tr><tr><td>Reliability</td><td>Point-in-time database restore, daily backup scripts, restore drill, health checks, error tracking</td></tr><tr><td>Scale headroom</td><td>Tested on a 3.25-million-row dataset; list pages stay fast at large-garage volumes</td></tr><tr><td>Honest gaps</td><td>Production data is hosted in US East today, with a move to India planned (no data-residency claim should be made until it is done); no staging environment yet; email and WhatsApp sending not yet connected</td></tr></tbody></table></div>
+<p>Details: document 07 (architecture) and document 08 (database).</p>
+<h2 id="9-go-to-market-proposed">9. Go-to-market (proposed)</h2>
+<div class="scroll"><table><thead><tr><th>Stage</th><th>Approach</th><th>Goal</th></tr></thead><tbody><tr><td>Pilot</td><td>1–3 garages in one city, hands-on onboarding</td><td>Prove the exit criteria; capture a case study and pricing feedback</td></tr><tr><td>City cluster</td><td>Direct sales and referrals in the pilot city; free plan as the entry point</td><td>Repeatable onboarding in under a day</td></tr><tr><td>Channels</td><td>Partners who already visit garages: parts distributors, lubricant brands, accountants serving garages</td><td>Lower acquisition cost</td></tr><tr><td>Expansion</td><td>Additional cities, then multi-branch businesses and chains</td><td>Higher revenue per account</td></tr></tbody></table></div>
+<p><span class="tag tag-confirm">Confirm</span> pilot city and sales capacity.</p>
+<h2 id="10-partnership-opportunities">10. Partnership opportunities</h2>
+<p>All partnership models below are <strong>proposals</strong> for discussion; none is signed or built.</p>
+<div class="scroll"><table><thead><tr><th>Partner type</th><th>Value to the partner</th><th>Value to garages</th><th>Integration point in CarVolf</th></tr></thead><tbody><tr><td>Parts distributors</td><td>Orders arrive digitally; demand visibility from garages' purchase orders</td><td>Faster ordering, fewer errors</td><td>Purchase orders and supplier catalogue (send PO to supplier, catalogue import)</td></tr><tr><td>Lubricant and parts brands</td><td>Reach into independent garages; sell-through data with consent</td><td>Promotions, training, loyalty</td><td>Parts catalogue, campaigns</td></tr><tr><td>Insurers and surveyors</td><td>Digital inspection reports and estimates for claims</td><td>Faster claim approvals</td><td>Inspections (insurance survey type), estimates</td></tr><tr><td>Payment and fintech partners</td><td>Payment volume; credit products underwritten on invoice and collection data with the garage's consent</td><td>Online collection, working capital</td><td>Invoices, payments, outstanding ageing</td></tr><tr><td>Messaging providers (WhatsApp BSP, SMS)</td><td>Message volume</td><td>Reminders, approvals, receipts</td><td>Notifications outbox (roadmap)</td></tr><tr><td>Accounting firms and software</td><td>Clean GST data from clients</td><td>Less manual bookkeeping</td><td>GST exports (roadmap)</td></tr><tr><td>Fleet operators</td><td>One system across the garages they use</td><td>Service history across vendors</td><td>Enterprise integrations (roadmap)</td></tr><tr><td>OEM-independent networks and franchise groups</td><td>Standardised operations across members</td><td>Shared tools at lower cost</td><td>Multi-garage organisation layer (proposed), white label</td></tr></tbody></table></div>
+<p>Partner data sharing always requires the garage's consent and, for customer data, the car owner's consent under the DPDP Act. The product's consent model is on the roadmap (document 08, DB-111).</p>
+<h2 id="11-roadmap-summary">11. Roadmap summary</h2>
+<div class="scroll"><table><thead><tr><th>Horizon</th><th>Focus</th></tr></thead><tbody><tr><td>Next 3 months</td><td>Pilot readiness: move data to India, staging, email delivery, backups proven, admin 2FA; run the pilot</td></tr><tr><td>Year 1</td><td>Grow: WhatsApp/SMS reminders, appointments, pick and drop, reports and GST exports, multi-branch, subscription payments, memberships and campaigns</td></tr><tr><td>Year 2</td><td>Scale: payments and partner integrations, mobile experience, credit notes, expense tracking, profit view</td></tr><tr><td>Year 3</td><td>Differentiate: workshop monitor, AI-assisted estimates and maintenance predictions, car owner booking</td></tr><tr><td>Years 4–5</td><td>Expand: new segments (two-wheelers, body shops, EV specialists), enterprise and white label, data and financial services with consent, markets beyond India <span class="tag tag-confirm">Confirm</span></td></tr></tbody></table></div>
+<p>Full roadmap: document 10.</p>
+<h2 id="12-risks-and-mitigations">12. Risks and mitigations</h2>
+<div class="scroll"><table><thead><tr><th>Risk</th><th>Mitigation</th></tr></thead><tbody><tr><td>Garages slow to move from paper</td><td>Optional workflow steps; printable documents that match paper; hands-on pilot support</td></tr><tr><td>Pricing not yet validated</td><td>Price tests during the pilot; free tier for entry</td></tr><tr><td><span class="tag tag-off">No</span> <span class="cell-note">traction data yet</span></td><td>Pilot designed around measurable exit criteria</td></tr><tr><td>Manual subscription collection</td><td>Payment gateway in Year 1</td></tr><tr><td>Data residency expectations</td><td>Move production to India before any residency claim (in the next 3 months)</td></tr><tr><td>Competitors and incumbents</td><td>Competitive research before sales launch; focus on the controls that save owners money</td></tr><tr><td>Small team</td><td>Self-service onboarding and shared master data keep cost to serve low</td></tr></tbody></table></div>
+<h2 id="13-team-to-supply">13. Team <strong>[To supply]</strong></h2>
+<div class="scroll"><table><thead><tr><th>Role</th><th>Name</th><th>Background</th></tr></thead><tbody><tr><td>Founder / CEO</td><td></td><td></td></tr><tr><td>Product and engineering</td><td></td><td></td></tr><tr><td>Sales and partnerships</td><td></td><td></td></tr><tr><td>Advisors</td><td></td><td></td></tr></tbody></table></div>
+<h2 id="14-the-ask-to-supply">14. The ask <strong>[To supply]</strong></h2>
+<div class="scroll"><table><thead><tr><th>For investors</th><th></th></tr></thead><tbody><tr><td>Amount and instrument</td><td></td></tr><tr><td>Use of funds</td><td>Suggested categories: pilot and city launch (sales and onboarding), product (Release 2 and mobile experience), infrastructure and compliance (India hosting, security), working capital</td></tr><tr><td>Milestones the round funds</td><td>Suggested: pilot complete, first city cluster live, paying garages and revenue targets <strong>[To supply]</strong></td></tr></tbody></table></div>
+<div class="scroll"><table><thead><tr><th>For partners</th><th></th></tr></thead><tbody><tr><td>What we ask</td><td>A pilot integration or co-marketing in the first city; access to catalogues or APIs where relevant</td></tr><tr><td>What we offer</td><td>Distribution to garages on CarVolf; integration built and maintained by CarVolf; shared reporting with consent</td></tr></tbody></table></div>
+<h2 id="15-contact-to-supply">15. Contact <strong>[To supply]</strong></h2>
+<p>Name, email, phone and website for investor and partner enquiries.</p>
+<hr />
+<h3 id="appendix-document-set-available-on-request">Appendix: document set available on request</h3>
+<div class="scroll"><table><thead><tr><th>#</th><th>Document</th></tr></thead><tbody><tr><td>01</td><td>Business Overview (BRD)</td></tr><tr><td>02</td><td>Product Requirements (PRD)</td></tr><tr><td>03</td><td>User Roles and Permissions</td></tr><tr><td>04</td><td>Business Workflows and Rules</td></tr><tr><td>05</td><td>Functional Specification</td></tr><tr><td>06</td><td>UI/UX Specification</td></tr><tr><td>07</td><td>Technical Architecture</td></tr><tr><td>08</td><td>Database Design</td></tr><tr><td>10</td><td>MVP Status and Roadmap</td></tr></tbody></table></div><p class="foot">Source: docs/01-business/09-partner-investor-brief.md. Exported from the Markdown in this repository; edit the Markdown, then run <code>node scripts/docs-export.mjs</code>.</p></article></div><script type="module">
+const root = document.documentElement;
+try {
+  const { default: mermaid } = await import("https://cdn.jsdelivr.net/npm/mermaid@11.4.1/dist/mermaid.esm.min.mjs");
+  const dark = matchMedia("(prefers-color-scheme: dark)").matches;
+  mermaid.initialize({ startOnLoad: false, securityLevel: "strict", theme: dark ? "dark" : "neutral", fontFamily: "Google Sans Flex, system-ui, sans-serif", flowchart: { htmlLabels: true } });
+  await mermaid.run({ querySelector: "pre.mermaid" });
+  root.dataset.diagrams = "done";
+} catch (err) {
+  console.error("Diagrams not drawn:", err);
+  root.dataset.diagrams = "failed";
+}
+</script></body></html>

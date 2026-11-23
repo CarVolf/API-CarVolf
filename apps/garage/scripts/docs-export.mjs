@@ -9,7 +9,8 @@
  *   node scripts/docs-export.mjs <file.md> --fragment <out.html>   # page body only (for publishing as a web page)
  *
  * The converter covers what these documents use: headings, paragraphs, bold, inline code, links,
- * bullet and numbered lists, tables, code blocks and horizontal rules. Status words at the start of
+ * bullet and numbered lists, tables, code blocks and horizontal rules. ```mermaid blocks are drawn as
+ * diagrams by Mermaid (loaded from the jsDelivr CDN); without network they stay as source text. Status words at the start of
  * a table cell (Available, Planned, Partial, Opportunity, …) and [Confirm] become coloured labels.
  * The PDF is printed by Playwright's Chromium (already a dev dependency for the E2E tests).
  */
@@ -77,11 +78,13 @@ export function mdToHtml(md) {
   while (i < lines.length) {
     const line = lines[i];
     if (/^```/.test(line)) {
+      const lang = line.slice(3).trim().toLowerCase();
       const body = [];
       i++;
       while (i < lines.length && !/^```/.test(lines[i])) body.push(lines[i++]);
       i++;
-      out.push(`<div class="scroll"><pre class="diagram">${esc(body.join("\n"))}</pre></div>`);
+      const cls = lang === "mermaid" ? "diagram mermaid" : "diagram";
+      out.push(`<div class="scroll figure"><pre class="${cls}">${esc(body.join("\n"))}</pre></div>`);
       continue;
     }
     const h = /^(#{1,4})\s+(.*)$/.exec(line);
@@ -204,6 +207,9 @@ table.meta td:first-child { white-space: normal; }
 .tag-off { background: var(--off-bg); color: var(--off-fg); }
 .tag-confirm { background: var(--confirm-bg); color: var(--confirm-fg); }
 .cell-note { color: var(--ink); }
+pre.mermaid { background: var(--paper); border: 1px solid var(--line); text-align: center; }
+pre.mermaid[data-processed] { font-family: inherit; white-space: normal; }
+pre.mermaid svg { max-width: 100%; height: auto; }
 pre.diagram { font-family: var(--font-mono); font-size: 12.5px; line-height: 1.45; background: var(--code-bg); padding: 16px 18px; border-radius: 10px; margin: 0; color: var(--ink); }
 .legend { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 24px; font-size: 13px; color: var(--muted); align-items: center; }
 .foot { margin-top: 40px; padding-top: 16px; border-top: 1px solid var(--line); font-size: 12.5px; color: var(--muted); }
@@ -218,12 +224,30 @@ pre.diagram { font-family: var(--font-mono); font-size: 12.5px; line-height: 1.4
   article > * { max-width: none; }
   h2 { break-after: avoid; page-break-after: avoid; margin-top: 28px; }
   h3 { break-after: avoid; }
-  tr, pre { break-inside: avoid; }
+  tr, pre, .figure { break-inside: avoid; }
   table { font-size: 9pt; }
   .scroll { overflow: visible; }
   a { color: inherit; text-decoration: none; }
 }
 `;
+
+/*
+ * Draws ```mermaid blocks. Pinned version; theme follows the reader's light/dark setting (the PDF is
+ * printed in light). Sets <html data-diagrams="done|failed"> so the PDF step knows when to print.
+ */
+const MERMAID = `<script type="module">
+const root = document.documentElement;
+try {
+  const { default: mermaid } = await import("https://cdn.jsdelivr.net/npm/mermaid@11.4.1/dist/mermaid.esm.min.mjs");
+  const dark = matchMedia("(prefers-color-scheme: dark)").matches;
+  mermaid.initialize({ startOnLoad: false, securityLevel: "strict", theme: dark ? "dark" : "neutral", fontFamily: "Google Sans Flex, system-ui, sans-serif", flowchart: { htmlLabels: true } });
+  await mermaid.run({ querySelector: "pre.mermaid" });
+  root.dataset.diagrams = "done";
+} catch (err) {
+  console.error("Diagrams not drawn:", err);
+  root.dataset.diagrams = "failed";
+}
+</script>`;
 
 function page({ toc, body }, { fragment, docTitle, source }) {
   const nav = `<nav class="toc" aria-label="Contents"><div class="brand">CarVolf BOS</div><ol>${toc.map((t) => `<li><a href="#${t.id}">${esc(t.text)}</a></li>`).join("")}</ol></nav>`;
@@ -232,10 +256,11 @@ function page({ toc, body }, { fragment, docTitle, source }) {
   const withLegend = firstH1 >= 0 ? body.slice(0, firstH1 + 5) + legend + body.slice(firstH1 + 5) : legend + body;
   const main = `<div class="wrap">${nav}<article>${withLegend}<p class="foot">Source: ${esc(source)}. Exported from the Markdown in this repository; edit the Markdown, then run <code>node scripts/docs-export.mjs</code>.</p></article></div>`;
   const fonts = `<link rel="preconnect" href="https://fonts.googleapis.com" /><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Google+Sans+Flex:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" />`;
+  const diagrams = body.includes('class="diagram mermaid"') ? MERMAID : "";
   if (fragment) {
-    return `<title>${esc(docTitle)}</title>\n<meta name="claude:viewport-fit-sides" content="cover">\n${fonts}\n<style>${CSS}</style>\n${main}\n`;
+    return `<title>${esc(docTitle)}</title>\n<meta name="claude:viewport-fit-sides" content="cover">\n${fonts}\n<style>${CSS}</style>\n${main}\n${diagrams}\n`;
   }
-  return `<!doctype html>\n<html lang="en"><head><meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" /><title>${esc(docTitle)}</title>${fonts}<style>${CSS}</style></head><body>${main}</body></html>\n`;
+  return `<!doctype html>\n<html lang="en"><head><meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" /><title>${esc(docTitle)}</title>${fonts}<style>${CSS}</style></head><body>${main}${diagrams}</body></html>\n`;
 }
 
 function docsToExport(args) {
@@ -268,7 +293,15 @@ async function main() {
     const pdfPath = file.replace(/\.md$/, ".pdf");
     writeFileSync(htmlPath, page(parsed, { fragment: false, docTitle, source }));
     const tab = await browser.newPage();
+    await tab.emulateMedia({ colorScheme: "light" });
     await tab.goto(`file://${htmlPath}`, { waitUntil: "networkidle" });
+    if (parsed.body.includes('class="diagram mermaid"')) {
+      const state = await tab
+        .waitForFunction(() => document.documentElement.dataset.diagrams, null, { timeout: 30_000 })
+        .then((h) => h.jsonValue())
+        .catch(() => "timed out");
+      if (state !== "done") console.warn(`  diagrams ${state} in ${path.relative(ROOT, file)}; the PDF shows their source`);
+    }
     await tab.emulateMedia({ media: "print", colorScheme: "light" });
     await tab.pdf({
       path: pdfPath,
