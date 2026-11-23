@@ -6,7 +6,7 @@ import { db } from "@/server/db";
 import { garage } from "@/server/db/schema";
 import { logActivity } from "@/server/audit";
 import { assertCan, ForbiddenError } from "@/server/auth/session";
-import { deletePublicImage, putPublicImage, StorageNotConfiguredError } from "@/server/storage";
+import { deletePublicImage, ImageContentError, putPublicImage, StorageNotConfiguredError } from "@/server/storage";
 import { COVER_MAX_BYTES, ICON_MAX_BYTES, IMAGE_TYPES, imageProblem } from "@/lib/images";
 import type { ActionResult } from "@/lib/action";
 
@@ -65,7 +65,7 @@ export async function uploadGarageImage(form: FormData): Promise<ActionResult<{ 
   try {
     url = await putPublicImage(`garages/${g.ctx.garage.id}/${kind}`, file);
   } catch (err) {
-    if (err instanceof StorageNotConfiguredError) return { ok: false, message: err.message };
+    if (err instanceof StorageNotConfiguredError || err instanceof ImageContentError) return { ok: false, message: err.message };
     throw err;
   }
   const previous = await swap(g.ctx, kind, url);

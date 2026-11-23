@@ -9,7 +9,7 @@ import { sanitizePermissions } from "@/lib/access";
 import { fieldErrorsFrom, type ActionResult } from "@/lib/action";
 import { moduleDef } from "@/config/modules";
 import { roleTemplate } from "@/config/role-templates";
-import { ADMIN_ROLE_KEY, normalizePermissions, removedRights, roleKeyFrom } from "./rules";
+import { ADMIN_ROLE_KEY, normalizePermissions, removedRights, roleEditRefusal, roleKeyFrom } from "./rules";
 import { roleCreateSchema, rolePermissionsSchema, type RoleCreateInput, type RolePermissionsInput } from "./schemas";
 
 function forbidden(err: unknown): ActionResult<never> {
@@ -39,6 +39,8 @@ export async function createRole(input: RoleCreateInput): Promise<ActionResult<{
   const g = ctx.garage.id;
   const source = v.fromRoleId ? await loadRole(g, v.fromRoleId) : null;
   if (v.fromRoleId && !source) return { ok: false, message: "Check the highlighted fields.", fieldErrors: { fromRoleId: ["That role no longer exists."] } };
+  const copyRefusal = source ? roleEditRefusal({ roleKey: ctx.staff?.roleKey, permissions: ctx.access.permissions }, "", source.permissions) : null;
+  if (copyRefusal) return { ok: false, message: copyRefusal };
 
   const key = roleKeyFrom(v.name, await takenKeys(g));
   const id = await db.transaction(async (tx) => {
@@ -67,6 +69,8 @@ export async function duplicateRole(id: string): Promise<ActionResult<{ id: stri
   const g = ctx.garage.id;
   const source = await loadRole(g, id);
   if (!source) return { ok: false, message: "This role no longer exists." };
+  const copyRefusal = roleEditRefusal({ roleKey: ctx.staff?.roleKey, permissions: ctx.access.permissions }, "", source.permissions);
+  if (copyRefusal) return { ok: false, message: copyRefusal };
   const name = `${source.name} (Copy)`.slice(0, 60);
   const key = roleKeyFrom(name, await takenKeys(g));
   const newId = await db.transaction(async (tx) => {
@@ -95,6 +99,8 @@ export async function saveRole(id: string, input: RolePermissionsInput): Promise
   if (!current) return { ok: false, message: "This role no longer exists." };
 
   const next = sanitizePermissions(normalizePermissions(v.permissions));
+  const refusal = roleEditRefusal({ roleKey: ctx.staff?.roleKey, permissions: ctx.access.permissions }, current.key, next);
+  if (refusal) return { ok: false, message: refusal };
   if (current.key === ADMIN_ROLE_KEY) {
     const removed = removedRights(current.permissions, next);
     if (removed.length) {
@@ -130,6 +136,8 @@ export async function resetRoleToTemplate(id: string): Promise<ActionResult> {
   const template = current.isSystem ? roleTemplate(current.key) : undefined;
   if (!template) return { ok: false, message: "Only system roles have a template to reset to." };
   const next = sanitizePermissions(template.permissions);
+  const refusal = roleEditRefusal({ roleKey: ctx.staff?.roleKey, permissions: ctx.access.permissions }, current.key, next);
+  if (refusal) return { ok: false, message: refusal };
   if (current.key === ADMIN_ROLE_KEY && removedRights(current.permissions, next).length) {
     return { ok: false, message: "Garage Admin must keep every right." };
   }

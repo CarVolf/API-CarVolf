@@ -17,3 +17,29 @@ export function imageProblem(file: { type: string; size: number } | null | undef
   if (file.size > opts.maxBytes) return `Keep the image under ${Math.round(opts.maxBytes / (1024 * 1024))} MB.`;
   return null;
 }
+
+const startsWith = (b: Uint8Array, sig: readonly number[], at = 0) => sig.every((v, i) => b[at + i] === v);
+
+/**
+ * Whether the file's bytes match its declared type (the browser sets the type from the file
+ * name, so it can't be trusted). Raster types are checked by their signature. SVG must parse as
+ * an SVG document and carry no script, event handlers or external references; SVG is only
+ * accepted for CarVolf's own brand logos.
+ */
+export function contentMatchesType(bytes: Uint8Array, type: string): boolean {
+  switch (type) {
+    case "image/png":
+      return startsWith(bytes, [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+    case "image/jpeg":
+      return startsWith(bytes, [0xff, 0xd8, 0xff]);
+    case "image/webp":
+      return startsWith(bytes, [0x52, 0x49, 0x46, 0x46]) && startsWith(bytes, [0x57, 0x45, 0x42, 0x50], 8);
+    case "image/svg+xml": {
+      const text = new TextDecoder("utf-8", { fatal: false }).decode(bytes).replace(/^\uFEFF/, "").trimStart();
+      if (!/^(<\?xml[^>]*>\s*)?(<!--[\s\S]*?-->\s*)*(<!DOCTYPE[^>]*>\s*)?<svg[\s>]/i.test(text)) return false;
+      return !/<script|<foreignObject|\son[a-z]+\s*=|javascript:|<!ENTITY|xlink:href\s*=\s*["'](?!#)|\shref\s*=\s*["'](?!#)/i.test(text);
+    }
+    default:
+      return false;
+  }
+}

@@ -14,7 +14,7 @@ import { fieldErrorsFrom, type ActionResult } from "@/lib/action";
 import { env } from "@/env";
 import { hashInviteToken, INVITE_TTL_MS, inviteIdentifier, newInviteToken, setPasswordUrl } from "./invite-token";
 import { adminCandidates, staffHeadcount } from "./queries";
-import { atStaffLimit, breaksLastAdmin, canManageRole } from "./rules";
+import { adminChangeRefusal, atStaffLimit, breaksLastAdmin, canManageRole } from "./rules";
 import { staffSchema, type LoginLink, type StaffInput, type StaffValues } from "./schemas";
 import { limitByUser, RATE_LIMITS, tooManyMessage } from "@/server/rate-limit";
 
@@ -108,6 +108,8 @@ export async function createStaff(input: StaffInput): Promise<ActionResult<{ id:
   if (!canManageRole(actor, r!.permissions)) {
     return { ok: false, message: "That role has rights you don't have.", fieldErrors: { roleId: ["Choose a role within your own rights."] } };
   }
+  const adminOnly = adminChangeRefusal(ctx.staff?.roleKey, null, r!.key);
+  if (adminOnly) return { ok: false, message: adminOnly, fieldErrors: { roleId: [adminOnly] } };
 
   const result = await db.transaction(async (tx) => {
     if (v.status === "active") {
@@ -160,6 +162,9 @@ export async function updateStaff(id: string, input: StaffInput): Promise<Action
 
   const { errors, role: r } = await checkReferences(g, v, id);
   if (v.roleId !== prevRow.roleId && !actor.hasStaffSettings) errors.roleId = ["Changing a role needs the staff settings right."];
+  if (v.roleId !== prevRow.roleId && id === ctx.staff?.id) errors.roleId = ["You can't change your own role. Ask another Garage Admin."];
+  const adminOnly = adminChangeRefusal(ctx.staff?.roleKey, before.roleKey, r?.key);
+  if (adminOnly) return { ok: false, message: adminOnly };
   if (prevRow.userId && (v.email ?? null) !== prevRow.email) errors.email = ["This email is their sign-in ID and can't be changed here."];
   if (Object.keys(errors).length) return { ok: false, message: "Check the highlighted fields.", fieldErrors: errors };
 
@@ -203,6 +208,8 @@ export async function setStaffStatus(id: string, status: "active" | "disabled"):
     .where(and(eq(staff.id, id), eq(staff.garageId, g), isNull(staff.deletedAt)));
   if (!row) return { ok: false, message: "This staff member no longer exists." };
   if (!canManageRole(actorOf(ctx), staffPermissions(row.roleKey, row.rolePermissions, row.overrides))) return { ok: false, message: "This person's role has rights you don't have." };
+  const adminOnly = adminChangeRefusal(ctx.staff?.roleKey, row.roleKey);
+  if (adminOnly) return { ok: false, message: adminOnly };
   if (row.status === status) return { ok: true, data: undefined };
   if (status === "disabled" && id === ctx.staff.id) return { ok: false, message: "You can't deactivate yourself." };
 
@@ -250,6 +257,8 @@ export async function deleteStaff(id: string): Promise<ActionResult> {
     .where(and(eq(staff.id, id), eq(staff.garageId, g), isNull(staff.deletedAt)));
   if (!row) return { ok: false, message: "This staff member no longer exists." };
   if (!canManageRole(actorOf(ctx), staffPermissions(row.roleKey, row.rolePermissions, row.overrides))) return { ok: false, message: "This person's role has rights you don't have." };
+  const adminOnly = adminChangeRefusal(ctx.staff?.roleKey, row.roleKey);
+  if (adminOnly) return { ok: false, message: adminOnly };
 
   const outcome = await db.transaction(async (tx) => {
     if (breaksLastAdmin(await adminCandidates(tx, g), id, { archived: true })) return LAST_ADMIN;
@@ -284,10 +293,14 @@ async function issueLogin(ctx: GarageContext, staffId: string): Promise<ActionRe
   if (!limited.allowed) return { ok: false, message: tooManyMessage(limited.retryAfter, "invite links") };
   const g = ctx.garage.id;
   const [member] = await db
-    .select({ id: staff.id, name: staff.name, email: staff.email, userId: staff.userId, status: staff.status })
+    .select({ id: staff.id, name: staff.name, email: staff.email, userId: staff.userId, status: staff.status, roleKey: role.key })
     .from(staff)
+    .leftJoin(role, eq(staff.roleId, role.id))
     .where(and(eq(staff.id, staffId), eq(staff.garageId, g), isNull(staff.deletedAt)));
   if (!member) return { ok: false, message: "This staff member no longer exists." };
+  // Resetting an admin's login would hand over their account: Garage Admins only.
+  const adminOnly = adminChangeRefusal(ctx.staff?.roleKey, member.roleKey);
+  if (adminOnly) return { ok: false, message: adminOnly };
   if (member.status !== "active") return { ok: false, message: "Activate this staff member before giving login access." };
 
   const c = await auth.$context;

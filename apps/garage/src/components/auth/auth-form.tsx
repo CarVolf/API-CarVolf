@@ -38,7 +38,9 @@ export function AuthForm({
     setPending(false);
     if (error) {
       // 429 comes from the sign-in rate limit (src/server/auth/auth.ts): 5 tries a minute per IP.
-      setError(error.status === 429 ? "Too many sign-in attempts. Try again in a minute." : (error.message ?? "Couldn't sign in. Check the email and password."));
+      // A 429 is either the per-IP limit (a minute) or the per-account limit, whose message says how long.
+      const tooMany = error.message?.startsWith("Too many sign-in attempts") ? error.message : "Too many sign-in attempts. Try again in a minute.";
+      setError(error.status === 429 ? tooMany : (error.message ?? "Couldn't sign in. Check the email and password."));
       return;
     }
     // "/" routes each person to their home; an explicit ?next= wins.

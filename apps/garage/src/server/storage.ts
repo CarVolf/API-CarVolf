@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 import { mkdir, unlink, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { del, put } from "@vercel/blob";
+import { contentMatchesType } from "@/lib/images";
 
 /*
  * Public file storage for images (brand logos, garage icons and covers). One module so the
@@ -24,7 +25,13 @@ export class StorageNotConfiguredError extends Error {
   }
 }
 
-const EXT: Record<string, string> = { "image/png": "png", "image/jpeg": "jpg", "image/webp": "webp", "image/svg+xml": "svg" };
+export class ImageContentError extends Error {
+  constructor() {
+    super("That file isn't a valid image of the chosen type. Export it again as PNG, JPG or WebP.");
+  }
+}
+
+const EXT: Record<string, string> ={ "image/png": "png", "image/jpeg": "jpg", "image/webp": "webp", "image/svg+xml": "svg" };
 
 function localDir() {
   return process.env.LOCAL_UPLOAD_DIR ?? path.join(process.cwd(), "public", "uploads");
@@ -34,17 +41,20 @@ function localDir() {
 export async function putPublicImage(folder: string, file: File): Promise<string> {
   const ext = EXT[file.type];
   if (!ext) throw new Error(`Unsupported image type ${file.type}`);
+  // The declared type comes from the browser; check the bytes really are that image.
+  const bytes = Buffer.from(await file.arrayBuffer());
+  if (!contentMatchesType(bytes, file.type)) throw new ImageContentError();
   const safeFolder = folder.replace(/[^a-z0-9/_-]/gi, "");
   const name = `${safeFolder}/${randomUUID()}.${ext}`;
   const token = process.env.BLOB_READ_WRITE_TOKEN;
   if (token) {
-    const blob = await put(name, file, { access: "public", contentType: file.type, addRandomSuffix: false, token });
+    const blob = await put(name, bytes, { access: "public", contentType: file.type, addRandomSuffix: false, token });
     return blob.url;
   }
   if (process.env.NODE_ENV === "production") throw new StorageNotConfiguredError();
   const target = path.join(localDir(), name);
   await mkdir(path.dirname(target), { recursive: true });
-  await writeFile(target, Buffer.from(await file.arrayBuffer()));
+  await writeFile(target, bytes);
   return `/uploads/${name}`;
 }
 

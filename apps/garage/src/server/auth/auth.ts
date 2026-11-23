@@ -1,11 +1,13 @@
 import "server-only";
+import { createHash } from "node:crypto";
 import { betterAuth } from "better-auth";
+import { APIError, createAuthMiddleware } from "better-auth/api";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { nextCookies } from "better-auth/next-js";
 import { env } from "@/env";
 import { db } from "@/server/db";
 import * as schema from "@/server/db/schema";
-import { ipAddressHeaders } from "@/server/rate-limit";
+import { ipAddressHeaders, limit, RATE_LIMITS, tooManyMessage } from "@/server/rate-limit";
 
 const production = env.NODE_ENV === "production";
 
@@ -67,6 +69,39 @@ export const auth = betterAuth({
   },
   // The app's own origin (BETTER_AUTH_URL) is trusted automatically; nothing else is.
   trustedOrigins: [env.BETTER_AUTH_URL],
+  /*
+   * Public routes the app never calls. Profile, password and account changes go through the
+   * app's own server actions (validated, rate-limited and audited); leaving these open would let
+   * a signed-in user bypass that, e.g. set an unvalidated phone, change a password without the
+   * activity log, or start a reset flow that has no email to deliver it. Server-side auth.api
+   * calls are unaffected (disabledPaths applies to HTTP requests only).
+   */
+  disabledPaths: [
+    "/update-user",
+    "/change-email",
+    "/change-password",
+    "/delete-user",
+    "/request-password-reset",
+    "/forget-password",
+    "/reset-password",
+    "/send-verification-email",
+    "/verify-email",
+  ],
+  hooks: {
+    /*
+     * Per-account sign-in limit (the rate limits above are per IP). The key is a hash of the
+     * email, so the rate_limit table never holds addresses. Counts every attempt, so a person
+     * who mistypes ten times in 15 minutes waits too; the message says how long.
+     */
+    before: createAuthMiddleware(async (ctx) => {
+      if (ctx.path !== "/sign-in/email") return;
+      const email = typeof ctx.body?.email === "string" ? ctx.body.email.trim().toLowerCase() : "";
+      if (!email) return;
+      const key = createHash("sha256").update(email, "utf8").digest("hex").slice(0, 40);
+      const result = await limit(`sign-in:account:${key}`, RATE_LIMITS.signInAccount);
+      if (!result.allowed) throw new APIError("TOO_MANY_REQUESTS", { message: tooManyMessage(result.retryAfter, "sign-in attempts for this account") });
+    }),
+  },
   plugins: [nextCookies()], // must stay last
 });
 

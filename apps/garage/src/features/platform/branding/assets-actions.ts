@@ -6,7 +6,7 @@ import { db } from "@/server/db";
 import { platformSetting } from "@/server/db/schema";
 import { assertPlatform, ForbiddenError } from "@/server/auth/session";
 import { logPlatformActivity } from "@/server/platform-audit";
-import { deletePublicImage, putPublicImage, StorageNotConfiguredError } from "@/server/storage";
+import { deletePublicImage, ImageContentError, putPublicImage, StorageNotConfiguredError } from "@/server/storage";
 import { BRAND_IMAGE_TYPES, COVER_MAX_BYTES, ICON_MAX_BYTES, IMAGE_TYPES, imageProblem } from "@/lib/images";
 import type { ActionResult } from "@/lib/action";
 import { BRAND_ASSET_LABELS, BRAND_ASSETS_KEY, BRAND_ASSETS_TAG, isBrandAssetSlot, readBrandAssets, type BrandAssetSlot } from "./assets";
@@ -66,7 +66,7 @@ export async function uploadBrandAsset(form: FormData): Promise<ActionResult<{ u
   try {
     url = await putPublicImage(`platform/${slot}`, file);
   } catch (err) {
-    if (err instanceof StorageNotConfiguredError) return { ok: false, message: err.message };
+    if (err instanceof StorageNotConfiguredError || err instanceof ImageContentError) return { ok: false, message: err.message };
     throw err;
   }
   const previous = await writeSlot(slot, url, g.ctx);

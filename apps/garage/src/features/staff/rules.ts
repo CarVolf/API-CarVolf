@@ -72,6 +72,35 @@ export function canManageRole(actor: { permissions: Permissions; hasStaffSetting
   return actor.hasStaffSettings || isWithin(rolePermissions, actor.permissions);
 }
 
+export const ADMIN_ONLY = "Only a Garage Admin can give the Garage Admin role or change a Garage Admin.";
+
+/**
+ * The Garage Admin role is reserved to Garage Admins: only they can give it, take it away, or
+ * edit, deactivate, delete or reset the login of someone who holds it. Without this, anyone with
+ * the staff settings right (possible through a custom role) could promote themselves or take
+ * over an admin's account. Returns the refusal message, or null when allowed.
+ */
+export function adminChangeRefusal(actorRoleKey: string | null | undefined, targetRoleKey: string | null | undefined, nextRoleKey?: string | null): string | null {
+  if (actorRoleKey === ADMIN_ROLE_KEY) return null;
+  return targetRoleKey === ADMIN_ROLE_KEY || nextRoleKey === ADMIN_ROLE_KEY ? ADMIN_ONLY : null;
+}
+
+/**
+ * Editing a role's rights: a Garage Admin may edit any role. Anyone else with the staff settings
+ * right may not edit the role they hold themselves, and may not grant rights they don't have.
+ */
+export function roleEditRefusal(
+  actor: { roleKey: string | null | undefined; permissions: Permissions },
+  roleKey: string,
+  next: Permissions,
+): string | null {
+  if (actor.roleKey === ADMIN_ROLE_KEY) return null;
+  if (roleKey === ADMIN_ROLE_KEY) return ADMIN_ONLY;
+  if (roleKey === actor.roleKey) return "You can't change the rights of your own role. Ask a Garage Admin.";
+  if (!isWithin(next, actor.permissions)) return "You can't give a role rights you don't have yourself.";
+  return null;
+}
+
 /** Highest numeric suffix among EMP-0001 or CVG001_0001 style codes, 0 when none. */
 export function maxEmployeeNumber(codes: readonly string[]): number {
   let max = 0;

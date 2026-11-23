@@ -145,6 +145,8 @@ export const RATE_LIMITS = {
   inviteUser: { max: 20, windowSec: 60 * 60 },
   /** Replacing a temporary password: wrong guesses at the current one are capped. */
   changePasswordUser: { max: 5, windowSec: 15 * 60 },
+  /** Sign-in attempts per account, on top of Better Auth's per-IP limit: stops guessing one password from many addresses. */
+  signInAccount: { max: 10, windowSec: 15 * 60 },
   /** Notification bell polling; generous. */
   notificationsUser: { max: 120, windowSec: 60 },
 } satisfies Record<string, LimitRule>;

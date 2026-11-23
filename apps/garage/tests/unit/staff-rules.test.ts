@@ -1,8 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { MODULE_KEYS, RIGHTS } from "@/config/modules";
-import { roleTemplate } from "@/config/role-templates";
+import { roleTemplate, type Permissions } from "@/config/role-templates";
 import { hashInviteToken, inviteIdentifier, newInviteToken, setPasswordUrl } from "@/features/staff/invite-token";
 import {
+  ADMIN_ONLY,
+  adminChangeRefusal,
+  roleEditRefusal,
   atStaffLimit,
   breaksLastAdmin,
   canManageRole,
@@ -139,5 +142,28 @@ describe("staffSchema", () => {
 
   it("rejects a malformed salary", () => {
     expect(staffSchema.safeParse({ ...base, salary: "25k" }).success).toBe(false);
+  });
+});
+
+describe("Garage Admin role protection", () => {
+  it("lets a Garage Admin change anyone and give the role", () => {
+    expect(adminChangeRefusal("garage_admin", "garage_admin", "technician")).toBeNull();
+    expect(adminChangeRefusal("garage_admin", "technician", "garage_admin")).toBeNull();
+  });
+
+  it("refuses everyone else for an admin target or the admin role", () => {
+    expect(adminChangeRefusal("manager", "garage_admin")).toBe(ADMIN_ONLY);
+    expect(adminChangeRefusal("people_lead", "technician", "garage_admin")).toBe(ADMIN_ONLY);
+    expect(adminChangeRefusal(null, null, "garage_admin")).toBe(ADMIN_ONLY);
+    expect(adminChangeRefusal("manager", "technician", "receptionist")).toBeNull();
+  });
+
+  it("stops non-admins editing their own role, the admin role, or granting rights they lack", () => {
+    const actor = { roleKey: "people_lead", permissions: { staff: ["view", "edit", "settings"], invoices: ["view"] } as Permissions };
+    expect(roleEditRefusal(actor, "people_lead", { staff: ["view"] })).toMatch(/your own role/);
+    expect(roleEditRefusal(actor, "garage_admin", { staff: ["view"] })).toBe(ADMIN_ONLY);
+    expect(roleEditRefusal(actor, "technician", { invoices: ["view", "edit"] })).toMatch(/rights you don't have/);
+    expect(roleEditRefusal(actor, "technician", { invoices: ["view"] })).toBeNull();
+    expect(roleEditRefusal({ roleKey: "garage_admin", permissions: {} }, "garage_admin", { invoices: ["view", "delete"] })).toBeNull();
   });
 });
