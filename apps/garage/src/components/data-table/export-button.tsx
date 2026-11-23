@@ -32,7 +32,8 @@ export function ExportCsvButton({
     <Button variant="outline" size={iconOnly ? "icon" : undefined} asChild>
       <a href={qs ? `${href}?${qs}` : href} download aria-label={iconOnly ? "Export CSV" : undefined} title={iconOnly ? "Export CSV" : undefined}>
         <Download />
-        {!iconOnly && "Export CSV"}
+        {/* Below 1280px the label hides so the tabs row (tabs, filters, buttons) fits; it stays for screen readers. */}
+        {!iconOnly && <span className="sr-only xl:not-sr-only">Export CSV</span>}
       </a>
     </Button>
   );

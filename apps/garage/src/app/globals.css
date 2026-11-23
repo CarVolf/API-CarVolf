@@ -253,6 +253,19 @@
   box-shadow: none;
 }
 
+/* The primary tabs bar (PageTabs) straight under the top bar joins it: no gap, the bar's white, edge to
+ * edge (cancelling the content padding like the bar does), the hairline moving from the bar to
+ * under the tabs. Secondary tabs and tab rows further down are untouched. */
+[data-page-bar] + [data-tabs-row="primary"] {
+  margin-top: -1rem;
+  margin-inline: -1.25rem;
+  padding-inline: 1.25rem;
+  background-color: var(--color-card);
+}
+[data-page-bar]:has(+ [data-tabs-row="primary"]) {
+  border-bottom-color: transparent;
+}
+
 /* Sidebar: while a clicked link loads (NavLink), it holds the highlight and the old page's link lets go. */
 [data-sidebar] nav:has([data-pending]) a[aria-current="page"]:not(:has([data-pending])) {
   background-color: transparent;

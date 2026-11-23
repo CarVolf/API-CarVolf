@@ -5,7 +5,7 @@ import { exportCsv } from "@/server/export";
 
 /**
  * GET /completed/export: completed jobs for the active branch with the list's filters
- * (?year=&service=&technician=&payment=&q=), capped at COMPLETED_EXPORT_LIMIT rows.
+ * (?year=&technician=&payment=&q=), capped at COMPLETED_EXPORT_LIMIT rows.
  */
 export function GET(request: Request) {
   return exportCsv({

@@ -29,7 +29,7 @@ export default async function ApprovalsPage({ searchParams }: PageProps<"/admin/
 
   return (
     <>
-      <PageHeader title="Pending Approvals" description="Business details garages have asked CarVolf to change. Approving applies the value to the garage straight away." />
+      <PageHeader title="Pending Approvals" description="Business details garages asked to change." />
       <FilterChips
         className="mb-4"
         param="status"

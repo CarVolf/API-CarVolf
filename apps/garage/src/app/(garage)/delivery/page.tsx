@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { PageTabs } from "@/components/layout/page-tabs";
 import Link from "next/link";
 import { ScanLine } from "lucide-react";
 import { ExportCsvButton } from "@/components/data-table/export-button";
@@ -14,7 +15,6 @@ import { QueryTabs } from "@/components/layout/query-tabs";
 import { can } from "@/lib/access";
 import { parseListParams } from "@/lib/list-params";
 import { requireModule } from "@/server/auth/session";
-import { SectionTabs } from "@/components/layout/section-tabs";
 import { TabsRow } from "@/components/layout/tabs-row";
 
 export const metadata: Metadata = { title: "Ready to Deliver" };
@@ -24,7 +24,7 @@ export default async function DeliveryPage({ searchParams }: PageProps<"/deliver
   const sp = await searchParams;
   const params = parseListParams(sp, DELIVERY_SORT);
   const rawTab = typeof sp.tab === "string" ? sp.tab : "";
-  const tab: DeliveryTab = (DELIVERY_TABS as readonly string[]).includes(rawTab) ? (rawTab as DeliveryTab) : "all";
+  const tab: DeliveryTab = (DELIVERY_TABS as readonly string[]).includes(rawTab) ? (rawTab as DeliveryTab) : DELIVERY_TABS[0];
   const { rows, total, counts } = await listDeliveries(ctx, params, tab);
   const tabs = DELIVERY_TABS.map((t) => ({ value: t, label: DELIVERY_TAB_LABELS[t], count: t === "ready" || t === "gate_pass_issued" ? counts[t] : undefined }));
 
@@ -32,9 +32,9 @@ export default async function DeliveryPage({ searchParams }: PageProps<"/deliver
     <>
       <PageHeader
         title="Ready to Deliver"
-        description={`Vehicles at ${ctx.branch.name} whose bill is paid or allowed Pay Later: run the handover checklist and issue the gate pass. Unpaid vehicles wait under Payments.`}
+        description="Paid vehicles: run the checklist and issue the gate pass."
       />
-      <TabsRow
+      <PageTabs
         actions={
           <>
             <ExportCsvButton href="/delivery/export" params={sp} access={ctx.access} module="delivery" />
@@ -42,13 +42,15 @@ export default async function DeliveryPage({ searchParams }: PageProps<"/deliver
               <Button variant="outline" asChild><Link href="/delivery/gate"><ScanLine />Gate View</Link></Button>
             )}
           </>
+        } section="service_order" access={ctx.access} label="Job Cards" />
+      <TabsRow
+        filters={
+          <TableToolbar inline placeholder="Job ID, job card number, gate pass, registration or customer" />
         }
       >
-        <SectionTabs entry="service_order" access={ctx.access} label="Job Cards" className="mb-0" />
+        <QueryTabs param="tab" label="Delivery status" tabs={tabs} value={tab} className="mb-0" />
       </TabsRow>
-      <QueryTabs param="tab" label="Delivery status" tabs={tabs} value={tab} />
       <Card className="gap-0 py-0">
-        <TableToolbar placeholder="Job ID, job card number, gate pass, registration or customer" />
         <DeliveryTable rows={rows} filtered={Boolean(params.q)} tab={tab} />
         <Pagination total={total} page={params.page} size={params.size} />
       </Card>

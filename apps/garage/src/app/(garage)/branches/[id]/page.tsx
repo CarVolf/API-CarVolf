@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
-import { TabsRow } from "@/components/layout/tabs-row";
+import { PageTabs } from "@/components/layout/page-tabs";
 import { notFound } from "next/navigation";
 import { DetailList } from "@/components/layout/detail-list";
 import { PageHeader } from "@/components/layout/page-header";
 import { StatusBadge } from "@/components/carvolf/status-badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsContent } from "@/components/ui/tabs";
 import { BaysTable } from "@/features/branches/bays-table";
 import { BranchEditButton } from "@/features/branches/branch-edit-sheet";
 import { BranchFacilitiesForm } from "@/features/branches/branch-facilities-form";
@@ -21,9 +21,13 @@ import { markerColor, recordStatus } from "@/config/status";
 
 export const metadata: Metadata = { title: "Branch" };
 
-export default async function BranchPage({ params }: PageProps<"/branches/[id]">) {
+export default async function BranchPage({ params, searchParams }: PageProps<"/branches/[id]">) {
   const ctx = await requireModule("branches");
   const { id } = await params;
+  const sp = await searchParams;
+  const TAB_VALUES = ["overview", "bays", "hours", "facilities"] as const;
+  // Tabs are URL views (?tab=), so PageTabs can link them; the first is the default.
+  const tab = TAB_VALUES.find((t) => t === sp.tab) ?? TAB_VALUES[0];
   const [data, locations] = await Promise.all([getBranch(id), getLocationOptions()]);
   if (!data) notFound();
   const b = data.branch;
@@ -43,11 +47,15 @@ export default async function BranchPage({ params }: PageProps<"/branches/[id]">
         title={b.name}
         description={[b.code, b.type, [data.cityName, data.stateName].filter(Boolean).join(", ")].filter(Boolean).join(" · ")}
       />
-
-      <Tabs defaultValue="overview">
-        <TabsRow
-          className="mb-0"
-          actions={
+      <PageTabs
+        label="Branch sections"
+        tabs={[
+          { href: `/branches/${id}`, label: "Overview" },
+          { href: `/branches/${id}?tab=bays`, label: `Bays (${data.bays.length})` },
+          { href: `/branches/${id}?tab=hours`, label: "Hours" },
+          { href: `/branches/${id}?tab=facilities`, label: "Facilities" },
+        ]}
+        actions={
             canEdit ? (
               <BranchEditButton
                 branchId={b.id}
@@ -74,14 +82,9 @@ export default async function BranchPage({ params }: PageProps<"/branches/[id]">
               />
             ) : undefined
         }
-        >
-          <TabsList>
-            <TabsTrigger value="overview">Overview</TabsTrigger>
-            <TabsTrigger value="bays">Bays ({data.bays.length})</TabsTrigger>
-            <TabsTrigger value="hours">Hours</TabsTrigger>
-            <TabsTrigger value="facilities">Facilities</TabsTrigger>
-          </TabsList>
-        </TabsRow>
+      />
+
+      <Tabs value={tab}>
 
         <TabsContent value="overview" className="mt-4 grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">
           <Card>

@@ -1,6 +1,5 @@
 import { PageHeader } from "@/components/layout/page-header";
-import { RouteTabs } from "@/components/layout/route-tabs";
-import { TabsRow } from "@/components/layout/tabs-row";
+import { PageTabs } from "@/components/layout/page-tabs";
 
 const TABS = [
   { href: "/admin/plans", label: "Catalogue" },
@@ -14,9 +13,7 @@ export function PlansHeader({ description, actions, canEdit }: { description: st
   return (
     <>
       <PageHeader title="Plans" description={canEdit ? description : `${description} Only a Super Admin can change prices, plan access and add-ons.`} />
-      <TabsRow actions={actions}>
-        <RouteTabs label="Plans" tabs={TABS} className="mb-0" />
-      </TabsRow>
+      <PageTabs label="Plans" tabs={TABS} actions={actions} />
     </>
   );
 }

@@ -1,12 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ShieldCheck } from "lucide-react";
 import { ExportCsvButton } from "@/components/data-table/export-button";
 import { Pagination } from "@/components/data-table/pagination";
 import { TableToolbar } from "@/components/data-table/table-toolbar";
 import { UrlSelectFilter } from "@/components/data-table/url-select-filter";
 import { PageHeader } from "@/components/layout/page-header";
-import { buttonVariants } from "@/components/ui/button";
+import { PageTabs } from "@/components/layout/page-tabs";
+import { TabsRow } from "@/components/layout/tabs-row";
+import { staffTabs } from "@/features/staff/staff-tabs";
 import { Card } from "@/components/ui/card";
 import { getStaffHeadcount, listStaff, STAFF_SORT, staffFormOptions } from "@/features/staff/queries";
 import { atStaffLimit, canManageRole } from "@/features/staff/rules";
@@ -42,18 +43,13 @@ export default async function StaffPage({ searchParams }: PageProps<"/staff">) {
 
   return (
     <>
-      <PageHeader
-        title="Staff"
-        description={headline}
+      <PageHeader title="Staff" description={headline} />
+      <PageTabs
+        tabs={staffTabs(settings)}
+        label="Staff sections"
         actions={
           <>
-            <ExportCsvButton href="/staff/export" params={sp} access={ctx.access} module="staff" />
-            {settings && (
-              <Link href="/staff/roles" className={buttonVariants({ variant: "outline" })}>
-                <ShieldCheck />
-                Roles & Permissions
-              </Link>
-            )}
+            <ExportCsvButton href="/staff/export" params={sp} access={ctx.access} module="staff" iconOnly />
             {canCreate && <AddStaffButton options={options} rights={rights} disabled={atLimit} />}
           </>
         }
@@ -68,17 +64,24 @@ export default async function StaffPage({ searchParams }: PageProps<"/staff">) {
           </Link>
         </div>
       )}
+      <TabsRow
+        filters={
+          <TableToolbar inline placeholder="Name, employee code, phone or email">
+            <UrlSelectFilter param="role" label="Role" options={options.roles.map((r) => ({ value: r.id, label: r.name }))} />
+            <UrlSelectFilter param="status" label="Status" options={STAFF_STATUSES.map((s) => ({ value: s, label: STAFF_STATUS_LABELS[s] }))} />
+            <UrlSelectFilter param="login" label="Login" options={LOGIN_STATES.map((s) => ({ value: s, label: LOGIN_STATE_LABELS[s] }))} />
+          </TableToolbar>
+        }
+      />
       <Card className="gap-0 py-0">
-        <TableToolbar placeholder="Name, employee code, phone or email">
-          <UrlSelectFilter param="role" label="Role" options={options.roles.map((r) => ({ value: r.id, label: r.name }))} />
-          <UrlSelectFilter param="status" label="Status" options={STAFF_STATUSES.map((s) => ({ value: s, label: STAFF_STATUS_LABELS[s] }))} />
-          <UrlSelectFilter param="login" label="Login" options={LOGIN_STATES.map((s) => ({ value: s, label: LOGIN_STATE_LABELS[s] }))} />
-        </TableToolbar>
         <StaffTable
           rows={rows}
           filtered={Boolean(params.q || filters.roleId || filters.status || filters.login)}
           canCreate={canCreate}
           createAction={<AddStaffButton options={options} rights={rights} disabled={atLimit} variant="outline" />}
+          canEdit={can(ctx.access, "staff", "edit")}
+          canDelete={can(ctx.access, "staff", "delete")}
+          selfId={ctx.staff.id}
         />
         <Pagination total={total} page={params.page} size={params.size} />
       </Card>

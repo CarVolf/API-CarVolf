@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
+import { PageTabs } from "@/components/layout/page-tabs";
 import { TabsRow } from "@/components/layout/tabs-row";
 import { Pagination } from "@/components/data-table/pagination";
 import { TableToolbar } from "@/components/data-table/table-toolbar";
 import { UrlSelectFilter } from "@/components/data-table/url-select-filter";
 import { PageHeader } from "@/components/layout/page-header";
-import { RouteTabs } from "@/components/layout/route-tabs";
 import { Card } from "@/components/ui/card";
 import { MASTER_STATUSES } from "@/features/platform/masters/schemas";
 import { UrlComboboxFilter } from "@/features/platform/masters/ui-kit";
@@ -30,14 +30,17 @@ export default async function ModelsPage({ searchParams }: PageProps<"/admin/mas
   return (
     <>
       <PageHeader title="Vehicle Master" description={vehicleSummary(stats)} />
-      <TabsRow actions={<AddVehicleMasterButton kind="model" pickers={pickers} defaultParentId={makeId} />}>
-        <RouteTabs label="Vehicle master" tabs={VEHICLE_TABS} className="mb-0" />
-      </TabsRow>
+      <PageTabs
+actions={<AddVehicleMasterButton kind="model" pickers={pickers} defaultParentId={makeId} />} tabs={VEHICLE_TABS} label="Vehicle master" />
+      <TabsRow
+        filters={
+          <TableToolbar inline placeholder="Model or manufacturer">
+            <UrlComboboxFilter param="make" label="Manufacturer" options={pickers.makes.map((m) => ({ value: m.id, label: m.name }))} />
+            <UrlSelectFilter param="status" label="Status" options={MASTER_STATUSES.map((s) => ({ value: s, label: masterStatus[s].label }))} />
+          </TableToolbar>
+        }
+      />
       <Card className="gap-0 py-0">
-        <TableToolbar placeholder="Model or manufacturer">
-          <UrlComboboxFilter param="make" label="Manufacturer" options={pickers.makes.map((m) => ({ value: m.id, label: m.name }))} />
-          <UrlSelectFilter param="status" label="Status" options={MASTER_STATUSES.map((s) => ({ value: s, label: masterStatus[s].label }))} />
-        </TableToolbar>
         <ModelsTable rows={rows} filtered={Boolean(params.q || filters.makeId || filters.status)} pickers={pickers} />
         <Pagination total={total} page={params.page} size={params.size} />
       </Card>

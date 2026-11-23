@@ -1,5 +1,6 @@
 "use client";
 
+import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Users } from "lucide-react";
 import { StatusBadge } from "@/components/carvolf/status-badge";
@@ -9,6 +10,8 @@ import { formatMobile } from "@/lib/validation";
 import type { StaffRow } from "./queries";
 import { loginState, markerColor, recordStatus } from "@/config/status";
 import { ClearFiltersButton } from "@/components/data-table/clear-filters";
+import { DeleteDialog, RowActions } from "@/features/platform/masters/ui-kit";
+import { deleteStaff } from "./actions";
 
 const col = columnHelper<StaffRow>();
 
@@ -49,11 +52,58 @@ const columns: Columns<StaffRow> = [
   }),
 ];
 
-export function StaffTable({ rows, filtered, canCreate, createAction }: { rows: StaffRow[]; filtered: boolean; canCreate: boolean; createAction?: React.ReactNode }) {
+export function StaffTable({
+  rows,
+  filtered,
+  canCreate,
+  createAction,
+  canEdit = false,
+  canDelete = false,
+  selfId,
+}: {
+  rows: StaffRow[];
+  filtered: boolean;
+  canCreate: boolean;
+  createAction?: React.ReactNode;
+  /** Staff Edit right: a pencil on each row opens the person with the edit form. */
+  canEdit?: boolean;
+  /** Staff Delete right: a bin on each row (not on your own); the server re-checks the rules. */
+  canDelete?: boolean;
+  selfId?: string;
+}) {
   const router = useRouter();
+  const [deleting, setDeleting] = useState<{ id: string; label: string } | null>(null);
+  const withActions = useMemo<Columns<StaffRow>>(
+    () =>
+      canEdit || canDelete
+        ? [
+            ...columns,
+            col.display({
+              id: "actions",
+              header: () => <span className="sr-only">Actions</span>,
+              cell: ({ row }) => (
+                <RowActions
+                  label={row.original.name}
+                  onEdit={canEdit ? () => router.push(`/staff/${row.original.id}?edit=1`) : undefined}
+                  onDelete={canDelete && row.original.id !== selfId ? () => setDeleting({ id: row.original.id, label: row.original.name }) : undefined}
+                />
+              ),
+            }),
+          ]
+        : columns,
+    [canEdit, canDelete, selfId, router],
+  );
   return (
+    <>
+    <DeleteDialog
+      target={deleting}
+      noun="staff member"
+      description="They leave the staff list, can't sign in to this garage and stop counting toward your plan. Job cards and other records they worked on still show their name."
+      onClose={() => setDeleting(null)}
+      action={deleteStaff}
+    />
     <DataTable
-      columns={columns}
+      columns={withActions}
       data={rows}
       getRowId={(r) => r.id}
       onRowClick={(r) => router.push(`/staff/${r.id}`)}
@@ -72,5 +122,6 @@ export function StaffTable({ rows, filtered, canCreate, createAction }: { rows: 
         )
       }
     />
+    </>
   );
 }

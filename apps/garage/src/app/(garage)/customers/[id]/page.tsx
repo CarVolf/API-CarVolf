@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { TabsRow } from "@/components/layout/tabs-row";
+import { PageTabs } from "@/components/layout/page-tabs";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
@@ -11,7 +11,7 @@ import { StatCard } from "@/components/layout/stat-card";
 import { StatusBadge } from "@/components/carvolf/status-badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsContent } from "@/components/ui/tabs";
 import { CustomerProfileActions } from "@/features/customers/customer-actions-bar";
 import { getCustomer } from "@/features/customers/queries";
 import { CHANNEL_LABELS, CUSTOMER_TYPE_LABELS, GENDER_LABELS } from "@/features/customers/schemas";
@@ -34,9 +34,13 @@ function expiryTag(date: string | null) {
   return null;
 }
 
-export default async function CustomerProfilePage({ params }: PageProps<"/customers/[id]">) {
+export default async function CustomerProfilePage({ params, searchParams }: PageProps<"/customers/[id]">) {
   const ctx = await requireModule("customers");
   const { id } = await params;
+  const sp = await searchParams;
+  const TAB_VALUES = ["overview", "vehicles", "history", "invoices"] as const;
+  // Tabs are URL views (?tab=), so PageTabs can link them; the first is the default.
+  const tab = TAB_VALUES.find((t) => t === sp.tab) ?? TAB_VALUES[0];
   await connection(); // relative dates ("3 days ago") are per request
   const [data, locations] = await Promise.all([getCustomer(id), getLocationOptions()]);
   if (!data || data.customer.deletedAt) notFound();
@@ -49,18 +53,15 @@ export default async function CustomerProfilePage({ params }: PageProps<"/custom
         title={c.name}
         description={[c.code, CUSTOMER_TYPE_LABELS[c.type], c.companyName, `prefers ${CHANNEL_LABELS[c.preferredChannel]}`, data.cityName].filter(Boolean).join(" · ")}
       />
-
-      <div className="mb-4 grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <StatCard label="Vehicles" value={data.vehicles.length} />
-        <StatCard label="Total Jobs" value={data.jobs.length} />
-        <StatCard label="Total Spent" value={formatINR(data.totalSpent / 100)} />
-        <StatCard label="Last Visit" value={lastVisit ? formatRelativeDate(lastVisit) : "—"} />
-      </div>
-
-      <Tabs defaultValue="overview">
-        <TabsRow
-          className="mb-0"
-          actions={
+      <PageTabs
+        label="Customer sections"
+        tabs={[
+          { href: `/customers/${id}`, label: "Overview" },
+          { href: `/customers/${id}?tab=vehicles`, label: `Vehicles (${data.vehicles.length})` },
+          { href: `/customers/${id}?tab=history`, label: "Service History" },
+          { href: `/customers/${id}?tab=invoices`, label: "Invoices" },
+        ]}
+        actions={
             <CustomerProfileActions
               customerId={c.id}
               name={c.name}
@@ -92,14 +93,16 @@ export default async function CustomerProfilePage({ params }: PageProps<"/custom
               }}
             />
         }
-        >
-          <TabsList>
-            <TabsTrigger value="overview">Overview</TabsTrigger>
-            <TabsTrigger value="vehicles">Vehicles ({data.vehicles.length})</TabsTrigger>
-            <TabsTrigger value="history">Service History</TabsTrigger>
-            <TabsTrigger value="invoices">Invoices</TabsTrigger>
-          </TabsList>
-        </TabsRow>
+      />
+
+      <div className="mb-4 grid grid-cols-2 gap-4 lg:grid-cols-4">
+        <StatCard label="Vehicles" value={data.vehicles.length} />
+        <StatCard label="Total Jobs" value={data.jobs.length} />
+        <StatCard label="Total Spent" value={formatINR(data.totalSpent / 100)} />
+        <StatCard label="Last Visit" value={lastVisit ? formatRelativeDate(lastVisit) : "—"} />
+      </div>
+
+      <Tabs value={tab}>
 
         <TabsContent value="overview" className="mt-4 grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">
           <Card>

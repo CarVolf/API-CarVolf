@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
+import { PageTabs } from "@/components/layout/page-tabs";
+import { TabsRow } from "@/components/layout/tabs-row";
 import { Pagination } from "@/components/data-table/pagination";
 import { TableToolbar } from "@/components/data-table/table-toolbar";
 import { PageHeader } from "@/components/layout/page-header";
-import { RouteTabs } from "@/components/layout/route-tabs";
 import { Card } from "@/components/ui/card";
 import { listPlanColumns, listPlanMatrix, listServiceCategories } from "@/features/platform/masters/service-queries";
 import { PlanMatrix } from "@/features/platform/masters/service-ui";
@@ -25,12 +26,17 @@ export default async function PlanAvailabilityPage({ searchParams }: PageProps<"
 
   return (
     <>
-      <PageHeader title="Service Master" description="Which services each plan includes by default. A garage on that plan starts with the ticked services." />
-      <RouteTabs label="Service master" tabs={SERVICE_TABS} />
+      <PageHeader title="Service Master" description="Services each plan includes by default." />
+      <PageTabs
+tabs={SERVICE_TABS} label="Service master" />
+      <TabsRow
+        filters={
+          <TableToolbar inline placeholder="Service name or SAC">
+            <UrlComboboxFilter param="category" label="Category" options={categories.map((c) => ({ value: c.id, label: c.name }))} />
+          </TableToolbar>
+        }
+      />
       <Card className="gap-0 py-0">
-        <TableToolbar placeholder="Service name or SAC">
-          <UrlComboboxFilter param="category" label="Category" options={categories.map((c) => ({ value: c.id, label: c.name }))} />
-        </TableToolbar>
         <PlanMatrix rows={rows} plans={plans} filtered={Boolean(params.q || categoryId)} />
         <Pagination total={total} page={params.page} size={params.size} />
       </Card>

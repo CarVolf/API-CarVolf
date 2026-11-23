@@ -16,7 +16,7 @@ export default async function NewInvoicePage() {
 
   return (
     <>
-      <PageHeader back="/invoices" title="Create Counter Sale" description={`Parts or services sold at ${ctx.branch.name} without a job card. The number is assigned when you issue it.`} />
+      <PageHeader back="/invoices" title="Create Counter Sale" description="Parts or services sold without a job card." />
       <InvoiceForm
         defaults={{
           customerId: "",

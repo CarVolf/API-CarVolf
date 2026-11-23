@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
+import { PageTabs } from "@/components/layout/page-tabs";
 import { Car, CarFront, Users, Wrench } from "lucide-react";
 import { redirect } from "next/navigation";
 import { ExportCsvButton } from "@/components/data-table/export-button";
 import { Pagination } from "@/components/data-table/pagination";
 import { TableToolbar } from "@/components/data-table/table-toolbar";
+import { TabsRow } from "@/components/layout/tabs-row";
 import { UrlSelectFilter } from "@/components/data-table/url-select-filter";
 import { PageHeader } from "@/components/layout/page-header";
 import { StatCard } from "@/components/layout/stat-card";
@@ -48,26 +50,29 @@ async function OwnersAndVehicles({ ctx, sp }: { ctx: GarageContext; sp: SP }) {
 
   return (
     <>
-      <PageHeader
-        title="Vehicles & Customers"
-        description="Every customer with the vehicles they own. Open a row to see their vehicles."
+      <PageHeader title="Vehicles & Customers" description="Customers and the vehicles they own." />
+      {/* Customers as the primary tab under the top bar, with download and Add; filter and search sit above the table. */}
+      <PageTabs
         actions={
           <>
             <ExportCsvButton href="/customers/export" params={sp} access={ctx.access} module="customers" iconOnly />
             {canAddVehicle && <AddVehicleButton />}
           </>
-        }
-      />
+        } tabs={[{ href: "/vehicles", label: "Customers" }]} label="Vehicles and customers" />
       <div className="mb-4 grid grid-cols-2 gap-4 lg:grid-cols-4">
         <StatCard label="Total Customers" value={stats.total} icon={Users} />
         <StatCard label="In Workshop" value={stats.inWorkshop} hint="Customers with an open job" icon={Wrench} />
         <StatCard label="Vehicles" value={stats.vehicles} icon={CarFront} />
         <StatCard label="Multi-Vehicle" value={stats.multiVehicle} hint="Customers with two or more" icon={Car} />
       </div>
+      <TabsRow
+        filters={
+          <TableToolbar inline placeholder="Search name, mobile or registration">
+            <UrlSelectFilter param="type" label="Type" options={CUSTOMER_TYPES.map((t) => ({ value: t, label: CUSTOMER_TYPE_LABELS[t] }))} />
+          </TableToolbar>
+        }
+      />
       <Card className="gap-0 py-0">
-        <TableToolbar title="Customers" placeholder="Search name, mobile or registration">
-          <UrlSelectFilter param="type" label="Type" options={CUSTOMER_TYPES.map((t) => ({ value: t, label: CUSTOMER_TYPE_LABELS[t] }))} />
-        </TableToolbar>
         <OwnersTable
           rows={rows}
           filtered={Boolean(params.q || type)}
@@ -89,27 +94,29 @@ async function VehicleList({ ctx, sp }: { ctx: GarageContext; sp: SP }) {
 
   return (
     <>
-      <PageHeader
-        title="Vehicles"
-        description="Every vehicle registered with this garage, with its owner and service status."
+      <PageHeader title="Vehicles" description="Every vehicle with its owner and status." />
+      <PageTabs
         actions={
           <>
-            <ExportCsvButton href="/vehicles/export" params={sp} access={ctx.access} module="vehicles" />
+            <ExportCsvButton href="/vehicles/export" params={sp} access={ctx.access} module="vehicles" iconOnly />
             {canCreate && <AddVehicleButton />}
           </>
-        }
-      />
+        } tabs={[{ href: "/vehicles", label: "Vehicles" }]} label="Vehicles" />
       <div className="mb-4 grid grid-cols-2 gap-4 lg:grid-cols-4">
         <StatCard label="Total Vehicles" value={stats.total} />
         <StatCard label="In Workshop" value={stats.inWorkshop} />
         <StatCard label="Insurance Due" value={stats.insuranceDue} hint="Expired or due within 30 days" />
         <StatCard label="PUC Due" value={stats.pucDue} hint="Expired or due within 30 days" />
       </div>
+      <TabsRow
+        filters={
+          <TableToolbar inline placeholder="Registration, make, model, owner or mobile">
+            <UrlSelectFilter param="fuel" label="Fuel" options={FUELS.map((f) => ({ value: f, label: FUEL_LABELS[f] }))} />
+            <UrlSelectFilter param="status" label="Status" options={VEHICLE_STATUSES.map((s) => ({ value: s, label: vehicleStatus[s].label }))} />
+          </TableToolbar>
+        }
+      />
       <Card className="gap-0 py-0">
-        <TableToolbar placeholder="Registration, make, model, owner or mobile">
-          <UrlSelectFilter param="fuel" label="Fuel" options={FUELS.map((f) => ({ value: f, label: FUEL_LABELS[f] }))} />
-          <UrlSelectFilter param="status" label="Status" options={VEHICLE_STATUSES.map((s) => ({ value: s, label: vehicleStatus[s].label }))} />
-        </TableToolbar>
         <VehiclesTable rows={rows} filtered={Boolean(params.q || fuel || status)} canCreate={canCreate} canViewCustomers={false} />
         <Pagination total={total} page={params.page} size={params.size} />
       </Card>

@@ -24,7 +24,6 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { todayIST } from "@/features/invoices/billing";
-import { QueryTabs } from "@/components/layout/query-tabs";
 import { EngineerTable } from "@/features/overview/engineer-table";
 import { OverviewFilters } from "@/features/overview/overview-filters";
 import {
@@ -52,6 +51,7 @@ import { WorkshopStatus } from "@/features/overview/workshop-status";
 import { can } from "@/lib/access";
 import { formatAgo, formatDate, formatINR, formatNumber } from "@/lib/format";
 import { requireModule, type GarageContext } from "@/server/auth/session";
+import { PageTabs } from "@/components/layout/page-tabs";
 import { TabsRow } from "@/components/layout/tabs-row";
 
 export const metadata: Metadata = { title: "Overview" };
@@ -119,27 +119,21 @@ export default async function OverviewPage({
       ? formatDate(range.from)
       : `${formatDate(range.from)} – ${formatDate(last)}`;
 
+  const filters = (
+    <OverviewFilters period={f.period} branch={f.branch} activeBranchId={ctx.branch.id} branches={ctx.branches} />
+  );
+
   return (
     <>
       <PageHeader
         title="Overview"
         description={`${branchName} · ${OVERVIEW_PERIOD_LABELS[f.period]}, ${span}`}
       />
-      <TabsRow
-        actions={
-          <>
-            <OverviewFilters
-              period={f.period}
-              branch={f.branch}
-              activeBranchId={ctx.branch.id}
-              branches={ctx.branches}
-            />
-            <ExportCsvButton href="/overview/export" params={new URLSearchParams(qs)} access={ctx.access} module="dashboard" />
-          </>
-        }
-      >
-        <QueryTabs param="tab" label="Overview view" tabs={TABS} value={tab} className="mb-0" />
-      </TabsRow>
+      <PageTabs
+        label="Overview view"
+        tabs={TABS.map((t) => ({ label: t.label, href: `/overview?${new URLSearchParams([...new URLSearchParams(qs), ...(t.value === "overview" ? [] : [["tab", t.value]])])}`.replace(/\?$/, "") }))}
+        actions={<ExportCsvButton href="/overview/export" params={new URLSearchParams(qs)} access={ctx.access} module="dashboard" />}
+      />
       {tab === "overview" ? (
         <OverviewTab
           ctx={ctx}
@@ -147,8 +141,12 @@ export default async function OverviewPage({
           range={range}
           today={today}
           period={f.period}
+          filters={filters}
         />
       ) : (
+        <>
+        {/* The dashboard's filters (period, branch) apply to everything below them. */}
+        <TabsRow filters={filters} />
         <Card className="gap-0 py-0">
           <Suspense fallback={<BlockSkeleton rows={5} />}>
             <Engineers
@@ -167,6 +165,7 @@ export default async function OverviewPage({
             attempts {PERIOD_PHRASE[f.period]}. Active is open job cards now.
           </p>
         </Card>
+        </>
       )}
     </>
   );
@@ -180,19 +179,22 @@ function OverviewTab({
   range,
   today,
   period,
+  filters,
 }: {
   ctx: GarageContext;
   scope: Scope;
   range: Range;
   today: string;
   period: OverviewPeriod;
+  filters: React.ReactNode;
 }) {
   return (
     <>
+      {/* Quick Operations above the headline cards, the period and branch filters facing them on the right. */}
+      <QuickOperations ctx={ctx} filters={filters} />
       <Suspense fallback={<StatsSkeleton />}>
         <Headlines scope={scope} range={range} today={today} period={period} />
       </Suspense>
-      <QuickOperations ctx={ctx} />
       <div className="mb-4 grid gap-4 xl:grid-cols-3">
         <Card className="xl:col-span-2">
           <CardHeader>
@@ -231,7 +233,7 @@ function OverviewTab({
             {can(ctx.access, "payments", "view") && (
               <CardAction>
                 <Link
-                  href="/payments?tab=outstanding"
+                  href="/payments/outstanding"
                   className="text-sm text-primary hover:underline"
                 >
                   View All
@@ -361,7 +363,7 @@ async function Workshop({
   return <WorkshopStatus stages={h.workshop.byStage} />;
 }
 
-function QuickOperations({ ctx }: { ctx: GarageContext }) {
+function QuickOperations({ ctx, filters }: { ctx: GarageContext; filters: React.ReactNode }) {
   const ops = [
     can(ctx.access, "check_in", "create") && {
       href: "/check-in?new=1",
@@ -376,7 +378,7 @@ function QuickOperations({ ctx }: { ctx: GarageContext }) {
       label: "Create Estimate",
     },
     can(ctx.access, "payments", "create") && {
-      href: "/payments?tab=outstanding",
+      href: "/payments/outstanding",
       label: "Record Payment",
     },
     can(ctx.access, "inventory", "edit") && {
@@ -384,7 +386,8 @@ function QuickOperations({ ctx }: { ctx: GarageContext }) {
       label: "Stock Entry",
     },
   ].filter((o): o is { href: string; label: string } => !!o);
-  if (ops.length === 0) return null;
+  // Nothing this person may start from here: the filters keep their place on their own.
+  if (ops.length === 0) return <TabsRow filters={filters} />;
   return (
     <Card size="sm" className="mb-4">
       <CardContent className="flex flex-wrap items-center gap-x-4 gap-y-2">
@@ -399,6 +402,7 @@ function QuickOperations({ ctx }: { ctx: GarageContext }) {
               size="sm" asChild><Link href={o.href}>{o.label}</Link></Button>
           ))}
         </nav>
+        <div className="flex w-full items-center sm:ml-auto sm:w-auto">{filters}</div>
       </CardContent>
     </Card>
   );
@@ -473,7 +477,7 @@ async function PendingQueue({
             {canCollect && (
               <TableCell className="text-right">
                 <Link
-                  href={`/payments?tab=outstanding&q=${encodeURIComponent(r.number)}`}
+                  href={`/payments/outstanding?q=${encodeURIComponent(r.number)}`}
                   className="text-sm text-primary hover:underline"
                 >
                   Collect<span className="sr-only"> {r.number}</span>

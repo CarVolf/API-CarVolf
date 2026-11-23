@@ -31,7 +31,7 @@ export default async function PlansPage({ searchParams }: PageProps<"/admin/plan
     <>
       <PlansHeader
         canEdit={canEdit}
-        description="What each plan costs and allows. Garages keep their current plan when you change it."
+        description="What each plan costs and allows."
         actions={
           canEdit ? (
             <Button asChild><Link href="/admin/plans?edit=new" scroll={false}><Plus />Create Plan</Link></Button>

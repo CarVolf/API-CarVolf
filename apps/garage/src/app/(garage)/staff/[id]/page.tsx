@@ -19,9 +19,10 @@ import { loginState, recordStatus } from "@/config/status";
 
 export const metadata: Metadata = { title: "Staff Member" };
 
-export default async function StaffProfilePage({ params }: PageProps<"/staff/[id]">) {
+export default async function StaffProfilePage({ params, searchParams }: PageProps<"/staff/[id]">) {
   const ctx = await requireModule("staff");
   const { id } = await params;
+  const openEdit = (await searchParams).edit === "1";
   const [data, options] = await Promise.all([getStaff(id), staffFormOptions()]);
   if (!data) notFound();
   const s = data.staff;
@@ -44,6 +45,7 @@ export default async function StaffProfilePage({ params }: PageProps<"/staff/[id
         description={[s.employeeCode, data.roleName ?? "No role", s.designation, s.department].filter(Boolean).join(" · ")}
         actions={
           <StaffProfileActions
+            openEdit={openEdit}
             staffId={s.id}
             name={s.name}
             status={s.status}

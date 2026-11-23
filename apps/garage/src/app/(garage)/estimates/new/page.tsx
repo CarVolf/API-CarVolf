@@ -28,7 +28,7 @@ export default async function NewEstimatePage({ searchParams }: Props) {
     const jobs = await openJobsForEstimate();
     return (
       <>
-        <PageHeader back="/estimates" title="Create Estimate" description={`Choose the visit to quote for. Open jobs at ${ctx.branch.name}, newest first.`} />
+        <PageHeader back="/estimates" title="Create Estimate" description="Choose the open job to quote for." />
         <JobPicker jobs={jobs} branchName={ctx.branch.name} canCheckIn={can(ctx.access, "check_in", "create")} />
       </>
     );
@@ -43,7 +43,7 @@ export default async function NewEstimatePage({ searchParams }: Props) {
     const jobs = await openJobsForEstimate();
     return (
       <>
-        <PageHeader back="/estimates" title="Create Estimate" description={`${job.jobNumber} is ${jobStage[job.stage].label.toLowerCase()}, so it can't get an estimate. Choose an open job.`} />
+        <PageHeader back="/estimates" title="Create Estimate" description={`${job.jobNumber} is ${jobStage[job.stage].label.toLowerCase()}. Choose an open job.`} />
         <JobPicker jobs={jobs} branchName={ctx.branch.name} canCheckIn={can(ctx.access, "check_in", "create")} />
       </>
     );

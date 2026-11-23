@@ -6,7 +6,6 @@ import * as schema from "@/server/db/schema";
 import { InvoiceError } from "@/features/invoices/service";
 import { issueDraftInvoice, reissueInvoice, saveInvoiceDraft, voidAndRestock, type InvoiceDraftInput } from "@/features/invoices/drafts";
 import { adjustStock, readLevel } from "@/server/inventory/stock";
-import { financialYear } from "@/lib/numbering";
 import type { ServiceActor } from "@/features/jobs/service";
 import type { InvoiceLineDraft } from "@/features/invoices/schemas";
 
@@ -17,7 +16,6 @@ describe.skipIf(!url)("invoices (integration)", () => {
   const db = drizzle(pool, { schema, casing: "snake_case" });
   const stamp = Date.now().toString().slice(-8);
   const userId = `inv-test-${stamp}`;
-  const fy = financialYear(new Date());
   let garageId = "";
   let branchId = "";
   let customerId = "";

@@ -16,7 +16,7 @@ export function GET(request: Request) {
     filename: (ctx) => `job-sheets-${ctx.branch.code}`,
     build: async (ctx, sp) => {
       const rawTab = param(sp, "tab") ?? "";
-      const tab: JobSheetTab = (JOB_SHEET_TABS as readonly string[]).includes(rawTab) ? (rawTab as JobSheetTab) : "all";
+      const tab: JobSheetTab = (JOB_SHEET_TABS as readonly string[]).includes(rawTab) ? (rawTab as JobSheetTab) : JOB_SHEET_TABS[0];
       const engineer = param(sp, "engineer") ?? "all";
       const { rows, total } = await listJobSheets(exportListParams(sp, JOB_SHEET_SORT), { tab, status: param(sp, "status"), engineer, date: param(sp, "date") }, ctx);
       return {

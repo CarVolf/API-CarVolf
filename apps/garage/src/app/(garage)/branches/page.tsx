@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Building2 } from "lucide-react";
 import { EmptyState } from "@/components/layout/empty-state";
 import { PageHeader } from "@/components/layout/page-header";
+import { PageTabs } from "@/components/layout/page-tabs";
 import { StatusBadge } from "@/components/carvolf/status-badge";
 import { Card } from "@/components/ui/card";
 import { AddBranchButton } from "@/features/branches/add-branch-button";
@@ -23,9 +24,10 @@ export default async function BranchesPage() {
 
   return (
     <>
-      <PageHeader
-        title="Branches"
-        description={[limit, allowance.planName ? `${allowance.planName} plan` : null].filter(Boolean).join(" · ")}
+      <PageHeader title="Branches" description={[limit, allowance.planName ? `${allowance.planName} plan` : null].filter(Boolean).join(" · ")} />
+      <PageTabs
+        tabs={[{ href: "/branches", label: "Branches" }]}
+        label="Branches"
         actions={canCreate ? <AddBranchButton locations={locations} allowance={allowance} /> : undefined}
       />
       {rows.length === 0 ? (

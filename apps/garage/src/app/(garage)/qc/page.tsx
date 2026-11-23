@@ -5,7 +5,6 @@ import { QcOverview } from "@/features/qc/qc-overview";
 import { QcQueueTable } from "@/features/qc/qc-tables";
 import { qcQueue } from "@/features/qc/queries";
 import { requireModule } from "@/server/auth/session";
-import { SectionTabs } from "@/components/layout/section-tabs";
 
 export const metadata: Metadata = { title: "Quality Control" };
 
@@ -16,8 +15,7 @@ export default async function QcQueuePage() {
   return (
     <>
       <QcOverview
-        branchName={ctx.branch.name}
-        sectionTabs={<SectionTabs entry="service_order" access={ctx.access} label="Job Cards" className="mb-0" />}
+        access={ctx.access}
       />
       <Card className="gap-0 py-0">
         <QcQueueTable rows={rows} now={new Date().toISOString()} />

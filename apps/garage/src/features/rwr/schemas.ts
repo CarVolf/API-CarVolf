@@ -18,7 +18,8 @@ export const RWR_TABS = [
 ] as const;
 export type RwrTab = (typeof RWR_TABS)[number]["key"];
 export const DEFAULT_RWR_PERIOD: RwrPeriod = "all";
-export const DEFAULT_RWR_TAB: RwrTab = "all";
+/** Secondary tabs always open on their first tab. */
+export const DEFAULT_RWR_TAB: RwrTab = RWR_TABS[0].key;
 
 export type RwrReasonKey = keyof typeof RWR_REASONS;
 export const RWR_REASON_KEYS = Object.keys(RWR_REASONS) as RwrReasonKey[];

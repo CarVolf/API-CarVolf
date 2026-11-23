@@ -1,8 +1,7 @@
 import type { Metadata } from "next";
+import { PageTabs } from "@/components/layout/page-tabs";
 import { connection } from "next/server";
 import { PageHeader } from "@/components/layout/page-header";
-import { SectionTabs } from "@/components/layout/section-tabs";
-import { TabsRow } from "@/components/layout/tabs-row";
 import { AwaitingPayment } from "@/features/payments/awaiting-payment";
 import { requireModule } from "@/server/auth/session";
 
@@ -18,10 +17,8 @@ export default async function ServiceOrderPaymentsPage() {
 
   return (
     <>
-      <PageHeader title="Payments" description={`Completed vehicles at ${ctx.branch.name} held until their bill is paid. Paid or Pay Later vehicles move to Ready to Deliver.`} />
-      <TabsRow>
-        <SectionTabs entry="service_order" access={ctx.access} label="Job Cards" className="mb-0" />
-      </TabsRow>
+      <PageHeader title="Payments" description="Completed vehicles waiting for their bill to be paid." />
+      <PageTabs section="service_order" access={ctx.access} label="Job Cards" />
       <AwaitingPayment ctx={ctx} />
     </>
   );

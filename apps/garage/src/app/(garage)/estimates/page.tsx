@@ -7,6 +7,8 @@ import { Pagination } from "@/components/data-table/pagination";
 import { TableToolbar } from "@/components/data-table/table-toolbar";
 import { UrlSelectFilter } from "@/components/data-table/url-select-filter";
 import { PageHeader } from "@/components/layout/page-header";
+import { PageTabs } from "@/components/layout/page-tabs";
+import { TabsRow } from "@/components/layout/tabs-row";
 import { StatCard } from "@/components/layout/stat-card";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -36,12 +38,13 @@ export default async function EstimatesPage({ searchParams }: Props) {
 
   return (
     <>
-      <PageHeader
-        title="Estimates"
-        description={`Quotes for vehicles at ${ctx.branch.name}. Current versions only; approval opens the job card.`}
+      <PageHeader title="Estimates" description="Quotes; approval opens the job card." />
+      <PageTabs
+        label="Estimates"
+        tabs={[{ href: "/estimates", label: "Estimates" }]}
         actions={
           <>
-            <ExportCsvButton href="/estimates/export" params={sp} access={ctx.access} module="estimates" />
+            <ExportCsvButton href="/estimates/export" params={sp} access={ctx.access} module="estimates" iconOnly />
             {canCreate && (
               <Button asChild><Link href="/estimates/new"><Plus />Create Estimate</Link></Button>
             )}
@@ -54,10 +57,14 @@ export default async function EstimatesPage({ searchParams }: Props) {
         <StatCard label="Approved (30 Days)" value={stats.approved30} />
         <StatCard label="Avg. Value" value={stats.avgValue != null ? formatINR(stats.avgValue / 100) : "—"} hint="Estimates sent in the last 30 days" />
       </div>
+      <TabsRow
+        filters={
+          <TableToolbar inline placeholder="Estimate no., Job ID, customer, mobile or registration">
+            <UrlSelectFilter param="status" label="Status" options={STATUS_OPTIONS} />
+          </TableToolbar>
+        }
+      />
       <Card className="gap-0 py-0">
-        <TableToolbar placeholder="Estimate no., Job ID, customer, mobile or registration">
-          <UrlSelectFilter param="status" label="Status" options={STATUS_OPTIONS} />
-        </TableToolbar>
         <EstimatesTable rows={rows} filtered={Boolean(params.q || status)} canCreate={canCreate} />
         <Pagination total={total} page={params.page} size={params.size} />
       </Card>

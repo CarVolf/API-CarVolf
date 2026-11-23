@@ -1,5 +1,8 @@
 import { RouteTabs } from "@/components/layout/route-tabs";
+import { PageTabs } from "@/components/layout/page-tabs";
 import { TabsRow } from "@/components/layout/tabs-row";
+import { sectionTabs } from "@/config/navigation";
+import { visibleModules, type Access } from "@/lib/access";
 import { PageHeader } from "@/components/layout/page-header";
 import { StatCard } from "@/components/layout/stat-card";
 import { Card, CardDescription, CardHeader } from "@/components/ui/card";
@@ -13,22 +16,29 @@ export const QC_TABS = [
 /**
  * Header, stats and tabs shared by the Queue and History tabs. `sectionTabs` (the Service
  * Orders tabs) goes straight under the title, above the stats; the page actions share the
- * first tab row.
+ * first tab row, with `filters` (the table's search and filters) between them.
  */
 export async function QcOverview({
-  branchName,
   actions,
-  sectionTabs,
+  filters,
+  access,
 }: {
-  branchName: string;
   actions?: React.ReactNode;
-  sectionTabs?: React.ReactNode;
+  filters?: React.ReactNode;
+  /** With two or more Job Cards pages open to this person, those are the primary tabs and Queue/History sit below as secondary tabs. */
+  access: Access;
 }) {
   const stats = await qcStats();
+  const jobCardTabs = sectionTabs("service_order", visibleModules(access)).length >= 2;
   return (
     <>
-      <PageHeader title="Quality Control" description={`Pass/fail checks at ${branchName} before a vehicle is ready for delivery.`} />
-      {sectionTabs && <TabsRow actions={actions}>{sectionTabs}</TabsRow>}
+      <PageHeader title="Quality Control" description="Pass/fail checks before delivery." />
+      {/* Primary tabs straight under the top bar: the Job Cards tabs, or QC's own when they're hidden. */}
+      {jobCardTabs ? (
+        <PageTabs section="service_order" access={access} label="Job Cards" actions={actions} />
+      ) : (
+        <PageTabs tabs={[...QC_TABS]} label="Quality control" actions={actions} />
+      )}
       <div className="mb-4 grid grid-cols-2 gap-4 lg:grid-cols-4">
         <StatCard label="Pending QC" value={stats.pending} />
         <StatCard
@@ -55,12 +65,9 @@ export async function QcOverview({
           </CardHeader>
         </Card>
       </div>
-      {sectionTabs ? (
-        <RouteTabs label="Quality control" tabs={QC_TABS} />
-      ) : (
-        <TabsRow actions={actions}>
-          <RouteTabs label="Quality control" tabs={QC_TABS} className="mb-0" />
-        </TabsRow>
+      {/* Below the cards: Queue/History as secondary tabs (when the Job Cards tabs are primary) and the table's filters. */}
+      {(jobCardTabs || filters) && (
+        <TabsRow filters={filters}>{jobCardTabs && <RouteTabs label="Quality control" tabs={QC_TABS} variant="segmented" className="mb-0" />}</TabsRow>
       )}
     </>
   );

@@ -54,7 +54,7 @@ export default async function GatePassPrintPage({ params }: PageProps<"/delivery
       <style>{PRINT_CSS}</style>
       <PageHeader back={`/delivery/${job.id}`}
         title={`Print ${pass.number}`}
-        description="4 × 6 in gate pass. Print at 100% scale; the gate scans the QR or asks for the OTP."
+        description="4 × 6 in. Print at 100% scale."
         actions={
           <>
             <PrintButton label="Print Gate Pass" />

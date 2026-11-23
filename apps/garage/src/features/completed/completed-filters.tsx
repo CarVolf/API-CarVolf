@@ -5,16 +5,14 @@ import { SelectInput } from "@/components/forms/fields";
 import { UrlSelectFilter } from "@/components/data-table/url-select-filter";
 import { PAYMENT_STATES } from "./schemas";
 
-/** Year (default this year, or All Years), service, technician and payment status, all in the URL. */
+/** Year (default this year, or All Years), technician and payment status, all in the URL. */
 export function CompletedFilters({
   years,
   currentYear,
-  services,
   technicians,
 }: {
   years: number[];
   currentYear: number;
-  services: { value: string; label: string }[];
   technicians: { value: string; label: string }[];
 }) {
   const router = useRouter();
@@ -38,7 +36,6 @@ export function CompletedFilters({
           }}
         />
       </div>
-      {services.length > 0 && <UrlSelectFilter param="service" label="Service" options={services} className="w-36" />}
       {technicians.length > 0 && <UrlSelectFilter param="technician" label="Technician" options={technicians} className="w-40" />}
       <UrlSelectFilter param="payment" label="Payment" options={PAYMENT_STATES.map((s) => ({ value: s.value, label: s.label }))} className="w-36" />
     </>

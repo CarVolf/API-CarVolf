@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { PageTabs } from "@/components/layout/page-tabs";
 import { connection } from "next/server";
 import { Pagination } from "@/components/data-table/pagination";
 import { TableToolbar } from "@/components/data-table/table-toolbar";
@@ -16,7 +17,6 @@ import { staffOptions } from "@/features/inspections/queries";
 import { can } from "@/lib/access";
 import { parseListParams } from "@/lib/list-params";
 import { requireModule } from "@/server/auth/session";
-import { SectionTabs } from "@/components/layout/section-tabs";
 import { TabsRow } from "@/components/layout/tabs-row";
 
 export const metadata: Metadata = { title: "Check-In" };
@@ -46,9 +46,9 @@ export default async function CheckInPage({ searchParams }: { searchParams: Prom
     <>
       <PageHeader
         title="Check-In"
-        description={`Vehicles arriving at ${ctx.branch.name}, until the customer chooses inspection, estimate or return.`}
+        description="Arriving vehicles, until the customer decides."
       />
-      <TabsRow
+      <PageTabs
         actions={
           canCreate ? (
             <NewCheckInButton
@@ -59,17 +59,20 @@ export default async function CheckInPage({ searchParams }: { searchParams: Prom
               can={{ createCustomer: can(ctx.access, "customers", "create"), createVehicle: can(ctx.access, "vehicles", "create") }}
             />
           ) : undefined
-        }
-      >
-        <SectionTabs entry="service_order" access={ctx.access} label="Job Cards" className="mb-0" />
-      </TabsRow>
+        } section="service_order" access={ctx.access} label="Job Cards" />
       <div className="mb-4 grid grid-cols-2 gap-4 lg:grid-cols-4">
         <StatCard label="Awaiting Decision" value={stats.awaiting} />
         <StatCard label="Estimates Sent" value={stats.estimatesSent} />
         <StatCard label="Checked In Today" value={stats.today} />
         <StatCard label="RWR (Today)" value={stats.rwrToday} />
       </div>
-      <QueryTabs param="tab" label="Check-in stages" value={tab} tabs={CHECK_IN_TABS.map((t) => ({ value: t.key, label: t.label }))} />
+      <TabsRow
+        filters={
+          <TableToolbar inline placeholder="Job ID, customer, mobile or registration" />
+        }
+      >
+        <QueryTabs param="tab" label="Check-in stages" value={tab} tabs={CHECK_IN_TABS.map((t) => ({ value: t.key, label: t.label }))} className="mb-0" />
+      </TabsRow>
       <ListDetailWorkspace
         param="job"
         label="Selected job"
@@ -86,7 +89,6 @@ export default async function CheckInPage({ searchParams }: { searchParams: Prom
         }
       >
         <Card className="gap-0 py-0">
-          <TableToolbar placeholder="Job ID, customer, mobile or registration" />
           <CheckInTable
             rows={rows}
             now={now.toISOString()}

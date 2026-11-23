@@ -31,7 +31,7 @@ export default async function PrintInvoicePage({ params }: Props) {
       <DocumentStyles />
       <PageHeader back={`/invoices/${inv.id}`}
         title={`Print ${label}`}
-        description="A4. Use your browser's print dialog to print or save as PDF for the customer."
+        description="A4. Print or save as PDF."
         actions={
           <>
             <PrintButton label={memo ? "Print Payment Memo" : "Print Invoice"} />

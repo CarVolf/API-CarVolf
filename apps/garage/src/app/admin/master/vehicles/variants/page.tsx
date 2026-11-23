@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
+import { PageTabs } from "@/components/layout/page-tabs";
 import { TabsRow } from "@/components/layout/tabs-row";
 import { Pagination } from "@/components/data-table/pagination";
 import { TableToolbar } from "@/components/data-table/table-toolbar";
 import { UrlSelectFilter } from "@/components/data-table/url-select-filter";
 import { PageHeader } from "@/components/layout/page-header";
-import { RouteTabs } from "@/components/layout/route-tabs";
 import { Card } from "@/components/ui/card";
 import { FUEL_LABELS, FUELS, MASTER_STATUSES } from "@/features/platform/masters/schemas";
 import { UrlComboboxFilter } from "@/features/platform/masters/ui-kit";
@@ -31,20 +31,23 @@ export default async function VariantsPage({ searchParams }: PageProps<"/admin/m
   return (
     <>
       <PageHeader title="Vehicle Master" description={vehicleSummary(stats)} />
-      <TabsRow actions={<AddVehicleMasterButton kind="variant" pickers={pickers} defaultParentId={modelId} />}>
-        <RouteTabs label="Vehicle master" tabs={VEHICLE_TABS} className="mb-0" />
-      </TabsRow>
+      <PageTabs
+actions={<AddVehicleMasterButton kind="variant" pickers={pickers} defaultParentId={modelId} />} tabs={VEHICLE_TABS} label="Vehicle master" />
+      <TabsRow
+        filters={
+          <TableToolbar inline placeholder="Variant, model or manufacturer">
+            <UrlComboboxFilter param="make" label="Manufacturer" resets={["model"]} options={pickers.makes.map((m) => ({ value: m.id, label: m.name }))} />
+            <UrlComboboxFilter
+              param="model"
+              label="Model"
+              options={models.map((m) => ({ value: m.id, label: filters.makeId ? m.name : `${m.makeName} ${m.name}` }))}
+            />
+            <UrlSelectFilter param="fuel" label="Fuel" options={FUELS.map((f) => ({ value: f, label: FUEL_LABELS[f] }))} />
+            <UrlSelectFilter param="status" label="Status" options={MASTER_STATUSES.map((s) => ({ value: s, label: masterStatus[s].label }))} />
+          </TableToolbar>
+        }
+      />
       <Card className="gap-0 py-0">
-        <TableToolbar placeholder="Variant, model or manufacturer">
-          <UrlComboboxFilter param="make" label="Manufacturer" resets={["model"]} options={pickers.makes.map((m) => ({ value: m.id, label: m.name }))} />
-          <UrlComboboxFilter
-            param="model"
-            label="Model"
-            options={models.map((m) => ({ value: m.id, label: filters.makeId ? m.name : `${m.makeName} ${m.name}` }))}
-          />
-          <UrlSelectFilter param="fuel" label="Fuel" options={FUELS.map((f) => ({ value: f, label: FUEL_LABELS[f] }))} />
-          <UrlSelectFilter param="status" label="Status" options={MASTER_STATUSES.map((s) => ({ value: s, label: masterStatus[s].label }))} />
-        </TableToolbar>
         <VariantsTable rows={rows} filtered={Boolean(params.q || filters.makeId || filters.modelId || filters.fuel || filters.status)} pickers={pickers} />
         <Pagination total={total} page={params.page} size={params.size} />
       </Card>

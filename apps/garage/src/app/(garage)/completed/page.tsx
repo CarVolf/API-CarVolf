@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { PageTabs } from "@/components/layout/page-tabs";
+import { TabsRow } from "@/components/layout/tabs-row";
 import { connection } from "next/server";
 import { ExportCsvButton } from "@/components/data-table/export-button";
 import { Pagination } from "@/components/data-table/pagination";
@@ -13,8 +15,6 @@ import { completedFilterQuery, currentYearIST, parseCompletedFilters } from "@/f
 import { formatINR, formatNumber } from "@/lib/format";
 import { parseListParams } from "@/lib/list-params";
 import { requireModule } from "@/server/auth/session";
-import { SectionTabs } from "@/components/layout/section-tabs";
-import { TabsRow } from "@/components/layout/tabs-row";
 
 export const metadata: Metadata = { title: "Completed Jobs" };
 
@@ -40,19 +40,14 @@ export default async function CompletedPage({ searchParams }: { searchParams: Pr
     <>
       <PageHeader
         title="Completed Jobs"
-        description={`Vehicles delivered from ${ctx.branch.name}, with what was billed and what is still due.`}
+        description="Delivered vehicles, billed and still due."
       />
-      {/* One row: section tabs, then the filters and Export facing them (design system → TabsRow). */}
-      <TabsRow
-        actions={
-          <>
-            <CompletedFilters years={options.years} currentYear={year} services={options.services} technicians={options.technicians} />
-            <ExportCsvButton href="/completed/export" params={new URLSearchParams(qs)} access={ctx.access} module="completed" />
-          </>
-        }
-      >
-        <SectionTabs entry="service_order" access={ctx.access} label="Job Cards" className="mb-0" />
-      </TabsRow>
+      <PageTabs
+        actions={<ExportCsvButton href="/completed/export" params={new URLSearchParams(qs)} access={ctx.access} module="completed" />}
+        section="service_order"
+        access={ctx.access}
+        label="Job Cards"
+      />
       <div className="mb-4 grid grid-cols-2 gap-4 lg:grid-cols-4">
         <StatCard label={`Completed (${period})`} value={stats.completed} />
         <StatCard label="Revenue" value={formatINR(stats.revenue / 100)} hint="Issued invoices on these jobs" />
@@ -63,9 +58,15 @@ export default async function CompletedPage({ searchParams }: { searchParams: Pr
         />
         <StatCard label="Top Spending Customer" value={stats.topSpender?.name ?? "—"} hint={stats.topSpender ? formatINR(stats.topSpender.spent / 100) : undefined} />
       </div>
+      <TabsRow
+        filters={
+          <TableToolbar inline placeholder="Job ID, customer, mobile or registration">
+            <CompletedFilters years={options.years} currentYear={year} technicians={options.technicians} />
+          </TableToolbar>
+        }
+      />
       <Card className="gap-0 py-0">
-        <TableToolbar placeholder="Job ID, customer, mobile or registration" />
-        <CompletedTable rows={rows} filtered={Boolean(filters.q || filters.service || filters.technician || filters.payment) || filters.year !== null} />
+        <CompletedTable rows={rows} filtered={Boolean(filters.q || filters.technician || filters.payment) || filters.year !== null} />
         <Pagination total={total} page={params.page} size={params.size} />
       </Card>
     </>

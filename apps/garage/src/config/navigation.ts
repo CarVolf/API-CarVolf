@@ -52,8 +52,17 @@ export const NAV_ENTRIES = [
   { key: "estimates", label: "Estimates", group: "service", modules: ["estimates"] },
   { key: "rwr", label: "RWR", group: "service", modules: ["rwr"] },
 
-  { key: "billing", label: "Payments & Invoices", group: "finance", modules: ["payments", "invoices"], icon: "invoices" },
-  { key: "purchase_orders", label: "Purchase Orders", group: "finance", modules: ["inventory"], href: "/inventory/purchase-orders", icon: "purchase_orders" },
+  {
+    key: "billing",
+    label: "Payments & Invoices",
+    group: "finance",
+    modules: ["payments", "invoices"],
+    // Invoices, money received, then unpaid invoices by age (its own page under /payments).
+    tabs: ["invoices", "payments", { module: "payments", href: "/payments/outstanding", label: "Outstandings" }],
+    icon: "invoices",
+  },
+  // Purchase Orders and Suppliers share one tab bar (PURCHASE_TABS), so both light this item.
+  { key: "purchase_orders", label: "Purchase Orders", group: "finance", modules: ["inventory"], href: "/inventory/purchase-orders", icon: "purchase_orders", match: ["/inventory/purchase-orders", "/inventory/suppliers"] },
 
   // Opens on the parts list and stays lit on suppliers too; Purchase Orders has its own entry.
   { key: "inventory", label: "Inventory", group: "inventory", modules: ["inventory"], match: ["/inventory"] },
@@ -90,7 +99,8 @@ export function buildNav(visible: readonly ModuleDef[]): NavSection[] {
       items.push({
         key: e.key,
         label: e.label,
-        href: e.href ?? mods[0]?.href ?? screens[0]!.href,
+        // A section opens on its first tab (Payments & Invoices → Invoices), like PageTabs shows it.
+        href: e.href ?? sectionTabs(e.key as NavEntryKey, visible)[0]?.href ?? mods[0]?.href ?? screens[0]!.href,
         icon: e.icon ?? ((mods[0]?.key ?? screens[0]!.module) as ModuleKey),
         match: e.match ? [...e.match] : e.href ? [e.href] : [...mods.map((m) => m.href), ...screens.map((sc) => sc.href)],
       });

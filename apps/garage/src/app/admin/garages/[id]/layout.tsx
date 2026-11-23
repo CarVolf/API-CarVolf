@@ -1,7 +1,6 @@
 import { notFound } from "next/navigation";
-import { TabsRow } from "@/components/layout/tabs-row";
+import { PageTabs } from "@/components/layout/page-tabs";
 import { PageHeader } from "@/components/layout/page-header";
-import { RouteTabs } from "@/components/layout/route-tabs";
 import { StatusBadge } from "@/components/carvolf/status-badge";
 import { GarageActionsMenu } from "@/features/platform/garages/garage-actions";
 import { getGarageHeader, plansForConsole } from "@/features/platform/garages/queries";
@@ -26,7 +25,15 @@ export default async function GarageDetailLayout({ children, params }: LayoutPro
         title={g.name}
         description={[g.code, g.planName ? `${g.planName}${g.cycle ? ` · ${CYCLE_LABELS[g.cycle]}` : ""}` : "No live plan"].join(" · ")}
       />
-      <TabsRow
+      <PageTabs
+        label="Garage sections"
+        tabs={[
+          { href: base, label: "Overview" },
+          { href: `${base}/subscription`, label: "Subscription" },
+          { href: `${base}/usage`, label: "Usage" },
+          { href: `${base}/services`, label: "Services" },
+          { href: `${base}/team`, label: "Team" },
+        ]}
         actions={
           <>
             <StatusBadge tone={tag.color}>{tag.label}</StatusBadge>
@@ -39,19 +46,7 @@ export default async function GarageDetailLayout({ children, params }: LayoutPro
             {ctx.platform.role === "super_admin" && <OpenGarageButton garageId={g.id} />}
           </>
         }
-      >
-        <RouteTabs
-          label="Garage sections"
-          tabs={[
-            { href: base, label: "Overview" },
-            { href: `${base}/subscription`, label: "Subscription" },
-            { href: `${base}/usage`, label: "Usage" },
-            { href: `${base}/services`, label: "Services" },
-            { href: `${base}/team`, label: "Team" },
-          ]}
-          className="mb-0"
-        />
-      </TabsRow>
+      />
       {children}
     </>
   );

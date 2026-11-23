@@ -27,8 +27,9 @@ vi.mock("@/server/auth/session", () => {
 describe("completed filters", () => {
   const now = new Date("2026-11-14T06:00:00Z");
   it("defaults to this year in India and round-trips", () => {
-    expect(parseCompletedFilters({}, now)).toMatchObject({ year: 2026, service: undefined, payment: undefined });
-    expect(parseCompletedFilters({ year: "all", payment: "overdue", service: "nope" }, now)).toMatchObject({ year: null, payment: "overdue", service: undefined });
+    expect(parseCompletedFilters({}, now)).toMatchObject({ year: 2026, payment: undefined });
+    // ?service= is no longer a filter: an old link with it lists everything.
+    expect(parseCompletedFilters({ year: "all", payment: "overdue", service: "nope" }, now)).toEqual({ year: null, technician: undefined, payment: "overdue", q: undefined });
     expect(parseCompletedFilters({}, new Date("2026-12-31T19:00:00Z")).year).toBe(2027); // already 1 Jan in India
     expect(completedFilterQuery({ year: 2025, payment: "paid" }, now)).toBe("year=2025&payment=paid");
     expect(completedFilterQuery({ year: 2026 }, now)).toBe("");
@@ -188,12 +189,11 @@ describe.skipIf(!url)("completed jobs (integration)", () => {
     expect(by[jobs.j1!]!.completedAt).toBe("2026-03-10T04:30:00.000Z");
   });
 
-  it("filters by year (India time), service, technician, payment and search", async () => {
+  it("filters by year (India time), technician, payment and search", async () => {
     const ids = async (x: Partial<CompletedFilters>) => (await q.listCompleted(garageId, branchId, f(x), { page: 1, size: 25 }, db)).rows.map((r) => r.id).sort();
     expect(await ids({ year: 2025 })).toEqual([jobs.j4]); // 31 Dec 2025, 8 pm IST
     expect(await ids({ year: null })).toHaveLength(5);
     expect(await ids({ technician: e1 })).toEqual([jobs.j1, jobs.j3].sort());
-    expect(await ids({ service: s1 })).toEqual([jobs.j1, jobs.j3].sort());
     expect(await ids({ payment: "overdue" })).toEqual([jobs.j3]);
     expect(await ids({ payment: "partial" })).toEqual([jobs.j2]);
     expect(await ids({ payment: "not_invoiced" })).toEqual([jobs.j5]);

@@ -6,10 +6,12 @@ import { Search } from "lucide-react";
 import { Input } from "@/components/ui/input";
 
 /**
- * Debounced search box bound to ?q=. Extra filters go in `children`. With `title`, the card's
- * heading sits on the left and the search and filters face it on the right.
+ * Debounced search box bound to ?q=, always at the far right. Extra filters go in `children`,
+ * before it. With `title`, the card's
+ * heading sits on the left and the search and filters face it on the right. With `inline`, it is
+ * the group for the `filters` slot of `TabsRow` (same line as the tabs and buttons).
  */
-export function TableToolbar({ placeholder = "Search…", title, children }: { placeholder?: string; title?: string; children?: React.ReactNode }) {
+export function TableToolbar({ placeholder = "Search…", title, inline = false, children }: { placeholder?: string; title?: string; inline?: boolean; children?: React.ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
   const params = useSearchParams();
@@ -29,26 +31,35 @@ export function TableToolbar({ placeholder = "Search…", title, children }: { p
   }, [value, params, pathname, router]);
 
   const search = (
-    <div className="relative w-full max-w-xs">
+    // One search box everywhere: 320px, shrinking to 192px when the row runs out of room.
+    <div className="relative w-80 min-w-48 shrink">
       <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
       <Input aria-label="Search" value={value} onChange={(e) => setValue(e.target.value)} placeholder={placeholder} className="pl-9" />
     </div>
   );
+  if (inline) {
+    return (
+      <div role="search" className="flex max-w-full flex-wrap items-center justify-end gap-2 md:flex-nowrap">
+        {children}
+        {search}
+      </div>
+    );
+  }
   if (title) {
     return (
-      <div className="flex flex-wrap items-center justify-between gap-3 p-5">
-        <h2 className="text-base font-medium text-foreground">{title}</h2>
-        <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto sm:justify-end">
-          {search}
+      <div className="flex flex-wrap items-center justify-between gap-3 p-5 sm:flex-nowrap">
+        <h2 className="shrink-0 text-base font-medium text-foreground">{title}</h2>
+        <div className="flex min-w-0 flex-wrap items-center justify-end gap-2 sm:flex-nowrap">
           {children}
+          {search}
         </div>
       </div>
     );
   }
   return (
-    <div className="flex flex-wrap items-center gap-2 p-4">
-      {search}
+    <div className="flex flex-wrap items-center justify-end gap-2 p-4">
       {children}
+      {search}
     </div>
   );
 }

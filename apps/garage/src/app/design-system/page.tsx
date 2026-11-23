@@ -42,7 +42,7 @@ export default function DesignSystemPage() {
     <div className="mx-auto w-full max-w-5xl p-6 md:p-10">
       <PageHeader
         title="Design System"
-        description="CarVolf identity on Ghost-UI foundations, Medusa UI structure. Spec: docs/design/design-system.md"
+        description="CarVolf UI on Ghost-UI foundations."
         actions={
           <>
             <Button variant="outline">Export</Button>

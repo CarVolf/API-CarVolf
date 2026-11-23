@@ -294,7 +294,7 @@ describe.skipIf(!url)("notifications (integration)", () => {
     due.setUTCDate(due.getUTCDate() - 40);
     await db.update(schema.invoice).set({ dueDate: due.toISOString().slice(0, 10) }).where(eq(schema.invoice.id, draft!.id));
     const overdue = (await alerts.loadBusinessAlerts(admin, db)).find((a) => a.key === "overdue_invoices")!;
-    expect(overdue).toMatchObject({ severity: "warning", href: "/payments?tab=outstanding" });
+    expect(overdue).toMatchObject({ severity: "warning", href: "/payments/outstanding" });
     expect(overdue.body).toContain("1,000.00");
 
     // Awaiting parts: a job card at b1 waiting for parts.

@@ -26,3 +26,25 @@ describe("Job Cards section", () => {
     expect(sectionTabs("service_order", only("job_sheets", "delivery")).map((t) => t.label)).not.toContain("Payments");
   });
 });
+
+describe("section links", () => {
+  it("open every section on its first tab", () => {
+    const visible = MODULES.filter((m) => m.release <= 1);
+    const items = buildNav(visible).flatMap((g) => g.items);
+    const billing = items.find((i) => i.key === "billing")!;
+    expect(billing.href).toBe("/invoices"); // Invoices is the first tab, before Payments
+    for (const key of ["service_order", "billing", "settings"] as const) {
+      const item = items.find((i) => i.key === key)!;
+      expect(item.href).toBe(sectionTabs(key, visible)[0]!.href);
+    }
+  });
+});
+
+describe("purchase orders", () => {
+  it("lights Purchase Orders on its own pages and Suppliers, Inventory on parts", () => {
+    const nav = buildNav(MODULES.filter((m) => m.release <= 1)).flatMap((g) => g.items);
+    expect(activeNavKey(nav, "/inventory/purchase-orders")).toBe("purchase_orders");
+    expect(activeNavKey(nav, "/inventory/suppliers")).toBe("purchase_orders");
+    expect(activeNavKey(nav, "/inventory/parts")).toBe("inventory");
+  });
+});

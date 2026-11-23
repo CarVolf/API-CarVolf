@@ -28,7 +28,7 @@ export default async function AdminUsersPage({ searchParams }: PageProps<"/admin
     <>
       <PageHeader
         title="Admin Users"
-        description={canManage ? "Who can open the platform console, and which areas each Admin sees." : "Who can open the platform console. Only Super Admins change access."}
+        description={canManage ? "Console access and each Admin's areas." : "Console access. Only Super Admins change it."}
         actions={canManage ? <InviteAdminButton /> : undefined}
       />
       <div className="mb-4 grid grid-cols-2 gap-4 lg:grid-cols-4">

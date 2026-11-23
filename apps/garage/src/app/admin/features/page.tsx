@@ -28,7 +28,7 @@ export default async function FeaturesPage({ searchParams }: PageProps<"/admin/f
 
   return (
     <>
-      <PageHeader title="Garage Features" description="Turn a module on or off for one garage, whatever its plan says. Staff still need the role right to open a module." />
+      <PageHeader title="Garage Features" description="Turn a module on or off for one garage." />
       <div className="grid gap-4 lg:grid-cols-[320px_minmax(0,1fr)] lg:items-start">
         <GarageList garages={garages} selectedId={selected ? selected.garage.id : null} />
         <div className="min-w-0">

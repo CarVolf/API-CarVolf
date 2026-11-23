@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { PageTabs } from "@/components/layout/page-tabs";
 import { connection } from "next/server";
 import { Clock } from "lucide-react";
 import { DetailList } from "@/components/layout/detail-list";
@@ -13,7 +14,6 @@ import { can } from "@/lib/access";
 import { formatDate, formatINR } from "@/lib/format";
 import { requireModule } from "@/server/auth/session";
 import { subscriptionStatus, activeState } from "@/config/status";
-import { SectionTabs } from "@/components/layout/section-tabs";
 
 export const metadata: Metadata = { title: "Subscription" };
 
@@ -33,7 +33,7 @@ export default async function SubscriptionPage() {
   return (
     <>
       <PageHeader title="Subscription" description={`${data.garageName}'s CarVolf plan, usage and add-ons.`} />
-      <SectionTabs entry="settings" access={ctx.access} label="Settings" />
+      <PageTabs section="settings" access={ctx.access} label="Settings" />
       <div className="flex flex-col gap-4">
         {pendingRequest && (
           <div role="status" className="flex items-start gap-3 rounded-md border border-warning/30 bg-warning-subtle p-3 text-sm text-warning-text">

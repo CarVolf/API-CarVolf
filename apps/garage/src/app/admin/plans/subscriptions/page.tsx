@@ -45,7 +45,7 @@ export default async function SubscriptionsPage({ searchParams }: PageProps<"/ad
 
   return (
     <>
-      <PlansHeader canEdit={ctx.platform.role === "super_admin"} description="Every garage's plan, billing cycle and renewal. Change a garage's plan from Garages." />
+      <PlansHeader canEdit={ctx.platform.role === "super_admin"} description="Every garage's plan, cycle and renewal." />
 
       <div className="mb-4 grid grid-cols-2 gap-4 lg:grid-cols-4">
         <StatCard label="MRR" value={inr(totals.mrr)} hint={totals.unpriced ? `Plus ${totals.unpriced} contact-sales garages without a price` : "Active and past-due subscriptions"} />

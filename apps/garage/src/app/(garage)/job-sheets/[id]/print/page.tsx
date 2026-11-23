@@ -51,7 +51,7 @@ export default async function PrintJobSheetPage({
       <PageHeader
         back={`/job-sheets/${wo.id}`}
         title={`Print ${wo.number}`}
-        description="A4 job card for the workshop: tasks to tick, parts and labour, signatures."
+        description="A4 job card for the workshop."
         actions={
           <>
             <PrintButton label="Print Job Card" />

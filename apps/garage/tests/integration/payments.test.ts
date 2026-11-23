@@ -7,7 +7,6 @@ import { issueInvoice, todayIST } from "@/features/invoices/billing";
 import { PaymentError, recordPayment } from "@/features/payments/service";
 import { allocateOldestFirst } from "@/features/payments/schemas";
 import { outstandingForExport } from "@/features/payments/queries";
-import { financialYear } from "@/lib/numbering";
 import type { ServiceActor } from "@/features/jobs/service";
 
 const url = process.env.TEST_DATABASE_URL;

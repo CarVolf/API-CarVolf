@@ -1,4 +1,5 @@
 import { NumberingForm } from "@/features/settings/numbering-form";
+import { PageTabs } from "@/components/layout/page-tabs";
 import type { Metadata } from "next";
 import { formatMobile } from "@/lib/validation";
 import { PageHeader } from "@/components/layout/page-header";
@@ -13,7 +14,6 @@ import { TaxRatesTable } from "@/features/settings/tax-rates";
 import { WorkflowForm } from "@/features/settings/workflow-form";
 import { can } from "@/lib/access";
 import { requireModule } from "@/server/auth/session";
-import { SectionTabs } from "@/components/layout/section-tabs";
 
 export const metadata: Metadata = { title: "Settings" };
 
@@ -27,8 +27,8 @@ export default async function SettingsPage() {
 
   return (
     <>
-      <PageHeader title="Settings" description="Company details, service workflow, GST rates, documents and alerts for this garage." />
-      <SectionTabs entry="settings" access={ctx.access} label="Settings" />
+      <PageHeader title="Settings" description="Company, workflow, GST, documents and alerts." />
+      <PageTabs section="settings" access={ctx.access} label="Settings" />
       <Tabs defaultValue="company">
         <TabsList>
           <TabsTrigger value="company">Company</TabsTrigger>

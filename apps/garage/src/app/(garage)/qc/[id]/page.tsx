@@ -1,11 +1,10 @@
 import type { Metadata } from "next";
-import { TabsRow } from "@/components/layout/tabs-row";
+import { PageTabs } from "@/components/layout/page-tabs";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ClipboardCheck } from "lucide-react";
 import { EmptyState } from "@/components/layout/empty-state";
 import { PageHeader } from "@/components/layout/page-header";
-import { RouteTabs } from "@/components/layout/route-tabs";
 import { StatusBadge } from "@/components/carvolf/status-badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -38,15 +37,12 @@ export default async function QcChecklistPage({ params }: PageProps<"/qc/[id]">)
         title={`QC · ${wo.number}`}
         description={`Attempt ${data.checks.length + 1}${data.engineer ? ` · Engineer ${data.engineer}` : ""}${data.bayName ? ` · ${data.bayName}` : ""}`}
       />
-      <TabsRow
+      <PageTabs
         actions={
           can(ctx.access, "job_sheets", "view") ? (
             <Button variant="outline" size="lg" asChild><Link href={`/job-sheets/${wo.id}`}>Open Job Card</Link></Button>
           ) : undefined
-        }
-      >
-        <RouteTabs label="Quality control" tabs={[QC_TABS[0]!, { href: `/qc/${wo.id}`, label: "Checklist" }, QC_TABS[1]!]} className="mb-0" />
-      </TabsRow>
+        } tabs={[QC_TABS[0]!, { href: `/qc/${wo.id}`, label: "Checklist" }, QC_TABS[1]!]} label="Quality control" />
       <div className="mb-4">
         <JobStrip job={job} />
       </div>

@@ -54,7 +54,7 @@ export default async function RwrReportPage({ searchParams }: { searchParams: Pr
       <DocumentStyles />
       <PageHeader back={rwrHref(filters)}
         title="RWR Report"
-        description={`${periodLabel(filters.period)} at ${ctx.branch.name}. Print or save as PDF from the print dialog.`}
+        description={`${periodLabel(filters.period)} at ${ctx.branch.name}.`}
         actions={
           <>
             <PrintButton label="Print Report" />

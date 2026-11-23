@@ -34,7 +34,7 @@ export default async function EditInvoicePage({ params }: Props) {
     <>
       <PageHeader back={`/invoices/${id}`}
         title={data.job ? `Draft Invoice for ${data.job.jobNumber}` : "Edit Counter Sale"}
-        description={data.job ? "Drafted from the job card when QC passed. Adjust lines, discounts and GST before issuing." : "Draft: changes replace this draft."}
+        description={data.job ? "Drafted from the job card. Adjust before issuing." : "Draft: changes replace this draft."}
       />
       <InvoiceForm
         invoiceId={inv.id}

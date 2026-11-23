@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
+import { PageTabs } from "@/components/layout/page-tabs";
+import { TabsRow } from "@/components/layout/tabs-row";
 import { Pagination } from "@/components/data-table/pagination";
 import { TableToolbar } from "@/components/data-table/table-toolbar";
 import { UrlSelectFilter } from "@/components/data-table/url-select-filter";
 import { PageHeader } from "@/components/layout/page-header";
-import { TabsRow } from "@/components/layout/tabs-row";
 import { Card } from "@/components/ui/card";
 import { stockStatus } from "@/config/status";
 import { CarFilter } from "@/features/inventory/parts/car-filter";
@@ -12,7 +13,7 @@ import { adjustableParts, listParts, PART_SORT, partFilterOptions, partFormOptio
 import { can } from "@/lib/access";
 import { parseListParams } from "@/lib/list-params";
 import { requireModule } from "@/server/auth/session";
-import { InventoryTabs } from "@/features/inventory/inventory-tabs";
+import { INVENTORY_TABS } from "@/features/inventory/inventory-tabs";
 
 export const metadata: Metadata = { title: "Parts Catalogue" };
 
@@ -49,16 +50,19 @@ export default async function PartsPage({ searchParams }: PageProps<"/inventory/
         title="Parts Catalogue"
         description={`Stock shown for ${ctx.branch.name}.`}
       />
-      <TabsRow actions={rights.create || rights.edit || rights.export ? <PartsHeaderActions {...shared} /> : undefined}>
-        <InventoryTabs className="mb-0" />
-      </TabsRow>
+      <PageTabs
+actions={rights.create || rights.edit || rights.export ? <PartsHeaderActions {...shared} /> : undefined} tabs={INVENTORY_TABS} label="Inventory sections" />
+      <TabsRow
+        filters={
+          <TableToolbar inline placeholder="Name, part number or brand">
+            <UrlSelectFilter param="category" label="Category" options={filterOptions.categories.map((c) => ({ value: c, label: c }))} />
+            <UrlSelectFilter param="brand" label="Brand" options={filterOptions.brands.map((b) => ({ value: b, label: b }))} />
+            <CarFilter makes={filterOptions.makes} models={filterOptions.models} />
+            <UrlSelectFilter param="stock" label="Stock" options={STOCK_FILTERS.map((s) => ({ value: s, label: stockStatus[s].label }))} />
+          </TableToolbar>
+        }
+      />
       <Card className="gap-0 py-0">
-        <TableToolbar placeholder="Name, part number or brand">
-          <UrlSelectFilter param="category" label="Category" options={filterOptions.categories.map((c) => ({ value: c, label: c }))} />
-          <UrlSelectFilter param="brand" label="Brand" options={filterOptions.brands.map((b) => ({ value: b, label: b }))} />
-          <CarFilter makes={filterOptions.makes} models={filterOptions.models} />
-          <UrlSelectFilter param="stock" label="Stock" options={STOCK_FILTERS.map((s) => ({ value: s, label: stockStatus[s].label }))} />
-        </TableToolbar>
         <PartsTable rows={rows} filtered={filtered} {...shared} />
         <Pagination total={total} page={params.page} size={params.size} />
       </Card>

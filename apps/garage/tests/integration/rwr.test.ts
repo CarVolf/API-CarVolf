@@ -28,11 +28,13 @@ vi.mock("@/server/auth/session", () => {
 
 describe("rwr filters", () => {
   it("parses and round-trips the URL filters with defaults", () => {
-    expect(parseRwrFilters({})).toEqual({ period: "all", tab: "all", reason: undefined, q: undefined });
-    const f = parseRwrFilters(new URLSearchParams("period=7&tab=all&reason=cost_too_high&q=MH12"));
-    expect(f).toEqual({ period: "7", tab: "all", reason: "cost_too_high", q: "MH12" });
-    expect(rwrFilterQuery(f)).toBe("period=7&reason=cost_too_high&q=MH12"); // "all" is the default tab, so it stays out of the URL
-    expect(parseRwrFilters({ period: "365", tab: "x", reason: "nope" })).toMatchObject({ period: "all", tab: "all", reason: undefined });
+    // Secondary tabs open on their first tab (Awaiting Handover).
+    expect(parseRwrFilters({})).toEqual({ period: "all", tab: "awaiting", reason: undefined, q: undefined });
+    const f = parseRwrFilters(new URLSearchParams("period=7&tab=awaiting&reason=cost_too_high&q=MH12"));
+    expect(f).toEqual({ period: "7", tab: "awaiting", reason: "cost_too_high", q: "MH12" });
+    expect(rwrFilterQuery(f)).toBe("period=7&reason=cost_too_high&q=MH12"); // the default tab stays out of the URL
+    expect(rwrFilterQuery({ ...f, tab: "all" })).toBe("period=7&tab=all&reason=cost_too_high&q=MH12");
+    expect(parseRwrFilters({ period: "365", tab: "x", reason: "nope" })).toMatchObject({ period: "all", tab: "awaiting", reason: undefined });
   });
 });
 

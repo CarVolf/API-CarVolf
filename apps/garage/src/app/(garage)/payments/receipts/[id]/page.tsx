@@ -29,7 +29,7 @@ export default async function ReceiptPage({ params }: Props) {
       <DocumentStyles />
       <PageHeader back={back.href}
         title={`Receipt ${p.receiptNumber}`}
-        description={`${formatINR(p.amount / 100)} from ${r.customerName} by ${PAYMENT_METHODS[p.method]}. Print or save as PDF for the customer.`}
+        description={`${formatINR(p.amount / 100)} from ${r.customerName} by ${PAYMENT_METHODS[p.method]}.`}
         actions={
           <>
             <PrintButton label="Print Receipt" />

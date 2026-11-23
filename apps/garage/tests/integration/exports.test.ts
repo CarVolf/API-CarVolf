@@ -332,8 +332,8 @@ describe.skipIf(!url)("CSV exports (integration)", () => {
 
       // Unfiltered, garage B sees its rows and none of garage A's. For job cards and delivery,
       // "All" is only what that page works on (open job cards, vehicles still to leave), so a
-      // row in another state stays out.
-      const all = (await lines(await GET(req("")))).join("\n");
+      // row in another state stays out. Those two open on their first tab without ?tab=, so ask for All.
+      const all = (await lines(await GET(req(c.name === "job cards" || c.name === "delivery" ? "tab=all" : "")))).join("\n");
       expect(all).toContain(c.match("B"));
       if (c.name !== "job cards" && c.name !== "delivery") expect(all).toContain(c.excluded("B"));
       expect(all).not.toContain(c.match("A"));

@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { PageTabs } from "@/components/layout/page-tabs";
+import { TabsRow } from "@/components/layout/tabs-row";
 import { Pagination } from "@/components/data-table/pagination";
 import { TableToolbar } from "@/components/data-table/table-toolbar";
 import { UrlSelectFilter } from "@/components/data-table/url-select-filter";
@@ -10,7 +12,6 @@ import { InspectionsTable } from "@/features/inspections/inspections-table";
 import { INSPECTION_SORT, INSPECTION_STATUSES, inspectionStats, listInspections } from "@/features/inspections/queries";
 import { parseListParams } from "@/lib/list-params";
 import { requireModule } from "@/server/auth/session";
-import { SectionTabs } from "@/components/layout/section-tabs";
 
 export const metadata: Metadata = { title: "Inspections" };
 
@@ -26,17 +27,22 @@ export default async function InspectionsPage({ searchParams }: { searchParams: 
 
   return (
     <>
-      <PageHeader title="Inspections" description={`Checklists at ${ctx.branch.name}. Completing one opens the job card.`} />
-      <SectionTabs entry="service_order" access={ctx.access} label="Job Cards" />
+      <PageHeader title="Inspections" description="Checklists; completing one opens the job card." />
+      <PageTabs
+section="service_order" access={ctx.access} label="Job Cards" />
       <div className="mb-4 grid grid-cols-2 gap-4 lg:grid-cols-3">
         <StatCard label="Pending" value={stats.pending} />
         <StatCard label="Completed Today" value={stats.completedToday} />
         <StatCard label="Issues Flagged" value={stats.issues} hint="On pending and today's inspections" />
       </div>
+      <TabsRow
+        filters={
+          <TableToolbar inline placeholder="Inspection no., Job ID, customer or registration">
+            <UrlSelectFilter param="status" label="Status" options={INSPECTION_STATUSES.map((s) => ({ value: s, label: inspectionStatus[s].label }))} />
+          </TableToolbar>
+        }
+      />
       <Card className="gap-0 py-0">
-        <TableToolbar placeholder="Inspection no., Job ID, customer or registration">
-          <UrlSelectFilter param="status" label="Status" options={INSPECTION_STATUSES.map((s) => ({ value: s, label: inspectionStatus[s].label }))} />
-        </TableToolbar>
         <InspectionsTable rows={rows} filtered={Boolean(params.q || status)} />
         <Pagination total={total} page={params.page} size={params.size} />
       </Card>

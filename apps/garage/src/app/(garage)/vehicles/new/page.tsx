@@ -20,7 +20,7 @@ export default async function NewCustomerVehiclePage({ searchParams }: PageProps
     <>
       <PageHeader back="/vehicles"
         title={owner ? `Add Vehicle for ${owner.name}` : "Add Customer & Vehicle"}
-        description={owner ? "The vehicle is added to this customer." : "Every customer comes in with their vehicle. Search the name first to avoid a duplicate."}
+        description={owner ? "The vehicle is added to this customer." : "Search the customer first to avoid a duplicate."}
       />
       <CustomerVehiclePage master={master} locations={locations} initialCustomer={owner} canCreateCustomer={can(ctx.access, "customers", "create")} />
     </>

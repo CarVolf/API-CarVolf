@@ -23,14 +23,15 @@ export function AddBranchButton({ locations, allowance }: { locations: LocationO
   const [open, setOpen] = useState(false);
   if (!allowance.canAdd) {
     return (
-      <div className="flex flex-col items-end gap-1">
+      // The limit note sits beside the button so it stays centred on the tabs line.
+      <div className="flex items-center gap-3">
+        <span className="text-xs text-muted-foreground">
+          Your plan allows {allowance.max} branch{allowance.max === 1 ? "" : "es"}.
+        </span>
         <Button disabled>
           <Plus />
           Add Branch
         </Button>
-        <span className="text-xs text-muted-foreground">
-          Your plan allows {allowance.max} branch{allowance.max === 1 ? "" : "es"}.
-        </span>
       </div>
     );
   }

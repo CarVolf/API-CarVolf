@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
+import { PageTabs } from "@/components/layout/page-tabs";
 import { TabsRow } from "@/components/layout/tabs-row";
 import { Pagination } from "@/components/data-table/pagination";
 import { TableToolbar } from "@/components/data-table/table-toolbar";
 import { UrlSelectFilter } from "@/components/data-table/url-select-filter";
 import { PageHeader } from "@/components/layout/page-header";
-import { RouteTabs } from "@/components/layout/route-tabs";
 import { Card } from "@/components/ui/card";
 import { listPartBrands, PART_BRAND_SORT, partsMasterStats } from "@/features/platform/masters/parts-queries";
 import { AddPartsMasterButton, PartBrandsTable } from "@/features/platform/masters/parts-ui";
@@ -23,13 +23,16 @@ export default async function PartBrandsPage({ searchParams }: PageProps<"/admin
   return (
     <>
       <PageHeader title="Parts Master" description={partsSummary(stats)} />
-      <TabsRow actions={<AddPartsMasterButton kind="brand" />}>
-        <RouteTabs label="Parts master" tabs={PARTS_TABS} className="mb-0" />
-      </TabsRow>
+      <PageTabs
+actions={<AddPartsMasterButton kind="brand" />} tabs={PARTS_TABS} label="Parts master" />
+      <TabsRow
+        filters={
+          <TableToolbar inline placeholder="Brand name">
+            <UrlSelectFilter param="type" label="Type" options={[{ value: "oem", label: "OEM" }, { value: "aftermarket", label: "Aftermarket" }]} />
+          </TableToolbar>
+        }
+      />
       <Card className="gap-0 py-0">
-        <TableToolbar placeholder="Brand name">
-          <UrlSelectFilter param="type" label="Type" options={[{ value: "oem", label: "OEM" }, { value: "aftermarket", label: "Aftermarket" }]} />
-        </TableToolbar>
         <PartBrandsTable rows={rows} filtered={Boolean(params.q || oem)} />
         <Pagination total={total} page={params.page} size={params.size} />
       </Card>

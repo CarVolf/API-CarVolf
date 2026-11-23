@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { TabsRow } from "@/components/layout/tabs-row";
+import { PageTabs } from "@/components/layout/page-tabs";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
@@ -11,7 +11,7 @@ import { StatCard } from "@/components/layout/stat-card";
 import { StatusBadge } from "@/components/carvolf/status-badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsContent } from "@/components/ui/tabs";
 import { getVehicleMaster } from "@/features/master/vehicle-master";
 import { getVehicle } from "@/features/vehicles/queries";
 import { reminderTag, todayInIndia } from "@/features/vehicles/reminders";
@@ -27,9 +27,13 @@ export const metadata: Metadata = { title: "Vehicle" };
 
 const STAGE_TAG: Record<string, { label: string; color: TagColor }> = jobStage;
 
-export default async function VehicleProfilePage({ params }: PageProps<"/vehicles/[id]">) {
+export default async function VehicleProfilePage({ params, searchParams }: PageProps<"/vehicles/[id]">) {
   const ctx = await requireModule("vehicles");
   const { id } = await params;
+  const sp = await searchParams;
+  const TAB_VALUES = ["overview", "history", "reminders", "documents", "notes"] as const;
+  // Tabs are URL views (?tab=), so PageTabs can link them; the first is the default.
+  const tab = TAB_VALUES.find((t) => t === sp.tab) ?? TAB_VALUES[0];
   const [data, master] = await Promise.all([getVehicle(id), getVehicleMaster()]);
   if (!data) notFound();
   const v = data.vehicle;
@@ -59,22 +63,16 @@ export default async function VehicleProfilePage({ params }: PageProps<"/vehicle
           </>
         }
       />
-
-      <div className="mb-4 grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <StatCard label="Total Jobs" value={data.jobs.length} />
-        <StatCard label="Last Service" value={data.lastService ? formatRelativeDate(data.lastService) : "—"} />
-        <StatCard label="Odometer" value={v.odometerKm != null ? formatKm(v.odometerKm) : "—"} />
-        <StatCard
-          label="Next Service"
-          value={v.nextServiceDue ? formatDate(v.nextServiceDue) : v.nextServiceKm != null ? formatKm(v.nextServiceKm) : "—"}
-          hint={v.nextServiceDue && v.nextServiceKm != null ? `or at ${formatKm(v.nextServiceKm)}` : undefined}
-        />
-      </div>
-
-      <Tabs defaultValue="overview">
-        <TabsRow
-          className="mb-0"
-          actions={
+      <PageTabs
+        label="Vehicle sections"
+        tabs={[
+          { href: `/vehicles/${id}`, label: "Overview" },
+          { href: `/vehicles/${id}?tab=history`, label: "Service History" },
+          { href: `/vehicles/${id}?tab=reminders`, label: "Reminders" },
+          { href: `/vehicles/${id}?tab=documents`, label: "Documents & Photos" },
+          { href: `/vehicles/${id}?tab=notes`, label: "Notes" },
+        ]}
+        actions={
             <VehicleProfileActions
               vehicleId={v.id}
               registrationNo={v.registrationNo}
@@ -113,15 +111,20 @@ export default async function VehicleProfilePage({ params }: PageProps<"/vehicle
               }}
             />
         }
-        >
-          <TabsList>
-            <TabsTrigger value="overview">Overview</TabsTrigger>
-            <TabsTrigger value="history">Service History</TabsTrigger>
-            <TabsTrigger value="reminders">Reminders</TabsTrigger>
-            <TabsTrigger value="documents">Documents & Photos</TabsTrigger>
-            <TabsTrigger value="notes">Notes</TabsTrigger>
-          </TabsList>
-        </TabsRow>
+      />
+
+      <div className="mb-4 grid grid-cols-2 gap-4 lg:grid-cols-4">
+        <StatCard label="Total Jobs" value={data.jobs.length} />
+        <StatCard label="Last Service" value={data.lastService ? formatRelativeDate(data.lastService) : "—"} />
+        <StatCard label="Odometer" value={v.odometerKm != null ? formatKm(v.odometerKm) : "—"} />
+        <StatCard
+          label="Next Service"
+          value={v.nextServiceDue ? formatDate(v.nextServiceDue) : v.nextServiceKm != null ? formatKm(v.nextServiceKm) : "—"}
+          hint={v.nextServiceDue && v.nextServiceKm != null ? `or at ${formatKm(v.nextServiceKm)}` : undefined}
+        />
+      </div>
+
+      <Tabs value={tab}>
 
         <TabsContent value="overview" className="mt-4 grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">
           <div className="flex flex-col gap-4">

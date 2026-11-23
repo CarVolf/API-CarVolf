@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { PageTabs } from "@/components/layout/page-tabs";
 import { TabsRow } from "@/components/layout/tabs-row";
 import Link from "next/link";
 import { connection } from "next/server";
@@ -20,7 +21,6 @@ import { formatINR, formatNumber } from "@/lib/format";
 import { parseListParams } from "@/lib/list-params";
 import { requireModule } from "@/server/auth/session";
 import { invoiceTag } from "@/config/status";
-import { SectionTabs } from "@/components/layout/section-tabs";
 
 export const metadata: Metadata = { title: "Invoices" };
 
@@ -44,9 +44,9 @@ export default async function InvoicesPage({ searchParams }: Props) {
     <>
       <PageHeader
         title="Invoices"
-        description={`Tax invoices and payment memos at ${ctx.branch.name}. Job invoices are drafted when QC passes.`}
+        description="Tax invoices and payment memos."
       />
-      <TabsRow
+      <PageTabs
         actions={
           <>
             <ExportCsvButton href="/invoices/export" params={sp} access={ctx.access} module="invoices" />
@@ -54,22 +54,23 @@ export default async function InvoicesPage({ searchParams }: Props) {
               <Button asChild><Link href="/invoices/new"><Plus />Create Counter Sale</Link></Button>
             )}
           </>
-        }
-      >
-        <SectionTabs entry="billing" access={ctx.access} label="Payments & Invoices" className="mb-0" />
-      </TabsRow>
+        } section="billing" access={ctx.access} label="Payments & Invoices" />
       <div className="mb-4 grid grid-cols-2 gap-4 lg:grid-cols-4">
         <StatCard label="Issued This Month" value={formatINR(stats.issued.value / 100)} hint={plural(stats.issued.n, "invoice")} />
         <StatCard label="Collected This Month" value={formatINR(stats.collected / 100)} />
         <StatCard label="Outstanding" value={formatINR(stats.outstanding.value / 100)} hint={plural(stats.outstanding.n, "invoice")} />
         <StatCard label="Overdue" value={formatINR(stats.overdue.value / 100)} hint={plural(stats.overdue.n, "invoice")} />
       </div>
+      <TabsRow
+        filters={
+          <TableToolbar inline placeholder="Invoice no., Job ID, customer, mobile or registration">
+            <UrlSelectFilter param="status" label="Status" options={STATUS_OPTIONS} />
+            <UrlSelectFilter param="kind" label="Kind" options={KIND_OPTIONS} />
+            <DateRangeFilter />
+          </TableToolbar>
+        }
+      />
       <Card className="gap-0 py-0">
-        <TableToolbar placeholder="Invoice no., Job ID, customer, mobile or registration">
-          <UrlSelectFilter param="status" label="Status" options={STATUS_OPTIONS} />
-          <UrlSelectFilter param="kind" label="Kind" options={KIND_OPTIONS} />
-          <DateRangeFilter />
-        </TableToolbar>
         <InvoicesTable rows={rows} filtered={Boolean(params.q || filters.status || filters.kind || filters.from || filters.to)} canCreate={canCreate} />
         <Pagination total={total} page={params.page} size={params.size} />
       </Card>

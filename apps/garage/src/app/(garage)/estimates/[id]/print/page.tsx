@@ -83,7 +83,7 @@ export default async function PrintEstimatePage({ params }: Props) {
       <DocumentStyles />
       <PageHeader back={`/estimates/${e.id}`}
         title={`Print ${label}`}
-        description="A4. Use your browser's print dialog to print or save as PDF for the customer."
+        description="A4. Print or save as PDF."
         actions={
           <>
             <PrintButton label="Print Estimate" />

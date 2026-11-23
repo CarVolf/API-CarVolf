@@ -5,7 +5,6 @@ import {
   customer,
   delivery,
   estimate,
-  garageService,
   gatePass,
   inspection,
   invoice,
@@ -82,10 +81,6 @@ function completedSet(q: DbOrTx, garageId: string, branchId: string, f: Complete
     eq(job.stage, "delivered"),
     f.year
       ? sql`${completedAt} >= make_timestamptz(${f.year}, 1, 1, 0, 0, 0, 'Asia/Kolkata') and ${completedAt} < make_timestamptz(${f.year + 1}, 1, 1, 0, 0, 0, 'Asia/Kolkata')`
-      : undefined,
-    f.service
-      ? sql`exists (select 1 from work_order_line l join work_order wo on wo.id = l.work_order_id
-          where wo.job_id = ${job.id} and wo.garage_id = ${garageId} and l.garage_service_id = ${f.service})`
       : undefined,
     f.technician ? sql`exists (select 1 from work_order wo where wo.job_id = ${job.id} and wo.garage_id = ${garageId} and wo.engineer_staff_id = ${f.technician})` : undefined,
     f.payment ? sql`(${state}) = ${f.payment}` : undefined,
@@ -227,20 +222,15 @@ export async function completedStats(garageId: string, branchId: string, f: Comp
   };
 }
 
-/** Filter options: years with deliveries (plus this one), the service catalogue, and engineers on job cards. */
+/** Filter options: years with deliveries (plus this one) and engineers on job cards. */
 export async function completedFilterOptions(garageId: string, branchId: string, currentYear: number) {
   const completedAt = sql`coalesce(${delivery.deliveredAt}, ${job.closedAt}, ${job.updatedAt})`;
-  const [years, services, technicians] = await Promise.all([
+  const [years, technicians] = await Promise.all([
     db
       .selectDistinct({ year: sql<number>`extract(year from (${completedAt} at time zone 'Asia/Kolkata'))::int`.mapWith(Number) })
       .from(job)
       .leftJoin(delivery, and(eq(delivery.jobId, job.id), eq(delivery.garageId, garageId)))
       .where(and(eq(job.garageId, garageId), eq(job.branchId, branchId), eq(job.stage, "delivered"))),
-    db
-      .select({ value: garageService.id, label: garageService.name })
-      .from(garageService)
-      .where(and(eq(garageService.garageId, garageId), or(isNull(garageService.branchId), eq(garageService.branchId, branchId))))
-      .orderBy(asc(garageService.name)),
     db
       .selectDistinct({ value: staff.id, label: staff.name })
       .from(workOrder)
@@ -249,7 +239,7 @@ export async function completedFilterOptions(garageId: string, branchId: string,
       .orderBy(asc(staff.name), asc(staff.id)),
   ]);
   const ys = [...new Set([currentYear, ...years.map((y) => y.year)])].sort((a, b) => b - a);
-  return { years: ys, services, technicians };
+  return { years: ys, technicians };
 }
 
 /** One delivered visit with its job card lines, documents, invoices and payments. */

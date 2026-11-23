@@ -108,7 +108,7 @@ async function overdueInvoices(conn: DbOrTx, s: AlertScope): Promise<BusinessAle
     severity: rows[0]!.days > 90 ? "critical" : "warning",
     title: `${plural(total, "invoice")} overdue ${OVERDUE_DAYS}+ days`,
     body: `${formatINR(Number(amount) / 100)} to collect.`,
-    href: "/payments?tab=outstanding",
+    href: "/payments/outstanding",
     items: rows.map((r) => ({
       id: r.id,
       label: r.number ?? "Invoice",

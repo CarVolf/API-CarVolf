@@ -12,7 +12,7 @@ export default async function PlanAccessPage() {
   const data = await planAccessData();
   return (
     <>
-      <PlansHeader canEdit={canEdit} description="Modules each plan unlocks. Garage Features overrides still apply on top. Changes reach signed-in staff within a minute." />
+      <PlansHeader canEdit={canEdit} description="Modules each plan unlocks." />
       <PlanAccessMatrix key={JSON.stringify(data.plans.map((p) => [p.id, p.modules]))} data={data} canEdit={canEdit} />
     </>
   );

@@ -102,7 +102,10 @@ export function StaffProfileActions({
   options,
   rights,
   can,
+  openEdit = false,
 }: {
+  /** Open the edit form on arrival (the Edit button on the staff list links here with ?edit=1). */
+  openEdit?: boolean;
   staffId: string;
   name: string;
   status: "active" | "invited" | "disabled";
@@ -114,7 +117,7 @@ export function StaffProfileActions({
   can: { edit: boolean; access: boolean; manage: boolean; delete: boolean };
 }) {
   const router = useRouter();
-  const [editOpen, setEditOpen] = useState(false);
+  const [editOpen, setEditOpen] = useState(openEdit && can.edit && can.manage);
   const [statusOpen, setStatusOpen] = useState(false);
   const [accessOpen, setAccessOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);

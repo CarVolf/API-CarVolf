@@ -38,7 +38,7 @@ export default async function VehicleStickerPage({ params }: PageProps<"/vehicle
       <style>{PRINT_CSS}</style>
       <PageHeader back={`/vehicles/${v.id}`}
         title="QR Sticker"
-        description={`${v.registrationNo} · ${vehicleTitle(v)}. Print at 100% scale on a 600 × 300 px label.`}
+        description={`${v.registrationNo} · ${vehicleTitle(v)}.`}
         actions={
           <>
             <PrintButton label="Print Sticker" />

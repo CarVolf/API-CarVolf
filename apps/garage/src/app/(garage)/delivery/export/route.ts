@@ -16,7 +16,7 @@ export function GET(request: Request) {
     filename: (ctx) => `delivery-${ctx.branch.code}`,
     build: async (ctx, sp) => {
       const rawTab = param(sp, "tab") ?? "";
-      const tab: DeliveryTab = (DELIVERY_TABS as readonly string[]).includes(rawTab) ? (rawTab as DeliveryTab) : "all";
+      const tab: DeliveryTab = (DELIVERY_TABS as readonly string[]).includes(rawTab) ? (rawTab as DeliveryTab) : DELIVERY_TABS[0];
       const { rows, total } = await listDeliveries(ctx, exportListParams(sp, DELIVERY_SORT), tab);
       return {
         header: ["Job ID", "Job Card No.", "Customer", "Vehicle", "Registration", "Bill", "Balance", "Status", "Gate Pass No.", "Ready Since", "Delivered"],

@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
+import { PageTabs } from "@/components/layout/page-tabs";
 import { TabsRow } from "@/components/layout/tabs-row";
 import { Pagination } from "@/components/data-table/pagination";
 import { TableToolbar } from "@/components/data-table/table-toolbar";
 import { UrlSelectFilter } from "@/components/data-table/url-select-filter";
 import { PageHeader } from "@/components/layout/page-header";
-import { RouteTabs } from "@/components/layout/route-tabs";
 import { Card } from "@/components/ui/card";
 import { MASTER_STATUSES } from "@/features/platform/masters/schemas";
 import { listServiceCategories, listServices, SERVICE_SORT } from "@/features/platform/masters/service-queries";
@@ -31,19 +31,21 @@ export default async function ServiceMasterPage({ searchParams }: PageProps<"/ad
     <>
       <PageHeader
         title="Service Master"
-        description="Default price, time and GST for each service. Garages copy these and may change their own."
+        description="Default price, time and GST per service."
       />
-      <TabsRow actions={<AddServiceButton categories={categories} defaultCategoryId={categoryId} />}>
-        <RouteTabs label="Service master" tabs={SERVICE_TABS} className="mb-0" />
-      </TabsRow>
+      <PageTabs actions={<AddServiceButton categories={categories} defaultCategoryId={categoryId} />} tabs={SERVICE_TABS} label="Service master" />
+      <TabsRow
+        filters={
+          <TableToolbar inline placeholder="Service name or SAC">
+            <UrlSelectFilter param="status" label="Status" options={MASTER_STATUSES.map((s) => ({ value: s, label: masterStatus[s].label }))} />
+          </TableToolbar>
+        }
+      />
       <div className="grid items-start gap-4 lg:grid-cols-[280px_minmax(0,1fr)]">
         <Card size="sm" className="px-2">
           <CategoryPanel categories={categories} activeId={categoryId} />
         </Card>
         <Card className="gap-0 py-0">
-          <TableToolbar placeholder="Service name or SAC">
-            <UrlSelectFilter param="status" label="Status" options={MASTER_STATUSES.map((s) => ({ value: s, label: masterStatus[s].label }))} />
-          </TableToolbar>
           <ServicesTable rows={rows} filtered={Boolean(params.q || filters.status)} categories={categories} />
           <Pagination total={total} page={params.page} size={params.size} />
         </Card>

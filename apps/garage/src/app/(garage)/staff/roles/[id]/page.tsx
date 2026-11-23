@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { TabsRow } from "@/components/layout/tabs-row";
+import { PageTabs } from "@/components/layout/page-tabs";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Users } from "lucide-react";
@@ -8,7 +8,7 @@ import { PageHeader } from "@/components/layout/page-header";
 import { StatusBadge } from "@/components/carvolf/status-badge";
 import { Card } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsContent } from "@/components/ui/tabs";
 import { getRole } from "@/features/staff/queries";
 import { RoleMatrix } from "@/features/staff/role-matrix";
 import { ADMIN_ROLE_KEY } from "@/features/staff/rules";
@@ -18,9 +18,13 @@ import { recordStatus } from "@/config/status";
 
 export const metadata: Metadata = { title: "Role" };
 
-export default async function RolePage({ params }: PageProps<"/staff/roles/[id]">) {
+export default async function RolePage({ params, searchParams }: PageProps<"/staff/roles/[id]">) {
   const ctx = await requireModule("staff", "settings");
   const { id } = await params;
+  const sp = await searchParams;
+  const TAB_VALUES = ["permissions", "staff"] as const;
+  // Tabs are URL views (?tab=), so PageTabs can link them; the first is the default.
+  const tab = TAB_VALUES.find((t) => t === sp.tab) ?? TAB_VALUES[0];
   const data = await getRole(id);
   if (!data) notFound();
   const { role, assigned } = data;
@@ -31,15 +35,14 @@ export default async function RolePage({ params }: PageProps<"/staff/roles/[id]"
         title={role.name}
         description={[role.isSystem ? "System role" : "Custom role", `${assigned.length} assigned`, role.description].filter(Boolean).join(" · ")}
       />
-      <Tabs defaultValue="permissions">
-        <TabsRow
-          className="mb-0"
-        >
-          <TabsList>
-            <TabsTrigger value="permissions">Permissions</TabsTrigger>
-            <TabsTrigger value="staff">Assigned Staff ({assigned.length})</TabsTrigger>
-          </TabsList>
-        </TabsRow>
+      <PageTabs
+        label="Role sections"
+        tabs={[
+          { href: `/staff/roles/${id}`, label: "Permissions" },
+          { href: `/staff/roles/${id}?tab=staff`, label: `Assigned Staff (${assigned.length})` },
+        ]}
+      />
+      <Tabs value={tab}>
         <TabsContent value="permissions" className="mt-4">
           <RoleMatrix
             key={role.updatedAt.toISOString()}

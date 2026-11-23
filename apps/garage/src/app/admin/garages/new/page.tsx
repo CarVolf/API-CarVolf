@@ -12,7 +12,7 @@ export default async function NewGaragePage() {
   const [plans, services, locations] = await Promise.all([plansForConsole(), wizardServiceOptions(), getLocationOptions()]);
   return (
     <>
-      <PageHeader back="/admin/garages" title="Add Garage" description="Creates the garage, its main branch, roles, owner login and plan in one step." />
+      <PageHeader back="/admin/garages" title="Add Garage" description="Garage, main branch, owner login and plan." />
       <GarageWizard plans={plans} services={services} locations={locations} />
     </>
   );

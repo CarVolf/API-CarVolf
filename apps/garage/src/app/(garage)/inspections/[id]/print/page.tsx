@@ -39,7 +39,7 @@ export default async function PrintInspectionPage({ params }: { params: Promise<
       <DocumentStyles />
       <PageHeader back={`/inspections/${data.id}`}
         title={`Print ${data.number}`}
-        description={data.status === "completed" ? "A4 inspection report for the customer." : "This inspection isn't completed yet; the report is marked Draft."}
+        description={data.status === "completed" ? "A4 inspection report for the customer." : "Not completed yet, so the report is marked Draft."}
         actions={
           <>
             <PrintButton label="Print Report" />

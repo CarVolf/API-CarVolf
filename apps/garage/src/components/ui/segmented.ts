@@ -22,3 +22,21 @@ export const segmentedPill = "pointer-events-none absolute inset-y-[3px] left-0 
 
 /** Space between a tab bar and what follows it. */
 export const segmentedGap = "mb-4";
+
+/*
+ * Underline tabs: the page's primary tabs (RouteTabs, SectionTabs). Plain text on the page, the
+ * active tab in primary blue with a 2px blue bar that slides from tab to tab (same pill mechanics:
+ * `underlineBar` first in the track, useSegmentedTrack({ pill: true })). The hairline under them
+ * runs the width of the row (TabsRow draws it). Secondary tabs (QueryTabs, in-page Tabs) stay
+ * segmented.
+ */
+export const underlineTrack = "relative flex h-14 w-fit max-w-full items-stretch overflow-x-auto no-scrollbar";
+
+export const underlineItem =
+  "relative inline-flex shrink-0 items-center justify-center gap-1.5 px-4 text-sm font-medium whitespace-nowrap text-muted-foreground outline-none hover:text-foreground focus-visible:rounded-md focus-visible:ring-[3px] focus-visible:ring-ring/50 [&_svg:not([class*='size-'])]:size-4 [&_svg]:shrink-0";
+
+/** Active underline tab; paints its own bar until the sliding one is placed. */
+export const underlineItemActive = "text-primary shadow-[inset_0_-2px_0_var(--color-primary)]";
+
+/** The sliding blue bar: first child of an underline track. */
+export const underlineBar = "pointer-events-none absolute bottom-0 left-0 h-0.5 bg-primary";
