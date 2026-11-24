@@ -1,7 +1,8 @@
 "use client";
 
-import { useRouter } from "next/navigation";
-import { Car } from "lucide-react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import Link from "next/link";
+import { Car, ScanLine } from "lucide-react";
 import { columnHelper, DataTable, type Columns } from "@/components/data-table/data-table";
 import { EmptyState } from "@/components/layout/empty-state";
 import { StatusBadge } from "@/components/carvolf/status-badge";
@@ -10,6 +11,8 @@ import { type DeliveryTab } from "./schemas";
 import type { DeliveryRow } from "./queries";
 import { billState, deliveryStatus } from "@/config/status";
 import { ClearFiltersButton } from "@/components/data-table/clear-filters";
+import { Button } from "@/components/ui/button";
+import { NEW_TAB } from "@/lib/new-tab";
 
 const col = columnHelper<DeliveryRow>();
 
@@ -62,20 +65,44 @@ const columns: Columns<DeliveryRow> = [
   }),
 ];
 
+/** Row action while a pass waits at the gate: open the Gate View on that pass. */
+const gateColumn = col.display({
+  id: "actions",
+  header: () => <span className="sr-only">Actions</span>,
+  cell: ({ row }) =>
+    row.original.status === "gate_pass_issued" && row.original.gatePassNumber ? (
+      <div className="flex justify-end" onClick={(e) => e.stopPropagation()}>
+        <Button size="sm" variant="outline" asChild>
+          <Link href={`/delivery/gate?gp=${encodeURIComponent(row.original.gatePassNumber)}`} {...NEW_TAB}>
+            <ScanLine />
+            Open Gate View
+          </Link>
+        </Button>
+      </div>
+    ) : null,
+});
+
 const EMPTY: Record<DeliveryTab, { title: string; description: string }> = {
   ready: { title: "No vehicles waiting for delivery", description: "A vehicle appears here once its Job Card is completed and its bill is paid or allowed Pay Later." },
   gate_pass_issued: { title: "No gate passes waiting at the gate", description: "Issue a gate pass from a vehicle that's ready for delivery." },
   all: { title: "No deliveries at this branch", description: "A vehicle appears here once its Job Card is completed and its bill is paid or allowed Pay Later." },
 };
 
-export function DeliveryTable({ rows, filtered, tab }: { rows: DeliveryRow[]; filtered: boolean; tab: DeliveryTab }) {
+export function DeliveryTable({ rows, filtered, tab, canGate }: { rows: DeliveryRow[]; filtered: boolean; tab: DeliveryTab; canGate: boolean }) {
   const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+  const open = (jobId: string) => {
+    const next = new URLSearchParams(searchParams.toString());
+    next.set("open", jobId);
+    router.push(`${pathname}?${next.toString()}`, { scroll: false });
+  };
   return (
     <DataTable
-      columns={columns}
+      columns={canGate && tab !== "ready" ? [...columns, gateColumn] : columns}
       data={rows}
       getRowId={(r) => r.jobId}
-      onRowClick={(r) => router.push(`/delivery/${r.jobId}`)}
+      onRowClick={(r) => open(r.jobId)}
       caption="Vehicle deliveries"
       meta={{ jobNumber: { sortKey: "job" }, readyAt: { sortKey: "ready" } }}
       empty={

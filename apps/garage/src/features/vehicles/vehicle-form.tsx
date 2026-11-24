@@ -29,6 +29,7 @@ import {
   type OwnerOption,
   type VehicleInput,
 } from "./schemas";
+import { NEW_TAB } from "@/lib/new-tab";
 
 const CUSTOM = "__custom__";
 type Existing = { id: string; registrationNo: string; make: string; model: string; ownerName: string };
@@ -222,7 +223,7 @@ function VehicleFormBody({ master, vehicleId, defaults, owner, onSaved, footer, 
                 <span className="font-mono">{duplicate.registrationNo}</span> is already registered: {duplicate.make} {duplicate.model}, owned by {duplicate.ownerName}.
               </span>
             </p>
-            <Button size="sm" variant="outline" asChild><Link href={`/vehicles/${duplicate.id}`}>Open Existing Vehicle</Link></Button>
+            <Button size="sm" variant="outline" asChild><Link href={`/vehicles/${duplicate.id}`} {...NEW_TAB}>Open Existing Vehicle</Link></Button>
           </div>
         )}
 

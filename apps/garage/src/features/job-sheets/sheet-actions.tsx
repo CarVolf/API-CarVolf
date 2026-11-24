@@ -17,6 +17,7 @@ import type { ActionResult } from "@/lib/action";
 import { markCompletedWithoutQc, markWorkComplete, pauseWork, reopenSheet, resumeWork, returnWithoutRepairFromSheet, startWork } from "./actions";
 import { reasonSchema, rwrSchema, type ReasonInput, type RwrInput, type WoStatus } from "./schemas";
 import { Presence } from "@/components/ui/presence";
+import { NEW_TAB } from "@/lib/new-tab";
 
 const RWR_OPTIONS = Object.entries(RWR_REASONS).map(([value, label]) => ({ value, label }));
 
@@ -76,7 +77,7 @@ export function SheetActions({
 
   return (
     <>
-      <Button variant="outline" asChild><Link href={`/job-sheets/${woId}/print`}><Printer />Print</Link></Button>
+      <Button variant="outline" asChild><Link href={`/job-sheets/${woId}/print`} {...NEW_TAB}><Printer />Print</Link></Button>
       {rwrAllowed && (
         <Button variant="outline" onClick={() => setRwrOpen(true)}>
           <Undo2 />

@@ -31,6 +31,7 @@ import {
   type PayableInvoice,
   type RecordPaymentInput,
 } from "./schemas";
+import { openInNewTab } from "@/lib/new-tab";
 
 const todayIST = () =>
   new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(
@@ -146,7 +147,7 @@ export function RecordPaymentDialog({
           ? {
               action: {
                 label: "Print Receipt",
-                onClick: () => router.push(`/payments/receipts/${paymentId}`),
+                onClick: () => openInNewTab(`/payments/receipts/${paymentId}`),
               },
               duration: 10_000,
             }

@@ -18,6 +18,7 @@ import type { PayableInvoice } from "@/features/payments/schemas";
 import { formatINR } from "@/lib/format";
 import { issueInvoiceAction, reissueInvoiceAction, voidInvoiceAction } from "./actions";
 import { issueSchema, voidSchema, type IssueInput, type VoidInput } from "./schemas";
+import { NEW_TAB } from "@/lib/new-tab";
 
 type Props = {
   invoiceId: string;
@@ -60,7 +61,7 @@ export function InvoiceHeaderActions(p: Props) {
 
   return (
     <>
-      <Button variant="outline" asChild><Link href={`/invoices/${p.invoiceId}/print`}><Printer />Print</Link></Button>
+      <Button variant="outline" asChild><Link href={`/invoices/${p.invoiceId}/print`} {...NEW_TAB}><Printer />Print</Link></Button>
       {p.status === "draft" && p.can.edit && (
         <>
           <Button variant="outline" asChild><Link href={`/invoices/${p.invoiceId}/edit`}><Pencil />Edit</Link></Button>

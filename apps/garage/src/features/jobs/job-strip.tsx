@@ -4,6 +4,7 @@ import { jobStage } from "@/config/status";
 import { FUEL_LEVELS } from "@/config/checklists";
 import { formatKm } from "@/lib/format";
 import type { JobSummary } from "./queries";
+import { NEW_TAB } from "@/lib/new-tab";
 
 /**
  * One-line visit header shared by inspection, estimate and job card pages:
@@ -15,13 +16,13 @@ export function JobStrip({ job, showStage = true }: { job: JobSummary; showStage
     ["Job ID", <span key="j" className="font-mono">{job.jobNumber}</span>],
     [
       "Vehicle",
-      <Link key="v" href={`/vehicles/${job.vehicle.id}`} className="hover:underline">
+      <Link key="v" href={`/vehicles/${job.vehicle.id}`} {...NEW_TAB} className="hover:underline">
         {job.vehicle.make} {job.vehicle.model} · <span className="font-mono">{job.vehicle.registrationNo}</span>
       </Link>,
     ],
     [
       "Customer",
-      <Link key="c" href={`/customers/${job.customer.id}`} className="hover:underline">
+      <Link key="c" href={`/customers/${job.customer.id}`} {...NEW_TAB} className="hover:underline">
         {job.customer.name}
       </Link>,
     ],

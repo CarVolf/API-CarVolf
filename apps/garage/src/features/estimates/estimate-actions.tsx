@@ -16,6 +16,7 @@ import { RWR_REASONS } from "@/config/checklists";
 import { approveCustomerEstimate, markEstimateSent, rejectCustomerEstimate } from "./actions";
 import { REJECT_REASONS, rejectSchema, type EstimateDisplayStatus, type RejectInput } from "./schemas";
 import { Presence } from "@/components/ui/presence";
+import { NEW_TAB } from "@/lib/new-tab";
 
 /** Header actions. Draft: Print · Edit · Send. Sent, decided or expired: Print · Revise. Older versions: Print only. */
 export function EstimateHeaderActions({
@@ -55,7 +56,7 @@ export function EstimateHeaderActions({
 
   return (
     <>
-      <Button variant="outline" asChild><Link href={`/estimates/${estimateId}/print`}><Printer />Print</Link></Button>
+      <Button variant="outline" asChild><Link href={`/estimates/${estimateId}/print`} {...NEW_TAB}><Printer />Print</Link></Button>
       {editable && (
         <Button variant="outline" asChild><Link href={`/estimates/${estimateId}/edit`}><Pencil />{status === "draft" ? "Edit" : "Revise"}</Link></Button>
       )}

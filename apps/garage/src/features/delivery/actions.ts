@@ -58,6 +58,21 @@ export async function toggleHandoverCheck(jobId: string, key: string, value: boo
   }
 }
 
+/** Select All on the handover checklist: ticks (or clears) every manual check in one transaction. */
+export async function setAllHandoverChecks(jobId: string, value: boolean): Promise<ActionResult> {
+  const g = await guard("delivery", "edit");
+  if (g.error) return g.error;
+  if (!isUuid(jobId)) return GONE;
+  try {
+    await db.transaction(async (tx) => {
+      for (const key of MANUAL_CHECK_KEYS) await setChecklistItem(tx, g.ctx, jobId, key, !!value);
+    });
+    return { ok: true, data: undefined, message: value ? "Delivery checklist done." : "Delivery checklist cleared." };
+  } catch (err) {
+    return known(err);
+  }
+}
+
 export type IssueGatePassResult = { number: string; otp: string; otpExpiresAt: Date };
 
 export async function issueGatePassAction(jobId: string, input: GatePassFormInput): Promise<ActionResult<IssueGatePassResult>> {

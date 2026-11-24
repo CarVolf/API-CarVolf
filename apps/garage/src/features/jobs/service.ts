@@ -1,6 +1,6 @@
 import "server-only";
 import { and, eq, notInArray, sql } from "drizzle-orm";
-import { customer, job, rwrCase, staff, vehicle, branch } from "@/server/db/schema";
+import { customer, delivery, job, rwrCase, staff, vehicle, branch } from "@/server/db/schema";
 import { allocateNumber } from "@/server/db/sequence";
 import type { DbOrTx, Tx } from "@/server/db/types";
 import { logActivity } from "@/server/audit";
@@ -216,6 +216,11 @@ export async function returnWithoutRepair(tx: Tx, ctx: ServiceActor, jobId: stri
   const current = await lockJob(tx, ctx.garage.id, jobId);
   const stage = RWR_STAGE_OF[current.stage];
   if (!stage) throw new JobError(`${current.jobNumber} is ${JOB_STAGE_TAGS[current.stage].label.toLowerCase()}; it can't be returned without repair.`);
+  // Once the gate pass is out, the vehicle is on its way: no RWR from any screen.
+  if (stage === "delivery") {
+    const [d] = await tx.select({ status: delivery.status }).from(delivery).where(and(eq(delivery.garageId, ctx.garage.id), eq(delivery.jobId, jobId)));
+    if (d?.status === "gate_pass_issued") throw new JobError(`A gate pass is issued for ${current.jobNumber}. It can't be returned without repair now.`);
+  }
   if (input.reason === "other" && !input.note?.trim()) throw new JobError("Add a note for the reason.");
   await releaseWorkOrderReservations(tx, ctx, jobId, "rwr");
   await tx.insert(rwrCase).values({

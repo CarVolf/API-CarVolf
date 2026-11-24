@@ -1,7 +1,8 @@
 import "server-only";
 import { and, asc, count, desc, eq, ilike, inArray, isNull, ne, or, sql, type SQL } from "drizzle-orm";
 import { db } from "@/server/db";
-import { customer, delivery, gatePass, invoice, job, jobEvent, user, vehicle, workOrder } from "@/server/db/schema";
+import { customer, delivery, gatePass, invoice, job, jobEvent, payment, paymentAllocation, staff, user, vehicle, workOrder, workOrderLine } from "@/server/db/schema";
+import { PAYMENT_METHODS } from "@/features/payments/service";
 import type { GarageContext } from "@/server/auth/session";
 import { offsetOf, type ListParams } from "@/lib/list-params";
 import { getJobSummary, getJobTimeline } from "@/features/jobs/queries";
@@ -231,8 +232,9 @@ export async function getDeliveryDetail(ctx: Ctx, jobId: string) {
       .orderBy(sql`(${invoice.status} = 'issued') desc`, desc(invoice.createdAt))
       .limit(1),
     db
-      .select({ id: workOrder.id, number: workOrder.number, status: workOrder.status })
+      .select({ id: workOrder.id, number: workOrder.number, status: workOrder.status, completedAt: workOrder.completedAt, engineer: staff.name })
       .from(workOrder)
+      .leftJoin(staff, eq(staff.id, workOrder.engineerStaffId))
       .where(and(eq(workOrder.garageId, g), eq(workOrder.jobId, jobId)))
       .orderBy(desc(workOrder.createdAt))
       .limit(1),
@@ -251,12 +253,32 @@ export async function getDeliveryDetail(ctx: Ctx, jobId: string) {
         .orderBy(desc(gatePass.createdAt))
     : [];
   const current = passes.find((p) => !p.revokedAt) ?? null;
+  const inv = invRows[0] ?? null;
+  const [services, payments] = await Promise.all([
+    wo
+      ? db
+          .select({ description: workOrderLine.description })
+          .from(workOrderLine)
+          .where(and(eq(workOrderLine.workOrderId, wo.id), eq(workOrderLine.kind, "service")))
+          .orderBy(asc(workOrderLine.sortOrder))
+      : [],
+    inv
+      ? db
+          .select({ id: payment.id, receiptNumber: payment.receiptNumber, method: payment.method, receivedAt: payment.receivedAt, amount: paymentAllocation.amount })
+          .from(paymentAllocation)
+          .innerJoin(payment, eq(payment.id, paymentAllocation.paymentId))
+          .where(and(eq(paymentAllocation.invoiceId, inv.id), eq(payment.garageId, g), eq(payment.status, "received")))
+          .orderBy(asc(payment.receivedAt))
+      : [],
+  ]);
 
   return {
     job: summary,
     delivery: d ?? null,
-    invoice: invRows[0] ?? null,
+    invoice: inv,
     workOrder: wo ?? null,
+    services: services.map((r) => r.description),
+    payments: payments.map((p) => ({ ...p, methodLabel: PAYMENT_METHODS[p.method] })),
     passes,
     current,
     timeline,

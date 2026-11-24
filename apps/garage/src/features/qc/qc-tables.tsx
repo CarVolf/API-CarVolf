@@ -10,6 +10,7 @@ import { qcResult } from "@/config/status";
 import { formatAgo, formatDateTime } from "@/lib/format";
 import type { QcHistoryRow, QcQueueRow } from "./queries";
 import { ClearFiltersButton } from "@/components/data-table/clear-filters";
+import { openInNewTab } from "@/lib/new-tab";
 
 const q = columnHelper<QcQueueRow>();
 
@@ -102,13 +103,12 @@ const historyColumns: Columns<QcHistoryRow> = [
 ];
 
 export function QcHistoryTable({ rows, filtered }: { rows: QcHistoryRow[]; filtered: boolean }) {
-  const router = useRouter();
   return (
     <DataTable
       columns={historyColumns}
       data={rows}
       getRowId={(r) => r.id}
-      onRowClick={(r) => router.push(`/job-sheets/${r.workOrderId}`)}
+      onRowClick={(r) => openInNewTab(`/job-sheets/${r.workOrderId}`)}
       caption="QC history"
       meta={{ checkedAt: { sortKey: "checked" }, attempt: { align: "right" }, score: { align: "right", sortKey: "score" } }}
       empty={

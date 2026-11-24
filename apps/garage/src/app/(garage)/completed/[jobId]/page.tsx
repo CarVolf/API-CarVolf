@@ -19,6 +19,7 @@ import { can } from "@/lib/access";
 import { formatDate, formatDateTime, formatINR } from "@/lib/format";
 import { formatQty } from "@/lib/quantity";
 import { requireModule } from "@/server/auth/session";
+import { NEW_TAB } from "@/lib/new-tab";
 
 export const metadata: Metadata = { title: "Completed Job" };
 
@@ -179,7 +180,7 @@ export default async function CompletedJobPage({ params }: { params: Promise<{ j
                     <div className="min-w-40 flex-1">
                       <p className="text-xs text-muted-foreground">{d.kind}</p>
                       {d.view ? (
-                        <Link href={d.view} className="font-mono text-sm font-medium hover:underline">
+                        <Link href={d.view} {...NEW_TAB} className="font-mono text-sm font-medium hover:underline">
                           {d.number}
                         </Link>
                       ) : (
@@ -188,7 +189,7 @@ export default async function CompletedJobPage({ params }: { params: Promise<{ j
                     </div>
                     <div className="text-sm">{d.meta}</div>
                     {d.print && (
-                      <Button variant="ghost" size="sm" asChild><Link href={d.print}>Print</Link></Button>
+                      <Button variant="ghost" size="sm" asChild><Link href={d.print} {...NEW_TAB}>Print</Link></Button>
                     )}
                   </li>
                 ))}

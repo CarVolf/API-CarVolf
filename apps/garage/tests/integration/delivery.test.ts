@@ -5,7 +5,7 @@ import { Pool } from "pg";
 import * as schema from "@/server/db/schema";
 import { issueInvoice, setPayLater, todayIST } from "@/features/invoices/billing";
 import { recordPayment } from "@/features/payments/service";
-import type { ServiceActor } from "@/features/jobs/service";
+import { returnWithoutRepair, type ServiceActor } from "@/features/jobs/service";
 import { listDeliveries } from "@/features/delivery/queries";
 import { DeliveryError, issueGatePass, reopenFromDelivery, returnWithoutRepairAtDelivery, setChecklistItem, verifyAtGate } from "@/features/delivery/service";
 import type { Access } from "@/lib/access";
@@ -225,30 +225,37 @@ describe.skipIf(!url)("vehicle delivery (integration)", () => {
     expect(r).toMatchObject({ released: false, reason: "revoked" });
   });
 
-  it("revokes the active pass on RWR at delivery", async () => {
+  it("allows RWR at delivery until the gate pass is issued", async () => {
     const { jobId, invoiceId } = await readyJob();
     await pay(invoiceId);
     await tickAll(jobId);
     const gp = await issue(jobId);
-    const r = await db.transaction((tx) => returnWithoutRepairAtDelivery(tx, ctx, jobId, { reason: "cost_too_high" }));
-    expect(r.revoked).toEqual([gp.number]);
-    expect((await getPass(gp.id)).revokedAt).not.toBeNull();
-    expect((await getJob(jobId)).stage).toBe("rwr");
-    const [rwr] = await db.select().from(schema.rwrCase).where(and(eq(schema.rwrCase.jobId, jobId), eq(schema.rwrCase.garageId, garageId)));
+    await expect(db.transaction((tx) => returnWithoutRepairAtDelivery(tx, ctx, jobId, { reason: "cost_too_high" }))).rejects.toThrow(/gate pass is issued/);
+    expect((await getPass(gp.id)).revokedAt).toBeNull();
+    expect((await getJob(jobId)).stage).toBe("ready_for_delivery");
+    // The job card's RWR goes through the same rule.
+    await expect(db.transaction((tx) => returnWithoutRepair(tx, ctx, jobId, { reason: "cost_too_high" }))).rejects.toThrow(/gate pass is issued/);
+
+    const before = await readyJob();
+    await pay(before.invoiceId);
+    const r = await db.transaction((tx) => returnWithoutRepairAtDelivery(tx, ctx, before.jobId, { reason: "cost_too_high" }));
+    expect(r.revoked).toEqual([]);
+    expect((await getJob(before.jobId)).stage).toBe("rwr");
+    const [rwr] = await db.select().from(schema.rwrCase).where(and(eq(schema.rwrCase.jobId, before.jobId), eq(schema.rwrCase.garageId, garageId)));
     expect(rwr!.stage).toBe("delivery");
-    const { scanToken } = await getPass(gp.id);
-    const scan = await db.transaction((tx) => verifyAtGate(tx, ctx, { token: scanToken }));
-    expect(scan.released).toBe(false);
   });
-  it("reopens from delivery only before the invoice is issued, resetting the checklist", async () => {
+  it("reopens from delivery only before the gate pass and the invoice, resetting the checklist", async () => {
     const admin: Access = { modules: ["job_sheets", "delivery"], permissions: { job_sheets: ["view", "edit", "settings"], delivery: ["view", "create", "edit"] } };
     const { jobId, invoiceId } = await readyJob();
     await pay(invoiceId);
     await tickAll(jobId);
     const gp = await issue(jobId);
-    await expect(db.transaction((tx) => reopenFromDelivery(tx, { ...ctx, access: admin }, jobId, "Brake noise on test drive"))).rejects.toThrow(/Void it before reopening/);
+    await expect(db.transaction((tx) => reopenFromDelivery(tx, { ...ctx, access: admin }, jobId, "Brake noise on test drive"))).rejects.toThrow(/gate pass is issued/);
     expect((await getPass(gp.id)).revokedAt).toBeNull();
     expect((await getDelivery(jobId)).status).toBe("gate_pass_issued");
+
+    const issued = await readyJob();
+    await expect(db.transaction((tx) => reopenFromDelivery(tx, { ...ctx, access: admin }, issued.jobId, "Brake noise on test drive"))).rejects.toThrow(/Void it before reopening/);
 
     const draft = await readyJob({ issue: false });
     await db.transaction((tx) => setChecklistItem(tx, ctx, draft.jobId, "washed", false));

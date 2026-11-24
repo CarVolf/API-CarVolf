@@ -134,9 +134,9 @@ export async function tickHandover(page: Page) {
 
 /** Fill and issue the gate pass; returns its number (GP-YYYY-NNNN) and the OTP shown once to the desk. */
 export async function issueGatePass(page: Page): Promise<{ number: string; otp: string }> {
+  await page.getByRole("button", { name: "Generate Gate Pass" }).click();
   await selectOption(page, page.getByRole("combobox", { name: "ID Shown" }), "Driving Licence");
   await page.getByLabel("ID Last 4 Characters").fill("4821");
-  await selectOption(page, page.getByRole("combobox", { name: "Fuel Out" }), "½");
   await page.getByRole("button", { name: "Issue Gate Pass" }).click();
   await expectToast(page, /issued\. Give the receiver the OTP on screen\./);
   const text = await page.getByText(/GP-\d{4}-\d+/).first().textContent();

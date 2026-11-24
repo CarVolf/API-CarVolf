@@ -99,7 +99,7 @@ export async function setChecklistItem(tx: Tx, ctx: ServiceActor, jobId: string,
   const jobRow = await lockJob(tx, ctx.garage.id, jobId);
   if (jobRow.stage !== "ready_for_delivery") throw new DeliveryError(`${jobRow.jobNumber} isn't ready for delivery.`);
   const d = await ensureDeliveryLocked(tx, ctx, jobRow);
-  if (d.status !== "ready") throw new DeliveryError("The checklist is locked once a gate pass is issued. Reopen the job card to change it.");
+  if (d.status !== "ready") throw new DeliveryError("The checklist is locked once the gate pass is issued.");
   if (value) {
     // The vehicle is held under Payments until its bill is cleared; the handover starts after that.
     const inv = await jobInvoiceForUpdate(tx, ctx.garage.id, jobRow.id);
@@ -262,12 +262,13 @@ export async function verifyAtGate(tx: Tx, ctx: ServiceActor, input: { token: st
   return { released: true, number: pass.number, jobId: jobRow.id, jobNumber: jobRow.jobNumber, method };
 }
 
-/** RWR from the delivery screen, allowed until exit. Revokes any active gate pass first. */
+/** RWR from the delivery screen, allowed until the gate pass is issued. */
 export async function returnWithoutRepairAtDelivery(tx: Tx, ctx: ServiceActor, jobId: string, input: { reason: RwrReason; note?: string | null }) {
   const g = ctx.garage.id;
   const jobRow = await lockJob(tx, g, jobId);
   if (jobRow.stage !== "ready_for_delivery") throw new DeliveryError(`${jobRow.jobNumber} isn't waiting for delivery; it can't be returned from here.`);
   const d = await findDeliveryForUpdate(tx, g, jobId);
+  if (d?.status === "gate_pass_issued") throw new DeliveryError(`A gate pass is issued for ${jobRow.jobNumber}. It can't be returned without repair now.`);
   let revoked: string[] = [];
   if (d) {
     revoked = await revokeActivePasses(tx, g, d.id);
@@ -282,8 +283,8 @@ export async function returnWithoutRepairAtDelivery(tx: Tx, ctx: ServiceActor, j
 }
 
 /**
- * Reopen the job card from delivery (Job Cards settings right): revokes active passes, puts
- * the delivery back to ready with the manual checks cleared, then reopens the sheet. The sheet
+ * Reopen the job card from delivery (Job Cards settings right), allowed until the gate pass is
+ * issued: puts the delivery back to ready with the manual checks cleared, then reopens the sheet. The sheet
  * refuses while an invoice is issued (void it first); the whole change then rolls back.
  */
 export async function reopenFromDelivery(tx: Tx, ctx: ServiceActor & { access: Access }, jobId: string, reason: string) {
@@ -291,6 +292,7 @@ export async function reopenFromDelivery(tx: Tx, ctx: ServiceActor & { access: A
   const jobRow = await lockJob(tx, g, jobId);
   if (jobRow.stage !== "ready_for_delivery") throw new DeliveryError(`${jobRow.jobNumber} isn't waiting for delivery.`);
   const d = await findDeliveryForUpdate(tx, g, jobId);
+  if (d?.status === "gate_pass_issued") throw new DeliveryError(`A gate pass is issued for ${jobRow.jobNumber}. Its job card can't be reopened now.`);
   let revoked: string[] = [];
   if (d) {
     revoked = await revokeActivePasses(tx, g, d.id);

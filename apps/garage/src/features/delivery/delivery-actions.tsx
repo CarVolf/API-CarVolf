@@ -1,11 +1,10 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "sonner";
-import { RotateCcw, Undo2 } from "lucide-react";
 import { FormField } from "@/components/forms/form-field";
 import { FormSelect } from "@/components/forms/fields";
 import { Button } from "@/components/ui/button";
@@ -16,7 +15,6 @@ import { rwrSchema, type RwrInput } from "@/features/job-sheets/schemas";
 import type { ActionResult } from "@/lib/action";
 import { reopenFromDeliveryAction, returnWithoutRepairFromDelivery } from "./actions";
 import { reasonSchema, type ReasonInput } from "./schemas";
-import { Presence } from "@/components/ui/presence";
 
 const RWR_OPTIONS = Object.entries(RWR_REASONS).map(([value, label]) => ({ value, label }));
 
@@ -38,43 +36,7 @@ function useRun() {
   return { pending, run };
 }
 
-/** Header actions before exit: RWR (rwr.create) and Reopen Job Card (job_sheets.settings). */
-export function DeliveryActions({
-  jobId,
-  jobNumber,
-  activePass,
-  invoiceIssued,
-  can,
-}: {
-  jobId: string;
-  jobNumber: string;
-  activePass: string | null;
-  invoiceIssued: string | null;
-  can: { rwr: boolean; reopen: boolean };
-}) {
-  const [rwrOpen, setRwrOpen] = useState(false);
-  const [reopenOpen, setReopenOpen] = useState(false);
-  return (
-    <>
-      {can.rwr && (
-        <Button variant="outline" onClick={() => setRwrOpen(true)}>
-          <Undo2 />
-          RWR
-        </Button>
-      )}
-      {can.reopen && (
-        <Button variant="outline" onClick={() => setReopenOpen(true)}>
-          <RotateCcw />
-          Reopen Job Card
-        </Button>
-      )}
-      <Presence open={rwrOpen}>{(o) => <RwrDialog jobId={jobId} jobNumber={jobNumber} activePass={activePass} open={o} onOpenChange={setRwrOpen} />}</Presence>
-      <Presence open={reopenOpen}>{(o) => <ReopenDialog jobId={jobId} jobNumber={jobNumber} activePass={activePass} invoiceIssued={invoiceIssued} open={o} onOpenChange={setReopenOpen} />}</Presence>
-    </>
-  );
-}
-
-function RwrDialog({ jobId, jobNumber, activePass, open, onOpenChange }: { jobId: string; jobNumber: string; activePass: string | null; open: boolean; onOpenChange: (o: boolean) => void }) {
+export function RwrDialog({ jobId, jobNumber, open, onOpenChange }: { jobId: string; jobNumber: string; open: boolean; onOpenChange: (o: boolean) => void }) {
   const { pending, run } = useRun();
   const form = useForm<RwrInput>({ resolver: zodResolver(rwrSchema), defaultValues: { reason: undefined, note: "" } });
   const errors = form.formState.errors;
@@ -84,7 +46,7 @@ function RwrDialog({ jobId, jobNumber, activePass, open, onOpenChange }: { jobId
         <DialogHeader>
           <DialogTitle>Return {jobNumber} without repair?</DialogTitle>
           <DialogDescription>
-            The visit closes as RWR and the customer appears in RWR follow-ups.{activePass ? ` Gate pass ${activePass} is cancelled; its QR and OTP stop working.` : ""}
+            The visit closes as RWR and the customer appears in RWR follow-ups.
           </DialogDescription>
         </DialogHeader>
         <form id="delivery-rwr-form" method="post" noValidate className="flex flex-col gap-5" onSubmit={form.handleSubmit((v) => run(() => returnWithoutRepairFromDelivery(jobId, v), () => onOpenChange(false)))}>
@@ -106,17 +68,15 @@ function RwrDialog({ jobId, jobNumber, activePass, open, onOpenChange }: { jobId
   );
 }
 
-function ReopenDialog({
+export function ReopenDialog({
   jobId,
   jobNumber,
-  activePass,
   invoiceIssued,
   open,
   onOpenChange,
 }: {
   jobId: string;
   jobNumber: string;
-  activePass: string | null;
   invoiceIssued: string | null;
   open: boolean;
   onOpenChange: (o: boolean) => void;
@@ -131,7 +91,7 @@ function ReopenDialog({
           <DialogDescription>
             {invoiceIssued
               ? `Invoice ${invoiceIssued} has been issued for this visit. Void it from Invoices, then reopen the job card here.`
-              : `The vehicle goes back to In Service and needs QC again. The handover checklist is cleared${activePass ? ` and gate pass ${activePass} is cancelled` : ""}.`}
+              : `The vehicle goes back to In Service and needs QC again. The delivery checklist is cleared.`}
           </DialogDescription>
         </DialogHeader>
         {!invoiceIssued && (

@@ -17,6 +17,7 @@ import { formatDate, formatINR, formatRelativeDate } from "@/lib/format";
 import { formatQty, toMilli } from "@/lib/quantity";
 import { SuperAdminDeleteButton } from "@/features/platform/support/erase-ui";
 import { requireModule } from "@/server/auth/session";
+import { NEW_TAB } from "@/lib/new-tab";
 
 export const metadata: Metadata = { title: "Purchase Order" };
 
@@ -166,7 +167,7 @@ export default async function PurchaseOrderPage({ params }: PageProps<"/inventor
                   ["Status", <PoStatusBadge key="s" status={po.status} />],
                   [
                     "Supplier",
-                    <Link key="sup" href={`/inventory/suppliers/${supplier.id}`} className="text-primary hover:underline">
+                    <Link key="sup" href={`/inventory/suppliers/${supplier.id}`} {...NEW_TAB} className="text-primary hover:underline">
                       {supplier.name}
                     </Link>,
                   ],

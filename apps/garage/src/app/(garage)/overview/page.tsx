@@ -53,6 +53,7 @@ import { formatAgo, formatDate, formatINR, formatNumber } from "@/lib/format";
 import { requireModule, type GarageContext } from "@/server/auth/session";
 import { PageTabs } from "@/components/layout/page-tabs";
 import { TabsRow } from "@/components/layout/tabs-row";
+import { NEW_TAB } from "@/lib/new-tab";
 
 export const metadata: Metadata = { title: "Overview" };
 
@@ -452,7 +453,7 @@ async function PendingQueue({
             <TableCell className="font-mono whitespace-nowrap">
               {canInvoices ? (
                 <Link
-                  href={`/invoices/${r.id}`}
+                  href={`/invoices/${r.id}`} {...NEW_TAB}
                   className="text-primary hover:underline"
                 >
                   {r.number}
@@ -477,7 +478,7 @@ async function PendingQueue({
             {canCollect && (
               <TableCell className="text-right">
                 <Link
-                  href={`/payments/outstanding?q=${encodeURIComponent(r.number)}`}
+                  href={`/payments/outstanding?q=${encodeURIComponent(r.number)}`} {...NEW_TAB}
                   className="text-sm text-primary hover:underline"
                 >
                   Collect<span className="sr-only"> {r.number}</span>

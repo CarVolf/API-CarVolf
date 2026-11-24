@@ -273,6 +273,17 @@ Inline validation for form errors; toasts only for background results. Destructi
 
 Ghost-UI `Dialog` (and `AlertDialog` for confirmations): centred card, 16px corners, 1px ring, the overlay shadow. Title `text-lg font-semibold`, description `text-sm text-muted-foreground`. Focus moves into the dialog on open; to focus a specific button, use `onOpenAutoFocus` (see `UnsavedChangesDialog`).
 
+### Links and new tabs
+
+People keep their place. A link opens in a **new tab** when it leads to:
+
+- a document: print views (invoice, estimate, inspection, job card, purchase order, gate pass), receipts, the RWR report, QR stickers;
+- a record in another section, seen from where the person is working: View Invoice from the delivery dialog, the customer or vehicle on a job, the job card from QC, a purchase order from a part or a job card, an existing customer found while filling a form.
+
+It stays in the **same tab** for the sidebar, page tabs, Back, a list's own rows (open their own detail), Quick Operations, and anything that moves a workflow forward (Start Inspection, Create Job Card, the page a save lands on).
+
+Use `NEW_TAB` from `src/lib/new-tab.ts` on the link (`<Link href={…} {...NEW_TAB}>`), or `openInNewTab(url)` from an event handler (a toast action, a row click that opens another section's record).
+
 ---
 
 ## Content

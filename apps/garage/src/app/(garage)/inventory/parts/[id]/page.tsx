@@ -18,6 +18,7 @@ import { formatDate, formatINR } from "@/lib/format";
 import { formatQty, toMilli } from "@/lib/quantity";
 import { cn } from "@/lib/utils";
 import { requireModule } from "@/server/auth/session";
+import { NEW_TAB } from "@/lib/new-tab";
 
 export const metadata: Metadata = { title: "Part" };
 
@@ -166,7 +167,7 @@ export default async function PartPage({ params }: PageProps<"/inventory/parts/[
                     </TableCell>
                     <TableCell className="whitespace-nowrap">
                       {m.ref?.kind === "purchase_order" ? (
-                        <Link href={`/inventory/purchase-orders/${m.ref.id}`} className="font-mono text-primary hover:underline">
+                        <Link href={`/inventory/purchase-orders/${m.ref.id}`} {...NEW_TAB} className="font-mono text-primary hover:underline">
                           {m.ref.label}
                         </Link>
                       ) : m.ref ? (

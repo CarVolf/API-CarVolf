@@ -17,6 +17,7 @@ import { getQcSheet } from "@/features/qc/queries";
 import { can } from "@/lib/access";
 import { formatDateTime } from "@/lib/format";
 import { requireModule } from "@/server/auth/session";
+import { NEW_TAB } from "@/lib/new-tab";
 
 export const metadata: Metadata = { title: "QC Checklist" };
 
@@ -40,7 +41,7 @@ export default async function QcChecklistPage({ params }: PageProps<"/qc/[id]">)
       <PageTabs
         actions={
           can(ctx.access, "job_sheets", "view") ? (
-            <Button variant="outline" size="lg" asChild><Link href={`/job-sheets/${wo.id}`}>Open Job Card</Link></Button>
+            <Button variant="outline" size="lg" asChild><Link href={`/job-sheets/${wo.id}`} {...NEW_TAB}>Open Job Card</Link></Button>
           ) : undefined
         } tabs={[QC_TABS[0]!, { href: `/qc/${wo.id}`, label: "Checklist" }, QC_TABS[1]!]} label="Quality control" />
       <div className="mb-4">

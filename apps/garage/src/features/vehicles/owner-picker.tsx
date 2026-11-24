@@ -11,6 +11,7 @@ import { createCustomer } from "@/features/customers/actions";
 import { formatMobile } from "@/lib/validation";
 import { searchOwners } from "./actions";
 import type { OwnerOption } from "./schemas";
+import { NEW_TAB } from "@/lib/new-tab";
 
 type Props = {
   value: OwnerOption | null;
@@ -188,7 +189,7 @@ function NewOwner({ onCreated, onCancel }: { onCreated: (o: OwnerOption) => void
           <ul className="flex flex-col gap-1.5">
             {duplicates.map((d) => (
               <li key={d.id} className="flex items-center justify-between gap-2">
-                <Link href={`/customers/${d.id}`} className="underline underline-offset-2" target="_blank">
+                <Link href={`/customers/${d.id}`} {...NEW_TAB} className="underline underline-offset-2" target="_blank">
                   {d.name} · {d.code}
                 </Link>
                 <Button

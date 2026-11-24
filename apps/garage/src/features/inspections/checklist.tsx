@@ -31,6 +31,7 @@ import { finishInspection, markInspectionRwr, saveInspection } from "./actions";
 import { planJobSheet, planSummary, type PlanPart } from "./plan";
 import { RESULTS, type InspectionItemInput, type InspectionResult, type InspectionType, type Priority } from "./schemas";
 import type { InspectionPartOption } from "./queries";
+import { NEW_TAB } from "@/lib/new-tab";
 
 export type ChecklistItem = {
   section: string;
@@ -196,7 +197,7 @@ export function InspectionChecklist({ inspection, job, items, parts, workOrder, 
 
   const actions = (
     <>
-      <Button variant="outline" asChild><Link href={`/inspections/${inspection.id}/print`}><Printer />Print</Link></Button>
+      <Button variant="outline" asChild><Link href={`/inspections/${inspection.id}/print`} {...NEW_TAB}><Printer />Print</Link></Button>
       {!readOnly && can.rwr && (
         <Button variant="ghost" onClick={() => setRwrOpen(true)} disabled={pending}>
           <Undo2 />
@@ -638,7 +639,7 @@ function JobSheetPreview({
       <div className="flex flex-col gap-2 border-t border-border pt-4">
         <p className="text-sm font-medium text-foreground">{completed ? "Job card" : "Job card already open"}</p>
         <p className="text-sm text-muted-foreground">
-          <Link href={`/job-sheets/${workOrder.id}`} className="font-mono text-primary hover:underline">
+          <Link href={`/job-sheets/${workOrder.id}`} {...NEW_TAB} className="font-mono text-primary hover:underline">
             {workOrder.number}
           </Link>
           {completed ? " holds the work from this visit." : " exists for this visit. Completing this inspection won't create another."}

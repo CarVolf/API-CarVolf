@@ -27,6 +27,7 @@ import {
   GENDERS,
   type CustomerInput,
 } from "./schemas";
+import { NEW_TAB } from "@/lib/new-tab";
 
 type Props = {
   open: boolean;
@@ -129,7 +130,7 @@ export function CustomerForm({ open, onOpenChange, locations, customerId, defaul
               <ul className="flex flex-col gap-1">
                 {duplicates.map((d) => (
                   <li key={d.id}>
-                    <Link href={`/customers/${d.id}`} className="underline underline-offset-2">
+                    <Link href={`/customers/${d.id}`} {...NEW_TAB} className="underline underline-offset-2">
                       {d.name} · {d.code}
                     </Link>
                   </li>

@@ -26,6 +26,7 @@ import { documentTotals } from "@/lib/money";
 import { formatQty, toMilli } from "@/lib/quantity";
 import { SuperAdminDeleteButton } from "@/features/platform/support/erase-ui";
 import { requireModule } from "@/server/auth/session";
+import { NEW_TAB } from "@/lib/new-tab";
 
 export const metadata: Metadata = { title: "Job Card" };
 
@@ -118,7 +119,7 @@ export default async function JobSheetPage({ params }: PageProps<"/job-sheets/[i
                         {av ? <StatusBadge tone={av.color}>{av.label}</StatusBadge> : <span className="text-muted-foreground">Released</span>}
                         {pos.map((p) =>
                           canSeePo ? (
-                            <StatusBadge key={p.id} tone={purchaseOrderStatus[p.status].color} asChild><Link href={`/inventory/purchase-orders/${p.id}`}>{p.number}</Link></StatusBadge>
+                            <StatusBadge key={p.id} tone={purchaseOrderStatus[p.status].color} asChild><Link href={`/inventory/purchase-orders/${p.id}`} {...NEW_TAB}>{p.number}</Link></StatusBadge>
                           ) : (
                             <StatusBadge key={p.id} tone={purchaseOrderStatus[p.status].color}>
                               {p.number}
@@ -384,7 +385,7 @@ export default async function JobSheetPage({ params }: PageProps<"/job-sheets/[i
               {data.inspection ? (
                 <p className="text-sm">
                   Opened from inspection{" "}
-                  <Link href={`/inspections/${data.inspection.id}`} className="font-mono text-primary hover:underline">
+                  <Link href={`/inspections/${data.inspection.id}`} {...NEW_TAB} className="font-mono text-primary hover:underline">
                     {data.inspection.number}
                   </Link>
                   . Tasks marked with an action there became tasks on this Job Card.

@@ -15,6 +15,7 @@ import { formatQty, toMilli } from "@/lib/quantity";
 import { cancelOrder, placeOrder, receiveItems } from "./actions";
 import { receiveSchema, type PoStatus, type ReceiveInput } from "./schemas";
 import { Presence } from "@/components/ui/presence";
+import { NEW_TAB } from "@/lib/new-tab";
 
 export type ReceivableLine = {
   id: string;
@@ -74,7 +75,7 @@ export function PurchaseOrderActions({
         <Button variant="outline" asChild><Link href={`/inventory/purchase-orders/${poId}/edit`}><Pencil />Edit</Link></Button>
       )}
       {status !== "draft" && (
-        <Button variant="outline" asChild><Link href={`/inventory/purchase-orders/${poId}/print`}><Printer />Print</Link></Button>
+        <Button variant="outline" asChild><Link href={`/inventory/purchase-orders/${poId}/print`} {...NEW_TAB}><Printer />Print</Link></Button>
       )}
       {status === "draft" && can.edit && (
         <Button onClick={() => setPlaceOpen(true)}>

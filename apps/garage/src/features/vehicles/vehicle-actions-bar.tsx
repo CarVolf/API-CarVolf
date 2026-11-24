@@ -13,6 +13,7 @@ import { OwnerPicker } from "./owner-picker";
 import { EditVehicleSheet } from "./vehicle-form";
 import type { OwnerOption, VehicleInput } from "./schemas";
 import { Presence } from "@/components/ui/presence";
+import { NEW_TAB } from "@/lib/new-tab";
 
 /** The list page's primary action: a customer always comes in with their vehicle. */
 export function AddVehicleButton() {
@@ -85,7 +86,7 @@ export function VehicleProfileActions({
           Change Owner
         </Button>
       )}
-      <Button variant="outline" asChild><Link href={`/vehicles/${vehicleId}/sticker`}><QrCode />Print QR Sticker</Link></Button>
+      <Button variant="outline" asChild><Link href={`/vehicles/${vehicleId}/sticker`} {...NEW_TAB}><QrCode />Print QR Sticker</Link></Button>
       {can.edit && (
         <Button variant="outline" onClick={() => setEditOpen(true)}>
           <Pencil />

@@ -22,6 +22,7 @@ import { parseListParams } from "@/lib/list-params";
 import { requireModule } from "@/server/auth/session";
 import { PageTabs } from "@/components/layout/page-tabs";
 import { TabsRow } from "@/components/layout/tabs-row";
+import { NEW_TAB } from "@/lib/new-tab";
 
 export const metadata: Metadata = { title: "Return Without Repair" };
 
@@ -58,7 +59,7 @@ export default async function RwrPage({ searchParams }: { searchParams: Promise<
           canExport ? (
             <>
               <ExportCsvButton href="/rwr/export" params={new URLSearchParams(qs)} />
-              <Button variant="outline" asChild><Link href={`/rwr/report${qs ? `?${qs}` : ""}`}><Printer />Print Report</Link></Button>
+              <Button variant="outline" asChild><Link href={`/rwr/report${qs ? `?${qs}` : ""}`} {...NEW_TAB}><Printer />Print Report</Link></Button>
             </>
           ) : undefined
         }

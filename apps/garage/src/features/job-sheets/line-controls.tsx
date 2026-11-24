@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { createPoForShortages, removeLine } from "./actions";
 import { useSheetAction } from "./sheet-actions";
+import { NEW_TAB } from "@/lib/new-tab";
 
 /** Row action: remove an un-fitted line (its reservation goes back to stock). */
 export function RemoveLineButton({ woId, lineId, description }: { woId: string; lineId: string; description: string }) {
@@ -64,7 +65,7 @@ export function CreatePoButton({ woId, pendingCount }: { woId: string; pendingCo
           </DialogHeader>
           <DialogFooter>
             {created ? (
-              <Button asChild><Link href={`/inventory/purchase-orders/${created.id}`}>Open {created.number}</Link></Button>
+              <Button asChild><Link href={`/inventory/purchase-orders/${created.id}`} {...NEW_TAB}>Open {created.number}</Link></Button>
             ) : (
               <>
                 <DialogClose asChild><Button variant="ghost">Cancel</Button></DialogClose>

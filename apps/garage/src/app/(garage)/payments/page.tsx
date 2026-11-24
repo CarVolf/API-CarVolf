@@ -18,6 +18,7 @@ import { collectionsOverview } from "@/features/payments/queries";
 import { PAYMENT_METHODS } from "@/features/payments/service";
 import { formatDateTime, formatINR, formatNumber } from "@/lib/format";
 import { requireModule } from "@/server/auth/session";
+import { NEW_TAB } from "@/lib/new-tab";
 
 export const metadata: Metadata = { title: "Payments & Outstanding" };
 
@@ -124,7 +125,7 @@ async function Collections({ sp }: { sp: SP }) {
               {o.recent.map((p) => (
                 <TableRow key={p.id}>
                   <TableCell>
-                    <Link href={`/payments/receipts/${p.id}`} className="font-mono whitespace-nowrap text-primary hover:underline">
+                    <Link href={`/payments/receipts/${p.id}`} {...NEW_TAB} className="font-mono whitespace-nowrap text-primary hover:underline">
                       {p.receiptNumber}
                     </Link>
                   </TableCell>

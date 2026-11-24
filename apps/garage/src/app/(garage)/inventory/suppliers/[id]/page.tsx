@@ -17,6 +17,7 @@ import { formatDate, formatINR } from "@/lib/format";
 import { formatMobile } from "@/lib/validation";
 import { requireModule } from "@/server/auth/session";
 import { activeState } from "@/config/status";
+import { NEW_TAB } from "@/lib/new-tab";
 
 export const metadata: Metadata = { title: "Supplier" };
 
@@ -90,7 +91,7 @@ export default async function SupplierPage({ params, searchParams }: PageProps<"
                 {data.orders.map((o) => (
                   <TableRow key={o.id}>
                     <TableCell className="whitespace-nowrap">
-                      <Link href={`/inventory/purchase-orders/${o.id}`} className="font-mono text-primary hover:underline">
+                      <Link href={`/inventory/purchase-orders/${o.id}`} {...NEW_TAB} className="font-mono text-primary hover:underline">
                         {o.number}
                       </Link>
                     </TableCell>

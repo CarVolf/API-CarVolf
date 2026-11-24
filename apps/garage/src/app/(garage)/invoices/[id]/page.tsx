@@ -19,6 +19,7 @@ import { can } from "@/lib/access";
 import { formatDate, formatDateTime, formatINR, formatRelativeDate } from "@/lib/format";
 import { SuperAdminDeleteButton } from "@/features/platform/support/erase-ui";
 import { requireModule } from "@/server/auth/session";
+import { NEW_TAB } from "@/lib/new-tab";
 
 export const metadata: Metadata = { title: "Invoice" };
 
@@ -144,7 +145,7 @@ export default async function InvoicePage({ params }: Props) {
                   {data.payments.map((p) => (
                     <li key={p.id} className="flex items-start justify-between gap-3 text-sm">
                       <div className="min-w-0">
-                        <Link href={`/payments/receipts/${p.id}`} className="font-mono text-primary hover:underline">
+                        <Link href={`/payments/receipts/${p.id}`} {...NEW_TAB} className="font-mono text-primary hover:underline">
                           {p.receiptNumber}
                         </Link>
                         <p className="text-xs text-muted-foreground">
@@ -173,7 +174,7 @@ export default async function InvoicePage({ params }: Props) {
                   [
                     "Job ID",
                     data.job ? (
-                      <Link href={`/job-sheets?q=${encodeURIComponent(data.job.jobNumber)}`} className="font-mono text-primary hover:underline">
+                      <Link href={`/job-sheets?q=${encodeURIComponent(data.job.jobNumber)}`} {...NEW_TAB} className="font-mono text-primary hover:underline">
                         {data.job.jobNumber}
                       </Link>
                     ) : (

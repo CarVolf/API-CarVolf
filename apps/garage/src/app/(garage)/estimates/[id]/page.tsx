@@ -18,6 +18,7 @@ import { can } from "@/lib/access";
 import { formatDate, formatDateTime, formatINR, formatRelativeDate } from "@/lib/format";
 import { SuperAdminDeleteButton } from "@/features/platform/support/erase-ui";
 import { requireModule } from "@/server/auth/session";
+import { NEW_TAB } from "@/lib/new-tab";
 
 export const metadata: Metadata = { title: "Estimate" };
 
@@ -151,7 +152,7 @@ export default async function EstimatePage({ params }: Props) {
               {workOrder && (
                 <p>
                   Job card{" "}
-                  <Link href={`/job-sheets/${workOrder.id}`} className="font-mono text-primary hover:underline">
+                  <Link href={`/job-sheets/${workOrder.id}`} {...NEW_TAB} className="font-mono text-primary hover:underline">
                     {workOrder.number}
                   </Link>
                 </p>
