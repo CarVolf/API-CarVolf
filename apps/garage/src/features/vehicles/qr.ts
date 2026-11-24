@@ -1,10 +1,10 @@
 import "server-only";
 import QRCode from "qrcode";
-import { env } from "@/env";
+import { garageAppUrl } from "@/env";
 
 /** Absolute URL printed in the windscreen QR code. */
 export function publicVehicleUrl(qrToken: string): string {
-  return new URL(`/v/${qrToken}`, env.BETTER_AUTH_URL).toString();
+  return new URL(`/v/${qrToken}`, garageAppUrl()).toString();
 }
 
 /** QR code as an SVG string, generated on the server (no client JS, prints crisply at any size). */

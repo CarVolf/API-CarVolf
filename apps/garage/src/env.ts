@@ -39,6 +39,16 @@ export const envSchema = z
     SENTRY_PROJECT: optional,
     // Vercel Blob store token for uploaded images (src/server/storage.ts). Linked by Vercel when the store is connected.
     BLOB_READ_WRITE_TOKEN: optional,
+    /**
+     * Which app this deployment serves: garage, console, or all (local development and tests).
+     * See src/lib/surface.ts. Production must choose garage or console.
+     */
+    APP_SURFACE: optional.pipe(z.enum(["garage", "console", "all"]).optional()),
+    /**
+     * The garage app's public address, for links the console creates for garages (owner invites,
+     * vehicle QR, gate pass). Required on the console deployment; defaults to BETTER_AUTH_URL elsewhere.
+     */
+    GARAGE_APP_URL: optional.pipe(z.url().optional()),
     // Development helpers, read here only so production can refuse them.
     DEV_LOGIN_AUTOFILL: optional,
     SEED_DEMO_USERS: optional,
@@ -52,6 +62,12 @@ export const envSchema = z
     }
     if (/replace-me|change-me/i.test(e.BETTER_AUTH_SECRET)) {
       ctx.addIssue({ code: "custom", path: ["BETTER_AUTH_SECRET"], message: "Still the example value. Generate with: openssl rand -base64 32" });
+    }
+    if (e.APP_SURFACE !== "garage" && e.APP_SURFACE !== "console") {
+      ctx.addIssue({ code: "custom", path: ["APP_SURFACE"], message: "Set garage (the garage app) or console (the CarVolf console) in production." });
+    }
+    if (e.APP_SURFACE === "console" && !e.GARAGE_APP_URL) {
+      ctx.addIssue({ code: "custom", path: ["GARAGE_APP_URL"], message: "The console needs the garage app's address for garage links, e.g. https://garage.carvolf.com" });
     }
     if (e.DEV_LOGIN_AUTOFILL === "true") {
       ctx.addIssue({ code: "custom", path: ["DEV_LOGIN_AUTOFILL"], message: "Development only. Remove it from the production environment." });
@@ -74,3 +90,8 @@ export function parseEnv(source: Record<string, string | undefined>): Env {
 }
 
 export const env: Env = lazyObject(() => parseEnv(process.env));
+
+/** The garage app's public address: links for garages must open there, even when the console creates them. */
+export function garageAppUrl(): string {
+  return env.GARAGE_APP_URL ?? env.BETTER_AUTH_URL;
+}

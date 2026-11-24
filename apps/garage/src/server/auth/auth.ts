@@ -3,9 +3,12 @@ import { createHash } from "node:crypto";
 import { betterAuth } from "better-auth";
 import { APIError, createAuthMiddleware } from "better-auth/api";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
+import { deleteSessionCookie } from "better-auth/cookies";
 import { nextCookies } from "better-auth/next-js";
+import { eq } from "drizzle-orm";
 import { env } from "@/env";
 import { lazyObject } from "@/lib/lazy";
+import { appSurface, signInRefusal } from "@/lib/surface";
 import { db } from "@/server/db";
 import * as schema from "@/server/db/schema";
 import { ipAddressHeaders, limit, RATE_LIMITS, tooManyMessage } from "@/server/rate-limit";
@@ -101,6 +104,25 @@ function createAuth() {
         const key = createHash("sha256").update(email, "utf8").digest("hex").slice(0, 40);
         const result = await limit(`sign-in:account:${key}`, RATE_LIMITS.signInAccount);
         if (!result.allowed) throw new APIError("TOO_MANY_REQUESTS", { message: tooManyMessage(result.retryAfter, "sign-in attempts for this account") });
+      }),
+      /*
+       * Each app signs in only its own people (src/lib/surface.ts): console admins on the console,
+       * garage staff on the garage app. Checked after the password, so the refusal never tells a
+       * stranger which emails are admin accounts. The new session is deleted and its cookies
+       * cleared; the page guards in session.ts enforce the same rule on every request.
+       */
+      after: createAuthMiddleware(async (ctx) => {
+        if (ctx.path !== "/sign-in/email") return;
+        const created = ctx.context.newSession;
+        if (!created) return;
+        const surface = appSurface();
+        if (surface === "all") return;
+        const [admin] = await db.select({ status: schema.platformAdmin.status }).from(schema.platformAdmin).where(eq(schema.platformAdmin.userId, created.user.id));
+        const refusal = signInRefusal(surface, admin ?? null);
+        if (!refusal) return;
+        await ctx.context.internalAdapter.deleteSession(created.session.token);
+        deleteSessionCookie(ctx);
+        throw new APIError("FORBIDDEN", { message: refusal });
       }),
     },
     plugins: [nextCookies()], // must stay last

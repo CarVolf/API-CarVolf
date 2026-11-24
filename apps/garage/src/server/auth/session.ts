@@ -2,7 +2,7 @@ import "server-only";
 import { cache } from "react";
 import { cacheLife } from "next/cache";
 import { cookies, headers } from "next/headers";
-import { redirect } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { and, asc, eq, inArray, isNull, sql } from "drizzle-orm";
 import { auth } from "./auth";
 import { db } from "@/server/db";
@@ -22,6 +22,7 @@ import {
 import { can, garageModules, landingPath, staffPermissions, type Access } from "@/lib/access";
 import { parseWorkflowSettings } from "@/features/settings/settings-schemas";
 import { SUPPORT_STAFF_ID } from "@/lib/support";
+import { appSurface } from "@/lib/surface";
 import { isModuleKey, PLATFORM_AREAS, type ModuleKey, type PlatformArea, type Right } from "@/config/modules";
 
 /**
@@ -197,9 +198,24 @@ export const getContext = cache(loadContext);
 
 export const CHANGE_PASSWORD_PATH = "/change-password";
 
+/**
+ * The page for someone signed in on the wrong app (see src/lib/surface.ts): console admins on the
+ * garage app, garage staff on the console. Null when this app is theirs.
+ */
+function wrongSurface(ctx: AppContext): string | null {
+  const surface = appSurface();
+  if (surface === "garage" && ctx.platform) return "/no-access?reason=console-account";
+  if (surface === "console" && !ctx.platform) return "/no-access?reason=garage-account";
+  return null;
+}
+
 /** Where a signed-in user lands. */
 export function homeFor(ctx: AppContext): string {
+  const wrong = wrongSurface(ctx);
+  if (wrong) return wrong;
   if (ctx.mustChangePassword) return CHANGE_PASSWORD_PATH;
+  // The console opens on its overview; a garage opens there only in support mode.
+  if (appSurface() === "console" && !ctx.support) return "/admin";
   if (ctx.garage) return landingPath(ctx.access) ?? (ctx.platform ? "/admin" : "/no-access?reason=setup");
   if (ctx.platform) return "/admin";
   return "/no-access";
@@ -209,6 +225,8 @@ export function homeFor(ctx: AppContext): string {
 export async function requireUser(): Promise<AppContext> {
   const ctx = await getContext();
   if (!ctx) redirect("/login");
+  const wrong = wrongSurface(ctx);
+  if (wrong) redirect(wrong);
   if (ctx.mustChangePassword) redirect(CHANGE_PASSWORD_PATH);
   return ctx;
 }
@@ -216,6 +234,8 @@ export async function requireUser(): Promise<AppContext> {
 /** Garage app pages: a usable garage, a staff record and an active branch. */
 export async function requireGarage(): Promise<GarageContext> {
   const ctx = await requireUser();
+  // On the console, garage pages open only in CarVolf support mode.
+  if (appSurface() === "console" && !ctx.support) redirect("/admin");
   if (!ctx.garage) redirect(ctx.platform ? "/admin" : "/no-access");
   // CarVolf support can open a suspended or pending garage to fix it.
   if (!ctx.support && !USABLE_GARAGE.includes(ctx.garage.status)) redirect("/no-access?reason=garage");
@@ -242,6 +262,8 @@ const TEMPORARY_PASSWORD = "Choose your own password first. Your temporary passw
 /** Server actions and route handlers that need a usable garage but no particular module: throw instead of redirecting. */
 export async function assertGarage(): Promise<GarageContext> {
   const ctx = await getContext();
+  if (ctx && wrongSurface(ctx)) throw new ForbiddenError();
+  if (ctx && appSurface() === "console" && !ctx.support) throw new ForbiddenError();
   if (ctx?.mustChangePassword) throw new ForbiddenError(TEMPORARY_PASSWORD);
   if (!ctx?.garage || !ctx.staff || !ctx.branch || !ctx.access || (!ctx.support && !USABLE_GARAGE.includes(ctx.garage.status))) {
     throw new ForbiddenError();
@@ -258,6 +280,8 @@ export async function assertCan(module: ModuleKey, right: Right): Promise<Garage
 
 /** Platform console: Super Admins see everything; Admins only their areas. */
 export async function requirePlatform(area?: PlatformArea): Promise<AppContext & { platform: NonNullable<AppContext["platform"]> }> {
+  // The garage app doesn't serve the console at all.
+  if (appSurface() === "garage") notFound();
   const ctx = await requireUser();
   if (!ctx.platform) redirect(homeFor(ctx));
   if (area && !ctx.platform.areas.includes(area)) redirect("/admin");
@@ -268,6 +292,7 @@ export type PlatformContext = AppContext & { platform: NonNullable<AppContext["p
 
 /** Console server actions and route handlers: throw instead of redirecting. */
 export async function assertPlatform(area?: PlatformArea, opts: { superAdmin?: boolean } = {}): Promise<PlatformContext> {
+  if (appSurface() === "garage") throw new ForbiddenError();
   const ctx = await getContext();
   if (ctx?.mustChangePassword) throw new ForbiddenError(TEMPORARY_PASSWORD);
   if (!ctx?.platform) throw new ForbiddenError();

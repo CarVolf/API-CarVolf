@@ -11,7 +11,7 @@ import { auth } from "@/server/auth/auth";
 import { assertCan, ForbiddenError, type GarageContext } from "@/server/auth/session";
 import { can, sanitizePermissions, staffPermissions } from "@/lib/access";
 import { fieldErrorsFrom, type ActionResult } from "@/lib/action";
-import { env } from "@/env";
+import { garageAppUrl } from "@/env";
 import { hashInviteToken, INVITE_TTL_MS, inviteIdentifier, newInviteToken, setPasswordUrl } from "./invite-token";
 import { adminCandidates, staffHeadcount } from "./queries";
 import { adminChangeRefusal, atStaffLimit, breaksLastAdmin, canManageRole } from "./rules";
@@ -366,6 +366,6 @@ async function issueLogin(ctx: GarageContext, staffId: string): Promise<ActionRe
   if (!token) return { ok: true, data: { url: null, message: `${member.name} can sign in with their existing password.` } };
   return {
     ok: true,
-    data: { url: setPasswordUrl(env.BETTER_AUTH_URL, token, linkedUserId), message: "Send this link to them on WhatsApp. It works once and expires in 72 hours." },
+    data: { url: setPasswordUrl(garageAppUrl(), token, linkedUserId), message: "Send this link to them on WhatsApp. It works once and expires in 72 hours." },
   };
 }

@@ -8,7 +8,7 @@ import type { Tx } from "@/server/db/types";
 import { assertPlatform, ForbiddenError, type PlatformContext } from "@/server/auth/session";
 import { logPlatformActivity } from "@/server/platform-audit";
 import { fieldErrorsFrom, type ActionResult } from "@/lib/action";
-import { env } from "@/env";
+import { garageAppUrl } from "@/env";
 import { hashInviteToken, INVITE_TTL_MS, inviteIdentifier, newInviteToken, setPasswordUrl } from "@/features/staff/invite-token";
 import { createGarage, ownerStaff, prepareLogins, rollbackLogins } from "@/features/platform/provision";
 import { cancelSubscription, changePlan, extendTrial, SubscriptionError } from "@/features/platform/subscriptions";
@@ -96,7 +96,7 @@ export async function createGarageAction(
         name: i.name,
         email: i.email,
         roleName: i.roleName,
-        url: i.token ? setPasswordUrl(env.BETTER_AUTH_URL, i.token, i.userId) : null,
+        url: i.token ? setPasswordUrl(garageAppUrl(), i.token, i.userId) : null,
         message: i.token ? INVITE_NOTE : EXISTING_NOTE,
       })),
     },
@@ -280,7 +280,7 @@ export async function resendOwnerInvite(id: string): Promise<ActionResult<Invite
   }
   return {
     ok: true,
-    data: { name: owner.name, email: owner.email ?? "", roleName: "Garage Admin", url: setPasswordUrl(env.BETTER_AUTH_URL, token, linkedUserId), message: INVITE_NOTE },
+    data: { name: owner.name, email: owner.email ?? "", roleName: "Garage Admin", url: setPasswordUrl(garageAppUrl(), token, linkedUserId), message: INVITE_NOTE },
   };
 }
 

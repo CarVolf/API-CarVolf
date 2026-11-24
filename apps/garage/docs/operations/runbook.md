@@ -4,7 +4,7 @@ How CarVolf Garage runs in production and what to do when something needs attent
 
 Nothing here has been provisioned yet. Sections marked **To set up** are steps for the person creating the accounts.
 
-Contents: [Architecture](#architecture-at-a-glance) · [Vercel](#vercel-project) · [Neon](#neon-database) · [Deploying](#deploying) · [Rollback](#rolling-back) · [First production setup](#first-production-setup) · [Backups and restore drill](#backups-and-restore-drill) · [Monitoring](#monitoring) · [Incidents](#incident-checklist) · [Customer data and the DPDP Act](#customer-data-retention-and-the-dpdp-act) · [Performance](performance.md)
+Contents: [Architecture](#architecture-at-a-glance) · [Garage app and console](#garage-app-and-console) · [Vercel](#vercel-project) · [Neon](#neon-database) · [Deploying](#deploying) · [Rollback](#rolling-back) · [First production setup](#first-production-setup) · [Backups and restore drill](#backups-and-restore-drill) · [Monitoring](#monitoring) · [Incidents](#incident-checklist) · [Customer data and the DPDP Act](#customer-data-retention-and-the-dpdp-act) · [Performance](performance.md)
 
 ---
 
@@ -24,6 +24,31 @@ Sentry (optional) <── errors from server and browser
 - Every request resolves the session and garage context in `getContext`: Better Auth's session lookup, then two parallel rounds of small indexed queries (see [performance.md](performance.md)).
 - Files: `attachment` holds metadata only. Object storage (S3/R2) is not wired up yet, so there are no file backups to worry about today.
 - Email: no provider yet. Invites and password resets are one-time links that an admin shares by hand.
+- Two Vercel projects deploy the same code: the garage app and the CarVolf console. See [Garage app and console](#garage-app-and-console).
+
+## Garage app and console
+
+The garage app (`garage.carvolf.com`) and the CarVolf console are separate Vercel projects built from the same repository, branch and database. `APP_SURFACE` tells each deployment which app it is (`src/lib/surface.ts`):
+
+| | Garage app (`APP_SURFACE=garage`) | Console (`APP_SURFACE=console`) |
+| --- | --- | --- |
+| Pages | Garage pages. `/admin` returns 404 | `/admin`. Garage pages open only in support mode (Open Garage) |
+| Who can sign in | Garage staff. Console admins (active or invited) are refused | Active console admins only. Garage staff are refused |
+| `BETTER_AUTH_URL` | `https://garage.carvolf.com` | The console's own address |
+| `GARAGE_APP_URL` | Not needed | `https://garage.carvolf.com`: used for links that open in the garage app (staff and owner invites, vehicle QR codes, gate passes) |
+
+- The refusal runs after the password check, so it never tells anyone which emails are admin accounts. The refused session is deleted on the spot, and the page guards in `src/server/auth/session.ts` enforce the same rule on every request.
+- Session cookies are host-only, so a sign-in on one app is not a sign-in on the other.
+- Production refuses to start without `APP_SURFACE=garage` or `console` (`src/env.ts`). Local development and tests leave it unset (`all`): both apps on one server.
+- A person who is both a console admin and garage staff signs in at the console and reaches their garage through support mode. Disabling their console admin record lets them sign in at the garage app again.
+
+**Setting up the console project** (once)
+
+1. Vercel → New Project → import `CarVolf/CarVolf-CRM`, branch `main`, same settings as the garage project (region `bom1`, Node 22, `vercel.json` already skips previews).
+2. Environment variables (Production): `APP_SURFACE=console`, `GARAGE_APP_URL=https://garage.carvolf.com`, `BETTER_AUTH_URL=https://<console domain>`, and the same `DATABASE_URL`, `BETTER_AUTH_SECRET` and Sentry values as the garage project. Connect the same Blob store (logo and cover uploads happen in the console).
+3. Add the console domain and create its DNS record (CNAME to `cname.vercel-dns.com`).
+4. Set `APP_SURFACE=garage` on the garage project, then redeploy both. Open `/api/health` on each.
+5. Check: an admin sign-in at the garage app is refused; a staff sign-in at the console is refused; Open Garage from the console opens the garage with the support banner.
 
 ## Vercel project
 
@@ -52,6 +77,8 @@ Set these per environment (Production, Preview). Never commit values; `.env.loca
 | `DB_POOL_MAX` | No | `5` on Vercel (default `10`) | Connections per function instance. Each Vercel instance has its own pool; keep it small and let Neon's pooler fan in. Idle connections close after 10 s |
 | `BETTER_AUTH_SECRET` | Yes | 32+ random bytes: `openssl rand -base64 32` | Signs session cookies and tokens. Rotating it signs everyone out |
 | `BETTER_AUTH_URL` | No | `https://<production domain>` | Public base URL; used for auth callbacks, trusted origins and the set-password links |
+| `APP_SURFACE` | No | `garage` on the garage project, `console` on the console project | Which app this deployment serves. Required in production. See [Garage app and console](#garage-app-and-console) |
+| `GARAGE_APP_URL` | No | `https://garage.carvolf.com` (console project only) | Garage app address for links the console creates. Required when `APP_SURFACE=console` |
 | `NODE_ENV` | No | Set by Vercel to `production` | Disables demo seeding and dev conveniences |
 | `BLOB_READ_WRITE_TOKEN` | Yes | Set by Vercel when a Blob store is connected to the project | Uploaded brand logos, garage icons and covers. Unset in production = uploads refused with a message; locally, unset = files saved under `public/uploads` |
 | `SENTRY_DSN` | No (treat as config) | From Sentry project settings | Server-side error reporting. Optional: unset = Sentry off |
@@ -134,7 +161,7 @@ Run once, from a trusted machine, after the Neon project exists and before anyon
      npx tsx --conditions=react-server scripts/bootstrap-production.ts --email <founder email> --name "<Full Name>"
    ```
    - Loads states and cities, the vehicle master, the service master, the parts taxonomy and the four plans (`scripts/lib/masters.ts`, shared with the dev seed). Idempotent.
-   - Creates the user **without a password** and prints a one-time set-password link (72 hours). Nothing usable is stored: only the SHA-256 of the token. Open the link, set the password, sign in at `/admin`.
+   - Creates the user **without a password** and prints a one-time set-password link (72 hours). Nothing usable is stored: only the SHA-256 of the token. Open the link, set the password, sign in at the console. Run this with `BETTER_AUTH_URL` set to the console's address so the link opens there.
    - Never creates a demo garage or demo logins; it refuses to run with `SEED_DEMO_USERS=true`. Re-running after a Super Admin is active does nothing except reload masters.
    - The printed link is a credential until used. Don't paste it into tickets or chat; if it leaks, run the script again (it replaces the token) or have another Super Admin disable the invite.
 3. Further CarVolf admins: invite them from the console (Admins). Garages: onboard from the console (Garages → New Garage), which creates the owner and prints their set-password link.

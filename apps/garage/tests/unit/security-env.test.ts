@@ -5,13 +5,14 @@ const base = {
   DATABASE_URL: "postgres://u:p@db.example.in:5432/cv",
   BETTER_AUTH_SECRET: "k3Jx9q2Lw8vRt5yN1bM4cZ7hF0dS6gA2",
   BETTER_AUTH_URL: "https://garage.example.in",
+  APP_SURFACE: "garage",
 };
 
 async function load(vars: Record<string, string | undefined>) {
   vi.resetModules();
   // The module validates process.env on import; give it a clean production environment
   // (a developer's .env.local may hold development-only flags).
-  const clean = { DEV_LOGIN_AUTOFILL: "", SEED_DEMO_USERS: "", TRUSTED_IP_HEADERS: "", SENTRY_DSN: "", NEXT_PUBLIC_SENTRY_DSN: "", SENTRY_TRACES_SAMPLE_RATE: "" };
+  const clean = { DEV_LOGIN_AUTOFILL: "", SEED_DEMO_USERS: "", GARAGE_APP_URL: "", TRUSTED_IP_HEADERS: "", SENTRY_DSN: "", NEXT_PUBLIC_SENTRY_DSN: "", SENTRY_TRACES_SAMPLE_RATE: "" };
   for (const [k, v] of Object.entries({ ...clean, ...base, ...vars })) vi.stubEnv(k, v as string);
   const { parseEnv } = await import("@/env");
   return (overrides: Record<string, string | undefined> = {}) => parseEnv({ ...base, ...vars, ...overrides });
@@ -31,6 +32,15 @@ describe("environment hardening", () => {
     expect(() => parse({ BETTER_AUTH_SECRET: "short" })).toThrow(/BETTER_AUTH_SECRET/);
     expect(() => parse({ BETTER_AUTH_SECRET: "replace-me-with-a-32+-char-random-string" })).toThrow(/example value/);
     expect(() => parse({ DATABASE_URL: undefined })).toThrow(/DATABASE_URL/);
+  });
+
+  it("requires production to say which app it is, and the console to know the garage app's address", async () => {
+    const parse = await load({});
+    expect(() => parse({ APP_SURFACE: undefined })).toThrow(/APP_SURFACE/);
+    expect(() => parse({ APP_SURFACE: "all" })).toThrow(/APP_SURFACE/);
+    expect(() => parse({ APP_SURFACE: "console", BETTER_AUTH_URL: "https://console.example.in" })).toThrow(/GARAGE_APP_URL/);
+    expect(parse({ APP_SURFACE: "console", BETTER_AUTH_URL: "https://console.example.in", GARAGE_APP_URL: "https://garage.example.in" })).toMatchObject({ APP_SURFACE: "console" });
+    expect(parse({ NODE_ENV: "development", APP_SURFACE: undefined })).toMatchObject({ NODE_ENV: "development" });
   });
 
   it("refuses development helpers in production but allows them locally", async () => {

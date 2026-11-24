@@ -10,7 +10,7 @@ import { gateScanPath } from "@/features/delivery/otp";
 import { getGatePassForPrint } from "@/features/delivery/queries";
 import { ID_PROOF_LABELS, RELATION_LABELS } from "@/features/delivery/schemas";
 import { qrSvg } from "@/features/vehicles/qr";
-import { env } from "@/env";
+import { garageAppUrl } from "@/env";
 import { formatDateTime, formatKm } from "@/lib/format";
 import { formatMobile } from "@/lib/validation";
 import { requireModule } from "@/server/auth/session";
@@ -38,7 +38,7 @@ export default async function GatePassPrintPage({ params }: PageProps<"/delivery
   const data = await getGatePassForPrint(ctx, jobId);
   if (!data) notFound();
   const { pass, job, letterhead: lh } = data;
-  const url = new URL(gateScanPath(data.scanToken), env.BETTER_AUTH_URL).toString();
+  const url = new URL(gateScanPath(data.scanToken), garageAppUrl()).toString();
   const svg = await qrSvg(url);
   const { address, phone } = lh.issuer;
 

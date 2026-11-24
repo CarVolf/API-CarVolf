@@ -13,6 +13,9 @@ const REASONS: Record<string, { title: string; description: string }> = {
   garage: { title: "This garage isn't active", description: "It may be awaiting CarVolf approval, or it has been deactivated. Contact your garage owner or CarVolf support." },
   setup: { title: "Your account isn't set up yet", description: "Ask your Garage Admin to assign you a role and a branch." },
   none: { title: "You're not part of a garage", description: "Ask your Garage Admin to invite you, or sign in with a different account." },
+  // Separate apps (src/lib/surface.ts): console admins sign in only at the console, garage staff only at the garage app.
+  "console-account": { title: "This account signs in at the CarVolf console", description: "CarVolf admin accounts can't use the garage app. Open the CarVolf console to sign in." },
+  "garage-account": { title: "This is the CarVolf console", description: "It's for CarVolf staff only. Sign in at your garage's CarVolf Garage page instead." },
 };
 
 export default function NoAccess({ searchParams }: PageProps<"/no-access">) {
