@@ -156,6 +156,8 @@ export function ComboboxInput({
   }
   return (
     <Combobox
+      // Typing highlights the first match, so Enter picks it.
+      autoHighlight
       items={items}
       value={value ? value : null}
       onValueChange={(v) => {

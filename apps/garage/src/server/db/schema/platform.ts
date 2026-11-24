@@ -220,6 +220,21 @@ export const partCategoryMaster = pgTable("part_category_master", {
   defaultTaxRate: rateBp(),
 });
 
+/**
+ * Branch facilities garages can tick (Waiting Lounge, Car Wash…). Managed by Super Admins in
+ * Master DB → Facility Master; a branch stores the names it offers in branch.details.
+ */
+export const facilityMaster = pgTable(
+  "facility_master",
+  {
+    id: pk(),
+    name: text().notNull().unique(),
+    sortOrder: smallint().notNull().default(0),
+    ...timestamps,
+  },
+  (t) => [index("facility_master_sort_idx").on(t.sortOrder, t.name)],
+);
+
 export const partBrandMaster = pgTable(
   "part_brand_master",
   {

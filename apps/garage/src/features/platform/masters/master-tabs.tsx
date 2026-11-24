@@ -8,9 +8,10 @@ export const MASTER_TABS: { area: PlatformArea; href: string; label: string }[] 
   { area: "vehicle_master", href: "/admin/master/vehicles", label: "Vehicle Master" },
   { area: "parts_master", href: "/admin/master/parts", label: "Parts Master" },
   { area: "locations", href: "/admin/master/locations", label: "Location Master" },
+  { area: "service_master", href: "/admin/master/facilities", label: "Facility Master" },
   { area: "branding", href: "/admin/branding", label: "Platform Branding" },
 ];
-export const MASTER_AREAS = MASTER_TABS.map((t) => t.area);
+export const MASTER_AREAS = [...new Set(MASTER_TABS.map((t) => t.area))];
 
 /** The Master DB tab row with the page's primary action on the right. */
 export async function MasterTabs({ actions }: { actions?: React.ReactNode }) {

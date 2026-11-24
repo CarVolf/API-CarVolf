@@ -1,4 +1,5 @@
 import "server-only";
+import { getDepartments } from "@/features/settings/settings-store";
 import { and, asc, count, desc, eq, ilike, inArray, isNull, or, sql, type SQL } from "drizzle-orm";
 import { db } from "@/server/db";
 import { account, activityLog, branch, garageSubscription, plan, role, staff, staffBranch } from "@/server/db/schema";
@@ -123,7 +124,7 @@ export async function getStaffHeadcount() {
 export async function staffFormOptions() {
   const ctx = await requireModule("staff");
   const g = ctx.garage.id;
-  const [roles, branches, managers] = await Promise.all([
+  const [roles, branches, managers, departments] = await Promise.all([
     db
       .select({ id: role.id, key: role.key, name: role.name, isSystem: role.isSystem, permissions: role.permissions })
       .from(role)
@@ -139,8 +140,10 @@ export async function staffFormOptions() {
       .from(staff)
       .where(liveInGarage(staff, g, eq(staff.status, "active")))
       .orderBy(asc(staff.name)),
+    getDepartments(g),
   ]);
   return {
+    departments,
     roles: roles.map((r) => ({ id: r.id, key: r.key, name: r.name, isSystem: r.isSystem, permissions: sanitizePermissions(r.permissions) })),
     branches,
     managers,

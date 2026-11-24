@@ -7,7 +7,7 @@ import { logActivity } from "@/server/audit";
 import { assertCan, ForbiddenError } from "@/server/auth/session";
 import { fieldErrorsFrom, type ActionResult } from "@/lib/action";
 import { fileChangeRequest, PendingChangeError } from "./change-requests";
-import { SETTING_KEYS, getAlertSettings, getDocumentSettings, getWorkflowSettings, workflowStepsInPlan, writeSetting } from "./settings-store";
+import { SETTING_KEYS, getAlertSettings, getDepartments, getDocumentSettings, getWorkflowSettings, workflowStepsInPlan, writeSetting } from "./settings-store";
 import {
   alertSettingsSchema,
   companySchema,
@@ -17,6 +17,8 @@ import {
   workflowSettingsSchema,
   type AlertSettings,
   type CompanyInput,
+  departmentsSchema,
+  type DepartmentsInput,
   type DocumentSettingsInput,
   type TaxRateInput,
   type WorkflowSettings,
@@ -205,4 +207,22 @@ export async function saveWorkflowSettings(input: WorkflowSettings): Promise<Act
     await logActivity(tx, ctx, { action: "update", entityType: "garage_setting", entityId: SETTING_KEYS.workflow, summary: "Updated service workflow", ...diff(before, v) });
   });
   return { ok: true, data: undefined, message: "Service workflow saved." };
+}
+
+export async function saveDepartments(input: DepartmentsInput): Promise<ActionResult> {
+  let ctx;
+  try {
+    ctx = await assertCan("settings", "settings");
+  } catch (err) {
+    return forbidden(err);
+  }
+  const parsed = departmentsSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, message: CHECK_FIELDS, fieldErrors: fieldErrorsFrom(parsed.error) };
+  const list = parsed.data.departments;
+  await db.transaction(async (tx) => {
+    const before = await getDepartments(ctx.garage.id, tx);
+    await writeSetting(tx, ctx.garage.id, SETTING_KEYS.departments, list, ctx.user.id);
+    await logActivity(tx, ctx, { action: "update", entityType: "garage_setting", entityId: SETTING_KEYS.departments, summary: "Updated departments", before: { departments: before }, after: { departments: list } });
+  });
+  return { ok: true, data: undefined, message: "Departments saved." };
 }

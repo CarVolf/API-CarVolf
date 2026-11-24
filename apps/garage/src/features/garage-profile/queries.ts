@@ -1,8 +1,8 @@
 import "server-only";
 import { connection } from "next/server";
-import { and, count, desc, eq, inArray } from "drizzle-orm";
+import { and, count, desc, eq, gte, inArray, sql } from "drizzle-orm";
 import { db } from "@/server/db";
-import { branch, city, customer, garage, garageSubscription, plan, staff, state, vehicle, workOrder } from "@/server/db/schema";
+import { branch, city, customer, garage, garageSubscription, invoice, job, plan, staff, state, vehicle, workOrder, workOrderLine } from "@/server/db/schema";
 import { liveInGarage } from "@/server/db/scope";
 import { requireModule } from "@/server/auth/session";
 import { pendingChanges } from "@/features/settings/change-requests";
@@ -70,4 +70,36 @@ export async function getGarageProfile() {
     primaryBranch: primary ? { ...primary, details: undefined, payments: paymentsOf(primary.details) } : null,
     pending: pending[g] ?? {},
   };
+}
+
+export const STAT_RANGES = { "7d": { label: "Last 7 Days", days: 7 }, "30d": { label: "Last 30 Days", days: 30 }, "90d": { label: "Last 90 Days", days: 90 }, all: { label: "All Time", days: null } } as const;
+export type StatRange = keyof typeof STAT_RANGES;
+export const isStatRange = (v: unknown): v is StatRange => typeof v === "string" && v in STAT_RANGES;
+
+/**
+ * Garage Stats on the profile: services done on job cards, customers whose visit was delivered,
+ * and issued invoice value, over the chosen range. Rating waits for Feedback (Release 2).
+ */
+export async function garageStats(range: StatRange) {
+  const ctx = await requireModule("garage_profile");
+  const g = ctx.garage.id;
+  await connection();
+  const days = STAT_RANGES[range].days;
+  const since = days ? new Date(Date.now() - days * 864e5) : null;
+  const [[services], [customers], [revenue]] = await Promise.all([
+    db
+      .select({ n: sql<number>`count(*)::int` })
+      .from(workOrderLine)
+      .innerJoin(workOrder, eq(workOrder.id, workOrderLine.workOrderId))
+      .where(and(eq(workOrder.garageId, g), eq(workOrderLine.kind, "service"), since ? gte(workOrder.createdAt, since) : undefined)),
+    db
+      .select({ n: sql<number>`count(distinct ${job.customerId})::int` })
+      .from(job)
+      .where(and(eq(job.garageId, g), eq(job.stage, "delivered"), since ? gte(job.closedAt, since) : undefined)),
+    db
+      .select({ paise: sql<number>`coalesce(sum(${invoice.total}), 0)::bigint` })
+      .from(invoice)
+      .where(and(eq(invoice.garageId, g), eq(invoice.status, "issued"), since ? gte(invoice.issuedAt, since) : undefined)),
+  ]);
+  return { services: services!.n, customers: customers!.n, revenuePaise: Number(revenue!.paise) };
 }

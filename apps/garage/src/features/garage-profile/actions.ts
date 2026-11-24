@@ -35,7 +35,6 @@ export async function updateGarageProfile(input: GarageProfileInput): Promise<Ac
   const profile = {
     ...(before.profile ?? {}),
     owner,
-    services: v.services,
     hours: v.hours,
     social: v.social,
     preferences: v.preferences,
@@ -50,7 +49,7 @@ export async function updateGarageProfile(input: GarageProfileInput): Promise<Ac
     type: v.businessType,
   };
   const prevProfile = parseGarageProfile(before.profile);
-  const nextProfile = { owner: JSON.parse(JSON.stringify(owner)) as typeof owner, services: v.services, hours: v.hours, social: v.social, preferences: v.preferences };
+  const nextProfile = { owner: JSON.parse(JSON.stringify(owner)) as typeof owner, hours: v.hours, social: v.social, preferences: v.preferences };
 
   const after: Record<string, unknown> = {};
   const prev: Record<string, unknown> = {};

@@ -88,7 +88,7 @@ export function FeaturesPanel({ scope, items }: { scope: FeatureScope; items: Fe
       affected:
         target === "plan"
           ? `${plural(overrides, "override")} ${overrides === 1 ? "is" : "are"} removed; each garage gets what its plan includes.`
-          : `All ${switchable.length} switchable features. Overview, Garage Profile, Settings and Subscription are always on.${target === "off" ? " Data is kept." : ""}`,
+          : `All ${switchable.length} switchable features. Overview, Garage Profile, Settings and Plan Details are always on.${target === "off" ? " Data is kept." : ""}`,
     });
   }
 

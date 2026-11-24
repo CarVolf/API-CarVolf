@@ -276,7 +276,7 @@ export function CancelSubscriptionDialog({ garage, planName, open, onOpenChange 
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle>Cancel {planName} for {garage.name}?</DialogTitle>
-          <DialogDescription>Ends the plan today. The garage keeps only Overview, Profile, Settings and Subscription until a plan is started again.</DialogDescription>
+          <DialogDescription>Ends the plan today. The garage keeps only Overview, Profile, Settings and Plan Details until a plan is started again.</DialogDescription>
         </DialogHeader>
         <form
           id="cancel-subscription-form"

@@ -370,8 +370,8 @@ describe.skipIf(!url)("platform masters (integration)", () => {
     expect(await db.select().from(schema.city).where(eq(schema.city.stateId, stateId))).toHaveLength(0);
   });
 
-  it("passes master service edits on to garages' untouched copies, and adds new services to plans that offer them", async () => {
-    signIn();
+  it("keeps every garage's copy in line with Service Master and its plans", async () => {
+    signIn([...ALL_MASTERS, "plans"], "super_admin");
     const garageA = await newGarage("Sync A");
     const garageB = await newGarage("Sync B");
     const [p] = await db.insert(schema.plan).values({ code: `sync-${stamp}`, name: T("Sync Plan") }).returning();
@@ -384,20 +384,62 @@ describe.skipIf(!url)("platform masters (integration)", () => {
     // New active service: both garages on the plan (no service list = everything) get it.
     const made = await services.saveService(null, { ...base, name: T("Nitrogen Fill") });
     const sid = made.ok ? made.data.id : "";
-    const copies = async () => db.select().from(schema.garageService).where(eq(schema.garageService.serviceMasterId, sid));
-    expect((await copies()).map((c) => c.garageId).sort()).toEqual([garageA, garageB].sort());
+    const copies = async () => Object.fromEntries((await db.select().from(schema.garageService).where(eq(schema.garageService.serviceMasterId, sid))).map((c) => [c.garageId, c]));
+    expect(Object.keys(await copies()).sort()).toEqual([garageA, garageB].sort());
 
-    // Garage B sets its own price; then the master's name and price change.
-    await db.update(schema.garageService).set({ price: 450_00 }).where(and(eq(schema.garageService.serviceMasterId, sid), eq(schema.garageService.garageId, garageB)));
-    expect((await services.saveService(sid, { ...base, name: T("Nitrogen Tyre Fill"), price: "600" })).ok).toBe(true);
-    const by = Object.fromEntries((await copies()).map((c) => [c.garageId, c]));
-    expect(by[garageA]).toMatchObject({ name: T("Nitrogen Tyre Fill"), price: 600_00 });
-    expect(by[garageB]).toMatchObject({ name: T("Nitrogen Tyre Fill"), price: 450_00 }); // its own price stays
+    // A copy left out of step (older data) follows the next master edit like the rest.
+    await db.update(schema.garageService).set({ price: 450_00, name: "Old name" }).where(and(eq(schema.garageService.serviceMasterId, sid), eq(schema.garageService.garageId, garageB)));
+    expect((await services.saveService(sid, { ...base, name: T("Nitrogen Tyre Fill"), price: "600", minutes: "45" })).ok).toBe(true);
+    let by = await copies();
+    for (const g of [garageA, garageB]) expect(by[g]).toMatchObject({ name: T("Nitrogen Tyre Fill"), price: 600_00, minutes: 45, isActive: true });
 
-    // Switched off and on again: no duplicate copies.
-    expect((await services.saveService(sid, { ...base, name: T("Nitrogen Tyre Fill"), price: "600", status: "inactive" })).ok).toBe(true);
-    expect((await services.saveService(sid, { ...base, name: T("Nitrogen Tyre Fill"), price: "600" })).ok).toBe(true);
-    expect(await copies()).toHaveLength(2);
+    // Inactive in the master: hidden in every garage; active again: back, with no duplicates.
+    expect((await services.saveService(sid, { ...base, name: T("Nitrogen Tyre Fill"), price: "600", minutes: "45", status: "inactive" })).ok).toBe(true);
+    by = await copies();
+    expect([by[garageA]!.isActive, by[garageB]!.isActive]).toEqual([false, false]);
+    expect((await services.saveService(sid, { ...base, name: T("Nitrogen Tyre Fill"), price: "600", minutes: "45" })).ok).toBe(true);
+    by = await copies();
+    expect(Object.keys(by)).toHaveLength(2);
+    expect([by[garageA]!.isActive, by[garageB]!.isActive]).toEqual([true, true]);
+
+    // Taken off the plan: hidden for its garages. Sync to Garages repairs drift in one go.
+    expect((await services.setPlanService(sid, p!.id, false)).ok).toBe(true);
+    by = await copies();
+    expect([by[garageA]!.isActive, by[garageB]!.isActive]).toEqual([false, false]);
+    expect((await services.offerAllServicesOnPlan(p!.id)).ok).toBe(true);
+    expect((await copies())[garageA]!.isActive).toBe(true);
+    await db.update(schema.garageService).set({ minutes: 999 }).where(and(eq(schema.garageService.serviceMasterId, sid), eq(schema.garageService.garageId, garageA)));
+    const synced = await services.syncServicesToGarages();
+    expect(synced).toMatchObject({ ok: true });
+    expect((await copies())[garageA]!.minutes).toBe(45);
+
+    // Only a Super Admin can run the full sync.
+    signIn();
+    expect((await services.syncServicesToGarages()).ok).toBe(false);
+  });
+
+  it("Facility Master: Super Admin only; renames and deletes carry into branches", async () => {
+    const fac = await import("@/features/platform/masters/facility-actions");
+    const garageId = await newGarage("Facility Garage");
+    const name = T("Valet Desk");
+
+    signIn();
+    expect((await fac.saveFacility(null, { name })).ok).toBe(false); // an Admin can't
+
+    signIn(ALL_MASTERS, "super_admin");
+    const made = await fac.saveFacility(null, { name });
+    if (!made.ok) throw new Error(made.message);
+    expect((await fac.saveFacility(null, { name: name.toUpperCase() })).ok).toBe(false); // duplicate, any case
+
+    const [br] = await db.insert(schema.branch).values({ garageId, code: "FAC", name: "Main", details: { facilities: ["Car Wash", name] } }).returning();
+    const facilitiesOf = async () => ((await db.select({ d: schema.branch.details }).from(schema.branch).where(eq(schema.branch.id, br!.id)))[0]!.d as { facilities: string[] }).facilities;
+
+    const renamed = T("Valet Parking");
+    expect((await fac.saveFacility(made.data.id, { name: renamed })).ok).toBe(true);
+    expect(await facilitiesOf()).toEqual(["Car Wash", renamed]);
+
+    expect((await fac.deleteFacility(made.data.id)).ok).toBe(true);
+    expect(await facilitiesOf()).toEqual(["Car Wash"]);
   });
 
   it("lets a Super Admin delete in-use masters; garage records keep their copy, invoices keep their state", async () => {

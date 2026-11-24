@@ -9,7 +9,7 @@ import { sequencePeriod } from "@/lib/numbering";
 import { numberPrefixes } from "@/server/db/sequence";
 import { NUMBERING_SERIES, numberingRows } from "./numbering";
 import { pendingChanges } from "./change-requests";
-import { getAlertSettings, getDocumentSettings, getWorkflowSettings, workflowStepsInPlan } from "./settings-store";
+import { getAlertSettings, getDepartments, getDocumentSettings, getWorkflowSettings, workflowStepsInPlan } from "./settings-store";
 
 export async function getSettingsData() {
   const ctx = await requireModule("settings");
@@ -18,7 +18,7 @@ export async function getSettingsData() {
   const now = new Date();
   const periods = [...new Set(NUMBERING_SERIES.map((s) => sequencePeriod(s.kind, now)))];
 
-  const [[company], rates, counters, pending, documents, alerts, workflow, workflowInPlan, prefixes] = await Promise.all([
+  const [[company], rates, counters, pending, documents, alerts, workflow, workflowInPlan, prefixes, departments] = await Promise.all([
     db
       .select({ id: garage.id, code: garage.code, name: garage.name, legalName: garage.legalName, gstin: garage.gstin, pan: garage.pan, phone: garage.phone, email: garage.email, website: garage.website })
       .from(garage)
@@ -38,6 +38,7 @@ export async function getSettingsData() {
     getWorkflowSettings(g),
     workflowStepsInPlan(g),
     numberPrefixes(db, g),
+    getDepartments(g),
   ]);
 
   return {
@@ -50,5 +51,6 @@ export async function getSettingsData() {
     alerts,
     workflow,
     workflowInPlan,
+    departments,
   };
 }

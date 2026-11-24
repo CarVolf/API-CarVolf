@@ -31,9 +31,9 @@ describe("branch details", () => {
     expect(d.facilities).toEqual([]);
     expect(d.bank).toEqual({ holder: undefined, bankName: undefined, accountNumber: undefined, ifsc: undefined });
   });
-  it("drops unknown facilities and payment methods", () => {
-    const d = parseBranchDetails({ facilities: ["Car Wash", "Helipad"], paymentMethods: ["UPI", "Crypto"] });
-    expect(d.facilities).toEqual(["Car Wash"]);
+  it("keeps facility names (checked against Facility Master on save) and drops unknown payment methods", () => {
+    const d = parseBranchDetails({ facilities: ["Car Wash", "Helipad", 7, ""], paymentMethods: ["UPI", "Crypto"] });
+    expect(d.facilities).toEqual(["Car Wash", "Helipad"]);
     expect(d.paymentMethods).toEqual(["UPI"]);
   });
   it("validates UPI IDs and codes", () => {

@@ -8,7 +8,6 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from "@/components/ui/sheet";
-import { useKept } from "@/components/ui/presence-for";
 import { fieldErrorsFrom } from "@/lib/action";
 import { formatDuration, formatPricePaise } from "@/lib/format";
 import { formatQty, fromMilli, toMilli } from "@/lib/quantity";
@@ -48,30 +47,19 @@ const safeMilli = (v: string) => {
   }
 };
 
-/** Quick Actions: add a service from the catalogue, a part from inventory (with stock), or labour. */
-export function QuickActions({ woId, services, parts }: { woId: string; services: CatalogueService[]; parts: CataloguePart[] }) {
-  const [mode, setMode] = useState<Mode | null>(null);
-  // Keep the form in the sheet while it slides out after `mode` is cleared.
-  const shownMode = useKept(mode);
+/** Add Service / Add Part / Add Labour, in the header of each job card section. */
+export function AddLineButton({ kind, woId, services, parts }: { kind: Mode; woId: string; services: CatalogueService[]; parts: CataloguePart[] }) {
+  const [open, setOpen] = useState(false);
+  const Icon = kind === "service" ? Wrench : kind === "part" ? Package : Hammer;
   return (
     <>
-      <div className="flex flex-col gap-2">
-        <Button variant="outline" size="lg" className="justify-start" onClick={() => setMode("service")}>
-          <Wrench />
-          Add Service
-        </Button>
-        <Button variant="outline" size="lg" className="justify-start" onClick={() => setMode("part")}>
-          <Package />
-          Add Part
-        </Button>
-        <Button variant="outline" size="lg" className="justify-start" onClick={() => setMode("labour")}>
-          <Hammer />
-          Add Labour
-        </Button>
-      </div>
-      <Sheet open={mode !== null} onOpenChange={(o) => !o && setMode(null)}>
+      <Button size="sm" variant="outline" onClick={() => setOpen(true)}>
+        <Icon />
+        {TITLES[kind]}
+      </Button>
+      <Sheet open={open} onOpenChange={setOpen}>
         <SheetContent className="gap-0 p-6">
-          {shownMode && <AddLineForm key={shownMode} mode={shownMode} woId={woId} services={services} parts={parts} onDone={() => setMode(null)} />}
+          <AddLineForm mode={kind} woId={woId} services={services} parts={parts} onDone={() => setOpen(false)} />
         </SheetContent>
       </Sheet>
     </>

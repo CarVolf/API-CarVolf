@@ -23,9 +23,28 @@ export function fromMilli(milli: number): string {
 }
 
 /** Display: "3.5 litre", "12 nos". */
+/** How each stored unit reads. "nos" (the stored key for counted items) reads as piece. */
+const UNIT_NAMES: Record<string, [one: string, many: string]> = {
+  nos: ["piece", "pieces"],
+  piece: ["piece", "pieces"],
+  litre: ["litre", "litres"],
+  kg: ["kg", "kg"],
+  set: ["set", "sets"],
+  pair: ["pair", "pairs"],
+};
+
+/** A unit's name for labels and pickers: "Piece", "Litre", "Kg". */
+export function unitName(unit: string | null | undefined): string {
+  if (!unit) return "";
+  const one = UNIT_NAMES[unit]?.[0] ?? unit;
+  return one.charAt(0).toUpperCase() + one.slice(1);
+}
+
 export function formatQty(value: string | number, unit?: string | null): string {
   const q = fromMilli(toMilli(value));
-  return unit ? `${q} ${unit}` : q;
+  if (!unit) return q;
+  const names = UNIT_NAMES[unit];
+  return `${q} ${names ? (q === "1" ? names[0] : names[1]) : unit}`;
 }
 
 export function isPositiveQty(value: string): boolean {

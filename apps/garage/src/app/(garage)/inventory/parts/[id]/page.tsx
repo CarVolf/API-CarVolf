@@ -15,7 +15,7 @@ import { PART_TYPE_LABELS, partToInput, STOCK_REASON_LABELS } from "@/features/i
 import { formatDateTime, signedQty, stockStatusOf } from "@/features/inventory/parts/stock-helpers";
 import { can } from "@/lib/access";
 import { formatDate, formatINR } from "@/lib/format";
-import { formatQty, toMilli } from "@/lib/quantity";
+import { unitName, formatQty, toMilli } from "@/lib/quantity";
 import { cn } from "@/lib/utils";
 import { requireModule } from "@/server/auth/session";
 import { NEW_TAB } from "@/lib/new-tab";
@@ -82,7 +82,7 @@ export default async function PartPage({ params }: PageProps<"/inventory/parts/[
                 ["Type", PART_TYPE_LABELS[p.type]],
                 ["Category", p.category],
                 ["Brand", p.brand],
-                ["Unit", p.unit],
+                ["Unit", unitName(p.unit)],
                 ["HSN", p.hsnCode ? <span key="h" className="font-mono">{p.hsnCode}</span> : null],
                 ["GST Rate", `${p.taxRate / 100}%`],
                 ["Purchase Price", money(p.purchasePrice)],
@@ -177,7 +177,7 @@ export default async function PartPage({ params }: PageProps<"/inventory/parts/[
                       )}
                     </TableCell>
                     <TableCell className={cn("text-right tabular-nums whitespace-nowrap", toMilli(m.quantity) < 0 ? "text-destructive" : "text-foreground")}>
-                      {signedQty(m.quantity)} {p.unit}
+                      {signedQty(m.quantity)} {unitName(p.unit).toLowerCase()}
                     </TableCell>
                     <TableCell className="text-right tabular-nums whitespace-nowrap">{formatQty(m.balance, p.unit)}</TableCell>
                     <TableCell className="whitespace-nowrap text-muted-foreground">{m.by ?? "System"}</TableCell>

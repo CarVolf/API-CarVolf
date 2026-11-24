@@ -105,11 +105,11 @@ export default async function PrintJobSheetPage({
           }}
         />
 
-        {/* Services (with labour and other charges), then parts. The service request sits beside the summary. */}
+        {/* Services, then parts, then labour and other charges. The service request sits beside the summary. */}
         <div className="flex flex-col" style={{ gap: 16 }}>
           <LineSection
             title="Services"
-            lines={priced.filter((l) => l.kind !== "part")}
+            lines={priced.filter((l) => l.kind === "service")}
             columns={["Service", "SAC"]}
             empty="No services."
           />
@@ -120,6 +120,14 @@ export default async function PrintJobSheetPage({
             empty="No parts."
             qty
           />
+          {priced.some((l) => l.kind === "labour" || l.kind === "other") && (
+            <LineSection
+              title="Labour and Other Charges"
+              lines={priced.filter((l) => l.kind === "labour" || l.kind === "other")}
+              columns={["Charge", "SAC"]}
+              empty="No labour or other charges."
+            />
+          )}
           {data.inspectionPoints.length > 0 && (
             <section>
               <DocumentSectionTitle>Inspection</DocumentSectionTitle>

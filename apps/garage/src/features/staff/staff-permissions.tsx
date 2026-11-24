@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { useUnsavedChanges } from "@/components/forms/use-unsaved-changes";
-import { CURRENT_RELEASE, MODULE_GROUPS, MODULES, type ModuleKey } from "@/config/modules";
+import { CURRENT_RELEASE, MODULE_GROUPS, SCREEN_MODULES, type ModuleKey } from "@/config/modules";
 import type { Permissions } from "@/config/role-templates";
 import { markerColor } from "@/config/status";
 import { PERSON_RIGHTS, personRightsOf, trimOverrides, type PermissionOverrides, type PersonRight } from "@/lib/access";
@@ -41,7 +41,7 @@ export function StaffPermissions({ staffId, name, roleName, rolePermissions, ove
   const trimmed = trimOverrides(rolePermissions, local);
   const dirty = JSON.stringify(trimmed) !== saved;
   const unsaved = useUnsavedChanges(dirty && !pending);
-  const shown = MODULES.filter((m) => m.release <= CURRENT_RELEASE && modules.includes(m.key));
+  const shown = SCREEN_MODULES.filter((m) => m.release <= CURRENT_RELEASE && modules.includes(m.key));
 
   const rights = (key: ModuleKey) => local[key] ?? personRightsOf(rolePermissions, key);
 

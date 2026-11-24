@@ -21,7 +21,7 @@ import { formatRateBp, TAX_RATE_OPTIONS } from "@/features/settings/settings-sch
 import { paiseToInput } from "@/features/estimates/schemas";
 import { parseRupees } from "@/features/payments/schemas";
 import { formatINR, formatPricePaise } from "@/lib/format";
-import { formatQty, toMilli } from "@/lib/quantity";
+import { formatQty, toMilli, unitName } from "@/lib/quantity";
 import { gstinChecksumValid } from "@/lib/validation";
 import { CustomerPicker } from "./customer-picker";
 import { saveInvoice } from "./actions";
@@ -344,7 +344,7 @@ export function InvoiceForm({
                     </div>
                     <div className="flex flex-col gap-1">
                       <CellLabel>Qty</CellLabel>
-                      <Input aria-label={`Quantity, line ${i + 1}`} aria-invalid={e?.quantity ? true : undefined} {...register(`lines.${i}.quantity`)} inputMode="decimal" className="tabular-nums" placeholder={l.unit || "Qty"} />
+                      <Input aria-label={`Quantity, line ${i + 1}`} aria-invalid={e?.quantity ? true : undefined} {...register(`lines.${i}.quantity`)} inputMode="decimal" className="tabular-nums" placeholder={unitName(l.unit) || "Qty"} />
                       <Err message={e?.quantity?.message} />
                     </div>
                     <div className="flex flex-col gap-1">

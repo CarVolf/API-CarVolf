@@ -19,15 +19,48 @@ export const SERVICES_OFFERED = [
 ] as const;
 export type ServiceOffered = (typeof SERVICES_OFFERED)[number];
 
+/**
+ * Social links. Where the site has usernames (`base`), the garage types only the username and
+ * the full link is built from it; Google Maps has no username, so it takes the full link.
+ */
 export const SOCIAL_LINKS = [
-  { key: "facebook", label: "Facebook", placeholder: "facebook.com/yourgarage" },
-  { key: "instagram", label: "Instagram", placeholder: "instagram.com/yourgarage" },
-  { key: "youtube", label: "YouTube", placeholder: "youtube.com/@yourgarage" },
-  { key: "googleMaps", label: "Google Maps", placeholder: "maps.app.goo.gl/…" },
-  { key: "x", label: "X (Twitter)", placeholder: "x.com/yourgarage" },
-  { key: "linkedin", label: "LinkedIn", placeholder: "linkedin.com/company/yourgarage" },
+  { key: "facebook", label: "Facebook", base: "https://www.facebook.com/", placeholder: "yourgarage" },
+  { key: "instagram", label: "Instagram", base: "https://www.instagram.com/", placeholder: "yourgarage" },
+  { key: "youtube", label: "YouTube", base: "https://www.youtube.com/@", placeholder: "yourgarage" },
+  { key: "x", label: "X (Twitter)", base: "https://x.com/", placeholder: "yourgarage" },
+  { key: "linkedin", label: "LinkedIn", base: "https://www.linkedin.com/company/", placeholder: "yourgarage" },
+  { key: "googleMaps", label: "Google Maps", base: null, placeholder: "maps.app.goo.gl/…" },
 ] as const;
 export type SocialKey = (typeof SOCIAL_LINKS)[number]["key"];
+
+/** The address shown in front of the username box: "facebook.com/". */
+export const socialPrefix = (base: string) => base.replace(/^https:\/\/(www\.)?/, "");
+
+/** A saved link → the username the form shows ("https://www.facebook.com/shree" → "shree"). Unknown shapes come back whole. */
+export function socialHandle(base: string | null, url: string | undefined | null): string {
+  if (!url) return "";
+  if (!base) return url;
+  const bare = url.replace(/^https?:\/\/(www\.)?/i, "").replace(/\/+$/, "");
+  const prefix = socialPrefix(base);
+  return bare.toLowerCase().startsWith(prefix.toLowerCase()) ? bare.slice(prefix.length) : url;
+}
+
+const HANDLE = /^[A-Za-z0-9._-]{1,100}$/;
+
+/** Username (or a pasted link to the profile) → the full link; "" → undefined. */
+const socialUsername = (base: string, label: string) =>
+  z
+    .string()
+    .trim()
+    .optional()
+    .transform((v) => {
+      if (!v) return undefined;
+      // A pasted profile link: keep its last path part. A leading @ is dropped.
+      const last = v.includes("/") ? v.replace(/[?#].*$/, "").replace(/\/+$/, "").split("/").pop()! : v;
+      return last.replace(/^@/, "");
+    })
+    .refine((v) => v === undefined || HANDLE.test(v), `Enter the ${label} username only: letters, numbers, dots, dashes or underscores.`)
+    .transform((v) => (v ? `${base}${v}` : undefined));
 
 export const PREFERENCES = [
   { key: "publicListing", label: "Public Listing", help: "Show this garage in the CarVolf directory." },
@@ -95,9 +128,15 @@ export const garageProfileSchema = z.object({
   establishedYear: optionalYear,
   businessType: z.enum(GARAGE_TYPES, "Choose the business type."),
   owner: z.object({ name: optionalText(120), phone: optionalIndianPhone, email: optionalEmail, designation: optionalText(80) }),
-  services: z.array(z.enum(SERVICES_OFFERED)),
   hours: hoursSchema,
-  social: z.object({ facebook: optionalWebsite, instagram: optionalWebsite, youtube: optionalWebsite, googleMaps: optionalWebsite, x: optionalWebsite, linkedin: optionalWebsite }),
+  social: z.object({
+    facebook: socialUsername("https://www.facebook.com/", "Facebook"),
+    instagram: socialUsername("https://www.instagram.com/", "Instagram"),
+    youtube: socialUsername("https://www.youtube.com/@", "YouTube"),
+    x: socialUsername("https://x.com/", "X"),
+    linkedin: socialUsername("https://www.linkedin.com/company/", "LinkedIn"),
+    googleMaps: optionalWebsite,
+  }),
   preferences: z.object({ publicListing: z.boolean(), onlineBookings: z.boolean(), whatsapp: z.boolean(), pickDrop: z.boolean() }),
 });
 export type GarageProfileInput = z.input<typeof garageProfileSchema>;

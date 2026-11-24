@@ -28,6 +28,11 @@ export type ModuleDef = {
   release: 1 | 2 | 3;
   /** Always available regardless of plan or overrides (core administration). */
   alwaysOn?: boolean;
+  /**
+   * A switch on part of a screen, not a screen of its own: off unless the plan or a Super
+   * Admin (Garage Features) turns it on; never in navigation or role permissions.
+   */
+  feature?: boolean;
 };
 
 export const MODULES = [
@@ -66,7 +71,7 @@ export const MODULES = [
   { key: "staff", label: "Staff", group: "garage", href: "/staff", release: 1 },
   { key: "branches", label: "Branches", group: "garage", href: "/branches", release: 1 },
   { key: "settings", label: "Settings", group: "garage", href: "/settings", release: 1, alwaysOn: true },
-  { key: "subscription", label: "Subscription", group: "garage", href: "/subscription", release: 1, alwaysOn: true },
+  { key: "subscription", label: "Plan Details", group: "garage", href: "/subscription", release: 1, alwaysOn: true },
   { key: "audit", label: "Activity Logs", group: "garage", href: "/activity", release: 2 },
 ] as const satisfies readonly ModuleDef[];
 
@@ -76,6 +81,10 @@ export const MODULE_KEYS = MODULES.map((m) => m.key) as ModuleKey[];
 export const ALWAYS_ON: ModuleKey[] = MODULES.filter((m) => "alwaysOn" in m && m.alwaysOn).map((m) => m.key);
 /** Built in this release; used to hide unbuilt modules from navigation. */
 export const CURRENT_RELEASE = 1;
+/** Feature switches (see ModuleDef.feature). */
+export const FEATURE_KEYS: ModuleKey[] = MODULES.filter((m) => "feature" in m && m.feature).map((m) => m.key);
+/** Screens people open: every module except feature switches. */
+export const SCREEN_MODULES = MODULES.filter((m) => !("feature" in m && m.feature));
 
 /**
  * Where people land after sign-in: the first of these their role can open. Technicians
@@ -108,7 +117,8 @@ export const PLAN_MODULE_DEFAULTS: Record<string, ModuleKey[]> = {
   free: CORE,
   professional: [...CORE, "inventory", "qc", "pick_drop", "appointments", "leads", "workshop", "ai", "notifications", "reports", "documents", "campaigns", "feedback", "membership"],
   business: [...CORE, "inventory", "qc", "pick_drop", "appointments", "leads", "workshop", "ai", "notifications", "reports", "documents", "campaigns", "feedback", "membership", "audit"],
-  enterprise: [...MODULE_KEYS],
+  // Feature switches start off on every plan; a Super Admin turns them on per garage.
+  enterprise: MODULE_KEYS.filter((k) => !FEATURE_KEYS.includes(k)),
 };
 
 // Console (platform) areas for CarVolf Admins.

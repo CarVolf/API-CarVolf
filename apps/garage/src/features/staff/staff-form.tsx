@@ -11,7 +11,7 @@ import { Input } from "@/components/ui/input";
 import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { FormField } from "@/components/forms/form-field";
 import { useUnsavedChanges } from "@/components/forms/use-unsaved-changes";
-import { FormCombobox, FormDatePicker, FormSelect } from "@/components/forms/fields";
+import { ComboboxInput, FormCombobox, FormDatePicker, FormSelect } from "@/components/forms/fields";
 import { createStaff, updateStaff } from "./actions";
 import type { StaffFormOptions } from "./queries";
 import { EMPLOYMENT_TYPE_LABELS, EMPLOYMENT_TYPES, STAFF_STATUS_LABELS, STAFF_STATUSES, staffSchema, type LoginLink, type StaffInput } from "./schemas";
@@ -35,6 +35,12 @@ type Props = {
   emailLocked?: boolean;
   onCreated?: (result: { id: string; code: string; name: string; login?: LoginLink }) => void;
 };
+
+/** The garage's departments, plus the staff member's current one if it's no longer on the list. */
+function departmentOptions(list: string[], current: string | undefined) {
+  const all = current && !list.some((d) => d.toLowerCase() === current.toLowerCase()) ? [current, ...list] : list;
+  return all.map((d) => ({ value: d, label: d }));
+}
 
 export function StaffForm({ open, onOpenChange, options, rights, staffId, defaults, emailLocked, onCreated }: Props) {
   const router = useRouter();
@@ -159,8 +165,25 @@ export function StaffForm({ open, onOpenChange, options, rights, staffId, defaul
             <FormField label="Designation" error={errors.designation?.message}>
               {(p) => <Input {...p} {...register("designation")} placeholder="Sr. Technician" />}
             </FormField>
-            <FormField label="Department" error={errors.department?.message}>
-              {(p) => <Input {...p} {...register("department")} placeholder="Mechanical" />}
+            <FormField label="Department" error={errors.department?.message} help="From Settings → Departments, or type a new one.">
+              {(p) => (
+                <Controller
+                  control={control}
+                  name="department"
+                  render={({ field }) => (
+                    <ComboboxInput
+                      {...p}
+                      value={field.value}
+                      onChange={field.onChange}
+                      onBlur={field.onBlur}
+                      onCreate={(text) => field.onChange(text)}
+                      options={departmentOptions(options.departments, field.value)}
+                      placeholder="Mechanical"
+                      emptyText="No department by that name."
+                    />
+                  )}
+                />
+              )}
             </FormField>
           </div>
 

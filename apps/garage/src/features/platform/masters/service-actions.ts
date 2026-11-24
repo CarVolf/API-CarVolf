@@ -1,5 +1,6 @@
 "use server";
 
+import { syncAllGarageCopies, syncGarageCopies } from "./garage-sync";
 import { and, asc, eq, inArray, ne, sql } from "drizzle-orm";
 import { db } from "@/server/db";
 import { garage, garageService, partCategoryMaster, plan, planService, serviceCategory, serviceMaster, serviceMasterPart } from "@/server/db/schema";
@@ -132,7 +133,6 @@ export async function saveService(id: string | null, input: ServiceInput): Promi
     taxRate: v.taxRate,
     status: v.status,
   };
-  let before: MasterSnapshot | null = null;
   return saveMaster(ctx, {
     table: serviceMaster,
     entityType: "service_master",
@@ -144,26 +144,12 @@ export async function saveService(id: string | null, input: ServiceInput): Promi
     label: v.name,
     children: async (tx, serviceId) => {
       const parts = await replaceServiceParts(tx, serviceId, v.parts);
-      const garages = await passToGarages(tx, before, { id: serviceId, ...values });
+      // Every garage's copy follows the master (garage-sync.ts).
+      const synced = await syncGarageCopies(tx, [serviceId]);
+      const garages = synced.updated || synced.added ? { garagesUpdated: synced.updated, garagesAdded: synced.added } : null;
       return parts || garages ? { ...parts, ...garages } : null;
     },
     conflict: async (tx) => {
-      // The service as it was, so the garages' untouched copies can follow the edit.
-      if (id && UUID_RE.test(id)) {
-        const [row] = await tx
-          .select({
-            name: serviceMaster.name,
-            sacCode: serviceMaster.sacCode,
-            defaultPrice: serviceMaster.defaultPrice,
-            defaultMinutes: serviceMaster.defaultMinutes,
-            taxRate: serviceMaster.taxRate,
-            status: serviceMaster.status,
-            categoryId: serviceMaster.categoryId,
-          })
-          .from(serviceMaster)
-          .where(eq(serviceMaster.id, id));
-        before = row ?? null;
-      }
       const cats = v.parts.map((p) => p.partCategoryId);
       if (cats.length) {
         const found = await tx.select({ id: partCategoryMaster.id }).from(partCategoryMaster).where(inArray(partCategoryMaster.id, cats));
@@ -188,67 +174,6 @@ export async function saveService(id: string | null, input: ServiceInput): Promi
 }
 
 /** `force`: Super Admin deletes it even though garages use it (they keep their own copy). */
-type MasterSnapshot = {
-  name: string;
-  sacCode: string | null;
-  defaultPrice: number;
-  defaultMinutes: number;
-  taxRate: number;
-  status: string;
-  categoryId: string;
-};
-
-/**
- * Pass a master service change on to the garages:
- *   - edits reach every garage copy field by field, but only where the garage still has the old
- *     master value (a garage's own name, price, time or GST is never overwritten);
- *   - a service that becomes active (new, or switched back on) is added to every garage whose
- *     live plan offers it (no service list = every active service).
- * Returns what changed, for the audit entry.
- */
-async function passToGarages(tx: Tx, before: MasterSnapshot | null, after: MasterSnapshot & { id: string }) {
-  const out: Record<string, unknown> = {};
-  const catName = async (id: string) => (await tx.select({ name: serviceCategory.name }).from(serviceCategory).where(eq(serviceCategory.id, id)))[0]?.name ?? null;
-  const newCategory = await catName(after.categoryId);
-
-  if (before) {
-    const oldCategory = before.categoryId === after.categoryId ? newCategory : await catName(before.categoryId);
-    const updates: [string, unknown, unknown, string][] = [
-      ["name", before.name, after.name, "name"],
-      ["sac_code", before.sacCode, after.sacCode, "SAC"],
-      ["price", before.defaultPrice, after.defaultPrice, "price"],
-      ["minutes", before.defaultMinutes, after.defaultMinutes, "time"],
-      ["tax_rate", before.taxRate, after.taxRate, "GST"],
-      ["category", oldCategory, newCategory, "category"],
-    ];
-    for (const [col, was, now, label] of updates) {
-      if (was === now) continue;
-      // tenant-scope: console change to every garage's copy of one master service, where untouched
-      const res = await tx.execute(
-        sql`update garage_service set ${sql.raw(col)} = ${now}, updated_at = now()
-            where service_master_id = ${after.id} and ${sql.raw(col)} is not distinct from ${was}
-            ${col === "price" ? sql`and price_includes_tax = false` : sql``}`,
-      );
-      if (res.rowCount) out[`garages_${label}`] = res.rowCount;
-    }
-  }
-
-  const activated = after.status === "active" && (!before || before.status !== "active");
-  if (activated) {
-    // tenant-scope: console adds a master service to the garages whose live plan offers it
-    const res = await tx.execute(sql`insert into garage_service (id, garage_id, service_master_id, name, category, sac_code, price, minutes, tax_rate)
-      select gen_random_uuid(), g.id, ${after.id}, ${after.name}, ${newCategory}, ${after.sacCode}, ${after.defaultPrice}, ${after.defaultMinutes}, ${after.taxRate}
-      from garage g
-      join garage_subscription s on s.garage_id = g.id and s.status in ('trialing', 'active', 'past_due')
-      where g.deleted_at is null
-        and (not exists (select 1 from plan_service ps where ps.plan_id = s.plan_id)
-             or exists (select 1 from plan_service ps where ps.plan_id = s.plan_id and ps.service_id = ${after.id}))
-        and not exists (select 1 from garage_service gs where gs.garage_id = g.id and gs.service_master_id = ${after.id})`);
-    if (res.rowCount) out.garages_added = res.rowCount;
-  }
-  return Object.keys(out).length ? out : null;
-}
-
 /** Replace a master service's part types; returns the change for the audit entry, or null. */
 async function replaceServiceParts(tx: Tx, serviceId: string, parts: { partCategoryId: string; quantity: string }[]) {
   const before = await tx
@@ -392,6 +317,7 @@ export async function offerAllServicesOnPlan(planId: string): Promise<ActionResu
         before: { planId, services: removed.length },
         after: { planId, list: "all active services" },
       });
+      await syncAllGarageCopies(tx);
     }
     return p.name;
   });
@@ -430,6 +356,7 @@ export async function setPlanService(serviceId: string, planId: string, enabled:
         before: { planId, list: "all active services" },
         after: { planId, services: keep.length },
       });
+      await syncAllGarageCopies(tx);
       return null;
     }
 
@@ -451,6 +378,7 @@ export async function setPlanService(serviceId: string, planId: string, enabled:
       before: { planId, offered: !enabled },
       after: { planId, offered: enabled },
     });
+    await syncAllGarageCopies(tx);
     return null;
   });
   if (outcome) return { ok: false, message: outcome };
@@ -520,4 +448,35 @@ export async function resetGarageOverrides(input: BulkResetInput): Promise<Actio
     data: outcome,
     message: outcome.garages ? `Reset ${plural(outcome.garages, "garage")} to the master default.` : "The selected garages already match the master.",
   };
+}
+
+/**
+ * Service Master → Sync to Garages: put every garage's copy of every service back in line with
+ * Service Master and its plans (garage-sync.ts). Clears copies left behind by older data.
+ */
+export async function syncServicesToGarages(): Promise<ActionResult<{ updated: number; added: number }>> {
+  let ctx;
+  try {
+    ctx = await assertPlatform("service_master", { superAdmin: true });
+  } catch (err) {
+    return refused(err);
+  }
+  const r = await db.transaction(async (tx) => {
+    const counts = await syncAllGarageCopies(tx);
+    if (counts.updated || counts.added) {
+      await logPlatformActivity(tx, ctx, null, {
+        action: "update",
+        entityType: "service_master",
+
+        summary: `Synced Service Master to garages: ${counts.updated} copies updated, ${counts.added} added`,
+        after: counts,
+      });
+    }
+    return counts;
+  });
+  const message =
+    r.updated || r.added
+      ? `Garages updated: ${r.updated} service ${r.updated === 1 ? "copy" : "copies"} brought in line, ${r.added} added.`
+      : "Every garage already matches Service Master.";
+  return { ok: true, data: r, message };
 }

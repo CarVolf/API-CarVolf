@@ -1,5 +1,6 @@
 "use server";
 
+import { facilityNames } from "@/features/platform/masters/facility-queries";
 import { and, eq, ne } from "drizzle-orm";
 import { db } from "@/server/db";
 import { bay, branch, workOrder } from "@/server/db/schema";
@@ -206,6 +207,9 @@ export async function saveBranchFacilities(id: string, input: FacilitiesInput): 
   }
   const parsed = facilitiesSchema.safeParse(input);
   if (!parsed.success) return { ok: false, message: CHECK_FIELDS, fieldErrors: fieldErrorsFrom(parsed.error) };
+  const offered = new Set(await facilityNames());
+  const unknown = parsed.data.facilities.find((f) => !offered.has(f));
+  if (unknown) return { ok: false, message: `${unknown} is no longer offered. Refresh and choose again.`, fieldErrors: { facilities: [`${unknown} is no longer offered.`] } };
   const before = await findBranch(ctx.garage.id, id);
   if (!before) return { ok: false, message: GONE };
   const prev = parseBranchDetails(before.details);

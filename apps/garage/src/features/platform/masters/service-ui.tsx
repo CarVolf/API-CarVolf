@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useFieldArray, useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "sonner";
-import { Building2, Pencil, Plus, RotateCcw, Wrench, X } from "lucide-react";
+import { Building2, Pencil, Plus, RefreshCw, RotateCcw, Wrench, X } from "lucide-react";
 import { FormCombobox, FormSelect } from "@/components/forms/fields";
 import { FormField } from "@/components/forms/form-field";
 import { EmptyState } from "@/components/layout/empty-state";
@@ -24,6 +24,7 @@ import {
   saveServiceCategory,
   setPlanService,
   offerAllServicesOnPlan,
+  syncServicesToGarages,
 } from "./service-actions";
 import type { CategoryRow, OverrideRow, PlanColumn, ServiceRow } from "./service-queries";
 import { categorySchema, formatRate, GST_RATES, MASTER_STATUSES, paiseToRupeesInput, serviceSchema, timeForForm, toMinutes, type CategoryInput, type ServiceInput } from "./schemas";
@@ -449,6 +450,58 @@ export function GarageOverrides({ service, rows, filtered }: { service: ServiceR
           </DialogFooter>
         </DialogContent>
       </Dialog>
+    </>
+  );
+}
+
+/** Super Admin: bring every garage's services back in line with Service Master, after a confirm. */
+export function SyncToGaragesButton() {
+  const router = useRouter();
+  const [open, setOpen] = useState(false);
+  const [busy, start] = useTransition();
+  return (
+    <>
+      <Button variant="outline" onClick={() => setOpen(true)}>
+        <RefreshCw />
+        Sync to Garages
+      </Button>
+      <Presence open={open}>
+        {(o) => (
+          <Dialog open={o} onOpenChange={(v) => !v && setOpen(false)}>
+            <DialogContent className="sm:max-w-md">
+              <DialogHeader>
+                <DialogTitle>Sync services to every garage?</DialogTitle>
+                <DialogDescription>
+                  Each garage&apos;s services take the Service Master name, category, SAC, price, time and GST. Services its plan offers are added; inactive services
+                  or ones its plan doesn&apos;t offer are hidden. Saved job cards, estimates and invoices don&apos;t change.
+                </DialogDescription>
+              </DialogHeader>
+              <DialogFooter>
+                <DialogClose asChild>
+                  <Button variant="ghost">Cancel</Button>
+                </DialogClose>
+                <Button
+                  disabled={busy}
+                  onClick={() =>
+                    start(async () => {
+                      const r = await syncServicesToGarages();
+                      if (!r.ok) {
+                        toast.error(r.message);
+                        return;
+                      }
+                      toast.success(r.message);
+                      setOpen(false);
+                      router.refresh();
+                    })
+                  }
+                >
+                  {busy ? "Syncing…" : "Sync to Garages"}
+                </Button>
+              </DialogFooter>
+            </DialogContent>
+          </Dialog>
+        )}
+      </Presence>
     </>
   );
 }

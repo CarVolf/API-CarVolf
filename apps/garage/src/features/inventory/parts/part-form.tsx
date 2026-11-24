@@ -1,5 +1,6 @@
 "use client";
 
+import { unitName } from "@/lib/quantity";
 import { useMemo, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Controller, useForm, useWatch } from "react-hook-form";
@@ -29,7 +30,7 @@ type Props = {
 };
 
 const TYPE_OPTIONS = PART_TYPES.map((t) => ({ value: t, label: PART_TYPE_LABELS[t] }));
-const UNIT_OPTIONS = PART_UNITS.map((u) => ({ value: u, label: u }));
+const UNIT_OPTIONS = PART_UNITS.map((u) => ({ value: u, label: unitName(u) }));
 const TAX_OPTIONS = TAX_RATES.map((r) => ({ value: String(r), label: `${r / 100}%` }));
 
 const EMPTY: PartInput = {
@@ -251,7 +252,7 @@ export function PartForm({ open, onOpenChange, options, partId, defaults, branch
             <FormField label="Purchase Price" error={errors.purchasePrice?.message}>
               {(p) => <Rupees {...p} {...purchaseField} />}
             </FormField>
-            <FormField label="Selling Price" required error={errors.sellingPrice?.message} help={`Purchase price + ${DEFAULT_MARKUP_PERCENT}%. Change it if needed.`}>
+            <FormField label="Selling Price" required error={errors.sellingPrice?.message} help={`Purchase price + ${DEFAULT_MARKUP_PERCENT}%, rounded to the rupee. Change it if needed.`}>
               {(p) => <Rupees {...p} {...register("sellingPrice")} />}
             </FormField>
             <FormField label="MRP" error={errors.mrp?.message}>

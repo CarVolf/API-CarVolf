@@ -9,16 +9,6 @@ export const BAY_TYPE_LABELS: Record<BayType, string> = { flat: "Flat", hydrauli
 
 export const BRANCH_TYPES = ["Workshop", "Body Shop", "Detailing Studio", "Service Point"] as const;
 
-export const FACILITIES = [
-  "Service Bays",
-  "Waiting Lounge",
-  "Customer Parking",
-  "AC Workshop",
-  "Wheel Alignment",
-  "Diagnostic Tools",
-  "Car Wash",
-  "Pick & Drop",
-] as const;
 export const PAYMENT_METHODS = ["UPI", "Cash", "Card", "Bank Transfer", "Cheque"] as const;
 
 const uuidOrEmpty = z.uuid().optional().or(z.literal("").transform(() => undefined));
@@ -58,7 +48,8 @@ export function maskBank(bank: BankDetails | undefined | null): BankDetails | nu
 
 // ---------- branch.details JSON ----------
 
-export type Facility = (typeof FACILITIES)[number];
+/** A facility name from CarVolf's Facility Master (Master DB). */
+export type Facility = string;
 export type PaymentMethod = (typeof PAYMENT_METHODS)[number];
 
 export type BranchDetails = {
@@ -78,7 +69,7 @@ export function parseBranchDetails(value: unknown): BranchDetails {
   return {
     bank: { holder: str(bankSrc.holder), bankName: str(bankSrc.bankName), accountNumber: str(bankSrc.accountNumber), ifsc: str(bankSrc.ifsc) },
     hours: src.hours ? parseHours(src.hours) : DEFAULT_HOURS,
-    facilities: strings(FACILITIES, src.facilities),
+    facilities: Array.isArray(src.facilities) ? src.facilities.filter((f): f is string => typeof f === "string" && f.trim() !== "") : [],
     paymentMethods: strings(PAYMENT_METHODS, src.paymentMethods),
   };
 }
@@ -129,7 +120,8 @@ export const hoursFormSchema = z.object({ hours: hoursSchema });
 export type HoursInput = z.input<typeof hoursFormSchema>;
 
 export const facilitiesSchema = z.object({
-  facilities: z.array(z.enum(FACILITIES)),
+  // Checked against Facility Master by the action.
+  facilities: z.array(z.string().trim().min(1).max(60)).max(50),
   paymentMethods: z.array(z.enum(PAYMENT_METHODS)),
 });
 export type FacilitiesInput = z.input<typeof facilitiesSchema>;

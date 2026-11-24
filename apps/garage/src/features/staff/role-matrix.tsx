@@ -12,7 +12,7 @@ import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { FormField } from "@/components/forms/form-field";
 import { useUnsavedChanges } from "@/components/forms/use-unsaved-changes";
-import { CURRENT_RELEASE, MODULE_GROUPS, MODULES, RIGHTS, type ModuleKey, type Right } from "@/config/modules";
+import { CURRENT_RELEASE, MODULE_GROUPS, MODULES, SCREEN_MODULES, RIGHTS, type ModuleKey, type Right } from "@/config/modules";
 import type { Permissions } from "@/config/role-templates";
 import { deleteRole, resetRoleToTemplate, saveRole } from "./role-actions";
 import { normalizePermissions } from "./rules";
@@ -44,8 +44,8 @@ export function RoleMatrix({ role, enabledModules, assignedCount, isAdminRole }:
   );
   const unsaved = useUnsavedChanges(dirty && !pending);
 
-  const current = MODULES.filter((m) => m.release <= CURRENT_RELEASE);
-  const later = MODULES.filter((m) => m.release > CURRENT_RELEASE);
+  const current = SCREEN_MODULES.filter((m) => m.release <= CURRENT_RELEASE);
+  const later = SCREEN_MODULES.filter((m) => m.release > CURRENT_RELEASE);
 
   function has(key: ModuleKey, right: Right) {
     return perms[key]?.includes(right) ?? false;

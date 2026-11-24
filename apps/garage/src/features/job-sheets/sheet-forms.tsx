@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Pencil, Trash2 } from "lucide-react";
+import { Pencil, Plus, Trash2 } from "lucide-react";
 import { FormField } from "@/components/forms/form-field";
 import { FormDatePicker, FormSelect } from "@/components/forms/fields";
 import { useUnsavedChanges } from "@/components/forms/use-unsaved-changes";
@@ -121,10 +121,12 @@ export function Recommendations({ woId, items, editable }: { woId: string; items
   const form = useForm<RecommendationFormInput>({ resolver: zodResolver(recommendationSchema, undefined, { raw: true }) as never, defaultValues: empty });
   const errors = form.formState.errors;
   const unsaved = useUnsavedChanges(editable && form.formState.isDirty && !pending);
+  // Optional: the form stays closed until someone wants to add one.
+  const [adding, setAdding] = useState(false);
   return (
     <div className="flex flex-col gap-4">
       {items.length === 0 ? (
-        <p className="text-sm text-muted-foreground">No recommendations yet. Add work the customer should plan for, like tyres due at the next service.</p>
+        <p className="text-sm text-muted-foreground">Optional. Note work the customer should plan for, like tyres due at the next service.</p>
       ) : (
         <ul className="flex flex-col">
           {items.map((r) => {
@@ -150,12 +152,26 @@ export function Recommendations({ woId, items, editable }: { woId: string; items
           })}
         </ul>
       )}
-      {editable && (
+      {editable && !adding && (
+        <Button variant="outline" size="sm" className="self-start" onClick={() => setAdding(true)}>
+          <Plus />
+          Add Recommendation
+        </Button>
+      )}
+      {editable && adding && (
         <form
           method="post"
           noValidate
           className="flex flex-col gap-5 rounded-md bg-background p-4"
-          onSubmit={form.handleSubmit((v) => run(() => addRecommendationToSheet(woId, v), () => form.reset(empty)))}
+          onSubmit={form.handleSubmit((v) =>
+            run(
+              () => addRecommendationToSheet(woId, v),
+              () => {
+                form.reset(empty);
+                setAdding(false);
+              },
+            ),
+          )}
         >
           <FormField label="Recommended Work" required error={errors.text?.message}>
             {(p) => <Input {...p} {...form.register("text")} placeholder="Replace rear tyres (tread at 2 mm)" />}
@@ -169,7 +185,17 @@ export function Recommendations({ woId, items, editable }: { woId: string; items
               {(p) => <FormDatePicker control={form.control} name="dueDate" fromYear={2024} {...p} />}
             </FormField>
           </div>
-          <div className="flex justify-end">
+          <div className="flex justify-end gap-2">
+            <Button
+              type="button"
+              variant="ghost"
+              onClick={() => {
+                form.reset(empty);
+                setAdding(false);
+              }}
+            >
+              Cancel
+            </Button>
             <Button type="submit" variant="outline" disabled={pending}>
               Add Recommendation
             </Button>

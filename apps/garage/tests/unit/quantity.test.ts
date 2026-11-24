@@ -18,7 +18,9 @@ describe("quantities", () => {
     expect(fromMilli(3500)).toBe("3.5");
     expect(fromMilli(2000)).toBe("2");
     expect(fromMilli(-1250)).toBe("-1.25");
-    expect(formatQty("3.500", "litre")).toBe("3.5 litre");
+    expect(formatQty("3.500", "litre")).toBe("3.5 litres");
+    expect(formatQty("1", "nos")).toBe("1 piece");
+    expect(formatQty("4", "nos")).toBe("4 pieces");
     expect(isPositiveQty("0")).toBe(false);
     expect(isPositiveQty("0.5")).toBe(true);
   });

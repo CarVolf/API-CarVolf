@@ -2,6 +2,7 @@
 
 import * as React from "react"
 import { cn } from "@/lib/utils"
+import { PortalContainerProvider } from "@/components/ui/portal-container"
 import { Dialog as SheetPrimitive } from "radix-ui"
 
 import { Button } from "@/components/ui/button"
@@ -48,6 +49,8 @@ function SheetOverlay({
 function SheetContent({
   className,
   children,
+  ref,
+  onEscapeKeyDown,
   side = "right",
   showCloseButton = true,
   ...props
@@ -55,11 +58,23 @@ function SheetContent({
   side?: "top" | "right" | "bottom" | "left"
   showCloseButton?: boolean
 }) {
+  // Popups inside render into this element, so the modal lets the mouse reach them.
+  const [node, setNode] = React.useState<HTMLDivElement | null>(null)
   return (
     <SheetPortal>
       <SheetOverlay />
       <SheetPrimitive.Content
+        ref={(el: HTMLDivElement | null) => {
+          setNode(el)
+          if (typeof ref === "function") ref(el)
+          else if (ref) ref.current = el
+        }}
         data-slot="sheet-content"
+        onEscapeKeyDown={(e) => {
+          // Escape in an open dropdown closes the dropdown, not the sheet.
+          if (node?.querySelector('[data-slot="combobox-content"][data-open]')) e.preventDefault()
+          onEscapeKeyDown?.(e)
+        }}
         data-side={side}
         className={cn(
           "cn-sheet-content data-open:animate-in data-open:fade-in-0 data-[side=bottom]:data-open:slide-in-from-bottom-10 data-[side=left]:data-open:slide-in-from-left-10 data-[side=right]:data-open:slide-in-from-right-10 data-[side=top]:data-open:slide-in-from-top-10 data-closed:animate-out data-closed:fade-out-0 data-[side=bottom]:data-closed:slide-out-to-bottom-10 data-[side=left]:data-closed:slide-out-to-left-10 data-[side=right]:data-closed:slide-out-to-right-10 data-[side=top]:data-closed:slide-out-to-top-10",
@@ -67,7 +82,7 @@ function SheetContent({
         )}
         {...props}
       >
-        {children}
+        <PortalContainerProvider node={node}>{children}</PortalContainerProvider>
         {showCloseButton && (
           <SheetPrimitive.Close data-slot="sheet-close" asChild>
             <Button variant="ghost" className="cn-sheet-close" size="icon-sm">

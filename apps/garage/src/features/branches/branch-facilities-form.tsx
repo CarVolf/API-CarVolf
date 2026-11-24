@@ -9,9 +9,10 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { useUnsavedChanges } from "@/components/forms/use-unsaved-changes";
 import { saveBranchFacilities } from "./actions";
-import { FACILITIES, facilitiesSchema, PAYMENT_METHODS, type FacilitiesInput } from "./schemas";
+import { facilitiesSchema, PAYMENT_METHODS, type FacilitiesInput } from "./schemas";
 
-export function BranchFacilitiesForm({ branchId, defaults, canEdit }: { branchId: string; defaults: FacilitiesInput; canEdit: boolean }) {
+/** `facilities`: CarVolf's Facility Master, managed by Super Admins. */
+export function BranchFacilitiesForm({ branchId, defaults, facilities, canEdit }: { branchId: string; defaults: FacilitiesInput; facilities: string[]; canEdit: boolean }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const form = useForm<FacilitiesInput>({
@@ -36,7 +37,7 @@ export function BranchFacilitiesForm({ branchId, defaults, canEdit }: { branchId
 
   return (
     <form method="post" onSubmit={handleSubmit(submit)} className="flex max-w-[720px] flex-col gap-6" noValidate>
-      <CheckboxGroup control={control} name="facilities" legend="Facilities" itemLabel={(o) => `${o} facility`} options={FACILITIES} disabled={!canEdit} error={formState.errors.facilities?.message} />
+      <CheckboxGroup control={control} name="facilities" legend="Facilities" itemLabel={(o) => `${o} facility`} options={facilities} disabled={!canEdit} error={formState.errors.facilities?.message} />
       <CheckboxGroup
         control={control}
         name="paymentMethods"

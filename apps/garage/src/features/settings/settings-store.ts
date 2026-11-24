@@ -5,7 +5,7 @@ import { garageModuleOverride, garageSetting, garageSubscription, planModule } f
 import { enabledModules, WORKFLOW_MODULES, type WorkflowModule } from "@/lib/access";
 import { LIVE_SUBSCRIPTION_STATUSES } from "@/features/subscription/rules";
 import type { DbOrTx } from "@/server/db/types";
-import { parseAlertSettings, parseDocumentSettings, parseWorkflowSettings, type AlertSettings, type DocumentSettings, type WorkflowSettings } from "./settings-schemas";
+import { parseAlertSettings, parseDepartments, parseDocumentSettings, parseWorkflowSettings, type AlertSettings, type DocumentSettings, type WorkflowSettings } from "./settings-schemas";
 
 /*
  * Read access to garage_setting rows for any phase (estimates read estimateValidityDays,
@@ -13,7 +13,7 @@ import { parseAlertSettings, parseDocumentSettings, parseWorkflowSettings, type 
  * typed object: missing rows and fields fall back to the defaults in settings-schemas.ts.
  */
 
-export const SETTING_KEYS = { documents: "documents", alerts: "alerts", workflow: "workflow" } as const;
+export const SETTING_KEYS = { documents: "documents", alerts: "alerts", workflow: "workflow", departments: "departments" } as const;
 export type SettingKey = (typeof SETTING_KEYS)[keyof typeof SETTING_KEYS];
 
 async function readSetting(garageId: string, key: SettingKey, tx: DbOrTx = db): Promise<unknown> {
@@ -30,6 +30,11 @@ export async function getDocumentSettings(garageId: string, tx?: DbOrTx): Promis
 
 export async function getAlertSettings(garageId: string, tx?: DbOrTx): Promise<AlertSettings> {
   return parseAlertSettings(await readSetting(garageId, SETTING_KEYS.alerts, tx));
+}
+
+/** The garage's departments, for the staff form. */
+export async function getDepartments(garageId: string, tx?: DbOrTx): Promise<string[]> {
+  return parseDepartments(await readSetting(garageId, SETTING_KEYS.departments, tx));
 }
 
 /** Optional service steps (Check-In, Inspections, QC) this garage has switched on. */

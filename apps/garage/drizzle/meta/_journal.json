@@ -127,6 +127,13 @@
       "when": 1795506245844,
       "tag": "0017_user_personal_details",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1795513659482,
+      "tag": "0018_facility_master",
+      "breakpoints": true
     }
   ]
 }

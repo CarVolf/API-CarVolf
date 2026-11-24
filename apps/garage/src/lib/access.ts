@@ -1,4 +1,4 @@
-import { ALWAYS_ON, isModuleKey, LANDING_ORDER, MODULES, CURRENT_RELEASE, moduleDef, type ModuleKey, type Right } from "@/config/modules";
+import { ALWAYS_ON, isModuleKey, LANDING_ORDER, SCREEN_MODULES, CURRENT_RELEASE, moduleDef, type ModuleKey, type Right } from "@/config/modules";
 import type { Permissions } from "@/config/role-templates";
 
 /**
@@ -61,7 +61,7 @@ export function can(access: Access | null | undefined, module: ModuleKey, right:
 
 /** Modules the user can open and that are built in the current release, in registry order. */
 export function visibleModules(access: Access | null | undefined) {
-  return MODULES.filter((m) => m.release <= CURRENT_RELEASE && can(access, m.key, "view"));
+  return SCREEN_MODULES.filter((m) => m.release <= CURRENT_RELEASE && can(access, m.key, "view"));
 }
 
 /** First screen this person can open, or null when their role grants nothing usable. */

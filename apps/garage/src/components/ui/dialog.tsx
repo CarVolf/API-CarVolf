@@ -2,6 +2,7 @@
 
 import * as React from "react"
 import { cn } from "@/lib/utils"
+import { PortalContainerProvider } from "@/components/ui/portal-container"
 import { Dialog as DialogPrimitive } from "radix-ui"
 
 import { Button } from "@/components/ui/button"
@@ -47,23 +48,37 @@ function DialogOverlay({
 function DialogContent({
   className,
   children,
+  ref,
+  onEscapeKeyDown,
   showCloseButton = true,
   ...props
 }: React.ComponentProps<typeof DialogPrimitive.Content> & {
   showCloseButton?: boolean
 }) {
+  // Popups inside render into this element, so the modal lets the mouse reach them.
+  const [node, setNode] = React.useState<HTMLDivElement | null>(null)
   return (
     <DialogPortal>
       <DialogOverlay />
       <DialogPrimitive.Content
+        ref={(el: HTMLDivElement | null) => {
+          setNode(el)
+          if (typeof ref === "function") ref(el)
+          else if (ref) ref.current = el
+        }}
         data-slot="dialog-content"
+        onEscapeKeyDown={(e) => {
+          // Escape in an open dropdown closes the dropdown, not the dialog.
+          if (node?.querySelector('[data-slot="combobox-content"][data-open]')) e.preventDefault()
+          onEscapeKeyDown?.(e)
+        }}
         className={cn(
           "cn-dialog-content fixed top-1/2 left-1/2 z-50 w-full -translate-x-1/2 -translate-y-1/2 outline-none",
           className
         )}
         {...props}
       >
-        {children}
+        <PortalContainerProvider node={node}>{children}</PortalContainerProvider>
         {showCloseButton && (
           <DialogPrimitive.Close data-slot="dialog-close" asChild>
             <Button variant="ghost" className="cn-dialog-close" size="icon-sm">

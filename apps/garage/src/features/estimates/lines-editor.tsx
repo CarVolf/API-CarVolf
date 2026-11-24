@@ -12,7 +12,7 @@ import { SelectInput } from "@/components/forms/fields";
 import { CatalogPicker, type CatalogGroup } from "@/components/forms/catalog-picker";
 import { formatRateBp, TAX_RATE_OPTIONS } from "@/features/settings/settings-schemas";
 import { formatDuration, formatINR, formatPricePaise } from "@/lib/format";
-import { formatQty, fromMilli, toMilli } from "@/lib/quantity";
+import { formatQty, fromMilli, toMilli, unitName } from "@/lib/quantity";
 import {
   CHARGE_KIND_LABELS,
   CHARGE_KINDS,
@@ -352,7 +352,7 @@ export function LineCards({
                 </div>
                 <div className="flex flex-col gap-1">
                   <CellLabel>Quantity</CellLabel>
-                  <Input aria-label={`Quantity, line ${i + 1}`} aria-invalid={e?.quantity ? true : undefined} {...register(`parts.${i}.quantity`)} inputMode="decimal" className="tabular-nums" placeholder={p?.unit ?? "Qty"} />
+                  <Input aria-label={`Quantity, line ${i + 1}`} aria-invalid={e?.quantity ? true : undefined} {...register(`parts.${i}.quantity`)} inputMode="decimal" className="tabular-nums" placeholder={unitName(p?.unit) || "Qty"} />
                   <Err message={e?.quantity?.message} />
                 </div>
                 <div className="flex flex-col gap-1">

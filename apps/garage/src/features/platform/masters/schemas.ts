@@ -210,6 +210,9 @@ export type PartCategoryInput = z.input<typeof partCategorySchema>;
 export const partBrandSchema = z.object({ name: name("brand name", 60), isOem: z.boolean() });
 export type PartBrandInput = z.input<typeof partBrandSchema>;
 
+export const facilitySchema = z.object({ name: name("facility name", 60) });
+export type FacilityInput = z.input<typeof facilitySchema>;
+
 /** "1,499.50" → 149950 paise, integer maths only. */
 export function rupeesInputToPaise(input: string): number {
   const [whole = "0", frac = ""] = input.replace(/,/g, "").trim().split(".");

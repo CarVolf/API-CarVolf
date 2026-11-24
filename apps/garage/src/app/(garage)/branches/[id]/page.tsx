@@ -9,6 +9,7 @@ import { Tabs, TabsContent } from "@/components/ui/tabs";
 import { BaysTable } from "@/features/branches/bays-table";
 import { BranchEditButton } from "@/features/branches/branch-edit-sheet";
 import { BranchFacilitiesForm } from "@/features/branches/branch-facilities-form";
+import { facilityNames } from "@/features/platform/masters/facility-queries";
 import { BranchHoursForm } from "@/features/branches/branch-hours-form";
 import { getBranch } from "@/features/branches/queries";
 import { formatAddress, maskAccountNumber, type AddressValue } from "@/features/branches/schemas";
@@ -28,7 +29,7 @@ export default async function BranchPage({ params, searchParams }: PageProps<"/b
   const TAB_VALUES = ["overview", "bays", "hours", "facilities"] as const;
   // Tabs are URL views (?tab=), so PageTabs can link them; the first is the default.
   const tab = TAB_VALUES.find((t) => t === sp.tab) ?? TAB_VALUES[0];
-  const [data, locations] = await Promise.all([getBranch(id), getLocationOptions()]);
+  const [data, locations, facilities] = await Promise.all([getBranch(id), getLocationOptions(), facilityNames()]);
   if (!data) notFound();
   const b = data.branch;
   const bank = data.details.bank;
@@ -155,7 +156,8 @@ export default async function BranchPage({ params, searchParams }: PageProps<"/b
               <BranchFacilitiesForm
                 branchId={b.id}
                 canEdit={canEdit}
-                defaults={{ facilities: data.details.facilities, paymentMethods: data.details.paymentMethods }}
+                facilities={facilities}
+                defaults={{ facilities: data.details.facilities.filter((f) => facilities.includes(f)), paymentMethods: data.details.paymentMethods }}
               />
             </CardContent>
           </Card>

@@ -211,3 +211,28 @@ export type TaxRateInput = z.input<typeof taxRateSchema>;
 export function formatRateBp(bp: number): string {
   return `${bp / 100}%`;
 }
+
+// ---------- Departments (Settings → Departments; offered on the staff form) ----------
+
+export const DEFAULT_DEPARTMENTS = ["Mechanical", "Electrical", "Body Shop", "Paint", "Detailing", "Front Office", "Accounts"];
+export const MAX_DEPARTMENTS = 30;
+
+/** Stored list → clean names, no repeats (case-insensitive), defaults when never set. */
+export function parseDepartments(value: unknown): string[] {
+  if (!Array.isArray(value)) return DEFAULT_DEPARTMENTS;
+  const seen = new Set<string>();
+  return value
+    .filter((v): v is string => typeof v === "string")
+    .map((v) => v.trim())
+    .filter((v) => v && !seen.has(v.toLowerCase()) && seen.add(v.toLowerCase()));
+}
+
+/** One department per line, as the form edits them. */
+export const departmentsSchema = z.object({
+  departments: z
+    .string()
+    .transform((v) => parseDepartments(v.split("\n")))
+    .refine((list) => list.every((d) => d.length <= 60), "Keep each department under 60 characters.")
+    .refine((list) => list.length <= MAX_DEPARTMENTS, `Keep it to ${MAX_DEPARTMENTS} departments or fewer.`),
+});
+export type DepartmentsInput = z.input<typeof departmentsSchema>;

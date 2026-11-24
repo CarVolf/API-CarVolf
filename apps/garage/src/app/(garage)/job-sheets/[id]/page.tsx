@@ -15,7 +15,7 @@ import { JobStrip } from "@/features/jobs/job-strip";
 import { JobTimeline } from "@/features/jobs/job-timeline";
 import { CreatePoButton, RemoveLineButton } from "@/features/job-sheets/line-controls";
 import { getJobSheet, jobSheetEditOptions, type JobSheetDetail } from "@/features/job-sheets/queries";
-import { QuickActions } from "@/features/job-sheets/quick-actions";
+import { AddLineButton } from "@/features/job-sheets/quick-actions";
 import { SheetActions } from "@/features/job-sheets/sheet-actions";
 import { AssignButton, InstructionsForm, Recommendations } from "@/features/job-sheets/sheet-forms";
 import { SheetProgress } from "@/features/job-sheets/sheet-progress";
@@ -249,15 +249,21 @@ export default async function JobSheetPage({ params }: PageProps<"/job-sheets/[i
           <Card className="gap-0 py-0">
             <CardHeader className="py-4">
               <CardTitle>Services</CardTitle>
+              {editable && (
+                <CardAction>
+                  <AddLineButton kind="service" woId={wo.id} services={options.services} parts={options.parts} />
+                </CardAction>
+              )}
             </CardHeader>
-            {amountTable(serviceLines, { empty: "No services. Add one from Quick Actions." })}
+            {amountTable(serviceLines, { empty: editable ? "No services. Use Add Service." : "No services." })}
           </Card>
           <Card className="gap-0 py-0">
             <CardHeader className="py-4">
               <CardTitle>Parts Used</CardTitle>
-              {pendingParts > 0 && editable && canCreatePo && (
-                <CardAction>
-                  <CreatePoButton woId={wo.id} pendingCount={pendingParts} />
+              {editable && (
+                <CardAction className="flex gap-2">
+                  {pendingParts > 0 && canCreatePo && <CreatePoButton woId={wo.id} pendingCount={pendingParts} />}
+                  <AddLineButton kind="part" woId={wo.id} services={options.services} parts={options.parts} />
                 </CardAction>
               )}
             </CardHeader>
@@ -267,13 +273,18 @@ export default async function JobSheetPage({ params }: PageProps<"/job-sheets/[i
                 Parts received against a PO are reserved for this Job Card automatically.
               </p>
             )}
-            {amountTable(partLines, { parts: true, empty: "No parts. Add one from Quick Actions." })}
+            {amountTable(partLines, { parts: true, empty: editable ? "No parts. Use Add Part." : "No parts." })}
           </Card>
           <Card className="gap-0 py-0">
             <CardHeader className="py-4">
               <CardTitle>Labour and Other Charges</CardTitle>
+              {editable && (
+                <CardAction>
+                  <AddLineButton kind="labour" woId={wo.id} services={options.services} parts={options.parts} />
+                </CardAction>
+              )}
             </CardHeader>
-            {amountTable(otherLines, { empty: "No labour lines. Add labour from Quick Actions." })}
+            {amountTable(otherLines, { empty: editable ? "No labour lines. Use Add Labour." : "No labour lines." })}
           </Card>
           <Card>
             <CardHeader>
@@ -374,16 +385,6 @@ export default async function JobSheetPage({ params }: PageProps<"/job-sheets/[i
               />
             </CardContent>
           </Card>
-          {editable && (
-            <Card>
-              <CardHeader>
-                <CardTitle>Quick Actions</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <QuickActions woId={wo.id} services={options.services} parts={options.parts} />
-              </CardContent>
-            </Card>
-          )}
           <Card>
             <CardHeader>
               <CardTitle>Inspection ({data.inspectionPoints.length})</CardTitle>

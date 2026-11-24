@@ -8,20 +8,18 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { AlertsForm } from "@/features/settings/alerts-form";
 import { CompanyForm } from "@/features/settings/company-form";
-import { DocumentsForm } from "@/features/settings/documents-form";
 import { getSettingsData } from "@/features/settings/queries";
 import { TaxRatesTable } from "@/features/settings/tax-rates";
 import { WorkflowForm } from "@/features/settings/workflow-form";
 import { can } from "@/lib/access";
 import { requireModule } from "@/server/auth/session";
-import { servicePartsSettings } from "@/features/service-parts/queries";
-import { ServicePartsTab } from "@/features/service-parts/service-parts-tab";
+import { DepartmentsForm } from "@/features/settings/departments-form";
 
 export const metadata: Metadata = { title: "Settings" };
 
 export default async function SettingsPage() {
   const ctx = await requireModule("settings");
-  const [data, serviceParts] = await Promise.all([getSettingsData(), servicePartsSettings(ctx)]);
+  const data = await getSettingsData();
   const c = data.company;
   const gstinRequest = data.pending.gstin;
   const canEdit = can(ctx.access, "settings", "edit");
@@ -29,17 +27,16 @@ export default async function SettingsPage() {
 
   return (
     <>
-      <PageHeader title="Settings" description="Company, GST, service parts, documents and alerts." />
+      <PageHeader title="Settings" description="Company, departments, GST and alerts." />
       <PageTabs section="settings" access={ctx.access} label="Settings" />
       <Tabs defaultValue="company">
         <TabsList>
           <TabsTrigger value="company">Company</TabsTrigger>
           {/* Service workflow (Check-In, Inspections, QC) is set by CarVolf, in support mode only. */}
           {ctx.support && <TabsTrigger value="workflow">Workflow</TabsTrigger>}
+          <TabsTrigger value="departments">Departments</TabsTrigger>
           <TabsTrigger value="tax">Tax</TabsTrigger>
-          <TabsTrigger value="service-parts">Service Parts</TabsTrigger>
           {ctx.support && <TabsTrigger value="numbering">Numbering</TabsTrigger>}
-          <TabsTrigger value="documents">Documents</TabsTrigger>
           <TabsTrigger value="alerts">Alerts</TabsTrigger>
         </TabsList>
 
@@ -72,8 +69,8 @@ export default async function SettingsPage() {
           <TaxRatesTable rows={data.rates} canEdit={canConfigure} />
         </TabsContent>
 
-        <TabsContent value="service-parts" className="mt-4">
-          <ServicePartsTab services={serviceParts.services} parts={serviceParts.parts} canEdit={canConfigure} />
+        <TabsContent value="departments" className="mt-4">
+          <DepartmentsForm departments={data.departments} canEdit={canConfigure} />
         </TabsContent>
 
         {ctx.support && (
@@ -84,14 +81,6 @@ export default async function SettingsPage() {
             <NumberingForm rows={data.numbering} garageCode={ctx.garage.code} />
           </TabsContent>
         )}
-
-        <TabsContent value="documents" className="mt-4">
-          <Card>
-            <CardContent>
-              <DocumentsForm defaults={data.documents} canEdit={canConfigure} />
-            </CardContent>
-          </Card>
-        </TabsContent>
 
         <TabsContent value="alerts" className="mt-4">
           <AlertsForm defaults={data.alerts} canEdit={canConfigure} />

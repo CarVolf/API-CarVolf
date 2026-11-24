@@ -103,7 +103,8 @@ export const partSchema = z
       .transform((v) => (v ? v : undefined)),
     taxRate: z.string().refine((v) => (TAX_RATES as readonly number[]).includes(Number(v)), "Pick a GST rate.").transform(Number),
     purchasePrice: optionalRupees,
-    sellingPrice: requiredRupees("selling price"),
+    // Selling prices are whole rupees: 1,562.50 is saved as 1,563.
+    sellingPrice: requiredRupees("selling price").transform((paise) => Math.round(paise / 100) * 100),
     mrp: optionalRupees,
     reorderLevel: optionalQty,
     maxLevel: optionalQty,
@@ -170,7 +171,8 @@ export function suggestedSellingPrice(purchase: string): string | null {
   const v = cleanRupees(purchase ?? "");
   if (!RUPEES.test(v) || Number(v) <= 0) return null;
   const paise = Math.round(Number(v) * 100);
-  return paiseInput(Math.round((paise * (100 + DEFAULT_MARKUP_PERCENT)) / 100));
+  // Rounded to whole rupees, like every selling price.
+  return paiseInput(Math.max(100, Math.round((paise * (100 + DEFAULT_MARKUP_PERCENT)) / 10000) * 100));
 }
 
 /** A stored part → drawer values (edit mode). */
