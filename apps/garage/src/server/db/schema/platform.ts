@@ -85,6 +85,21 @@ export const addon = pgTable("addon", {
 });
 
 /** Platform branding (Powered-by seal etc.). Single row keyed by "default". */
+/** One email a Super Admin sent to Garage Admins (Owner Emails), for the history. */
+export const ownerEmail = pgTable("owner_email", {
+  id: pk(),
+  /** update, approval, offer, password_reset */
+  kind: text().notNull(),
+  subject: text().notNull(),
+  /** Who it went to: all, by status or plan, or picked garages. */
+  audience: jsonb().notNull(),
+  recipients: integer().notNull().default(0),
+  sent: integer().notNull().default(0),
+  failed: integer().notNull().default(0),
+  sentBy: text().references(() => user.id, { onDelete: "set null" }),
+  createdAt: tstz().notNull().defaultNow(),
+});
+
 export const platformSetting = pgTable("platform_setting", {
   key: text().primaryKey(),
   value: jsonb().notNull(),

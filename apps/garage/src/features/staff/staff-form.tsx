@@ -276,7 +276,7 @@ export function StaffForm({ open, onOpenChange, options, rights, staffId, defaul
                   <Checkbox aria-label="Give Login Access" className="mt-0.5" checked={Boolean(field.value)} onCheckedChange={(on) => field.onChange(Boolean(on))} />
                   <span>
                     <span className="block text-sm font-medium">Give Login Access</span>
-                    <span className="text-muted-foreground">You get a one-time link to send them on WhatsApp to set a password.</span>
+                    <span className="text-muted-foreground">We email them a one-time link to set a password, and show it to you to send yourself if needed.</span>
                   </span>
                 </label>
               )}

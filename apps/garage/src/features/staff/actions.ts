@@ -1,6 +1,7 @@
 "use server";
 
 import { countsTowardStaffLimit } from "./plan-count";
+import { emailInvite, emailPasswordReset, linkNote } from "@/server/email/accounts";
 import { randomUUID } from "node:crypto";
 import { and, eq, inArray, isNull, ne, sql } from "drizzle-orm";
 import { db } from "@/server/db";
@@ -296,7 +297,7 @@ async function issueLogin(ctx: GarageContext, staffId: string): Promise<ActionRe
   if (!limited.allowed) return { ok: false, message: tooManyMessage(limited.retryAfter, "invite links") };
   const g = ctx.garage.id;
   const [member] = await db
-    .select({ id: staff.id, name: staff.name, email: staff.email, userId: staff.userId, status: staff.status, roleKey: role.key })
+    .select({ id: staff.id, name: staff.name, email: staff.email, userId: staff.userId, status: staff.status, roleKey: role.key, roleName: role.name })
     .from(staff)
     .leftJoin(role, eq(staff.roleId, role.id))
     .where(and(eq(staff.id, staffId), eq(staff.garageId, g), isNull(staff.deletedAt)));
@@ -367,8 +368,10 @@ async function issueLogin(ctx: GarageContext, staffId: string): Promise<ActionRe
   });
 
   if (!token) return { ok: true, data: { url: null, message: `${member.name} can sign in with their existing password.` } };
-  return {
-    ok: true,
-    data: { url: setPasswordUrl(garageAppUrl(), token, linkedUserId), message: "Send this link to them on WhatsApp. It works once and expires in 72 hours." },
-  };
+  const url = setPasswordUrl(garageAppUrl(), token, linkedUserId);
+  // A first login gets the invite; a reset of an existing login gets the reset email.
+  const emailed = wasLinked
+    ? await emailPasswordReset({ to: member.email, name: member.name, url, requestedBy: ctx.user.name })
+    : await emailInvite({ to: member.email, name: member.name, garageName: ctx.garage.name, roleName: member.roleName ?? "Staff", url });
+  return { ok: true, data: { url, message: linkNote(emailed ? member.email : null) } };
 }

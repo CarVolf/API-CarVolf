@@ -39,6 +39,9 @@ export const envSchema = z
     SENTRY_PROJECT: optional,
     // Vercel Blob store token for uploaded images (src/server/storage.ts). Linked by Vercel when the store is connected.
     BLOB_READ_WRITE_TOKEN: optional,
+    /** Resend API key and sender ("CarVolf <no-reply@carvolf.com>") for transactional email. Both or neither. */
+    RESEND_API_KEY: optional,
+    EMAIL_FROM: optional,
     /** Vercel Cron sends it as a Bearer token; cron routes refuse every call without it. */
     CRON_SECRET: optional,
     /**

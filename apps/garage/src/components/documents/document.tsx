@@ -52,7 +52,8 @@ const DOCUMENT_CSS = `
 ${printOnlyCss(".cv-doc")}
 @media print {
   /* clone: the 10mm padding repeats at the top and bottom of every printed page, not only the first and last. */
-  .cv-doc { width: 210mm !important; min-height: 0 !important; padding: 10mm !important; border: 0 !important; border-radius: 0 !important; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+  /* A full page tall (a hair under 297mm so rounding never spills a blank page), so the footer sits at the bottom. */
+  .cv-doc { width: 210mm !important; min-height: 296mm !important; padding: 10mm !important; border: 0 !important; border-radius: 0 !important; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
   .cv-doc .avoid-break { break-inside: avoid; }
 }
 .cv-doc { background: #fff; color: ${C.ink}; -webkit-print-color-adjust: exact; print-color-adjust: exact; font-size: 11px; line-height: 1.4; display: flex; flex-direction: column; gap: 16px; }

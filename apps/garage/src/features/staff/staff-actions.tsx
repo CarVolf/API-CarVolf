@@ -213,7 +213,7 @@ export function StaffProfileActions({
             <DialogTitle>{login === "none" ? `Give ${name} login access?` : `Reset access for ${name}?`}</DialogTitle>
             <DialogDescription>
               {login === "none"
-                ? "Their email becomes their sign-in ID. You get a one-time link to send them on WhatsApp."
+                ? "Their email becomes their sign-in ID. We email them a one-time link, and show it to you too."
                 : "You get a new one-time link to set a password. Earlier links stop working; their current password works until they set a new one."}
             </DialogDescription>
           </DialogHeader>

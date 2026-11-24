@@ -1,5 +1,7 @@
 "use server";
 
+import { emailAfterResponse } from "@/server/email/later";
+import { emailJobUpdate } from "@/server/email/customer";
 import { eq } from "drizzle-orm";
 import { db } from "@/server/db";
 import { vehicle } from "@/server/db/schema";
@@ -82,6 +84,7 @@ export async function checkIn(input: CheckInInput): Promise<ActionResult<CheckIn
         allowSecondOpenJob: v.allowSecondOpenJob,
       }),
     );
+    emailAfterResponse(() => emailJobUpdate(ctx.garage.id, "checked_in", { jobId: r.id }));
     const message = r.reopenedFrom ? `Checked in as ${r.jobNumber}. Linked to the earlier RWR visit ${r.reopenedFrom}.` : `Checked in as ${r.jobNumber}.`;
     return { ok: true, data: r, message };
   } catch (err) {

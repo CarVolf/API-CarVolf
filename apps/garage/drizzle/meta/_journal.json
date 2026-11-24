@@ -148,6 +148,13 @@
       "when": 1795516551508,
       "tag": "0020_free_plan_limits",
       "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1795520095879,
+      "tag": "0021_ratings_owner_emails",
+      "breakpoints": true
     }
   ]
 }

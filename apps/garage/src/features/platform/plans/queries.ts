@@ -3,6 +3,7 @@ import { and, asc, count, desc, eq, ilike, inArray, isNull, or, sql, type SQL } 
 import { db } from "@/server/db";
 import { addon, garage, garageAddon, garageModuleOverride, garageSubscription, plan, planModule, staff } from "@/server/db/schema";
 import type { DbOrTx } from "@/server/db/types";
+import { notGarageAdmin } from "@/features/staff/plan-count";
 import { subscriptionMrr, type SubscriptionFilters, type SubscriptionStatus } from "./schemas";
 
 const LIVE_SUBSCRIPTION = ["trialing", "active", "past_due"] as const;
@@ -75,7 +76,8 @@ export type SubscriptionRow = {
   lapsed: boolean;
 };
 
-const seatsUsed = sql<number>`(select count(*)::int from ${staff} where ${staff.garageId} = "garage_subscription"."garage_id" and ${staff.status} = 'active' and ${staff.deletedAt} is null and ${staff.userId} is not null)`;
+// Garage Admins never take a seat on any plan.
+const seatsUsed = sql<number>`(select count(*)::int from ${staff} where ${staff.garageId} = "garage_subscription"."garage_id" and ${staff.status} = 'active' and ${staff.deletedAt} is null and ${staff.userId} is not null and ${notGarageAdmin})`;
 
 export async function listSubscriptions(filters: SubscriptionFilters, q: string | undefined, page: number, size: number, conn: DbOrTx = db) {
   const where: (SQL | undefined)[] = [isNull(garage.deletedAt)];

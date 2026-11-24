@@ -9,6 +9,8 @@ import { saveAdminDepartments, saveAlertDefaults, savePaymentMethods } from "@/f
 import { allConsoleSettings } from "@/features/platform/console-settings/store";
 import { DocumentTermsCard, NameListCard, RolesCard, TaxDefaultsCard } from "@/features/platform/console-settings/ui";
 import { AlertsForm } from "@/features/settings/alerts-form";
+import { EmailPreview } from "@/features/platform/console-settings/email-preview";
+import { sampleEmails } from "@/server/email/samples";
 import { db } from "@/server/db";
 import { platformRole } from "@/server/db/schema";
 import { requirePlatform } from "@/server/auth/session";
@@ -45,6 +47,7 @@ export default async function ConsoleSettingsPage() {
           <TabsTrigger value="tax">Tax Rates</TabsTrigger>
           <TabsTrigger value="payments">Payment Methods</TabsTrigger>
           <TabsTrigger value="alerts">Alerts</TabsTrigger>
+          <TabsTrigger value="emails">Emails</TabsTrigger>
         </TabsList>
         <TabsContent value="departments" className="mt-4">
           <NameListCard
@@ -80,6 +83,13 @@ export default async function ConsoleSettingsPage() {
         <TabsContent value="alerts" className="mt-4">
           <p className="mb-3 text-sm text-muted-foreground">Used by every garage that hasn&apos;t saved its own alert choices.</p>
           <AlertsForm defaults={settings.alertDefaults} canEdit save={saveAlertDefaults} />
+        </TabsContent>
+        <TabsContent value="emails" className="mt-4">
+          <EmailPreview
+            samples={sampleEmails().map((s) => ({ key: s.key, label: s.label, subject: s.email.subject, html: s.email.html }))}
+            configured={Boolean(process.env.RESEND_API_KEY && process.env.EMAIL_FROM)}
+            myEmail={ctx.user.email}
+          />
         </TabsContent>
       </Tabs>
     </>

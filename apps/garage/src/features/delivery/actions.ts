@@ -1,5 +1,7 @@
 "use server";
 
+import { emailAfterResponse } from "@/server/email/later";
+import { emailInvoice } from "@/server/email/customer";
 import { and, eq } from "drizzle-orm";
 import { db } from "@/server/db";
 import { invoice } from "@/server/db/schema";
@@ -136,9 +138,10 @@ export async function issueInvoiceFromDelivery(jobId: string): Promise<ActionRes
         .where(and(eq(invoice.garageId, g.ctx.garage.id), eq(invoice.jobId, jobId), eq(invoice.status, "draft")))
         .limit(1);
       if (!draft) throw new DeliveryError("There's no draft invoice for this visit. It's created when QC passes.");
-      return issueInvoice(tx, g.ctx, draft.id);
+      return { ...(await issueInvoice(tx, g.ctx, draft.id)), id: draft.id };
     });
-    return { ok: true, data: r, message: `Invoice ${r.number} issued.` };
+    emailAfterResponse(() => emailInvoice(g.ctx.garage.id, r.id));
+    return { ok: true, data: { number: r.number }, message: `Invoice ${r.number} issued.` };
   } catch (err) {
     return known(err);
   }

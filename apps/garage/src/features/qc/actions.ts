@@ -1,5 +1,7 @@
 "use server";
 
+import { emailAfterResponse } from "@/server/email/later";
+import { emailJobUpdate } from "@/server/email/customer";
 import { db } from "@/server/db";
 import { assertCan, ForbiddenError } from "@/server/auth/session";
 import { fieldErrorsFrom, type ActionResult } from "@/lib/action";
@@ -33,6 +35,7 @@ export async function submitQc(workOrderId: string, input: QcSubmitInput): Promi
         items: v.items.map((i) => ({ section: i.section, item: i.item, passed: i.passed, remarks: i.remarks ?? null })),
       }),
     );
+    if (r.result === "pass") emailAfterResponse(() => emailJobUpdate(ctx.garage.id, "ready_for_delivery", { workOrderId }));
     return {
       ok: true,
       data: { result: r.result },

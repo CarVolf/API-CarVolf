@@ -1,5 +1,7 @@
 "use server";
 
+import { emailAfterResponse } from "@/server/email/later";
+import { emailReceipt } from "@/server/email/customer";
 import { and, eq, inArray } from "drizzle-orm";
 import { db } from "@/server/db";
 import { invoice } from "@/server/db/schema";
@@ -50,6 +52,7 @@ export async function recordPaymentAction(input: RecordPaymentInput): Promise<Ac
         allocations,
       });
     });
+    emailAfterResponse(() => emailReceipt(ctx.garage.id, r.id));
     return { ok: true, data: { paymentId: r.id, receiptNumber: r.receiptNumber }, message: `Payment recorded. Receipt ${r.receiptNumber}.` };
   } catch (err) {
     if (err instanceof ForbiddenError || err instanceof PaymentError || err instanceof InvoiceError) return { ok: false, message: err.message };

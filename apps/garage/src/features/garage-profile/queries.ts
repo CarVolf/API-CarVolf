@@ -8,6 +8,7 @@ import { requireModule } from "@/server/auth/session";
 import { pendingChanges } from "@/features/settings/change-requests";
 import { parseGarageProfile } from "./schemas";
 import { maskAccountNumber, parseBranchDetails } from "@/features/branches/schemas";
+import { garageRatingStats } from "@/features/ratings/service";
 
 /** Bank details for display only: the account number never leaves the server unmasked. */
 function paymentsOf(details: unknown) {
@@ -78,7 +79,7 @@ export const isStatRange = (v: unknown): v is StatRange => typeof v === "string"
 
 /**
  * Garage Stats on the profile: services done on job cards, customers whose visit was delivered,
- * and issued invoice value, over the chosen range. Rating waits for Feedback (Release 2).
+ * issued invoice value, and the average garage rating customers gave, over the chosen range.
  */
 export async function garageStats(range: StatRange) {
   const ctx = await requireModule("garage_profile");
@@ -86,7 +87,7 @@ export async function garageStats(range: StatRange) {
   await connection();
   const days = STAT_RANGES[range].days;
   const since = days ? new Date(Date.now() - days * 864e5) : null;
-  const [[services], [customers], [revenue]] = await Promise.all([
+  const [[services], [customers], [revenue], rating] = await Promise.all([
     db
       .select({ n: sql<number>`count(*)::int` })
       .from(workOrderLine)
@@ -100,6 +101,7 @@ export async function garageStats(range: StatRange) {
       .select({ paise: sql<number>`coalesce(sum(${invoice.total}), 0)::bigint` })
       .from(invoice)
       .where(and(eq(invoice.garageId, g), eq(invoice.status, "issued"), since ? gte(invoice.issuedAt, since) : undefined)),
+    garageRatingStats(g, since),
   ]);
-  return { services: services!.n, customers: customers!.n, revenuePaise: Number(revenue!.paise) };
+  return { services: services!.n, customers: customers!.n, revenuePaise: Number(revenue!.paise), rating };
 }

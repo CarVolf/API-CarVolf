@@ -9,6 +9,8 @@ import { fieldErrorsFrom, type ActionResult } from "@/lib/action";
 import { alertSettingsSchema, documentSettingsSchema, type AlertSettings, type DocumentSettingsInput } from "@/features/settings/settings-schemas";
 import { CONSOLE_KEYS, consoleRoleSchema, nameListSchema, taxDefaultsSchema, type ConsoleRoleInput, type NameListInput, type TaxDefaultsInput } from "./schemas";
 import { readConsoleSetting, writeConsoleSetting } from "./store";
+import { sampleEmails } from "@/server/email/samples";
+import { sendEmail } from "@/server/email/send";
 
 /*
  * Console Settings: Super Admin only. Each save writes one platform_setting row and one entry in
@@ -136,4 +138,14 @@ export async function deleteConsoleRole(id: string): Promise<ActionResult> {
   });
   if (!name) return { ok: false, message: "This role no longer exists." };
   return { ok: true, data: undefined, message: `Deleted ${name}. Admins who had it keep their areas.` };
+}
+
+/** Console Settings → Emails: send one sample to the signed-in Super Admin. */
+export async function sendTestEmail(key: string): Promise<ActionResult> {
+  const ctx = await superAdmin();
+  if (refused(ctx)) return ctx;
+  const sample = sampleEmails().find((e) => e.key === key);
+  if (!sample) return { ok: false, message: "Unknown email." };
+  const r = await sendEmail({ ...sample.email, subject: `[Test] ${sample.email.subject}`, to: ctx.user.email, tag: `test_${key}` });
+  return r.sent ? { ok: true, data: undefined, message: `Test sent to ${ctx.user.email}.` } : { ok: false, message: r.reason };
 }

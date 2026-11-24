@@ -337,6 +337,35 @@ export const workOrderInspectionPoint = pgTable(
   (t) => [index("wo_inspection_point_wo_idx").on(t.workOrderId, t.createdAt)],
 );
 
+/**
+ * A customer's rating of one completed visit, from the link or QR the garage shares. The token
+ * is the link (no login); the customer confirms the last 4 digits of their mobile before the one
+ * rating for the visit is saved.
+ */
+export const jobRating = pgTable(
+  "job_rating",
+  {
+    id: pk(),
+    garageId: garageId(),
+    jobId: uuid()
+      .notNull()
+      .unique()
+      .references(() => job.id, { onDelete: "cascade" }),
+    token: text().notNull().unique(),
+    /** 1 to 5; null until the customer rates. */
+    serviceRating: smallint(),
+    garageRating: smallint(),
+    comment: text(),
+    submittedAt: tstz(),
+    ...timestamps,
+  },
+  (t) => [
+    index("job_rating_garage_submitted_idx").on(t.garageId, t.submittedAt),
+    check("job_rating_service_range", sql`${t.serviceRating} is null or ${t.serviceRating} between 1 and 5`),
+    check("job_rating_garage_range", sql`${t.garageRating} is null or ${t.garageRating} between 1 and 5`),
+  ],
+);
+
 // ---------- Quality control ----------
 
 export const qcCheck = pgTable(

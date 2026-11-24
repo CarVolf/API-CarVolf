@@ -6,6 +6,7 @@ import { db } from "@/server/db";
 import { platformAdmin, platformRole, staff, user, verification } from "@/server/db/schema";
 import type { PlatformArea } from "@/config/modules";
 import { adminDepartments } from "@/features/platform/console-settings/store";
+import { emailInvite, linkNote } from "@/server/email/accounts";
 import type { Tx } from "@/server/db/types";
 import { auth } from "@/server/auth/auth";
 import { assertPlatform, ForbiddenError, type PlatformContext } from "@/server/auth/session";
@@ -29,7 +30,13 @@ import { limitByUser, RATE_LIMITS, tooManyMessage } from "@/server/rate-limit";
  */
 
 const UUID = /^[0-9a-f-]{36}$/i;
-const LINK_NOTE = "Send this link to them. It works once and expires in 72 hours.";
+/** "Super Admin", or the Admin's console role name ("Support"), for the invite email. */
+async function consoleRoleName(role: string, platformRoleId: string | null): Promise<string> {
+  if (role === "super_admin") return "Super Admin";
+  if (!platformRoleId) return "Admin";
+  const [r] = await db.select({ name: platformRole.name }).from(platformRole).where(eq(platformRole.id, platformRoleId));
+  return r?.name ?? "Admin";
+}
 
 function refused(err: unknown): ActionResult<never> {
   if (err instanceof ForbiddenError) return { ok: false, message: err.message };
@@ -121,7 +128,9 @@ export async function inviteAdmin(input: InviteAdminInput): Promise<ActionResult
   if (!outcome.token) {
     return { ok: true, data: { url: null, message: `${v.name} already has a CarVolf Garage login, so their console access is active. They sign in with their existing password.` } };
   }
-  return { ok: true, data: { url: setPasswordUrl(env.BETTER_AUTH_URL, outcome.token, userId), message: LINK_NOTE } };
+  const url = setPasswordUrl(env.BETTER_AUTH_URL, outcome.token, userId);
+  const emailed = await emailInvite({ to: v.email, name: v.name, garageName: null, roleName: await consoleRoleName(v.role, v.platformRoleId), url });
+  return { ok: true, data: { url, message: linkNote(emailed ? v.email : null) } };
 }
 
 /** An Admin with a console role opens exactly that role's areas. */
@@ -279,5 +288,9 @@ export async function resendAdminInvite(id: string): Promise<ActionResult<Invite
   });
   if (typeof outcome === "string") return { ok: false, message: outcome };
   if (!outcome.token) return { ok: true, data: { url: null, message: "They have already set a password, so their console access is now active." } };
-  return { ok: true, data: { url: setPasswordUrl(env.BETTER_AUTH_URL, outcome.token, row.userId), message: `${LINK_NOTE} Earlier links no longer work.` } };
+  const url = setPasswordUrl(env.BETTER_AUTH_URL, outcome.token, row.userId);
+  const [who] = await db.select({ name: user.name, email: user.email }).from(user).where(eq(user.id, row.userId));
+  const [adm] = await db.select({ role: platformAdmin.role, platformRoleId: platformAdmin.platformRoleId }).from(platformAdmin).where(eq(platformAdmin.id, id));
+  const emailed = who ? await emailInvite({ to: who.email, name: who.name, garageName: null, roleName: await consoleRoleName(adm?.role ?? "admin", adm?.platformRoleId ?? null), url }) : false;
+  return { ok: true, data: { url, message: `${linkNote(emailed ? who!.email : null)} Earlier links no longer work.` } };
 }

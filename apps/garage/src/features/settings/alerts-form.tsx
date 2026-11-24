@@ -51,7 +51,7 @@ export function AlertsForm({ defaults, canEdit, save = saveAlertSettings }: { de
     <form method="post" onSubmit={handleSubmit(submit)} className="flex max-w-[720px] flex-col gap-4" noValidate>
       <p className="flex items-center gap-2 rounded-md bg-background p-3 text-sm text-muted-foreground">
         <Info className="size-4 shrink-0" aria-hidden />
-        Choices are saved now. Messages start sending in Release 2.
+        Email goes to customers now for check-in, estimates, vehicle ready, invoices and payments, when they have an email address. WhatsApp and SMS start in Release 2.
       </p>
       <div className="overflow-hidden rounded-xl border border-border bg-card">
         <Table label="Alert channels">

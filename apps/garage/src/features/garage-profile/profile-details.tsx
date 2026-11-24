@@ -145,7 +145,7 @@ export function ProfileOverview({
   pendingName: string | null;
   payments: Payments;
   canEditPayments: boolean;
-  stats: { services: number; customers: number; revenuePaise: number };
+  stats: { services: number; customers: number; revenuePaise: number; rating: { average: number | null; count: number } };
   range: string;
   ranges: { value: string; label: string }[];
 }) {
@@ -154,7 +154,13 @@ export function ProfileOverview({
     { icon: Wrench, value: formatNumber(stats.services), label: "Total Services", tone: "bg-info-subtle text-info-text" },
     { icon: Users, value: formatNumber(stats.customers), label: "Happy Customers", tone: "bg-success-subtle text-success-text" },
     { icon: IndianRupee, value: compactINR(stats.revenuePaise), label: "Total Revenue", tone: "bg-warning-subtle text-warning-text" },
-    { icon: Star, value: "—", label: "Rating", tone: "bg-pending-subtle text-pending-text", note: "Ratings start with Feedback" },
+    {
+      icon: Star,
+      value: stats.rating.average != null ? stats.rating.average.toFixed(1) : "—",
+      label: stats.rating.count ? `Rating (${formatNumber(stats.rating.count)})` : "Rating",
+      tone: "bg-pending-subtle text-pending-text",
+      note: stats.rating.count ? `Average of ${stats.rating.count} customer ${stats.rating.count === 1 ? "rating" : "ratings"}, out of 5` : "No customer ratings yet. Share the rating link from Completed Jobs.",
+    },
   ];
   return (
     <div className="flex flex-col gap-4">

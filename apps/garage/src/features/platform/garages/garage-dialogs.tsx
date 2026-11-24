@@ -354,7 +354,7 @@ export function InviteLinksDialog({ title, description, invites, onClose }: { ti
       <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-xl">
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>
-          <DialogDescription>{description ?? "Send each person their own link on WhatsApp. Links work once and expire in 72 hours."}</DialogDescription>
+          <DialogDescription>{description ?? "Each person is emailed their own link. You can also send it yourself. Links work once and expire in 72 hours."}</DialogDescription>
         </DialogHeader>
         <InviteLinkList invites={keptInvites ?? []} />
         <p className="text-xs text-muted-foreground">These links aren&apos;t shown again. Issue a new one from the garage&apos;s Team tab if one is lost.</p>

@@ -1,9 +1,13 @@
 "use server";
 
+import { emailInvite, linkNote } from "@/server/email/accounts";
+import { sendEmail } from "@/server/email/send";
+import { garageApprovedEmail } from "@/server/email/templates";
+import { ownerRecipients } from "@/features/platform/owner-emails/service";
 import { randomUUID } from "node:crypto";
 import { and, eq, sql } from "drizzle-orm";
 import { db } from "@/server/db";
-import { account, staff, verification } from "@/server/db/schema";
+import { account, garage, staff, verification } from "@/server/db/schema";
 import type { Tx } from "@/server/db/types";
 import { assertPlatform, ForbiddenError, type PlatformContext } from "@/server/auth/session";
 import { logPlatformActivity } from "@/server/platform-audit";
@@ -57,7 +61,6 @@ import { limitByUser, RATE_LIMITS, tooManyMessage } from "@/server/rate-limit";
 
 export type InviteLink = { name: string; email: string; roleName: string; url: string | null; message: string };
 
-const INVITE_NOTE = "Share this link on WhatsApp. It works once and expires in 72 hours.";
 const EXISTING_NOTE = "Already has a CarVolf password and signs in with it.";
 
 async function guard(opts: { superAdmin?: boolean } = {}): Promise<PlatformContext | ActionResult<never>> {
@@ -85,23 +88,30 @@ export async function createGarageAction(
   const outcome = await createGarage(db, ctx, parsed.data, await betterAuthDirectory());
   if (!outcome.ok) return outcome;
   const r = outcome.result;
+  const invites = await Promise.all(
+    r.invites.map(async (i) => {
+      if (!i.token) return { name: i.name, email: i.email, roleName: i.roleName, url: null, message: EXISTING_NOTE };
+      const url = setPasswordUrl(garageAppUrl(), i.token, i.userId);
+      const emailed = await emailInvite({ to: i.email, name: i.name, garageName: r.name, roleName: i.roleName, url });
+      return { name: i.name, email: i.email, roleName: i.roleName, url, message: linkNote(emailed ? i.email : null) };
+    }),
+  );
   return {
     ok: true,
-    data: {
-      garageId: r.garageId,
-      code: r.code,
-      name: r.name,
-      status: r.status,
-      invites: r.invites.map((i) => ({
-        name: i.name,
-        email: i.email,
-        roleName: i.roleName,
-        url: i.token ? setPasswordUrl(garageAppUrl(), i.token, i.userId) : null,
-        message: i.token ? INVITE_NOTE : EXISTING_NOTE,
-      })),
-    },
+    data: { garageId: r.garageId, code: r.code, name: r.name, status: r.status, invites },
     message: `${r.name} created as ${r.code}.`,
   };
+}
+
+/** Tell the garage's admins it's approved. Returns how many were emailed. */
+async function emailApproval(garageId: string, status: "trial" | "active"): Promise<number> {
+  const people = await ownerRecipients({ type: "garages", garageIds: [garageId], statuses: [], planIds: [] }, { offer: false });
+  let sent = 0;
+  for (const p of people) {
+    const m = garageApprovedEmail({ name: p.name, garageName: p.garageName, garageCode: p.garageCode, status: status === "trial" ? "Trial" : "Active", signInUrl: new URL("/login", garageAppUrl()).toString() });
+    if ((await sendEmail({ ...m, to: p.email, tag: "owner_approval" })).sent) sent++;
+  }
+  return sent;
 }
 
 /** Pending → trial or active (matching the subscription). */
@@ -111,7 +121,8 @@ export async function approveGarage(id: string): Promise<ActionResult> {
   if (!UUID.test(id)) return { ok: false, message: "This garage no longer exists." };
   try {
     const r = await db.transaction((tx) => approvePendingGarage(tx, ctx, id));
-    return { ok: true, data: undefined, message: `${r.name} approved.` };
+    const emailed = await emailApproval(id, r.status);
+    return { ok: true, data: undefined, message: `${r.name} approved.${emailed ? ` ${emailed === 1 ? "The Garage Admin was" : `${emailed} Garage Admins were`} emailed.` : ""}` };
   } catch (err) {
     if (err instanceof GarageStatusError) return { ok: false, message: err.message };
     throw err;
@@ -278,9 +289,12 @@ export async function resendOwnerInvite(id: string): Promise<ActionResult<Invite
     if (prepared?.ok) await rollbackLogins(db, directory, prepared.logins);
     throw err;
   }
+  const url = setPasswordUrl(garageAppUrl(), token, linkedUserId);
+  const [g] = await db.select({ name: garage.name }).from(garage).where(eq(garage.id, id));
+  const emailed = await emailInvite({ to: owner.email, name: owner.name, garageName: g?.name ?? null, roleName: "Garage Admin", url });
   return {
     ok: true,
-    data: { name: owner.name, email: owner.email ?? "", roleName: "Garage Admin", url: setPasswordUrl(garageAppUrl(), token, linkedUserId), message: INVITE_NOTE },
+    data: { name: owner.name, email: owner.email ?? "", roleName: "Garage Admin", url, message: linkNote(emailed ? owner.email : null) },
   };
 }
 

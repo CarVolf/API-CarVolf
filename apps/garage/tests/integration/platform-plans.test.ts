@@ -140,10 +140,17 @@ describe.skipIf(!url)("platform plans and garage features (integration)", () => 
     expect((await planRow()).priceMonthly).toBe(3199_00);
   });
 
-  it("reports MRR (yearly ÷ 12) and seats used against the plan's staff limit", async () => {
-    const [role] = await db.insert(schema.role).values({ garageId, key: "garage_admin", name: "Garage Admin" }).returning();
+  it("reports MRR (yearly ÷ 12) and seats used against the plan's staff limit, Garage Admins not counted", async () => {
+    const [adminRole, advisorRole] = await db
+      .insert(schema.role)
+      .values([
+        { garageId, key: "garage_admin", name: "Garage Admin" },
+        { garageId, key: "service_advisor", name: "Service Advisor" },
+      ])
+      .returning();
     await db.insert(schema.staff).values([
-      { garageId, userId: staffUserId, roleId: role!.id, employeeCode: "EMP-0001", name: "Imran Khan" },
+      { garageId, userId: adminId, roleId: adminRole!.id, employeeCode: "EMP-0000", name: "Owner" },
+      { garageId, userId: staffUserId, roleId: advisorRole!.id, employeeCode: "EMP-0001", name: "Imran Khan" },
       { garageId, employeeCode: "EMP-0002", name: "Driver without login", isDriver: true },
     ]);
     const { rows, total } = await planQueries.listSubscriptions({ status: "live", cycle: undefined, planId }, undefined, 1, 25);

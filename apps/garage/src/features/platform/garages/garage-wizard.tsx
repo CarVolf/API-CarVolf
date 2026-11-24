@@ -136,7 +136,7 @@ export function GarageWizard({ plans, services, locations }: Props) {
           <h2 className="text-lg font-semibold text-foreground">
             {created.name} created as <span className="font-mono">{created.code}</span>
           </h2>
-          <p className="mt-1 text-sm text-muted-foreground">Send each person their own link on WhatsApp. Links work once and expire in 72 hours.</p>
+          <p className="mt-1 text-sm text-muted-foreground">Each person is emailed their own link. You can also send it yourself. Links work once and expire in 72 hours.</p>
         </div>
         {created.invites.length > 0 ? <InviteLinkList invites={created.invites} /> : <p className="text-sm text-muted-foreground">No logins to send.</p>}
         <p className="text-xs text-muted-foreground">These links aren&apos;t shown again. Issue a new one from the garage&apos;s Team tab if one is lost.</p>

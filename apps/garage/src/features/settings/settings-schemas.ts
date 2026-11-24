@@ -141,10 +141,10 @@ export const alertSettingsSchema = z.object({
 export type AlertSettings = z.output<typeof alertSettingsSchema>;
 
 const DEFAULT_CHANNELS: Record<AlertEvent, AlertChannels> = {
-  vehicle_checked_in: { email: false, whatsapp: true, sms: false, push: true },
-  estimate_sent: { email: false, whatsapp: true, sms: false, push: true },
+  vehicle_checked_in: { email: true, whatsapp: true, sms: false, push: true },
+  estimate_sent: { email: true, whatsapp: true, sms: false, push: true },
   sent_to_qc: { email: false, whatsapp: false, sms: false, push: true },
-  vehicle_ready: { email: false, whatsapp: true, sms: false, push: true },
+  vehicle_ready: { email: true, whatsapp: true, sms: false, push: true },
   invoice_raised: { email: true, whatsapp: true, sms: false, push: false },
   payment_received: { email: true, whatsapp: true, sms: false, push: false },
   payment_due: { email: true, whatsapp: true, sms: false, push: false },

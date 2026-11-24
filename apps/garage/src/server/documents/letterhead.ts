@@ -1,5 +1,5 @@
 import "server-only";
-import { and, eq } from "drizzle-orm";
+import { and, eq, isNull } from "drizzle-orm";
 import { db } from "@/server/db";
 import { branch, city, garage, state } from "@/server/db/schema";
 import { getDocumentSettings } from "@/features/settings/settings-store";
@@ -16,7 +16,7 @@ import type { DocumentIssuer } from "@/components/documents/document";
 export type Letterhead = Awaited<ReturnType<typeof letterhead>>;
 
 export async function letterhead(garageId: string, branchId: string) {
-  const [[g], [b], settings, brand] = await Promise.all([
+  const [[g], [b], [main], settings, brand] = await Promise.all([
     db
       .select({ name: garage.name, legalName: garage.legalName, gstin: garage.gstin, pan: garage.pan, phone: garage.phone, email: garage.email, website: garage.website, logoKey: garage.logoKey })
       .from(garage)
@@ -38,6 +38,11 @@ export async function letterhead(garageId: string, branchId: string) {
       .leftJoin(city, eq(city.id, branch.cityId))
       .leftJoin(state, eq(state.id, branch.stateId))
       .where(and(eq(branch.id, branchId), eq(branch.garageId, garageId))),
+    // The main branch's UPI ID covers branches that haven't set their own.
+    db
+      .select({ upiId: branch.upiId })
+      .from(branch)
+      .where(and(eq(branch.garageId, garageId), eq(branch.isPrimary, true), isNull(branch.deletedAt))),
     getDocumentSettings(garageId),
     getBrandAssets(),
   ]);
@@ -61,7 +66,8 @@ export async function letterhead(garageId: string, branchId: string) {
     garage: g!,
     branchName: br?.name ?? null,
     pan: g!.pan,
-    upiId: br?.upiId?.trim() || null,
+    /** For Scan to Pay: this branch's UPI ID, else the main branch's. */
+    upiId: br?.upiId?.trim() || main?.upiId?.trim() || null,
     settings,
   };
 }

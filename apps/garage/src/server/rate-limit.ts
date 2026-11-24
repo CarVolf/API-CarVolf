@@ -134,6 +134,9 @@ export const RATE_LIMITS = {
   /** Public set-password form. */
   setPasswordIp: { max: 10, windowSec: 15 * 60 },
   setPasswordUid: { max: 5, windowSec: 15 * 60 },
+  /** Public rating page: submissions per IP, and wrong-mobile attempts per rating link. */
+  ratingIp: { max: 20, windowSec: 15 * 60 },
+  ratingToken: { max: 5, windowSec: 15 * 60 },
   /** Public vehicle history page behind the windscreen QR. */
   publicVehicleIp: { max: 60, windowSec: 60 },
   /** Gate OTP, on top of the 5-wrong-attempts lock per pass. */

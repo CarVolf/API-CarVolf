@@ -10,6 +10,7 @@ import { EmptyState } from "@/components/layout/empty-state";
 import { invoiceStatus } from "@/config/status";
 import { formatDate, formatINR } from "@/lib/format";
 import type { CompletedRow } from "./queries";
+import { RatingShareButtons } from "@/features/ratings/share-buttons";
 import { ClearFiltersButton } from "@/components/data-table/clear-filters";
 
 const col = columnHelper<CompletedRow>();
@@ -63,6 +64,11 @@ export function CompletedTable({ rows, filtered }: { rows: CompletedRow[]; filte
           </div>
         ),
       }),
+      col.display({
+        id: "share",
+        header: () => <span className="sr-only">Send to customer</span>,
+        cell: ({ row }) => <RatingShareButtons jobId={row.original.id} />,
+      }),
     ],
     [],
   );
@@ -80,6 +86,7 @@ export function CompletedTable({ rows, filtered }: { rows: CompletedRow[]; filte
         total: { align: "right", className: "hidden sm:table-cell" },
         paid: { align: "right", className: "hidden sm:table-cell" },
         balance: { align: "right" },
+        share: { className: "w-24" },
       }}
       empty={
         filtered ? (

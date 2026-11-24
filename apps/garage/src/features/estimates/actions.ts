@@ -1,5 +1,7 @@
 "use server";
 
+import { emailAfterResponse } from "@/server/email/later";
+import { emailEstimate } from "@/server/email/customer";
 import { db } from "@/server/db";
 import { assertCan, ForbiddenError } from "@/server/auth/session";
 import { StockError } from "@/server/inventory/stock";
@@ -53,10 +55,11 @@ export async function saveEstimate(
   try {
     const r = await db.transaction((tx) => ("estimateId" in target ? updateEstimate(tx, g.ctx, id, draft, send) : createEstimate(tx, g.ctx, id, draft, send)));
     const label = estimateLabel(r.number, r.version);
+    if (send) emailAfterResponse(() => emailEstimate(g.ctx.garage.id, r.id));
     return {
       ok: true,
       data: { id: r.id, number: label, revised: r.revised },
-      message: send ? `${label} saved and marked as sent. Print it for the customer.` : r.revised ? `Saved as ${label}, a new draft version.` : `${label} saved as a draft.`,
+      message: send ? `${label} saved and sent. It's emailed to the customer if they have an email; print it for them otherwise.` : r.revised ? `Saved as ${label}, a new draft version.` : `${label} saved as a draft.`,
     };
   } catch (err) {
     return known(err);
@@ -69,7 +72,8 @@ export async function markEstimateSent(id: string): Promise<ActionResult> {
   if (!isUuid(id)) return { ok: false, message: "This estimate no longer exists." };
   try {
     const r = await db.transaction((tx) => sendEstimate(tx, g.ctx, id));
-    return { ok: true, data: undefined, message: `${r.number} marked as sent. Print it for the customer.` };
+    emailAfterResponse(() => emailEstimate(g.ctx.garage.id, id));
+    return { ok: true, data: undefined, message: `${r.number} marked as sent. It's emailed to the customer if they have an email; print it for them otherwise.` };
   } catch (err) {
     return known(err);
   }

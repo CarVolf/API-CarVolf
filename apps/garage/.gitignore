@@ -51,3 +51,6 @@ next-env.d.ts
 /playwright/.cache
 /backups
 /public/uploads
+
+# Emails written locally when no RESEND_API_KEY is set (src/server/email/send.ts)
+/.emails/

@@ -128,7 +128,7 @@ export default async function InvoicePage({ params }: Props) {
                 </p>
               )}
               {inv.status === "issued" && !upi && balance > 0 && !print.upiId && (
-                <p className="text-xs text-muted-foreground">Add a UPI ID to the branch to print a Scan to Pay QR code.</p>
+                <p className="text-xs text-muted-foreground">Add a UPI ID to this branch or the main branch to print a Scan to Pay QR code for the balance.</p>
               )}
             </CardContent>
           </Card>

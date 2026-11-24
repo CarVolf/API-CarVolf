@@ -1,0 +1,54 @@
+"use server";
+
+import { assertCan, ForbiddenError } from "@/server/auth/session";
+import { db } from "@/server/db";
+import { logActivity } from "@/server/audit";
+import type { ActionResult } from "@/lib/action";
+import { qrSvg } from "@/features/vehicles/qr";
+import { ratingLinkFor } from "./service";
+
+export type RatingShare = { url: string; qrSvg: string; whatsappUrl: string | null; submitted: boolean; customer: string; jobNumber: string };
+
+/** India mobile → wa.me number (91XXXXXXXXXX). */
+function waNumber(phone: string | null | undefined): string | null {
+  const d = (phone ?? "").replace(/\D/g, "");
+  if (d.length === 10) return `91${d}`;
+  if (d.length === 12 && d.startsWith("91")) return d;
+  return null;
+}
+
+/** Completed Jobs → WhatsApp / Rating QR: the visit's rating link, its QR and a WhatsApp message. */
+export async function getRatingShare(jobId: string): Promise<ActionResult<RatingShare>> {
+  let ctx;
+  try {
+    ctx = await assertCan("completed", "view");
+  } catch (err) {
+    if (err instanceof ForbiddenError) return { ok: false, message: err.message };
+    throw err;
+  }
+  if (!/^[0-9a-f-]{36}$/i.test(jobId)) return { ok: false, message: "This visit no longer exists." };
+  const link = await ratingLinkFor(ctx.garage.id, jobId);
+  if (!link) return { ok: false, message: "This visit isn't ready for a rating yet." };
+  const j = link.job;
+  if (link.created) {
+    await logActivity(db, ctx, { action: "create", entityType: "job_rating", entityId: link.id, summary: `Made the rating link for ${j.jobNumber}` });
+  }
+  const vehicle = j.reg ? `${[j.make, j.model].filter(Boolean).join(" ")} (${j.reg})` : "vehicle";
+  const text = [
+    `Hi ${j.customerName.split(/\s+/)[0]},`,
+    `Thank you for servicing your ${vehicle} at ${ctx.garage.name}. Job ID ${j.jobNumber}.`,
+    `Please rate your experience, it takes a few seconds: ${link.url}`,
+  ].join("\n\n");
+  const to = waNumber(j.whatsapp) ?? waNumber(j.phone);
+  return {
+    ok: true,
+    data: {
+      url: link.url,
+      qrSvg: await qrSvg(link.url),
+      whatsappUrl: to ? `https://wa.me/${to}?text=${encodeURIComponent(text)}` : null,
+      submitted: link.submitted,
+      customer: j.customerName,
+      jobNumber: j.jobNumber,
+    },
+  };
+}

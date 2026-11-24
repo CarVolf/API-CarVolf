@@ -1,5 +1,7 @@
 "use server";
 
+import { emailAfterResponse } from "@/server/email/later";
+import { emailInvoice } from "@/server/email/customer";
 import { db } from "@/server/db";
 import { assertCan, ForbiddenError } from "@/server/auth/session";
 import { StockError } from "@/server/inventory/stock";
@@ -65,6 +67,7 @@ export async function saveInvoice(invoiceId: string | null, input: InvoiceInput)
       const issued = issue ? await issueDraftInvoice(tx, g.ctx, saved.id, { dueDate: v.dueDate }) : null;
       return { id: saved.id, number: issued?.number ?? null };
     });
+    if (r.number) emailAfterResponse(() => emailInvoice(g.ctx.garage.id, r.id));
     return { ok: true, data: r, message: r.number ? `${r.number} issued.` : "Draft saved. Issue it when the customer is ready to pay." };
   } catch (err) {
     return known(err);
@@ -79,6 +82,7 @@ export async function issueInvoiceAction(id: string, input: IssueInput): Promise
   if (!parsed.success) return { ok: false, message: "Check the highlighted fields.", fieldErrors: fieldErrorsFrom(parsed.error) };
   try {
     const r = await db.transaction((tx) => issueDraftInvoice(tx, g.ctx, id, { dueDate: parsed.data.dueDate || null }));
+    emailAfterResponse(() => emailInvoice(g.ctx.garage.id, id));
     return { ok: true, data: r, message: `${r.number} issued.` };
   } catch (err) {
     return known(err);

@@ -1,5 +1,7 @@
 "use server";
 
+import { emailAfterResponse } from "@/server/email/later";
+import { emailJobUpdate } from "@/server/email/customer";
 import { and, eq, inArray, isNull } from "drizzle-orm";
 import { db } from "@/server/db";
 import { garageService, part, staff, vehicle } from "@/server/db/schema";
@@ -158,9 +160,10 @@ export async function createServiceOrder(input: CreateServiceOrderInput): Promis
       await setJobStage(tx, ctx, await lockJob(tx, ctx.garage.id, visit.id), "in_service", "Moved to In Service");
       await addJobEvent(tx, ctx, visit.id, "work_order_created", `Job Card ${wo.number} created`, { workOrderId: wo.id, source: "manual" });
       await logActivity(tx, ctx, { action: "create", entityType: "work_order", entityId: wo.id, summary: `Created Job Card ${wo.number} for ${veh.registrationNo} (${visit.jobNumber})` });
-      return { id: wo.id, number: wo.number, jobNumber: visit.jobNumber };
+      return { id: wo.id, number: wo.number, jobNumber: visit.jobNumber, jobId: visit.id };
     });
-    return { ok: true, data: r, message: `Job Card ${r.number} created.` };
+    emailAfterResponse(() => emailJobUpdate(ctx.garage.id, "checked_in", { jobId: r.jobId }));
+    return { ok: true, data: { id: r.id, number: r.number, jobNumber: r.jobNumber }, message: `Job Card ${r.number} created.` };
   } catch (err) {
     return known(err);
   }
@@ -191,7 +194,11 @@ export async function markWorkComplete(id: string) {
     "job_sheets",
     "edit",
     id,
-    (ctx) => db.transaction((tx) => completeWork(tx, ctx, id, { qc: qcOn(ctx) })),
+    async (ctx) => {
+      const r = await db.transaction((tx) => completeWork(tx, ctx, id, { qc: qcOn(ctx) }));
+      if (r.completed) emailAfterResponse(() => emailJobUpdate(ctx.garage.id, "ready_for_delivery", { workOrderId: id }));
+      return r;
+    },
     (r) => {
       const parts = r.issued ? `; ${r.issued} ${r.issued === 1 ? "part" : "parts"} issued from stock` : "";
       return r.completed ? `${r.number} completed and its invoice drafted${parts}.` : `${r.number} is waiting for QC${parts}.`;
@@ -201,7 +208,17 @@ export async function markWorkComplete(id: string) {
 
 /** Complete a sheet still waiting for QC after the garage switched QC off. */
 export async function markCompletedWithoutQc(id: string) {
-  return run("job_sheets", "edit", id, (ctx) => db.transaction((tx) => completeAwaitingQc(tx, ctx, id, { qc: qcOn(ctx) })), (r) => `${r.number} completed and its invoice drafted.`);
+  return run(
+    "job_sheets",
+    "edit",
+    id,
+    async (ctx) => {
+      const r = await db.transaction((tx) => completeAwaitingQc(tx, ctx, id, { qc: qcOn(ctx) }));
+      emailAfterResponse(() => emailJobUpdate(ctx.garage.id, "ready_for_delivery", { workOrderId: id }));
+      return r;
+    },
+    (r) => `${r.number} completed and its invoice drafted.`,
+  );
 }
 
 /** A PO is an inventory document: needs Inventory "create" as well as seeing the sheet. */

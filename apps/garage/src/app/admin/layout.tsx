@@ -1,5 +1,5 @@
 import { Suspense } from "react";
-import { Building2, CircleGauge, ClipboardCheck, Database, Layers, Settings, ToggleRight, UserCog } from "lucide-react";
+import { Building2, CircleGauge, ClipboardCheck, Database, Layers, Mail, Settings, ToggleRight, UserCog } from "lucide-react";
 import { AppShell, type NavGroup } from "@/components/layout/app-shell";
 import { ShellFallback } from "@/components/layout/shell-fallback";
 import { PLATFORM_AREAS, type PlatformArea } from "@/config/modules";
@@ -52,9 +52,12 @@ async function ConsoleShell({ children }: { children: React.ReactNode }) {
   // Console Settings: Super Admins only.
   if (ctx.platform.role === "super_admin") {
     const platform = groups.find((g) => g.label === "Platform");
-    const item = { key: "console_settings", label: "Settings", href: "/admin/settings", icon: <Settings /> };
-    if (platform) platform.items.push(item);
-    else groups.push({ label: "Platform", items: [item] });
+    const items = [
+      { key: "owner_emails", label: "Owner Emails", href: "/admin/emails", icon: <Mail /> },
+      { key: "console_settings", label: "Settings", href: "/admin/settings", icon: <Settings /> },
+    ];
+    if (platform) platform.items.push(...items);
+    else groups.push({ label: "Platform", items });
   }
   const visible = groups.filter((g) => g.items.length > 0);
 
