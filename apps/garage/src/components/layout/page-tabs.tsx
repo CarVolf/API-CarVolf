@@ -23,11 +23,13 @@ export function PageTabs({
   label,
   actions,
   className,
+  matchSubpages,
   ...source
 }: {
   label: string;
   actions?: React.ReactNode;
   className?: string;
+  matchSubpages?: boolean;
 } & ({ section: NavEntryKey; access: Access; tabs?: never } | { tabs: Tab[]; section?: never; access?: never })) {
   const tabs = source.section ? sectionTabs(source.section, visibleModules(source.access)) : source.tabs;
   // A section someone can open only one page of shows no tab bar, just the buttons.
@@ -35,7 +37,7 @@ export function PageTabs({
   if (!show && !actions) return null;
   return (
     <TabsRow variant="primary" actions={actions} className={className}>
-      {show && <RouteTabs label={label} tabs={tabs} className="mb-0" />}
+      {show && <RouteTabs label={label} tabs={tabs} className="mb-0" matchSubpages={matchSubpages} />}
     </TabsRow>
   );
 }

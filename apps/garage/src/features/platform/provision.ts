@@ -153,7 +153,7 @@ export async function activeMasterServices(conn: DbOrTx) {
     .from(serviceMaster)
     .innerJoin(serviceCategory, eq(serviceMaster.categoryId, serviceCategory.id))
     .where(eq(serviceMaster.status, "active"))
-    .orderBy(asc(serviceCategory.sortOrder), asc(serviceMaster.name));
+    .orderBy(asc(serviceCategory.sortOrder), asc(serviceMaster.sortOrder), asc(serviceMaster.name));
 }
 
 /** Master services a plan may offer: its plan_service rows when it has any, else every active master service. */

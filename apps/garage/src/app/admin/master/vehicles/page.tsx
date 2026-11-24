@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
-import { PageTabs } from "@/components/layout/page-tabs";
+import { RouteTabs } from "@/components/layout/route-tabs";
+import { MasterTabs } from "@/features/platform/masters/master-tabs";
 import { TabsRow } from "@/components/layout/tabs-row";
 import { Pagination } from "@/components/data-table/pagination";
 import { TableToolbar } from "@/components/data-table/table-toolbar";
@@ -28,8 +29,7 @@ export default async function ManufacturersPage({ searchParams }: PageProps<"/ad
   return (
     <>
       <PageHeader title="Vehicle Master" description={vehicleSummary(stats)} />
-      <PageTabs
-actions={<AddVehicleMasterButton kind="make" pickers={pickers} />} tabs={VEHICLE_TABS} label="Vehicle master" />
+      <MasterTabs actions={<AddVehicleMasterButton kind="make" pickers={pickers} />} />
       <TabsRow
         filters={
           <TableToolbar inline placeholder="Manufacturer or country">
@@ -37,7 +37,9 @@ actions={<AddVehicleMasterButton kind="make" pickers={pickers} />} tabs={VEHICLE
             <UrlSelectFilter param="status" label="Status" options={MASTER_STATUSES.map((s) => ({ value: s, label: masterStatus[s].label }))} />
           </TableToolbar>
         }
-      />
+      >
+        <RouteTabs variant="segmented" tabs={VEHICLE_TABS} label="Vehicle master views" className="mb-0" />
+      </TabsRow>
       <Card className="gap-0 py-0">
         <MakesTable rows={rows} filtered={Boolean(params.q || filters.segment || filters.status)} />
         <Pagination total={total} page={params.page} size={params.size} />

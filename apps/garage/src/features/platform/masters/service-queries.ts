@@ -1,7 +1,7 @@
 import "server-only";
 import { and, asc, count, desc, eq, ilike, inArray, isNull, or, sql } from "drizzle-orm";
 import { db } from "@/server/db";
-import { garage, garageService, garageSubscription, plan, serviceCategory, serviceMaster } from "@/server/db/schema";
+import { branch, garage, garageService, garageSubscription, plan, serviceCategory, serviceMaster, state } from "@/server/db/schema";
 import { requirePlatform } from "@/server/auth/session";
 import { offsetOf, type ListParams } from "@/lib/list-params";
 import { likePattern, UUID_RE, uuidOrUndefined } from "./server";
@@ -12,7 +12,7 @@ export const OVERRIDE_SORT = ["garage", "price", "minutes"] as const;
 
 const LIVE_SUBSCRIPTION = ["trialing", "active", "past_due"] as const;
 
-export type CategoryRow = { id: string; name: string; sortOrder: number; services: number };
+export type CategoryRow = { id: string; name: string; sortOrder: number; services: number; active: number };
 
 export async function listServiceCategories(): Promise<CategoryRow[]> {
   await requirePlatform("service_master");
@@ -22,6 +22,7 @@ export async function listServiceCategories(): Promise<CategoryRow[]> {
       name: serviceCategory.name,
       sortOrder: serviceCategory.sortOrder,
       services: sql<number>`(select count(*)::int from service_master sm where sm.category_id = "service_category"."id")`,
+      active: sql<number>`(select count(*)::int from service_master sm where sm.category_id = "service_category"."id" and sm.status = 'active')`,
     })
     .from(serviceCategory)
     .orderBy(asc(serviceCategory.sortOrder), asc(serviceCategory.name));
@@ -208,4 +209,126 @@ export async function listGarageOverrides(
 /** Services with their plan availability, for the plan matrix. */
 export async function listPlanMatrix(params: ListParams, filters: ServiceFilters = {}) {
   return listServices({ ...params, sort: params.sort ?? { field: "category", dir: "asc" } }, filters);
+}
+
+// ---------- Catalogue with a garage scope (Service Master page) ----------
+
+/** Which garages the Service Master is looking at: all, those with a branch in one state, or one garage. */
+export type ServiceScope = { stateId?: string; garageId?: string };
+export type ScopeOption = { value: string; label: string };
+
+/** Garages in scope: onboarded (not pending approval) and not archived. */
+function scopeGarages(scope: ServiceScope) {
+  return sql`(select g.id from garage g where g.deleted_at is null and g.status <> 'pending'
+    ${scope.stateId ? sql`and exists (select 1 from branch b where b.garage_id = g.id and b.deleted_at is null and b.state_id = ${scope.stateId})` : sql``}
+    ${scope.garageId ? sql`and g.id = ${scope.garageId}` : sql``})`;
+}
+
+const differs = sql`(gs.price <> sm.default_price or gs.minutes <> sm.default_minutes or gs.price_includes_tax)`;
+
+export type ScopeSummary = {
+  states: ScopeOption[];
+  garages: ScopeOption[];
+  /** Onboarded garages in scope. */
+  garageCount: number;
+  /** Of those, garages whose own price or time differs from the master for any service. */
+  customised: number;
+  state: ScopeOption | null;
+  garage: (ScopeOption & { code: string }) | null;
+};
+
+export async function serviceScopeSummary(raw: ServiceScope): Promise<ScopeSummary> {
+  await requirePlatform("service_master");
+  const stateId = uuidOrUndefined(raw.stateId);
+  const garageId = uuidOrUndefined(raw.garageId);
+  const scope = { stateId, garageId };
+  const inState = stateId
+    ? sql`exists (select 1 from branch b where b.garage_id = ${garage.id} and b.deleted_at is null and b.state_id = ${stateId})`
+    : undefined;
+  const [states, garages, [counts]] = await Promise.all([
+    // States where at least one onboarded garage has a branch.
+    db
+      .selectDistinct({ value: state.id, label: state.name })
+      .from(state)
+      .innerJoin(branch, and(eq(branch.stateId, state.id), isNull(branch.deletedAt)))
+      .innerJoin(garage, and(eq(garage.id, branch.garageId), isNull(garage.deletedAt), sql`${garage.status} <> 'pending'`))
+      .orderBy(asc(state.name)),
+    db
+      .select({ value: garage.id, label: garage.name, code: garage.code })
+      .from(garage)
+      .where(and(isNull(garage.deletedAt), sql`${garage.status} <> 'pending'`, inState))
+      .orderBy(asc(garage.name))
+      .limit(500),
+    db.execute<{ garages: number; customised: number }>(sql`select
+      (select count(*)::int from ${scopeGarages(scope)} sg) as garages,
+      (select count(distinct gs.garage_id)::int from garage_service gs join service_master sm on sm.id = gs.service_master_id
+        where gs.garage_id in ${scopeGarages(scope)} and ${differs}) as customised`).then((r) => r.rows),
+  ]);
+  const g = garageId ? garages.find((x) => x.value === garageId) : undefined;
+  return {
+    states,
+    garages: garages.map(({ value, label, code }) => ({ value, label: `${label} (${code})` })),
+    garageCount: Number(counts?.garages ?? 0),
+    customised: Number(counts?.customised ?? 0),
+    state: stateId ? (states.find((x) => x.value === stateId) ?? null) : null,
+    garage: g ? { value: g.value, label: g.label, code: g.code } : null,
+  };
+}
+
+export type CatalogueRow = ServiceRow & {
+  sortOrder: number;
+  /** One garage in scope: its own garage-wide price and time (null when it doesn't offer the service). */
+  garagePrice: number | null;
+  garageMinutes: number | null;
+  /** A state or all garages in scope: how many of them differ from the master on this service. */
+  customised: number;
+};
+
+/** Every master service in catalogue order (category, then drag order), with the scope's numbers. */
+export async function listCatalogue(filters: { categoryId?: string; q?: string }, raw: ServiceScope): Promise<CatalogueRow[]> {
+  await requirePlatform("service_master");
+  const scope = { stateId: uuidOrUndefined(raw.stateId), garageId: uuidOrUndefined(raw.garageId) };
+  const q = filters.q?.trim();
+  const categoryId = uuidOrUndefined(filters.categoryId);
+  const own = (col: "price" | "minutes") =>
+    scope.garageId
+      ? sql<number | null>`(select max(gs.${sql.raw(col)}) from garage_service gs where gs.service_master_id = "service_master"."id" and gs.garage_id = ${scope.garageId} and gs.branch_id is null)`
+      : sql<number | null>`null::int`;
+  const customised = sql<number>`(select count(distinct gs.garage_id)::int from garage_service gs join service_master sm on sm.id = gs.service_master_id
+    where gs.service_master_id = "service_master"."id" and gs.garage_id in ${scopeGarages(scope)} and ${differs})`;
+  const rows = await db
+    .select({
+      id: serviceMaster.id,
+      categoryId: serviceMaster.categoryId,
+      categoryName: serviceCategory.name,
+      name: serviceMaster.name,
+      description: serviceMaster.description,
+      sacCode: serviceMaster.sacCode,
+      defaultPrice: serviceMaster.defaultPrice,
+      defaultMinutes: serviceMaster.defaultMinutes,
+      taxRate: serviceMaster.taxRate,
+      status: serviceMaster.status,
+      sortOrder: serviceMaster.sortOrder,
+      garages: garagesOffering,
+      overrides: garagesOverriding,
+      planIds,
+      garagePrice: own("price"),
+      garageMinutes: own("minutes"),
+      customised,
+    })
+    .from(serviceMaster)
+    .innerJoin(serviceCategory, eq(serviceCategory.id, serviceMaster.categoryId))
+    .where(
+      and(
+        q ? or(ilike(serviceMaster.name, likePattern(q)), ilike(serviceMaster.sacCode, likePattern(q)), ilike(serviceCategory.name, likePattern(q))) : undefined,
+        categoryId ? eq(serviceMaster.categoryId, categoryId) : undefined,
+      ),
+    )
+    .orderBy(asc(serviceCategory.sortOrder), asc(serviceMaster.sortOrder), asc(serviceMaster.name));
+  return rows.map((r) => ({
+    ...r,
+    garagePrice: r.garagePrice == null ? null : Number(r.garagePrice),
+    garageMinutes: r.garageMinutes == null ? null : Number(r.garageMinutes),
+    customised: Number(r.customised),
+  }));
 }

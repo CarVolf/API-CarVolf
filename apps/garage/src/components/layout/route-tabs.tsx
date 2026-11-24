@@ -13,7 +13,20 @@ import { useSegmentedTrack } from "@/components/ui/use-segmented-track";
  * matches when the path and its query values match, and beats the page's plain tab. Route tabs are a page's primary tabs, so they default to the underline
  * look; pass `variant="segmented"` for a secondary row under other tabs (QC Queue/History).
  */
-export function RouteTabs({ tabs, label, className, variant = "underline" }: { tabs: { href: string; label: string }[]; label: string; className?: string; variant?: "underline" | "segmented" }) {
+export function RouteTabs({
+  tabs,
+  label,
+  className,
+  variant = "underline",
+  matchSubpages = false,
+}: {
+  tabs: { href: string; label: string }[];
+  label: string;
+  className?: string;
+  variant?: "underline" | "segmented";
+  /** The first tab also matches its sub-pages (tabs that are separate sections, like Master DB). */
+  matchSubpages?: boolean;
+}) {
   const u = variant === "underline";
   const pathname = usePathname();
   const params = useSearchParams();
@@ -21,7 +34,7 @@ export function RouteTabs({ tabs, label, className, variant = "underline" }: { t
   /** How well a tab matches the current URL: -1 no match, otherwise path length + 1000 per matching query value. */
   const score = (t: { href: string }, i: number) => {
     const [path, query = ""] = t.href.split("?");
-    const pathOk = i === 0 || query ? pathname === path : pathname === path || pathname.startsWith(`${path}/`);
+    const pathOk = (i === 0 && !matchSubpages) || query ? pathname === path : pathname === path || pathname.startsWith(`${path}/`);
     if (!pathOk) return -1;
     const wanted = [...new URLSearchParams(query)];
     if (wanted.some(([k, v]) => params.get(k) !== v)) return -1;

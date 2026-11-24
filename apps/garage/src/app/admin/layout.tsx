@@ -1,26 +1,21 @@
 import { Suspense } from "react";
-import { Building2, CircleGauge, ClipboardCheck, Cog, Layers, MapPinned, Palette, ToggleRight, UserCog, Car, Wrench } from "lucide-react";
+import { Building2, CircleGauge, ClipboardCheck, Database, Layers, ToggleRight, UserCog } from "lucide-react";
 import { AppShell, type NavGroup } from "@/components/layout/app-shell";
 import { ShellFallback } from "@/components/layout/shell-fallback";
 import { PLATFORM_AREAS, type PlatformArea } from "@/config/modules";
 import { requirePlatform } from "@/server/auth/session";
+import { MASTER_TABS } from "@/features/platform/masters/master-tabs";
 
-const ICONS: Record<PlatformArea, React.ReactNode> = {
+const ICONS: Partial<Record<PlatformArea, React.ReactNode>> = {
   garages: <Building2 />,
   approvals: <ClipboardCheck />,
   plans: <Layers />,
   features: <ToggleRight />,
-  vehicle_master: <Car />,
-  service_master: <Wrench />,
-  locations: <MapPinned />,
-  parts_master: <Cog />,
   admins: <UserCog />,
-  branding: <Palette />,
 };
 const GROUPS: { label: string; areas: PlatformArea[] }[] = [
   { label: "Garages", areas: ["garages", "approvals", "plans", "features"] },
-  { label: "Master Data", areas: ["vehicle_master", "service_master", "locations", "parts_master"] },
-  { label: "Platform", areas: ["admins", "branding"] },
+  { label: "Platform", areas: ["admins"] },
 ];
 
 export default function AdminLayout({ children }: LayoutProps<"/admin">) {
@@ -44,12 +39,21 @@ async function ConsoleShell({ children }: { children: React.ReactNode }) {
         icon: ICONS[a.key],
       })),
     })),
-  ].filter((g) => g.items.length > 0);
+  ];
+  // Master DB: one entry for the masters and branding, which open as tabs (MasterTabs).
+  const masters = MASTER_TABS.filter((t) => ctx.platform.areas.includes(t.area));
+  if (masters.length) {
+    groups.splice(2, 0, {
+      label: "Master Data",
+      items: [{ key: "master_db", label: "Master DB", href: masters[0]!.href, icon: <Database />, match: ["/admin/master", "/admin/branding"] }],
+    });
+  }
+  const visible = groups.filter((g) => g.items.length > 0);
 
   return (
     <AppShell
       context="Platform Console"
-      groups={groups}
+      groups={visible}
       user={{ name: ctx.user.name, subtitle: ctx.platform.role === "super_admin" ? "Super Admin" : "Admin", profileHref: "/admin/profile" }}
     >
       {children}

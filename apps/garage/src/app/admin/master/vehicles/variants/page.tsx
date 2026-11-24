@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
-import { PageTabs } from "@/components/layout/page-tabs";
+import { RouteTabs } from "@/components/layout/route-tabs";
+import { MasterTabs } from "@/features/platform/masters/master-tabs";
 import { TabsRow } from "@/components/layout/tabs-row";
 import { Pagination } from "@/components/data-table/pagination";
 import { TableToolbar } from "@/components/data-table/table-toolbar";
@@ -31,8 +32,7 @@ export default async function VariantsPage({ searchParams }: PageProps<"/admin/m
   return (
     <>
       <PageHeader title="Vehicle Master" description={vehicleSummary(stats)} />
-      <PageTabs
-actions={<AddVehicleMasterButton kind="variant" pickers={pickers} defaultParentId={modelId} />} tabs={VEHICLE_TABS} label="Vehicle master" />
+      <MasterTabs actions={<AddVehicleMasterButton kind="variant" pickers={pickers} defaultParentId={modelId} />} />
       <TabsRow
         filters={
           <TableToolbar inline placeholder="Variant, model or manufacturer">
@@ -46,7 +46,9 @@ actions={<AddVehicleMasterButton kind="variant" pickers={pickers} defaultParentI
             <UrlSelectFilter param="status" label="Status" options={MASTER_STATUSES.map((s) => ({ value: s, label: masterStatus[s].label }))} />
           </TableToolbar>
         }
-      />
+      >
+        <RouteTabs variant="segmented" tabs={VEHICLE_TABS} label="Vehicle master views" className="mb-0" />
+      </TabsRow>
       <Card className="gap-0 py-0">
         <VariantsTable rows={rows} filtered={Boolean(params.q || filters.makeId || filters.modelId || filters.fuel || filters.status)} pickers={pickers} />
         <Pagination total={total} page={params.page} size={params.size} />

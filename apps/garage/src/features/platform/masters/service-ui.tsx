@@ -1,13 +1,11 @@
 "use client";
 
 import { useMemo, useState, useTransition } from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "sonner";
-import { ArrowDown, ArrowUp, Building2, Pencil, Plus, RotateCcw, Trash2, Wrench } from "lucide-react";
-import { columnHelper, DataTable, type Columns } from "@/components/data-table/data-table";
+import { Building2, Pencil, Plus, RotateCcw, Wrench } from "lucide-react";
 import { FormSelect } from "@/components/forms/fields";
 import { FormField } from "@/components/forms/form-field";
 import { EmptyState } from "@/components/layout/empty-state";
@@ -21,9 +19,6 @@ import { Textarea } from "@/components/ui/textarea";
 import { formatDuration, formatINR, formatNumber } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import {
-  deleteService,
-  deleteServiceCategory,
-  moveServiceCategory,
   resetGarageOverrides,
   saveService,
   saveServiceCategory,
@@ -32,8 +27,7 @@ import {
 import type { CategoryRow, OverrideRow, PlanColumn, ServiceRow } from "./service-queries";
 import { categorySchema, formatRate, GST_RATES, MASTER_STATUSES, paiseToRupeesInput, serviceSchema, type CategoryInput, type ServiceInput } from "./schemas";
 import { Presence } from "@/components/ui/presence";
-import { PresenceFor } from "@/components/ui/presence-for";
-import { DeleteDialog, FormDialog, RowActions, useEditing, useSave } from "./ui-kit";
+import { FormDialog, useSave } from "./ui-kit";
 import { masterStatus, markerColor, priceSync } from "@/config/status";
 import { ClearFiltersButton } from "@/components/data-table/clear-filters";
 
@@ -43,7 +37,7 @@ const GST_OPTIONS = GST_RATES.map((bp) => ({ value: String(bp), label: formatRat
 
 // ---------- Categories ----------
 
-function CategoryDialog({ row, open, onClose }: { row: CategoryRow | null; open: boolean; onClose: () => void }) {
+export function CategoryDialog({ row, open, onClose }: { row: CategoryRow | null; open: boolean; onClose: () => void }) {
   const { register, handleSubmit, formState, setError } = useForm<CategoryInput>({
     resolver: zodResolver(categorySchema, undefined, { raw: true }) as never,
     defaultValues: { name: row?.name ?? "" },
@@ -66,91 +60,9 @@ function CategoryDialog({ row, open, onClose }: { row: CategoryRow | null; open:
   );
 }
 
-/** Category list with keyboard-reachable up/down buttons instead of drag and drop. */
-export function CategoryPanel({ categories, activeId }: { categories: CategoryRow[]; activeId?: string }) {
-  const router = useRouter();
-  const { editing, setEditing, removing, setRemoving } = useEditing<CategoryRow>();
-  const [pending, startTransition] = useTransition();
-  const [announce, setAnnounce] = useState("");
-  const total = categories.reduce((n, c) => n + c.services, 0);
-
-  function move(c: CategoryRow, direction: "up" | "down") {
-    startTransition(async () => {
-      const r = await moveServiceCategory(c.id, direction);
-      if (!r.ok) {
-        toast.error(r.message);
-        return;
-      }
-      const i = categories.findIndex((x) => x.id === c.id) + (direction === "up" ? 0 : 2);
-      setAnnounce(`${c.name} moved to position ${i}.`);
-      router.refresh();
-    });
-  }
-
-  const itemClass = (active: boolean) =>
-    cn(
-      "flex min-w-0 flex-1 items-center justify-between gap-2 rounded-md px-2 py-2 text-sm text-muted-foreground hover:bg-accent hover:text-foreground",
-      active && "bg-info-subtle text-foreground",
-    );
-
-  return (
-    <div className="flex flex-col gap-2">
-      <div className="flex items-center justify-between gap-2 px-1">
-        <h2 className="text-sm font-medium text-muted-foreground">Categories</h2>
-        <Button size="sm" variant="ghost" onClick={() => setEditing("new")}>
-          <Plus />
-          Add Category
-        </Button>
-      </div>
-      <ol className="flex flex-col gap-0.5">
-        <li>
-          <Link href="/admin/master/services" className={itemClass(!activeId)} aria-current={!activeId ? "page" : undefined}>
-            <span>All Services</span>
-            <span className="tabular-nums text-sm">{formatNumber(total)}</span>
-          </Link>
-        </li>
-        {categories.map((c, i) => (
-          <li key={c.id} className="group flex items-center gap-0.5">
-            <Link href={`/admin/master/services?category=${c.id}`} className={itemClass(activeId === c.id)} aria-current={activeId === c.id ? "page" : undefined}>
-              <span className="truncate">{c.name}</span>
-              <span className="tabular-nums text-sm">{formatNumber(c.services)}</span>
-            </Link>
-            <Button size="icon-sm" variant="ghost" aria-label={`Move ${c.name} up`} disabled={pending || i === 0} onClick={() => move(c, "up")}>
-              <ArrowUp />
-            </Button>
-            <Button size="icon-sm" variant="ghost" aria-label={`Move ${c.name} down`} disabled={pending || i === categories.length - 1} onClick={() => move(c, "down")}>
-              <ArrowDown />
-            </Button>
-            <Button size="icon-sm" variant="ghost" aria-label={`Rename ${c.name}`} onClick={() => setEditing(c)}>
-              <Pencil />
-            </Button>
-            {c.services === 0 && (
-              <Button size="icon-sm" variant="ghost" aria-label={`Delete ${c.name}`} onClick={() => setRemoving({ id: c.id, label: c.name })}>
-                <Trash2 />
-              </Button>
-            )}
-          </li>
-        ))}
-      </ol>
-      {categories.length === 0 && <p className="px-1 text-sm text-muted-foreground">No categories yet. Add one to start the catalogue.</p>}
-      <p className="sr-only" aria-live="polite">
-        {announce}
-      </p>
-      <PresenceFor value={editing}>{(row, o) => <CategoryDialog row={row === "new" ? null : row} open={o} onClose={() => setEditing(null)} />}</PresenceFor>
-      <DeleteDialog
-        target={removing}
-        noun="category"
-        description="It has no services, so nothing else changes. This can't be undone."
-        onClose={() => setRemoving(null)}
-        action={deleteServiceCategory}
-      />
-    </div>
-  );
-}
-
 // ---------- Services ----------
 
-function ServiceDialog({ row, categories, defaultCategoryId, open, onClose }: { row: ServiceRow | null; categories: CategoryRow[]; defaultCategoryId?: string; open: boolean; onClose: () => void }) {
+export function ServiceDialog({ row, categories, defaultCategoryId, open, onClose }: { row: ServiceRow | null; categories: CategoryRow[]; defaultCategoryId?: string; open: boolean; onClose: () => void }) {
   const categoryOptions = useMemo(() => categories.map((c) => ({ value: c.id, label: c.name })), [categories]);
   const { register, handleSubmit, control, formState, setError } = useForm<ServiceInput>({
     resolver: zodResolver(serviceSchema, undefined, { raw: true }) as never,
@@ -235,91 +147,6 @@ export function EditServiceButton({ row, categories }: { row: ServiceRow; catego
         Edit Service
       </Button>
       <Presence open={open}>{(o) => <ServiceDialog row={row} categories={categories} open={o} onClose={() => setOpen(false)} />}</Presence>
-    </>
-  );
-}
-
-const StatusTag = ({ status }: { status: ServiceRow["status"] }) => <StatusBadge tone={masterStatus[status].color}>{masterStatus[status].label}</StatusBadge>;
-const svcCol = columnHelper<ServiceRow>();
-
-export function ServicesTable({ rows, filtered, categories }: { rows: ServiceRow[]; filtered: boolean; categories: CategoryRow[] }) {
-  const router = useRouter();
-  const { editing, setEditing, removing, setRemoving } = useEditing<ServiceRow>();
-  const columns = useMemo<Columns<ServiceRow>>(
-    () => [
-      svcCol.accessor("name", {
-        header: "Service",
-        cell: ({ row }) => (
-          <div>
-            <div className="text-sm font-medium">{row.original.name}</div>
-            <div className="text-xs text-muted-foreground">{row.original.categoryName}</div>
-          </div>
-        ),
-      }),
-      svcCol.accessor("sacCode", { header: "SAC", cell: ({ row }) => <span className="font-mono">{row.original.sacCode ?? "—"}</span> }),
-      svcCol.accessor("taxRate", { header: "GST", cell: ({ row }) => formatRate(row.original.taxRate) }),
-      svcCol.accessor("defaultPrice", { header: "Default Price", cell: ({ row }) => rupees(row.original.defaultPrice) }),
-      svcCol.accessor("defaultMinutes", { header: "Time", cell: ({ row }) => formatDuration(row.original.defaultMinutes) }),
-      svcCol.accessor("garages", { header: "Garages", cell: ({ row }) => formatNumber(row.original.garages) }),
-      svcCol.accessor("overrides", {
-        header: "Overrides",
-        cell: ({ row }) =>
-          row.original.overrides > 0 ? (
-            <Link href={`/admin/master/services/${row.original.id}?changed=1`} className="text-primary hover:underline">
-              {formatNumber(row.original.overrides)}
-            </Link>
-          ) : (
-            <span className="text-muted-foreground">0</span>
-          ),
-      }),
-      svcCol.accessor("status", { header: "Status", cell: ({ row }) => <StatusTag status={row.original.status} /> }),
-      svcCol.display({
-        id: "actions",
-        header: () => <span className="sr-only">Actions</span>,
-        cell: ({ row }) => (
-          <RowActions
-            label={row.original.name}
-            onEdit={() => setEditing(row.original)}
-            onDelete={row.original.garages === 0 ? () => setRemoving({ id: row.original.id, label: row.original.name }) : undefined}
-          />
-        ),
-      }),
-    ],
-    [setEditing, setRemoving],
-  );
-  return (
-    <>
-      <DataTable
-        columns={columns}
-        data={rows}
-        getRowId={(r) => r.id}
-        onRowClick={(r) => router.push(`/admin/master/services/${r.id}`)}
-        caption="Master services"
-        meta={{
-          name: { sortKey: "name" },
-          defaultPrice: { sortKey: "price", align: "right" },
-          defaultMinutes: { sortKey: "minutes", align: "right" },
-          garages: { sortKey: "garages", align: "right" },
-          overrides: { sortKey: "overrides", align: "right" },
-          status: { sortKey: "status" },
-          actions: { className: "w-24" },
-        }}
-        empty={
-          filtered ? (
-            <EmptyState icon={Wrench} title="No services match" description="Try another name or SAC, or clear the filters." action={<ClearFiltersButton />} />
-          ) : (
-            <EmptyState icon={Wrench} title="No services in this category" description="Add a service with its default price and time." />
-          )
-        }
-      />
-      <PresenceFor value={editing}>{(row, o) => <ServiceDialog row={row === "new" ? null : row} categories={categories} open={o} onClose={() => setEditing(null)} />}</PresenceFor>
-      <DeleteDialog
-        target={removing}
-        noun="service"
-        description="No garage offers it. Plan availability for it is removed too. This can't be undone."
-        onClose={() => setRemoving(null)}
-        action={deleteService}
-      />
     </>
   );
 }

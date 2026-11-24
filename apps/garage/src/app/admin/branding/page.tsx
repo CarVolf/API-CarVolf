@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { PageHeader } from "@/components/layout/page-header";
+import { MasterTabs } from "@/features/platform/masters/master-tabs";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { BrandingForm } from "@/features/platform/branding/branding-form";
 import { BrandAssetsPanel } from "@/features/platform/branding/brand-assets-panel";
@@ -7,7 +8,7 @@ import { brandingForConsole, brandingPreviewGarage, getBrandAssets } from "@/fea
 import { formatDateTime } from "@/lib/format";
 import { requirePlatform } from "@/server/auth/session";
 
-export const metadata: Metadata = { title: "Branding" };
+export const metadata: Metadata = { title: "Platform Branding" };
 
 export default async function BrandingPage() {
   const ctx = await requirePlatform("branding");
@@ -16,9 +17,10 @@ export default async function BrandingPage() {
   return (
     <>
       <PageHeader
-        title="Branding"
+        title="Platform Branding"
         description={updatedAt ? `Last changed ${formatDateTime(updatedAt)}${updatedBy ? ` by ${updatedBy}` : ""}.` : "CarVolf's logo and the defaults every garage starts with."}
       />
+      <MasterTabs />
       <div className="flex flex-col gap-4">
         <Card>
           <CardHeader>

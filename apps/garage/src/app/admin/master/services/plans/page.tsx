@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
-import { PageTabs } from "@/components/layout/page-tabs";
+import { RouteTabs } from "@/components/layout/route-tabs";
+import { MasterTabs } from "@/features/platform/masters/master-tabs";
 import { TabsRow } from "@/components/layout/tabs-row";
 import { Pagination } from "@/components/data-table/pagination";
 import { TableToolbar } from "@/components/data-table/table-toolbar";
@@ -27,15 +28,16 @@ export default async function PlanAvailabilityPage({ searchParams }: PageProps<"
   return (
     <>
       <PageHeader title="Service Master" description="Services each plan includes by default." />
-      <PageTabs
-tabs={SERVICE_TABS} label="Service master" />
+      <MasterTabs />
       <TabsRow
         filters={
           <TableToolbar inline placeholder="Service name or SAC">
             <UrlComboboxFilter param="category" label="Category" options={categories.map((c) => ({ value: c.id, label: c.name }))} />
           </TableToolbar>
         }
-      />
+      >
+        <RouteTabs variant="segmented" tabs={SERVICE_TABS} label="Service master views" className="mb-0" />
+      </TabsRow>
       <Card className="gap-0 py-0">
         <PlanMatrix rows={rows} plans={plans} filtered={Boolean(params.q || categoryId)} />
         <Pagination total={total} page={params.page} size={params.size} />

@@ -259,6 +259,44 @@ describe.skipIf(!url)("platform masters (integration)", () => {
     expect((await services.resetGarageOverrides({ serviceId: svc!.id, garageIds: [], fields: ["price"] })).ok).toBe(false);
   });
 
+  it("orders services by drag, switches a category on and off, and scopes the catalogue to a garage", async () => {
+    signIn();
+    const [cat] = await db.select().from(schema.serviceCategory).where(eq(schema.serviceCategory.name, T("Alpha")));
+    const base = { categoryId: cat!.id, description: "", sacCode: "9987", price: "500", minutes: "30", taxRate: "1800", status: "active" as const };
+    expect((await services.saveService(null, { ...base, name: T("Wheel Alignment") })).ok).toBe(true);
+    expect((await services.saveService(null, { ...base, name: T("AC Gas Top-Up") })).ok).toBe(true);
+    const order = async () =>
+      (await db.select({ name: schema.serviceMaster.name, sortOrder: schema.serviceMaster.sortOrder }).from(schema.serviceMaster).where(eq(schema.serviceMaster.categoryId, cat!.id)))
+        .sort((x, y) => x.sortOrder - y.sortOrder)
+        .map((x) => x.name);
+    // New services go to the end, in the order they were added.
+    expect(await order()).toEqual([T("Brake Pads Front"), T("Wheel Alignment"), T("AC Gas Top-Up")]);
+
+    const [ac] = await db.select().from(schema.serviceMaster).where(eq(schema.serviceMaster.name, T("AC Gas Top-Up")));
+    expect((await services.moveService(ac!.id, 0)).ok).toBe(true);
+    expect(await order()).toEqual([T("AC Gas Top-Up"), T("Brake Pads Front"), T("Wheel Alignment")]);
+    expect((await services.moveService(ac!.id, 99)).ok).toBe(true); // past the end: last
+    expect(await order()).toEqual([T("Brake Pads Front"), T("Wheel Alignment"), T("AC Gas Top-Up")]);
+
+    const q = await import("@/features/platform/masters/service-queries");
+    const alpha = async () => (await q.listServiceCategories()).find((c) => c.id === cat!.id)!;
+    expect(await services.setCategoryActive(cat!.id, false)).toMatchObject({ ok: true });
+    expect(await alpha()).toMatchObject({ services: 3, active: 0 });
+    expect(await services.setCategoryActive(cat!.id, true)).toMatchObject({ ok: true });
+    expect(await alpha()).toMatchObject({ services: 3, active: 3 });
+
+    // Garage scope: the garage's own price and time beside the master; pending garages aren't onboarded.
+    const [c] = await db.select({ id: schema.garage.id }).from(schema.garage).where(eq(schema.garage.name, T("Reset C")));
+    await db.update(schema.garage).set({ status: "active" }).where(eq(schema.garage.id, c!.id));
+    const rows = await q.listCatalogue({ categoryId: cat!.id }, { garageId: c!.id });
+    expect(rows.map((r) => r.name)).toEqual([T("Brake Pads Front"), T("Wheel Alignment"), T("AC Gas Top-Up")]);
+    expect(rows[0]).toMatchObject({ defaultPrice: 149950, garagePrice: 2100_00, garageMinutes: 60 });
+    expect(rows[1]).toMatchObject({ garagePrice: null }); // not offered there
+    expect(await q.serviceScopeSummary({ garageId: c!.id })).toMatchObject({ garageCount: 1, customised: 1, garage: { value: c!.id, code: expect.any(String) } });
+    const searched = await q.listCatalogue({ q: `wheel alignment ${stamp}` }, {});
+    expect(searched.map((r) => r.name)).toEqual([T("Wheel Alignment")]);
+  });
+
   it("validates states and cities, keeps them unique and protects ones in use", async () => {
     signIn();
     h.tags = [];
@@ -335,7 +373,7 @@ describe.skipIf(!url)("platform masters (integration)", () => {
     expect(await pq.partsMasterStats()).toHaveProperty("oem");
 
     const sq = await import("@/features/platform/masters/service-queries");
-    expect((await sq.listServiceCategories()).some((c) => c.name === T("Alpha") && c.services === 1)).toBe(true);
+    expect((await sq.listServiceCategories()).some((c) => c.name === T("Alpha") && c.services === 3 && c.active === 3)).toBe(true);
     expect(Array.isArray(await sq.listPlanColumns())).toBe(true);
   });
 });

@@ -169,6 +169,8 @@ export const serviceMaster = pgTable(
     defaultMinutes: integer().notNull(),
     taxRate: rateBp().notNull().default(1800),
     status: masterStatus().notNull().default("active"),
+    /** Position within its category (the Service Master's drag order, and new garages' catalogue order). */
+    sortOrder: smallint().notNull().default(0),
     ...timestamps,
   },
   (t) => [uniqueIndex("service_master_category_name_uq").on(t.categoryId, t.name)],

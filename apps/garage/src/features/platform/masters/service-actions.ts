@@ -135,7 +135,9 @@ export async function saveService(id: string | null, input: ServiceInput): Promi
     entityType: "service_master",
     noun: "service",
     id,
-    values,
+    // A new service goes to the end of its category's drag order.
+    values: id ? values : { ...values, sortOrder: sql`(select coalesce(max(${serviceMaster.sortOrder}) + 1, 0) from ${serviceMaster} where ${serviceMaster.categoryId} = ${v.categoryId})` },
+    audit: values,
     label: v.name,
     conflict: async (tx) => {
       const [cat] = await tx.select({ id: serviceCategory.id }).from(serviceCategory).where(eq(serviceCategory.id, v.categoryId));
@@ -174,6 +176,89 @@ export async function deleteService(id: string): Promise<ActionResult> {
       return n ? `${plural(n, "garage")} offer it. Set it to Inactive instead.` : null;
     },
   });
+}
+
+/**
+ * Drag order: put a service at `toIndex` within its category (0 = first). Rewrites the category's
+ * positions so they stay 0..n-1.
+ */
+export async function moveService(id: string, toIndex: number): Promise<ActionResult> {
+  let ctx;
+  try {
+    ctx = await assertPlatform("service_master");
+  } catch (err) {
+    return refused(err);
+  }
+  if (!UUID_RE.test(id) || !Number.isInteger(toIndex) || toIndex < 0) return { ok: false, message: "This service no longer exists." };
+  const outcome = await db.transaction(async (tx) => {
+    await lockMaster(tx, "service_master");
+    const [svc] = await tx.select({ categoryId: serviceMaster.categoryId, name: serviceMaster.name }).from(serviceMaster).where(eq(serviceMaster.id, id));
+    if (!svc) return "This service no longer exists.";
+    const rows = await tx
+      .select({ id: serviceMaster.id, sortOrder: serviceMaster.sortOrder })
+      .from(serviceMaster)
+      .where(eq(serviceMaster.categoryId, svc.categoryId))
+      .orderBy(asc(serviceMaster.sortOrder), asc(serviceMaster.name));
+    const from = rows.findIndex((r) => r.id === id);
+    const to = Math.min(toIndex, rows.length - 1);
+    if (from === to) return null;
+    const order = [...rows];
+    const [moved] = order.splice(from, 1);
+    order.splice(to, 0, moved!);
+    for (const [i, r] of order.entries()) {
+      if (r.sortOrder !== i) await tx.update(serviceMaster).set({ sortOrder: i }).where(eq(serviceMaster.id, r.id));
+    }
+    await logPlatformActivity(tx, ctx, null, {
+      action: "update",
+      entityType: "service_master",
+      entityId: id,
+      summary: `Moved service ${svc.name} to position ${to + 1}`,
+      before: { position: from + 1 },
+      after: { position: to + 1 },
+    });
+    return null;
+  });
+  if (outcome) return { ok: false, message: outcome };
+  return { ok: true, data: undefined };
+}
+
+/**
+ * The category switch: on makes its inactive services active, off makes its active services
+ * inactive. Upcoming services stay upcoming. Garages keep the services they already offer.
+ */
+export async function setCategoryActive(categoryId: string, active: boolean): Promise<ActionResult> {
+  let ctx;
+  try {
+    ctx = await assertPlatform("service_master");
+  } catch (err) {
+    return refused(err);
+  }
+  if (!UUID_RE.test(categoryId)) return { ok: false, message: "This category no longer exists." };
+  const outcome = await db.transaction(async (tx) => {
+    await lockMaster(tx, "service_master");
+    const [cat] = await tx.select({ name: serviceCategory.name }).from(serviceCategory).where(eq(serviceCategory.id, categoryId));
+    if (!cat) return "This category no longer exists.";
+    const changed = await tx
+      .update(serviceMaster)
+      .set({ status: active ? "active" : "inactive", updatedAt: sql`now()` })
+      .where(and(eq(serviceMaster.categoryId, categoryId), eq(serviceMaster.status, active ? "inactive" : "active")))
+      .returning({ id: serviceMaster.id });
+    if (changed.length === 0) return { name: cat.name, n: 0 };
+    await logPlatformActivity(tx, ctx, null, {
+      action: "update",
+      entityType: "service_category",
+      entityId: categoryId,
+      summary: `${active ? "Turned on" : "Turned off"} ${plural(changed.length, "service")} in ${cat.name}`,
+      after: { status: active ? "active" : "inactive", services: changed.map((r) => r.id) },
+    });
+    return { name: cat.name, n: changed.length };
+  });
+  if (typeof outcome === "string") return { ok: false, message: outcome };
+  return {
+    ok: true,
+    data: undefined,
+    message: outcome.n ? `${outcome.name}: ${plural(outcome.n, "service")} ${active ? "active" : "inactive"}.` : `${outcome.name} has no services to change.`,
+  };
 }
 
 /** One cell of the plan matrix: a plan offers the master service by default, or not. */

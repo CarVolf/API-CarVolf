@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
-import { PageTabs } from "@/components/layout/page-tabs";
+import { RouteTabs } from "@/components/layout/route-tabs";
+import { MasterTabs } from "@/features/platform/masters/master-tabs";
 import { TabsRow } from "@/components/layout/tabs-row";
 import { Pagination } from "@/components/data-table/pagination";
 import { TableToolbar } from "@/components/data-table/table-toolbar";
@@ -23,15 +24,16 @@ export default async function PartBrandsPage({ searchParams }: PageProps<"/admin
   return (
     <>
       <PageHeader title="Parts Master" description={partsSummary(stats)} />
-      <PageTabs
-actions={<AddPartsMasterButton kind="brand" />} tabs={PARTS_TABS} label="Parts master" />
+      <MasterTabs actions={<AddPartsMasterButton kind="brand" />} />
       <TabsRow
         filters={
           <TableToolbar inline placeholder="Brand name">
             <UrlSelectFilter param="type" label="Type" options={[{ value: "oem", label: "OEM" }, { value: "aftermarket", label: "Aftermarket" }]} />
           </TableToolbar>
         }
-      />
+      >
+        <RouteTabs variant="segmented" tabs={PARTS_TABS} label="Parts master views" className="mb-0" />
+      </TabsRow>
       <Card className="gap-0 py-0">
         <PartBrandsTable rows={rows} filtered={Boolean(params.q || oem)} />
         <Pagination total={total} page={params.page} size={params.size} />
