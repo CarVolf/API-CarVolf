@@ -80,7 +80,7 @@ export function RecordPaymentDialog({
     defaultValues: {
       customerId,
       mode: "full",
-      method: "upi",
+      method: "cash",
       amount: paiseToRupeesInput(dueOf(initial)),
       reference: "",
       receivedOn: todayIST(),

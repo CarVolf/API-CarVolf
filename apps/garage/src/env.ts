@@ -39,6 +39,8 @@ export const envSchema = z
     SENTRY_PROJECT: optional,
     // Vercel Blob store token for uploaded images (src/server/storage.ts). Linked by Vercel when the store is connected.
     BLOB_READ_WRITE_TOKEN: optional,
+    /** Vercel Cron sends it as a Bearer token; cron routes refuse every call without it. */
+    CRON_SECRET: optional,
     /**
      * Which app this deployment serves: garage, console, or all (local development and tests).
      * See src/lib/surface.ts. Production must choose garage or console.

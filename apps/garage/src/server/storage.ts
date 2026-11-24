@@ -1,8 +1,8 @@
 import "server-only";
 import { randomUUID } from "node:crypto";
-import { mkdir, unlink, writeFile } from "node:fs/promises";
+import { copyFile, mkdir, unlink, writeFile } from "node:fs/promises";
 import path from "node:path";
-import { del, put } from "@vercel/blob";
+import { copy, del, put } from "@vercel/blob";
 import { contentMatchesType } from "@/lib/images";
 
 /*
@@ -58,12 +58,37 @@ export async function putPublicImage(folder: string, file: File): Promise<string
   return `/uploads/${name}`;
 }
 
+const BLOB_URL = /^https:\/\/[a-z0-9-]+\.public\.blob\.vercel-storage\.com\//i;
+
+/**
+ * Copy a file this module stored into `folder`, keeping its file name, and return the copy's
+ * URL. The original stays until the caller deletes it (after it has saved the new URL), so a
+ * failure part way never loses the file. Throws if the source isn't one of ours.
+ */
+export async function copyPublicImage(url: string, folder: string): Promise<string> {
+  const base = url.split("/").pop() ?? "";
+  if (!/^[a-z0-9-]+\.(png|jpg|webp|svg)$/i.test(base)) throw new Error("Not a stored image");
+  const name = `${folder.replace(/[^a-z0-9/_-]/gi, "")}/${base}`;
+  const token = process.env.BLOB_READ_WRITE_TOKEN;
+  if (token && BLOB_URL.test(url)) {
+    const blob = await copy(url, name, { access: "public", addRandomSuffix: false, allowOverwrite: true, token });
+    return blob.url;
+  }
+  if (url.startsWith("/uploads/") && !url.includes("..")) {
+    const target = path.join(localDir(), name);
+    await mkdir(path.dirname(target), { recursive: true });
+    await copyFile(path.join(localDir(), url.slice("/uploads/".length)), target);
+    return `/uploads/${name}`;
+  }
+  throw new Error("Not a stored image");
+}
+
 /** Remove a file this module stored. Best effort: a missing file is not an error. */
 export async function deletePublicImage(url: string | null | undefined): Promise<void> {
   if (!url) return;
   try {
     const token = process.env.BLOB_READ_WRITE_TOKEN;
-    if (token && /^https:\/\/[a-z0-9-]+\.public\.blob\.vercel-storage\.com\//i.test(url)) {
+    if (token && BLOB_URL.test(url)) {
       await del(url, { token });
       return;
     }

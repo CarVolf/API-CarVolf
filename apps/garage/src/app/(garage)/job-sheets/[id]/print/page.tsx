@@ -130,6 +130,7 @@ export default async function PrintJobSheetPage({
                     <th>Part or Area</th>
                     <th>Condition</th>
                     <th>Note</th>
+                    <th style={{ width: 72 }}>Photo</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -139,6 +140,14 @@ export default async function PrintJobSheetPage({
                       <td>{p.title}</td>
                       <td>{inspectionResult[p.result].label}</td>
                       <td>{p.note ?? "—"}</td>
+                      <td>
+                        {p.photoUrl ? (
+                          // eslint-disable-next-line @next/next/no-img-element -- stored photo, printed as is
+                          <img src={p.photoUrl} alt={`Photo of ${p.title}`} style={{ width: 64, height: 48, objectFit: "cover", borderRadius: 4 }} />
+                        ) : (
+                          "—"
+                        )}
+                      </td>
                     </tr>
                   ))}
                 </tbody>
