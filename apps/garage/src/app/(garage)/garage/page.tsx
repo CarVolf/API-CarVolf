@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
-import { Clock, Home } from "lucide-react";
+import { Home, SlidersHorizontal } from "lucide-react";
 import { PageHeader } from "@/components/layout/page-header";
 import { PageTabs } from "@/components/layout/page-tabs";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { EditGarageProfileButton } from "@/features/garage-profile/profile-form";
-import { ProfileHero, ProfileHours, ProfileOverview } from "@/features/garage-profile/profile-details";
+import { ProfileHero, ProfileOverview, ProfilePreferences } from "@/features/garage-profile/profile-details";
 import { SOCIAL_LINKS, socialHandle, type SocialKey } from "@/features/garage-profile/schemas";
 import { garageStats, getGarageProfile, isStatRange, STAT_RANGES, type StatRange } from "@/features/garage-profile/queries";
 import { getBrandAssets } from "@/features/platform/branding/queries";
@@ -37,7 +37,6 @@ export default async function GarageProfilePage({ searchParams }: PageProps<"/ga
     establishedYear: g.establishedYear ? String(g.establishedYear) : "",
     businessType: g.type,
     owner: { name: p.owner.name ?? "", phone: p.owner.phone ? formatMobile(p.owner.phone) : "", email: p.owner.email ?? "", designation: p.owner.designation ?? "" },
-    hours: p.hours,
     // The form edits usernames; the profile stores full links.
     social: Object.fromEntries(SOCIAL_LINKS.map(({ key, base }) => [key, socialHandle(base, p.social[key])])) as Record<SocialKey, string>,
     preferences: p.preferences,
@@ -74,9 +73,9 @@ export default async function GarageProfilePage({ searchParams }: PageProps<"/ga
               <Home />
               Overview
             </TabsTrigger>
-            <TabsTrigger value="hours">
-              <Clock />
-              Hours &amp; Preferences
+            <TabsTrigger value="preferences">
+              <SlidersHorizontal />
+              Preferences
             </TabsTrigger>
           </TabsList>
           <TabsContent value="overview" className="mt-4">
@@ -91,8 +90,8 @@ export default async function GarageProfilePage({ searchParams }: PageProps<"/ga
               ranges={Object.entries(STAT_RANGES).map(([value, r]) => ({ value, label: r.label }))}
             />
           </TabsContent>
-          <TabsContent value="hours" className="mt-4">
-            <ProfileHours profile={p} />
+          <TabsContent value="preferences" className="mt-4">
+            <ProfilePreferences profile={p} />
           </TabsContent>
         </Tabs>
       </div>

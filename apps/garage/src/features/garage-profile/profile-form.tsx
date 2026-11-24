@@ -17,11 +17,9 @@ import { FormField } from "@/components/forms/form-field";
 import { FormSelect } from "@/components/forms/fields";
 import { GARAGE_TYPE_LABELS, GARAGE_TYPES } from "@/features/platform/garages/schemas";
 import { useUnsavedChanges } from "@/components/forms/use-unsaved-changes";
-import { BusinessHoursGrid } from "@/features/settings/business-hours-grid";
 import { PendingChangeNote } from "@/features/settings/pending-change";
 import { updateGarageProfile } from "./actions";
 import { garageProfileSchema, PREFERENCES, SOCIAL_LINKS, socialPrefix, type GarageProfileInput } from "./schemas";
-import { InputGroup, InputGroupAddon, InputGroupInput, InputGroupText } from "@/components/ui/input-group";
 
 const TYPE_OPTIONS = GARAGE_TYPES.map((t) => ({ value: t, label: GARAGE_TYPE_LABELS[t] }));
 
@@ -149,36 +147,17 @@ export function GarageProfileForm({
 
             <section className="flex flex-col gap-4">
               <header>
-                <h3 className="text-sm font-medium">Business Hours</h3>
-              </header>
-              <div>
-                <Controller
-                  control={control}
-                  name="hours"
-                  render={({ field }) => <BusinessHoursGrid value={field.value} onChange={field.onChange} errors={errors.hours} disabled={!canEdit} />}
-                />
-              </div>
-            </section>
-
-            <section className="flex flex-col gap-4">
-              <header>
                 <h3 className="text-sm font-medium">Social & Links</h3>
               </header>
               <div className="grid gap-4 sm:grid-cols-2">
                 {SOCIAL_LINKS.map(({ key, label, base, placeholder }) => (
-                  <FormField key={key} label={label} error={errors.social?.[key]?.message} help={base ? undefined : "Paste the share link from Google Maps."}>
-                    {(p) =>
-                      base ? (
-                        <InputGroup>
-                          <InputGroupAddon>
-                            <InputGroupText>{socialPrefix(base)}</InputGroupText>
-                          </InputGroupAddon>
-                          <InputGroupInput {...p} {...register(`social.${key}`)} placeholder={placeholder} autoComplete="off" autoCapitalize="none" spellCheck={false} />
-                        </InputGroup>
-                      ) : (
-                        <Input {...p} {...register(`social.${key}`)} placeholder={placeholder} />
-                      )
-                    }
+                  <FormField
+                    key={key}
+                    label={label}
+                    error={errors.social?.[key]?.message}
+                    help={base ? `A username becomes ${socialPrefix(base)}username.` : "Paste the share link from Google Maps."}
+                  >
+                    {(p) => <Input {...p} {...register(`social.${key}`)} placeholder={placeholder} autoComplete="off" autoCapitalize="none" spellCheck={false} />}
                   </FormField>
                 ))}
               </div>

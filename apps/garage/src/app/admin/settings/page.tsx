@@ -1,0 +1,87 @@
+import type { Metadata } from "next";
+import { redirect } from "next/navigation";
+import { asc, sql } from "drizzle-orm";
+import { PageHeader } from "@/components/layout/page-header";
+import { PageTabs } from "@/components/layout/page-tabs";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import type { PlatformArea } from "@/config/modules";
+import { saveAdminDepartments, saveAlertDefaults, savePaymentMethods } from "@/features/platform/console-settings/actions";
+import { allConsoleSettings } from "@/features/platform/console-settings/store";
+import { DocumentTermsCard, NameListCard, RolesCard, TaxDefaultsCard } from "@/features/platform/console-settings/ui";
+import { AlertsForm } from "@/features/settings/alerts-form";
+import { db } from "@/server/db";
+import { platformRole } from "@/server/db/schema";
+import { requirePlatform } from "@/server/auth/session";
+
+export const metadata: Metadata = { title: "Console Settings" };
+
+/** Console Settings: Super Admins only. Console team setup, and defaults garages use. */
+export default async function ConsoleSettingsPage() {
+  const ctx = await requirePlatform();
+  if (ctx.platform.role !== "super_admin") redirect("/admin");
+  const [settings, roles] = await Promise.all([
+    allConsoleSettings(),
+    db
+      .select({
+        id: platformRole.id,
+        name: platformRole.name,
+        description: platformRole.description,
+        areas: platformRole.areas,
+        admins: sql<number>`(select count(*)::int from platform_admin pa where pa.platform_role_id = "platform_role"."id")`,
+      })
+      .from(platformRole)
+      .orderBy(asc(platformRole.name)),
+  ]);
+
+  return (
+    <>
+      <PageHeader title="Console Settings" description="Your console team's departments and roles, and the defaults garages use. Super Admins only." />
+      <PageTabs tabs={[{ href: "/admin/settings", label: "Console Settings" }]} label="Console Settings" />
+      <Tabs defaultValue="departments">
+        <TabsList>
+          <TabsTrigger value="departments">Departments</TabsTrigger>
+          <TabsTrigger value="roles">Roles</TabsTrigger>
+          <TabsTrigger value="documents">Document Terms</TabsTrigger>
+          <TabsTrigger value="tax">Tax Rates</TabsTrigger>
+          <TabsTrigger value="payments">Payment Methods</TabsTrigger>
+          <TabsTrigger value="alerts">Alerts</TabsTrigger>
+        </TabsList>
+        <TabsContent value="departments" className="mt-4">
+          <NameListCard
+            title="Departments"
+            description="For CarVolf's console team: offered on Admin Users and My Profile. Admins keep their department if you remove it here."
+            items={settings.adminDepartments}
+            noun="department"
+            max={30}
+            placeholder="Operations"
+            save={saveAdminDepartments}
+          />
+        </TabsContent>
+        <TabsContent value="roles" className="mt-4">
+          <RolesCard rows={roles.map((r) => ({ ...r, areas: r.areas as PlatformArea[] }))} />
+        </TabsContent>
+        <TabsContent value="documents" className="mt-4">
+          <DocumentTermsCard defaults={settings.documentDefaults} />
+        </TabsContent>
+        <TabsContent value="tax" className="mt-4">
+          <TaxDefaultsCard rates={settings.taxDefaults} />
+        </TabsContent>
+        <TabsContent value="payments" className="mt-4">
+          <NameListCard
+            title="Payment Methods"
+            description="What garages can tick as accepted on a branch's Facilities tab. Removing one takes it off the choices; branches keep it until they next save."
+            items={settings.paymentMethods}
+            noun="payment method"
+            max={20}
+            placeholder="UPI"
+            save={savePaymentMethods}
+          />
+        </TabsContent>
+        <TabsContent value="alerts" className="mt-4">
+          <p className="mb-3 text-sm text-muted-foreground">Used by every garage that hasn&apos;t saved its own alert choices.</p>
+          <AlertsForm defaults={settings.alertDefaults} canEdit save={saveAlertDefaults} />
+        </TabsContent>
+      </Tabs>
+    </>
+  );
+}

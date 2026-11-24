@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { optionalEmail, optionalIndianPhone, optionalText, requiredText } from "@/lib/validation";
 import { GARAGE_TYPES } from "@/features/platform/garages/schemas";
-import { DEFAULT_HOURS, hoursSchema, optionalWebsite, parseHours, type BusinessHours } from "@/features/settings/settings-schemas";
+import { DEFAULT_HOURS, optionalWebsite, parseHours, type BusinessHours } from "@/features/settings/settings-schemas";
 
 export const SERVICES_OFFERED = [
   "General Service",
@@ -20,47 +20,66 @@ export const SERVICES_OFFERED = [
 export type ServiceOffered = (typeof SERVICES_OFFERED)[number];
 
 /**
- * Social links. Where the site has usernames (`base`), the garage types only the username and
- * the full link is built from it; Google Maps has no username, so it takes the full link.
+ * Social links. Each box takes a full link to the profile, kept as pasted (it must be on that
+ * site), or just the username, from which the link is built with `base`. Google Maps has no
+ * usernames, so it takes the link only.
  */
 export const SOCIAL_LINKS = [
-  { key: "facebook", label: "Facebook", base: "https://www.facebook.com/", placeholder: "yourgarage" },
-  { key: "instagram", label: "Instagram", base: "https://www.instagram.com/", placeholder: "yourgarage" },
-  { key: "youtube", label: "YouTube", base: "https://www.youtube.com/@", placeholder: "yourgarage" },
-  { key: "x", label: "X (Twitter)", base: "https://x.com/", placeholder: "yourgarage" },
-  { key: "linkedin", label: "LinkedIn", base: "https://www.linkedin.com/company/", placeholder: "yourgarage" },
-  { key: "googleMaps", label: "Google Maps", base: null, placeholder: "maps.app.goo.gl/…" },
+  { key: "facebook", label: "Facebook", base: "https://www.facebook.com/", domains: ["facebook.com", "fb.com"], placeholder: "Username or facebook.com/… link" },
+  { key: "instagram", label: "Instagram", base: "https://www.instagram.com/", domains: ["instagram.com"], placeholder: "Username or instagram.com/… link" },
+  { key: "youtube", label: "YouTube", base: "https://www.youtube.com/@", domains: ["youtube.com", "youtu.be"], placeholder: "Username or youtube.com/… link" },
+  { key: "x", label: "X (Twitter)", base: "https://x.com/", domains: ["x.com", "twitter.com"], placeholder: "Username or x.com/… link" },
+  { key: "linkedin", label: "LinkedIn", base: "https://www.linkedin.com/company/", domains: ["linkedin.com"], placeholder: "Username or linkedin.com/… link" },
+  { key: "googleMaps", label: "Google Maps", base: null, domains: ["google.com", "google.co.in", "goo.gl", "maps.app.goo.gl"], placeholder: "maps.app.goo.gl/… link" },
 ] as const;
 export type SocialKey = (typeof SOCIAL_LINKS)[number]["key"];
 
-/** The address shown in front of the username box: "facebook.com/". */
+/** "https://www.facebook.com/" → "facebook.com/". */
 export const socialPrefix = (base: string) => base.replace(/^https:\/\/(www\.)?/, "");
 
-/** A saved link → the username the form shows ("https://www.facebook.com/shree" → "shree"). Unknown shapes come back whole. */
+/** What the form shows for a saved link: the username when it was built from one, else the link. */
 export function socialHandle(base: string | null, url: string | undefined | null): string {
   if (!url) return "";
   if (!base) return url;
-  const bare = url.replace(/^https?:\/\/(www\.)?/i, "").replace(/\/+$/, "");
-  const prefix = socialPrefix(base);
-  return bare.toLowerCase().startsWith(prefix.toLowerCase()) ? bare.slice(prefix.length) : url;
+  const rest = url.startsWith(base) ? url.slice(base.length) : null;
+  return rest && HANDLE.test(rest) ? rest : url;
 }
 
 const HANDLE = /^[A-Za-z0-9._-]{1,100}$/;
+const looksLikeLink = (v: string) => /^https?:\/\//i.test(v) || /^(www\.)?[a-z0-9-]+(\.[a-z0-9-]+)+\//i.test(v);
 
-/** Username (or a pasted link to the profile) → the full link; "" → undefined. */
-const socialUsername = (base: string, label: string) =>
+/** A pasted link → "https://…" if it is on one of `domains`; else null. */
+function linkOn(v: string, domains: readonly string[]): string | null {
+  try {
+    const u = new URL(/^https?:\/\//i.test(v) ? v : `https://${v}`);
+    const host = u.hostname.toLowerCase().replace(/^www\./, "");
+    if (!domains.some((d) => host === d || host.endsWith(`.${d}`))) return null;
+    u.protocol = "https:";
+    return u.toString();
+  } catch {
+    return null;
+  }
+}
+
+/** One social box: a full link on the site (kept), or a username (link built); "" → undefined. */
+const socialField = (link: (typeof SOCIAL_LINKS)[number]) =>
   z
     .string()
     .trim()
     .optional()
-    .transform((v) => {
+    .transform((v, ctx) => {
       if (!v) return undefined;
-      // A pasted profile link: keep its last path part. A leading @ is dropped.
-      const last = v.includes("/") ? v.replace(/[?#].*$/, "").replace(/\/+$/, "").split("/").pop()! : v;
-      return last.replace(/^@/, "");
-    })
-    .refine((v) => v === undefined || HANDLE.test(v), `Enter the ${label} username only: letters, numbers, dots, dashes or underscores.`)
-    .transform((v) => (v ? `${base}${v}` : undefined));
+      if (looksLikeLink(v) || !link.base) {
+        const url = linkOn(v, link.domains);
+        if (!url) ctx.addIssue({ code: "custom", message: `Paste a ${link.label} link${link.base ? ", or just the username" : ""}.` });
+        return url ?? undefined;
+      }
+      const handle = v.replace(/^@/, "");
+      if (!HANDLE.test(handle)) ctx.addIssue({ code: "custom", message: `Usernames use letters, numbers, dots, dashes or underscores. Or paste the full ${link.label} link.` });
+      return `${link.base}${handle}`;
+    });
+
+const linkOf = (key: SocialKey) => SOCIAL_LINKS.find((l) => l.key === key)!;
 
 export const PREFERENCES = [
   { key: "publicListing", label: "Public Listing", help: "Show this garage in the CarVolf directory." },
@@ -128,14 +147,13 @@ export const garageProfileSchema = z.object({
   establishedYear: optionalYear,
   businessType: z.enum(GARAGE_TYPES, "Choose the business type."),
   owner: z.object({ name: optionalText(120), phone: optionalIndianPhone, email: optionalEmail, designation: optionalText(80) }),
-  hours: hoursSchema,
   social: z.object({
-    facebook: socialUsername("https://www.facebook.com/", "Facebook"),
-    instagram: socialUsername("https://www.instagram.com/", "Instagram"),
-    youtube: socialUsername("https://www.youtube.com/@", "YouTube"),
-    x: socialUsername("https://x.com/", "X"),
-    linkedin: socialUsername("https://www.linkedin.com/company/", "LinkedIn"),
-    googleMaps: optionalWebsite,
+    facebook: socialField(linkOf("facebook")),
+    instagram: socialField(linkOf("instagram")),
+    youtube: socialField(linkOf("youtube")),
+    x: socialField(linkOf("x")),
+    linkedin: socialField(linkOf("linkedin")),
+    googleMaps: socialField(linkOf("googleMaps")),
   }),
   preferences: z.object({ publicListing: z.boolean(), onlineBookings: z.boolean(), whatsapp: z.boolean(), pickDrop: z.boolean() }),
 });

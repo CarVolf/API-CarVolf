@@ -27,7 +27,7 @@ describe("admin change rules", () => {
 describe("admin schemas", () => {
   it("lower-cases the email and clears areas for Super Admins", () => {
     const v = inviteAdminSchema.parse({ name: "Priya", email: " Priya@CarVolf.in ", role: "super_admin", areas: ["garages"] });
-    expect(v).toEqual({ name: "Priya", email: "priya@carvolf.in", role: "super_admin", areas: [] });
+    expect(v).toEqual({ name: "Priya", email: "priya@carvolf.in", role: "super_admin", platformRoleId: null, areas: [] });
   });
 
   it("needs at least one known area for an Admin and de-duplicates them", () => {

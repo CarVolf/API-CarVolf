@@ -9,6 +9,7 @@ import { formatMobile } from "@/lib/validation";
 import { actingStaffId } from "@/lib/support";
 import type { AppContext } from "@/server/auth/session";
 import { myProfile } from "./queries";
+import { adminDepartments } from "@/features/platform/console-settings/store";
 import { ChangePasswordForm, PersonalDetailsForm, ProfilePhoto, SignOutOthersButton } from "./profile-forms";
 import { GENDERS } from "./schemas";
 
@@ -17,7 +18,7 @@ import { GENDERS } from "./schemas";
  * console. Personal details and password on the left; role, access and devices on the right.
  */
 export async function ProfileView({ ctx, place }: { ctx: AppContext; place: "garage" | "console" }) {
-  const p = await myProfile(ctx);
+  const [p, departments] = await Promise.all([myProfile(ctx), place === "console" ? adminDepartments() : Promise.resolve(undefined)]);
   const staffMember = Boolean(actingStaffId(ctx)) && place === "garage";
   const consoleRole = ctx.platform ? (ctx.platform.role === "super_admin" ? "CarVolf Super Admin" : "CarVolf Admin") : null;
   const role = place === "console" ? consoleRole : ctx.support ? "CarVolf Support" : (ctx.staff?.roleName ?? "Staff");
@@ -55,6 +56,7 @@ export async function ProfileView({ ctx, place }: { ctx: AppContext; place: "gar
                 email={p.email}
                 emailHelp={emailHelp}
                 mobileRequired={staffMember}
+                departments={departments}
               />
             </CardContent>
           </Card>

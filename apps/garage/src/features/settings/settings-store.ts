@@ -5,6 +5,7 @@ import { garageModuleOverride, garageSetting, garageSubscription, planModule } f
 import { enabledModules, WORKFLOW_MODULES, type WorkflowModule } from "@/lib/access";
 import { LIVE_SUBSCRIPTION_STATUSES } from "@/features/subscription/rules";
 import type { DbOrTx } from "@/server/db/types";
+import { alertDefaults, documentDefaults } from "@/features/platform/console-settings/store";
 import { parseAlertSettings, parseDepartments, parseDocumentSettings, parseWorkflowSettings, type AlertSettings, type DocumentSettings, type WorkflowSettings } from "./settings-schemas";
 
 /*
@@ -24,12 +25,16 @@ async function readSetting(garageId: string, key: SettingKey, tx: DbOrTx = db): 
   return row?.value;
 }
 
+/** The garage's own saved terms; without them, the platform's (Console Settings → Document Terms). */
 export async function getDocumentSettings(garageId: string, tx?: DbOrTx): Promise<DocumentSettings> {
-  return parseDocumentSettings(await readSetting(garageId, SETTING_KEYS.documents, tx));
+  const own = await readSetting(garageId, SETTING_KEYS.documents, tx);
+  return own === undefined ? documentDefaults(tx) : parseDocumentSettings(own);
 }
 
+/** The garage's own saved alerts; without them, the platform's (Console Settings → Default Alerts). */
 export async function getAlertSettings(garageId: string, tx?: DbOrTx): Promise<AlertSettings> {
-  return parseAlertSettings(await readSetting(garageId, SETTING_KEYS.alerts, tx));
+  const own = await readSetting(garageId, SETTING_KEYS.alerts, tx);
+  return own === undefined ? alertDefaults(tx) : parseAlertSettings(own);
 }
 
 /** The garage's departments, for the staff form. */

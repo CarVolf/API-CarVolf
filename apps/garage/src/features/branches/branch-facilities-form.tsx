@@ -9,10 +9,10 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { useUnsavedChanges } from "@/components/forms/use-unsaved-changes";
 import { saveBranchFacilities } from "./actions";
-import { facilitiesSchema, PAYMENT_METHODS, type FacilitiesInput } from "./schemas";
+import { facilitiesSchema, type FacilitiesInput } from "./schemas";
 
-/** `facilities`: CarVolf's Facility Master, managed by Super Admins. */
-export function BranchFacilitiesForm({ branchId, defaults, facilities, canEdit }: { branchId: string; defaults: FacilitiesInput; facilities: string[]; canEdit: boolean }) {
+/** `facilities`: Facility Master; `methods`: Console Settings → Payment Methods. Both managed by Super Admins. */
+export function BranchFacilitiesForm({ branchId, defaults, facilities, methods, canEdit }: { branchId: string; defaults: FacilitiesInput; facilities: string[]; methods: string[]; canEdit: boolean }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const form = useForm<FacilitiesInput>({
@@ -42,7 +42,7 @@ export function BranchFacilitiesForm({ branchId, defaults, facilities, canEdit }
         control={control}
         name="paymentMethods"
         legend="Accepted Payment Methods"
-        options={PAYMENT_METHODS}
+        options={methods}
         itemLabel={(o) => `Accept ${o}`}
         disabled={!canEdit}
         error={formState.errors.paymentMethods?.message}

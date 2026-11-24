@@ -103,7 +103,7 @@ export async function loadMasters(db: Db): Promise<void> {
 
   // ---------- Plans ----------
   const PLANS = [
-    { code: "free", name: "Free", priceMonthly: 0, priceYearly: 0, maxBranches: 1, maxStaff: 2, maxVehiclesPerMonth: 25, sortOrder: 0 },
+    { code: "free", name: "Free", priceMonthly: 0, priceYearly: 0, maxBranches: 1, maxStaff: 5, maxVehiclesPerMonth: 30, sortOrder: 0 },
     { code: "professional", name: "Professional", priceMonthly: 2999_00, priceYearly: 2490_00, maxBranches: 1, maxStaff: 15, maxVehiclesPerMonth: 500, isPopular: true, sortOrder: 1 },
     { code: "business", name: "Business", priceMonthly: 4999_00, priceYearly: 4150_00, maxBranches: 5, maxStaff: 50, maxVehiclesPerMonth: 2500, sortOrder: 2 },
     { code: "enterprise", name: "Enterprise", priceMonthly: null, priceYearly: null, maxBranches: null, maxStaff: null, maxVehiclesPerMonth: null, sortOrder: 3 },

@@ -22,14 +22,21 @@ export const SAME_AS_SIGN_IN = "Use a different email from the sign-in email.";
 
 const accessShape = {
   role: z.enum(ADMIN_ROLES, { message: "Choose a role." }),
+  /** Console role (Console Settings → Roles) an Admin's areas come from; "" = ticked one by one. */
+  platformRoleId: z
+    .string()
+    .optional()
+    .transform((v) => v || null)
+    .pipe(z.uuid("Choose a console role from the list.").nullable()),
   areas: z.array(z.enum(AREA_KEYS)),
 };
-function requireAreas(v: { role: AdminRole; areas: PlatformArea[] }, ctx: z.RefinementCtx) {
-  if (v.role === "admin" && v.areas.length === 0) ctx.addIssue({ code: "custom", path: ["areas"], message: "Choose at least one area for an Admin." });
+function requireAreas(v: { role: AdminRole; areas: PlatformArea[]; platformRoleId: string | null }, ctx: z.RefinementCtx) {
+  if (v.role === "admin" && !v.platformRoleId && v.areas.length === 0) ctx.addIssue({ code: "custom", path: ["areas"], message: "Choose a console role, or at least one area." });
 }
-// Super Admins open every area; an explicit list would only drift.
-const normaliseAreas = <T extends { role: AdminRole; areas: PlatformArea[] }>(v: T): T => ({
+// Super Admins open every area; an explicit list would only drift. The server fills a role's areas.
+const normaliseAreas = <T extends { role: AdminRole; areas: PlatformArea[]; platformRoleId: string | null }>(v: T): T => ({
   ...v,
+  platformRoleId: v.role === "super_admin" ? null : v.platformRoleId,
   areas: v.role === "super_admin" ? [] : [...new Set(v.areas)].sort(),
 });
 

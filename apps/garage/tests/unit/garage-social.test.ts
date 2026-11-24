@@ -4,34 +4,36 @@ import { garageProfileSchema, socialHandle } from "@/features/garage-profile/sch
 const social = garageProfileSchema.shape.social;
 
 describe("garage social links", () => {
-  it("builds full links from usernames, @names and pasted profile links", () => {
+  it("builds the link from a username, and keeps a pasted link as it is", () => {
     const v = social.parse({
       facebook: "shreeautocare",
       instagram: "@shree.auto",
-      youtube: "https://www.youtube.com/@ShreeAuto/",
+      youtube: "https://www.youtube.com/@ShreeAuto",
       x: "",
-      linkedin: "linkedin.com/company/shree-auto-care",
+      linkedin: "linkedin.com/in/rakesh-agarwal",
       googleMaps: "maps.app.goo.gl/abc123",
     });
-    expect(v).toMatchObject({
+    expect(v).toEqual({
       facebook: "https://www.facebook.com/shreeautocare",
       instagram: "https://www.instagram.com/shree.auto",
       youtube: "https://www.youtube.com/@ShreeAuto",
       x: undefined,
-      linkedin: "https://www.linkedin.com/company/shree-auto-care",
+      linkedin: "https://linkedin.com/in/rakesh-agarwal", // a personal profile stays a personal profile
+      googleMaps: "https://maps.app.goo.gl/abc123",
     });
-    expect(v.googleMaps).toMatch(/maps\.app\.goo\.gl\/abc123$/);
+    expect(social.parse({ facebook: "https://www.facebook.com/profile.php?id=10009" }).facebook).toBe("https://www.facebook.com/profile.php?id=10009");
   });
 
-  it("refuses usernames with spaces or symbols", () => {
+  it("refuses a link to another site, and usernames with spaces", () => {
+    expect(social.safeParse({ instagram: "https://www.facebook.com/shree" }).success).toBe(false);
     expect(social.safeParse({ facebook: "shree auto" }).success).toBe(false);
-    expect(social.safeParse({ instagram: "shree#1" }).success).toBe(false);
+    expect(social.safeParse({ googleMaps: "shreeauto" }).success).toBe(false); // Maps needs a link
   });
 
-  it("shows the username back from a saved link", () => {
+  it("shows the username back when the link was built from one", () => {
     expect(socialHandle("https://www.facebook.com/", "https://www.facebook.com/shreeautocare")).toBe("shreeautocare");
-    expect(socialHandle("https://www.youtube.com/@", "https://youtube.com/@ShreeAuto/")).toBe("ShreeAuto");
-    expect(socialHandle("https://x.com/", "https://twitter.com/old")).toBe("https://twitter.com/old"); // unknown shape: kept whole
+    expect(socialHandle("https://www.youtube.com/@", "https://www.youtube.com/@ShreeAuto")).toBe("ShreeAuto");
+    expect(socialHandle("https://www.facebook.com/", "https://www.facebook.com/profile.php?id=10009")).toBe("https://www.facebook.com/profile.php?id=10009");
     expect(socialHandle(null, "https://maps.app.goo.gl/x")).toBe("https://maps.app.goo.gl/x");
   });
 });

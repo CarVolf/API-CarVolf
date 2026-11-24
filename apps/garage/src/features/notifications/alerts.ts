@@ -1,4 +1,5 @@
 import "server-only";
+import { notGarageAdmin } from "@/features/staff/plan-count";
 import { and, asc, desc, eq, gt, sql } from "drizzle-orm";
 import { db } from "@/server/db";
 import { branch, garage, garageSubscription, invoice, job, part, plan, staff, stockLevel, workOrder } from "@/server/db/schema";
@@ -157,7 +158,7 @@ async function planLimits(conn: DbOrTx, s: AlertScope): Promise<BusinessAlert[]>
       maxBranches: plan.maxBranches,
       maxStaff: plan.maxStaff,
       branches: sql<number>`(select count(*) from ${branch} where ${liveInGarage(branch, s.garageId)})::int`,
-      staff: sql<number>`(select count(*) from ${staff} where ${liveInGarage(staff, s.garageId, eq(staff.status, "active"))})::int`,
+      staff: sql<number>`(select count(*) from ${staff} where ${liveInGarage(staff, s.garageId, and(eq(staff.status, "active"), notGarageAdmin))})::int`,
     })
     .from(garage)
     .leftJoin(

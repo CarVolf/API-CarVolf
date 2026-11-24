@@ -23,7 +23,7 @@ import { formatMobile } from "@/lib/validation";
 import { inviteAdmin, resendAdminInvite, setAdminStatus, updateAdmin } from "./actions";
 import { PersonalFields } from "@/features/account/profile-forms";
 import { GENDERS } from "@/features/account/schemas";
-import type { AdminRow } from "./queries";
+import type { AdminFormOptions, AdminRow } from "./queries";
 import { ADMIN_ROLE_LABELS, ADMIN_ROLES, AREA_LABELS, inviteAdminSchema, updateAdminSchema, type InviteAdminInput, type InviteLink, type UpdateAdminInput } from "./schemas";
 import { recordStatus, markerColor } from "@/config/status";
 import { ClearFiltersButton } from "@/components/data-table/clear-filters";
@@ -69,7 +69,7 @@ function InviteLinkDialog({ name, link, onClose }: { name: string; link: InviteL
   );
 }
 
-function AreaPicker({ control, disabled }: { control: Control<{ areas: PlatformArea[] }>; disabled: boolean }) {
+function AreaPicker({ control, disabled, fixed }: { control: Control<{ areas: PlatformArea[] }>; disabled: boolean; fixed?: PlatformArea[] }) {
   return (
     <Controller
       control={control}
@@ -77,12 +77,12 @@ function AreaPicker({ control, disabled }: { control: Control<{ areas: PlatformA
       render={({ field }) => (
         <div className="grid gap-x-4 gap-y-1 sm:grid-cols-2">
           {PLATFORM_AREAS.map((a) => {
-            const checked = disabled || (field.value ?? []).includes(a.key);
+            const checked = fixed ? fixed.includes(a.key) : disabled || (field.value ?? []).includes(a.key);
             return (
               <label key={a.key} className="flex min-h-10 items-center gap-2 text-sm text-foreground">
                 <Checkbox
                   checked={checked}
-                  disabled={disabled}
+                  disabled={disabled || Boolean(fixed)}
                   onCheckedChange={(v) => {
                     const current = new Set(field.value ?? []);
                     if (v) current.add(a.key);
@@ -100,31 +100,39 @@ function AreaPicker({ control, disabled }: { control: Control<{ areas: PlatformA
   );
 }
 
-function AccessFields({ control, error }: { control: Control<InviteAdminInput> | Control<UpdateAdminInput>; error?: string }) {
-  const c = control as unknown as Control<{ role: string; areas: PlatformArea[] }>;
+function AccessFields({ control, error, options }: { control: Control<InviteAdminInput> | Control<UpdateAdminInput>; error?: string; options: AdminFormOptions }) {
+  const c = control as unknown as Control<{ role: string; areas: PlatformArea[]; platformRoleId: string }>;
   const role = useWatch({ control: c, name: "role" });
+  const roleId = useWatch({ control: c, name: "platformRoleId" });
+  const consoleRole = role === "admin" ? options.roles.find((r) => r.id === roleId) : undefined;
+  const roleOptions = [{ value: "", label: "None: tick areas below" }, ...options.roles.map((r) => ({ value: r.id, label: r.name }))];
   return (
     <>
       <FormField label="Role" required help={role === "super_admin" ? "Opens every area and manages admins." : "Opens only the areas ticked below."}>
         {(p) => <FormSelect {...p} control={c} name="role" options={ROLE_OPTIONS} />}
       </FormField>
+      {role === "admin" && (
+        <FormField label="Console Role" help={options.roles.length ? "Its areas apply, and follow when a Super Admin edits the role." : "Create roles in Console Settings → Roles."}>
+          {(p) => <FormSelect {...p} control={c} name="platformRoleId" options={roleOptions} disabled={options.roles.length === 0} />}
+        </FormField>
+      )}
       <fieldset className="flex flex-col gap-2">
-        <legend className="mb-2 text-sm font-medium text-foreground">Areas</legend>
-        <AreaPicker control={c as unknown as Control<{ areas: PlatformArea[] }>} disabled={role === "super_admin"} />
+        <legend className="mb-2 text-sm font-medium text-foreground">Areas{consoleRole ? ` (from ${consoleRole.name})` : ""}</legend>
+        <AreaPicker control={c as unknown as Control<{ areas: PlatformArea[] }>} disabled={role === "super_admin"} fixed={consoleRole?.areas} />
         {error && <p className="text-sm text-destructive">{error}</p>}
       </fieldset>
     </>
   );
 }
 
-export function InviteAdminButton() {
+export function InviteAdminButton({ options }: { options: AdminFormOptions }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [result, setResult] = useState<{ name: string; link: InviteLink } | null>(null);
   const [pending, startTransition] = useTransition();
   const form = useForm<InviteAdminInput>({
     resolver: zodResolver(inviteAdminSchema, undefined, { raw: true }) as never,
-    defaultValues: { name: "", email: "", phone: "", recoveryEmail: "", role: "admin", areas: [] },
+    defaultValues: { name: "", email: "", phone: "", recoveryEmail: "", role: "admin", platformRoleId: "", areas: [] },
   });
   const { register, handleSubmit, control, formState, setError, reset } = form;
   const e = formState.errors;
@@ -174,7 +182,7 @@ export function InviteAdminButton() {
               </FormField>
             </div>
             <ContactFields register={register as never} errors={e} />
-            <AccessFields control={control} error={e.areas?.message} />
+            <AccessFields control={control} error={e.areas?.message} options={options} />
           </form>
           <DialogFooter>
             <DialogClose asChild><Button variant="ghost">Cancel</Button></DialogClose>
@@ -209,7 +217,7 @@ function ContactFields({
   );
 }
 
-function EditAccessDialog({ row, open, onClose }: { row: AdminRow; open: boolean; onClose: () => void }) {
+function EditAccessDialog({ row, open, onClose, options }: { row: AdminRow; open: boolean; onClose: () => void; options: AdminFormOptions }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const form = useForm<UpdateAdminInput>({
@@ -223,6 +231,7 @@ function EditAccessDialog({ row, open, onClose }: { row: AdminRow; open: boolean
       department: row.department ?? "",
       bio: row.bio ?? "",
       role: row.role,
+      platformRoleId: row.platformRoleId ?? "",
       areas: row.areas,
     },
   });
@@ -257,8 +266,8 @@ function EditAccessDialog({ row, open, onClose }: { row: AdminRow; open: boolean
             {(p) => <Input {...p} {...register("name")} autoComplete="off" />}
           </FormField>
           <ContactFields register={register as never} errors={formState.errors} />
-          <PersonalFields form={form} />
-          <AccessFields control={control} error={formState.errors.areas?.message} />
+          <PersonalFields form={form} departments={options.departments} />
+          <AccessFields control={control} error={formState.errors.areas?.message} options={options} />
         </form>
         <DialogFooter>
           <DialogClose asChild><Button variant="ghost">Cancel</Button></DialogClose>
@@ -316,7 +325,7 @@ function StatusDialog({ row, open, onClose }: { row: AdminRow; open: boolean; on
 
 const col = columnHelper<AdminRow>();
 
-export function AdminsTable({ rows, filtered, canManage, selfUserId }: { rows: AdminRow[]; filtered: boolean; canManage: boolean; selfUserId: string }) {
+export function AdminsTable({ rows, filtered, canManage, selfUserId, options }: { rows: AdminRow[]; filtered: boolean; canManage: boolean; selfUserId: string; options: AdminFormOptions }) {
   const router = useRouter();
   const [editing, setEditing] = useState<AdminRow | null>(null);
   const [statusFor, setStatusFor] = useState<AdminRow | null>(null);
@@ -441,7 +450,7 @@ export function AdminsTable({ rows, filtered, canManage, selfUserId }: { rows: A
           )
         }
       />
-      <PresenceFor value={editing}>{(row, o) => <EditAccessDialog row={row} open={o} onClose={() => setEditing(null)} />}</PresenceFor>
+      <PresenceFor value={editing}>{(row, o) => <EditAccessDialog row={row} open={o} onClose={() => setEditing(null)} options={options} />}</PresenceFor>
       <PresenceFor value={statusFor}>{(row, o) => <StatusDialog row={row} open={o} onClose={() => setStatusFor(null)} />}</PresenceFor>
       <InviteLinkDialog name={link?.name ?? ""} link={link?.link ?? null} onClose={() => setLink(null)} />
     </>

@@ -1,5 +1,6 @@
 import "server-only";
 import { and, count, eq, gte, inArray, sql } from "drizzle-orm";
+import { notGarageAdmin } from "@/features/staff/plan-count";
 import { branch, customer, garageSubscription, job, plan, staff, vehicle, workOrder } from "@/server/db/schema";
 import { liveInGarage, inGarage } from "@/server/db/scope";
 import type { DbOrTx } from "@/server/db/types";
@@ -18,7 +19,8 @@ export async function garageUsage(conn: DbOrTx, garageId: string): Promise<Usage
   const one = async (q: Promise<{ n: number }[]>) => (await q)[0]!.n;
   return {
     branches: await one(conn.select({ n: count() }).from(branch).where(liveInGarage(branch, garageId, eq(branch.status, "active")))),
-    staff: await one(conn.select({ n: count() }).from(staff).where(liveInGarage(staff, garageId, eq(staff.status, "active")))),
+    // Garage Admins don't count toward the plan's staff limit.
+    staff: await one(conn.select({ n: count() }).from(staff).where(liveInGarage(staff, garageId, and(eq(staff.status, "active"), notGarageAdmin)))),
     vehicles: await one(conn.select({ n: count() }).from(vehicle).where(liveInGarage(vehicle, garageId))),
     customers: await one(conn.select({ n: count() }).from(customer).where(liveInGarage(customer, garageId))),
     vehiclesThisMonth: await one(conn.select({ n: count() }).from(job).where(inGarage(job, garageId, gte(job.checkedInAt, monthStartIST)))),

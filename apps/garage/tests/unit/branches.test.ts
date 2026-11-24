@@ -31,10 +31,10 @@ describe("branch details", () => {
     expect(d.facilities).toEqual([]);
     expect(d.bank).toEqual({ holder: undefined, bankName: undefined, accountNumber: undefined, ifsc: undefined });
   });
-  it("keeps facility names (checked against Facility Master on save) and drops unknown payment methods", () => {
-    const d = parseBranchDetails({ facilities: ["Car Wash", "Helipad", 7, ""], paymentMethods: ["UPI", "Crypto"] });
+  it("keeps facility and payment method names (checked against the console lists on save)", () => {
+    const d = parseBranchDetails({ facilities: ["Car Wash", "Helipad", 7, ""], paymentMethods: ["UPI", "Crypto", null] });
     expect(d.facilities).toEqual(["Car Wash", "Helipad"]);
-    expect(d.paymentMethods).toEqual(["UPI"]);
+    expect(d.paymentMethods).toEqual(["UPI", "Crypto"]);
   });
   it("validates UPI IDs and codes", () => {
     const base = { name: "Tonk Road Workshop", code: "jpr-01", bank: {} };

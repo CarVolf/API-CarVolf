@@ -1,4 +1,4 @@
-import { boolean, index, integer, jsonb, pgTable, primaryKey, smallint, text, uniqueIndex, uuid } from "drizzle-orm/pg-core";
+import { boolean, index, integer, jsonb, pgTable, primaryKey, smallint, text, uniqueIndex, uuid, type AnyPgColumn } from "drizzle-orm/pg-core";
 import { masterStatus, platformAdminRole, recordStatus, vehicleSegment, fuelType, transmission } from "./enums";
 import { money, pk, qty, rateBp, timestamps, tstz } from "./_columns";
 import { user } from "./auth";
@@ -10,6 +10,18 @@ import { user } from "./auth";
 // ---------- CarVolf team ----------
 
 /** Super Admins and Admins of the platform console. Garage staff never appear here. */
+/**
+ * Console roles a Super Admin defines (Console Settings → Roles): a name and the console areas it
+ * opens. Admins linked to a role get its areas; editing the role updates them.
+ */
+export const platformRole = pgTable("platform_role", {
+  id: pk(),
+  name: text().notNull().unique(),
+  description: text(),
+  areas: text().array().notNull().default([]),
+  ...timestamps,
+});
+
 export const platformAdmin = pgTable("platform_admin", {
   id: pk(),
   userId: text()
@@ -19,6 +31,8 @@ export const platformAdmin = pgTable("platform_admin", {
   role: platformAdminRole().notNull().default("admin"),
   /** Areas an Admin may open: garages, plans, branding, vehicle_master, service_master, platform_settings. */
   areas: text().array().notNull().default([]),
+  /** Console role the areas come from (Admins only); null = areas ticked one by one. */
+  platformRoleId: uuid().references((): AnyPgColumn => platformRole.id, { onDelete: "set null" }),
   status: recordStatus().notNull().default("invited"),
   invitedBy: text().references(() => user.id, { onDelete: "set null" }),
   ...timestamps,

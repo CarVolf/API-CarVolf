@@ -252,7 +252,8 @@ describe.skipIf(!url)("platform garages (integration)", () => {
     expect(r1.ok).toBe(false);
     if (!r1.ok) expect(Object.keys(r1.fieldErrors ?? {})).toContain("basic.gstin");
 
-    const crowd = ["Asha", "Vikram", "Imran"].map((name) => ({ name, email: "", phone: "", roleKey: "technician" }));
+    // Four staff besides the owner (a Garage Admin, not counted) on a 3-staff plan.
+    const crowd = ["Asha", "Vikram", "Imran", "Kavya"].map((name) => ({ name, email: "", phone: "", roleKey: "technician" }));
     const r2 = await create(input({ owner: "crowd", members: crowd }));
     expect(r2.ok).toBe(false);
     if (!r2.ok) expect(r2.fieldErrors?.["team.members"]?.[0]).toMatch(/allows 3 staff/);

@@ -14,10 +14,12 @@ import { FormSelect } from "@/components/forms/fields";
 import { FormField } from "@/components/forms/form-field";
 import { useUnsavedChanges } from "@/components/forms/use-unsaved-changes";
 import { saveAlertSettings } from "./actions";
+import type { ActionResult } from "@/lib/action";
 import { timeSlotOptions } from "./time-slots";
 import { ALERT_CHANNEL_LABELS, ALERT_CHANNELS, ALERT_EVENT_LABELS, ALERT_EVENTS, alertSettingsSchema, type AlertSettings } from "./settings-schemas";
 
-export function AlertsForm({ defaults, canEdit }: { defaults: AlertSettings; canEdit: boolean }) {
+/** `save`: the garage's own alerts by default; Console Settings passes its own action for the platform defaults. */
+export function AlertsForm({ defaults, canEdit, save = saveAlertSettings }: { defaults: AlertSettings; canEdit: boolean; save?: (v: AlertSettings) => Promise<ActionResult> }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const form = useForm<AlertSettings>({
@@ -33,7 +35,7 @@ export function AlertsForm({ defaults, canEdit }: { defaults: AlertSettings; can
 
   function submit(values: AlertSettings) {
     startTransition(async () => {
-      const result = await saveAlertSettings(values);
+      const result = await save(values);
       if (!result.ok) {
         for (const [field, messages] of Object.entries(result.fieldErrors ?? {})) setError(field as "quietHours.from", { message: messages[0] });
         toast.error(result.message);

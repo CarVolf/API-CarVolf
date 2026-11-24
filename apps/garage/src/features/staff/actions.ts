@@ -1,5 +1,6 @@
 "use server";
 
+import { countsTowardStaffLimit } from "./plan-count";
 import { randomUUID } from "node:crypto";
 import { and, eq, inArray, isNull, ne, sql } from "drizzle-orm";
 import { db } from "@/server/db";
@@ -112,7 +113,7 @@ export async function createStaff(input: StaffInput): Promise<ActionResult<{ id:
   if (adminOnly) return { ok: false, message: adminOnly, fieldErrors: { roleId: [adminOnly] } };
 
   const result = await db.transaction(async (tx) => {
-    if (v.status === "active") {
+    if (v.status === "active" && countsTowardStaffLimit(r!.key)) {
       const head = await staffHeadcount(g, tx);
       if (atStaffLimit(head.active, head.maxStaff)) return { kind: "limit" as const, limit: head };
     }
@@ -172,7 +173,9 @@ export async function updateStaff(id: string, input: StaffInput): Promise<Action
   const outcome = await db.transaction(async (tx) => {
     const members = await adminCandidates(tx, g);
     if (breaksLastAdmin(members, id, { roleKey: r!.key, status: v.status })) return LAST_ADMIN;
-    if (v.status === "active" && prevRow.status !== "active") {
+    // Only when this edit adds someone to the count (activated, or moved off Garage Admin).
+    const wasCounted = prevRow.status === "active" && countsTowardStaffLimit(before.roleKey);
+    if (v.status === "active" && countsTowardStaffLimit(r!.key) && !wasCounted) {
       const head = await staffHeadcount(g, tx);
       if (atStaffLimit(head.active, head.maxStaff)) return `Your plan allows ${head.maxStaff} active staff. Upgrade the plan or deactivate someone first.`;
     }
@@ -216,7 +219,7 @@ export async function setStaffStatus(id: string, status: "active" | "disabled"):
   const outcome = await db.transaction(async (tx) => {
     if (status === "disabled") {
       if (breaksLastAdmin(await adminCandidates(tx, g), id, { status })) return LAST_ADMIN;
-    } else {
+    } else if (countsTowardStaffLimit(row.roleKey)) {
       const head = await staffHeadcount(g, tx);
       if (atStaffLimit(head.active, head.maxStaff)) return `Your plan allows ${head.maxStaff} active staff. Upgrade the plan or deactivate someone first.`;
     }

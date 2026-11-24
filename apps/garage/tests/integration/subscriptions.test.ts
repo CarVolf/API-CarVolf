@@ -66,7 +66,7 @@ describe.skipIf(!url)("subscriptions (integration)", () => {
     const [s, b] = await db
       .insert(schema.plan)
       .values([
-        { code: `sub-free-${stamp}`, name: "Test Free", priceMonthly: 0, priceYearly: 0, maxBranches: 1, maxStaff: 2, maxVehiclesPerMonth: 25, trialDays: 0 },
+        { code: `sub-free-${stamp}`, name: "Test Free", priceMonthly: 0, priceYearly: 0, maxBranches: 1, maxStaff: 1, maxVehiclesPerMonth: 25, trialDays: 0 },
         { code: `sub-biz-${stamp}`, name: "Test Business", priceMonthly: 4999_00, priceYearly: 4150_00, maxBranches: 5, maxStaff: 50, maxVehiclesPerMonth: 2500, trialDays: 14 },
       ])
       .returning();
@@ -111,7 +111,8 @@ describe.skipIf(!url)("subscriptions (integration)", () => {
 
   it("refuses a downgrade while usage is over the target plan's limits, allows it within", async () => {
     await expect(db.transaction((tx) => subs.changePlan(tx, { kind: "platform", ctx }, garageId, small, "monthly"))).rejects.toThrow(
-      /Can't move to Test Free: the garage has 3 active staff \(limit 2\)/,
+      // The owner (Garage Admin) doesn't count: advisor + technician = 2.
+      /Can't move to Test Free: the garage has 2 active staff \(limit 1\)/,
     );
     expect((await live()).live[0]!.planId).toBe(big);
 

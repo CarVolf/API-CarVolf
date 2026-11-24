@@ -1,10 +1,9 @@
 import Link from "next/link";
-import { BadgeCheck, BarChart3, Building2, CalendarClock, Crown, Globe, IndianRupee, Landmark, Mail, MapPin, Phone, Star, Store, User, Users, Wrench } from "lucide-react";
+import { BadgeCheck, BarChart3, Building2, Crown, Globe, IndianRupee, Landmark, Mail, MapPin, Phone, Star, Store, User, Users, Wrench } from "lucide-react";
 import { StatusBadge } from "@/components/carvolf/status-badge";
 import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { garageStatus } from "@/config/status";
 import { GARAGE_TYPE_LABELS } from "@/features/platform/garages/schemas";
-import { DAY_LABELS, DAYS } from "@/features/settings/settings-schemas";
 import type { garage } from "@/server/db/schema";
 import { formatDate, formatNumber } from "@/lib/format";
 import { NEW_TAB } from "@/lib/new-tab";
@@ -12,18 +11,13 @@ import { cn } from "@/lib/utils";
 import { formatMobile } from "@/lib/validation";
 import { CopyButton } from "./copy-button";
 import { PREFERENCES, SOCIAL_LINKS, type GarageProfileJson } from "./schemas";
+import { SocialIcon } from "./social-icons";
 import { StatRangeSelect } from "./stat-range-select";
 
 type Garage = typeof garage.$inferSelect;
 
 const href = (url: string) => (/^https?:\/\//i.test(url) ? url : `https://${url}`);
 const bare = (url: string) => url.replace(/^https?:\/\//i, "").replace(/\/$/, "");
-
-/** 12-hour time for the hours list: "09:00" → "9:00 am". */
-function time12(t: string) {
-  const [h, m] = t.split(":").map(Number);
-  return `${((h! + 11) % 12) + 1}:${String(m).padStart(2, "0")} ${h! < 12 ? "am" : "pm"}`;
-}
 
 const compactINR = (paise: number) =>
   new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", notation: "compact", maximumFractionDigits: 1 }).format(paise / 100);
@@ -214,11 +208,17 @@ export function ProfileOverview({
             <div className="border-t border-border pt-4">
               <h3 className="mb-3 text-sm font-medium">Social Media</h3>
               {socials.length ? (
-                <ul className="flex flex-wrap gap-2">
+                <ul className="flex flex-wrap gap-3">
                   {socials.map(({ key, label }) => (
                     <li key={key}>
-                      <a href={href(p.social[key]!)} {...NEW_TAB} className="inline-flex h-8 items-center rounded-md border border-border px-3 text-sm hover:bg-accent">
-                        {label}
+                      <a
+                        href={href(p.social[key]!)}
+                        {...NEW_TAB}
+                        aria-label={`${label} (opens in a new tab)`}
+                        title={label}
+                        className="flex size-11 items-center justify-center rounded-lg border border-border bg-muted text-foreground transition-colors hover:border-primary hover:bg-primary hover:text-primary-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+                      >
+                        <SocialIcon site={key} />
                       </a>
                     </li>
                   ))}
@@ -330,36 +330,16 @@ export function ProfileOverview({
   );
 }
 
-/** Hours & Preferences tab. */
-export function ProfileHours({ profile: p }: { profile: GarageProfileJson }) {
+/** Preferences tab. Business hours are set per branch (Branches → a branch → Hours). */
+export function ProfilePreferences({ profile: p }: { profile: GarageProfileJson }) {
   return (
-    <div className="grid items-start gap-4 lg:grid-cols-2">
-      <Card>
-        <CardHeader>
-          <SectionTitle icon={CalendarClock}>Business Hours</SectionTitle>
-        </CardHeader>
-        <CardContent>
-          <dl className="flex flex-col gap-2.5 text-sm">
-            {DAYS.map((d) => {
-              const h = p.hours[d];
-              return (
-                <div key={d} className="flex justify-between gap-4">
-                  <dt className="text-muted-foreground">{DAY_LABELS[d]}</dt>
-                  <dd className={cn("tabular-nums", h.open ? "font-medium" : "text-muted-foreground")}>{h.open ? `${time12(h.from)} – ${time12(h.to)}` : "Closed"}</dd>
-                </div>
-              );
-            })}
-          </dl>
-        </CardContent>
-      </Card>
-      <Card>
-        <CardHeader>
-          <SectionTitle icon={Building2}>Preferences</SectionTitle>
-        </CardHeader>
-        <CardContent>
-          <Rows items={PREFERENCES.map(({ key, label }) => [label, p.preferences[key] ? "On" : "Off"] as [string, React.ReactNode])} />
-        </CardContent>
-      </Card>
-    </div>
+    <Card className="max-w-[720px]">
+      <CardHeader>
+        <SectionTitle icon={Building2}>Preferences</SectionTitle>
+      </CardHeader>
+      <CardContent>
+        <Rows items={PREFERENCES.map(({ key, label }) => [label, p.preferences[key] ? "On" : "Off"] as [string, React.ReactNode])} />
+      </CardContent>
+    </Card>
   );
 }

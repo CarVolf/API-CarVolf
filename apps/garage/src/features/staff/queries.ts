@@ -1,5 +1,6 @@
 import "server-only";
 import { getDepartments } from "@/features/settings/settings-store";
+import { notGarageAdmin } from "./plan-count";
 import { and, asc, count, desc, eq, ilike, inArray, isNull, or, sql, type SQL } from "drizzle-orm";
 import { db } from "@/server/db";
 import { account, activityLog, branch, garageSubscription, plan, role, staff, staffBranch } from "@/server/db/schema";
@@ -102,10 +103,10 @@ export async function listStaff(params: ListParams, filters: StaffListFilters = 
   return { rows, total };
 }
 
-/** Active, non-archived staff against the live plan's limit. Internal: callers authorise. */
+/** Active, non-archived staff (Garage Admins excluded) against the live plan's limit. Internal: callers authorise. */
 export async function staffHeadcount(garageId: string, conn: DbOrTx = db) {
   const [[{ active }], [sub]] = await Promise.all([
-    conn.select({ active: count() }).from(staff).where(liveInGarage(staff, garageId, eq(staff.status, "active"))),
+    conn.select({ active: count() }).from(staff).where(liveInGarage(staff, garageId, and(eq(staff.status, "active"), notGarageAdmin))),
     conn
       .select({ planName: plan.name, maxStaff: plan.maxStaff })
       .from(garageSubscription)

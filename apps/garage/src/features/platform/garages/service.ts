@@ -1,4 +1,5 @@
 import "server-only";
+import { countsTowardStaffLimit } from "@/features/staff/plan-count";
 import { randomUUID } from "node:crypto";
 import { and, eq, inArray, isNotNull, isNull, sql } from "drizzle-orm";
 import {
@@ -387,7 +388,10 @@ export async function updateGarageMember(tx: Tx, ctx: PlatformContext, garageId:
   if (breaksLastAdmin(members, staffId, { roleKey: r.key, status: v.status })) {
     throw new GarageStatusError("At least one active Garage Admin with a login must remain. Give another person that role first.");
   }
-  if (v.status === "active" && before.status !== "active") {
+  // Only when this edit adds someone to the count (activated, or moved off Garage Admin).
+  const [prevRole] = before.roleId ? await tx.select({ key: role.key }).from(role).where(and(eq(role.id, before.roleId), eq(role.garageId, garageId))) : [];
+  const wasCounted = before.status === "active" && countsTowardStaffLimit(prevRole?.key);
+  if (v.status === "active" && countsTowardStaffLimit(r.key) && !wasCounted) {
     const head = await staffHeadcount(garageId, tx);
     if (atStaffLimit(head.active, head.maxStaff)) throw new GarageStatusError(`The plan allows ${head.maxStaff} active staff. Change the plan or deactivate someone first.`);
   }

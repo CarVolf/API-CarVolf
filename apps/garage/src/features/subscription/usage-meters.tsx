@@ -9,7 +9,7 @@ export function UsageMeters({ usage, limits }: { usage: Usage; limits: PlanLimit
   const rows: Row[] = [
     { label: "Vehicles This Month", used: usage.vehiclesThisMonth, limit: limits?.maxVehiclesPerMonth, note: "Check-ins since the 1st" },
     { label: "Branches", used: usage.branches, limit: limits?.maxBranches, note: "Active" },
-    { label: "Staff", used: usage.staff, limit: limits?.maxStaff, note: "Active, with or without a login" },
+    { label: "Staff", used: usage.staff, limit: limits?.maxStaff, note: "Active, not counting Garage Admins" },
     { label: "Job Cards This Month", used: usage.jobSheetsThisMonth },
     { label: "Vehicles", used: usage.vehicles, note: "On record" },
     { label: "Customers", used: usage.customers, note: "On record" },

@@ -3,7 +3,9 @@
 import { randomUUID } from "node:crypto";
 import { and, eq, isNull } from "drizzle-orm";
 import { db } from "@/server/db";
-import { platformAdmin, staff, user, verification } from "@/server/db/schema";
+import { platformAdmin, platformRole, staff, user, verification } from "@/server/db/schema";
+import type { PlatformArea } from "@/config/modules";
+import { adminDepartments } from "@/features/platform/console-settings/store";
 import type { Tx } from "@/server/db/types";
 import { auth } from "@/server/auth/auth";
 import { assertPlatform, ForbiddenError, type PlatformContext } from "@/server/auth/session";
@@ -88,6 +90,9 @@ export async function inviteAdmin(input: InviteAdminInput): Promise<ActionResult
   }
 
   const outcome = await db.transaction(async (tx) => {
+    const resolved = await withRoleAreas(tx, v);
+    if (typeof resolved === "string") return resolved;
+    Object.assign(v, resolved);
     const [existing] = await tx.select({ status: platformAdmin.status }).from(platformAdmin).where(eq(platformAdmin.userId, userId)).for("update");
     if (existing) {
       return existing.status === "disabled"
@@ -100,7 +105,7 @@ export async function inviteAdmin(input: InviteAdminInput): Promise<ActionResult
     const status: AdminStatus = hasPassword ? "active" : "invited";
     const [row] = await tx
       .insert(platformAdmin)
-      .values({ userId, role: v.role, areas: v.areas, status, invitedBy: ctx.user.id })
+      .values({ userId, role: v.role, areas: v.areas, platformRoleId: v.platformRoleId, status, invitedBy: ctx.user.id })
       .returning({ id: platformAdmin.id });
     const token = hasPassword ? null : await writeInviteToken(tx, userId);
     await logPlatformActivity(tx, ctx, null, {
@@ -119,6 +124,14 @@ export async function inviteAdmin(input: InviteAdminInput): Promise<ActionResult
   return { ok: true, data: { url: setPasswordUrl(env.BETTER_AUTH_URL, outcome.token, userId), message: LINK_NOTE } };
 }
 
+/** An Admin with a console role opens exactly that role's areas. */
+async function withRoleAreas<T extends { role: string; areas: PlatformArea[]; platformRoleId: string | null }>(tx: Tx, v: T): Promise<T | string> {
+  if (v.role !== "admin" || !v.platformRoleId) return { ...v, platformRoleId: null };
+  const [r] = await tx.select({ areas: platformRole.areas }).from(platformRole).where(eq(platformRole.id, v.platformRoleId));
+  if (!r) return "That console role no longer exists. Choose another.";
+  return { ...v, areas: [...r.areas].sort() as PlatformArea[] };
+}
+
 export async function updateAdmin(id: string, input: UpdateAdminInput): Promise<ActionResult> {
   let ctx: PlatformContext;
   try {
@@ -132,6 +145,9 @@ export async function updateAdmin(id: string, input: UpdateAdminInput): Promise<
   const v = parsed.data;
 
   const outcome = await db.transaction(async (tx) => {
+    const resolved = await withRoleAreas(tx, v);
+    if (typeof resolved === "string") return resolved;
+    Object.assign(v, resolved);
     const supers = await lockedSuperAdminCount(tx);
     const [target] = await tx.select().from(platformAdmin).where(eq(platformAdmin.id, id)).for("update");
     if (!target) return "This admin no longer exists.";
@@ -143,7 +159,7 @@ export async function updateAdmin(id: string, input: UpdateAdminInput): Promise<
     if (v.recoveryEmail && v.recoveryEmail === login.email) return { field: "recoveryEmail", message: SAME_AS_SIGN_IN };
 
     const sameAreas = JSON.stringify([...target.areas].sort()) === JSON.stringify(v.areas);
-    const accessChanged = target.role !== v.role || !sameAreas;
+    const accessChanged = target.role !== v.role || !sameAreas || (target.platformRoleId ?? null) !== v.platformRoleId;
     const details = {
       name: v.name ?? login.name,
       phone: v.phone ?? null,
@@ -154,10 +170,14 @@ export async function updateAdmin(id: string, input: UpdateAdminInput): Promise<
       bio: v.bio ?? null,
     };
     const changedKeys = (Object.keys(details) as (keyof typeof details)[]).filter((k) => (details[k] ?? null) !== (login[k] ?? null));
+    // Departments come from Console Settings → Departments (a department no longer listed can stay).
+    if (details.department && details.department !== login.department && !(await adminDepartments(tx)).includes(details.department)) {
+      return { field: "department", message: "Choose a department from the list." };
+    }
     if (accessChanged) {
       const blocked = adminChangeBlocked(ctx.user.id, target, { role: v.role }, supers);
       if (blocked) return blocked;
-      await tx.update(platformAdmin).set({ role: v.role, areas: v.areas }).where(eq(platformAdmin.id, id));
+      await tx.update(platformAdmin).set({ role: v.role, areas: v.areas, platformRoleId: v.platformRoleId }).where(eq(platformAdmin.id, id));
       await logPlatformActivity(tx, ctx, null, {
         action: "update",
         entityType: "platform_admin",

@@ -20,6 +20,8 @@ import {
   verification,
 } from "@/server/db/schema";
 import type { Db } from "@/server/db";
+import { countsTowardStaffLimit } from "@/features/staff/plan-count";
+import { taxDefaults } from "@/features/platform/console-settings/store";
 import type { DbOrTx, Tx } from "@/server/db/types";
 import { allocateNumber } from "@/server/db/sequence";
 import { logPlatformActivity } from "@/server/platform-audit";
@@ -130,13 +132,6 @@ export type ProvisionedInvite = { staffId: string; name: string; email: string; 
 export type ProvisionResult = { garageId: string; code: string; name: string; status: "pending" | "trial" | "active"; invites: ProvisionedInvite[] };
 
 // Default tax rates, as in the seed. GST after the Sept 2025 rationalisation; garages confirm with their CA.
-const DEFAULT_TAX_RATES = [
-  { category: "Labour & Service Charges", hsnSac: "998714", rate: 1800, isDefault: true },
-  { category: "Spare Parts", hsnSac: "8708", rate: 1800, isDefault: false },
-  { category: "Lubricants & Oils", hsnSac: "2710", rate: 1800, isDefault: false },
-  { category: "Batteries", hsnSac: "8507", rate: 1800, isDefault: false },
-  { category: "Tyres", hsnSac: "4011", rate: 1800, isDefault: false },
-];
 
 /** Every active master service with its category, in catalogue order. */
 export async function activeMasterServices(conn: DbOrTx) {
@@ -203,9 +198,10 @@ export async function provisionGarage(tx: Tx, ctx: PlatformContext, input: Provi
 
   const [p] = await tx.select().from(plan).where(and(eq(plan.id, planStep.planId), eq(plan.isActive, true)));
   if (!p) errors["plan.planId"] = ["This plan is no longer available. Choose another."];
-  const headcount = 1 + team.members.length;
+  // The owner and other Garage Admins don't count toward the plan's staff limit.
+  const headcount = team.members.filter((m) => countsTowardStaffLimit(m.roleKey)).length;
   if (p && limitBreaches({ branches: 1, staff: headcount, vehicles: 0, customers: 0, vehiclesThisMonth: 0, jobSheetsThisMonth: 0 }, p).length) {
-    errors["team.members"] = [`${p.name} allows ${p.maxStaff} staff including the owner. Remove someone or choose a larger plan.`];
+    errors["team.members"] = [`${p.name} allows ${p.maxStaff} staff besides Garage Admins. Remove someone or choose a larger plan.`];
   }
   const offered = p ? await servicesForPlan(tx, p.id) : [];
   const offeredIds = new Set(offered.map((s) => s.id));
@@ -319,7 +315,8 @@ export async function provisionGarage(tx: Tx, ctx: PlatformContext, input: Provi
       services.map((s) => ({ garageId, serviceMasterId: s.id, name: s.name, category: s.category, sacCode: s.sac, price: s.price, minutes: s.minutes, taxRate: s.taxRate })),
     );
   }
-  await tx.insert(taxRate).values(DEFAULT_TAX_RATES.map((t) => ({ garageId, ...t })));
+  // Console Settings → Default Tax Rates.
+  await tx.insert(taxRate).values((await taxDefaults(tx)).map((t) => ({ garageId, ...t })));
 
   await logPlatformActivity(tx, ctx, garageId, {
     action: "create",

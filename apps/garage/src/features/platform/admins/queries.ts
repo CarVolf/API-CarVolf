@@ -1,7 +1,8 @@
 import "server-only";
+import { adminDepartments } from "@/features/platform/console-settings/store";
 import { and, asc, count, desc, eq, ilike, or, sql } from "drizzle-orm";
 import { db } from "@/server/db";
-import { platformAdmin, user } from "@/server/db/schema";
+import { platformAdmin, platformRole, user } from "@/server/db/schema";
 import { requirePlatform } from "@/server/auth/session";
 import { offsetOf, type ListParams } from "@/lib/list-params";
 import type { PlatformArea } from "@/config/modules";
@@ -27,6 +28,7 @@ export type AdminRow = {
   bio: string | null;
   role: AdminRole;
   areas: PlatformArea[];
+  platformRoleId: string | null;
   status: AdminStatus;
   hasPassword: boolean;
   invitedByName: string | null;
@@ -74,6 +76,7 @@ export async function listAdmins(params: ListParams, filters: { role?: string; s
         bio: user.bio,
         role: platformAdmin.role,
         areas: platformAdmin.areas,
+        platformRoleId: platformAdmin.platformRoleId,
         status: platformAdmin.status,
         hasPassword,
         invitedByName: sql<string | null>`(select u2.name from "user" u2 where u2.id = "platform_admin"."invited_by")`,
@@ -89,3 +92,13 @@ export async function listAdmins(params: ListParams, filters: { role?: string; s
   ]);
   return { rows: rows.map((r) => ({ ...r, areas: r.areas as PlatformArea[] })), total: totalRow!.n };
 }
+
+/** Console roles and departments the Admin Users form offers (Console Settings). */
+export async function adminFormOptions() {
+  const [roles, departments] = await Promise.all([
+    db.select({ id: platformRole.id, name: platformRole.name, areas: platformRole.areas }).from(platformRole).orderBy(asc(platformRole.name)),
+    adminDepartments(),
+  ]);
+  return { roles: roles.map((r) => ({ ...r, areas: r.areas as PlatformArea[] })), departments };
+}
+export type AdminFormOptions = Awaited<ReturnType<typeof adminFormOptions>>;

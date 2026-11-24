@@ -9,7 +9,6 @@ export const BAY_TYPE_LABELS: Record<BayType, string> = { flat: "Flat", hydrauli
 
 export const BRANCH_TYPES = ["Workshop", "Body Shop", "Detailing Studio", "Service Point"] as const;
 
-export const PAYMENT_METHODS = ["UPI", "Cash", "Card", "Bank Transfer", "Cheque"] as const;
 
 const uuidOrEmpty = z.uuid().optional().or(z.literal("").transform(() => undefined));
 
@@ -50,7 +49,8 @@ export function maskBank(bank: BankDetails | undefined | null): BankDetails | nu
 
 /** A facility name from CarVolf's Facility Master (Master DB). */
 export type Facility = string;
-export type PaymentMethod = (typeof PAYMENT_METHODS)[number];
+/** A payment method name from Console Settings → Payment Methods. */
+export type PaymentMethod = string;
 
 export type BranchDetails = {
   bank: BankDetails;
@@ -58,9 +58,6 @@ export type BranchDetails = {
   facilities: Facility[];
   paymentMethods: PaymentMethod[];
 };
-
-const strings = <T extends string>(allowed: readonly T[], value: unknown): T[] =>
-  Array.isArray(value) ? value.filter((v): v is T => typeof v === "string" && (allowed as readonly string[]).includes(v)) : [];
 
 export function parseBranchDetails(value: unknown): BranchDetails {
   const src = (value && typeof value === "object" ? value : {}) as Record<string, unknown>;
@@ -70,7 +67,7 @@ export function parseBranchDetails(value: unknown): BranchDetails {
     bank: { holder: str(bankSrc.holder), bankName: str(bankSrc.bankName), accountNumber: str(bankSrc.accountNumber), ifsc: str(bankSrc.ifsc) },
     hours: src.hours ? parseHours(src.hours) : DEFAULT_HOURS,
     facilities: Array.isArray(src.facilities) ? src.facilities.filter((f): f is string => typeof f === "string" && f.trim() !== "") : [],
-    paymentMethods: strings(PAYMENT_METHODS, src.paymentMethods),
+    paymentMethods: Array.isArray(src.paymentMethods) ? src.paymentMethods.filter((m): m is string => typeof m === "string" && m.trim() !== "") : [],
   };
 }
 
@@ -122,7 +119,8 @@ export type HoursInput = z.input<typeof hoursFormSchema>;
 export const facilitiesSchema = z.object({
   // Checked against Facility Master by the action.
   facilities: z.array(z.string().trim().min(1).max(60)).max(50),
-  paymentMethods: z.array(z.enum(PAYMENT_METHODS)),
+  // Checked against Console Settings → Payment Methods by the action.
+  paymentMethods: z.array(z.string().trim().min(1).max(60)).max(30),
 });
 export type FacilitiesInput = z.input<typeof facilitiesSchema>;
 
