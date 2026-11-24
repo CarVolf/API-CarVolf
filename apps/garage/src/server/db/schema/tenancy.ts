@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { boolean, date, index, integer, jsonb, pgTable, primaryKey, smallint, text, uniqueIndex, uuid, type AnyPgColumn } from "drizzle-orm/pg-core";
+import { boolean, customType, date, index, integer, jsonb, pgTable, primaryKey, smallint, text, uniqueIndex, uuid, type AnyPgColumn } from "drizzle-orm/pg-core";
 import {
   attendanceStatus,
   bayType,
@@ -179,6 +179,31 @@ export const garageChangeRequest = pgTable(
       .where(sql`${t.status} = 'pending'`),
   ],
 );
+
+const bytea = customType<{ data: Buffer; driverData: Buffer }>({ dataType: () => "bytea" });
+
+/**
+ * The supporting file CarVolf attaches when it approves or rejects a change request (a GST
+ * certificate, an ownership proof). Optional, one per request, up to 3 MB. Kept in the database,
+ * not public storage: it is served only to console users with the approvals area
+ * (src/app/admin/approvals/[id]/file).
+ */
+export const changeRequestFile = pgTable("change_request_file", {
+  id: pk(),
+  requestId: uuid()
+    .notNull()
+    .unique()
+    .references(() => garageChangeRequest.id, { onDelete: "cascade" }),
+  garageId: uuid()
+    .notNull()
+    .references(() => garage.id, { onDelete: "cascade" }),
+  fileName: text().notNull(),
+  contentType: text().notNull(),
+  size: integer().notNull(),
+  data: bytea().notNull(),
+  uploadedBy: text().references(() => user.id, { onDelete: "set null" }),
+  createdAt: tstz().notNull().defaultNow(),
+});
 
 /** Settings per garage, grouped by key: company, tax, numbering, alerts, documents. */
 export const garageSetting = pgTable(

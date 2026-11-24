@@ -2,7 +2,7 @@
 
 import { useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "sonner";
 import { Building2, Pencil, Plus, RotateCcw, Wrench } from "lucide-react";
@@ -25,7 +25,7 @@ import {
   setPlanService,
 } from "./service-actions";
 import type { CategoryRow, OverrideRow, PlanColumn, ServiceRow } from "./service-queries";
-import { categorySchema, formatRate, GST_RATES, MASTER_STATUSES, paiseToRupeesInput, serviceSchema, type CategoryInput, type ServiceInput } from "./schemas";
+import { categorySchema, formatRate, GST_RATES, MASTER_STATUSES, paiseToRupeesInput, serviceSchema, timeForForm, toMinutes, type CategoryInput, type ServiceInput } from "./schemas";
 import { Presence } from "@/components/ui/presence";
 import { FormDialog, useSave } from "./ui-kit";
 import { masterStatus, markerColor, priceSync } from "@/config/status";
@@ -34,6 +34,10 @@ import { ClearFiltersButton } from "@/components/data-table/clear-filters";
 const rupees = (paise: number) => formatINR(paise / 100);
 const STATUS_OPTIONS = MASTER_STATUSES.map((s) => ({ value: s, label: masterStatus[s].label }));
 const GST_OPTIONS = GST_RATES.map((bp) => ({ value: String(bp), label: formatRate(bp) }));
+const TIME_UNIT_OPTIONS = [
+  { value: "min", label: "Minutes" },
+  { value: "hr", label: "Hours" },
+];
 
 // ---------- Categories ----------
 
@@ -73,14 +77,17 @@ export function ServiceDialog({ row, categories, defaultCategoryId, open, onClos
           description: row.description ?? "",
           sacCode: row.sacCode ?? "",
           price: paiseToRupeesInput(row.defaultPrice),
-          minutes: String(row.defaultMinutes),
+          ...timeForForm(row.defaultMinutes),
           taxRate: String(row.taxRate),
           status: row.status,
         }
-      : { categoryId: defaultCategoryId ?? "", name: "", description: "", sacCode: "9987", price: "", minutes: "60", taxRate: "1800", status: "active" },
+      : { categoryId: defaultCategoryId ?? "", name: "", description: "", sacCode: "9987", price: "", minutes: "1", timeUnit: "hr", taxRate: "1800", status: "active" },
   });
   const e = formState.errors;
   const { pending, run } = useSave(setError, onClose);
+  const [typed, unit] = useWatch({ control, name: ["minutes", "timeUnit"] });
+  const total = toMinutes(typed ?? "", unit ?? "min");
+  const timeHelp = total && total >= 5 ? `= ${formatDuration(total)}` : undefined;
   return (
     <FormDialog
       wide
@@ -111,8 +118,15 @@ export function ServiceDialog({ row, categories, defaultCategoryId, open, onClos
         <FormField label="Default Price (₹)" required error={e.price?.message} help="Before GST">
           {(p) => <Input {...p} {...register("price")} inputMode="decimal" placeholder="1499" className="tabular-nums" />}
         </FormField>
-        <FormField label="Time (minutes)" required error={e.minutes?.message}>
-          {(p) => <Input {...p} {...register("minutes")} inputMode="numeric" placeholder="60" className="tabular-nums" />}
+        <FormField label="Time" required error={e.minutes?.message} help={timeHelp}>
+          {(p) => (
+            <div className="flex gap-2">
+              <Input {...p} {...register("minutes")} inputMode="decimal" placeholder={unit === "hr" ? "1.5" : "45"} className="min-w-0 flex-1 tabular-nums" />
+              <div className="w-32 shrink-0">
+                <FormSelect control={control} name="timeUnit" options={TIME_UNIT_OPTIONS} aria-label="Time unit" />
+              </div>
+            </div>
+          )}
         </FormField>
         <FormField label="SAC" error={e.sacCode?.message}>
           {(p) => <Input {...p} {...register("sacCode")} inputMode="numeric" maxLength={8} placeholder="9987" className="font-mono" />}

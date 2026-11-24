@@ -1,7 +1,7 @@
 "use client";
 
 import { ImageSlot } from "@/components/forms/image-slot";
-import { COVER_MAX_BYTES, ICON_MAX_BYTES, IMAGE_TYPES } from "@/lib/images";
+import { IMAGE_TYPES, UPLOAD_MAX_BYTES } from "@/lib/images";
 import { removeGarageImage, uploadGarageImage } from "./image-actions";
 
 /** Garage Profile → icon and cover. Without its own, the garage shows CarVolf's defaults. */
@@ -20,12 +20,12 @@ export function GarageImagesPanel({
     <div className="grid gap-6 md:grid-cols-[176px_minmax(0,1fr)]">
       <ImageSlot
         title="Garage Icon"
-        hint="Printed at the top of invoices, job cards and other documents."
+        hint="Printed at the top of invoices, job cards and other documents. PNG, JPG or WebP up to 3 MB."
         current={icon ?? defaults.icon}
         custom={Boolean(icon)}
         shape="icon"
         types={IMAGE_TYPES}
-        maxBytes={ICON_MAX_BYTES}
+        maxBytes={UPLOAD_MAX_BYTES}
         canEdit={canEdit}
         upload={(form) => {
           form.set("kind", "icon");
@@ -40,7 +40,7 @@ export function GarageImagesPanel({
         custom={Boolean(cover)}
         shape="cover"
         types={IMAGE_TYPES}
-        maxBytes={COVER_MAX_BYTES}
+        maxBytes={UPLOAD_MAX_BYTES}
         canEdit={canEdit}
         upload={(form) => {
           form.set("kind", "cover");

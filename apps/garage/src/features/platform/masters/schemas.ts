@@ -97,6 +97,23 @@ export type VariantInput = z.input<typeof variantSchema>;
 export const categorySchema = z.object({ name: name("category name", 60) });
 export type CategoryInput = z.input<typeof categorySchema>;
 
+export const TIME_UNITS = ["min", "hr"] as const;
+export type TimeUnit = (typeof TIME_UNITS)[number];
+
+/** "90" min → 90; "1.5" hr → 90. Null when it isn't a number or doesn't come to whole minutes. */
+export function toMinutes(value: string, unit: TimeUnit): number | null {
+  const s = value.trim();
+  if (unit === "min") return /^\d+$/.test(s) ? Number(s) : null;
+  if (!/^\d+(\.\d{1,2})?$/.test(s)) return null;
+  const m = Number(s) * 60;
+  return Number.isInteger(Math.round(m * 1000) / 1000) ? Math.round(m) : null;
+}
+
+/** How the form shows a stored time: whole hours in hours, anything else in minutes. */
+export function timeForForm(minutes: number): { minutes: string; timeUnit: TimeUnit } {
+  return minutes >= 60 && minutes % 60 === 0 ? { minutes: String(minutes / 60), timeUnit: "hr" } : { minutes: String(minutes), timeUnit: "min" };
+}
+
 export const serviceSchema = z.object({
   categoryId: uuid("Choose the category."),
   name: name("service name", 100),
@@ -113,14 +130,18 @@ export const serviceSchema = z.object({
     .trim()
     .min(1, "Enter the default price.")
     .refine((s) => /^\d{1,7}(\.\d{1,2})?$/.test(s.replace(/,/g, "")), "Enter an amount in rupees, e.g. 1499 or 1499.50."),
-  minutes: z
-    .string()
-    .trim()
-    .min(1, "Enter the time in minutes.")
-    .refine((s) => /^\d+$/.test(s) && Number(s) >= 5 && Number(s) <= 14400, "Enter minutes between 5 and 14,400."),
+  /** The time as typed, in `timeUnit`; stored as whole minutes. */
+  minutes: z.string().trim().min(1, "Enter the time."),
+  timeUnit: z.enum(TIME_UNITS).default("min"),
   taxRate: gstRate,
   status,
-});
+})
+  .superRefine((v, ctx) => {
+    const total = toMinutes(v.minutes, v.timeUnit);
+    if (total === null) ctx.addIssue({ code: "custom", path: ["minutes"], message: v.timeUnit === "hr" ? "Enter hours as a number, e.g. 2 or 1.5." : "Enter whole minutes, e.g. 45." });
+    else if (total < 5 || total > 14400) ctx.addIssue({ code: "custom", path: ["minutes"], message: "Enter a time between 5 minutes and 240 hours." });
+  })
+  .transform(({ timeUnit, ...v }) => ({ ...v, minutes: toMinutes(v.minutes, timeUnit)! }));
 export type ServiceInput = z.input<typeof serviceSchema>;
 
 export const OVERRIDE_FIELDS = ["price", "minutes"] as const;

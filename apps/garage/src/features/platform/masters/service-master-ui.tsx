@@ -437,10 +437,14 @@ export function CatalogueTable({
                         size="icon-sm"
                         variant="ghost"
                         className="text-error-text hover:text-error-text"
-                        aria-label={r.garages ? `${r.name} can't be deleted: ${r.garages} garages offer it. Set it to Inactive instead.` : `Delete ${r.name}`}
-                        title={r.garages ? `${formatNumber(r.garages)} garages offer it. Set it to Inactive instead.` : undefined}
-                        disabled={r.garages > 0}
-                        onClick={() => setRemoving({ id: r.id, label: r.name })}
+                        aria-label={`Delete ${r.name}`}
+                        onClick={() =>
+                          setRemoving(
+                            r.garages > 0
+                              ? { id: r.id, label: r.name, blocked: `${formatNumber(r.garages)} ${r.garages === 1 ? "garage offers" : "garages offer"} it. Set it to Inactive instead.` }
+                              : { id: r.id, label: r.name },
+                          )
+                        }
                       >
                         <Trash2 />
                       </Button>

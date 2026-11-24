@@ -117,22 +117,41 @@ export async function deleteMaster(
     noun: string;
     id: string;
     label: (row: Record<string, unknown>) => string;
+    /** Why garages' records block the delete. A Super Admin can override it (`force`). */
     inUse: (tx: Tx) => Promise<string | null>;
+    /** A block nobody can override (a state on issued invoices: tax records). */
+    protect?: (tx: Tx) => Promise<string | null>;
+    /**
+     * Super Admin override of `inUse` (the action checks the role). Garage records keep their own
+     * copy of the name and lose the link: every such foreign key is ON DELETE SET NULL, and part
+     * fits cascade.
+     */
+    force?: boolean;
+    /**
+     * Removes what sits under the row (a make's models and variants, a state's cities) once
+     * `inUse` has found nothing that real records point at. Returns what it removed, e.g.
+     * "with 3 models and 12 variants", for the audit entry and the message.
+     */
+    children?: (tx: Tx) => Promise<string>;
     tag?: string;
   },
 ): Promise<ActionResult> {
   if (!UUID_RE.test(spec.id)) return { ok: false, message: `This ${spec.noun} no longer exists.` };
-  let outcome: string | { label: string };
+  let outcome: string | { label: string; overridden: boolean };
   try {
     outcome = await db.transaction(async (tx) => {
       const [row] = await tx.select().from(spec.table).where(eq(spec.table.id, spec.id)).for("update");
       if (!row) return `This ${spec.noun} no longer exists.`;
+      const protectedBy = spec.protect ? await spec.protect(tx) : null;
+      if (protectedBy) return protectedBy;
       const reason = await spec.inUse(tx);
-      if (reason) return reason;
-      const label = spec.label(row as Record<string, unknown>);
+      if (reason && !spec.force) return reason;
+      const with_ = spec.children ? await spec.children(tx) : "";
+      const label = `${spec.label(row as Record<string, unknown>)}${with_ ? ` ${with_}` : ""}`;
       await tx.delete(spec.table).where(eq(spec.table.id, spec.id));
-      await logPlatformActivity(tx, ctx, null, { action: "delete", entityType: spec.entityType, entityId: spec.id, summary: `Deleted ${spec.noun} ${label}`, before: row });
-      return { label };
+      const override = reason ? ` (Super Admin override: ${reason.replace(/\.? ?Set it to Inactive instead\.?$/, "").replace(/,? so it stays\.?$/, "").replace(/\.$/, "")})` : "";
+      await logPlatformActivity(tx, ctx, null, { action: "delete", entityType: spec.entityType, entityId: spec.id, summary: `Deleted ${spec.noun} ${label}${override}`, before: row });
+      return { label, overridden: Boolean(reason) };
     });
   } catch (err) {
     if (pgCode(err) === "23503") return { ok: false, message: `This ${spec.noun} is still in use, so it can't be deleted.` };
@@ -140,7 +159,7 @@ export async function deleteMaster(
   }
   if (typeof outcome === "string") return { ok: false, message: outcome };
   if (spec.tag) updateTag(spec.tag);
-  return { ok: true, data: undefined, message: `Deleted ${outcome.label}.` };
+  return { ok: true, data: undefined, message: `Deleted ${outcome.label}.${outcome.overridden ? " Garage records keep their own copy of the name." : ""}` };
 }
 
 /** Count rows for an in-use check; returns 0 when the table is empty. */

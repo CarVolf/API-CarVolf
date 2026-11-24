@@ -129,6 +129,35 @@ describe.skipIf(!url)("platform approvals (integration)", () => {
     expect((await branchRow()).gstin).toBe(VALID);
   });
 
+  it("keeps an optional supporting file with the decision, checked and served only from the console", async () => {
+    auth.ctx = superAdmin();
+    const pdf = new File([new TextEncoder().encode("%PDF-1.7\n% GST certificate\n")], "../GST certificate.pdf", { type: "application/pdf" });
+    const fake = new File([new TextEncoder().encode("not a pdf")], "cert.pdf", { type: "application/pdf" });
+    const withFile = (f: File) => {
+      const form = new FormData();
+      form.set("file", f);
+      return form;
+    };
+
+    const req = await file("gstin", VALID, VALID_2);
+    expect(await actions.rejectChangeRequestAction(req.id, { note: "GSTIN belongs to another firm" }, withFile(fake))).toMatchObject({ ok: false, fieldErrors: { file: [expect.stringMatching(/valid PDF/)] } });
+    expect((await request(req.id)).status).toBe("pending"); // nothing applied
+    expect(await actions.rejectChangeRequestAction(req.id, { note: "GSTIN belongs to another firm" }, withFile(pdf))).toMatchObject({ ok: true });
+    const [stored] = await db.select().from(schema.changeRequestFile).where(eq(schema.changeRequestFile.requestId, req.id));
+    expect(stored).toMatchObject({ garageId, fileName: "GST certificate.pdf", contentType: "application/pdf", uploadedBy: adminId }); // path stripped
+    expect(Buffer.from(stored!.data).toString()).toMatch(/^%PDF-/);
+
+    // Listed with the decision (name and size only).
+    const q = await import("@/features/platform/approvals/queries");
+    const { rows } = await q.listApprovals("rejected", 1, 50);
+    expect(rows.find((r) => r.id === req.id)?.file).toEqual({ name: "GST certificate.pdf", size: stored!.size });
+
+    // The no-file path still works.
+    const plain = await file("gstin", VALID, VALID_2);
+    expect(await actions.rejectChangeRequestAction(plain.id, { note: "Duplicate request" })).toMatchObject({ ok: true });
+    expect(await db.select().from(schema.changeRequestFile).where(eq(schema.changeRequestFile.requestId, plain.id))).toHaveLength(0);
+  });
+
   it("refuses to apply a requested GSTIN that fails the checksum", async () => {
     auth.ctx = superAdmin();
     // Inserted directly: the garage form would never file it, but stored data can be wrong.

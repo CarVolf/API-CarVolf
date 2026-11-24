@@ -5,6 +5,7 @@ import { ShellFallback } from "@/components/layout/shell-fallback";
 import { PLATFORM_AREAS, type PlatformArea } from "@/config/modules";
 import { requirePlatform } from "@/server/auth/session";
 import { MASTER_TABS } from "@/features/platform/masters/master-tabs";
+import { SuperAdminProvider } from "@/features/platform/console-role";
 
 const ICONS: Partial<Record<PlatformArea, React.ReactNode>> = {
   garages: <Building2 />,
@@ -56,7 +57,7 @@ async function ConsoleShell({ children }: { children: React.ReactNode }) {
       groups={visible}
       user={{ name: ctx.user.name, subtitle: ctx.platform.role === "super_admin" ? "Super Admin" : "Admin", profileHref: "/admin/profile" }}
     >
-      {children}
+      <SuperAdminProvider value={ctx.platform.role === "super_admin"}>{children}</SuperAdminProvider>
     </AppShell>
   );
 }

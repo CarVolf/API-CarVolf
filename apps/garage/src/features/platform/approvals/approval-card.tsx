@@ -1,10 +1,10 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { AlertTriangle, Check, X } from "lucide-react";
+import { AlertTriangle, Check, FileText, Paperclip, X } from "lucide-react";
 import { StatusBadge } from "@/components/carvolf/status-badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -15,6 +15,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { FormField } from "@/components/forms/form-field";
 import { formatDateTime } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { NEW_TAB } from "@/lib/new-tab";
+import { ATTACHMENT_ACCEPT, attachmentProblem, formatFileSize } from "@/lib/attachments";
 import { approvalStatus } from "@/config/status";
 import { approveChangeRequestAction, rejectChangeRequestAction } from "./actions";
 import type { ApprovalCard as Card, DisplayValue } from "./queries";
@@ -113,6 +115,17 @@ export function ApprovalCard({ card }: { card: Card }) {
           ) : null}
         </p>
       )}
+      {!pending && card.file && (
+        <a
+          href={`/admin/approvals/${card.id}/file`}
+          {...NEW_TAB}
+          className="inline-flex w-fit items-center gap-2 rounded-md border border-border px-3 py-2 text-sm hover:bg-accent"
+        >
+          <FileText className="size-4 text-muted-foreground" aria-hidden />
+          <span className="font-medium">{card.file.name}</span>
+          <span className="text-muted-foreground">{formatFileSize(card.file.size)}</span>
+        </a>
+      )}
 
       {pending && (
         <footer className="flex flex-wrap items-center justify-end gap-2">
@@ -133,10 +146,63 @@ export function ApprovalCard({ card }: { card: Card }) {
   );
 }
 
+/** Optional supporting file for a decision (PDF or image, up to 3 MB). The server re-checks it. */
+function AttachmentField({ id, file, onChange, error }: { id: string; file: File | null; onChange: (f: File | null) => void; error?: string | null }) {
+  const input = useRef<HTMLInputElement>(null);
+  const [problem, setProblem] = useState<string | null>(null);
+  const message = problem ?? error ?? undefined;
+  return (
+    <FormField label="Supporting File" help="Optional. PDF, PNG, JPG or WebP up to 3 MB, e.g. the GST certificate." error={message}>
+      {(p) => (
+        <div className="flex flex-wrap items-center gap-2">
+          <input
+            ref={input}
+            id={p.id ?? id}
+            type="file"
+            accept={ATTACHMENT_ACCEPT}
+            className="sr-only"
+            aria-describedby={p["aria-describedby"]}
+            onChange={(e) => {
+              const f = e.target.files?.[0] ?? null;
+              e.target.value = "";
+              if (!f) return;
+              const bad = attachmentProblem(f);
+              setProblem(bad);
+              onChange(bad ? null : f);
+            }}
+          />
+          <Button type="button" variant="outline" onClick={() => input.current?.click()}>
+            <Paperclip />
+            {file ? "Replace File" : "Attach File"}
+          </Button>
+          {file && (
+            <span className="flex min-w-0 items-center gap-2 text-sm">
+              <span className="truncate">{file.name}</span>
+              <span className="text-muted-foreground">{formatFileSize(file.size)}</span>
+              <Button type="button" size="icon-sm" variant="ghost" aria-label={`Remove ${file.name}`} onClick={() => onChange(null)}>
+                <X />
+              </Button>
+            </span>
+          )}
+        </div>
+      )}
+    </FormField>
+  );
+}
+
+const formWith = (file: File | null) => {
+  if (!file) return undefined;
+  const form = new FormData();
+  form.set("file", file);
+  return form;
+};
+
 function ApproveDialog({ card, open, onClose }: { card: Card; open: boolean; onClose: () => void }) {
   const router = useRouter();
   const [note, setNote] = useState("");
   const [acknowledged, setAcknowledged] = useState(false);
+  const [file, setFile] = useState<File | null>(null);
+  const [fileError, setFileError] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
   const mustAcknowledge = card.stale && !acknowledged;
@@ -148,9 +214,10 @@ function ApproveDialog({ card, open, onClose }: { card: Card; open: boolean; onC
       return;
     }
     startTransition(async () => {
-      const r = await approveChangeRequestAction(card.id, { note, acknowledgeStale: card.stale && acknowledged });
+      const r = await approveChangeRequestAction(card.id, { note, acknowledgeStale: card.stale && acknowledged }, formWith(file));
       if (!r.ok) {
-        setError(r.message);
+        if (r.fieldErrors?.file) setFileError(r.fieldErrors.file[0] ?? r.message);
+        else setError(r.message);
         if (r.fieldErrors?.stale) router.refresh();
         return;
       }
@@ -182,6 +249,7 @@ function ApproveDialog({ card, open, onClose }: { card: Card; open: boolean; onC
           <FormField label="Note" help="Optional. Kept with the request.">
             {(p) => <Textarea {...p} value={note} onChange={(e) => setNote(e.target.value)} maxLength={500} rows={2} />}
           </FormField>
+          <AttachmentField id={`approve-file-${card.id}`} file={file} onChange={(f) => { setFile(f); setFileError(null); }} error={fileError} />
           {error && <p className="text-sm text-destructive" role="alert">{error}</p>}
         </form>
         <DialogFooter>
@@ -198,6 +266,8 @@ function ApproveDialog({ card, open, onClose }: { card: Card; open: boolean; onC
 function RejectDialog({ card, open, onClose }: { card: Card; open: boolean; onClose: () => void }) {
   const router = useRouter();
   const [note, setNote] = useState("");
+  const [file, setFile] = useState<File | null>(null);
+  const [fileError, setFileError] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
 
@@ -208,9 +278,10 @@ function RejectDialog({ card, open, onClose }: { card: Card; open: boolean; onCl
       return;
     }
     startTransition(async () => {
-      const r = await rejectChangeRequestAction(card.id, { note });
+      const r = await rejectChangeRequestAction(card.id, { note }, formWith(file));
       if (!r.ok) {
-        setError(r.fieldErrors?.note?.[0] ?? r.message);
+        if (r.fieldErrors?.file) setFileError(r.fieldErrors.file[0] ?? r.message);
+        else setError(r.fieldErrors?.note?.[0] ?? r.message);
         return;
       }
       toast.success(r.message);
@@ -232,6 +303,7 @@ function RejectDialog({ card, open, onClose }: { card: Card; open: boolean; onCl
               <Textarea {...p} value={note} onChange={(e) => setNote(e.target.value)} maxLength={500} rows={3} placeholder="GSTIN belongs to a different legal entity" />
             )}
           </FormField>
+          <AttachmentField id={`reject-file-${card.id}`} file={file} onChange={(f) => { setFile(f); setFileError(null); }} error={fileError} />
         </form>
         <DialogFooter>
           <DialogClose asChild><Button variant="ghost">Cancel</Button></DialogClose>

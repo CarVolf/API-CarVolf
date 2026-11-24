@@ -158,14 +158,16 @@ export async function saveService(id: string | null, input: ServiceInput): Promi
   });
 }
 
-export async function deleteService(id: string): Promise<ActionResult> {
+/** `force`: Super Admin deletes it even though garages use it (they keep their own copy). */
+export async function deleteService(id: string, force = false): Promise<ActionResult> {
   let ctx;
   try {
-    ctx = await assertPlatform("service_master");
+    ctx = await assertPlatform("service_master", force ? { superAdmin: true } : undefined);
   } catch (err) {
     return refused(err);
   }
   return deleteMaster(ctx, {
+    force,
     table: serviceMaster,
     entityType: "service_master",
     noun: "service",

@@ -7,7 +7,7 @@ import { platformSetting } from "@/server/db/schema";
 import { assertPlatform, ForbiddenError } from "@/server/auth/session";
 import { logPlatformActivity } from "@/server/platform-audit";
 import { deletePublicImage, ImageContentError, putPublicImage, StorageNotConfiguredError } from "@/server/storage";
-import { BRAND_IMAGE_TYPES, COVER_MAX_BYTES, ICON_MAX_BYTES, IMAGE_TYPES, imageProblem } from "@/lib/images";
+import { BRAND_IMAGE_TYPES, IMAGE_TYPES, UPLOAD_MAX_BYTES, imageProblem } from "@/lib/images";
 import type { ActionResult } from "@/lib/action";
 import { BRAND_ASSET_LABELS, BRAND_ASSETS_KEY, BRAND_ASSETS_TAG, isBrandAssetSlot, readBrandAssets, type BrandAssetSlot } from "./assets";
 
@@ -57,7 +57,7 @@ export async function uploadBrandAsset(form: FormData): Promise<ActionResult<{ u
   const file = form.get("file");
   const isFile = file instanceof File;
   const problem = imageProblem(isFile ? file : null, {
-    maxBytes: slot === "garageCover" ? COVER_MAX_BYTES : ICON_MAX_BYTES,
+    maxBytes: UPLOAD_MAX_BYTES,
     types: slot === "brandLogoLight" || slot === "brandLogoDark" ? BRAND_IMAGE_TYPES : IMAGE_TYPES,
   });
   if (problem || !isFile) return { ok: false, message: problem ?? "Choose an image to upload." };

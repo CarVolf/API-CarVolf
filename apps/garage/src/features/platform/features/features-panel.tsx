@@ -3,126 +3,213 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { Lock } from "lucide-react";
+import { Lock, RotateCcw } from "lucide-react";
 import { StatusBadge } from "@/components/carvolf/status-badge";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { PresenceFor } from "@/components/ui/presence-for";
+import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { FormField } from "@/components/forms/form-field";
-import { CURRENT_RELEASE, MODULE_GROUPS, MODULES } from "@/config/modules";
-import { formatDate } from "@/lib/format";
+import { MODULE_DESCRIPTIONS } from "@/config/module-descriptions";
+import { MODULE_ICONS } from "@/config/module-icons";
+import { CURRENT_RELEASE, MODULE_GROUPS, type ModuleKey } from "@/config/modules";
+import { formatDate, formatNumber } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import { resetModuleOverrideAction, setModuleOverrideAction } from "./actions";
-import type { FeatureRow, OverrideState } from "./schemas";
-import { switchState } from "@/config/status";
+import { applyModuleStateAction } from "./actions";
 
-const OPTIONS: { value: OverrideState; label: string }[] = [
-  { value: "plan", label: "Plan" },
-  { value: "on", label: "On" },
-  { value: "off", label: "Off" },
-];
+export type FeatureScope = { kind: "all"; garages: number } | { kind: "garage"; id: string; name: string; code: string; planName: string | null };
 
-type Pending = { row: FeatureRow; to: OverrideState };
+/** One module as the page shows it, for one garage or across all garages. */
+export type FeatureItem = {
+  key: ModuleKey;
+  label: string;
+  group: string;
+  release: number;
+  alwaysOn: boolean;
+  /** One garage: on or off. All garages: how many have it on. */
+  on: boolean;
+  count?: number;
+  /** One garage: the plan's default and the override, if any. */
+  planDefault?: boolean;
+  override?: { enabled: boolean; reason: string | null; updatedBy: string | null; updatedAt: Date } | null;
+  /** All garages: how many have an override on it. */
+  overridden?: number;
+};
 
-export function FeaturesPanel({ garage, planName, rows }: { garage: { id: string; name: string }; planName: string | null; rows: FeatureRow[] }) {
-  const [changing, setChanging] = useState<Pending | null>(null);
-  const byKey = new Map(rows.map((r) => [r.key, r]));
-  const groups = MODULE_GROUPS.map((g) => ({ ...g, rows: MODULES.filter((m) => m.group === g.key).map((m) => byKey.get(m.key)!) })).filter((g) => g.rows.length);
+type Target = "on" | "off" | "plan";
+type Change = { keys: ModuleKey[]; target: Target; label: string; affected: string };
+
+const plural = (n: number, one: string, many = `${one}s`) => `${formatNumber(n)} ${n === 1 ? one : many}`;
+
+/**
+ * Garage Features: a switch per feature, grouped as the garage's side menu groups them, for one
+ * garage or every garage at once. Every change is confirmed with what it affects and asks why
+ * (it lands in each garage's activity log); Reset to Plan puts a garage back on its plan.
+ */
+export function FeaturesPanel({ scope, items }: { scope: FeatureScope; items: FeatureItem[] }) {
+  const [change, setChange] = useState<Change | null>(null);
+  const all = scope.kind === "all";
+  const n = all ? scope.garages : 1;
+  const switchable = items.filter((i) => !i.alwaysOn);
+  const onCount = switchable.filter((i) => i.on).length;
+  const overrides = all ? switchable.reduce((s, i) => s + (i.overridden ?? 0), 0) : switchable.filter((i) => i.override).length;
+  const groups = MODULE_GROUPS.map((g) => ({ ...g, items: items.filter((i) => i.group === g.key) })).filter((g) => g.items.length);
+  const where = all ? (n === 1 ? "the 1 garage" : `all ${plural(n, "garage")}`) : scope.name;
+
+  function toggle(item: FeatureItem, next: boolean) {
+    const affected = all
+      ? next
+        ? `${plural(n - (item.count ?? 0), "garage")} that have it off get it.`
+        : `${plural(item.count ?? 0, "garage")} that have it on lose it. Their data is kept.`
+      : next
+        ? `Staff at ${where} see it within a minute, if their role allows it.`
+        : `It disappears for everyone at ${where} within a minute. Their data is kept.`;
+    setChange({ keys: [item.key], target: next ? "on" : "off", label: `Turn ${item.label} ${next ? "on" : "off"} for ${where}?`, affected });
+  }
+
+  function resetOne(item: FeatureItem) {
+    setChange({
+      keys: [item.key],
+      target: "plan",
+      label: `Reset ${item.label} to the plan${all ? " for every garage" : ""}?`,
+      affected: all
+        ? `${plural(item.overridden ?? 0, "garage")} with an override go back to what their plan includes.`
+        : `${item.label} will be ${item.planDefault ? "on" : "off"}, as ${scope.planName ? `the ${scope.planName} plan` : "the garage's plan"} sets it.`,
+    });
+  }
+
+  function bulk(target: Target) {
+    const keys = switchable.map((i) => i.key);
+    setChange({
+      keys,
+      target,
+      label: target === "plan" ? `Reset every feature to the plan for ${where}?` : `Turn every feature ${target} for ${where}?`,
+      affected:
+        target === "plan"
+          ? `${plural(overrides, "override")} ${overrides === 1 ? "is" : "are"} removed; each garage gets what its plan includes.`
+          : `All ${switchable.length} switchable features. Overview, Garage Profile, Settings and Subscription are always on.${target === "off" ? " Data is kept." : ""}`,
+    });
+  }
 
   return (
-    <div className="flex flex-col gap-4">
+    <section aria-labelledby="features-heading" className="overflow-hidden rounded-xl border border-border bg-card">
+      <header className="flex flex-wrap items-start justify-between gap-4 border-b border-border px-6 py-5">
+        <div className="min-w-0">
+          <h2 id="features-heading" className="text-lg font-semibold">
+            {all ? "All Garages" : scope.name}
+          </h2>
+          <p className="mt-1 text-sm text-muted-foreground">
+            {all ? (
+              `Changes apply to ${where}.`
+            ) : (
+              <>
+                <span className="font-mono">{scope.code}</span> · {scope.planName ? `${scope.planName} plan` : "No live plan"} · {onCount} of {switchable.length} on
+                {overrides ? ` · ${plural(overrides, "override")}` : ""}
+              </>
+            )}
+          </p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          {overrides > 0 && (
+            <Button variant="ghost" onClick={() => bulk("plan")}>
+              <RotateCcw />
+              Reset All to Plan
+            </Button>
+          )}
+          <Button variant="outline" onClick={() => bulk("off")}>
+            Turn All Off
+          </Button>
+          <Button variant="outline" onClick={() => bulk("on")}>
+            Turn All On
+          </Button>
+        </div>
+      </header>
+
       {groups.map((g) => (
-        <section key={g.key} aria-labelledby={`group-${g.key}`} className="rounded-xl border border-border bg-card">
-          <h3 id={`group-${g.key}`} className="border-b border-border px-4 py-3 text-base font-semibold text-foreground">
-            {g.label}
-          </h3>
-          <ul>
-            {g.rows.map((r) => (
-              <li key={r.key} className="flex flex-col gap-3 border-b border-border px-4 py-3 last:border-0 sm:flex-row sm:items-center">
-                <div className="min-w-0 flex-1">
-                  <p className="flex flex-wrap items-center gap-2 text-sm font-medium text-foreground">
-                    {r.label}
-                    {r.release > CURRENT_RELEASE && <StatusBadge>Release {r.release}</StatusBadge>}
-                  </p>
-                  <p className="text-sm text-muted-foreground">
-                    {r.alwaysOn ? "Every garage has this module." : r.planDefault ? `In ${planName ?? "plan"}` : planName ? `Not in ${planName}` : "No live plan"}
-                    {r.override && (
-                      <>
-                        {" · "}
-                        Turned {r.override.enabled ? "on" : "off"} by {r.override.updatedBy ?? "CarVolf"} on {formatDate(r.override.updatedAt)}
-                        {r.override.reason ? `: ${r.override.reason}` : ""}
-                      </>
+        <div key={g.key} className="px-6 pt-6 last:pb-2">
+          <h3 className="text-xs font-medium tracking-wide text-muted-foreground uppercase">{g.label}</h3>
+          <ul className="mt-2">
+            {g.items.map((item) => {
+              const Icon = MODULE_ICONS[item.key];
+              const mixed = all && (item.count ?? 0) > 0 && (item.count ?? 0) < n;
+              return (
+                <li key={item.key} className="flex items-center gap-4 border-b border-border py-4 last:border-0">
+                  <Icon className={cn("size-5 shrink-0", item.on || mixed ? "text-primary" : "text-muted-foreground")} aria-hidden />
+                  <div className="min-w-0 flex-1">
+                    <p className="flex flex-wrap items-center gap-2 text-sm font-medium">
+                      {item.label}
+                      {item.release > CURRENT_RELEASE && <StatusBadge>Release {item.release}</StatusBadge>}
+                    </p>
+                    <p className="text-sm text-muted-foreground">
+                      {MODULE_DESCRIPTIONS[item.key]}
+                      {" · "}
+                      {item.alwaysOn ? "Every garage has it" : all ? `On for ${formatNumber(item.count ?? 0)} of ${formatNumber(n)}` : sourceLine(item, scope.kind === "garage" ? scope.planName : null)}
+                    </p>
+                    {all && (item.overridden ?? 0) > 0 && (
+                      <p className="mt-0.5 text-xs text-muted-foreground">{plural(item.overridden ?? 0, "garage")} set apart from their plan</p>
                     )}
-                  </p>
-                </div>
-                <div className="flex items-center gap-3">
-                  {r.alwaysOn ? (
+                    {!all && item.override?.reason && <p className="mt-0.5 text-xs text-muted-foreground">Reason: {item.override.reason}</p>}
+                  </div>
+                  {item.alwaysOn ? (
                     <span className="flex items-center gap-1.5 text-sm text-muted-foreground">
-                      <Lock className="size-4 text-muted-foreground" aria-hidden />
+                      <Lock className="size-4" aria-hidden />
                       Always On
                     </span>
                   ) : (
-                    <OverrideControl row={r} onPick={(to) => setChanging({ row: r, to })} />
+                    <div className="flex items-center gap-3">
+                      {(all ? (item.overridden ?? 0) > 0 : Boolean(item.override)) && (
+                        <Button size="sm" variant="ghost" onClick={() => resetOne(item)}>
+                          <RotateCcw />
+                          Reset to Plan
+                        </Button>
+                      )}
+                      {mixed && <span className="text-xs text-muted-foreground">Mixed</span>}
+                      <Switch
+                        checked={item.on}
+                        onCheckedChange={(v) => toggle(item, v)}
+                        aria-label={`${item.label}: ${all ? `on for ${item.count ?? 0} of ${n} garages` : item.on ? "on" : "off"}`}
+                      />
+                    </div>
                   )}
-                  <StatusBadge tone={switchState[r.effective ? "on" : "off"].color} className="w-12 justify-center">
-                    {switchState[r.effective ? "on" : "off"].label}
-                  </StatusBadge>
-                </div>
-              </li>
-            ))}
+                </li>
+              );
+            })}
           </ul>
-        </section>
+        </div>
       ))}
-      <PresenceFor value={changing}>{(kept, o) => <ChangeDialog garage={garage} planName={planName} pending={kept} open={o} onClose={() => setChanging(null)} />}</PresenceFor>
-    </div>
+      <PresenceFor value={change}>{(kept, o) => <ChangeDialog scope={scope} change={kept} open={o} onClose={() => setChange(null)} />}</PresenceFor>
+    </section>
   );
 }
 
-function OverrideControl({ row, onPick }: { row: FeatureRow; onPick: (to: OverrideState) => void }) {
-  const current: OverrideState = row.override ? (row.override.enabled ? "on" : "off") : "plan";
-  return (
-    <div role="group" aria-label={`${row.label} setting`} className="flex gap-0.5 rounded-lg bg-muted p-0.5">
-      {OPTIONS.map((o) => {
-        const active = o.value === current;
-        return (
-          <button
-            key={o.value}
-            type="button"
-            aria-pressed={active}
-            onClick={() => !active && onPick(o.value)}
-            className={cn(
-              "h-8 rounded-lg px-3 text-sm font-medium text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring",
-              active && "bg-card text-foreground border border-border",
-            )}
-          >
-            {o.label}
-          </button>
-        );
-      })}
-    </div>
-  );
+/** Why a garage has a feature on or off: its plan, or CarVolf's override. */
+function sourceLine(item: FeatureItem, planName: string | null): string {
+  if (item.override) return `Turned ${item.override.enabled ? "on" : "off"} by ${item.override.updatedBy ?? "CarVolf"} on ${formatDate(item.override.updatedAt)}`;
+  if (!planName) return item.on ? "On" : "Off: no live plan";
+  return item.planDefault ? `From the ${planName} plan` : `Not in the ${planName} plan`;
 }
 
-function ChangeDialog({ garage, planName, pending, open, onClose }: { garage: { id: string; name: string }; planName: string | null; pending: Pending; open: boolean; onClose: () => void }) {
+function ChangeDialog({ scope, change, open, onClose }: { scope: FeatureScope; change: Change; open: boolean; onClose: () => void }) {
   const router = useRouter();
   const [reason, setReason] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, startTransition] = useTransition();
-  const { row, to } = pending;
-  const reset = to === "plan";
-  const resultOn = reset ? row.planDefault : to === "on";
+  const reset = change.target === "plan";
 
   function submit(e: React.FormEvent) {
     e.preventDefault();
     if (!reset && reason.trim().length < 3) {
-      setError("Enter why this garage gets a different setting from its plan.");
+      setError("Enter why, for the garages' activity logs.");
       return;
     }
     startTransition(async () => {
-      const r = reset
-        ? await resetModuleOverrideAction({ garageId: garage.id, moduleKey: row.key })
-        : await setModuleOverrideAction({ garageId: garage.id, moduleKey: row.key, enabled: to === "on", reason });
+      const r = await applyModuleStateAction({
+        garageId: scope.kind === "garage" ? scope.id : null,
+        moduleKeys: change.keys,
+        target: change.target,
+        reason: reset ? undefined : reason,
+      });
       if (!r.ok) {
         setError(r.fieldErrors?.reason?.[0] ?? r.message);
         return;
@@ -133,33 +220,32 @@ function ChangeDialog({ garage, planName, pending, open, onClose }: { garage: { 
     });
   }
 
-  const title = reset ? `Reset ${row.label} to the plan?` : `Turn ${row.label} ${to} for ${garage.name}?`;
-  const outcome = reset
-    ? `${row.label} will be ${resultOn ? "on" : "off"}, as in ${planName ?? "the garage's plan"}.`
-    : resultOn
-      ? `${row.label} stays on even if the plan doesn't include it. Staff still need the role right to open it.`
-      : `${row.label} disappears for everyone at ${garage.name}. Their data is kept.`;
-
   return (
     <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>{title}</DialogTitle>
-          <DialogDescription>{outcome} Signed-in staff see the change within a minute.</DialogDescription>
+          <DialogTitle>{change.label}</DialogTitle>
+          <DialogDescription>{change.affected}</DialogDescription>
         </DialogHeader>
-        <form id="override-form" method="post" onSubmit={submit} className="flex flex-col gap-4" noValidate>
+        <form id="feature-change-form" method="post" onSubmit={submit} className="flex flex-col gap-4" noValidate>
           {!reset ? (
-            <FormField label="Reason" required error={error ?? undefined}>
+            <FormField label="Reason" required error={error ?? undefined} help="Saved in each garage's activity log.">
               {(p) => <Textarea {...p} value={reason} onChange={(e) => setReason(e.target.value)} maxLength={300} rows={2} placeholder="Pilot of Workshop Monitor agreed with the owner" />}
             </FormField>
           ) : (
-            error && <p className="text-sm text-destructive" role="alert">{error}</p>
+            error && (
+              <p className="text-sm text-destructive" role="alert">
+                {error}
+              </p>
+            )
           )}
         </form>
         <DialogFooter>
-          <DialogClose asChild><Button variant="ghost">Cancel</Button></DialogClose>
-          <Button type="submit" form="override-form" disabled={busy}>
-            {busy ? "Saving…" : reset ? "Reset to Plan" : `Turn ${to === "on" ? "On" : "Off"}`}
+          <DialogClose asChild>
+            <Button variant="ghost">Cancel</Button>
+          </DialogClose>
+          <Button type="submit" form="feature-change-form" variant={change.target === "off" ? "destructive" : "default"} disabled={busy}>
+            {busy ? "Saving…" : reset ? "Reset to Plan" : change.target === "on" ? "Turn On" : "Turn Off"}
           </Button>
         </DialogFooter>
       </DialogContent>

@@ -124,7 +124,13 @@ export function PartCategoriesTable({ rows, filtered }: { rows: PartCategoryRow[
           <RowActions
             label={row.original.name}
             onEdit={() => setEditing(row.original)}
-            onDelete={row.original.parts === 0 ? () => setRemoving({ id: row.original.id, label: row.original.name }) : undefined}
+            onDelete={() =>
+              setRemoving(
+                row.original.parts > 0
+                  ? { id: row.original.id, label: row.original.name, blocked: `Garages file ${formatNumber(row.original.parts)} ${row.original.parts === 1 ? "part" : "parts"} under it, so it stays.` }
+                  : { id: row.original.id, label: row.original.name },
+              )
+            }
           />
         ),
       }),
@@ -168,7 +174,13 @@ export function PartBrandsTable({ rows, filtered }: { rows: PartBrandRow[]; filt
           <RowActions
             label={row.original.name}
             onEdit={() => setEditing(row.original)}
-            onDelete={row.original.parts === 0 ? () => setRemoving({ id: row.original.id, label: row.original.name }) : undefined}
+            onDelete={() =>
+              setRemoving(
+                row.original.parts > 0
+                  ? { id: row.original.id, label: row.original.name, blocked: `Garages stock ${formatNumber(row.original.parts)} ${row.original.parts === 1 ? "part" : "parts"} of this brand, so it stays.` }
+                  : { id: row.original.id, label: row.original.name },
+              )
+            }
           />
         ),
       }),

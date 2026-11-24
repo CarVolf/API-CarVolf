@@ -73,7 +73,7 @@ const nextConfig: NextConfig = {
   partialPrefetching: true,
   poweredByHeader: false,
   experimental: {
-    // Logo and cover uploads go through server actions (covers up to 3 MB, under Vercel's 4.5 MB body limit).
+    // Image uploads go through server actions (up to 3 MB each, src/lib/images.ts; under Vercel's 4.5 MB body limit).
     serverActions: { bodySizeLimit: "4mb" },
     // Validate instant navigation only on segments that declare `export const instant`.
     // Module pages opt in as they are built with page-level Suspense boundaries.

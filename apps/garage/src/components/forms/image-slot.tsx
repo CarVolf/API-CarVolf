@@ -9,37 +9,15 @@ import { cn } from "@/lib/utils";
 import { imageProblem } from "@/lib/images";
 import type { ActionResult } from "@/lib/action";
 
-/**
- * One uploadable image: preview, Upload/Replace and Remove. `current` is the image in use
- * (custom or default); `custom` says whether it is this record's own upload. The server action
- * re-checks type and size; this only stops obvious mistakes before sending.
- */
-export function ImageSlot({
-  title,
-  hint,
-  current,
-  custom,
-  shape = "icon",
-  dark = false,
+/** Pick, check, upload and remove one image: the shared logic behind ImageSlot and brand cards. */
+export function useImageUpload({
   types,
   maxBytes,
-  canEdit,
-  removeLabel = "Remove",
   upload,
   remove,
 }: {
-  title: string;
-  hint?: string;
-  current: string | null;
-  custom: boolean;
-  /** cover fills the preview; icon and logo are fitted inside it. */
-  shape?: "icon" | "logo" | "cover";
-  /** Preview on a dark background (sidebar logo). */
-  dark?: boolean;
   types: readonly string[];
   maxBytes: number;
-  canEdit: boolean;
-  removeLabel?: string;
   upload: (form: FormData) => Promise<ActionResult<unknown>>;
   remove: () => Promise<ActionResult<unknown>>;
 }) {
@@ -79,6 +57,45 @@ export function ImageSlot({
       router.refresh();
     });
   }
+
+  return { input, pending, onPick, onRemove };
+}
+
+/**
+ * One uploadable image: preview, Upload/Replace and Remove. `current` is the image in use
+ * (custom or default); `custom` says whether it is this record's own upload. The server action
+ * re-checks type and size; this only stops obvious mistakes before sending.
+ */
+export function ImageSlot({
+  title,
+  hint,
+  current,
+  custom,
+  shape = "icon",
+  dark = false,
+  types,
+  maxBytes,
+  canEdit,
+  removeLabel = "Remove",
+  upload,
+  remove,
+}: {
+  title: string;
+  hint?: string;
+  current: string | null;
+  custom: boolean;
+  /** cover fills the preview; icon and logo are fitted inside it. */
+  shape?: "icon" | "logo" | "cover";
+  /** Preview on a dark background (sidebar logo). */
+  dark?: boolean;
+  types: readonly string[];
+  maxBytes: number;
+  canEdit: boolean;
+  removeLabel?: string;
+  upload: (form: FormData) => Promise<ActionResult<unknown>>;
+  remove: () => Promise<ActionResult<unknown>>;
+}) {
+  const { input, pending, onPick, onRemove } = useImageUpload({ types, maxBytes, upload, remove });
 
   return (
     <div className="flex flex-col gap-3">

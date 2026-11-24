@@ -7,7 +7,7 @@ import { garage } from "@/server/db/schema";
 import { logActivity } from "@/server/audit";
 import { assertCan, ForbiddenError } from "@/server/auth/session";
 import { deletePublicImage, ImageContentError, putPublicImage, StorageNotConfiguredError } from "@/server/storage";
-import { COVER_MAX_BYTES, ICON_MAX_BYTES, IMAGE_TYPES, imageProblem } from "@/lib/images";
+import { IMAGE_TYPES, UPLOAD_MAX_BYTES, imageProblem } from "@/lib/images";
 import type { ActionResult } from "@/lib/action";
 
 /*
@@ -58,7 +58,7 @@ export async function uploadGarageImage(form: FormData): Promise<ActionResult<{ 
   if (kind !== "icon" && kind !== "cover") return { ok: false, message: "Unknown image." };
   const file = form.get("file");
   const isFile = file instanceof File;
-  const problem = imageProblem(isFile ? file : null, { maxBytes: kind === "cover" ? COVER_MAX_BYTES : ICON_MAX_BYTES, types: IMAGE_TYPES });
+  const problem = imageProblem(isFile ? file : null, { maxBytes: UPLOAD_MAX_BYTES, types: IMAGE_TYPES });
   if (problem || !isFile) return { ok: false, message: problem ?? "Choose an image to upload." };
 
   let url: string;

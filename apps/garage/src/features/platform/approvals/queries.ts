@@ -2,7 +2,7 @@ import "server-only";
 import { and, count, desc, eq, inArray } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { db } from "@/server/db";
-import { branch, city, garage, garageChangeRequest, plan, state, user } from "@/server/db/schema";
+import { branch, changeRequestFile, city, garage, garageChangeRequest, plan, state, user } from "@/server/db/schema";
 import { gstinChecksumValid } from "@/lib/validation";
 import { CHANGE_STATUSES, fieldDef, validateRequestedValue, type ChangeStatus, type ValueKind } from "./schemas";
 import { currentMatchesFiled, readCurrentValue } from "./service";
@@ -21,6 +21,8 @@ export type ApprovalCard = {
   reviewedBy: string | null;
   reviewedAt: Date | null;
   reviewNote: string | null;
+  /** CarVolf's supporting file on the decision (name and size only; the bytes are served by the file route). */
+  file: { name: string; size: number } | null;
   current: DisplayValue;
   requested: DisplayValue;
   /** Value when the request was filed, shown when it differs from today's. */
@@ -108,12 +110,15 @@ export async function listApprovals(status: ChangeStatus, page: number, size: nu
         branchStateId: branch.stateId,
         requestedBy: user.name,
         reviewedBy: reviewer.name,
+        fileName: changeRequestFile.fileName,
+        fileSize: changeRequestFile.size,
       })
       .from(garageChangeRequest)
       .innerJoin(garage, eq(garage.id, garageChangeRequest.garageId))
       .leftJoin(branch, and(eq(garageChangeRequest.entityType, "branch"), eq(branch.id, garageChangeRequest.entityId), eq(branch.garageId, garageChangeRequest.garageId)))
       .leftJoin(user, eq(user.id, garageChangeRequest.requestedBy))
       .leftJoin(reviewer, eq(reviewer.id, garageChangeRequest.reviewedBy))
+      .leftJoin(changeRequestFile, eq(changeRequestFile.requestId, garageChangeRequest.id))
       .where(where)
       // Oldest first while waiting (first come, first served); newest first once decided.
       .orderBy(status === "pending" ? garageChangeRequest.createdAt : desc(garageChangeRequest.reviewedAt), garageChangeRequest.id)
@@ -153,6 +158,7 @@ export async function listApprovals(status: ChangeStatus, page: number, size: nu
       reviewedBy: r.reviewedBy,
       reviewedAt: req.reviewedAt,
       reviewNote: req.reviewNote,
+      file: r.fileName ? { name: r.fileName, size: r.fileSize ?? 0 } : null,
       current: formatValue(kind, now.value, lookups),
       requested: formatValue(kind, req.requestedValue, lookups),
       filed: formatValue(kind, req.currentValue, lookups),

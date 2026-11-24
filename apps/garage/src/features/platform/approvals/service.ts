@@ -1,6 +1,6 @@
 import "server-only";
 import { and, eq, inArray, isNull } from "drizzle-orm";
-import { branch, city, garage, garageChangeRequest, garageSubscription, plan, state } from "@/server/db/schema";
+import { branch, changeRequestFile, city, garage, garageChangeRequest, garageSubscription, plan, state } from "@/server/db/schema";
 import type { DbOrTx, Tx } from "@/server/db/types";
 import { logPlatformActivity } from "@/server/platform-audit";
 import type { PlatformContext } from "@/server/auth/session";
@@ -191,4 +191,32 @@ export async function rejectChangeRequest(tx: Tx, actor: PlatformActor, id: stri
     after: { [req.field]: req.requestedValue ?? null, reviewNote: note },
   });
   return { garageId: req.garageId };
+}
+
+export type DecisionFile = { fileName: string; contentType: string; bytes: Buffer };
+
+/**
+ * Keep the supporting file CarVolf attached to its decision. Call in the decision's transaction,
+ * after approveChangeRequest or rejectChangeRequest, with a file the action has already checked.
+ */
+export async function attachDecisionFile(tx: Tx, actor: PlatformActor, id: string, file: DecisionFile) {
+  // tenant-scope: console reviewer attaches to a request by id; garageId comes from that request
+  const [req] = await tx.select({ garageId: garageChangeRequest.garageId }).from(garageChangeRequest).where(eq(garageChangeRequest.id, id));
+  if (!req) throw new ApprovalError("This request no longer exists.", "not_found");
+  await tx.insert(changeRequestFile).values({
+    requestId: id,
+    garageId: req.garageId,
+    fileName: file.fileName,
+    contentType: file.contentType,
+    size: file.bytes.length,
+    data: file.bytes,
+    uploadedBy: actor.user.id,
+  });
+  await logPlatformActivity(tx, actor as PlatformContext, req.garageId, {
+    action: "update",
+    entityType: "garage_change_request",
+    entityId: id,
+    summary: `CarVolf attached ${file.fileName} to its decision`,
+    after: { fileName: file.fileName, contentType: file.contentType, size: file.bytes.length },
+  });
 }

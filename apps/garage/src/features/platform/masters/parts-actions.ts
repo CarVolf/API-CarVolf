@@ -35,14 +35,16 @@ export async function savePartCategory(id: string | null, input: PartCategoryInp
   });
 }
 
-export async function deletePartCategory(id: string): Promise<ActionResult> {
+/** `force`: Super Admin deletes it even though garages use it (they keep their own copy). */
+export async function deletePartCategory(id: string, force = false): Promise<ActionResult> {
   let ctx;
   try {
-    ctx = await assertPlatform("parts_master");
+    ctx = await assertPlatform("parts_master", force ? { superAdmin: true } : undefined);
   } catch (err) {
     return refused(err);
   }
   return deleteMaster(ctx, {
+    force,
     table: partCategoryMaster,
     entityType: "part_category_master",
     noun: "part category",
@@ -83,14 +85,16 @@ export async function savePartBrand(id: string | null, input: PartBrandInput): P
   });
 }
 
-export async function deletePartBrand(id: string): Promise<ActionResult> {
+/** `force`: Super Admin deletes it even though garages use it (they keep their own copy). */
+export async function deletePartBrand(id: string, force = false): Promise<ActionResult> {
   let ctx;
   try {
-    ctx = await assertPlatform("parts_master");
+    ctx = await assertPlatform("parts_master", force ? { superAdmin: true } : undefined);
   } catch (err) {
     return refused(err);
   }
   return deleteMaster(ctx, {
+    force,
     table: partBrandMaster,
     entityType: "part_brand_master",
     noun: "brand",

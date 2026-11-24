@@ -162,6 +162,17 @@ type StoredPart = {
 const paiseInput = (p: number | null) => (p == null ? "" : (p / 100).toFixed(2).replace(/\.00$/, ""));
 const qtyInput = (q: string | null) => (q == null ? "" : fromMilli(toMilli(q)));
 
+/** Default markup on a new part: selling price = purchase price + 25%. */
+export const DEFAULT_MARKUP_PERCENT = 25;
+
+/** "1000" → "1250"; "799.50" → "999.38". Null when the purchase price isn't an amount yet. */
+export function suggestedSellingPrice(purchase: string): string | null {
+  const v = cleanRupees(purchase ?? "");
+  if (!RUPEES.test(v) || Number(v) <= 0) return null;
+  const paise = Math.round(Number(v) * 100);
+  return paiseInput(Math.round((paise * (100 + DEFAULT_MARKUP_PERCENT)) / 100));
+}
+
 /** A stored part → drawer values (edit mode). */
 export function partToInput(p: StoredPart, modelIds: string[], location: { rack: string | null; shelf: string | null } | null): PartInput {
   return {

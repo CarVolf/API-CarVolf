@@ -11,9 +11,9 @@ export const CITY_SORT = ["name", "state", "used"] as const;
 
 // Outer columns fully qualified (see vehicle-queries.ts).
 const citiesInState = sql<number>`(select count(*)::int from city c where c.state_id = "state"."id")`;
-// Branches, customers and invoices (place of supply) that point at the state.
-const stateUsage = sql<number>`((select count(*) from branch b where b.state_id = "state"."id")
-  + (select count(*) from customer cu where cu.state_id = "state"."id")
+// Branches, customers and invoices (place of supply) that point at the state or one of its cities.
+const stateUsage = sql<number>`((select count(*) from branch b where b.state_id = "state"."id" or b.city_id in (select c.id from city c where c.state_id = "state"."id"))
+  + (select count(*) from customer cu where cu.state_id = "state"."id" or cu.city_id in (select c.id from city c where c.state_id = "state"."id"))
   + (select count(*) from invoice i where i.place_of_supply_state_id = "state"."id"))::int`;
 const cityUsage = sql<number>`((select count(*) from branch b where b.city_id = "city"."id")
   + (select count(*) from customer cu where cu.city_id = "city"."id"))::int`;

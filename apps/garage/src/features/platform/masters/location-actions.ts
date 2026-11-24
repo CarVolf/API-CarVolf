@@ -46,30 +46,38 @@ export async function saveState(id: string | null, input: StateInput): Promise<A
   });
 }
 
-export async function deleteState(id: string): Promise<ActionResult> {
+/** `force`: Super Admin deletes it even though garages use it (they keep their own copy). */
+export async function deleteState(id: string, force = false): Promise<ActionResult> {
   let ctx;
   try {
-    ctx = await assertPlatform("locations");
+    ctx = await assertPlatform("locations", force ? { superAdmin: true } : undefined);
   } catch (err) {
     return refused(err);
   }
   return deleteMaster(ctx, {
+    force,
     table: state,
     entityType: "state",
     noun: "state",
     id,
     tag: MASTER_TAGS.locations,
     label: (r) => String(r.name),
+    // Records that point at the state or at one of its cities block a delete; unused cities go with it.
+    protect: async (tx) => {
+      const invoices = await countOf(tx, sql`select count(*) as n from ${invoice} where ${invoice.placeOfSupplyStateId} = ${id}`);
+      return invoices ? `${plural(invoices, "invoice")} use it as the place of supply. Invoices are tax records, so it stays.` : null;
+    },
     inUse: async (tx) => {
-      const cities = await countOf(tx, sql`select count(*) as n from ${city} where ${city.stateId} = ${id}`);
-      if (cities) return `It has ${plural(cities, "city", "cities")}. Delete them first.`;
       const used = await countOf(
         tx,
-        sql`select (select count(*) from ${branch} where ${branch.stateId} = ${id})
-          + (select count(*) from ${customer} where ${customer.stateId} = ${id})
-          + (select count(*) from ${invoice} where ${invoice.placeOfSupplyStateId} = ${id}) as n`,
+        sql`select (select count(*) from ${branch} where ${branch.stateId} = ${id} or ${branch.cityId} in (select c.id from city c where c.state_id = ${id}))
+          + (select count(*) from ${customer} where ${customer.stateId} = ${id} or ${customer.cityId} in (select c.id from city c where c.state_id = ${id})) as n`,
       );
-      return used ? `Garage branches, customers or invoices use it (${plural(used, "record")}), so it stays.` : null;
+      return used ? `Garage branches or customers use it or its cities (${plural(used, "record")}), so it stays.` : null;
+    },
+    children: async (tx) => {
+      const cities = await tx.delete(city).where(eq(city.stateId, id)).returning({ id: city.id });
+      return cities.length ? `with ${plural(cities.length, "city", "cities")}` : "";
     },
   });
 }
@@ -105,14 +113,16 @@ export async function saveCity(id: string | null, input: CityInput): Promise<Act
   });
 }
 
-export async function deleteCity(id: string): Promise<ActionResult> {
+/** `force`: Super Admin deletes it even though garages use it (they keep their own copy). */
+export async function deleteCity(id: string, force = false): Promise<ActionResult> {
   let ctx;
   try {
-    ctx = await assertPlatform("locations");
+    ctx = await assertPlatform("locations", force ? { superAdmin: true } : undefined);
   } catch (err) {
     return refused(err);
   }
   return deleteMaster(ctx, {
+    force,
     table: city,
     entityType: "city",
     noun: "city",

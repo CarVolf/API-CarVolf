@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useRef, useTransition } from "react";
+import { useMemo, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Controller, useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -16,7 +16,7 @@ import { useUnsavedChanges } from "@/components/forms/use-unsaved-changes";
 import { ComboboxInput, FormCombobox, FormSelect } from "@/components/forms/fields";
 import { createPart, suggestPartNumberFor, updatePart } from "./actions";
 import type { PartFormOptions } from "./queries";
-import { CUSTOM_BRAND, PART_TYPE_LABELS, PART_TYPES, PART_UNITS, partSchema, TAX_RATES, type PartInput } from "./schemas";
+import { CUSTOM_BRAND, DEFAULT_MARKUP_PERCENT, PART_TYPE_LABELS, PART_TYPES, PART_UNITS, partSchema, suggestedSellingPrice, TAX_RATES, type PartInput } from "./schemas";
 
 type Props = {
   open: boolean;
@@ -75,6 +75,17 @@ export function PartForm({ open, onOpenChange, options, partId, defaults, branch
     defaultValues: { ...EMPTY, ...defaults },
   });
   const { register, handleSubmit, setError, setValue, getValues, control, formState } = form;
+  // Selling price follows the purchase price (+25%) until someone types their own.
+  const [suggestedSell, setSuggestedSell] = useState<string | null>(null);
+  const purchaseField = register("purchasePrice", {
+    onChange: (e: React.ChangeEvent<HTMLInputElement>) => {
+      const next = suggestedSellingPrice(e.target.value);
+      const current = (getValues("sellingPrice") ?? "").trim();
+      if (next === null || (current !== "" && current !== suggestedSell)) return;
+      setSuggestedSell(next);
+      setValue("sellingPrice", next, { shouldDirty: true, shouldValidate: formState.isSubmitted });
+    },
+  });
   const errors = formState.errors;
   const unsaved = useUnsavedChanges(open && formState.isDirty && !pending);
   const close = unsaved.guardOpenChange(onOpenChange);
@@ -238,9 +249,9 @@ export function PartForm({ open, onOpenChange, options, partId, defaults, branch
           </div>
           <div className="grid gap-4 sm:grid-cols-3">
             <FormField label="Purchase Price" error={errors.purchasePrice?.message}>
-              {(p) => <Rupees {...p} {...register("purchasePrice")} />}
+              {(p) => <Rupees {...p} {...purchaseField} />}
             </FormField>
-            <FormField label="Selling Price" required error={errors.sellingPrice?.message}>
+            <FormField label="Selling Price" required error={errors.sellingPrice?.message} help={`Purchase price + ${DEFAULT_MARKUP_PERCENT}%. Change it if needed.`}>
               {(p) => <Rupees {...p} {...register("sellingPrice")} />}
             </FormField>
             <FormField label="MRP" error={errors.mrp?.message}>

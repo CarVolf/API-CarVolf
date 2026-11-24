@@ -46,8 +46,8 @@ describe.skipIf(!url)("platform masters (integration)", () => {
   let locations: typeof import("@/features/platform/masters/location-actions");
   let parts: typeof import("@/features/platform/masters/parts-actions");
 
-  const signIn = (areas = ALL_MASTERS) => {
-    h.ctx = { user: { id: userId, name: "Test Console Admin", email: `${userId}@example.test` }, platform: { role: "admin", areas }, garage: null, staff: null };
+  const signIn = (areas = ALL_MASTERS, role: "admin" | "super_admin" = "admin") => {
+    h.ctx = { user: { id: userId, name: "Test Console Admin", email: `${userId}@example.test` }, platform: { role, areas }, garage: null, staff: null };
   };
 
   async function newGarage(label: string) {
@@ -147,14 +147,14 @@ describe.skipIf(!url)("platform masters (integration)", () => {
       .from(schema.vehicleVariant)
       .where(and(eq(schema.vehicleVariant.modelId, model!.id), eq(schema.vehicleVariant.fuel, "petrol")));
 
-    const blockedMake = await vehicles.deleteMake(make!.id);
-    expect(blockedMake.ok).toBe(false);
-    if (!blockedMake.ok) expect(blockedMake.message).toMatch(/Set it to Inactive/);
-
-    // A garage vehicle linked to the variant keeps it alive.
+    // A garage vehicle linked to a variant keeps the variant, its model and its make alive.
     const garageId = await newGarage("Masters Garage");
     const [c] = await db.insert(schema.customer).values({ garageId, code: "CU-0001", name: "Ravi Sharma", phone: "+919829012345" }).returning();
     await db.insert(schema.vehicle).values({ garageId, customerId: c!.id, variantId: variant!.id, make: "Test", model: "Swift", registrationNo: "RJ-14-CB-7781", registrationKey: `RJ14CB${stamp}`, qrToken: `qr-pm-${stamp}` });
+    const blockedMake = await vehicles.deleteMake(make!.id);
+    expect(blockedMake).toMatchObject({ ok: false, message: expect.stringMatching(/1 vehicle across garages use its models\. Set it to Inactive/) });
+    const blockedModel = await vehicles.deleteModel(model!.id);
+    expect(blockedModel).toMatchObject({ ok: false, message: expect.stringMatching(/1 vehicle across garages use its variants/) });
     const blockedVariant = await vehicles.deleteVariant(variant!.id);
     expect(blockedVariant.ok).toBe(false);
     if (!blockedVariant.ok) expect(blockedVariant.message).toMatch(/1 vehicle across garages/);
@@ -166,6 +166,18 @@ describe.skipIf(!url)("platform masters (integration)", () => {
     expect((await vehicles.deleteVariant(cng!.id)).ok).toBe(true);
     const deleted = await db.select().from(schema.activityLog).where(and(eq(schema.activityLog.entityId, cng!.id), eq(schema.activityLog.action, "delete")));
     expect(deleted).toHaveLength(1);
+
+    // Nothing in a garage uses this make: it goes with its models and variants, in one audited delete.
+    const [spare] = await db.insert(schema.vehicleMake).values({ name: T("Spare Motors"), segment: "mass_market" }).returning();
+    const [m1] = await db.insert(schema.vehicleModel).values({ makeId: spare!.id, name: "Alto" }).returning();
+    await db.insert(schema.vehicleModel).values({ makeId: spare!.id, name: "Celerio" });
+    await db.insert(schema.vehicleVariant).values([{ modelId: m1!.id, name: "LXi", fuel: "petrol", transmission: "manual" }, { modelId: m1!.id, name: "VXi", fuel: "petrol", transmission: "manual" }]);
+    const gone = await vehicles.deleteMake(spare!.id);
+    expect(gone).toMatchObject({ ok: true, message: `Deleted ${T("Spare Motors")} with 2 models and 2 variants.` });
+    expect(await db.select().from(schema.vehicleModel).where(eq(schema.vehicleModel.makeId, spare!.id))).toHaveLength(0);
+    expect(await db.select().from(schema.vehicleVariant).where(eq(schema.vehicleVariant.modelId, m1!.id))).toHaveLength(0);
+    const [audit] = await db.select().from(schema.activityLog).where(and(eq(schema.activityLog.entityId, spare!.id), eq(schema.activityLog.action, "delete")));
+    expect(audit!.summary).toBe(`Deleted manufacturer ${T("Spare Motors")} with 2 models and 2 variants`);
   });
 
   it("appends new categories and reorders them with up/down", async () => {
@@ -319,16 +331,58 @@ describe.skipIf(!url)("platform masters (integration)", () => {
     expect((await locations.saveCity(null, { stateId, name: "TESTPUR" })).ok).toBe(false);
     const cityId = city.ok ? city.data.id : "";
 
-    expect((await locations.deleteState(stateId)).ok).toBe(false); // has a city
+    // A customer in one of its cities keeps the city and the state.
     const garageId = await newGarage("Location Garage");
-    await db.insert(schema.customer).values({ garageId, code: "CU-0002", name: "Neha Joshi", phone: "+919829000002", cityId, stateId });
+    await db.insert(schema.customer).values({ garageId, code: "CU-0002", name: "Neha Joshi", phone: "+919829000002", cityId });
     const usedCity = await locations.deleteCity(cityId);
     expect(usedCity.ok).toBe(false);
     if (!usedCity.ok) expect(usedCity.message).toMatch(/customers use it/);
+    expect(await locations.deleteState(stateId)).toMatchObject({ ok: false, message: expect.stringMatching(/use it or its cities/) });
 
+    // Once nothing uses them, the state goes with its cities.
     await db.delete(schema.customer).where(eq(schema.customer.garageId, garageId));
-    expect((await locations.deleteCity(cityId)).ok).toBe(true);
-    expect((await locations.deleteState(stateId)).ok).toBe(true);
+    expect((await locations.saveCity(null, { stateId, name: "Second Testpur" })).ok).toBe(true);
+    expect(await locations.deleteState(stateId)).toMatchObject({ ok: true, message: `Deleted ${T("Pradesh")} with 2 cities.` });
+    expect(await db.select().from(schema.city).where(eq(schema.city.stateId, stateId))).toHaveLength(0);
+  });
+
+  it("lets a Super Admin delete in-use masters; garage records keep their copy, invoices keep their state", async () => {
+    signIn();
+    const garageId = await newGarage("Override Garage");
+    const [make] = await db.insert(schema.vehicleMake).values({ name: T("Override Motors"), segment: "mass_market" }).returning();
+    const [model] = await db.insert(schema.vehicleModel).values({ makeId: make!.id, name: "Dzire" }).returning();
+    const [variant] = await db.insert(schema.vehicleVariant).values({ modelId: model!.id, name: "ZXi", fuel: "petrol", transmission: "manual" }).returning();
+    const [cust] = await db.insert(schema.customer).values({ garageId, code: "CU-0009", name: "Arjun Mehta", phone: "+919829000009" }).returning();
+    const [veh] = await db
+      .insert(schema.vehicle)
+      .values({ garageId, customerId: cust!.id, variantId: variant!.id, make: "Override Motors", model: "Dzire", registrationNo: "RJ-14-OV-1001", registrationKey: `RJ14OV${stamp}`, qrToken: `qr-ov-${stamp}` })
+      .returning();
+
+    // An Admin can't override; the in-use reason stands.
+    expect(await vehicles.deleteMake(make!.id, true)).toMatchObject({ ok: false, message: expect.stringMatching(/Super Admin/) });
+    expect(await vehicles.deleteMake(make!.id)).toMatchObject({ ok: false, message: expect.stringMatching(/1 vehicle across garages/) });
+
+    // A Super Admin can: the vehicle keeps its make and model text and loses the variant link.
+    signIn(ALL_MASTERS, "super_admin");
+    expect(await vehicles.deleteMake(make!.id, true)).toMatchObject({ ok: true, message: expect.stringMatching(/with 1 model and 1 variant\. Garage records keep their own copy/) });
+    const [after] = await db.select().from(schema.vehicle).where(eq(schema.vehicle.id, veh!.id));
+    expect(after).toMatchObject({ variantId: null, make: "Override Motors", model: "Dzire" });
+    const [audit] = await db.select().from(schema.activityLog).where(and(eq(schema.activityLog.entityId, make!.id), eq(schema.activityLog.action, "delete")));
+    expect(audit!.summary).toMatch(/Super Admin override: 1 vehicle across garages use its models/);
+
+    // A state on an issued invoice stays, even for a Super Admin.
+    const st = await locations.saveState(null, { name: T("Taxland"), code: "TX", gstCode: "97", isUnionTerritory: false });
+    const stateId = st.ok ? st.data.id : "";
+    const [br] = await db.insert(schema.branch).values({ garageId, code: "MAIN", name: "Main", stateId }).returning();
+    const [inv] = await db.insert(schema.invoice).values({ garageId, branchId: br!.id, customerId: cust!.id, customerName: "Arjun Mehta", placeOfSupplyStateId: stateId }).returning();
+    expect(await locations.deleteState(stateId, true)).toMatchObject({ ok: false, message: expect.stringMatching(/tax records/) });
+    await db.delete(schema.invoice).where(eq(schema.invoice.id, inv!.id));
+    // Without invoices, the override goes through and the branch keeps its address without the state.
+    expect(await locations.deleteState(stateId)).toMatchObject({ ok: false, message: expect.stringMatching(/branches or customers use it/) });
+    expect((await locations.deleteState(stateId, true)).ok).toBe(true);
+    const [b] = await db.select().from(schema.branch).where(eq(schema.branch.id, br!.id));
+    expect(b!.stateId).toBeNull();
+    signIn();
   });
 
   it("keeps part categories and brands unique and protects ones garages use", async () => {
