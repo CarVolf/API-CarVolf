@@ -50,7 +50,15 @@ const gstRate = z
   .transform(Number);
 
 export const addLineSchema = z.discriminatedUnion("kind", [
-  z.object({ kind: z.literal("service"), garageServiceId: z.uuid("Choose a service."), quantity: qty, unitPrice: rupees, discount: optionalRupees }),
+  z.object({
+    kind: z.literal("service"),
+    garageServiceId: z.uuid("Choose a service."),
+    quantity: qty,
+    unitPrice: rupees,
+    discount: optionalRupees,
+    /** Parts the service uses, ticked in the form; added at their selling price. */
+    parts: z.array(z.object({ partId: z.uuid(), quantity: qty })).max(30).optional(),
+  }),
   z.object({ kind: z.literal("part"), partId: z.uuid("Choose a part."), quantity: qty, unitPrice: rupees, discount: optionalRupees }),
   z.object({
     kind: z.literal("labour"),
@@ -117,3 +125,18 @@ export function indiaDateTime(date: string, time?: string | null): Date {
 export function paiseToInput(paise: number): string {
   return paise % 100 === 0 ? String(paise / 100) : (paise / 100).toFixed(2);
 }
+
+export const INSPECTION_RESULTS = ["ok", "attention", "issue"] as const;
+
+/** One inspection point (the photo travels separately as a file). */
+export const inspectionPointSchema = z.object({
+  title: z.string().trim().min(1, "Name the part or area checked.").max(120, "Keep the name under 120 characters."),
+  result: z.enum(INSPECTION_RESULTS, "Choose the condition."),
+  note: z
+    .string()
+    .trim()
+    .max(500, "Keep the note under 500 characters.")
+    .transform((v) => v || null),
+});
+
+export type InspectionPointInput = z.input<typeof inspectionPointSchema>;

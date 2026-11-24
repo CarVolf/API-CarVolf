@@ -12,12 +12,16 @@ import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { FormField } from "@/components/forms/form-field";
+import { FormSelect } from "@/components/forms/fields";
+import { GARAGE_TYPE_LABELS, GARAGE_TYPES } from "@/features/platform/garages/schemas";
 import { useUnsavedChanges } from "@/components/forms/use-unsaved-changes";
 import { BusinessHoursGrid } from "@/features/settings/business-hours-grid";
 import { PendingChangeNote } from "@/features/settings/pending-change";
 import { cn } from "@/lib/utils";
 import { updateGarageProfile } from "./actions";
 import { garageProfileSchema, PREFERENCES, SERVICES_OFFERED, SOCIAL_LINKS, type GarageProfileInput } from "./schemas";
+
+const TYPE_OPTIONS = GARAGE_TYPES.map((t) => ({ value: t, label: GARAGE_TYPE_LABELS[t] }));
 
 export function GarageProfileForm({
   defaults,
@@ -84,14 +88,38 @@ export function GarageProfileForm({
                 {(p) => <Input {...p} {...register("email")} type="email" />}
               </FormField>
             </div>
-            <div className="grid gap-4 sm:grid-cols-[1fr_160px]">
+            <div className="grid gap-4 sm:grid-cols-[1fr_1fr_160px]">
               <FormField label="Website" error={errors.website?.message}>
                 {(p) => <Input {...p} {...register("website")} placeholder="www.example.in" />}
+              </FormField>
+              <FormField label="Business Type" required error={errors.businessType?.message}>
+                {(p) => <FormSelect {...p} control={control} name="businessType" options={TYPE_OPTIONS} disabled={!canEdit} />}
               </FormField>
               <FormField label="Established" error={errors.establishedYear?.message}>
                 {(p) => <Input {...p} {...register("establishedYear")} inputMode="numeric" maxLength={4} placeholder="2012" className="tabular-nums" />}
               </FormField>
             </div>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle>Owner Details</CardTitle>
+            <CardDescription>Who CarVolf contacts about the account. Not shown to customers.</CardDescription>
+          </CardHeader>
+          <CardContent className="grid gap-4 sm:grid-cols-2">
+            <FormField label="Owner Name" error={errors.owner?.name?.message}>
+              {(p) => <Input {...p} {...register("owner.name")} autoComplete="off" placeholder="Rajesh Patil" />}
+            </FormField>
+            <FormField label="Designation" error={errors.owner?.designation?.message}>
+              {(p) => <Input {...p} {...register("owner.designation")} autoComplete="off" placeholder="Proprietor" />}
+            </FormField>
+            <FormField label="Owner Mobile" error={errors.owner?.phone?.message}>
+              {(p) => <Input {...p} {...register("owner.phone")} inputMode="tel" autoComplete="off" placeholder="98765 43210" />}
+            </FormField>
+            <FormField label="Owner Email" error={errors.owner?.email?.message}>
+              {(p) => <Input {...p} {...register("owner.email")} type="email" autoComplete="off" placeholder="rajesh.patil@gmail.com" />}
+            </FormField>
           </CardContent>
         </Card>
 

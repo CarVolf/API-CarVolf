@@ -12,6 +12,8 @@ import { getBrandAssets } from "@/features/platform/branding/queries";
 import { getGarageProfile } from "@/features/garage-profile/queries";
 import { daysLeft } from "@/features/garage-profile/schemas";
 import { garageStatus } from "@/config/status";
+import { CopyButton } from "@/features/garage-profile/copy-button";
+import { GARAGE_TYPE_LABELS } from "@/features/platform/garages/schemas";
 import { can } from "@/lib/access";
 import { formatDate, formatNumber } from "@/lib/format";
 import { requireModule } from "@/server/auth/session";
@@ -59,6 +61,8 @@ export default async function GarageProfilePage() {
               email: g.email ?? "",
               website: g.website ?? "",
               establishedYear: g.establishedYear ? String(g.establishedYear) : "",
+              businessType: g.type,
+              owner: { name: p.owner.name ?? "", phone: p.owner.phone ? formatMobile(p.owner.phone) : "", email: p.owner.email ?? "", designation: p.owner.designation ?? "" },
               services: p.services,
               hours: p.hours,
               social: {
@@ -66,6 +70,8 @@ export default async function GarageProfilePage() {
                 instagram: p.social.instagram ?? "",
                 youtube: p.social.youtube ?? "",
                 googleMaps: p.social.googleMaps ?? "",
+                x: p.social.x ?? "",
+                linkedin: p.social.linkedin ?? "",
               },
               preferences: p.preferences,
             }}
@@ -84,6 +90,7 @@ export default async function GarageProfilePage() {
                   ["Status", <StatusBadge key="s" tone={status.color}>{status.label}</StatusBadge>],
                   ["Garage Code", <span key="c" className="font-mono">{g.code}</span>],
                   ["Plan", sub ? `${sub.planName} · ${sub.cycle === "yearly" ? "Yearly" : "Monthly"}${sub.status === "trialing" ? " (Trial)" : ""}` : "No active plan"],
+                  ["Member Since", formatDate(g.createdAt)],
                   ["Valid Till", validTill ? `${formatDate(validTill)} · ${daysLeft(validTill)} days left` : null],
                 ]}
               />
@@ -106,8 +113,45 @@ export default async function GarageProfilePage() {
                   ["Branches", <span key="b" className="tabular-nums">{formatNumber(data.counts.branches)}</span>],
                   ["Active Staff", <span key="s" className="tabular-nums">{formatNumber(data.counts.activeStaff)}</span>],
                   ["Customers", <span key="c" className="tabular-nums">{formatNumber(data.counts.customers)}</span>],
+                  ["Vehicles", <span key="v" className="tabular-nums">{formatNumber(data.counts.vehicles)}</span>],
+                  ["Job Cards", <span key="j" className="tabular-nums">{formatNumber(data.counts.jobCards)}</span>],
                 ]}
               />
+            </CardContent>
+          </Card>
+          <Card>
+            <CardHeader>
+              <CardTitle>Payments</CardTitle>
+            </CardHeader>
+            <CardContent className="flex flex-col gap-3">
+              {pb ? (
+                <>
+                  <DetailList
+                    columns={1}
+                    items={[
+                      ["UPI ID", pb.upiId ? <span key="u" className="font-mono">{pb.upiId}</span> : "Not set"],
+                      ["Account Holder", pb.payments.bank.holder ?? null],
+                      ["Bank", pb.payments.bank.bankName ?? null],
+                      ["Account Number", pb.payments.bank.accountNumber ? <span key="a" className="font-mono">{pb.payments.bank.accountNumber}</span> : null],
+                      ["IFSC", pb.payments.bank.ifsc ? <span key="i" className="font-mono">{pb.payments.bank.ifsc}</span> : null],
+                      ["Accepts", pb.payments.methods.length ? pb.payments.methods.join(", ") : null],
+                    ]}
+                  />
+                  {pb.upiId && (
+                    <div>
+                      <CopyButton value={pb.upiId} label="Copy UPI ID" />
+                    </div>
+                  )}
+                  <p className="text-xs text-muted-foreground">From {pb.name}, the primary branch. Invoices show these details for payment.</p>
+                  {can(ctx.access, "branches") && (
+                    <Link href={`/branches/${pb.id}`} className="text-sm text-primary hover:underline">
+                      Edit Payment Details
+                    </Link>
+                  )}
+                </>
+              ) : (
+                <p className="text-sm text-muted-foreground">Add a primary branch to set UPI and bank details.</p>
+              )}
             </CardContent>
           </Card>
           <Card>
@@ -118,6 +162,8 @@ export default async function GarageProfilePage() {
               <DetailList
                 columns={1}
                 items={[
+                  ["Business Name", g.legalName ?? null],
+                  ["Business Type", GARAGE_TYPE_LABELS[g.type]],
                   ["GSTIN", g.gstin ? <span key="g" className="font-mono">{g.gstin}</span> : null],
                   [
                     "Registered Address",
@@ -126,7 +172,7 @@ export default async function GarageProfilePage() {
                 ]}
               />
               <p className="mt-3 text-xs text-muted-foreground">
-                Change GSTIN in Settings and the address on the primary branch. Both need CarVolf approval.
+                Change the business name and GSTIN in Settings and the address on the primary branch. GSTIN and address need CarVolf approval.
               </p>
               {pb && can(ctx.access, "branches") && (
                 <Link href={`/branches/${pb.id}`} className="mt-2 inline-block text-sm text-primary hover:underline">

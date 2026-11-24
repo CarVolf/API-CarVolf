@@ -1,17 +1,14 @@
 import type { Metadata } from "next";
 import { Building2, Layers, List, SlidersHorizontal } from "lucide-react";
-import { RouteTabs } from "@/components/layout/route-tabs";
 import { PageHeader } from "@/components/layout/page-header";
 import { StatCard } from "@/components/layout/stat-card";
-import { TabsRow } from "@/components/layout/tabs-row";
 import { Card } from "@/components/ui/card";
 import { MasterTabs } from "@/features/platform/masters/master-tabs";
-import { listCatalogue, listServiceCategories, serviceScopeSummary } from "@/features/platform/masters/service-queries";
+import { listCatalogue, listServiceCategories, partTypeOptions, serviceScopeSummary } from "@/features/platform/masters/service-queries";
 import { CatalogueTable, CategoryList, ScopeFilters, type ScopeKind } from "@/features/platform/masters/service-master-ui";
 import { AddServiceButton } from "@/features/platform/masters/service-ui";
 import { formatNumber } from "@/lib/format";
 import { requirePlatform } from "@/server/auth/session";
-import { SERVICE_TABS } from "./tabs";
 
 export const metadata: Metadata = { title: "Service Master" };
 
@@ -23,7 +20,7 @@ export default async function ServiceMasterPage({ searchParams }: PageProps<"/ad
   const sp = await searchParams;
   const q = str(sp.q);
   const raw = { stateId: str(sp.state), garageId: str(sp.garage) };
-  const categories = await listServiceCategories();
+  const [categories, partTypes] = await Promise.all([listServiceCategories(), partTypeOptions()]);
   const category = categories.find((c) => c.id === str(sp.category));
   const [summary, rows] = await Promise.all([serviceScopeSummary(raw), listCatalogue({ categoryId: category?.id, q }, raw)]);
   const totalServices = categories.reduce((n, c) => n + c.services, 0);
@@ -47,10 +44,7 @@ export default async function ServiceMasterPage({ searchParams }: PageProps<"/ad
         title="Service Master"
         description="Service categories and the services under each, offered across garages. Garages follow their plan unless customised."
       />
-      <MasterTabs actions={<AddServiceButton categories={categories} defaultCategoryId={category?.id} />} />
-      <TabsRow>
-        <RouteTabs variant="segmented" tabs={SERVICE_TABS} label="Service master views" className="mb-0" />
-      </TabsRow>
+      <MasterTabs actions={<AddServiceButton categories={categories} partTypes={partTypes} defaultCategoryId={category?.id} />} />
       <div className="mb-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard label="Categories" value={categories.length} icon={Layers} />
         <StatCard label="Services" value={totalServices} icon={List} />
@@ -65,7 +59,7 @@ export default async function ServiceMasterPage({ searchParams }: PageProps<"/ad
           <CategoryList categories={categories} activeId={category?.id} />
         </Card>
         <Card className="gap-0 overflow-hidden py-0">
-          <CatalogueTable rows={rows} categories={categories} scope={scope} heading={category?.name ?? "All Services"} caption={caption} searching={Boolean(q)} oneCategory={Boolean(category)} />
+          <CatalogueTable rows={rows} categories={categories} partTypes={partTypes} scope={scope} heading={category?.name ?? "All Services"} caption={caption} searching={Boolean(q)} oneCategory={Boolean(category)} />
         </Card>
       </div>
     </>

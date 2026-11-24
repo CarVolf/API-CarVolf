@@ -3,7 +3,7 @@
 import { randomUUID } from "node:crypto";
 import { and, eq, isNull } from "drizzle-orm";
 import { db } from "@/server/db";
-import { platformAdmin, user, verification } from "@/server/db/schema";
+import { platformAdmin, staff, user, verification } from "@/server/db/schema";
 import type { Tx } from "@/server/db/types";
 import { auth } from "@/server/auth/auth";
 import { assertPlatform, ForbiddenError, type PlatformContext } from "@/server/auth/session";
@@ -135,13 +135,25 @@ export async function updateAdmin(id: string, input: UpdateAdminInput): Promise<
     const supers = await lockedSuperAdminCount(tx);
     const [target] = await tx.select().from(platformAdmin).where(eq(platformAdmin.id, id)).for("update");
     if (!target) return "This admin no longer exists.";
-    const [login] = await tx.select({ email: user.email, phone: user.phone, recoveryEmail: user.recoveryEmail }).from(user).where(eq(user.id, target.userId));
+    const [login] = await tx
+      .select({ name: user.name, email: user.email, phone: user.phone, recoveryEmail: user.recoveryEmail, dateOfBirth: user.dateOfBirth, gender: user.gender, department: user.department, bio: user.bio })
+      .from(user)
+      .where(eq(user.id, target.userId));
     if (!login) return "This admin no longer exists.";
     if (v.recoveryEmail && v.recoveryEmail === login.email) return { field: "recoveryEmail", message: SAME_AS_SIGN_IN };
 
     const sameAreas = JSON.stringify([...target.areas].sort()) === JSON.stringify(v.areas);
     const accessChanged = target.role !== v.role || !sameAreas;
-    const contactChanged = (login.phone ?? null) !== (v.phone ?? null) || (login.recoveryEmail ?? null) !== (v.recoveryEmail ?? null);
+    const details = {
+      name: v.name ?? login.name,
+      phone: v.phone ?? null,
+      recoveryEmail: v.recoveryEmail ?? null,
+      dateOfBirth: v.dateOfBirth ?? null,
+      gender: v.gender ?? null,
+      department: v.department ?? null,
+      bio: v.bio ?? null,
+    };
+    const changedKeys = (Object.keys(details) as (keyof typeof details)[]).filter((k) => (details[k] ?? null) !== (login[k] ?? null));
     if (accessChanged) {
       const blocked = adminChangeBlocked(ctx.user.id, target, { role: v.role }, supers);
       if (blocked) return blocked;
@@ -155,15 +167,17 @@ export async function updateAdmin(id: string, input: UpdateAdminInput): Promise<
         after: { role: v.role, areas: v.areas },
       });
     }
-    if (contactChanged) {
-      await tx.update(user).set({ phone: v.phone ?? null, recoveryEmail: v.recoveryEmail ?? null, updatedAt: new Date() }).where(eq(user.id, target.userId));
+    if (changedKeys.length) {
+      await tx.update(user).set({ ...details, updatedAt: new Date() }).where(eq(user.id, target.userId));
+      // tenant-scope: the same person's staff records keep their name in step, as My Profile does
+      if (changedKeys.includes("name")) await tx.update(staff).set({ name: details.name, updatedAt: new Date() }).where(and(eq(staff.userId, target.userId), isNull(staff.deletedAt)));
       await logPlatformActivity(tx, ctx, null, {
         action: "update",
         entityType: "platform_admin",
         entityId: id,
-        summary: `Updated contact details for ${login.email}`,
-        before: { phone: login.phone, recoveryEmail: login.recoveryEmail },
-        after: { phone: v.phone ?? null, recoveryEmail: v.recoveryEmail ?? null },
+        summary: `Updated details for ${login.email}`,
+        before: Object.fromEntries(changedKeys.map((k) => [k, login[k] ?? null])),
+        after: Object.fromEntries(changedKeys.map((k) => [k, details[k]])),
       });
     }
     return null;

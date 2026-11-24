@@ -314,6 +314,29 @@ export const workOrderRecommendation = pgTable(
   (t) => [index("wo_recommendation_vehicle_idx").on(t.vehicleId, t.resolvedJobId)],
 );
 
+/**
+ * A point an engineer records on the job card, usually from a phone by scanning the job card's
+ * QR: what was checked, its condition, and a photo of the defective part.
+ */
+export const workOrderInspectionPoint = pgTable(
+  "work_order_inspection_point",
+  {
+    id: pk(),
+    garageId: garageId(),
+    workOrderId: uuid()
+      .notNull()
+      .references(() => workOrder.id, { onDelete: "cascade" }),
+    title: text().notNull(),
+    result: inspectionResult().notNull(),
+    note: text(),
+    /** Public image URL from src/server/storage.ts. */
+    photoUrl: text(),
+    createdBy: text().references(() => user.id, { onDelete: "set null" }),
+    ...timestamps,
+  },
+  (t) => [index("wo_inspection_point_wo_idx").on(t.workOrderId, t.createdAt)],
+);
+
 // ---------- Quality control ----------
 
 export const qcCheck = pgTable(

@@ -31,8 +31,10 @@ export async function updateGarageProfile(input: GarageProfileInput): Promise<Ac
   const [before] = await db.select().from(garage).where(eq(garage.id, ctx.garage.id));
   if (!before) return { ok: false, message: "This garage no longer exists." };
 
+  const owner = { name: v.owner.name, phone: v.owner.phone, email: v.owner.email, designation: v.owner.designation };
   const profile = {
     ...(before.profile ?? {}),
+    owner,
     services: v.services,
     hours: v.hours,
     social: v.social,
@@ -45,9 +47,10 @@ export async function updateGarageProfile(input: GarageProfileInput): Promise<Ac
     email: v.email ?? null,
     website: v.website ?? null,
     establishedYear: v.establishedYear ?? null,
+    type: v.businessType,
   };
   const prevProfile = parseGarageProfile(before.profile);
-  const nextProfile = { services: v.services, hours: v.hours, social: v.social, preferences: v.preferences };
+  const nextProfile = { owner: JSON.parse(JSON.stringify(owner)) as typeof owner, services: v.services, hours: v.hours, social: v.social, preferences: v.preferences };
 
   const after: Record<string, unknown> = {};
   const prev: Record<string, unknown> = {};

@@ -96,7 +96,7 @@ export default async function PlansPage({ searchParams }: PageProps<"/admin/plan
                   </TableCell>
                   {canEdit && (
                     <TableCell className="py-1.5 text-right">
-                      <PlanRowMenu planId={p.id} planName={p.name} />
+                      <PlanRowMenu planId={p.id} planName={p.name} liveGarages={p.liveGarages} everUsed={p.everUsed} />
                     </TableCell>
                   )}
                 </TableRow>

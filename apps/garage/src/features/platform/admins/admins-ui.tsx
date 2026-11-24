@@ -21,6 +21,8 @@ import { PLATFORM_AREAS, type PlatformArea } from "@/config/modules";
 import { formatDate } from "@/lib/format";
 import { formatMobile } from "@/lib/validation";
 import { inviteAdmin, resendAdminInvite, setAdminStatus, updateAdmin } from "./actions";
+import { PersonalFields } from "@/features/account/profile-forms";
+import { GENDERS } from "@/features/account/schemas";
 import type { AdminRow } from "./queries";
 import { ADMIN_ROLE_LABELS, ADMIN_ROLES, AREA_LABELS, inviteAdminSchema, updateAdminSchema, type InviteAdminInput, type InviteLink, type UpdateAdminInput } from "./schemas";
 import { recordStatus, markerColor } from "@/config/status";
@@ -210,13 +212,24 @@ function ContactFields({
 function EditAccessDialog({ row, open, onClose }: { row: AdminRow; open: boolean; onClose: () => void }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
-  const { register, handleSubmit, control, formState, setError } = useForm<UpdateAdminInput>({
+  const form = useForm<UpdateAdminInput>({
     resolver: zodResolver(updateAdminSchema, undefined, { raw: true }) as never,
-    defaultValues: { phone: row.phone ? formatMobile(row.phone) : "", recoveryEmail: row.recoveryEmail ?? "", role: row.role, areas: row.areas },
+    defaultValues: {
+      name: row.name,
+      phone: row.phone ? formatMobile(row.phone) : "",
+      recoveryEmail: row.recoveryEmail ?? "",
+      dateOfBirth: row.dateOfBirth ?? "",
+      gender: (GENDERS as readonly string[]).includes(row.gender ?? "") ? (row.gender as (typeof GENDERS)[number]) : "",
+      department: row.department ?? "",
+      bio: row.bio ?? "",
+      role: row.role,
+      areas: row.areas,
+    },
   });
+  const { register, handleSubmit, control, formState, setError } = form;
   return (
     <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="sm:max-w-lg">
+      <DialogContent className="sm:max-w-2xl">
         <DialogHeader>
           <DialogTitle>Edit {row.name}</DialogTitle>
           <DialogDescription>{row.email}</DialogDescription>
@@ -225,7 +238,7 @@ function EditAccessDialog({ row, open, onClose }: { row: AdminRow; open: boolean
           id="edit-admin-form"
           method="post"
           noValidate
-          className="flex flex-col gap-4"
+          className="flex max-h-[65vh] flex-col gap-4 overflow-y-auto pr-1"
           onSubmit={handleSubmit((v) =>
             startTransition(async () => {
               const r = await updateAdmin(row.id, v);
@@ -240,7 +253,11 @@ function EditAccessDialog({ row, open, onClose }: { row: AdminRow; open: boolean
             }),
           )}
         >
+          <FormField label="Name" required error={formState.errors.name?.message}>
+            {(p) => <Input {...p} {...register("name")} autoComplete="off" />}
+          </FormField>
           <ContactFields register={register as never} errors={formState.errors} />
+          <PersonalFields form={form} />
           <AccessFields control={control} error={formState.errors.areas?.message} />
         </form>
         <DialogFooter>

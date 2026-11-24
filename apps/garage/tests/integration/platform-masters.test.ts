@@ -217,11 +217,35 @@ describe.skipIf(!url)("platform masters (integration)", () => {
 
     const [p] = await db.insert(schema.plan).values({ code: `pm-${stamp}`, name: T("Plan") }).returning();
     created.plans.push(p!.id);
+    // Plans → Plan Services: Super Admin with the Plans area only.
+    expect((await services.setPlanService(svc!.id, p!.id, true)).ok).toBe(false);
+    signIn([...ALL_MASTERS, "plans"], "super_admin");
+    // A second active service, in its own category so the other tests' counts stay put.
+    const beta = await services.saveServiceCategory(null, { name: T("Beta") });
+    expect(beta.ok).toBe(true);
+    expect((await services.saveService(null, { categoryId: beta.ok ? beta.data.id : "", name: T("Wheel Balancing"), description: "", sacCode: "9987", price: "399", minutes: "30", taxRate: "1800", status: "active" })).ok).toBe(true);
+    const listed = async () => (await db.select({ id: schema.planService.serviceId }).from(schema.planService).where(eq(schema.planService.planId, p!.id))).map((r) => r.id);
+    const activeCount = (await db.select({ id: schema.serviceMaster.id }).from(schema.serviceMaster).where(eq(schema.serviceMaster.status, "active"))).length;
+
+    // A new plan has no list: it offers every active service, so ticking one changes nothing.
     expect((await services.setPlanService(svc!.id, p!.id, true)).ok).toBe(true);
+    expect(await listed()).toHaveLength(0);
+    // Unticking one gives the plan its own list: every active service except that one.
+    expect(await services.setPlanService(svc!.id, p!.id, false)).toMatchObject({ ok: true });
+    expect((await listed()).length).toBe(activeCount - 1);
+    expect(await listed()).not.toContain(svc!.id);
+    expect((await services.setPlanService(svc!.id, p!.id, true)).ok).toBe(true);
+    expect(await listed()).toContain(svc!.id);
     expect((await services.setPlanService(svc!.id, p!.id, true)).ok).toBe(true); // idempotent
-    expect(await db.select().from(schema.planService).where(eq(schema.planService.planId, p!.id))).toHaveLength(1);
-    expect((await services.setPlanService(svc!.id, p!.id, false)).ok).toBe(true);
-    expect(await db.select().from(schema.planService).where(eq(schema.planService.planId, p!.id))).toHaveLength(0);
+    expect((await listed()).length).toBe(activeCount);
+    // Back to following Service Master.
+    expect(await services.offerAllServicesOnPlan(p!.id)).toMatchObject({ ok: true });
+    expect(await listed()).toHaveLength(0);
+    // The last service on a list can't go: an empty list would mean every service again.
+    await db.insert(schema.planService).values({ planId: p!.id, serviceId: svc!.id });
+    expect(await services.setPlanService(svc!.id, p!.id, false)).toMatchObject({ ok: false, message: expect.stringMatching(/only service/) });
+    expect(await listed()).toEqual([svc!.id]);
+    signIn();
   });
 
   it("bulk reset writes only the selected garages and logs one entry per garage", async () => {
@@ -344,6 +368,36 @@ describe.skipIf(!url)("platform masters (integration)", () => {
     expect((await locations.saveCity(null, { stateId, name: "Second Testpur" })).ok).toBe(true);
     expect(await locations.deleteState(stateId)).toMatchObject({ ok: true, message: `Deleted ${T("Pradesh")} with 2 cities.` });
     expect(await db.select().from(schema.city).where(eq(schema.city.stateId, stateId))).toHaveLength(0);
+  });
+
+  it("passes master service edits on to garages' untouched copies, and adds new services to plans that offer them", async () => {
+    signIn();
+    const garageA = await newGarage("Sync A");
+    const garageB = await newGarage("Sync B");
+    const [p] = await db.insert(schema.plan).values({ code: `sync-${stamp}`, name: T("Sync Plan") }).returning();
+    created.plans.push(p!.id);
+    const now = new Date();
+    await db.insert(schema.garageSubscription).values([garageA, garageB].map((garageId) => ({ garageId, planId: p!.id, status: "active" as const, currentPeriodStart: now, currentPeriodEnd: new Date(now.getTime() + 864e5) })));
+    const gamma = await services.saveServiceCategory(null, { name: T("Gamma") });
+    const base = { categoryId: gamma.ok ? gamma.data.id : "", description: "", sacCode: "9987", price: "500", minutes: "60", taxRate: "1800", status: "active" as const };
+
+    // New active service: both garages on the plan (no service list = everything) get it.
+    const made = await services.saveService(null, { ...base, name: T("Nitrogen Fill") });
+    const sid = made.ok ? made.data.id : "";
+    const copies = async () => db.select().from(schema.garageService).where(eq(schema.garageService.serviceMasterId, sid));
+    expect((await copies()).map((c) => c.garageId).sort()).toEqual([garageA, garageB].sort());
+
+    // Garage B sets its own price; then the master's name and price change.
+    await db.update(schema.garageService).set({ price: 450_00 }).where(and(eq(schema.garageService.serviceMasterId, sid), eq(schema.garageService.garageId, garageB)));
+    expect((await services.saveService(sid, { ...base, name: T("Nitrogen Tyre Fill"), price: "600" })).ok).toBe(true);
+    const by = Object.fromEntries((await copies()).map((c) => [c.garageId, c]));
+    expect(by[garageA]).toMatchObject({ name: T("Nitrogen Tyre Fill"), price: 600_00 });
+    expect(by[garageB]).toMatchObject({ name: T("Nitrogen Tyre Fill"), price: 450_00 }); // its own price stays
+
+    // Switched off and on again: no duplicate copies.
+    expect((await services.saveService(sid, { ...base, name: T("Nitrogen Tyre Fill"), price: "600", status: "inactive" })).ok).toBe(true);
+    expect((await services.saveService(sid, { ...base, name: T("Nitrogen Tyre Fill"), price: "600" })).ok).toBe(true);
+    expect(await copies()).toHaveLength(2);
   });
 
   it("lets a Super Admin delete in-use masters; garage records keep their copy, invoices keep their state", async () => {

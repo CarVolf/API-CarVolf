@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { Controller, useFieldArray, useWatch, type FieldErrors, type UseFormReturn } from "react-hook-form";
 import { Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -12,7 +12,7 @@ import { SelectInput } from "@/components/forms/fields";
 import { CatalogPicker, type CatalogGroup } from "@/components/forms/catalog-picker";
 import { formatRateBp, TAX_RATE_OPTIONS } from "@/features/settings/settings-schemas";
 import { formatDuration, formatINR, formatPricePaise } from "@/lib/format";
-import { formatQty, toMilli } from "@/lib/quantity";
+import { formatQty, fromMilli, toMilli } from "@/lib/quantity";
 import {
   CHARGE_KIND_LABELS,
   CHARGE_KINDS,
@@ -133,11 +133,14 @@ export function LineCards({
   options,
   keep = { services: [], parts: [] },
   partsHint,
+  autoAddParts = false,
 }: {
   form: LinesForm;
   options: EstimateFormOptions;
   keep?: { services: string[]; parts: string[] };
   partsHint: string;
+  /** Job cards: picking a service also adds the parts it uses (Settings → Service Parts). */
+  autoAddParts?: boolean;
 }) {
   const { register, control, setValue, formState } = form;
   const errors = formState.errors;
@@ -146,6 +149,23 @@ export function LineCards({
   const charges = useFieldArray({ control, name: "charges" });
   const values = useWatch({ control }) as Partial<LinesValues>;
   const withGst = values.withGst ?? true;
+  const [partsNote, setPartsNote] = useState<string | null>(null);
+
+  /** Add the parts a service uses that aren't on the document yet, and say what was added. */
+  function addServiceParts(service: EstimateFormOptions["services"][number]) {
+    const onDoc = new Set((form.getValues("parts") ?? []).map((p) => p?.partId).filter(Boolean));
+    const added: string[] = [];
+    for (const p of service.parts) {
+      if (onDoc.has(p.partId)) continue;
+      parts.append({ partId: p.partId, description: p.name, quantity: fromMilli(toMilli(p.quantity)), unitPrice: paiseToInput(p.unitPrice), taxRate: String(p.taxRate) });
+      added.push(`${p.name} × ${fromMilli(toMilli(p.quantity))}`);
+    }
+    const missing = service.missingParts.map((m) => m.typeName);
+    if (!added.length && !missing.length) return setPartsNote(null);
+    setPartsNote(
+      [added.length ? `Added for ${service.name}: ${added.join(", ")}.` : null, missing.length ? `No ${missing.join(" or ")} in your inventory; add it yourself.` : null].filter(Boolean).join(" "),
+    );
+  }
 
   const svcById = useMemo(() => new Map(options.services.map((s) => [s.id, s])), [options.services]);
   const partById = useMemo(() => new Map(options.parts.map((p) => [p.id, p])), [options.parts]);
@@ -216,6 +236,7 @@ export function LineCards({
                             setValue(`services.${i}.unitPrice`, paiseToInput(s.unitPrice));
                             setValue(`services.${i}.minutes`, String(s.minutes));
                             setValue(`services.${i}.taxRate`, String(s.taxRate));
+                            if (autoAddParts) addServiceParts(s);
                           }}
                           onCreate={(text) => {
                             field.onChange("");
@@ -363,6 +384,11 @@ export function LineCards({
             <Plus />
             Add Part
           </Button>
+          {partsNote && (
+            <p className="basis-full rounded-md bg-info-subtle px-3 py-2 text-sm text-foreground" role="status">
+              {partsNote}
+            </p>
+          )}
           <p className="text-xs text-muted-foreground">{partsHint}</p>
         </div>
       </Card>

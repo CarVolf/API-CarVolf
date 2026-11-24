@@ -14,12 +14,14 @@ import { TaxRatesTable } from "@/features/settings/tax-rates";
 import { WorkflowForm } from "@/features/settings/workflow-form";
 import { can } from "@/lib/access";
 import { requireModule } from "@/server/auth/session";
+import { servicePartsSettings } from "@/features/service-parts/queries";
+import { ServicePartsTab } from "@/features/service-parts/service-parts-tab";
 
 export const metadata: Metadata = { title: "Settings" };
 
 export default async function SettingsPage() {
   const ctx = await requireModule("settings");
-  const data = await getSettingsData();
+  const [data, serviceParts] = await Promise.all([getSettingsData(), servicePartsSettings(ctx)]);
   const c = data.company;
   const gstinRequest = data.pending.gstin;
   const canEdit = can(ctx.access, "settings", "edit");
@@ -27,7 +29,7 @@ export default async function SettingsPage() {
 
   return (
     <>
-      <PageHeader title="Settings" description="Company, GST, documents and alerts." />
+      <PageHeader title="Settings" description="Company, GST, service parts, documents and alerts." />
       <PageTabs section="settings" access={ctx.access} label="Settings" />
       <Tabs defaultValue="company">
         <TabsList>
@@ -35,6 +37,7 @@ export default async function SettingsPage() {
           {/* Service workflow (Check-In, Inspections, QC) is set by CarVolf, in support mode only. */}
           {ctx.support && <TabsTrigger value="workflow">Workflow</TabsTrigger>}
           <TabsTrigger value="tax">Tax</TabsTrigger>
+          <TabsTrigger value="service-parts">Service Parts</TabsTrigger>
           {ctx.support && <TabsTrigger value="numbering">Numbering</TabsTrigger>}
           <TabsTrigger value="documents">Documents</TabsTrigger>
           <TabsTrigger value="alerts">Alerts</TabsTrigger>
@@ -67,6 +70,10 @@ export default async function SettingsPage() {
 
         <TabsContent value="tax" className="mt-4">
           <TaxRatesTable rows={data.rates} canEdit={canConfigure} />
+        </TabsContent>
+
+        <TabsContent value="service-parts" className="mt-4">
+          <ServicePartsTab services={serviceParts.services} parts={serviceParts.parts} canEdit={canConfigure} />
         </TabsContent>
 
         {ctx.support && (

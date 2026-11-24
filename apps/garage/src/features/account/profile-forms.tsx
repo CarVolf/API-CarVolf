@@ -5,13 +5,58 @@ import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "sonner";
-import { LogOut } from "lucide-react";
+import { Camera, LogOut, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { FormField } from "@/components/forms/form-field";
+import { FormDatePicker, FormSelect } from "@/components/forms/fields";
+import { useImageUpload } from "@/components/forms/image-slot";
+import { Textarea } from "@/components/ui/textarea";
+import { IMAGE_TYPES, UPLOAD_MAX_BYTES } from "@/lib/images";
 import { useUnsavedChanges } from "@/components/forms/use-unsaved-changes";
-import { changeMyPassword, signOutOtherDevices, updateMyProfile } from "./profile-actions";
-import { passwordChangeSchema, profileSchema, type PasswordChangeInput, type ProfileInput } from "./schemas";
+import { changeMyPassword, removeMyPhoto, signOutOtherDevices, updateMyProfile, uploadMyPhoto } from "./profile-actions";
+import { GENDER_LABELS, GENDERS, passwordChangeSchema, profileSchema, type PasswordChangeInput, type ProfileInput } from "./schemas";
+
+export const GENDER_OPTIONS = [{ value: "", label: "Not set" }, ...GENDERS.map((g) => ({ value: g, label: GENDER_LABELS[g] }))];
+
+/** Square photo with Upload/Replace and Remove; initials when there's none. */
+export function ProfilePhoto({ name, image }: { name: string; image: string | null }) {
+  const { input, pending, onPick, onRemove } = useImageUpload({ types: IMAGE_TYPES, maxBytes: UPLOAD_MAX_BYTES, upload: uploadMyPhoto, remove: removeMyPhoto });
+  const initials = name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((p) => p[0]!.toUpperCase())
+    .join("");
+  return (
+    <div className="flex items-center gap-4">
+      {image ? (
+        // eslint-disable-next-line @next/next/no-img-element -- user-uploaded photo from storage
+        <img src={image} alt={`Photo of ${name}`} className="size-16 shrink-0 rounded-md border border-border object-cover" />
+      ) : (
+        <span aria-hidden className="flex size-16 shrink-0 items-center justify-center rounded-md bg-primary text-lg font-medium text-primary-foreground">
+          {initials}
+        </span>
+      )}
+      <div className="flex flex-col gap-1.5">
+        <input ref={input} type="file" accept={IMAGE_TYPES.join(",")} className="sr-only" aria-label="Upload profile photo" tabIndex={-1} onChange={(e) => onPick(e.target.files?.[0])} />
+        <div className="flex flex-wrap gap-2">
+          <Button type="button" size="sm" variant="outline" disabled={pending} onClick={() => input.current?.click()}>
+            <Camera />
+            {pending ? "Uploading…" : image ? "Change Photo" : "Upload Photo"}
+          </Button>
+          {image && (
+            <Button type="button" size="sm" variant="ghost" disabled={pending} onClick={onRemove}>
+              <Trash2 />
+              Remove
+            </Button>
+          )}
+        </div>
+        <span className="text-xs text-muted-foreground">PNG, JPG or WebP, up to 3 MB.</span>
+      </div>
+    </div>
+  );
+}
 
 type Result = { ok: boolean; message?: string; fieldErrors?: Record<string, string[]> };
 
@@ -54,6 +99,7 @@ export function PersonalDetailsForm({ defaults, email, emailHelp, mobileRequired
       <FormField label="Recovery Email" help="A second email to confirm it's you if you lose access. Must differ from your sign-in email." error={errors.recoveryEmail?.message}>
         {(p) => <Input {...p} {...register("recoveryEmail")} type="email" inputMode="email" autoComplete="off" placeholder="name@gmail.com" />}
       </FormField>
+      <PersonalFields form={form} />
       <div className="flex justify-end">
         <Button type="submit" disabled={pending || !formState.isDirty}>
           {pending ? "Saving…" : "Save Changes"}
@@ -61,6 +107,32 @@ export function PersonalDetailsForm({ defaults, email, emailHelp, mobileRequired
       </div>
       {unsaved.dialog}
     </form>
+  );
+}
+
+type PersonalForm = { dateOfBirth?: string; gender?: string; department?: string; bio?: string };
+
+/** Date of birth, gender, department and about: shared by My Profile and Admin Users. */
+export function PersonalFields<T extends PersonalForm>({ form }: { form: ReturnType<typeof useForm<T>> }) {
+  const f = form as unknown as ReturnType<typeof useForm<PersonalForm>>;
+  const errors = f.formState.errors;
+  return (
+    <>
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        <FormField label="Date of Birth" error={errors.dateOfBirth?.message}>
+          {(p) => <FormDatePicker {...p} control={f.control} name="dateOfBirth" fromYear={1940} toYear={new Date().getFullYear() - 14} />}
+        </FormField>
+        <FormField label="Gender" error={errors.gender?.message}>
+          {(p) => <FormSelect {...p} control={f.control} name="gender" options={GENDER_OPTIONS} />}
+        </FormField>
+        <FormField label="Department" error={errors.department?.message}>
+          {(p) => <Input {...p} {...f.register("department")} maxLength={80} placeholder="Operations" />}
+        </FormField>
+      </div>
+      <FormField label="About" error={errors.bio?.message} help="A line or two your team sees on your profile.">
+        {(p) => <Textarea {...p} {...f.register("bio")} rows={2} maxLength={500} placeholder="Handles garage onboarding for Pune and Mumbai." />}
+      </FormField>
+    </>
   );
 }
 

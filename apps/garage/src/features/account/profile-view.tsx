@@ -9,16 +9,8 @@ import { formatMobile } from "@/lib/validation";
 import { actingStaffId } from "@/lib/support";
 import type { AppContext } from "@/server/auth/session";
 import { myProfile } from "./queries";
-import { ChangePasswordForm, PersonalDetailsForm, SignOutOthersButton } from "./profile-forms";
-
-function initials(name: string) {
-  return name
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((p) => p[0]!.toUpperCase())
-    .join("");
-}
+import { ChangePasswordForm, PersonalDetailsForm, ProfilePhoto, SignOutOthersButton } from "./profile-forms";
+import { GENDERS } from "./schemas";
 
 /**
  * My Profile, for anyone signed in: garage staff in the garage app, CarVolf admins in the
@@ -33,15 +25,12 @@ export async function ProfileView({ ctx, place }: { ctx: AppContext; place: "gar
 
   return (
     <>
-      <PageHeader title="My Profile" description="Your name, sign-in details and password." />
+      <PageHeader title="My Profile" description="Your photo, personal details, sign-in details and password." />
       <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_340px]">
         <div className="flex min-w-0 flex-col gap-4">
           <Card>
             <CardHeader>
-              <div className="flex items-center gap-4">
-                <span aria-hidden className="flex size-14 shrink-0 items-center justify-center rounded-md bg-primary text-base font-medium text-primary-foreground">
-                  {initials(ctx.user.name)}
-                </span>
+              <div className="flex flex-wrap items-center justify-between gap-4">
                 <div className="min-w-0">
                   <CardTitle className="truncate">{ctx.user.name}</CardTitle>
                   <CardDescription className="flex flex-wrap items-center gap-2">
@@ -51,9 +40,18 @@ export async function ProfileView({ ctx, place }: { ctx: AppContext; place: "gar
                 </div>
               </div>
             </CardHeader>
-            <CardContent>
+            <CardContent className="flex flex-col gap-6">
+              <ProfilePhoto name={ctx.user.name} image={p.image} />
               <PersonalDetailsForm
-                defaults={{ name: ctx.user.name, phone: p.phone ? formatMobile(p.phone) : "", recoveryEmail: p.recoveryEmail ?? "" }}
+                defaults={{
+                  name: ctx.user.name,
+                  phone: p.phone ? formatMobile(p.phone) : "",
+                  recoveryEmail: p.recoveryEmail ?? "",
+                  dateOfBirth: p.dateOfBirth ?? "",
+                  gender: (GENDERS as readonly string[]).includes(p.gender ?? "") ? (p.gender as (typeof GENDERS)[number]) : "",
+                  department: p.department ?? "",
+                  bio: p.bio ?? "",
+                }}
                 email={p.email}
                 emailHelp={emailHelp}
                 mobileRequired={staffMember}

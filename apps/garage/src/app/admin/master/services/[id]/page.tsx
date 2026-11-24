@@ -8,7 +8,7 @@ import { PageHeader } from "@/components/layout/page-header";
 import { StatusBadge } from "@/components/carvolf/status-badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { formatRate } from "@/features/platform/masters/schemas";
-import { getService, listGarageOverrides, listPlanColumns, listServiceCategories, OVERRIDE_SORT } from "@/features/platform/masters/service-queries";
+import { getService, listGarageOverrides, listPlanColumns, listServiceCategories, OVERRIDE_SORT, partTypeOptions } from "@/features/platform/masters/service-queries";
 import { EditServiceButton, GarageOverrides } from "@/features/platform/masters/service-ui";
 import { formatDuration, formatINR, formatNumber } from "@/lib/format";
 import { parseListParams } from "@/lib/list-params";
@@ -24,10 +24,11 @@ export default async function MasterServicePage({ params, searchParams }: PagePr
   if (!service) notFound();
   const list = parseListParams(sp, OVERRIDE_SORT);
   const changedOnly = sp.changed === "1";
-  const [{ rows, total }, plans, categories] = await Promise.all([
+  const [{ rows, total }, plans, categories, partTypes] = await Promise.all([
     listGarageOverrides(service, list, { changedOnly }),
     listPlanColumns(),
     listServiceCategories(),
+    partTypeOptions(),
   ]);
   const inPlans = plans.filter((p) => service.planIds.includes(p.id)).map((p) => p.name);
 
@@ -38,7 +39,7 @@ export default async function MasterServicePage({ params, searchParams }: PagePr
         description={service.categoryName}
         actions={
           <>
-            <EditServiceButton row={service} categories={categories} />
+            <EditServiceButton row={service} categories={categories} partTypes={partTypes} />
           </>
         }
       />

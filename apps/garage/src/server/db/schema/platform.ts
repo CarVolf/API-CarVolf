@@ -1,6 +1,6 @@
 import { boolean, index, integer, jsonb, pgTable, primaryKey, smallint, text, uniqueIndex, uuid } from "drizzle-orm/pg-core";
 import { masterStatus, platformAdminRole, recordStatus, vehicleSegment, fuelType, transmission } from "./enums";
-import { money, pk, rateBp, timestamps, tstz } from "./_columns";
+import { money, pk, qty, rateBp, timestamps, tstz } from "./_columns";
 import { user } from "./auth";
 
 /*
@@ -188,6 +188,27 @@ export const planService = pgTable(
       .references(() => serviceMaster.id, { onDelete: "cascade" }),
   },
   (t) => [primaryKey({ columns: [t.planId, t.serviceId] })],
+);
+
+/**
+ * Part types a master service uses, with how many (Oil Change → Engine Oil × 4, Oil Filter × 1).
+ * Each garage picks its own stock part for a type (garage_service_part); until it does, a job
+ * card suggests an in-stock part of that type.
+ */
+export const serviceMasterPart = pgTable(
+  "service_master_part",
+  {
+    id: pk(),
+    serviceId: uuid()
+      .notNull()
+      .references(() => serviceMaster.id, { onDelete: "cascade" }),
+    partCategoryId: uuid()
+      .notNull()
+      .references(() => partCategoryMaster.id, { onDelete: "cascade" }),
+    quantity: qty().notNull().default("1"),
+    sortOrder: smallint().notNull().default(0),
+  },
+  (t) => [uniqueIndex("service_master_part_uq").on(t.serviceId, t.partCategoryId)],
 );
 
 // ---------- Parts taxonomy (shared; garages may add their own, see inventory.ts) ----------

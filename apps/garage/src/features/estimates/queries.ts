@@ -1,4 +1,5 @@
 import "server-only";
+import { resolveServiceParts } from "@/features/service-parts/resolve";
 import { letterhead } from "@/server/documents/letterhead";
 import { and, asc, count, desc, eq, ilike, inArray, isNull, notInArray, or, sql, type SQL } from "drizzle-orm";
 import { db } from "@/server/db";
@@ -269,6 +270,8 @@ export async function lineCatalogue(g: string, branchId: string) {
       .where(and(eq(stockLevel.garageId, g), eq(stockLevel.branchId, branchId))),
   ]);
   const available = new Map(levels.map((l) => [l.partId, l.available]));
+  // The parts each service brings onto a job card (garage's own, else a suggested in-stock one).
+  const serviceParts = await resolveServiceParts(db, g, branchId, services.filter((s) => s.isActive).map((s) => s.id));
   return {
     services: services.map((s) => ({
       id: s.id,
@@ -279,6 +282,8 @@ export async function lineCatalogue(g: string, branchId: string) {
       isActive: s.isActive,
       // Catalogue prices can include GST; the estimate always works in pre-tax prices.
       unitPrice: s.priceIncludesTax ? Math.round((s.price * 10_000) / (10_000 + s.taxRate)) : s.price,
+      parts: serviceParts.get(s.id)?.parts ?? [],
+      missingParts: serviceParts.get(s.id)?.missing ?? [],
     })),
     parts: parts.map((p) => ({ ...p, available: available.get(p.id) ?? "0" })),
   };

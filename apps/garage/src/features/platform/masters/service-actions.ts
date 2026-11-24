@@ -2,11 +2,13 @@
 
 import { and, asc, eq, inArray, ne, sql } from "drizzle-orm";
 import { db } from "@/server/db";
-import { garage, garageService, plan, planService, serviceCategory, serviceMaster } from "@/server/db/schema";
+import { garage, garageService, partCategoryMaster, plan, planService, serviceCategory, serviceMaster, serviceMasterPart } from "@/server/db/schema";
 import { assertPlatform } from "@/server/auth/session";
 import { logPlatformActivity } from "@/server/platform-audit";
 import { fieldErrorsFrom, type ActionResult } from "@/lib/action";
 import { formatINR } from "@/lib/format";
+import { fromMilli, toMilli } from "@/lib/quantity";
+import type { Tx } from "@/server/db/types";
 import { countOf, deleteMaster, lockMaster, plural, refused, saveMaster, UUID_RE } from "./server";
 import {
   bulkResetSchema,
@@ -130,6 +132,7 @@ export async function saveService(id: string | null, input: ServiceInput): Promi
     taxRate: v.taxRate,
     status: v.status,
   };
+  let before: MasterSnapshot | null = null;
   return saveMaster(ctx, {
     table: serviceMaster,
     entityType: "service_master",
@@ -139,7 +142,33 @@ export async function saveService(id: string | null, input: ServiceInput): Promi
     values: id ? values : { ...values, sortOrder: sql`(select coalesce(max(${serviceMaster.sortOrder}) + 1, 0) from ${serviceMaster} where ${serviceMaster.categoryId} = ${v.categoryId})` },
     audit: values,
     label: v.name,
+    children: async (tx, serviceId) => {
+      const parts = await replaceServiceParts(tx, serviceId, v.parts);
+      const garages = await passToGarages(tx, before, { id: serviceId, ...values });
+      return parts || garages ? { ...parts, ...garages } : null;
+    },
     conflict: async (tx) => {
+      // The service as it was, so the garages' untouched copies can follow the edit.
+      if (id && UUID_RE.test(id)) {
+        const [row] = await tx
+          .select({
+            name: serviceMaster.name,
+            sacCode: serviceMaster.sacCode,
+            defaultPrice: serviceMaster.defaultPrice,
+            defaultMinutes: serviceMaster.defaultMinutes,
+            taxRate: serviceMaster.taxRate,
+            status: serviceMaster.status,
+            categoryId: serviceMaster.categoryId,
+          })
+          .from(serviceMaster)
+          .where(eq(serviceMaster.id, id));
+        before = row ?? null;
+      }
+      const cats = v.parts.map((p) => p.partCategoryId);
+      if (cats.length) {
+        const found = await tx.select({ id: partCategoryMaster.id }).from(partCategoryMaster).where(inArray(partCategoryMaster.id, cats));
+        if (found.length !== new Set(cats).size) return { parts: ["A part type no longer exists. Choose again."] };
+      }
       const [cat] = await tx.select({ id: serviceCategory.id }).from(serviceCategory).where(eq(serviceCategory.id, v.categoryId));
       if (!cat) return { categoryId: ["This category no longer exists."] };
       const [dup] = await tx
@@ -159,6 +188,81 @@ export async function saveService(id: string | null, input: ServiceInput): Promi
 }
 
 /** `force`: Super Admin deletes it even though garages use it (they keep their own copy). */
+type MasterSnapshot = {
+  name: string;
+  sacCode: string | null;
+  defaultPrice: number;
+  defaultMinutes: number;
+  taxRate: number;
+  status: string;
+  categoryId: string;
+};
+
+/**
+ * Pass a master service change on to the garages:
+ *   - edits reach every garage copy field by field, but only where the garage still has the old
+ *     master value (a garage's own name, price, time or GST is never overwritten);
+ *   - a service that becomes active (new, or switched back on) is added to every garage whose
+ *     live plan offers it (no service list = every active service).
+ * Returns what changed, for the audit entry.
+ */
+async function passToGarages(tx: Tx, before: MasterSnapshot | null, after: MasterSnapshot & { id: string }) {
+  const out: Record<string, unknown> = {};
+  const catName = async (id: string) => (await tx.select({ name: serviceCategory.name }).from(serviceCategory).where(eq(serviceCategory.id, id)))[0]?.name ?? null;
+  const newCategory = await catName(after.categoryId);
+
+  if (before) {
+    const oldCategory = before.categoryId === after.categoryId ? newCategory : await catName(before.categoryId);
+    const updates: [string, unknown, unknown, string][] = [
+      ["name", before.name, after.name, "name"],
+      ["sac_code", before.sacCode, after.sacCode, "SAC"],
+      ["price", before.defaultPrice, after.defaultPrice, "price"],
+      ["minutes", before.defaultMinutes, after.defaultMinutes, "time"],
+      ["tax_rate", before.taxRate, after.taxRate, "GST"],
+      ["category", oldCategory, newCategory, "category"],
+    ];
+    for (const [col, was, now, label] of updates) {
+      if (was === now) continue;
+      // tenant-scope: console change to every garage's copy of one master service, where untouched
+      const res = await tx.execute(
+        sql`update garage_service set ${sql.raw(col)} = ${now}, updated_at = now()
+            where service_master_id = ${after.id} and ${sql.raw(col)} is not distinct from ${was}
+            ${col === "price" ? sql`and price_includes_tax = false` : sql``}`,
+      );
+      if (res.rowCount) out[`garages_${label}`] = res.rowCount;
+    }
+  }
+
+  const activated = after.status === "active" && (!before || before.status !== "active");
+  if (activated) {
+    // tenant-scope: console adds a master service to the garages whose live plan offers it
+    const res = await tx.execute(sql`insert into garage_service (id, garage_id, service_master_id, name, category, sac_code, price, minutes, tax_rate)
+      select gen_random_uuid(), g.id, ${after.id}, ${after.name}, ${newCategory}, ${after.sacCode}, ${after.defaultPrice}, ${after.defaultMinutes}, ${after.taxRate}
+      from garage g
+      join garage_subscription s on s.garage_id = g.id and s.status in ('trialing', 'active', 'past_due')
+      where g.deleted_at is null
+        and (not exists (select 1 from plan_service ps where ps.plan_id = s.plan_id)
+             or exists (select 1 from plan_service ps where ps.plan_id = s.plan_id and ps.service_id = ${after.id}))
+        and not exists (select 1 from garage_service gs where gs.garage_id = g.id and gs.service_master_id = ${after.id})`);
+    if (res.rowCount) out.garages_added = res.rowCount;
+  }
+  return Object.keys(out).length ? out : null;
+}
+
+/** Replace a master service's part types; returns the change for the audit entry, or null. */
+async function replaceServiceParts(tx: Tx, serviceId: string, parts: { partCategoryId: string; quantity: string }[]) {
+  const before = await tx
+    .select({ partCategoryId: serviceMasterPart.partCategoryId, quantity: serviceMasterPart.quantity })
+    .from(serviceMasterPart)
+    .where(eq(serviceMasterPart.serviceId, serviceId))
+    .orderBy(asc(serviceMasterPart.sortOrder));
+  const key = (rows: { partCategoryId: string; quantity: string }[]) => rows.map((r) => `${r.partCategoryId}:${fromMilli(toMilli(r.quantity))}`).join(",");
+  if (key(before) === key(parts)) return null;
+  await tx.delete(serviceMasterPart).where(eq(serviceMasterPart.serviceId, serviceId));
+  if (parts.length) await tx.insert(serviceMasterPart).values(parts.map((p, i) => ({ serviceId, partCategoryId: p.partCategoryId, quantity: fromMilli(toMilli(p.quantity)), sortOrder: i })));
+  return { parts: parts.map((p) => ({ partCategoryId: p.partCategoryId, quantity: p.quantity })) };
+}
+
 export async function deleteService(id: string, force = false): Promise<ActionResult> {
   let ctx;
   try {
@@ -263,19 +367,75 @@ export async function setCategoryActive(categoryId: string, active: boolean): Pr
   };
 }
 
+/**
+ * Back to "every active service": remove a plan's own service list, so it follows Service Master
+ * again (services added later are included automatically).
+ */
+export async function offerAllServicesOnPlan(planId: string): Promise<ActionResult> {
+  let ctx;
+  try {
+    ctx = await assertPlatform("plans", { superAdmin: true });
+  } catch (err) {
+    return refused(err);
+  }
+  if (!UUID_RE.test(planId)) return { ok: false, message: "This plan no longer exists." };
+  const name = await db.transaction(async (tx) => {
+    const [p] = await tx.select({ name: plan.name }).from(plan).where(eq(plan.id, planId)).for("update");
+    if (!p) return null;
+    const removed = await tx.delete(planService).where(eq(planService.planId, planId)).returning({ serviceId: planService.serviceId });
+    if (removed.length) {
+      await logPlatformActivity(tx, ctx, null, {
+        action: "update",
+        entityType: "plan_service",
+        entityId: planId,
+        summary: `The ${p.name} plan offers every active service again`,
+        before: { planId, services: removed.length },
+        after: { planId, list: "all active services" },
+      });
+    }
+    return p.name;
+  });
+  if (!name) return { ok: false, message: "This plan no longer exists." };
+  return { ok: true, data: undefined, message: `${name} offers every active service in Service Master.` };
+}
+
 /** One cell of the plan matrix: a plan offers the master service by default, or not. */
 export async function setPlanService(serviceId: string, planId: string, enabled: boolean): Promise<ActionResult> {
   let ctx;
   try {
-    ctx = await assertPlatform("service_master");
+    // Plans → Plan Services: what a plan includes is a Super Admin decision, like Plan Access.
+    ctx = await assertPlatform("plans", { superAdmin: true });
   } catch (err) {
     return refused(err);
   }
   if (!UUID_RE.test(serviceId) || !UUID_RE.test(planId)) return { ok: false, message: "This plan or service no longer exists." };
   const outcome = await db.transaction(async (tx) => {
     const [svc] = await tx.select({ name: serviceMaster.name }).from(serviceMaster).where(eq(serviceMaster.id, serviceId));
-    const [p] = await tx.select({ name: plan.name }).from(plan).where(eq(plan.id, planId));
+    const [p] = await tx.select({ name: plan.name }).from(plan).where(eq(plan.id, planId)).for("update");
     if (!svc || !p) return "This plan or service no longer exists.";
+    const listed = await tx.select({ serviceId: planService.serviceId }).from(planService).where(eq(planService.planId, planId));
+
+    // No list: the plan offers every active Service Master service (servicesForPlan).
+    if (listed.length === 0) {
+      if (enabled) return null; // already included
+      const active = await tx.select({ id: serviceMaster.id }).from(serviceMaster).where(eq(serviceMaster.status, "active"));
+      const keep = active.filter((a) => a.id !== serviceId);
+      if (keep.length === 0) return "A plan needs at least one service.";
+      await tx.insert(planService).values(keep.map((a) => ({ planId, serviceId: a.id }))).onConflictDoNothing();
+      await logPlatformActivity(tx, ctx, null, {
+        action: "update",
+        entityType: "plan_service",
+        entityId: serviceId,
+        summary: `Gave the ${p.name} plan its own service list: every active service except ${svc.name}`,
+        before: { planId, list: "all active services" },
+        after: { planId, services: keep.length },
+      });
+      return null;
+    }
+
+    if (!enabled && listed.length === 1 && listed[0]!.serviceId === serviceId) {
+      return `${svc.name} is the only service on the ${p.name} plan. A plan needs at least one; use All Services to offer every service instead.`;
+    }
     const changed = enabled
       ? await tx.insert(planService).values({ planId, serviceId }).onConflictDoNothing().returning({ planId: planService.planId })
       : await tx

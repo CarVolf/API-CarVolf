@@ -71,6 +71,11 @@ export async function saveMaster(
     audit?: Record<string, unknown>;
     /** Field errors when the values clash with another row (checked under the lock). */
     conflict?: (tx: Tx) => Promise<Record<string, string[] | undefined> | null>;
+    /**
+     * Saves rows that belong to this one (a service's part types) in the same transaction.
+     * Returns what changed for the audit entry, or null when nothing did.
+     */
+    children?: (tx: Tx, id: string) => Promise<Record<string, unknown> | null>;
     tag?: string;
   },
 ): Promise<ActionResult<{ id: string }>> {
@@ -85,14 +90,16 @@ export async function saveMaster(
         const [before] = await tx.select().from(spec.table).where(eq(spec.table.id, spec.id)).for("update");
         if (!before) return { missing: true as const };
         const { prev, after } = changedFields(before as Record<string, unknown>, spec.values);
-        if (Object.keys(after).length === 0) return { unchanged: spec.id };
-        await tx.update(spec.table).set(spec.values as never).where(eq(spec.table.id, spec.id));
-        await logPlatformActivity(tx, ctx, null, { action: "update", entityType: spec.entityType, entityId: spec.id, summary: `Updated ${spec.noun} ${spec.label}`, before: prev, after });
+        if (Object.keys(after).length) await tx.update(spec.table).set(spec.values as never).where(eq(spec.table.id, spec.id));
+        const childChange = spec.children ? await spec.children(tx, spec.id) : null;
+        if (Object.keys(after).length === 0 && !childChange) return { unchanged: spec.id };
+        await logPlatformActivity(tx, ctx, null, { action: "update", entityType: spec.entityType, entityId: spec.id, summary: `Updated ${spec.noun} ${spec.label}`, before: prev, after: { ...after, ...childChange } });
         return { id: spec.id };
       }
       const [row] = await tx.insert(spec.table).values(spec.values as never).returning({ id: spec.table.id });
       const id = String((row as { id: unknown }).id);
-      await logPlatformActivity(tx, ctx, null, { action: "create", entityType: spec.entityType, entityId: id, summary: `Added ${spec.noun} ${spec.label}`, after: spec.audit ?? spec.values });
+      const childChange = spec.children ? await spec.children(tx, id) : null;
+      await logPlatformActivity(tx, ctx, null, { action: "create", entityType: spec.entityType, entityId: id, summary: `Added ${spec.noun} ${spec.label}`, after: { ...(spec.audit ?? spec.values), ...childChange } });
       return { id };
     });
   } catch (err) {

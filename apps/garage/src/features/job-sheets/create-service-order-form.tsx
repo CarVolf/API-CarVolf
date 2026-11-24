@@ -13,6 +13,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { FormField } from "@/components/forms/form-field";
+import { PointsInput } from "@/components/forms/points-input";
 import { FormDatePicker, FormSelect } from "@/components/forms/fields";
 import { useUnsavedChanges } from "@/components/forms/use-unsaved-changes";
 import { SOURCE_OPTIONS, VehiclePicker, type Can } from "@/features/check-in/new-check-in";
@@ -146,8 +147,16 @@ export function CreateServiceOrderForm({
                   {(p) => <FormSelect {...p} control={control} name="source" options={SOURCE_OPTIONS} />}
                 </FormField>
               </div>
-              <FormField label="Work Requested" required error={errors.complaint?.message} help="What the customer wants done, and any complaint in their words.">
-                {(p) => <Textarea {...p} {...register("complaint")} rows={3} maxLength={1000} placeholder="Periodic service at 45,000 km. Front brakes squeal when stopping." />}
+              <FormField label="Work Requested" error={errors.complaint?.message} help="Optional. One point per line, in the customer's words. Press Enter for the next point.">
+                {(p) => (
+                  <Controller
+                    control={control}
+                    name="complaint"
+                    render={({ field }) => (
+                      <PointsInput {...p} label="Work requested point" value={field.value ?? ""} onChange={field.onChange} onBlur={field.onBlur} placeholder="Periodic service at 45,000 km" />
+                    )}
+                  />
+                )}
               </FormField>
               <div className="grid gap-5 sm:grid-cols-3">
                 <FormField label="Service Advisor" error={errors.advisorStaffId?.message}>
@@ -163,7 +172,7 @@ export function CreateServiceOrderForm({
             </CardContent>
           </Card>
 
-          <LineCards form={lines} options={options} partsHint="Parts picked from inventory are reserved when the Job Card is created; a typed name is an outside part, billed but not taken from stock." />
+          <LineCards form={lines} options={options} autoAddParts partsHint="Parts picked from inventory are reserved when the Job Card is created; a typed name is an outside part, billed but not taken from stock." />
 
           <Card>
             <CardContent>

@@ -4,7 +4,7 @@ import { db } from "@/server/db";
 import { assertPlatform, ForbiddenError } from "@/server/auth/session";
 import { fieldErrorsFrom, type ActionResult } from "@/lib/action";
 import { addonSchema, planAccessSchema, planSchema, type AddonInput, type PlanAccessInput, type PlanInput } from "./schemas";
-import { createPlan, deleteAddon, PlanAccessImpactError, PlanError, saveAddon, savePlanModules, updatePlan } from "./service";
+import { createPlan, deleteAddon, deletePlan, PlanAccessImpactError, PlanError, saveAddon, savePlanModules, updatePlan } from "./service";
 
 /*
  * Pricing, plan access and add-on edits are Super Admin only; Admins with the Plans area
@@ -64,6 +64,17 @@ export async function deleteAddonAction(id: string): Promise<ActionResult> {
     const ctx = await assertPlatform("plans", { superAdmin: true });
     await db.transaction((tx) => deleteAddon(tx, ctx, id));
     return { ok: true, data: undefined, message: "Add-on deleted." };
+  } catch (err) {
+    return handled(err);
+  }
+}
+
+export async function deletePlanAction(id: string): Promise<ActionResult> {
+  try {
+    const ctx = await assertPlatform("plans", { superAdmin: true });
+    if (!/^[0-9a-f-]{36}$/i.test(id)) return { ok: false, message: "This plan no longer exists." };
+    await db.transaction((tx) => deletePlan(tx, ctx, id));
+    return { ok: true, data: undefined, message: "Plan deleted." };
   } catch (err) {
     return handled(err);
   }

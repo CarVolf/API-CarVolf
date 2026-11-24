@@ -174,3 +174,19 @@ export async function deleteAddon(tx: Tx, actor: PlatformActor, id: string) {
   await tx.delete(addon).where(eq(addon.id, id));
   await audit(tx, actor, { action: "delete", entityType: "addon", entityId: id, summary: `Deleted add-on ${before.name}`, before });
 }
+
+/**
+ * Delete a plan no garage has ever been on; its plan access and plan services go with it.
+ * Subscriptions are billing records, so a plan with any (live or past) stays: set it Inactive.
+ */
+export async function deletePlan(tx: Tx, actor: PlatformActor, id: string) {
+  const [before] = await tx.select().from(plan).where(eq(plan.id, id)).for("update");
+  if (!before) throw new PlanError("This plan no longer exists.");
+  // tenant-scope: console checks every garage's subscriptions for this plan
+  const subs = await tx.select({ status: garageSubscription.status }).from(garageSubscription).where(eq(garageSubscription.planId, id));
+  const live = subs.filter((s) => ["trialing", "active", "past_due"].includes(s.status)).length;
+  if (live) throw new PlanError(`${live} ${live === 1 ? "garage is" : "garages are"} on ${before.name}. Move ${live === 1 ? "it" : "them"} to another plan first, or set this plan Inactive.`);
+  if (subs.length) throw new PlanError(`Garages have been on ${before.name} before, and their subscription history points at it. Set it Inactive instead.`);
+  await tx.delete(plan).where(eq(plan.id, id));
+  await audit(tx, actor, { action: "delete", entityType: "plan", entityId: id, summary: `Deleted plan ${before.name}`, before });
+}

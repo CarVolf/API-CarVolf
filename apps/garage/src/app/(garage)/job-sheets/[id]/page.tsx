@@ -1,3 +1,4 @@
+import { PointsText } from "@/components/forms/points-input";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -18,6 +19,9 @@ import { QuickActions } from "@/features/job-sheets/quick-actions";
 import { SheetActions } from "@/features/job-sheets/sheet-actions";
 import { AssignButton, InstructionsForm, Recommendations } from "@/features/job-sheets/sheet-forms";
 import { SheetProgress } from "@/features/job-sheets/sheet-progress";
+import { InspectionCardActions, InspectionPointList } from "@/features/job-sheets/inspection-points";
+import { qrSvg } from "@/features/vehicles/qr";
+import { garageAppUrl } from "@/env";
 import { TaskList } from "@/features/job-sheets/task-list";
 import { formatRateBp } from "@/features/settings/settings-schemas";
 import { can } from "@/lib/access";
@@ -55,6 +59,9 @@ export default async function JobSheetPage({ params }: PageProps<"/job-sheets/[i
   const now = new Date();
 
   const canEdit = can(ctx.access, "job_sheets", "edit");
+  const canInspect = canEdit && !wo.isLocked && !["delivered", "rwr", "cancelled"].includes(wo.status);
+  const inspectUrl = new URL(`/job-sheets/${wo.id}/inspect`, garageAppUrl()).toString();
+  const inspectQr = await qrSvg(inspectUrl);
   const qcOn = ctx.access.modules.includes("qc");
   const editable = canEdit && !wo.isLocked && OPEN_STATUSES.includes(wo.status);
   const canCreatePo = can(ctx.access, "inventory", "create");
@@ -379,10 +386,24 @@ export default async function JobSheetPage({ params }: PageProps<"/job-sheets/[i
           )}
           <Card>
             <CardHeader>
-              <CardTitle>Inspection</CardTitle>
+              <CardTitle>Inspection ({data.inspectionPoints.length})</CardTitle>
+              <CardAction>
+                <InspectionCardActions woId={wo.id} number={wo.number} url={inspectUrl} qrSvg={inspectQr} canAdd={canInspect} />
+              </CardAction>
             </CardHeader>
-            <CardContent>
-              {data.inspection ? (
+            <CardContent className="flex flex-col gap-4">
+              {data.inspectionPoints.length > 0 ? (
+                <InspectionPointList woId={wo.id} points={data.inspectionPoints} canRemove={canInspect} />
+              ) : (
+                !data.inspection && (
+                  <EmptyState
+                    icon={ClipboardCheck}
+                    title="No inspection points"
+                    description={canInspect ? "Scan the QR on the engineer's phone to add points with photos, or add one here." : "Points the engineer records appear here."}
+                  />
+                )
+              )}
+              {data.inspection && (
                 <p className="text-sm">
                   Opened from inspection{" "}
                   <Link href={`/inspections/${data.inspection.id}`} {...NEW_TAB} className="font-mono text-primary hover:underline">
@@ -390,8 +411,6 @@ export default async function JobSheetPage({ params }: PageProps<"/job-sheets/[i
                   </Link>
                   . Tasks marked with an action there became tasks on this Job Card.
                 </p>
-              ) : (
-                <EmptyState icon={ClipboardCheck} title="No inspection" description={wo.source === "estimate" ? "This Job Card was opened from an approved estimate." : wo.source === "manual" ? "This Job Card was created directly." : "This Job Card wasn't opened from an inspection."} />
               )}
             </CardContent>
           </Card>
@@ -414,7 +433,7 @@ export default async function JobSheetPage({ params }: PageProps<"/job-sheets/[i
             <CardContent className="flex flex-col gap-4">
               <div>
                 <p className="text-xs text-muted-foreground">Work Requested</p>
-                <p className="mt-0.5 text-sm whitespace-pre-line">{job.complaint ?? "Not recorded."}</p>
+                <PointsText value={job.complaint} empty="Not recorded." className="mt-0.5 text-sm" />
               </div>
               <InstructionsForm woId={wo.id} value={wo.instructions ?? ""} editable={canEdit && !wo.isLocked && !["delivered", "rwr", "cancelled"].includes(wo.status)} />
             </CardContent>

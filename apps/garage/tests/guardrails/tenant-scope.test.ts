@@ -49,5 +49,6 @@ describe("tenant scoping guardrail", () => {
     const findings = sourceFiles().flatMap((f) => scanSource(path.relative(ROOT, f), readFileSync(f, "utf8"), garageTables));
     const report = findings.map((f) => `${f.file}:${f.line} ${f.op}(${f.table}) ${f.snippet}`).join("\n");
     expect(findings, `Unscoped queries. Filter by garageId (inGarage/liveInGarage) or add "// tenant-scope: <reason>":\n${report}`).toEqual([]);
-  });
+    // Parses every source file with the TypeScript compiler: seconds, and growing with the codebase.
+  }, 60_000);
 });

@@ -31,7 +31,18 @@ export type CheckInInput = z.input<typeof checkInSchema>;
  * visit and its Job Card in one step, for garages that don't use Check-In.
  */
 export const serviceOrderSchema = checkInSchema.extend({
-  complaint: z.string().trim().min(1, "Enter the work the customer wants done.").max(1000, "Keep this under 1000 characters."),
+  /** Optional; one point per line. Blank lines are dropped. */
+  complaint: z
+    .string()
+    .max(1000, "Keep the work requested under 1000 characters.")
+    .optional()
+    .transform((v) =>
+      (v ?? "")
+        .split("\n")
+        .map((l) => l.trim())
+        .filter(Boolean)
+        .join("\n"),
+    ),
   engineerStaffId: optionalUuid,
 });
 

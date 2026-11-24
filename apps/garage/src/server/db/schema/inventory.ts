@@ -3,9 +3,9 @@ import { boolean, check, date, index, integer, jsonb, pgTable, primaryKey, small
 import { partType, purchaseOrderStatus, stockReason } from "./enums";
 import { money, pk, qty, rateBp, softDelete, timestamps, tstz } from "./_columns";
 import { user } from "./auth";
-import { partBrandMaster, partCategoryMaster, vehicleModel } from "./platform";
+import { partBrandMaster, partCategoryMaster, serviceMasterPart, vehicleModel } from "./platform";
 import { workOrder } from "./service";
-import { branch, garage } from "./tenancy";
+import { branch, garage, garageService } from "./tenancy";
 
 /*
  * Inventory. The catalogue (part) is per garage; quantities are per branch (stock_level).
@@ -233,5 +233,34 @@ export const purchaseOrderLine = pgTable(
   (t) => [
     index("purchase_order_line_po_idx").on(t.purchaseOrderId),
     check("po_line_received_le_ordered", sql`${t.quantityReceived} <= ${t.quantityOrdered}`),
+  ],
+);
+
+/**
+ * The garage's parts for one of its services, added to a job card with the service. A row with
+ * masterPartId fills that Service Master part type with this garage's exact stock part; a row
+ * without it is the garage's own extra part.
+ */
+export const garageServicePart = pgTable(
+  "garage_service_part",
+  {
+    id: pk(),
+    garageId: garageId(),
+    garageServiceId: uuid()
+      .notNull()
+      .references(() => garageService.id, { onDelete: "cascade" }),
+    partId: uuid()
+      .notNull()
+      .references(() => part.id, { onDelete: "cascade" }),
+    quantity: qty().notNull().default("1"),
+    masterPartId: uuid().references(() => serviceMasterPart.id, { onDelete: "set null" }),
+    sortOrder: smallint().notNull().default(0),
+    updatedBy: text().references(() => user.id, { onDelete: "set null" }),
+    updatedAt: tstz().notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("garage_service_part_uq").on(t.garageServiceId, t.partId),
+    index("garage_service_part_garage_idx").on(t.garageId),
+    check("garage_service_part_qty_positive", sql`${t.quantity} > 0`),
   ],
 );

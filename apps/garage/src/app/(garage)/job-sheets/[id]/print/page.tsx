@@ -15,7 +15,7 @@ import {
 import { PageHeader } from "@/components/layout/page-header";
 import { PrintButton } from "@/components/layout/print-button";
 
-import { workOrderStatus } from "@/config/status";
+import { inspectionResult, workOrderStatus } from "@/config/status";
 import { getJobSheetForPrint } from "@/features/job-sheets/queries";
 import { formatRateBp } from "@/features/settings/settings-schemas";
 import { formatDateTime, formatINR } from "@/lib/format";
@@ -120,6 +120,31 @@ export default async function PrintJobSheetPage({
             empty="No parts."
             qty
           />
+          {data.inspectionPoints.length > 0 && (
+            <section>
+              <DocumentSectionTitle>Inspection</DocumentSectionTitle>
+              <table>
+                <thead>
+                  <tr>
+                    <th style={{ width: 28 }}>#</th>
+                    <th>Part or Area</th>
+                    <th>Condition</th>
+                    <th>Note</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {data.inspectionPoints.map((p, i) => (
+                    <tr key={p.id}>
+                      <td>{i + 1}</td>
+                      <td>{p.title}</td>
+                      <td>{inspectionResult[p.result].label}</td>
+                      <td>{p.note ?? "—"}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </section>
+          )}
         </div>
 
         <DocumentTotals
@@ -137,7 +162,7 @@ export default async function PrintJobSheetPage({
           words={false}
           notes={
             <DocumentNotes title="Service Request">
-              {job.complaint?.trim() || "—"}
+              <span style={{ whiteSpace: "pre-line" }}>{job.complaint?.trim() || "—"}</span>
             </DocumentNotes>
           }
         />

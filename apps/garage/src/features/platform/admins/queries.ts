@@ -20,6 +20,11 @@ export type AdminRow = {
   email: string;
   phone: string | null;
   recoveryEmail: string | null;
+  image: string | null;
+  dateOfBirth: string | null;
+  gender: string | null;
+  department: string | null;
+  bio: string | null;
   role: AdminRole;
   areas: PlatformArea[];
   status: AdminStatus;
@@ -62,6 +67,11 @@ export async function listAdmins(params: ListParams, filters: { role?: string; s
         email: user.email,
         phone: user.phone,
         recoveryEmail: user.recoveryEmail,
+        image: user.image,
+        dateOfBirth: user.dateOfBirth,
+        gender: user.gender,
+        department: user.department,
+        bio: user.bio,
         role: platformAdmin.role,
         areas: platformAdmin.areas,
         status: platformAdmin.status,

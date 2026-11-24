@@ -1,4 +1,5 @@
 import "server-only";
+import { resolveServiceParts } from "@/features/service-parts/resolve";
 import { letterhead } from "@/server/documents/letterhead";
 import { and, asc, count, desc, eq, ilike, inArray, isNull, notInArray, or, sql, type SQL } from "drizzle-orm";
 import { db } from "@/server/db";
@@ -17,6 +18,7 @@ import {
   user,
   vehicle,
   workOrder,
+  workOrderInspectionPoint,
   workOrderLine,
   workOrderRecommendation,
   workOrderTask,
@@ -250,7 +252,7 @@ export async function getJobSheet(id: string) {
   if (!wo || !ctx.branches.some((b) => b.id === wo.branchId)) return null;
   const sheet = wo.wo;
 
-  const [summary, timeline, tasks, lines, pos, recommendations, invoices] = await Promise.all([
+  const [summary, timeline, tasks, lines, pos, recommendations, invoices, points] = await Promise.all([
     getJobSummary(g, sheet.jobId),
     getJobTimeline(g, sheet.jobId),
     db.select().from(workOrderTask).where(eq(workOrderTask.workOrderId, sheet.id)).orderBy(asc(workOrderTask.sortOrder)),
@@ -282,6 +284,7 @@ export async function getJobSheet(id: string) {
       .select({ id: invoice.id, number: invoice.number, status: invoice.status, total: invoice.total, paymentStatus: invoice.paymentStatus })
       .from(invoice)
       .where(and(eq(invoice.garageId, g), eq(invoice.jobId, sheet.jobId), inArray(invoice.status, ["draft", "issued"]))),
+    inspectionPoints(g, sheet.id),
   ]);
   if (!summary) return null;
   return {
@@ -295,9 +298,30 @@ export async function getJobSheet(id: string) {
     lines: lines.map((l) => ({ ...l.line, partNumber: l.partNumber })),
     purchaseOrders: pos,
     recommendations: recommendations.map((r) => ({ ...r.rec, author: r.author })),
+    inspectionPoints: points,
     invoice: invoices.find((i) => i.status === "issued") ?? invoices[0] ?? null,
   };
 }
+
+/** Inspection points on a job card, oldest first (the order they were checked). */
+export async function inspectionPoints(garageId: string, woId: string) {
+  return db
+    .select({
+      id: workOrderInspectionPoint.id,
+      title: workOrderInspectionPoint.title,
+      result: workOrderInspectionPoint.result,
+      note: workOrderInspectionPoint.note,
+      photoUrl: workOrderInspectionPoint.photoUrl,
+      author: user.name,
+      createdAt: workOrderInspectionPoint.createdAt,
+    })
+    .from(workOrderInspectionPoint)
+    .leftJoin(user, eq(user.id, workOrderInspectionPoint.createdBy))
+    .where(and(eq(workOrderInspectionPoint.garageId, garageId), eq(workOrderInspectionPoint.workOrderId, woId)))
+    .orderBy(asc(workOrderInspectionPoint.createdAt));
+}
+
+export type InspectionPointRow = Awaited<ReturnType<typeof inspectionPoints>>[number];
 
 /** Bays at the sheet's branch, engineers, the service catalogue and parts with stock there. */
 export async function jobSheetEditOptions(branchId: string) {
@@ -341,7 +365,14 @@ export async function jobSheetEditOptions(branchId: string) {
       .where(and(eq(part.garageId, g), isNull(part.deletedAt), eq(part.isActive, true)))
       .orderBy(asc(part.name)),
   ]);
-  return { bays, engineers, services, parts };
+  // The parts each service brings onto the job card (Settings → Service Parts, else suggested).
+  const serviceParts = await resolveServiceParts(db, g, branchId, services.map((s) => s.id));
+  return {
+    bays,
+    engineers,
+    services: services.map((s) => ({ ...s, parts: serviceParts.get(s.id)?.parts ?? [], missingParts: serviceParts.get(s.id)?.missing ?? [] })),
+    parts,
+  };
 }
 
 /** Garage and branch letterhead plus the sheet, for the printed job card. */

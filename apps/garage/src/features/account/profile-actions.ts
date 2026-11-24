@@ -10,6 +10,8 @@ import { logActivity } from "@/server/audit";
 import { limitByUser, RATE_LIMITS, tooManyMessage } from "@/server/rate-limit";
 import { actingStaffId } from "@/lib/support";
 import { fieldErrorsFrom, type ActionResult } from "@/lib/action";
+import { IMAGE_TYPES, imageProblem, UPLOAD_MAX_BYTES } from "@/lib/images";
+import { deletePublicImage, ImageContentError, putPublicImage, StorageNotConfiguredError } from "@/server/storage";
 import { passwordChangeSchema, profileSchema, SAME_AS_SIGN_IN, type PasswordChangeInput, type ProfileInput } from "./schemas";
 
 /** Any signed-in person may edit their own profile; a temporary password only opens Change Password. */
@@ -37,16 +39,22 @@ export async function updateMyProfile(input: ProfileInput): Promise<ActionResult
   const parsed = profileSchema.safeParse(input);
   if (!parsed.success) return { ok: false, message: "Check the highlighted fields.", fieldErrors: fieldErrorsFrom(parsed.error) };
   const { name, phone, recoveryEmail } = parsed.data;
+  const personal = { dateOfBirth: parsed.data.dateOfBirth ?? null, gender: parsed.data.gender ?? null, department: parsed.data.department ?? null, bio: parsed.data.bio ?? null };
   const isStaff = Boolean(actingStaffId(ctx));
   if (isStaff && !phone) return { ok: false, message: "Check the highlighted fields.", fieldErrors: { phone: ["Your garage reaches you on this number. Enter it."] } };
 
-  const [before] = await db.select({ name: user.name, phone: user.phone, email: user.email, recoveryEmail: user.recoveryEmail }).from(user).where(eq(user.id, ctx.user.id));
-  if (recoveryEmail && recoveryEmail === before?.email) return { ok: false, message: "Check the highlighted fields.", fieldErrors: { recoveryEmail: [SAME_AS_SIGN_IN] } };
-  if (before?.name === name && (before?.phone ?? null) === (phone ?? null) && (before?.recoveryEmail ?? null) === (recoveryEmail ?? null)) {
-    return { ok: false, message: "Nothing changed." };
-  }
+  const [before] = await db
+    .select({ name: user.name, phone: user.phone, email: user.email, recoveryEmail: user.recoveryEmail, dateOfBirth: user.dateOfBirth, gender: user.gender, department: user.department, bio: user.bio })
+    .from(user)
+    .where(eq(user.id, ctx.user.id));
+  if (!before) return { ok: false, message: "Your session ended. Sign in again." };
+  if (recoveryEmail && recoveryEmail === before.email) return { ok: false, message: "Check the highlighted fields.", fieldErrors: { recoveryEmail: [SAME_AS_SIGN_IN] } };
+  const next = { name, phone: phone ?? null, recoveryEmail: recoveryEmail ?? null, ...personal };
+  const prev = { name: before.name, phone: before.phone ?? null, recoveryEmail: before.recoveryEmail ?? null, dateOfBirth: before.dateOfBirth, gender: before.gender, department: before.department, bio: before.bio };
+  const changed = (Object.keys(next) as (keyof typeof next)[]).filter((k) => (next[k] ?? null) !== (prev[k] ?? null));
+  if (changed.length === 0) return { ok: false, message: "Nothing changed." };
   await db.transaction(async (tx) => {
-    await tx.update(user).set({ name, phone: phone ?? null, recoveryEmail: recoveryEmail ?? null, updatedAt: new Date() }).where(eq(user.id, ctx.user.id));
+    await tx.update(user).set({ ...next, updatedAt: new Date() }).where(eq(user.id, ctx.user.id));
     // tenant-scope: the person's own staff records, in every garage they belong to
     await tx.update(staff).set({ name, ...(phone ? { phone } : {}), updatedAt: new Date() }).where(and(eq(staff.userId, ctx.user.id), isNull(staff.deletedAt)));
     await logActivity(tx, actor(ctx), {
@@ -54,8 +62,8 @@ export async function updateMyProfile(input: ProfileInput): Promise<ActionResult
       entityType: "user",
       entityId: ctx.user.id,
       summary: `${name} updated their profile`,
-      before: { name: before?.name ?? null, phone: before?.phone ?? null, recoveryEmail: before?.recoveryEmail ?? null },
-      after: { name, phone: phone ?? null, recoveryEmail: recoveryEmail ?? null },
+      before: Object.fromEntries(changed.map((k) => [k, prev[k]])),
+      after: Object.fromEntries(changed.map((k) => [k, next[k]])),
     });
   });
   return { ok: true, data: undefined, message: "Profile updated." };
@@ -101,4 +109,41 @@ export async function signOutOtherDevices(): Promise<ActionResult> {
     return gone.length;
   });
   return { ok: true, data: undefined, message: n ? `Signed out ${n} other ${n === 1 ? "device" : "devices"}.` : "No other devices were signed in." };
+}
+
+/** Profile photo: stored as user.image, shown on My Profile and in the sidebar. */
+export async function uploadMyPhoto(form: FormData): Promise<ActionResult<{ url: string }>> {
+  const ctx = await me();
+  if (isError(ctx)) return ctx;
+  const file = form.get("file");
+  const isFile = file instanceof File;
+  const problem = imageProblem(isFile ? file : null, { maxBytes: UPLOAD_MAX_BYTES, types: IMAGE_TYPES });
+  if (problem || !isFile) return { ok: false, message: problem ?? "Choose an image to upload." };
+  let url: string;
+  try {
+    url = await putPublicImage(`users/${ctx.user.id}`, file);
+  } catch (err) {
+    if (err instanceof StorageNotConfiguredError || err instanceof ImageContentError) return { ok: false, message: err.message };
+    throw err;
+  }
+  const [before] = await db.select({ image: user.image }).from(user).where(eq(user.id, ctx.user.id));
+  await db.transaction(async (tx) => {
+    await tx.update(user).set({ image: url, updatedAt: new Date() }).where(eq(user.id, ctx.user.id));
+    await logActivity(tx, actor(ctx), { action: "update", entityType: "user", entityId: ctx.user.id, summary: `${ctx.user.name} changed their profile photo` });
+  });
+  await deletePublicImage(before?.image);
+  return { ok: true, data: { url }, message: "Photo updated." };
+}
+
+export async function removeMyPhoto(): Promise<ActionResult> {
+  const ctx = await me();
+  if (isError(ctx)) return ctx;
+  const [before] = await db.select({ image: user.image }).from(user).where(eq(user.id, ctx.user.id));
+  if (!before?.image) return { ok: false, message: "There's no photo to remove." };
+  await db.transaction(async (tx) => {
+    await tx.update(user).set({ image: null, updatedAt: new Date() }).where(eq(user.id, ctx.user.id));
+    await logActivity(tx, actor(ctx), { action: "update", entityType: "user", entityId: ctx.user.id, summary: `${ctx.user.name} removed their profile photo` });
+  });
+  await deletePublicImage(before.image);
+  return { ok: true, data: undefined, message: "Photo removed." };
 }

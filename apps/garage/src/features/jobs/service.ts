@@ -99,6 +99,7 @@ export type CheckInInput = {
   customerId: string;
   vehicleId: string;
   source: (typeof job.source.enumValues)[number];
+  /** Required at Check-In; optional on Create Job Card (empty is stored as no complaint). */
   complaint: string;
   odometerIn: number;
   fuelIn?: (typeof job.fuelIn.enumValues)[number] | null;
@@ -134,8 +135,7 @@ export async function checkInVehicle(tx: Tx, ctx: ServiceActor, input: CheckInIn
     if (!s) throw new JobError("Service advisor not found.");
   }
   if (!Number.isInteger(input.odometerIn) || input.odometerIn < 0) throw new JobError("Enter the odometer reading in km.");
-  const complaint = input.complaint.trim();
-  if (!complaint) throw new JobError("Enter the customer's complaint.");
+  const complaint = input.complaint.trim() || null;
 
   // Serialise check-ins per vehicle so two desks can't open two visits at once.
   await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`job:${v.id}`}))`);

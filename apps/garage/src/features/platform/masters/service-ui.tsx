@@ -2,11 +2,11 @@
 
 import { useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { useForm, useWatch } from "react-hook-form";
+import { useFieldArray, useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "sonner";
-import { Building2, Pencil, Plus, RotateCcw, Wrench } from "lucide-react";
-import { FormSelect } from "@/components/forms/fields";
+import { Building2, Pencil, Plus, RotateCcw, Wrench, X } from "lucide-react";
+import { FormCombobox, FormSelect } from "@/components/forms/fields";
 import { FormField } from "@/components/forms/form-field";
 import { EmptyState } from "@/components/layout/empty-state";
 import { StatusBadge } from "@/components/carvolf/status-badge";
@@ -23,6 +23,7 @@ import {
   saveService,
   saveServiceCategory,
   setPlanService,
+  offerAllServicesOnPlan,
 } from "./service-actions";
 import type { CategoryRow, OverrideRow, PlanColumn, ServiceRow } from "./service-queries";
 import { categorySchema, formatRate, GST_RATES, MASTER_STATUSES, paiseToRupeesInput, serviceSchema, timeForForm, toMinutes, type CategoryInput, type ServiceInput } from "./schemas";
@@ -66,7 +67,23 @@ export function CategoryDialog({ row, open, onClose }: { row: CategoryRow | null
 
 // ---------- Services ----------
 
-export function ServiceDialog({ row, categories, defaultCategoryId, open, onClose }: { row: ServiceRow | null; categories: CategoryRow[]; defaultCategoryId?: string; open: boolean; onClose: () => void }) {
+export type PartTypeOption = { value: string; label: string };
+
+export function ServiceDialog({
+  row,
+  categories,
+  partTypes,
+  defaultCategoryId,
+  open,
+  onClose,
+}: {
+  row: ServiceRow | null;
+  categories: CategoryRow[];
+  partTypes: PartTypeOption[];
+  defaultCategoryId?: string;
+  open: boolean;
+  onClose: () => void;
+}) {
   const categoryOptions = useMemo(() => categories.map((c) => ({ value: c.id, label: c.name })), [categories]);
   const { register, handleSubmit, control, formState, setError } = useForm<ServiceInput>({
     resolver: zodResolver(serviceSchema, undefined, { raw: true }) as never,
@@ -80,9 +97,11 @@ export function ServiceDialog({ row, categories, defaultCategoryId, open, onClos
           ...timeForForm(row.defaultMinutes),
           taxRate: String(row.taxRate),
           status: row.status,
+          parts: row.parts.map((p) => ({ partCategoryId: p.partCategoryId, quantity: p.quantity.replace(/\.?0+$/, "") || "1" })),
         }
-      : { categoryId: defaultCategoryId ?? "", name: "", description: "", sacCode: "9987", price: "", minutes: "1", timeUnit: "hr", taxRate: "1800", status: "active" },
+      : { categoryId: defaultCategoryId ?? "", name: "", description: "", sacCode: "9987", price: "", minutes: "1", timeUnit: "hr", taxRate: "1800", status: "active", parts: [] },
   });
+  const partRows = useFieldArray({ control, name: "parts" });
   const e = formState.errors;
   const { pending, run } = useSave(setError, onClose);
   const [typed, unit] = useWatch({ control, name: ["minutes", "timeUnit"] });
@@ -135,11 +154,36 @@ export function ServiceDialog({ row, categories, defaultCategoryId, open, onClos
           {(p) => <FormSelect {...p} control={control} name="taxRate" options={GST_OPTIONS} />}
         </FormField>
       </div>
+      <fieldset className="flex flex-col gap-3 rounded-lg border border-border p-4">
+        <legend className="px-1 text-sm font-medium">Parts Used</legend>
+        <p className="-mt-1 text-xs text-muted-foreground">
+          Part types and how many. Each garage picks its own stock part for each type; a job card adds them with the service.
+        </p>
+        {partRows.fields.map((f, i) => (
+          <div key={f.id} className="grid grid-cols-[minmax(0,1fr)_7rem_auto] items-start gap-2">
+            <FormField label={`Part type ${i + 1}`} hideLabel error={e.parts?.[i]?.partCategoryId?.message}>
+              {(p) => <FormCombobox {...p} control={control} name={`parts.${i}.partCategoryId`} options={partTypes} placeholder="Choose part type" emptyText="No part type with that name." />}
+            </FormField>
+            <FormField label={`Quantity ${i + 1}`} hideLabel error={e.parts?.[i]?.quantity?.message}>
+              {(p) => <Input {...p} {...register(`parts.${i}.quantity`)} inputMode="decimal" placeholder="Qty" className="tabular-nums" />}
+            </FormField>
+            <Button type="button" variant="ghost" size="icon-sm" className="mt-1.5" aria-label={`Remove part type ${i + 1}`} onClick={() => partRows.remove(i)}>
+              <X />
+            </Button>
+          </div>
+        ))}
+        {e.parts?.message && <p className="text-sm text-destructive">{e.parts.message}</p>}
+        <Button type="button" variant="outline" size="sm" className="self-start" disabled={partTypes.length === 0} onClick={() => partRows.append({ partCategoryId: "", quantity: "1" })}>
+          <Plus />
+          Add Part Type
+        </Button>
+        {partTypes.length === 0 && <p className="text-xs text-muted-foreground">Add part categories in Parts Master first.</p>}
+      </fieldset>
     </FormDialog>
   );
 }
 
-export function AddServiceButton({ categories, defaultCategoryId }: { categories: CategoryRow[]; defaultCategoryId?: string }) {
+export function AddServiceButton({ categories, partTypes, defaultCategoryId }: { categories: CategoryRow[]; partTypes: PartTypeOption[]; defaultCategoryId?: string }) {
   const [open, setOpen] = useState(false);
   return (
     <>
@@ -147,12 +191,12 @@ export function AddServiceButton({ categories, defaultCategoryId }: { categories
         <Plus />
         Add Service
       </Button>
-      <Presence open={open}>{(o) => <ServiceDialog row={null} categories={categories} defaultCategoryId={defaultCategoryId} open={o} onClose={() => setOpen(false)} />}</Presence>
+      <Presence open={open}>{(o) => <ServiceDialog row={null} categories={categories} partTypes={partTypes} defaultCategoryId={defaultCategoryId} open={o} onClose={() => setOpen(false)} />}</Presence>
     </>
   );
 }
 
-export function EditServiceButton({ row, categories }: { row: ServiceRow; categories: CategoryRow[] }) {
+export function EditServiceButton({ row, categories, partTypes }: { row: ServiceRow; categories: CategoryRow[]; partTypes: PartTypeOption[] }) {
   const [open, setOpen] = useState(false);
   return (
     <>
@@ -160,7 +204,7 @@ export function EditServiceButton({ row, categories }: { row: ServiceRow; catego
         <Pencil />
         Edit Service
       </Button>
-      <Presence open={open}>{(o) => <ServiceDialog row={row} categories={categories} open={o} onClose={() => setOpen(false)} />}</Presence>
+      <Presence open={open}>{(o) => <ServiceDialog row={row} categories={categories} partTypes={partTypes} open={o} onClose={() => setOpen(false)} />}</Presence>
     </>
   );
 }
@@ -168,7 +212,7 @@ export function EditServiceButton({ row, categories }: { row: ServiceRow; catego
 // ---------- Plan availability ----------
 
 /** Services × plans. A ticked cell means the plan includes the service by default (plan_service). */
-export function PlanMatrix({ rows, plans, filtered }: { rows: ServiceRow[]; plans: PlanColumn[]; filtered: boolean }) {
+export function PlanMatrix({ rows, plans, filtered, canEdit }: { rows: ServiceRow[]; plans: PlanColumn[]; filtered: boolean; canEdit: boolean }) {
   const router = useRouter();
   const [busy, setBusy] = useState<string | null>(null);
   const [, startTransition] = useTransition();
@@ -187,11 +231,23 @@ export function PlanMatrix({ rows, plans, filtered }: { rows: ServiceRow[]; plan
     });
   }
 
+  function offerAll(p: PlanColumn) {
+    startTransition(async () => {
+      const r = await offerAllServicesOnPlan(p.id);
+      if (!r.ok) {
+        toast.error(r.message);
+        return;
+      }
+      if (r.message) toast.success(r.message);
+      router.refresh();
+    });
+  }
+
   if (rows.length === 0) {
     return filtered ? (
       <EmptyState icon={Wrench} title="No services match" description="Try another name or SAC, or clear the filters." action={<ClearFiltersButton />} />
     ) : (
-      <EmptyState icon={Wrench} title="No services yet" description="Add services in the Services tab first." />
+      <EmptyState icon={Wrench} title="No services yet" description="Add services in Master DB → Service Master first." />
     );
   }
   if (plans.length === 0) return <EmptyState icon={Wrench} title="No plans yet" description="Plans are created in the Plans area." />;
@@ -203,9 +259,18 @@ export function PlanMatrix({ rows, plans, filtered }: { rows: ServiceRow[]; plan
         <TableRow>
           <TableHead>Service</TableHead>
           {plans.map((p) => (
-            <TableHead key={p.id} className="text-center">
+            <TableHead key={p.id} className="text-center align-top">
               {p.name}
-              {!p.isActive && <span className="block text-xs text-muted-foreground">Inactive</span>}
+              {!p.isActive && <span className="block text-xs font-normal text-muted-foreground">Inactive</span>}
+              {p.allServices ? (
+                <span className="block text-xs font-normal text-muted-foreground">All active services</span>
+              ) : canEdit ? (
+                <button type="button" className="block w-full text-xs font-normal text-primary hover:underline" onClick={() => offerAll(p)}>
+                  Use All Services
+                </button>
+              ) : (
+                <span className="block text-xs font-normal text-muted-foreground">Own list</span>
+              )}
             </TableHead>
           ))}
         </TableRow>
@@ -218,13 +283,14 @@ export function PlanMatrix({ rows, plans, filtered }: { rows: ServiceRow[]; plan
               <div className="text-xs text-muted-foreground">{s.categoryName}</div>
             </th>
             {plans.map((p) => {
-              const on = s.planIds.includes(p.id);
+              // No list of its own: the plan offers every active service.
+              const on = p.allServices ? s.status === "active" : s.planIds.includes(p.id);
               return (
                 <TableCell key={p.id} className="text-center [&:has([role=checkbox])]:pr-4">
                   <span className="inline-flex size-10 items-center justify-center">
                     <Checkbox
                       checked={on}
-                      disabled={busy === `${s.id}:${p.id}`}
+                      disabled={!canEdit || busy === `${s.id}:${p.id}`}
                       onCheckedChange={(v) => toggle(s, p, Boolean(v))}
                       aria-label={`${s.name} in the ${p.name} plan`}
                     />

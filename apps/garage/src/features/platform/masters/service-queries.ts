@@ -1,8 +1,9 @@
 import "server-only";
 import { and, asc, count, desc, eq, ilike, inArray, isNull, or, sql } from "drizzle-orm";
 import { db } from "@/server/db";
-import { branch, garage, garageService, garageSubscription, plan, serviceCategory, serviceMaster, state } from "@/server/db/schema";
+import { branch, garage, garageService, garageSubscription, partCategoryMaster, plan, serviceCategory, serviceMaster, state } from "@/server/db/schema";
 import { requirePlatform } from "@/server/auth/session";
+import type { PlatformArea } from "@/config/modules";
 import { offsetOf, type ListParams } from "@/lib/list-params";
 import { likePattern, UUID_RE, uuidOrUndefined } from "./server";
 import { MASTER_STATUSES, type MasterStatus } from "./schemas";
@@ -14,8 +15,9 @@ const LIVE_SUBSCRIPTION = ["trialing", "active", "past_due"] as const;
 
 export type CategoryRow = { id: string; name: string; sortOrder: number; services: number; active: number };
 
-export async function listServiceCategories(): Promise<CategoryRow[]> {
-  await requirePlatform("service_master");
+/** `area`: the console area the calling page belongs to (Plans → Plan Services reads these too). */
+export async function listServiceCategories(area: PlatformArea = "service_master"): Promise<CategoryRow[]> {
+  await requirePlatform(area);
   return db
     .select({
       id: serviceCategory.id,
@@ -28,11 +30,20 @@ export async function listServiceCategories(): Promise<CategoryRow[]> {
     .orderBy(asc(serviceCategory.sortOrder), asc(serviceCategory.name));
 }
 
-export type PlanColumn = { id: string; name: string; isActive: boolean };
+/** `allServices`: the plan has no list of its own, so it offers every active master service. */
+export type PlanColumn = { id: string; name: string; isActive: boolean; allServices: boolean };
 
-export async function listPlanColumns(): Promise<PlanColumn[]> {
-  await requirePlatform("service_master");
-  return db.select({ id: plan.id, name: plan.name, isActive: plan.isActive }).from(plan).orderBy(asc(plan.sortOrder), asc(plan.name));
+export async function listPlanColumns(area: PlatformArea = "service_master"): Promise<PlanColumn[]> {
+  await requirePlatform(area);
+  return db
+    .select({
+      id: plan.id,
+      name: plan.name,
+      isActive: plan.isActive,
+      allServices: sql<boolean>`not exists (select 1 from plan_service ps where ps.plan_id = "plan"."id")`,
+    })
+    .from(plan)
+    .orderBy(asc(plan.sortOrder), asc(plan.name));
 }
 
 // Garages offering the service, and those whose own price or time differs from the master.
@@ -40,6 +51,9 @@ export async function listPlanColumns(): Promise<PlanColumn[]> {
 const garagesOffering = sql<number>`(select count(distinct gs.garage_id)::int from garage_service gs where gs.service_master_id = "service_master"."id")`;
 const garagesOverriding = sql<number>`(select count(distinct gs.garage_id)::int from garage_service gs where gs.service_master_id = "service_master"."id"
   and (gs.price <> "service_master"."default_price" or gs.minutes <> "service_master"."default_minutes" or gs.price_includes_tax))`;
+/** The part types a master service uses, in order, with their names. */
+const masterParts = sql<{ partCategoryId: string; name: string; quantity: string }[]>`coalesce((select json_agg(json_build_object('partCategoryId', smp.part_category_id, 'name', pc.name, 'quantity', smp.quantity::text) order by smp.sort_order)
+  from service_master_part smp join part_category_master pc on pc.id = smp.part_category_id where smp.service_id = "service_master"."id"), '[]'::json)`;
 const planIds = sql<string[]>`coalesce((select array_agg(ps.plan_id::text) from plan_service ps where ps.service_id = "service_master"."id"), '{}')`;
 
 export type ServiceRow = {
@@ -56,11 +70,12 @@ export type ServiceRow = {
   garages: number;
   overrides: number;
   planIds: string[];
+  parts: { partCategoryId: string; name: string; quantity: string }[];
 };
 export type ServiceFilters = { categoryId?: string; status?: string };
 
-export async function listServices(params: ListParams, filters: ServiceFilters = {}): Promise<{ rows: ServiceRow[]; total: number }> {
-  await requirePlatform("service_master");
+export async function listServices(params: ListParams, filters: ServiceFilters = {}, area: PlatformArea = "service_master"): Promise<{ rows: ServiceRow[]; total: number }> {
+  await requirePlatform(area);
   const q = params.q?.trim();
   const categoryId = uuidOrUndefined(filters.categoryId);
   const status = filters.status && (MASTER_STATUSES as readonly string[]).includes(filters.status) ? (filters.status as MasterStatus) : undefined;
@@ -96,6 +111,7 @@ export async function listServices(params: ListParams, filters: ServiceFilters =
         garages: garagesOffering,
         overrides: garagesOverriding,
         planIds,
+        parts: masterParts,
       })
       .from(serviceMaster)
       .innerJoin(serviceCategory, eq(serviceCategory.id, serviceMaster.categoryId))
@@ -126,6 +142,7 @@ export async function getService(id: string): Promise<ServiceRow | null> {
       garages: garagesOffering,
       overrides: garagesOverriding,
       planIds,
+      parts: masterParts,
     })
     .from(serviceMaster)
     .innerJoin(serviceCategory, eq(serviceCategory.id, serviceMaster.categoryId))
@@ -206,9 +223,9 @@ export async function listGarageOverrides(
   };
 }
 
-/** Services with their plan availability, for the plan matrix. */
+/** Services with their plan availability, for Plans → Plan Services. */
 export async function listPlanMatrix(params: ListParams, filters: ServiceFilters = {}) {
-  return listServices({ ...params, sort: params.sort ?? { field: "category", dir: "asc" } }, filters);
+  return listServices({ ...params, sort: params.sort ?? { field: "category", dir: "asc" } }, filters, "plans");
 }
 
 // ---------- Catalogue with a garage scope (Service Master page) ----------
@@ -312,6 +329,7 @@ export async function listCatalogue(filters: { categoryId?: string; q?: string }
       garages: garagesOffering,
       overrides: garagesOverriding,
       planIds,
+      parts: masterParts,
       garagePrice: own("price"),
       garageMinutes: own("minutes"),
       customised,
@@ -331,4 +349,10 @@ export async function listCatalogue(filters: { categoryId?: string; q?: string }
     garageMinutes: r.garageMinutes == null ? null : Number(r.garageMinutes),
     customised: Number(r.customised),
   }));
+}
+
+/** Shared part categories, for choosing a master service's part types. */
+export async function partTypeOptions(): Promise<{ value: string; label: string }[]> {
+  await requirePlatform("service_master");
+  return db.select({ value: partCategoryMaster.id, label: partCategoryMaster.name }).from(partCategoryMaster).orderBy(asc(partCategoryMaster.name));
 }

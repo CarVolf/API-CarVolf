@@ -1,4 +1,4 @@
-import { pgTable, text, timestamp, boolean, index, integer, bigint } from "drizzle-orm/pg-core";
+import { pgTable, text, timestamp, boolean, index, integer, bigint, date } from "drizzle-orm/pg-core";
 
 /**
  * Tables required by Better Auth (core). Identity only: garage roles live in
@@ -17,6 +17,11 @@ export const user = pgTable("user", {
   recoveryEmail: text("recovery_email"),
   /** Set when CarVolf gives a temporary password; every guard sends the person to /change-password until they pick their own. */
   mustChangePassword: boolean("must_change_password").notNull().default(false),
+  /** Personal details on My Profile (and Admin Users for console admins). `image` is the profile photo. */
+  dateOfBirth: date("date_of_birth", { mode: "string" }),
+  gender: text("gender"),
+  department: text("department"),
+  bio: text("bio"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true })
     .notNull()

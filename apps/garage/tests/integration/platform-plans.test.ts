@@ -196,4 +196,21 @@ describe.skipIf(!url)("platform plans and garage features (integration)", () => 
     expect(await apply({ garageId, moduleKeys: ["inventory"], target: "on", reason: "No area" })).toMatchObject({ ok: false });
     expect(await enabled()).not.toContain("inventory");
   });
+
+  it("deletes a plan no garage has been on, and keeps plans with subscriptions", async () => {
+    asSuper();
+    // The test plan has a live garage: it stays.
+    expect(await plans.deletePlanAction(planId)).toMatchObject({ ok: false, message: expect.stringMatching(/1 garage is on .* Move it to another plan first/) });
+    asAdmin();
+    const spare = await plans.savePlanAction(null, planForm({ code: `s${stamp}`, name: `Spare Plan ${stamp}` }));
+    expect(spare.ok).toBe(false); // only a Super Admin creates plans
+    asSuper();
+    const created = await plans.savePlanAction(null, planForm({ code: `s${stamp}`, name: `Spare Plan ${stamp}` }));
+    const spareId = created.ok ? created.data.id : "";
+    asAdmin();
+    expect(await plans.deletePlanAction(spareId)).toMatchObject({ ok: false }); // Admins can't delete
+    asSuper();
+    expect(await plans.deletePlanAction(spareId)).toMatchObject({ ok: true, message: "Plan deleted." });
+    expect(await db.select().from(schema.plan).where(eq(schema.plan.id, spareId))).toHaveLength(0);
+  });
 });

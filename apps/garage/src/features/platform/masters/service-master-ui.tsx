@@ -19,7 +19,7 @@ import { formatDuration, formatNumber, formatPricePaise } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { deleteService, deleteServiceCategory, moveService, moveServiceCategory, resetGarageOverrides, setCategoryActive } from "./service-actions";
 import type { CatalogueRow, CategoryRow, ScopeOption } from "./service-queries";
-import { CategoryDialog, ServiceDialog } from "./service-ui";
+import { CategoryDialog, ServiceDialog, type PartTypeOption } from "./service-ui";
 import { DeleteDialog, useEditing } from "./ui-kit";
 
 function useUrlParams() {
@@ -249,6 +249,7 @@ type ScopeKind = { kind: "all" | "state"; label: string } | { kind: "garage"; id
 export function CatalogueTable({
   rows: initial,
   categories,
+  partTypes,
   scope,
   heading,
   caption,
@@ -257,6 +258,7 @@ export function CatalogueTable({
 }: {
   rows: CatalogueRow[];
   categories: CategoryRow[];
+  partTypes: PartTypeOption[];
   scope: ScopeKind;
   heading: string;
   caption: string;
@@ -385,6 +387,9 @@ export function CatalogueTable({
                       </Link>
                       {inactive && <StatusBadge tone={masterStatus[r.status].color}>{masterStatus[r.status].label}</StatusBadge>}
                     </span>
+                    {r.parts.length > 0 && (
+                      <span className="block text-xs text-muted-foreground">Parts: {r.parts.map((p) => `${p.name} × ${p.quantity.replace(/\.?0+$/, "")}`).join(", ")}</span>
+                    )}
                     {scope.kind !== "garage" && r.customised > 0 && (
                       <Link href={`/admin/master/services/${r.id}?changed=1`} className="text-xs text-primary hover:underline">
                         Own price or time at {formatNumber(r.customised)} {r.customised === 1 ? "garage" : "garages"}
@@ -459,7 +464,7 @@ export function CatalogueTable({
       <p className="sr-only" aria-live="polite">
         {announce}
       </p>
-      <PresenceFor value={editing}>{(row, o) => <ServiceDialog row={row === "new" ? null : row} categories={categories} open={o} onClose={() => setEditing(null)} />}</PresenceFor>
+      <PresenceFor value={editing}>{(row, o) => <ServiceDialog row={row === "new" ? null : row} categories={categories} partTypes={partTypes} open={o} onClose={() => setEditing(null)} />}</PresenceFor>
       <DeleteDialog
         target={removing}
         noun="service"

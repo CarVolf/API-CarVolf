@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { PLATFORM_AREAS, type PlatformArea } from "@/config/modules";
 import { optionalEmail, optionalIndianMobile } from "@/lib/validation";
+import { personalShape } from "@/features/account/schemas";
 
 export const ADMIN_ROLES = ["super_admin", "admin"] as const;
 export type AdminRole = (typeof ADMIN_ROLES)[number];
@@ -44,7 +45,16 @@ export const inviteAdminSchema = z
   .transform(normaliseAreas);
 export type InviteAdminInput = z.input<typeof inviteAdminSchema>;
 
-export const updateAdminSchema = z.object({ ...contactShape, ...accessShape }).superRefine(requireAreas).transform(normaliseAreas);
+export const updateAdminSchema = z
+  .object({
+    /** Left out: the name stays as it is. */
+    name: z.string().trim().min(1, "Enter their name.").max(80, "Keep the name under 80 characters.").optional(),
+    ...contactShape,
+    ...personalShape,
+    ...accessShape,
+  })
+  .superRefine(requireAreas)
+  .transform(normaliseAreas);
 export type UpdateAdminInput = z.input<typeof updateAdminSchema>;
 
 /** Shown once after an invite or resend. `url` is null when they already have a password. */

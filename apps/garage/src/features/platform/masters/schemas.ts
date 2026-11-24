@@ -114,6 +114,16 @@ export function timeForForm(minutes: number): { minutes: string; timeUnit: TimeU
   return minutes >= 60 && minutes % 60 === 0 ? { minutes: String(minutes / 60), timeUnit: "hr" } : { minutes: String(minutes), timeUnit: "min" };
 }
 
+/** One part type a master service uses: a shared part category and how many (3 decimals at most). */
+export const masterPartSchema = z.object({
+  partCategoryId: uuid("Choose the part type."),
+  quantity: z
+    .string()
+    .trim()
+    .refine((s) => /^\d{1,6}(\.\d{1,3})?$/.test(s) && Number(s) > 0, "Enter a quantity above 0, e.g. 1 or 3.5."),
+});
+export type MasterPartInput = z.input<typeof masterPartSchema>;
+
 export const serviceSchema = z.object({
   categoryId: uuid("Choose the category."),
   name: name("service name", 100),
@@ -135,8 +145,15 @@ export const serviceSchema = z.object({
   timeUnit: z.enum(TIME_UNITS).default("min"),
   taxRate: gstRate,
   status,
+  /** Part types the service uses; garages pick their own stock part for each. */
+  parts: z.array(masterPartSchema).max(20, "Keep it to 20 part types.").default([]),
 })
   .superRefine((v, ctx) => {
+    const seen = new Set<string>();
+    v.parts.forEach((p, i) => {
+      if (seen.has(p.partCategoryId)) ctx.addIssue({ code: "custom", path: ["parts", i, "partCategoryId"], message: "This part type is already listed." });
+      seen.add(p.partCategoryId);
+    });
     const total = toMinutes(v.minutes, v.timeUnit);
     if (total === null) ctx.addIssue({ code: "custom", path: ["minutes"], message: v.timeUnit === "hr" ? "Enter hours as a number, e.g. 2 or 1.5." : "Enter whole minutes, e.g. 45." });
     else if (total < 5 || total > 14400) ctx.addIssue({ code: "custom", path: ["minutes"], message: "Enter a time between 5 minutes and 240 hours." });

@@ -5,7 +5,10 @@ import { Pool } from "pg";
 import * as schema from "@/server/db/schema";
 import { adjustStock, readLevel } from "@/server/inventory/stock";
 import { toMilli } from "@/lib/quantity";
-import { createServiceOrder } from "@/features/job-sheets/actions";
+import { addInspectionPointToSheet, addLine, createServiceOrder, removeInspectionPoint } from "@/features/job-sheets/actions";
+import { existsSync, mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
 import type { CreateServiceOrderInput } from "@/features/job-sheets/create-schema";
 
 /*
@@ -144,6 +147,27 @@ describe.skipIf(!url)("create job card (integration)", () => {
     expect(tasks.map((t) => t.title)).toEqual(["Periodic service", "Brake cleaning"]);
   });
 
+  it("adds a service with the parts ticked for it on an open Job Card, in one go", async () => {
+    auth.rights = new Set(["job_sheets.create", "job_sheets.edit"]);
+    const [wo] = await db.select().from(schema.workOrder).where(eq(schema.workOrder.garageId, garageId));
+    const [svc] = await db.insert(schema.garageService).values({ garageId, name: "Oil Change", price: 499_00, minutes: 60 }).returning();
+    const r = await addLine(wo!.id, { kind: "service", garageServiceId: svc!.id, quantity: "1", unitPrice: "499", discount: "", parts: [{ partId: oil, quantity: "2" }] });
+    expect(r).toMatchObject({ ok: true, message: expect.stringMatching(/Oil Change and 1 part added/) });
+    const lines = await db.select().from(schema.workOrderLine).where(eq(schema.workOrderLine.workOrderId, wo!.id)).orderBy(asc(schema.workOrderLine.sortOrder));
+    expect(lines.slice(-2).map((l) => [l.kind, l.description, l.quantity, l.unitPrice])).toEqual([
+      ["service", "Oil Change", "1.000", 499_00],
+      ["part", "Engine Oil 5W-30", "2.000", 500_00], // at the part's selling price
+    ]);
+    const level = await db.transaction((tx) => readLevel(tx, { garageId, branchId, partId: oil }));
+    expect(toMilli(level.reserved)).toBe(6000); // 4 from the Job Card + 2 with the service
+
+    // A part from another garage fails the whole addition.
+    const before = lines.length;
+    const bad = await addLine(wo!.id, { kind: "service", garageServiceId: svc!.id, quantity: "1", unitPrice: "499", discount: "", parts: [{ partId: "00000000-0000-7000-8000-00000000abcd", quantity: "1" }] });
+    expect(bad.ok).toBe(false);
+    expect(await db.select().from(schema.workOrderLine).where(eq(schema.workOrderLine.workOrderId, wo!.id))).toHaveLength(before);
+  });
+
   it("warns about an open job, then charges 0% GST when created without GST", async () => {
     auth.rights = new Set(["job_sheets.create"]);
     const again = await createServiceOrder(base(vehicleIds[0]!));
@@ -198,5 +222,59 @@ describe.skipIf(!url)("create job card (integration)", () => {
     expect(lines.find((l) => l.description === "Underbody coating")).toMatchObject({ kind: "service", garageServiceId: null });
     const [after] = await db.select().from(schema.stockLevel).where(eq(schema.stockLevel.partId, oil));
     expect(after!.reserved).toBe(before!.reserved);
+  });
+  it("leaves Work Requested optional and keeps it one point per line", async () => {
+    auth.rights = new Set(["job_sheets.create"]);
+    const none = await createServiceOrder({ ...base(vehicleIds[1]!), allowSecondOpenJob: true, complaint: "", parts: [], discountValue: "" });
+    if (!none.ok || "openJob" in none.data) throw new Error(JSON.stringify(none));
+    const [w1] = await db.select({ jobId: schema.workOrder.jobId }).from(schema.workOrder).where(eq(schema.workOrder.id, none.data.id));
+    expect((await db.select({ c: schema.job.complaint }).from(schema.job).where(eq(schema.job.id, w1!.jobId)))[0]!.c).toBeNull();
+
+    const points = await createServiceOrder({ ...base(vehicleIds[1]!), allowSecondOpenJob: true, complaint: "  Periodic service \n\n Wipers streak  \n", parts: [], discountValue: "" });
+    if (!points.ok || "openJob" in points.data) throw new Error(JSON.stringify(points));
+    const [w2] = await db.select({ jobId: schema.workOrder.jobId }).from(schema.workOrder).where(eq(schema.workOrder.id, points.data.id));
+    expect((await db.select({ c: schema.job.complaint }).from(schema.job).where(eq(schema.job.id, w2!.jobId)))[0]!.c).toBe("Periodic service\nWipers streak");
+  });
+
+  it("records inspection points with a photo on an open Job Card, and removes them with the file", async () => {
+    const dir = mkdtempSync(path.join(tmpdir(), "cv-inspect-"));
+    process.env.LOCAL_UPLOAD_DIR = dir;
+    try {
+      const [wo] = await db.select().from(schema.workOrder).where(eq(schema.workOrder.garageId, garageId)).limit(1);
+      const form = (fields: Record<string, string | File>) => {
+        const f = new FormData();
+        for (const [k, v] of Object.entries(fields)) f.set(k, v);
+        return f;
+      };
+      const png = new File([new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10])], "pads.png", { type: "image/png" });
+
+      auth.rights = new Set(["job_sheets.view"]);
+      expect((await addInspectionPointToSheet(wo!.id, form({ title: "Front brake pads", result: "issue" }))).ok).toBe(false);
+
+      auth.rights = new Set(["job_sheets.edit"]);
+      const missing = await addInspectionPointToSheet(wo!.id, form({ title: " ", result: "" }));
+      expect(missing).toMatchObject({ ok: false, fieldErrors: { title: [expect.any(String)], result: [expect.any(String)] } });
+
+      const r = await addInspectionPointToSheet(wo!.id, form({ title: "Front brake pads", result: "issue", note: "Worn to 2 mm.", photo: png }));
+      if (!r.ok) throw new Error(r.message);
+      const [point] = await db.select().from(schema.workOrderInspectionPoint).where(eq(schema.workOrderInspectionPoint.id, r.data.id));
+      expect(point).toMatchObject({ garageId, workOrderId: wo!.id, title: "Front brake pads", result: "issue", note: "Worn to 2 mm.", createdBy: userId });
+      expect(point!.photoUrl).toMatch(new RegExp(`^/uploads/garages/${garageId}/inspection/.+\\.png$`));
+      const file = path.join(dir, point!.photoUrl!.slice("/uploads/".length));
+      expect(existsSync(file)).toBe(true);
+
+      // Locked job cards take no more points.
+      await db.update(schema.workOrder).set({ isLocked: true }).where(eq(schema.workOrder.id, wo!.id));
+      expect((await addInspectionPointToSheet(wo!.id, form({ title: "Wipers", result: "ok" }))).ok).toBe(false);
+      await db.update(schema.workOrder).set({ isLocked: false }).where(eq(schema.workOrder.id, wo!.id));
+
+      const gone = await removeInspectionPoint(wo!.id, point!.id);
+      expect(gone.ok).toBe(true);
+      expect(existsSync(file)).toBe(false);
+      expect(await db.select().from(schema.workOrderInspectionPoint).where(eq(schema.workOrderInspectionPoint.id, point!.id))).toHaveLength(0);
+    } finally {
+      delete process.env.LOCAL_UPLOAD_DIR;
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 });

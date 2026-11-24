@@ -14,9 +14,12 @@ export function FormField({
   help,
   error,
   className,
+  hideLabel,
   children,
 }: {
   label: string;
+  /** Keep the label for screen readers only (repeated rows under one heading). */
+  hideLabel?: boolean;
   required?: boolean;
   help?: string;
   error?: string;
@@ -27,7 +30,7 @@ export function FormField({
   const describedBy = error ? `${id}-error` : help ? `${id}-help` : undefined;
   return (
     <div className={cn("flex flex-col gap-2", className)}>
-      <Label htmlFor={id}>
+      <Label htmlFor={id} className={hideLabel ? "sr-only" : undefined}>
         {label}
         {required && <span className="text-destructive" aria-hidden>*</span>}
       </Label>

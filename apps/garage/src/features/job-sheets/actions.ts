@@ -1,6 +1,6 @@
 "use server";
 
-import { and, eq, isNull } from "drizzle-orm";
+import { and, eq, inArray, isNull } from "drizzle-orm";
 import { db } from "@/server/db";
 import { garageService, part, staff, vehicle } from "@/server/db/schema";
 import { liveInGarage } from "@/server/db/scope";
@@ -9,6 +9,8 @@ import { assertCan, ForbiddenError, type GarageContext } from "@/server/auth/ses
 import { StockError } from "@/server/inventory/stock";
 import { can } from "@/lib/access";
 import { fieldErrorsFrom, type ActionResult } from "@/lib/action";
+import { IMAGE_TYPES, imageProblem, UPLOAD_MAX_BYTES } from "@/lib/images";
+import { deletePublicImage, ImageContentError, putPublicImage, StorageNotConfiguredError } from "@/server/storage";
 import type { ModuleKey, Right } from "@/config/modules";
 import { addJobEvent, checkInVehicle, findOpenJob, JobError, lockJob, setJobStage } from "@/features/jobs/service";
 import { formLines, priceEstimate, resolveDiscount, subtotalOf } from "@/features/estimates/schemas";
@@ -16,11 +18,13 @@ import { createServiceOrderSchema, type CreateServiceOrderInput } from "./create
 import { PurchaseOrderError } from "@/features/inventory/purchase-orders/service";
 import { createWorkOrder, WorkOrderError, type PricedLineDraft } from "./service";
 import {
+  addInspectionPoint,
   addRecommendation,
   addSheetLine,
   assignWorkOrder,
   completeAwaitingQc,
   completeWork,
+  deleteInspectionPoint,
   deleteRecommendation,
   pauseWorkOrder,
   raisePurchaseOrderForShortages,
@@ -37,6 +41,7 @@ import {
   addLineSchema,
   assignSchema,
   indiaDateTime,
+  inspectionPointSchema,
   instructionsSchema,
   reasonSchema,
   recommendationSchema,
@@ -305,9 +310,28 @@ export async function addLine(id: string, input: AddLineInput): Promise<ActionRe
       } else {
         line = { kind: "labour", description: v.description, quantity: v.quantity, unitPrice: v.unitPrice, discount: v.discount, taxRate: v.taxRate, unit: "hr" };
       }
-      return { ...(await addSheetLine(tx, g.ctx, id, line)), description: line.description };
+      const added = await addSheetLine(tx, g.ctx, id, line);
+      // A service's parts, as ticked in the form, go on in the same transaction.
+      const withParts: string[] = [];
+      let short = added.pending;
+      if (v.kind === "service" && v.parts?.length) {
+        const ps = await tx
+          .select({ id: part.id, name: part.name, taxRate: part.taxRate, sellingPrice: part.sellingPrice })
+          .from(part)
+          .where(and(eq(part.garageId, garageId), isNull(part.deletedAt), eq(part.isActive, true), inArray(part.id, v.parts.map((x) => x.partId))));
+        const byId = new Map(ps.map((p) => [p.id, p]));
+        for (const want of v.parts) {
+          const p = byId.get(want.partId);
+          if (!p) throw new WorkOrderError("A part for this service is no longer in your inventory.");
+          const r = await addSheetLine(tx, g.ctx, id, { kind: "part", partId: p.id, description: p.name, quantity: want.quantity, unitPrice: p.sellingPrice, discount: 0, taxRate: p.taxRate });
+          short ||= r.pending;
+          withParts.push(p.name);
+        }
+      }
+      return { ...added, pending: short, description: line.description, withParts };
     });
-    return { ok: true, data: undefined, message: r.pending ? `${r.description} added. Not enough in stock: the line is pending.` : `${r.description} added to ${r.number}.` };
+    const what = r.withParts.length ? `${r.description} and ${r.withParts.length} ${r.withParts.length === 1 ? "part" : "parts"}` : r.description;
+    return { ok: true, data: undefined, message: r.pending ? `${what} added. Not enough in stock: a part line is pending.` : `${what} added to ${r.number}.` };
   } catch (err) {
     return known(err);
   }
@@ -336,4 +360,50 @@ export async function addRecommendationToSheet(id: string, input: Recommendation
 export async function removeRecommendation(id: string, recommendationId: string) {
   if (!isUuid(recommendationId)) return { ok: false as const, message: "That recommendation no longer exists." };
   return run("job_sheets", "edit", id, (ctx) => db.transaction((tx) => deleteRecommendation(tx, ctx, id, recommendationId)), () => "Recommendation removed.");
+}
+
+/**
+ * Add an inspection point from the job card or the phone page: the fields and an optional photo
+ * of the defective part arrive as FormData. The photo is stored first; if the point can't be
+ * saved, the file is removed again.
+ */
+export async function addInspectionPointToSheet(id: string, form: FormData): Promise<ActionResult<{ id: string }>> {
+  const g = await guard("job_sheets", "edit");
+  if (g.error) return g.error;
+  if (!isUuid(id)) return GONE;
+  const parsed = inspectionPointSchema.safeParse({ title: form.get("title") ?? "", result: form.get("result") ?? "", note: form.get("note") ?? "" });
+  if (!parsed.success) return { ok: false, message: "Check the highlighted fields.", fieldErrors: fieldErrorsFrom(parsed.error) };
+  const file = form.get("photo");
+  let photoUrl: string | null = null;
+  if (file instanceof File && file.size > 0) {
+    const problem = imageProblem(file, { maxBytes: UPLOAD_MAX_BYTES, types: IMAGE_TYPES });
+    if (problem) return { ok: false, message: problem, fieldErrors: { photo: [problem] } };
+    try {
+      photoUrl = await putPublicImage(`garages/${g.ctx.garage.id}/inspection`, file);
+    } catch (err) {
+      if (err instanceof StorageNotConfiguredError || err instanceof ImageContentError) return { ok: false, message: err.message, fieldErrors: { photo: [err.message] } };
+      throw err;
+    }
+  }
+  try {
+    const r = await db.transaction((tx) => addInspectionPoint(tx, g.ctx, id, { ...parsed.data, photoUrl }));
+    return { ok: true, data: { id: r.id }, message: `Added to ${r.number}.` };
+  } catch (err) {
+    await deletePublicImage(photoUrl);
+    return known(err);
+  }
+}
+
+export async function removeInspectionPoint(id: string, pointId: string): Promise<ActionResult> {
+  const g = await guard("job_sheets", "edit");
+  if (g.error) return g.error;
+  if (!isUuid(id)) return GONE;
+  if (!isUuid(pointId)) return { ok: false, message: "That inspection point no longer exists." };
+  try {
+    const r = await db.transaction((tx) => deleteInspectionPoint(tx, g.ctx, id, pointId));
+    await deletePublicImage(r.photoUrl);
+    return { ok: true, data: undefined, message: `${r.title} removed.` };
+  } catch (err) {
+    return known(err);
+  }
 }

@@ -1,6 +1,6 @@
 import "server-only";
 import { and, asc, eq, inArray, isNull, sql } from "drizzle-orm";
-import { bay, invoice, purchaseOrder, purchaseOrderLine, staff, workOrder, workOrderLine, workOrderRecommendation, workOrderTask } from "@/server/db/schema";
+import { bay, invoice, purchaseOrder, purchaseOrderLine, staff, workOrder, workOrderInspectionPoint, workOrderLine, workOrderRecommendation, workOrderTask } from "@/server/db/schema";
 import type { Tx } from "@/server/db/types";
 import { logActivity } from "@/server/audit";
 import { can, type Access } from "@/lib/access";
@@ -420,4 +420,43 @@ export async function deleteRecommendation(tx: Tx, ctx: ServiceActor, woId: stri
   if (rec.resolvedJobId) throw new WorkOrderError("That recommendation was done on a later visit and stays on record.");
   await tx.delete(workOrderRecommendation).where(and(eq(workOrderRecommendation.id, rec.id), eq(workOrderRecommendation.garageId, ctx.garage.id)));
   await logActivity(tx, ctx, { action: "delete", entityType: "work_order_recommendation", entityId: rec.id, summary: `Removed recommendation "${rec.text}" from ${wo.number}` });
+}
+
+// ---------- Inspection points (added from a phone through the job card's QR) ----------
+
+export type InspectionResult = (typeof workOrderInspectionPoint.result.enumValues)[number];
+export type InspectionPointInput = { title: string; result: InspectionResult; note: string | null; photoUrl: string | null };
+
+/** Points can be recorded until the job card is locked or the visit is closed. */
+function assertInspectable(wo: WorkOrderRow) {
+  if (["delivered", "rwr", "cancelled"].includes(wo.status)) throw new WorkOrderError(`${wo.number} is closed.`);
+  if (wo.isLocked) throw new WorkOrderError(`${wo.number} is completed and locked. Reopen it to add inspection points.`);
+}
+
+export async function addInspectionPoint(tx: Tx, ctx: ServiceActor, woId: string, input: InspectionPointInput) {
+  const { wo, job: jobRow } = await lockSheet(tx, ctx, woId);
+  assertInspectable(wo);
+  const title = input.title.trim();
+  if (!title) throw new WorkOrderError("Name the part or area checked.");
+  const [row] = await tx
+    .insert(workOrderInspectionPoint)
+    .values({ garageId: ctx.garage.id, workOrderId: wo.id, title, result: input.result, note: input.note?.trim() || null, photoUrl: input.photoUrl, createdBy: ctx.user.id })
+    .returning({ id: workOrderInspectionPoint.id });
+  await addJobEvent(tx, ctx, jobRow.id, "inspection_point_added", `Inspection: ${title}`, { workOrderId: wo.id, result: input.result });
+  await logActivity(tx, ctx, { action: "create", entityType: "work_order_inspection_point", entityId: row!.id, summary: `Inspection point "${title}" on ${wo.number}` });
+  return { id: row!.id, number: wo.number };
+}
+
+/** Removes the point and returns its photo URL so the caller can delete the file after commit. */
+export async function deleteInspectionPoint(tx: Tx, ctx: ServiceActor, woId: string, pointId: string): Promise<{ title: string; photoUrl: string | null }> {
+  const { wo } = await lockSheet(tx, ctx, woId);
+  assertInspectable(wo);
+  const [point] = await tx
+    .select({ id: workOrderInspectionPoint.id, title: workOrderInspectionPoint.title, photoUrl: workOrderInspectionPoint.photoUrl })
+    .from(workOrderInspectionPoint)
+    .where(and(eq(workOrderInspectionPoint.id, pointId), eq(workOrderInspectionPoint.workOrderId, wo.id), eq(workOrderInspectionPoint.garageId, ctx.garage.id)));
+  if (!point) throw new WorkOrderError("That inspection point no longer exists.");
+  await tx.delete(workOrderInspectionPoint).where(and(eq(workOrderInspectionPoint.id, point.id), eq(workOrderInspectionPoint.garageId, ctx.garage.id)));
+  await logActivity(tx, ctx, { action: "delete", entityType: "work_order_inspection_point", entityId: point.id, summary: `Removed inspection point "${point.title}" from ${wo.number}` });
+  return { title: point.title, photoUrl: point.photoUrl };
 }

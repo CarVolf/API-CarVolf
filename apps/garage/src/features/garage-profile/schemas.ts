@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { optionalEmail, optionalIndianPhone, optionalText, requiredText } from "@/lib/validation";
+import { GARAGE_TYPES } from "@/features/platform/garages/schemas";
 import { DEFAULT_HOURS, hoursSchema, optionalWebsite, parseHours, type BusinessHours } from "@/features/settings/settings-schemas";
 
 export const SERVICES_OFFERED = [
@@ -23,6 +24,8 @@ export const SOCIAL_LINKS = [
   { key: "instagram", label: "Instagram", placeholder: "instagram.com/yourgarage" },
   { key: "youtube", label: "YouTube", placeholder: "youtube.com/@yourgarage" },
   { key: "googleMaps", label: "Google Maps", placeholder: "maps.app.goo.gl/…" },
+  { key: "x", label: "X (Twitter)", placeholder: "x.com/yourgarage" },
+  { key: "linkedin", label: "LinkedIn", placeholder: "linkedin.com/company/yourgarage" },
 ] as const;
 export type SocialKey = (typeof SOCIAL_LINKS)[number]["key"];
 
@@ -34,7 +37,10 @@ export const PREFERENCES = [
 ] as const;
 export type PreferenceKey = (typeof PREFERENCES)[number]["key"];
 
+export type OwnerDetails = { name?: string; phone?: string; email?: string; designation?: string };
+
 export type GarageProfileJson = {
+  owner: OwnerDetails;
   services: ServiceOffered[];
   hours: BusinessHours;
   social: Record<SocialKey, string | undefined>;
@@ -50,8 +56,11 @@ export function parseGarageProfile(value: unknown): GarageProfileJson {
     ? src.services.filter((s): s is ServiceOffered => (SERVICES_OFFERED as readonly string[]).includes(s as string))
     : [];
   const socialSrc = (src.social && typeof src.social === "object" ? src.social : {}) as Record<string, unknown>;
+  const ownerSrc = (src.owner && typeof src.owner === "object" ? src.owner : {}) as Record<string, unknown>;
+  const str = (v: unknown) => (typeof v === "string" && v ? v : undefined);
   const prefSrc = (src.preferences && typeof src.preferences === "object" ? src.preferences : {}) as Record<string, unknown>;
   return {
+    owner: { name: str(ownerSrc.name), phone: str(ownerSrc.phone), email: str(ownerSrc.email), designation: str(ownerSrc.designation) },
     services,
     hours: src.hours ? parseHours(src.hours) : DEFAULT_HOURS,
     social: Object.fromEntries(SOCIAL_LINKS.map(({ key }) => [key, typeof socialSrc[key] === "string" && socialSrc[key] ? socialSrc[key] : undefined])) as GarageProfileJson["social"],
@@ -84,9 +93,11 @@ export const garageProfileSchema = z.object({
   email: optionalEmail,
   website: optionalWebsite,
   establishedYear: optionalYear,
+  businessType: z.enum(GARAGE_TYPES, "Choose the business type."),
+  owner: z.object({ name: optionalText(120), phone: optionalIndianPhone, email: optionalEmail, designation: optionalText(80) }),
   services: z.array(z.enum(SERVICES_OFFERED)),
   hours: hoursSchema,
-  social: z.object({ facebook: optionalWebsite, instagram: optionalWebsite, youtube: optionalWebsite, googleMaps: optionalWebsite }),
+  social: z.object({ facebook: optionalWebsite, instagram: optionalWebsite, youtube: optionalWebsite, googleMaps: optionalWebsite, x: optionalWebsite, linkedin: optionalWebsite }),
   preferences: z.object({ publicListing: z.boolean(), onlineBookings: z.boolean(), whatsapp: z.boolean(), pickDrop: z.boolean() }),
 });
 export type GarageProfileInput = z.input<typeof garageProfileSchema>;
