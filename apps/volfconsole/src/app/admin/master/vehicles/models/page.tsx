@@ -1,0 +1,49 @@
+import type { Metadata } from "next";
+import { PageTabs } from "@/components/layout/page-tabs";
+import { TabsRow } from "@/components/layout/tabs-row";
+import { Pagination } from "@/components/data-table/pagination";
+import { TableToolbar } from "@/components/data-table/table-toolbar";
+import { UrlSelectFilter } from "@/components/data-table/url-select-filter";
+import { PageHeader } from "@/components/layout/page-header";
+import { Card } from "@/components/ui/card";
+import { MASTER_STATUSES } from "@/features/platform/masters/schemas";
+import { UrlComboboxFilter } from "@/features/platform/masters/ui-kit";
+import { listModels, MODEL_SORT, vehicleMasterPickers, vehicleMasterStats } from "@/features/platform/masters/vehicle-queries";
+import { AddVehicleMasterButton, ModelsTable } from "@/features/platform/masters/vehicle-ui";
+import { parseListParams } from "@/lib/list-params";
+import { requirePlatform } from "@/server/auth/session";
+import { VEHICLE_TABS, vehicleSummary } from "../tabs";
+import { masterStatus } from "@/config/status";
+
+export const metadata: Metadata = { title: "Vehicle Models" };
+
+const str = (v: string | string[] | undefined) => (typeof v === "string" && v ? v : undefined);
+
+export default async function ModelsPage({ searchParams }: PageProps<"/admin/master/vehicles/models">) {
+  await requirePlatform("vehicle_master");
+  const sp = await searchParams;
+  const params = parseListParams(sp, MODEL_SORT);
+  const filters = { makeId: str(sp.make), status: str(sp.status) };
+  const [{ rows, total }, stats, pickers] = await Promise.all([listModels(params, filters), vehicleMasterStats(), vehicleMasterPickers()]);
+  const makeId = pickers.makes.some((m) => m.id === filters.makeId) ? filters.makeId : undefined;
+
+  return (
+    <>
+      <PageHeader title="Vehicle Master" description={vehicleSummary(stats)} />
+      <PageTabs
+actions={<AddVehicleMasterButton kind="model" pickers={pickers} defaultParentId={makeId} />} tabs={VEHICLE_TABS} label="Vehicle master" />
+      <TabsRow
+        filters={
+          <TableToolbar inline placeholder="Model or manufacturer">
+            <UrlComboboxFilter param="make" label="Manufacturer" options={pickers.makes.map((m) => ({ value: m.id, label: m.name }))} />
+            <UrlSelectFilter param="status" label="Status" options={MASTER_STATUSES.map((s) => ({ value: s, label: masterStatus[s].label }))} />
+          </TableToolbar>
+        }
+      />
+      <Card className="gap-0 py-0">
+        <ModelsTable rows={rows} filtered={Boolean(params.q || filters.makeId || filters.status)} pickers={pickers} />
+        <Pagination total={total} page={params.page} size={params.size} />
+      </Card>
+    </>
+  );
+}

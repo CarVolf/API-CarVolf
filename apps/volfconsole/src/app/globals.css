@@ -1,0 +1,331 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "../styles/variants.css";
+@import "../styles/colors.css";
+@import "../styles/ghost-ui-style.css";
+
+/*
+ * Ghost-UI theme for CarVolf Garage. Colour lives in src/styles/colors.css (light, plus
+ * [data-theme="dark"]); component slot styles in src/styles/ghost-ui-style.css; data-* variants
+ * in src/styles/variants.css. Spec: docs/design/design-system.md. Never hardcode hex in components.
+ */
+
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+/* Component variables, mapped from the Ghost-UI tokens. They follow [data-theme="dark"] automatically. */
+:root {
+  --background: var(--bg-app);
+  --foreground: var(--text-primary);
+  --card: var(--surface);
+  --card-foreground: var(--text-primary);
+  --popover: var(--surface-elevated);
+  --popover-foreground: var(--text-primary);
+  --primary: var(--brand-primary);
+  --primary-foreground: var(--brand-primary-on);
+  --secondary: var(--bg-secondary);
+  --secondary-foreground: var(--text-primary);
+  --muted: var(--bg-secondary);
+  --muted-foreground: var(--text-muted);
+  --accent: var(--bg-secondary);
+  --accent-foreground: var(--text-primary);
+  --destructive: var(--error);
+  --destructive-foreground: var(--error-on);
+  --input: var(--border-strong);
+  --ring: var(--focus-ring);
+  --chart-1: var(--brand-primary);
+  --chart-2: var(--success);
+  --chart-3: var(--pending);
+  --chart-4: var(--brand-secondary);
+  --chart-5: var(--neutral-status);
+  --chart-muted: var(--blue-200); /* past periods beside the highlighted current one */
+  /* CarVolf sidebar: matte black in both themes, carrying the white wordmark. */
+  --sidebar: #363636;
+  --sidebar-foreground: #c3cbd6; /* 7.4:1 */
+  --sidebar-fg-strong: #f6f8f9;
+  --sidebar-label: #a6b3c2; /* section labels 5.7:1 */
+  --sidebar-icon: #8d9eb2;
+  --sidebar-hover: #424242;
+  --sidebar-divider: rgb(141 158 178 / 0.25);
+  --sidebar-primary: var(--blue-500);
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: var(--sidebar-hover);
+  --sidebar-accent-foreground: var(--sidebar-fg-strong);
+  --sidebar-border: var(--sidebar-divider);
+  --sidebar-ring: #ffffff; /* blue on matte is only 2.5:1 */
+  --radius: 6px;
+
+  /* Motion: 120–200ms ease-out for controls; sheets and charts a little longer. */
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --ease-exit: cubic-bezier(0.4, 0, 1, 1);
+  --ease-emphasized: cubic-bezier(0.32, 0.72, 0, 1);
+  --motion-fast: 120ms;
+  --motion-medium: 180ms;
+  --motion-slow: 200ms;
+  --motion-chart: 900ms;
+}
+[data-theme="dark"] {
+  --chart-muted: var(--blue-800);
+  --sidebar: #1a1a1a;
+  --sidebar-hover: #2a2a2a;
+}
+
+@theme inline {
+  --font-sans: var(--font-sj-pro), system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+  --font-heading: var(--font-sans);
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --color-chart-muted: var(--chart-muted);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-sidebar-fg: var(--sidebar-foreground);
+  --color-sidebar-fg-strong: var(--sidebar-fg-strong);
+  --color-sidebar-label: var(--sidebar-label);
+  --color-sidebar-icon: var(--sidebar-icon);
+  --color-sidebar-hover: var(--sidebar-hover);
+  --color-sidebar-divider: var(--sidebar-divider);
+  --color-sidebar-active: var(--sidebar-primary);
+  --color-sidebar-active-foreground: var(--sidebar-primary-foreground);
+
+  /* Ghost-UI semantic colours (status badges, deltas, plates). */
+  --color-success: var(--success);
+  --color-success-subtle: var(--success-subtle);
+  --color-success-text: var(--success-text);
+  --color-warning: var(--warning);
+  --color-warning-subtle: var(--warning-subtle);
+  --color-warning-text: var(--warning-text);
+  --color-error: var(--error);
+  --color-error-subtle: var(--error-subtle);
+  --color-error-text: var(--error-text);
+  --color-info: var(--info);
+  --color-info-subtle: var(--info-subtle);
+  --color-info-text: var(--info-text);
+  --color-pending: var(--pending);
+  --color-pending-subtle: var(--pending-subtle);
+  --color-pending-text: var(--pending-text);
+  --color-neutral-status: var(--neutral-status);
+  --color-neutral-subtle: var(--neutral-subtle);
+  --color-neutral-text: var(--neutral-text);
+  --color-brand-secondary: var(--brand-secondary);
+  --color-text-secondary: var(--text-secondary);
+  --color-text-placeholder: var(--text-placeholder);
+  --color-text-link: var(--text-link);
+  --color-disabled: var(--disabled-bg);
+  --color-disabled-foreground: var(--disabled-text);
+  --color-divider: var(--divider);
+  --color-plate: var(--plate-bg);
+  --color-plate-foreground: var(--plate-fg);
+  --color-plate-border: var(--plate-border);
+
+  /*
+   * CarVolf radius scale on Ghost-UI's rules: 6px components (buttons, fields, selects, menus,
+   * badges, tabs: rounded-lg / rounded-md), 16px cards, sheets and dialogs (rounded-xl). Nothing
+   * above 16px, so nothing can turn into a pill; scripts/check-design-rules.mjs blocks rounded-full.
+   */
+  --radius-xs: 2px;
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 6px;
+  --radius-xl: 16px;
+  --radius-2xl: 16px;
+  --radius-3xl: 16px;
+  --radius-4xl: 16px;
+
+  --ease-standard: var(--ease-standard);
+
+  /* 0.6px strokes: every `border`, `border-t`…, and `ring` (default width) draws at this width,
+     including inside the @apply'd Ghost-UI slot styles. Focus rings stay 3px. */
+  --default-border-width: 0.6px;
+  --default-ring-width: 0.6px;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  html {
+    @apply font-sans;
+    -webkit-font-smoothing: antialiased;
+  }
+  body {
+    @apply bg-background text-foreground text-sm;
+  }
+  /* Codes (registrations, Job IDs, invoice numbers) are inline mono spans: never break one across lines. */
+  :where(span.font-mono) {
+    white-space: nowrap;
+  }
+  /* Search fields use Ghost-UI's own icons and clear button, not the browser's. */
+  input[type="search"]::-webkit-search-cancel-button,
+  input[type="search"]::-webkit-search-decoration,
+  input[type="search"]::-webkit-search-results-button,
+  input[type="search"]::-webkit-search-results-decoration {
+    -webkit-appearance: none;
+    appearance: none;
+    display: none;
+  }
+  /* Lighter icon strokes: Lucide's default 2px becomes 1.5px. A strokeWidth other than 2 is left alone. */
+  .lucide[stroke-width="2"] {
+    stroke-width: 1.5;
+  }
+  /* Keyboard focus is always visible: 3px blue ring on controls (in their slot styles), a 2px outline elsewhere. */
+  :where(a, summary, [tabindex]):focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+  /* White focus inside the matte sidebar. */
+  [data-sidebar] :focus-visible {
+    outline-color: var(--sidebar-ring);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      transition-duration: 0.01ms !important;
+      animation-duration: 0.01ms !important;
+    }
+  }
+}
+
+@layer components {
+  /* Tabs: content fades in; triggers ease colour. */
+  [data-slot="tabs-content"] {
+    animation: cv-fade-in var(--motion-medium) var(--ease-standard);
+  }
+  /* Smooth hover/press colour changes everywhere. */
+  :where(a, button, [role="button"], [role="option"], [role="menuitem"], [role="tab"], input, select, textarea, tr) {
+    transition-property: color, background-color, border-color, box-shadow, opacity;
+    transition-duration: var(--motion-fast);
+    transition-timing-function: var(--ease-standard);
+  }
+}
+
+/* ---------- Segmented tabs and pages ----------
+ * Unlayered so these beat the utility classes they hand over from.
+ *
+ * Segmented tabs: one highlight slides under the active tab (useSegmentedTrack). Until it is
+ * measured the active tab paints its own, so server HTML and no-JS still look right.
+ */
+[data-slot="segmented-pill"] {
+  width: var(--pill-w, 0);
+  translate: var(--pill-x, 0) 0;
+  opacity: 0;
+}
+[data-pill] > [data-slot="segmented-pill"] {
+  opacity: 1;
+}
+[data-pill="ready"] > [data-slot="segmented-pill"] {
+  transition:
+    translate var(--motion-slow) var(--ease-emphasized),
+    width var(--motion-slow) var(--ease-emphasized);
+}
+[data-pill] > :is([aria-current="page"], [aria-selected="true"]) {
+  background-color: transparent;
+  border-color: transparent;
+  box-shadow: none;
+}
+
+/* The primary tabs bar (PageTabs) straight under the top bar joins it: no gap, the bar's white, edge to
+ * edge (cancelling the content padding like the bar does), the hairline moving from the bar to
+ * under the tabs. Secondary tabs and tab rows further down are untouched. */
+[data-page-bar] + [data-tabs-row="primary"] {
+  margin-top: -1rem;
+  margin-inline: -1.25rem;
+  padding-inline: 1.25rem;
+  background-color: var(--color-card);
+}
+[data-page-bar]:has(+ [data-tabs-row="primary"]) {
+  border-bottom-color: transparent;
+}
+
+/* Sidebar: while a clicked link loads (NavLink), it holds the highlight and the old page's link lets go. */
+[data-sidebar] nav:has([data-pending]) a[aria-current="page"]:not(:has([data-pending])) {
+  background-color: transparent;
+  color: var(--color-sidebar-fg);
+  & svg {
+    color: var(--color-sidebar-icon);
+  }
+}
+
+/*
+ * Page changes (PageTransition, React <ViewTransition>): the old page fades out fast, the new one
+ * fades in rising 6px. Only the page body takes part, so the sidebar and header never move.
+ */
+:root {
+  view-transition-name: none;
+}
+::view-transition {
+  pointer-events: none;
+}
+::view-transition-old(.page-exit) {
+  animation: cv-page-out var(--motion-fast) var(--ease-exit) both;
+}
+::view-transition-new(.page-enter) {
+  animation: cv-page-in var(--motion-slow) var(--ease-emphasized) both;
+}
+@keyframes cv-page-out {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes cv-page-in {
+  from {
+    opacity: 0;
+    translate: 0 6px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation-duration: 0s !important;
+    animation-delay: 0s !important;
+  }
+}
+
+/* Bars grow from their start edge on load; set --cv-i on each bar to stagger. Instant under reduced motion. */
+@utility cv-grow-x {
+  transform-origin: left center;
+  animation: cv-grow-x var(--motion-chart) var(--ease-emphasized) both;
+  animation-delay: calc(80ms + var(--cv-i, 0) * 60ms);
+}
+@keyframes cv-grow-x {
+  from {
+    scale: 0 1;
+  }
+}
+@keyframes cv-fade-in {
+  from {
+    opacity: 0;
+    translate: 0 2px;
+  }
+}
+
