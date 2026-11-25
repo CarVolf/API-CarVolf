@@ -11,6 +11,7 @@ import { getBrandAssets } from "@/features/platform/branding/queries";
 import { can } from "@/lib/access";
 import { formatMobile } from "@/lib/validation";
 import { requireModule } from "@/server/auth/session";
+import { garageRatingStats } from "@/features/ratings/service";
 
 export const metadata: Metadata = { title: "Garage Profile" };
 
@@ -18,7 +19,7 @@ export default async function GarageProfilePage({ searchParams }: PageProps<"/ga
   const ctx = await requireModule("garage_profile");
   const sp = await searchParams;
   const range: StatRange = isStatRange(sp.range) ? sp.range : "7d";
-  const [data, brand, stats] = await Promise.all([getGarageProfile(), getBrandAssets(), garageStats(range)]);
+  const [data, brand, stats, rating] = await Promise.all([getGarageProfile(), getBrandAssets(), garageStats(range), garageRatingStats(ctx.garage.id, null)]);
   const g = data.garage;
   const p = data.profile;
   const sub = data.subscription;
@@ -66,6 +67,7 @@ export default async function GarageProfilePage({ searchParams }: PageProps<"/ga
           city={pb ? [pb.cityName, pb.stateName].filter(Boolean).join(", ") || null : null}
           plan={sub ? { name: sub.planName, validTill, trial: sub.status === "trialing" } : null}
           canSeePlan={can(ctx.access, "subscription")}
+          rating={rating}
         />
         <Tabs defaultValue="overview">
           <TabsList>

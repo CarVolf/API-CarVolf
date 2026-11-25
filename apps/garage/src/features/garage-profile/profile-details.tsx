@@ -54,19 +54,22 @@ function SectionTitle({ icon: Icon, children }: { icon: React.ComponentType<{ cl
   );
 }
 
-/** Top of the profile: icon, name, tagline, Garage ID, status, city and the plan. */
+/** Top of the profile: icon, name, tagline, Garage ID, status, city, the customer rating and the plan. */
 export function ProfileHero({
   garage: g,
   icon,
   city,
   plan,
   canSeePlan,
+  rating,
 }: {
   garage: Garage;
   icon: string;
   city: string | null;
   plan: { name: string; validTill: Date | string | null; trial: boolean } | null;
   canSeePlan: boolean;
+  /** All-time garage rating from customers (1 to 5). */
+  rating: { average: number | null; count: number };
 }) {
   const status = garageStatus[g.status];
   const planBox = (
@@ -78,6 +81,37 @@ export function ProfileHero({
         <span className="text-xs font-medium tracking-wide text-muted-foreground uppercase">Current Plan</span>
         <span className="text-sm font-semibold">{plan ? `${plan.name} Plan${plan.trial ? " (Trial)" : ""}` : "No live plan"}</span>
         {plan?.validTill && <span className="text-xs text-muted-foreground">Valid till {formatDate(plan.validTill)}</span>}
+      </span>
+    </div>
+  );
+  const stars = rating.average != null ? Math.round(rating.average) : 0;
+  const ratingBox = (
+    <div className="flex items-center gap-3 rounded-card border border-border p-3 pr-5">
+      <span className="flex size-11 shrink-0 items-center justify-center rounded-md bg-warning-subtle text-warning-text">
+        <Star className="size-5 fill-current" aria-hidden />
+      </span>
+      <span className="flex flex-col">
+        <span className="text-xs font-medium tracking-wide text-muted-foreground uppercase">Customer Rating</span>
+        {rating.count ? (
+          <>
+            <span className="flex items-center gap-1.5 text-sm font-semibold">
+              <span className="tabular-nums">{rating.average!.toFixed(1)}</span>
+              <span className="flex" role="img" aria-label={`${rating.average!.toFixed(1)} out of 5 stars`}>
+                {[0, 1, 2, 3, 4].map((i) => (
+                  <Star key={i} className={cn("size-3.5", i < stars ? "fill-warning text-warning" : "text-border")} aria-hidden />
+                ))}
+              </span>
+            </span>
+            <span className="text-xs text-muted-foreground">
+              From {formatNumber(rating.count)} {rating.count === 1 ? "customer" : "customers"}
+            </span>
+          </>
+        ) : (
+          <>
+            <span className="text-sm font-semibold">No ratings yet</span>
+            <span className="text-xs text-muted-foreground">Share the link from Completed Jobs</span>
+          </>
+        )}
       </span>
     </div>
   );
@@ -109,13 +143,17 @@ export function ProfileHero({
             </div>
           </div>
         </div>
-        {canSeePlan ? (
-          <Link href="/subscription" className="rounded-card hover:bg-accent">
-            {planBox}
-          </Link>
-        ) : (
-          planBox
-        )}
+        {/* Customer rating above the current plan. */}
+        <div className="flex flex-col gap-2 sm:flex-row lg:flex-col">
+          {ratingBox}
+          {canSeePlan ? (
+            <Link href="/subscription" className="rounded-card hover:bg-accent">
+              {planBox}
+            </Link>
+          ) : (
+            planBox
+          )}
+        </div>
       </div>
     </Card>
   );
