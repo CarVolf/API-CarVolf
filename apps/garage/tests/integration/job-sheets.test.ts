@@ -10,6 +10,7 @@ import { QC_SECTIONS } from "@/config/checklists";
 import { checkInVehicle, type ServiceActor } from "@/features/jobs/service";
 import { createWorkOrder, WorkOrderError } from "@/features/job-sheets/service";
 import {
+  addRequestedService,
   addSheetLine,
   completeAwaitingQc,
   completeWork,
@@ -151,6 +152,15 @@ describe.skipIf(!url)("job cards workflow (integration)", () => {
     expect(await events("part_reserved")).toHaveLength(1);
   });
 
+  it("adds a requested service after the job card is made: a new item and a Work Requested line", async () => {
+    const before = await db.select({ complaint: schema.job.complaint }).from(schema.job).where(eq(schema.job.id, jobId));
+    await db.transaction((tx) => addRequestedService(tx, ctx, woId, "  Wiper   Blades Replace "));
+    expect((await tasks()).map((t) => t.title)).toContain("Wiper Blades Replace");
+    const [after] = await db.select({ complaint: schema.job.complaint }).from(schema.job).where(eq(schema.job.id, jobId));
+    expect(after!.complaint).toBe([before[0]!.complaint?.trim(), "Wiper Blades Replace"].filter(Boolean).join("\n"));
+    await expect(db.transaction((tx) => addRequestedService(tx, ctx, woId, "wiper blades replace"))).rejects.toThrow(/already in Requested Service/);
+  });
+
   it("blocks Work Complete while a part is pending or a task is open", async () => {
     await db.transaction((tx) => addSheetLine(tx, ctx, woId, { kind: "part", partId: oil, description: "Engine Oil 5W-30", quantity: "20", unitPrice: 520_00, taxRate: 1800 }));
     await expect(db.transaction((tx) => completeWork(tx, ctx, woId))).rejects.toThrow(/Waiting for a part: Engine Oil 5W-30/);
@@ -158,7 +168,7 @@ describe.skipIf(!url)("job cards workflow (integration)", () => {
     await db.transaction((tx) => removeSheetLine(tx, ctx, woId, oilLine.id));
     expect(await level(oil)).toEqual({ onHand: 10, reserved: 0 });
 
-    await expect(db.transaction((tx) => completeWork(tx, ctx, woId))).rejects.toThrow(/tasks are not done|task is not done/);
+    await expect(db.transaction((tx) => completeWork(tx, ctx, woId))).rejects.toThrow(/items are not done|item is not done/);
     for (const t of await tasks()) {
       await db.transaction((tx) => setTaskStatus(tx, ctx, woId, t.id, t.title.startsWith("Brake service") ? "skipped" : "done"));
     }

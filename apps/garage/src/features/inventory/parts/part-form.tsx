@@ -31,6 +31,8 @@ type Props = {
 
 const TYPE_OPTIONS = PART_TYPES.map((t) => ({ value: t, label: PART_TYPE_LABELS[t] }));
 const UNIT_OPTIONS = PART_UNITS.map((u) => ({ value: u, label: unitName(u) }));
+/** A part saved in a unit that's no longer offered (kg) keeps it as an option, so editing doesn't change it. */
+const unitOptions = (current: string | undefined) => (current && !UNIT_OPTIONS.some((o) => o.value === current) ? [...UNIT_OPTIONS, { value: current, label: unitName(current) }] : UNIT_OPTIONS);
 const TAX_OPTIONS = TAX_RATES.map((r) => ({ value: String(r), label: `${r / 100}%` }));
 
 const EMPTY: PartInput = {
@@ -239,7 +241,7 @@ export function PartForm({ open, onOpenChange, options, partId, defaults, branch
 
           <div className="grid gap-4 sm:grid-cols-3">
             <FormField label="Unit" error={errors.unit?.message}>
-              {(p) => <FormSelect {...p} control={control} name="unit" options={UNIT_OPTIONS} />}
+              {(p) => <FormSelect {...p} control={control} name="unit" options={unitOptions(defaults?.unit)} />}
             </FormField>
             <FormField label="HSN" error={errors.hsnCode?.message}>
               {(p) => <Input {...p} {...register("hsnCode")} inputMode="numeric" maxLength={8} className="font-mono" />}

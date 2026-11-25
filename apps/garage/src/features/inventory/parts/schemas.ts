@@ -4,7 +4,11 @@ import { rupeesToPaise } from "@/lib/money";
 import { fromMilli, toMilli } from "@/lib/quantity";
 
 export const PART_TYPES = ["part", "consumable", "tool", "other"] as const;
-export const PART_UNITS = ["nos", "litre", "kg", "set", "pair"] as const;
+/** Units offered for parts. */
+export const PART_UNITS = ["nos", "litre", "can", "set", "pair"] as const;
+/** Still accepted so parts saved in kg keep their unit when edited; no longer offered. */
+export const LEGACY_PART_UNITS = ["kg"] as const;
+const ACCEPTED_UNITS = [...PART_UNITS, ...LEGACY_PART_UNITS] as const;
 /** Basis points. */
 export const TAX_RATES = [0, 500, 1200, 1800, 2800] as const;
 
@@ -94,7 +98,7 @@ export const partSchema = z
     brandCustom: optionalText(80),
     isUniversal: z.boolean(),
     modelIds: z.array(z.uuid()).max(100, "Pick up to 100 models."),
-    unit: z.enum(PART_UNITS),
+    unit: z.enum(ACCEPTED_UNITS),
     hsnCode: z
       .string()
       .trim()
@@ -186,7 +190,7 @@ export function partToInput(p: StoredPart, modelIds: string[], location: { rack:
     brandCustom: p.brandId || p.garageBrandId ? "" : (p.brand ?? ""),
     isUniversal: p.isUniversal,
     modelIds,
-    unit: (PART_UNITS as readonly string[]).includes(p.unit) ? (p.unit as PartInput["unit"]) : "nos",
+    unit: (ACCEPTED_UNITS as readonly string[]).includes(p.unit) ? (p.unit as PartInput["unit"]) : "nos",
     hsnCode: p.hsnCode ?? "",
     taxRate: String(p.taxRate),
     purchasePrice: paiseInput(p.purchasePrice),

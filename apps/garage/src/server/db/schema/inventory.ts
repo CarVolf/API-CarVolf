@@ -63,7 +63,7 @@ export const part = pgTable(
     garageBrandId: uuid().references(() => garagePartBrand.id, { onDelete: "set null" }),
     brand: text(), // name snapshot of the shared or garage brand, or a one-off name
     description: text(),
-    unit: text().notNull().default("nos"), // nos, litre, kg, set, pair
+    unit: text().notNull().default("nos"), // nos, litre, can, set, pair (older parts may say kg)
     hsnCode: text(),
     taxRate: rateBp().notNull().default(1800),
     purchasePrice: money(),

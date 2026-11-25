@@ -76,7 +76,7 @@ export function SheetActions({
   const [reopenOpen, setReopenOpen] = useState(false);
   const open = !isLocked && ["received", "in_progress", "awaiting_parts", "paused"].includes(status);
   const rwrAllowed = can.rwr && ["received", "in_progress", "awaiting_parts", "paused", "awaiting_qc", "completed"].includes(status);
-  const blocked = pendingParts > 0 ? `${pendingParts} ${pendingParts === 1 ? "part is" : "parts are"} pending.` : openTasks > 0 ? `${openTasks} ${openTasks === 1 ? "task is" : "tasks are"} not done.` : null;
+  const blocked = pendingParts > 0 ? `${pendingParts} ${pendingParts === 1 ? "part is" : "parts are"} pending.` : openTasks > 0 ? `${openTasks} requested service ${openTasks === 1 ? "item is" : "items are"} not done.` : null;
 
   return (
     <>
@@ -130,7 +130,7 @@ export function SheetActions({
             <DialogTitle>{blocked ? `${number} isn't ready to complete` : qc ? `Send ${number} to QC?` : `Complete ${number}?`}</DialogTitle>
             <DialogDescription>
               {blocked
-                ? `${blocked} Finish or skip every task and wait for pending parts before marking work complete.`
+                ? `${blocked} Tick off or skip every requested service item and wait for pending parts before marking work complete.`
                 : qc
                   ? "Reserved parts are issued from stock and the Job Card waits for the QC inspector. Services and parts can't be changed after this."
                   : "Reserved parts are issued from stock, the Job Card is completed and locked, and its invoice is drafted. Services and parts can't be changed after this."}

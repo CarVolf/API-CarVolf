@@ -23,6 +23,7 @@ import {
   addInspectionPoint,
   addRecommendation,
   addSheetLine,
+  addRequestedService,
   assignWorkOrder,
   completeAwaitingQc,
   completeWork,
@@ -355,6 +356,12 @@ export async function addLine(id: string, input: AddLineInput): Promise<ActionRe
   } catch (err) {
     return known(err);
   }
+}
+
+export async function addRequestToSheet(id: string, input: { text: string }): Promise<ActionResult> {
+  const text = String(input?.text ?? "").trim();
+  if (text.length < 2 || text.length > 160) return { ok: false, message: "Describe the requested service (2 to 160 characters).", fieldErrors: { text: ["Describe the requested service."] } };
+  return run("job_sheets", "edit", id, (ctx) => db.transaction((tx) => addRequestedService(tx, ctx, id, text)), (r) => `${r.title} added to ${r.number}.`);
 }
 
 export async function removeLine(id: string, lineId: string) {

@@ -130,7 +130,7 @@ function AddLineForm({ mode, woId, services, parts, onDone }: { mode: Mode; woId
       <SheetHeader className="p-0 pb-6">
         <SheetTitle>{TITLES[mode]}</SheetTitle>
         <SheetDescription>
-          {mode === "part" ? "Stock is reserved for this job card now and issued at Work Complete." : mode === "service" ? "Adds the service, a task for it, and the parts it uses." : "Adds a labour charge. Labour is one price for the whole job."}
+          {mode === "part" ? "Stock is reserved for this job card now and issued at Work Complete." : mode === "service" ? "Adds the service to Requested Service, with the parts it uses." : "Adds a labour charge. Labour is one price for the whole job."}
         </SheetDescription>
       </SheetHeader>
       <form id="add-line-form" method="post" noValidate onSubmit={submit} className="flex flex-1 flex-col gap-5 overflow-y-auto">

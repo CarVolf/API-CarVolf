@@ -12,7 +12,7 @@ export type TaskItem = { id: string; title: string; action: string | null; statu
 /** Tasks with large done toggles (tablet: 48px targets). Skipped tasks don't block Work Complete. */
 export function TaskList({ woId, tasks, editable, hint }: { woId: string; tasks: TaskItem[]; editable: boolean; hint?: string | null }) {
   const { pending, run } = useSheetAction();
-  if (tasks.length === 0) return <p className="px-4 pb-4 text-sm text-muted-foreground">No tasks. Adding a service or labour line adds its task here.</p>;
+  if (tasks.length === 0) return <p className="px-4 pb-4 text-sm text-muted-foreground">No requested service. Each Work Requested point appears here to tick off.</p>;
   return (
     <>
       {hint && <p className="px-4 pb-2 text-sm text-muted-foreground">{hint}</p>}

@@ -28,12 +28,14 @@ const UNIT_NAMES: Record<string, [one: string, many: string]> = {
   nos: ["piece", "pieces"],
   piece: ["piece", "pieces"],
   litre: ["litre", "litres"],
+  can: ["can", "cans"],
+  // No longer offered for new parts; kept so parts already saved in kg still read right.
   kg: ["kg", "kg"],
   set: ["set", "sets"],
   pair: ["pair", "pairs"],
 };
 
-/** A unit's name for labels and pickers: "Piece", "Litre", "Kg". */
+/** A unit's name for labels and pickers: "Piece", "Litre", "Can". */
 export function unitName(unit: string | null | undefined): string {
   if (!unit) return "";
   const one = UNIT_NAMES[unit]?.[0] ?? unit;

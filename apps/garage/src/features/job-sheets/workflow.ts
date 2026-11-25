@@ -1,6 +1,6 @@
 import "server-only";
 import { and, asc, eq, inArray, isNull, sql } from "drizzle-orm";
-import { bay, invoice, purchaseOrder, purchaseOrderLine, staff, workOrder, workOrderInspectionPoint, workOrderLine, workOrderRecommendation, workOrderTask } from "@/server/db/schema";
+import { bay, invoice, job, purchaseOrder, purchaseOrderLine, staff, workOrder, workOrderInspectionPoint, workOrderLine, workOrderRecommendation, workOrderTask } from "@/server/db/schema";
 import type { Tx } from "@/server/db/types";
 import { logActivity } from "@/server/audit";
 import { can, type Access } from "@/lib/access";
@@ -82,9 +82,9 @@ export async function startWorkOrder(tx: Tx, ctx: ServiceActor, woId: string) {
 export async function setTaskStatus(tx: Tx, ctx: ServiceActor, woId: string, taskId: string, status: TaskStatus) {
   const { wo, job: jobRow } = await lockSheet(tx, ctx, woId);
   assertOpen(wo);
-  if (wo.status === "paused") throw new WorkOrderError(`${wo.number} is paused. Resume it to update tasks.`);
+  if (wo.status === "paused") throw new WorkOrderError(`${wo.number} is paused. Resume it to tick off the requested service.`);
   const [task] = await tx.select().from(workOrderTask).where(and(eq(workOrderTask.id, taskId), eq(workOrderTask.workOrderId, wo.id)));
-  if (!task) throw new WorkOrderError("That task is no longer on the job card.");
+  if (!task) throw new WorkOrderError("That item is no longer on the job card.");
   if (task.status === status) return { title: task.title, status };
   await tx
     .update(workOrderTask)
@@ -235,7 +235,7 @@ export async function completeWork(tx: Tx, ctx: ServiceActor, woId: string, opts
     .orderBy(asc(workOrderTask.sortOrder));
   if (openTasks.length) {
     throw new WorkOrderError(
-      `${openTasks.length} ${openTasks.length === 1 ? "task is" : "tasks are"} not done: ${openTasks.slice(0, 3).map((t) => t.title).join(", ")}${openTasks.length > 3 ? "…" : ""}. Mark them done or skipped.`,
+      `${openTasks.length} requested service ${openTasks.length === 1 ? "item is" : "items are"} not done: ${openTasks.slice(0, 3).map((t) => t.title).join(", ")}${openTasks.length > 3 ? "…" : ""}. Mark them done or skipped.`,
     );
   }
   const issued = await issueReservedParts(tx, ctx, wo.id);
@@ -382,6 +382,25 @@ export async function addSheetLine(tx: Tx, ctx: ServiceActor, woId: string, line
   );
   await logActivity(tx, ctx, { action: "update", entityType: "work_order", entityId: wo.id, summary: `Added ${line.description} to ${wo.number}` });
   return { number: wo.number, status: r.status, pending: short };
+}
+
+/**
+ * Add a Requested Service item after the job card is made: a new row to tick off, also added to
+ * the visit's Work Requested so the printed job card lists it.
+ */
+export async function addRequestedService(tx: Tx, ctx: ServiceActor, woId: string, text: string) {
+  const { wo, job: jobRow } = await lockSheet(tx, ctx, woId);
+  assertOpen(wo);
+  const title = text.trim().replace(/\s+/g, " ");
+  if (title.length < 2) throw new WorkOrderError("Describe the requested service.");
+  const existing = await tx.select({ title: workOrderTask.title }).from(workOrderTask).where(eq(workOrderTask.workOrderId, wo.id));
+  if (existing.some((t) => t.title.trim().toLowerCase() === title.toLowerCase())) throw new WorkOrderError(`${title} is already in Requested Service.`);
+  await addWorkOrderLines(tx, ctx, wo.id, { lines: [], tasks: [{ title }] });
+  const complaint = [jobRow.complaint?.trim(), title].filter(Boolean).join("\n");
+  await tx.update(job).set({ complaint, updatedAt: sql`now()` }).where(and(eq(job.id, jobRow.id), eq(job.garageId, ctx.garage.id)));
+  await addJobEvent(tx, ctx, jobRow.id, "request_added", `Requested service added: ${title}`, { workOrderId: wo.id });
+  await logActivity(tx, ctx, { action: "update", entityType: "work_order", entityId: wo.id, summary: `Added requested service "${title}" to ${wo.number}` });
+  return { number: wo.number, title };
 }
 
 export async function removeSheetLine(tx: Tx, ctx: ServiceActor, woId: string, lineId: string) {

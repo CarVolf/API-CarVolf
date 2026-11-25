@@ -22,6 +22,7 @@ import { SheetProgress } from "@/features/job-sheets/sheet-progress";
 import { InspectionCardActions, InspectionPointList } from "@/features/job-sheets/inspection-points";
 import { qrSvg } from "@/features/vehicles/qr";
 import { garageAppUrl } from "@/env";
+import { AddRequestButton } from "@/features/job-sheets/add-request";
 import { TaskList } from "@/features/job-sheets/task-list";
 import { formatRateBp } from "@/features/settings/settings-schemas";
 import { can, hasFeature } from "@/lib/access";
@@ -206,9 +207,9 @@ export default async function JobSheetPage({ params }: PageProps<"/job-sheets/[i
                 <dd className="text-sm font-medium tabular-nums">{openTasks === 0 ? "—" : remainingMinutes > 0 ? formatDuration(remainingMinutes) : "Not estimated"}</dd>
               </div>
               <div>
-                <dt className="text-xs text-muted-foreground">Checklist</dt>
+                <dt className="text-xs text-muted-foreground">Requested Service</dt>
                 <dd className="text-sm font-medium tabular-nums">
-                  {tasksDone}/{data.tasks.length}
+                  {tasksDone}/{data.tasks.length} done
                 </dd>
               </div>
               <div>
@@ -242,13 +243,18 @@ export default async function JobSheetPage({ params }: PageProps<"/job-sheets/[i
         <div className="flex min-w-0 flex-col gap-4">
           <Card className="gap-0 py-0">
             <CardHeader className="py-4">
-              <CardTitle>Tasks</CardTitle>
+              <CardTitle>Requested Service</CardTitle>
+              {canEdit && !wo.isLocked && OPEN_STATUSES.includes(wo.status) && (
+                <CardAction>
+                  <AddRequestButton woId={wo.id} />
+                </CardAction>
+              )}
             </CardHeader>
             <TaskList
               woId={wo.id}
               tasks={data.tasks}
               editable={canEdit && !wo.isLocked && OPEN_STATUSES.includes(wo.status) && wo.status !== "paused"}
-              hint={wo.status === "paused" ? "Paused. Resume to update tasks." : wo.status === "received" && canEdit ? "Marking the first task done starts the work." : null}
+              hint={wo.status === "paused" ? "Paused. Resume to tick off the requested service." : wo.status === "received" && canEdit ? "Ticking the first item done starts the work." : null}
             />
           </Card>
           {/* Off unless the garage has Job Card Services (Garage Features); a card that already has services keeps showing them. */}
