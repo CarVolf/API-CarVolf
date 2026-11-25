@@ -4,6 +4,7 @@ import { useMemo, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
+import { useNextStep } from "@/features/jobs/use-next-step";
 import { AlertTriangle, Check, CircleAlert, Plus, Printer, Trash2, Undo2, X } from "lucide-react";
 import { StatusBadge } from "@/components/carvolf/status-badge";
 import { Button } from "@/components/ui/button";
@@ -99,6 +100,7 @@ const isDefault = (r: { section: string; component: string }) => HINTS.has(`${r.
 
 export function InspectionChecklist({ inspection, job, items, parts, workOrder, readOnlyReason, can, strip }: Props) {
   const router = useRouter();
+  const goNext = useNextStep();
   const readOnly = readOnlyReason !== null;
   const [rows, setRows] = useState<Row[]>(() => items.map((i) => ({ ...i, key: newKey() })));
   const [dirty, setDirty] = useState(false);
@@ -191,7 +193,8 @@ export function InspectionChecklist({ inspection, job, items, parts, workOrder, 
       toast.success(r.message);
       setConfirmOpen(false);
       setDirty(false);
-      router.refresh();
+      // Finishing the inspection opens the job card.
+      await goNext({ jobId: job.id });
     });
   }
 

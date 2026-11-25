@@ -2,6 +2,7 @@ import "server-only";
 import { resolveServiceParts } from "@/features/service-parts/resolve";
 import { letterhead } from "@/server/documents/letterhead";
 import { and, asc, count, desc, eq, ilike, inArray, isNull, notInArray, or, sql, type SQL } from "drizzle-orm";
+import { byLastActivity } from "@/features/jobs/last-activity";
 import { db } from "@/server/db";
 import { activityLog, branch, customer, estimate, estimateLine, garage, garageService, job, part, staff, stockLevel, vehicle, workOrder } from "@/server/db/schema";
 import { requireModule, type GarageContext } from "@/server/auth/session";
@@ -80,7 +81,7 @@ export async function listEstimates(params: ListParams, filters: { status?: stri
 
   const sortCol =
     { number: estimate.number, created: estimate.createdAt, total: estimate.total, valid: estimate.validUntil }[params.sort?.field ?? "created"] ?? estimate.createdAt;
-  const order = params.sort ? (params.sort.dir === "desc" ? desc(sortCol) : asc(sortCol)) : desc(estimate.createdAt);
+  const order = params.sort ? (params.sort.dir === "desc" ? desc(sortCol) : asc(sortCol)) : byLastActivity(sql`${estimate.updatedAt}`);
 
   const [rows, [{ total }]] = await Promise.all([
     db

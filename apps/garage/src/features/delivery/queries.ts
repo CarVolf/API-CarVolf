@@ -1,5 +1,6 @@
 import "server-only";
 import { and, asc, count, desc, eq, ilike, inArray, isNull, ne, or, sql, type SQL } from "drizzle-orm";
+import { byLastActivity } from "@/features/jobs/last-activity";
 import { db } from "@/server/db";
 import { customer, delivery, gatePass, invoice, job, jobEvent, payment, paymentAllocation, staff, user, vehicle, workOrder, workOrderLine } from "@/server/db/schema";
 import { PAYMENT_METHODS } from "@/features/payments/service";
@@ -78,7 +79,7 @@ export async function listDeliveries(ctx: Ctx, params: ListParams, tab: Delivery
   const scope = and(eq(job.garageId, g), eq(job.branchId, ctx.branch.id));
   const where = and(scope, tabWhere(tab), search);
   const sortCol = params.sort?.field === "job" ? job.jobNumber : readyAtSql;
-  const order = params.sort ? (params.sort.dir === "desc" ? sql`${sortCol} desc nulls last` : sql`${sortCol} asc nulls last`) : sql`${readyAtSql} desc nulls last`;
+  const order = params.sort ? (params.sort.dir === "desc" ? sql`${sortCol} desc nulls last` : sql`${sortCol} asc nulls last`) : byLastActivity(sql`coalesce(${delivery.updatedAt}, "job"."updated_at")`);
 
   const from = () =>
     db

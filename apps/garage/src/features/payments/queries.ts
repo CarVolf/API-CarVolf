@@ -1,5 +1,6 @@
 import "server-only";
 import { and, asc, count, desc, eq, gt, ilike, inArray, ne, or, sql, type SQL, type SQLWrapper } from "drizzle-orm";
+import { byLastActivity } from "@/features/jobs/last-activity";
 import { db } from "@/server/db";
 import { branch, customer, garage, invoice, job, jobEvent, payment, paymentAllocation, user, vehicle, workOrder } from "@/server/db/schema";
 import { billClearedSql } from "@/features/delivery/queries";
@@ -31,13 +32,14 @@ const isUuid = (v: string) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-
 export type AwaitingPaymentRow = {
   jobId: string;
   jobNumber: string;
+  customerId: string;
   customerName: string;
   customerPhone: string;
   vehicle: string;
   registrationNo: string;
   woNumber: string | null;
   completedAt: string | null;
-  invoice: { id: string; number: string | null; status: "draft" | "issued"; total: number; amountPaid: number } | null;
+  invoice: { id: string; number: string | null; status: "draft" | "issued"; total: number; amountPaid: number; dueDate: string | null; payLater: boolean } | null;
 };
 
 /**
@@ -53,6 +55,7 @@ export async function listAwaitingPayment() {
     .select({
       jobId: job.id,
       jobNumber: job.jobNumber,
+      customerId: customer.id,
       customerName: customer.name,
       customerPhone: customer.phone,
       make: vehicle.make,
@@ -64,14 +67,14 @@ export async function listAwaitingPayment() {
     .innerJoin(customer, eq(customer.id, job.customerId))
     .innerJoin(vehicle, eq(vehicle.id, job.vehicleId))
     .where(and(eq(job.garageId, g), eq(job.branchId, ctx.branch.id), eq(job.stage, "ready_for_delivery"), sql`not ${billClearedSql}`))
-    .orderBy(sql`${completedAt} asc nulls last`, asc(job.jobNumber))
+    .orderBy(byLastActivity(), asc(job.jobNumber))
     .limit(200);
 
   const jobIds = rows.map((r) => r.jobId);
   const [invoices, sheets] = jobIds.length
     ? await Promise.all([
         db
-          .select({ id: invoice.id, jobId: invoice.jobId, number: invoice.number, status: invoice.status, total: invoice.total, amountPaid: invoice.amountPaid })
+          .select({ id: invoice.id, jobId: invoice.jobId, number: invoice.number, status: invoice.status, total: invoice.total, amountPaid: invoice.amountPaid, dueDate: invoice.dueDate, payLater: invoice.payLater })
           .from(invoice)
           .where(and(eq(invoice.garageId, g), inArray(invoice.jobId, jobIds), ne(invoice.status, "void")))
           .orderBy(sql`(${invoice.status} = 'issued') desc`, desc(invoice.createdAt)),
@@ -95,13 +98,14 @@ export async function listAwaitingPayment() {
     return {
       jobId: r.jobId,
       jobNumber: r.jobNumber,
+      customerId: r.customerId,
       customerName: r.customerName,
       customerPhone: r.customerPhone,
       vehicle: `${r.make} ${r.model}`,
       registrationNo: r.registrationNo,
       woNumber: woByJob.get(r.jobId)?.number ?? null,
       completedAt: r.completedAt ? new Date(r.completedAt).toISOString() : null,
-      invoice: inv && inv.status !== "void" ? { id: inv.id, number: inv.number, status: inv.status, total: inv.total, amountPaid: inv.amountPaid } : null,
+      invoice: inv && inv.status !== "void" ? { id: inv.id, number: inv.number, status: inv.status, total: inv.total, amountPaid: inv.amountPaid, dueDate: inv.dueDate, payLater: inv.payLater } : null,
     };
   });
 }

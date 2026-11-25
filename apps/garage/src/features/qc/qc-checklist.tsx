@@ -1,8 +1,8 @@
 "use client";
 
 import { useMemo, useState, useTransition } from "react";
-import { useRouter } from "next/navigation";
 import { toast } from "sonner";
+import { useNextStep } from "@/features/jobs/use-next-step";
 import { Check, CheckCheck, X } from "lucide-react";
 import { FormField } from "@/components/forms/form-field";
 import { SelectInput } from "@/components/forms/fields";
@@ -48,7 +48,7 @@ export function QcChecklist({
   defaultInspectorId: string;
   canSubmit: boolean;
 }) {
-  const router = useRouter();
+  const goNext = useNextStep();
   const [pending, startTransition] = useTransition();
   const [answers, setAnswers] = useState<Record<string, Answer>>({});
   const [inspector, setInspector] = useState(
@@ -114,8 +114,8 @@ export function QcChecklist({
       }
       toast.success(r.message);
       setConfirm(false);
-      router.push("/qc");
-      router.refresh();
+      // Passed: on to Payments or Ready to Deliver; failed: back to the job card for rework.
+      await goNext({ workOrderId: woId });
     });
   }
 

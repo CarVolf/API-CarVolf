@@ -1,7 +1,7 @@
 import "server-only";
 import { garageAppUrl } from "@/env";
 import type { RenderedEmail } from "./layout";
-import { documentEmail, inviteEmail, jobUpdateEmail, passwordResetEmail, type GarageSender } from "./templates";
+import { documentEmail, garageApprovedEmail, inviteEmail, jobUpdateEmail, ownerMessageEmail, passwordResetEmail, type GarageSender } from "./templates";
 
 /** Every template with sample data, for Console Settings → Emails. */
 export function sampleEmails(): { key: string; label: string; email: RenderedEmail }[] {
@@ -34,5 +34,8 @@ export function sampleEmails(): { key: string; label: string; email: RenderedEma
     { key: "checked-in", label: "Job: Checked In", email: jobUpdateEmail(garage, { event: "checked_in", customerName: "Ritu Mittal", vehicle: "Kia Seltos · RJ-14-LN-1352", jobNumber: "CVG001_0142", rows: [["Expected By", "26 Nov 2026, 6:00 pm"]] }) },
     { key: "estimate-ready", label: "Job: Estimate Ready", email: jobUpdateEmail(garage, { event: "estimate_ready", customerName: "Ritu Mittal", vehicle: "Kia Seltos · RJ-14-LN-1352", jobNumber: "CVG001_0142", rows: [["Estimate", "EST-0142 · ₹7,893.00"]] }) },
     { key: "ready", label: "Job: Ready for Pickup", email: jobUpdateEmail(garage, { event: "ready_for_delivery", customerName: "Ritu Mittal", vehicle: "Kia Seltos · RJ-14-LN-1352", jobNumber: "CVG001_0142", note: "Pickup hours: 9:00 am to 7:00 pm, Monday to Saturday." }) },
+    { key: "owner-update", label: "Owner: Update", email: ownerMessageEmail({ kind: "update", name: "Rakesh Agarwal", garageName: "Shree Auto Care", subject: "What's new in CarVolf Garage", heading: "What's new this month", message: "Job cards now move to the next step on their own: QC, Payments, then Ready to Deliver.\n\nCustomers can rate their visit from a QR code or a WhatsApp link.", cta: { label: "Open CarVolf Garage", url: new URL("/", garageAppUrl()).toString() } }) },
+    { key: "owner-offer", label: "Owner: Offer", email: ownerMessageEmail({ kind: "offer", name: "Rakesh Agarwal", garageName: "Shree Auto Care", subject: "20% off the yearly Pro plan", heading: "20% off the yearly Pro plan", message: "Move to Pro on yearly billing and pay 20% less for the first year. Pro adds more branches, staff and inventory.", cta: { label: "See Plan Details", url: new URL("/subscription", garageAppUrl()).toString() }, offerCode: "PRO20", validTill: new Date("2026-12-31"), unsubscribeUrl: new URL("/unsubscribe?g=sample&s=sample", garageAppUrl()).toString() }) },
+    { key: "owner-approved", label: "Owner: Garage Approved", email: garageApprovedEmail({ name: "Rakesh Agarwal", garageName: "Shree Auto Care", garageCode: "CVG014", status: "Active", signInUrl: new URL("/login", garageAppUrl()).toString() }) },
   ];
 }

@@ -50,6 +50,7 @@ function DialogContent({
   children,
   ref,
   onEscapeKeyDown,
+  onInteractOutside,
   showCloseButton = true,
   ...props
 }: React.ComponentProps<typeof DialogPrimitive.Content> & {
@@ -71,6 +72,11 @@ function DialogContent({
           // Escape in an open dropdown closes the dropdown, not the dialog.
           if (node?.querySelector('[data-slot="combobox-content"][data-open]')) e.preventDefault()
           onEscapeKeyDown?.(e)
+        }}
+        onInteractOutside={(e) => {
+          // A click on a toast ("Print Receipt", "Undo") keeps the dialog open.
+          if ((e.target as Element | null)?.closest?.("[data-sonner-toaster]")) e.preventDefault()
+          onInteractOutside?.(e)
         }}
         className={cn(
           "cn-dialog-content fixed top-1/2 left-1/2 z-50 w-full -translate-x-1/2 -translate-y-1/2 outline-none",

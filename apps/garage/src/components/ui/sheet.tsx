@@ -51,6 +51,7 @@ function SheetContent({
   children,
   ref,
   onEscapeKeyDown,
+  onInteractOutside,
   side = "right",
   showCloseButton = true,
   ...props
@@ -74,6 +75,11 @@ function SheetContent({
           // Escape in an open dropdown closes the dropdown, not the sheet.
           if (node?.querySelector('[data-slot="combobox-content"][data-open]')) e.preventDefault()
           onEscapeKeyDown?.(e)
+        }}
+        onInteractOutside={(e) => {
+          // A click on a toast ("Print Receipt", "Undo") keeps the sheet open.
+          if ((e.target as Element | null)?.closest?.("[data-sonner-toaster]")) e.preventDefault()
+          onInteractOutside?.(e)
         }}
         data-side={side}
         className={cn(

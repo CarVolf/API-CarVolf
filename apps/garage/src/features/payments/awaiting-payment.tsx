@@ -1,15 +1,14 @@
-import Link from "next/link";
 import { CircleCheck } from "lucide-react";
 import { EmptyState } from "@/components/layout/empty-state";
 import { StatCard } from "@/components/layout/stat-card";
 import { StatusBadge } from "@/components/carvolf/status-badge";
-import { Button } from "@/components/ui/button";
 import { Card, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { billState } from "@/config/status";
 import { can } from "@/lib/access";
 import { formatDateTime, formatINR, formatNumber } from "@/lib/format";
 import type { GarageContext } from "@/server/auth/session";
+import { AwaitingPaymentAction } from "./awaiting-payment-action";
 import { listAwaitingPayment, type AwaitingPaymentRow } from "./queries";
 
 function billOf(inv: AwaitingPaymentRow["invoice"]) {
@@ -25,7 +24,11 @@ export async function AwaitingPayment({ ctx }: { ctx: GarageContext }) {
   const rows = await listAwaitingPayment();
   const due = rows.reduce((sum, r) => sum + (r.invoice ? r.invoice.total - r.invoice.amountPaid : 0), 0);
   const notIssued = rows.filter((r) => !r.invoice || r.invoice.status === "draft").length;
-  const canOpenInvoice = can(ctx.access, "invoices", "view");
+  const rights = {
+    issueInvoice: can(ctx.access, "invoices", "edit") && can(ctx.access, "delivery", "view"),
+    recordPayment: can(ctx.access, "payments", "create"),
+    payLater: can(ctx.access, "payments", "edit"),
+  };
 
   return (
     <>
@@ -59,7 +62,6 @@ export async function AwaitingPayment({ ctx }: { ctx: GarageContext }) {
             <TableBody>
               {rows.map((r) => {
                 const tag = billOf(r.invoice);
-                const issued = r.invoice?.status === "issued";
                 return (
                   <TableRow key={r.jobId}>
                     <TableCell className="font-mono whitespace-nowrap">{r.jobNumber}</TableCell>
@@ -76,9 +78,7 @@ export async function AwaitingPayment({ ctx }: { ctx: GarageContext }) {
                     </TableCell>
                     <TableCell className="text-right tabular-nums">{r.invoice ? formatINR((r.invoice.total - r.invoice.amountPaid) / 100) : "—"}</TableCell>
                     <TableCell className="text-right">
-                      {r.invoice && canOpenInvoice ? (
-                        <Button size="sm" variant="outline" asChild><Link href={`/invoices/${r.invoice.id}`}>{issued ? "Record Payment" : "Issue Invoice"}</Link></Button>
-                      ) : null}
+                      <AwaitingPaymentAction row={r} can={rights} />
                     </TableCell>
                   </TableRow>
                 );

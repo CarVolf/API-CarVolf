@@ -1,5 +1,6 @@
 import "server-only";
 import { and, asc, count, desc, eq, ilike, inArray, isNull, or, sql, type SQL } from "drizzle-orm";
+import { byLastActivity } from "@/features/jobs/last-activity";
 import { db } from "@/server/db";
 import { customer, inspection, inspectionItem, job, part, staff, stockLevel, vehicle, workOrder } from "@/server/db/schema";
 import { getJobSummary } from "@/features/jobs/queries";
@@ -53,7 +54,7 @@ export async function listInspections(garageId: string, branchId: string, params
 
   const sortCol = { number: inspection.number, created: inspection.createdAt }[params.sort?.field ?? "created"] ?? inspection.createdAt;
   // Drafts first (work waiting), then newest.
-  const order = params.sort ? [params.sort.dir === "desc" ? desc(sortCol) : asc(sortCol)] : [asc(inspection.status), desc(inspection.createdAt)];
+  const order = params.sort ? [params.sort.dir === "desc" ? desc(sortCol) : asc(sortCol)] : [byLastActivity(sql`${inspection.updatedAt}`)];
 
   const base = () =>
     db

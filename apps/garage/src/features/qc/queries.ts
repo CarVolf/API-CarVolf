@@ -1,5 +1,6 @@
 import "server-only";
 import { and, asc, count, desc, eq, inArray, isNull, sql } from "drizzle-orm";
+import { byLastActivity } from "@/features/jobs/last-activity";
 import { db } from "@/server/db";
 import { bay, customer, job, jobEvent, qcCheck, qcCheckItem, staff, vehicle, workOrder, workOrderTask } from "@/server/db/schema";
 import { requireModule, type GarageContext } from "@/server/auth/session";
@@ -55,7 +56,7 @@ export async function qcQueue(): Promise<QcQueueRow[]> {
     .leftJoin(staff, eq(staff.id, workOrder.engineerStaffId))
     .leftJoin(bay, eq(bay.id, workOrder.bayId))
     .where(and(eq(workOrder.garageId, g), eq(job.branchId, ctx.branch.id), eq(workOrder.status, "awaiting_qc")))
-    .orderBy(asc(waiting))
+    .orderBy(byLastActivity(sql`${workOrder.updatedAt}`))
     .limit(200);
   return rows.map((r) => ({
     id: r.id,

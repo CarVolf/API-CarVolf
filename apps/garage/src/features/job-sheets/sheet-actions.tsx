@@ -18,15 +18,17 @@ import { markCompletedWithoutQc, markWorkComplete, pauseWork, reopenSheet, resum
 import { reasonSchema, rwrSchema, type ReasonInput, type RwrInput, type WoStatus } from "./schemas";
 import { Presence } from "@/components/ui/presence";
 import { NEW_TAB } from "@/lib/new-tab";
+import { useNextStep } from "@/features/jobs/use-next-step";
 
 const RWR_OPTIONS = Object.entries(RWR_REASONS).map(([value, label]) => ({ value, label }));
 
 
-/** Toast the result and refresh the page; returns whether it worked. */
+/** Toast the result and refresh the page, or with `next` open the visit's next step. */
 export function useSheetAction() {
   const router = useRouter();
+  const goNext = useNextStep();
   const [pending, startTransition] = useTransition();
-  function run(action: () => Promise<ActionResult<unknown>>, onDone?: () => void) {
+  function run(action: () => Promise<ActionResult<unknown>>, onDone?: () => void, next?: { workOrderId: string }) {
     startTransition(async () => {
       const r = await action();
       if (!r.ok) {
@@ -35,7 +37,8 @@ export function useSheetAction() {
       }
       if (r.message) toast.success(r.message);
       onDone?.();
-      router.refresh();
+      if (next) await goNext(next);
+      else router.refresh();
     });
   }
   return { pending, run };
@@ -136,7 +139,7 @@ export function SheetActions({
           <DialogFooter>
             <DialogClose asChild><Button variant="ghost">{blocked ? "Close" : "Not Yet"}</Button></DialogClose>
             {!blocked && (
-              <Button disabled={pending} onClick={() => run(() => markWorkComplete(woId), () => setCompleteOpen(false))}>
+              <Button disabled={pending} onClick={() => run(() => markWorkComplete(woId), () => setCompleteOpen(false), { workOrderId: woId })}>
                 Work Complete
               </Button>
             )}
@@ -152,7 +155,7 @@ export function SheetActions({
           </DialogHeader>
           <DialogFooter>
             <DialogClose asChild><Button variant="ghost">Not Yet</Button></DialogClose>
-            <Button disabled={pending} onClick={() => run(() => markCompletedWithoutQc(woId), () => setFinishOpen(false))}>
+            <Button disabled={pending} onClick={() => run(() => markCompletedWithoutQc(woId), () => setFinishOpen(false), { workOrderId: woId })}>
               Mark Completed
             </Button>
           </DialogFooter>

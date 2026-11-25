@@ -116,7 +116,8 @@ export function EstimateDecisionButtons({
       }
       toast.success(r.message);
       setApproveOpen(false);
-      router.refresh();
+      // Approved: open the job card it created or updated.
+      router.push(`/job-sheets/${r.data.workOrderId}`);
     });
   }
 

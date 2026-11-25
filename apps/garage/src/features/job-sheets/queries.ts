@@ -2,6 +2,7 @@ import "server-only";
 import { resolveServiceParts } from "@/features/service-parts/resolve";
 import { letterhead } from "@/server/documents/letterhead";
 import { and, asc, count, desc, eq, ilike, inArray, isNull, notInArray, or, sql, type SQL } from "drizzle-orm";
+import { byLastActivity } from "@/features/jobs/last-activity";
 import { db } from "@/server/db";
 import {
   bay,
@@ -110,7 +111,7 @@ export async function listJobSheets(params: ListParams, filters: JobSheetFilters
   const where = and(common, tabStatuses ? inArray(workOrder.status, tabStatuses) : undefined);
   const sortCol =
     { number: workOrder.number, started: workOrder.startedAt, expected: workOrder.expectedDeliveryAt, total: workOrder.estimatedTotal }[params.sort?.field ?? ""] ?? workOrder.createdAt;
-  const order = params.sort ? (params.sort.dir === "desc" ? sql`${sortCol} desc nulls last` : sql`${sortCol} asc nulls last`) : desc(workOrder.createdAt);
+  const order = params.sort ? (params.sort.dir === "desc" ? sql`${sortCol} desc nulls last` : sql`${sortCol} asc nulls last`) : byLastActivity(sql`${workOrder.updatedAt}`);
 
   const base = db
     .select({

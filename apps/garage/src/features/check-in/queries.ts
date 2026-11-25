@@ -1,5 +1,6 @@
 import "server-only";
 import { and, asc, count, desc, eq, ilike, inArray, isNull, notInArray, or, sql, type SQL } from "drizzle-orm";
+import { byLastActivity } from "@/features/jobs/last-activity";
 import { db } from "@/server/db";
 import { customer, estimate, inspection, job, rwrCase, vehicle } from "@/server/db/schema";
 import { liveInGarage } from "@/server/db/scope";
@@ -63,7 +64,7 @@ export async function listCheckIns(garageId: string, branchId: string, params: L
       .innerJoin(customer, eq(customer.id, job.customerId))
       .innerJoin(vehicle, eq(vehicle.id, job.vehicleId))
       .where(where)
-      .orderBy(desc(job.checkedInAt), asc(job.id))
+      .orderBy(byLastActivity(), asc(job.id))
       .limit(params.size)
       .offset(offsetOf(params)),
     // job.customer_id / vehicle_id are NOT NULL foreign keys: those joins only matter to the search.
