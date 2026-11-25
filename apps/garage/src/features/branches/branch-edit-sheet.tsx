@@ -145,7 +145,7 @@ function BranchEditSheet({ branchId, isPrimary, locations, defaults, maskedAccou
           </div>
           <div className="grid gap-4 sm:grid-cols-2">
             <FormField label="UPI ID" error={errors.upiId?.message} help="Printed on invoices as a QR code for the balance due. Branches without one use the main branch's.">
-              {(p) => <Input {...p} {...register("upiId")} placeholder="garage@okhdfcbank" />}
+              {(p) => <Input {...p} {...register("upiId")} placeholder="garage@okhdfcbank" autoCapitalize="none" />}
             </FormField>
             <FormField label="GSTIN" error={errors.gstin?.message}>
               {(p) => (

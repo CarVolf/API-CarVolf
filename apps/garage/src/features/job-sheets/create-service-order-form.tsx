@@ -36,12 +36,15 @@ export function CreateServiceOrderForm({
   defaultAdvisorId,
   can,
   options,
+  services = true,
 }: {
   staff: Staff;
   prefill: CheckInVehicleOption | null;
   defaultAdvisorId: string | null;
   can: Can;
   options: EstimateFormOptions;
+  /** Garage has Job Card Services on (Garage Features). */
+  services?: boolean;
 }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
@@ -172,7 +175,7 @@ export function CreateServiceOrderForm({
             </CardContent>
           </Card>
 
-          <LineCards form={lines} options={options} autoAddParts partsHint="Parts picked from inventory are reserved when the Job Card is created; a typed name is an outside part, billed but not taken from stock." />
+          <LineCards form={lines} options={options} showServices={services} autoAddParts partsHint="Parts picked from inventory are reserved when the Job Card is created; a typed name is an outside part, billed but not taken from stock." />
 
           <Card>
             <CardContent>
@@ -196,7 +199,7 @@ export function CreateServiceOrderForm({
                 </Button>
                 <Button variant="ghost" asChild><Link href="/job-sheets">Cancel</Link></Button>
               </div>
-              <p className="text-xs text-muted-foreground">Creates the Job ID and the Job Card. Services and parts can still be changed until work is complete.</p>
+              <p className="text-xs text-muted-foreground">Creates the Job ID and the Job Card. {services ? "Services and parts" : "Parts and charges"} can still be changed until work is complete.</p>
             </CardContent>
           </Card>
         </div>

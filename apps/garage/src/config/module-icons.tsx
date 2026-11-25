@@ -47,6 +47,7 @@ export const MODULE_ICONS: Record<ModuleKey, LucideIcon> = {
   delivery: CarFront,
   rwr: Undo2,
   completed: History,
+  job_services: Wrench,
   pick_drop: Truck,
   appointments: CalendarDays,
   workshop: MonitorPlay,

@@ -86,7 +86,7 @@ export function CompletedTable({ rows, filtered }: { rows: CompletedRow[]; filte
         total: { align: "right", className: "hidden sm:table-cell" },
         paid: { align: "right", className: "hidden sm:table-cell" },
         balance: { align: "right" },
-        share: { className: "w-24" },
+        share: { className: "w-32" },
       }}
       empty={
         filtered ? (

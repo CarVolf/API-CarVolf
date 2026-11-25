@@ -9,7 +9,7 @@ import { liveInGarage } from "@/server/db/scope";
 import { logActivity } from "@/server/audit";
 import { assertCan, ForbiddenError, type GarageContext } from "@/server/auth/session";
 import { StockError } from "@/server/inventory/stock";
-import { can } from "@/lib/access";
+import { can, hasFeature } from "@/lib/access";
 import { fieldErrorsFrom, type ActionResult } from "@/lib/action";
 import { IMAGE_TYPES, imageProblem, UPLOAD_MAX_BYTES } from "@/lib/images";
 import { deletePublicImage, ImageContentError, putPublicImage, StorageNotConfiguredError } from "@/server/storage";
@@ -105,6 +105,7 @@ export async function createServiceOrder(input: CreateServiceOrderInput): Promis
   const parsed = createServiceOrderSchema.safeParse(input);
   if (!parsed.success) return { ok: false, message: "Check the highlighted fields.", fieldErrors: fieldErrorsFrom(parsed.error) };
   const v = parsed.data;
+  if (v.services.length && !hasFeature(ctx.access, "job_services")) return { ok: false, message: "Services aren't turned on for job cards in this garage. Add the work as labour instead." };
   try {
     const [veh] = await db
       .select({ id: vehicle.id, customerId: vehicle.customerId, registrationNo: vehicle.registrationNo })
@@ -144,7 +145,8 @@ export async function createServiceOrder(input: CreateServiceOrderInput): Promis
         instructions: [v.complaint, v.notes].filter(Boolean).join("\n\n"),
         engineerStaffId: v.engineerStaffId ?? null,
         expectedDeliveryAt: v.expectedDate ? indiaDateTime(v.expectedDate) : null,
-        tasks: lines.filter((l) => l.kind === "service" || l.kind === "labour").map((l) => ({ title: l.description, estimatedMinutes: l.minutes })),
+        // Service Request points become tasks in createWorkOrder; services add theirs. Labour is a charge, not a task.
+        tasks: lines.filter((l) => l.kind === "service").map((l) => ({ title: l.description, estimatedMinutes: l.minutes })),
         // Without GST every line is charged, and stored, at 0% (as on estimates).
         lines: priced.lines.map((l) => ({
           kind: l.kind,
@@ -306,6 +308,7 @@ export async function addLine(id: string, input: AddLineInput): Promise<ActionRe
   const parsed = addLineSchema.safeParse(input);
   if (!parsed.success) return { ok: false, message: "Check the highlighted fields.", fieldErrors: fieldErrorsFrom(parsed.error) };
   const v = parsed.data;
+  if (v.kind === "service" && !hasFeature(g.ctx.access, "job_services")) return { ok: false, message: "Services aren't turned on for job cards in this garage. Add the work as labour instead." };
   const garageId = g.ctx.garage.id;
   try {
     const r = await db.transaction(async (tx) => {
@@ -325,7 +328,7 @@ export async function addLine(id: string, input: AddLineInput): Promise<ActionRe
         if (!p) throw new WorkOrderError("That part isn't in the catalogue.");
         line = { kind: "part", partId: p.id, description: p.name, quantity: v.quantity, unitPrice: v.unitPrice, discount: v.discount, taxRate: p.taxRate };
       } else {
-        line = { kind: "labour", description: v.description, quantity: v.quantity, unitPrice: v.unitPrice, discount: v.discount, taxRate: v.taxRate, unit: "hr" };
+        line = { kind: "labour", description: v.description, quantity: "1", unitPrice: v.unitPrice, discount: v.discount, taxRate: v.taxRate, unit: null };
       }
       const added = await addSheetLine(tx, g.ctx, id, line);
       // A service's parts, as ticked in the form, go on in the same transaction.

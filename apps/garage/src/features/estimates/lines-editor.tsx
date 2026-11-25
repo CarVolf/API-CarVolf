@@ -134,6 +134,7 @@ export function LineCards({
   keep = { services: [], parts: [] },
   partsHint,
   autoAddParts = false,
+  showServices = true,
 }: {
   form: LinesForm;
   options: EstimateFormOptions;
@@ -141,6 +142,8 @@ export function LineCards({
   partsHint: string;
   /** Job cards: picking a service also adds the parts it uses (Settings → Service Parts). */
   autoAddParts?: boolean;
+  /** Job cards in garages without Job Card Services (Garage Features): no Services section. */
+  showServices?: boolean;
 }) {
   const { register, control, setValue, formState } = form;
   const errors = formState.errors;
@@ -200,6 +203,7 @@ export function LineCards({
   return (
     <>
       {/* ---------- Services ---------- */}
+      {showServices && (
       <Card className="gap-0">
         <CardHeader className="pb-3">
           <CardTitle>Services</CardTitle>
@@ -288,6 +292,7 @@ export function LineCards({
           <Err message={arrayMessage(errors.services)} />
         </div>
       </Card>
+      )}
 
       {/* ---------- Parts ---------- */}
       <Card className="gap-0">

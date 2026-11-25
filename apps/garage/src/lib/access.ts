@@ -59,6 +59,11 @@ export function can(access: Access | null | undefined, module: ModuleKey, right:
   return access.permissions[module]?.includes(right) ?? false;
 }
 
+/** A feature switch (ModuleDef.feature) the garage has on. Features carry no role rights. */
+export function hasFeature(access: Access | null | undefined, feature: ModuleKey): boolean {
+  return Boolean(access?.modules.includes(feature));
+}
+
 /** Modules the user can open and that are built in the current release, in registry order. */
 export function visibleModules(access: Access | null | undefined) {
   return SCREEN_MODULES.filter((m) => m.release <= CURRENT_RELEASE && can(access, m.key, "view"));

@@ -115,7 +115,7 @@ function GarageDetailsSheet({ garageId, garageCode, defaults, locations, open, o
             </FormField>
           </div>
           <FormField label="Website" error={errors.website?.message}>
-            {(p) => <Input {...p} {...register("website")} inputMode="url" autoComplete="off" placeholder="www.shreeganeshmotors.in" />}
+            {(p) => <Input {...p} {...register("website")} inputMode="url" autoCapitalize="none" autoComplete="off" placeholder="www.shreeganeshmotors.in" />}
           </FormField>
 
           <fieldset className="flex flex-col gap-4">

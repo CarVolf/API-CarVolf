@@ -12,6 +12,7 @@ export const MODULE_DESCRIPTIONS: Record<ModuleKey, string> = {
   delivery: "Delivery checklist, gate pass and exit",
   rwr: "Vehicles returned without repair and their follow-ups",
   completed: "Closed visits with their documents",
+  job_services: "Services section on Job Cards (picked from the service catalogue)",
   pick_drop: "Vehicle pickup and drop scheduling",
   appointments: "Service booking calendar",
   workshop: "Live bay and job board",

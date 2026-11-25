@@ -152,6 +152,22 @@ export function jobUpdateEmail(
   });
 }
 
+/** Thank-you after the visit with the rating link (Completed Jobs → Email). */
+export function ratingRequestEmail(sender: GarageSender, p: { customerName: string; vehicle: string; jobNumber: string; url: string }): RenderedEmail {
+  return renderEmail(garageBrand(sender), {
+    subject: `How was your visit to ${sender.name}?`,
+    preheader: `Rate the service on your ${p.vehicle}. It takes a few seconds.`,
+    heading: "Thank you for your visit",
+    greeting: `Dear ${p.customerName},`,
+    blocks: [
+      { kind: "text", text: `Thank you for servicing your ${p.vehicle} with us. Please rate the service and the garage; it takes a few seconds and helps us improve.` },
+      { kind: "details", rows: [["Vehicle", p.vehicle], ["Job ID", p.jobNumber]] },
+    ],
+    cta: { label: "Rate Your Visit", url: p.url },
+    after: "No login needed. To confirm it's you, the page asks for the last 4 digits of your mobile number.",
+  });
+}
+
 // ---------- CarVolf to garage owners ----------
 
 export const OWNER_EMAIL_KINDS = ["update", "approval", "offer", "password_reset"] as const;

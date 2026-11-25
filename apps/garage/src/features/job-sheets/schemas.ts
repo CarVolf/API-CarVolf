@@ -60,10 +60,10 @@ export const addLineSchema = z.discriminatedUnion("kind", [
     parts: z.array(z.object({ partId: z.uuid(), quantity: qty })).max(30).optional(),
   }),
   z.object({ kind: z.literal("part"), partId: z.uuid("Choose a part."), quantity: qty, unitPrice: rupees, discount: optionalRupees }),
+  // Labour is one price for the job: a charge, not a task.
   z.object({
     kind: z.literal("labour"),
     description: z.string().trim().min(2, "Describe the labour.").max(160),
-    quantity: qty,
     unitPrice: rupees,
     discount: optionalRupees,
     taxRate: gstRate,

@@ -4,7 +4,6 @@ import { notFound } from "next/navigation";
 
 import {
   DocumentHeader,
-  DocumentNotes,
   DocumentParties,
   DocumentSectionTitle,
   DocumentSheet,
@@ -17,6 +16,7 @@ import { PrintButton } from "@/components/layout/print-button";
 
 import { inspectionResult, workOrderStatus } from "@/config/status";
 import { getJobSheetForPrint } from "@/features/job-sheets/queries";
+import { requestPoints } from "@/features/job-sheets/requests";
 import { formatRateBp } from "@/features/settings/settings-schemas";
 import { formatDateTime, formatINR } from "@/lib/format";
 import { documentTotals } from "@/lib/money";
@@ -35,6 +35,7 @@ export default async function PrintJobSheetPage({
   if (!data) notFound();
   const { wo, job, letterhead: lh } = data;
   const priced = data.lines;
+  const requests = requestPoints(job.complaint);
   const totals = documentTotals(
     priced.map((l) => ({
       quantity: toMilli(l.quantity) / 1000,
@@ -105,14 +106,48 @@ export default async function PrintJobSheetPage({
           }}
         />
 
-        {/* Services, then parts, then labour and other charges. The service request sits beside the summary. */}
+        {/* Service Request, then parts, then labour charges. Services print only when the card has some (Job Card Services). */}
         <div className="flex flex-col" style={{ gap: 16 }}>
-          <LineSection
-            title="Services"
-            lines={priced.filter((l) => l.kind === "service")}
-            columns={["Service", "SAC"]}
-            empty="No services."
-          />
+          <section className="avoid-break">
+            <DocumentSectionTitle>Service Request</DocumentSectionTitle>
+            <table>
+              <thead>
+                <tr>
+                  <th style={{ width: 28 }}>#</th>
+                  <th>Work Requested</th>
+                  <th style={{ width: 64, textAlign: "center" }}>Done</th>
+                </tr>
+              </thead>
+              <tbody>
+                {requests.length ? (
+                  requests.map((r, i) => (
+                    <tr key={i}>
+                      <td>{i + 1}</td>
+                      <td>{r}</td>
+                      <td style={{ textAlign: "center" }}>
+                        {/* An empty box the engineer ticks by hand. */}
+                        <span aria-label="Not done yet" role="img" style={{ display: "inline-block", width: 14, height: 14, border: "1px solid #6B7280", borderRadius: 3, verticalAlign: "middle" }} />
+                      </td>
+                    </tr>
+                  ))
+                ) : (
+                  <tr>
+                    <td>—</td>
+                    <td className="muted">No work requested.</td>
+                    <td />
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          </section>
+          {priced.some((l) => l.kind === "service") && (
+            <LineSection
+              title="Services"
+              lines={priced.filter((l) => l.kind === "service")}
+              columns={["Service", "SAC"]}
+              empty="No services."
+            />
+          )}
           <LineSection
             title="Parts"
             lines={priced.filter((l) => l.kind === "part")}
@@ -120,14 +155,12 @@ export default async function PrintJobSheetPage({
             empty="No parts."
             qty
           />
-          {priced.some((l) => l.kind === "labour" || l.kind === "other") && (
-            <LineSection
-              title="Labour and Other Charges"
-              lines={priced.filter((l) => l.kind === "labour" || l.kind === "other")}
-              columns={["Charge", "SAC"]}
-              empty="No labour or other charges."
-            />
-          )}
+          <LineSection
+            title="Labour Charges"
+            lines={priced.filter((l) => l.kind === "labour" || l.kind === "other")}
+            columns={["Charge", "SAC"]}
+            empty="No labour charges."
+          />
           {data.inspectionPoints.length > 0 && (
             <section>
               <DocumentSectionTitle>Inspection</DocumentSectionTitle>
@@ -177,11 +210,6 @@ export default async function PrintJobSheetPage({
           interState={false}
           totalLabel="Estimated Total"
           words={false}
-          notes={
-            <DocumentNotes title="Service Request">
-              <span style={{ whiteSpace: "pre-line" }}>{job.complaint?.trim() || "—"}</span>
-            </DocumentNotes>
-          }
         />
       </DocumentSheet>
     </>

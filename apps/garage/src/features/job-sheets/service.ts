@@ -1,6 +1,7 @@
 import "server-only";
+import { requestPoints } from "./requests";
 import { and, asc, eq, inArray, isNull, notInArray, sql } from "drizzle-orm";
-import { garageService, job, part, workOrder, workOrderLine, workOrderTask } from "@/server/db/schema";
+import { bay, garageService, job, part, workOrder, workOrderLine, workOrderTask } from "@/server/db/schema";
 
 import { allocateNumber } from "@/server/db/sequence";
 import type { Tx } from "@/server/db/types";
@@ -95,7 +96,7 @@ export async function findWorkOrderForJob(tx: Tx, garageId: string, jobId: strin
 }
 
 async function jobBranch(tx: Tx, garageId: string, jobId: string) {
-  const [row] = await tx.select({ branchId: job.branchId, jobNumber: job.jobNumber }).from(job).where(and(eq(job.id, jobId), eq(job.garageId, garageId)));
+  const [row] = await tx.select({ branchId: job.branchId, jobNumber: job.jobNumber, complaint: job.complaint }).from(job).where(and(eq(job.id, jobId), eq(job.garageId, garageId)));
   if (!row) throw new WorkOrderError("Job not found.");
   return row;
 }
@@ -225,6 +226,17 @@ export async function createWorkOrder(tx: Tx, ctx: Actor, input: CreateWorkOrder
   if (existing) throw new WorkOrderError(`${j.jobNumber} already has job card ${existing.number}.`);
   const lines = await resolveCatalogue(tx, g, input.lines);
   const number = await allocateNumber(tx, { garageId: g, garageCode: ctx.garage.code, kind: "work_order" });
+  // No bay chosen: the branch's first active bay (Bay 1); it can be changed under Assign To.
+  let bayId = input.bayId ?? null;
+  if (!bayId) {
+    const [first] = await tx
+      .select({ id: bay.id })
+      .from(bay)
+      .where(and(eq(bay.garageId, g), eq(bay.branchId, j.branchId), eq(bay.isActive, true)))
+      .orderBy(asc(bay.sortOrder), asc(bay.name))
+      .limit(1);
+    bayId = first?.id ?? null;
+  }
   const [wo] = await tx
     .insert(workOrder)
     .values({
@@ -235,15 +247,24 @@ export async function createWorkOrder(tx: Tx, ctx: Actor, input: CreateWorkOrder
       sourceInspectionId: input.sourceInspectionId ?? null,
       sourceEstimateId: input.sourceEstimateId ?? null,
       engineerStaffId: input.engineerStaffId ?? null,
-      bayId: input.bayId ?? null,
+      bayId,
       instructions: input.instructions ?? null,
       expectedDeliveryAt: input.expectedDeliveryAt ?? null,
     })
     .returning({ id: workOrder.id });
   const woId = wo!.id;
-  if (input.tasks.length) {
+  // The Service Request points come first as tasks, then the caller's (services, inspection items).
+  // Same title twice (a request point and a service of that name) is one task.
+  const seen = new Set<string>();
+  const tasks: TaskDraft[] = [...requestPoints(j.complaint).map((title) => ({ title })), ...input.tasks].filter((t) => {
+    const key = t.title.trim().toLowerCase();
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+  if (tasks.length) {
     await tx.insert(workOrderTask).values(
-      input.tasks.map((t, i) => ({
+      tasks.map((t, i) => ({
         workOrderId: woId,
         title: t.title,
         action: t.action ?? null,

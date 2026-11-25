@@ -110,7 +110,7 @@ function AddLineForm({ mode, woId, services, parts, onDone }: { mode: Mode; woId
         ? { kind: "service" as const, garageServiceId: itemId, quantity, unitPrice, discount, parts: withParts.filter((p) => p.checked).map((p) => ({ partId: p.partId, quantity: p.qty })) }
         : mode === "part"
           ? { kind: "part" as const, partId: itemId, quantity, unitPrice, discount }
-          : { kind: "labour" as const, description, quantity, unitPrice, discount, taxRate };
+          : { kind: "labour" as const, description, unitPrice, discount, taxRate };
     const parsed = addLineSchema.safeParse(input);
     if (!parsed.success) {
       setErrors(fieldErrorsFrom(parsed.error));
@@ -130,7 +130,7 @@ function AddLineForm({ mode, woId, services, parts, onDone }: { mode: Mode; woId
       <SheetHeader className="p-0 pb-6">
         <SheetTitle>{TITLES[mode]}</SheetTitle>
         <SheetDescription>
-          {mode === "part" ? "Stock is reserved for this job card now and issued at Work Complete." : mode === "service" ? "Adds the service, a task for it, and the parts it uses." : "Adds a labour line and a task for it."}
+          {mode === "part" ? "Stock is reserved for this job card now and issued at Work Complete." : mode === "service" ? "Adds the service, a task for it, and the parts it uses." : "Adds a labour charge. Labour is one price for the whole job."}
         </SheetDescription>
       </SheetHeader>
       <form id="add-line-form" method="post" noValidate onSubmit={submit} className="flex flex-1 flex-col gap-5 overflow-y-auto">
@@ -150,10 +150,12 @@ function AddLineForm({ mode, woId, services, parts, onDone }: { mode: Mode; woId
           </FormField>
         )}
         <div className="grid grid-cols-2 gap-4">
-          <FormField label={mode === "labour" ? "Hours" : "Quantity"} required error={err("quantity")} help={selectedPart ? `Unit: ${selectedPart.unit}` : undefined}>
-            {(p) => <Input {...p} value={quantity} onChange={(e) => setQuantity(e.target.value)} inputMode="decimal" className="tabular-nums" />}
-          </FormField>
-          <FormField label={mode === "labour" ? "Rate per Hour (₹)" : "Unit Price (₹)"} required error={err("unitPrice")} help="Before GST">
+          {mode !== "labour" && (
+            <FormField label="Quantity" required error={err("quantity")} help={selectedPart ? `Unit: ${selectedPart.unit}` : undefined}>
+              {(p) => <Input {...p} value={quantity} onChange={(e) => setQuantity(e.target.value)} inputMode="decimal" className="tabular-nums" />}
+            </FormField>
+          )}
+          <FormField label={mode === "labour" ? "Amount (₹)" : "Unit Price (₹)"} required error={err("unitPrice")} help={mode === "labour" ? "For the whole job, before GST" : "Before GST"}>
             {(p) => <Input {...p} value={unitPrice} onChange={(e) => setUnitPrice(e.target.value)} inputMode="decimal" className="tabular-nums" />}
           </FormField>
           <FormField label="Discount (₹)" error={err("discount")} help="On the whole line">

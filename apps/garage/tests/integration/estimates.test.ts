@@ -138,9 +138,10 @@ describe.skipIf(!url)("estimates (integration)", () => {
     expect(wl.map((l) => l.description)).toEqual(["Wheel alignment", "Brake pads — front", "Brake service labour"]);
     expect(wl[1]).toMatchObject({ availability: "reserved", reservedQuantity: "2.000" });
     const tasks = await db.select().from(schema.workOrderTask).where(eq(schema.workOrderTask.workOrderId, wo!.id)).orderBy(asc(schema.workOrderTask.sortOrder));
+    // The visit's Service Request point, then the service; the labour line adds no task.
     expect(tasks.map((t) => [t.title, t.estimatedMinutes])).toEqual([
+      ["Brake noise", null],
       ["Wheel alignment", 45],
-      ["Brake service labour", 60],
     ]);
     expect((await level(pads)).reserved).toBe(2);
     expect((await jobRow(jobId)).stage).toBe("in_service");

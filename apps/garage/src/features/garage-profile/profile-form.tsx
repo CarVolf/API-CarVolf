@@ -112,7 +112,7 @@ export function GarageProfileForm({
                 </div>
                 <div className="grid gap-4 sm:grid-cols-[1fr_1fr_160px]">
                   <FormField label="Website" error={errors.website?.message}>
-                    {(p) => <Input {...p} {...register("website")} placeholder="www.example.in" />}
+                    {(p) => <Input {...p} {...register("website")} placeholder="www.example.in" autoCapitalize="none" />}
                   </FormField>
                   <FormField label="Business Type" required error={errors.businessType?.message}>
                     {(p) => <FormSelect {...p} control={control} name="businessType" options={TYPE_OPTIONS} disabled={!canEdit} />}

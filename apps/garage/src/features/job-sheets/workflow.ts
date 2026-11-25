@@ -362,7 +362,8 @@ export async function updateInstructions(tx: Tx, ctx: ServiceActor, woId: string
 export async function addSheetLine(tx: Tx, ctx: ServiceActor, woId: string, line: PricedLineDraft) {
   const { wo, job: jobRow } = await lockSheet(tx, ctx, woId);
   assertOpen(wo);
-  const withTask = line.kind === "service" || line.kind === "labour";
+  // A service is work to do, so it adds a task; labour and parts are charges.
+  const withTask = line.kind === "service";
   const r = await addWorkOrderLines(tx, ctx, wo.id, { lines: [line], tasks: withTask ? [{ title: line.description.trim() }] : [] });
   const [added] = await tx
     .select({ availability: workOrderLine.availability, reserved: workOrderLine.reservedQuantity, quantity: workOrderLine.quantity })

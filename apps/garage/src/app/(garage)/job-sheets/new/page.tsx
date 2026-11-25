@@ -4,7 +4,7 @@ import { getVehicleOption } from "@/features/check-in/queries";
 import { lineCatalogue } from "@/features/estimates/queries";
 import { staffOptions } from "@/features/inspections/queries";
 import { CreateServiceOrderForm } from "@/features/job-sheets/create-service-order-form";
-import { can } from "@/lib/access";
+import { can, hasFeature } from "@/lib/access";
 import { requireModule } from "@/server/auth/session";
 
 export const metadata: Metadata = { title: "Create Job Card" };
@@ -28,6 +28,7 @@ export default async function NewServiceOrderPage({ searchParams }: PageProps<"/
         prefill={prefill}
         defaultAdvisorId={ctx.staff.id}
         options={options}
+        services={hasFeature(ctx.access, "job_services")}
         can={{ createCustomer: can(ctx.access, "customers", "create"), createVehicle: can(ctx.access, "vehicles", "create") }}
       />
     </>

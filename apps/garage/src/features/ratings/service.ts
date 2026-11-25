@@ -20,7 +20,7 @@ export const ratingUrl = (token: string) => new URL(`/r/${token}`, garageAppUrl(
 /** The visit's rating link, made on first use. Null if the visit isn't this garage's or isn't done. */
 export async function ratingLinkFor(garageId: string, jobId: string) {
   const [j] = await db
-    .select({ id: job.id, stage: job.stage, jobNumber: job.jobNumber, customerName: customer.name, phone: customer.phone, whatsapp: customer.whatsapp, make: vehicle.make, model: vehicle.model, reg: vehicle.registrationNo })
+    .select({ id: job.id, stage: job.stage, branchId: job.branchId, jobNumber: job.jobNumber, customerName: customer.name, phone: customer.phone, whatsapp: customer.whatsapp, email: customer.email, make: vehicle.make, model: vehicle.model, reg: vehicle.registrationNo })
     .from(job)
     .innerJoin(customer, eq(customer.id, job.customerId))
     .leftJoin(vehicle, eq(vehicle.id, job.vehicleId))

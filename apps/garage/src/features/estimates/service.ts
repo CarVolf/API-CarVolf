@@ -312,7 +312,7 @@ export async function approveEstimate(tx: Tx, ctx: ServiceActor, estimateId: str
       jobId: e.jobId,
       source: "estimate",
       sourceEstimateId: e.id,
-      tasks: lines.filter((l) => l.kind === "service" || l.kind === "labour").map((l) => ({ title: l.description, estimatedMinutes: l.minutes })),
+      tasks: lines.filter((l) => l.kind === "service").map((l) => ({ title: l.description, estimatedMinutes: l.minutes })),
       lines: drafts,
     });
     workOrder = { id: r.id, number: r.number, created: true, pending: r.pending };

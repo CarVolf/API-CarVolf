@@ -47,6 +47,8 @@ export const MODULES = [
   { key: "delivery", label: "Ready to Deliver", group: "service", href: "/delivery", release: 1 },
   { key: "rwr", label: "RWR", group: "service", href: "/rwr", release: 1 },
   { key: "completed", label: "Completed Jobs", group: "service", href: "/completed", release: 1 },
+  // Services section on Job Cards: off for every garage until a Super Admin turns it on (Garage Features).
+  { key: "job_services", label: "Job Card Services", group: "service", href: "/job-sheets", release: 1, feature: true },
   { key: "pick_drop", label: "Pick & Drop", group: "service", href: "/pick-drop", release: 2 },
   { key: "appointments", label: "Appointments", group: "service", href: "/appointments", release: 2 },
   { key: "workshop", label: "Workshop Monitor", group: "service", href: "/workshop", release: 3 },

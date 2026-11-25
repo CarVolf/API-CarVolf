@@ -74,7 +74,7 @@ export function CompanyForm({
           </FormField>
         </div>
         <FormField label="Website" error={errors.website?.message}>
-          {(p) => <Input {...p} {...register("website")} placeholder="www.example.in" />}
+          {(p) => <Input {...p} {...register("website")} placeholder="www.example.in" autoCapitalize="none" />}
         </FormField>
       </fieldset>
       {canEdit && (

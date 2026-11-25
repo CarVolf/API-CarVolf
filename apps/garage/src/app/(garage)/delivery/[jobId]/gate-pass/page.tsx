@@ -2,7 +2,6 @@ import { printOnlyCss } from "@/components/documents/document";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
-import { Logo } from "@/components/brand/logo";
 import { PageHeader } from "@/components/layout/page-header";
 import { PrintButton } from "@/components/layout/print-button";
 
@@ -17,20 +16,19 @@ import { requireModule } from "@/server/auth/session";
 
 export const metadata: Metadata = { title: "Print Gate Pass" };
 
-// A 4 × 6 in label, always black on white. Only the pass prints.
+// A 4 × 2 in landscape label (thermal label printers), black on white. Only the pass prints.
 const PRINT_CSS = `
-@page { size: 4in 6in; margin: 0; }
+@page { size: 4in 2in; margin: 0; }
 ${printOnlyCss("#gate-pass")}
 @media print {
   #gate-pass { border: 0 !important; border-radius: 0 !important; }
 }
-#gate-pass { width: 4in; height: 6in; background: #fff; color: #202020; -webkit-print-color-adjust: exact; print-color-adjust: exact; font-size: 11px; line-height: 1.4; }
-#gate-pass .muted { color: #5C6B82; }
-#gate-pass .rule { border-top: 0.6px solid #E6E6E6; }
-#gate-pass .sign { border-top: 1px solid #0759BD; }
-#gate-pass .label { color: #5C6B82; font-size: 9px; font-weight: 500; letter-spacing: 0.05em; text-transform: uppercase; }
-#gate-pass .card { background: #F6F8F9; border-radius: 12px; padding: 8px 10px; }
-`;
+#gate-pass { width: 4in; height: 2in; box-sizing: border-box; padding: 0.1in; overflow: hidden; background: #fff; color: #000; -webkit-print-color-adjust: exact; print-color-adjust: exact; font-size: 8px; line-height: 1.3; display: grid; grid-template-columns: 1.55in minmax(0, 1fr); column-gap: 0.1in; }
+#gate-pass .muted { color: #444; }
+#gate-pass .label { color: #444; font-size: 6.5px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; }
+#gate-pass .rule { border-top: 0.6px solid #000; }
+#gate-pass .ellipsis { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+`
 
 export default async function GatePassPrintPage({ params }: PageProps<"/delivery/[jobId]/gate-pass">) {
   const ctx = await requireModule("delivery");
@@ -40,13 +38,14 @@ export default async function GatePassPrintPage({ params }: PageProps<"/delivery
   const { pass, job, letterhead: lh } = data;
   const url = new URL(gateScanPath(data.scanToken), garageAppUrl()).toString();
   const svg = await qrSvg(url);
-  const { address, phone } = lh.issuer;
+  const { phone } = lh.issuer;
 
   const rows: [string, React.ReactNode][] = [
     ["Receiver", `${pass.receiverName} · ${RELATION_LABELS[pass.relation]}`],
     ["Mobile", formatMobile(pass.receiverPhone)],
     ["ID", <>{ID_PROOF_LABELS[pass.idProofType]}{pass.idProofLast4 ? <> ending <span className="font-mono">{pass.idProofLast4}</span></> : null}</>],
-    ["Odometer Out", pass.odometerOut != null ? formatKm(pass.odometerOut) : "—"],
+    ["Odometer", pass.odometerOut != null ? formatKm(pass.odometerOut) : "—"],
+    ...(pass.remarks ? ([["Note", pass.remarks]] as [string, React.ReactNode][]) : []),
   ];
 
   return (
@@ -54,7 +53,7 @@ export default async function GatePassPrintPage({ params }: PageProps<"/delivery
       <style>{PRINT_CSS}</style>
       <PageHeader back={`/delivery/${job.id}`}
         title={`Print ${pass.number}`}
-        description="4 × 6 in. Print at 100% scale."
+        description="4 × 2 in label. Print at 100% scale, no margins."
         actions={
           <>
             <PrintButton label="Print Gate Pass" />
@@ -67,68 +66,43 @@ export default async function GatePassPrintPage({ params }: PageProps<"/delivery
         </p>
       )}
       <div tabIndex={0} role="region" aria-label={`Gate pass ${pass.number}, scrollable`} className="relative overflow-x-auto rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-ring">
-        <article id="gate-pass" data-print-document aria-label={`Gate pass ${pass.number}`} className="flex shrink-0 flex-col rounded-xl border border-border p-[0.25in]">
-          <header className="flex items-start justify-between gap-3">
-            <div className="min-w-0">
-              {lh.issuer.logoUrl ? (
-                // eslint-disable-next-line @next/next/no-img-element -- uploaded garage icon from storage
-                <img src={lh.issuer.logoUrl} alt={lh.issuer.name} className="w-24 object-contain" style={{ maxHeight: 48 }} />
-              ) : (
-                <Logo className="w-24" />
-              )}
-              <p className="mt-1.5 text-[12px] font-semibold">{lh.issuer.name}</p>
-              {lh.branchName && <p className="muted">{lh.branchName}</p>}
-              {address && <p className="muted">{address}</p>}
-              {phone && <p className="muted">Phone {formatMobile(phone)}</p>}
-            </div>
-            <div className="shrink-0 text-right">
-              <p className="text-[20px] leading-none font-bold">GATE PASS</p>
-              <span aria-hidden className="mt-1 ml-auto block h-[3px] w-10 rounded-[6px]" style={{ background: "#FE1423" }} />
-              <p className="mt-1 font-mono text-[12px] font-semibold">{pass.number}</p>
-              <p className="muted mt-0.5">
-                Job ID <span className="font-mono">{job.jobNumber}</span>
-              </p>
-            </div>
-          </header>
+        <article id="gate-pass" data-print-document aria-label={`Gate pass ${pass.number}`} className="shrink-0 rounded-md border border-border">
+          {/* Left: the QR security scans. Server-generated SVG from the qrcode library; encodes only the gate URL. */}
+          <div className="flex flex-col items-center justify-center">
+            <div className="size-[1.45in] [&>svg]:size-full" role="img" aria-label="QR code to verify this pass at the gate" dangerouslySetInnerHTML={{ __html: svg }} />
+            <p className="label mt-[2px] text-center">Scan at the gate</p>
+          </div>
 
-          <section className="card mt-3">
-            <p className="label">Vehicle</p>
-            <p className="font-mono text-[20px] leading-tight font-semibold tracking-wide">{job.vehicle.registrationNo}</p>
-            <p>
-              {[job.vehicle.make, job.vehicle.model, job.vehicle.variant].filter(Boolean).join(" ")} · {job.customer.name}
+          {/* Right: what security checks against the vehicle and the receiver. */}
+          <div className="flex min-w-0 flex-col">
+            <header className="flex items-baseline justify-between gap-2">
+              <p className="text-[11px] leading-none font-bold tracking-wide">GATE PASS</p>
+              <p className="font-mono text-[9px] font-semibold">{pass.number}</p>
+            </header>
+            <p className="muted ellipsis mt-[1px]">
+              {lh.issuer.name}
+              {lh.branchName ? ` · ${lh.branchName}` : ""}
+              {phone ? ` · ${formatMobile(phone)}` : ""}
             </p>
-          </section>
 
-          <section className="rule mt-3 pt-2">
-            <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5">
+            <div className="rule mt-[3px] pt-[3px]">
+              <p className="font-mono text-[16px] leading-none font-bold tracking-wide">{job.vehicle.registrationNo}</p>
+              <p className="ellipsis mt-[2px]">{[job.vehicle.make, job.vehicle.model, job.vehicle.variant].filter(Boolean).join(" ") || "—"}</p>
+            </div>
+
+            <dl className="rule mt-[3px] grid grid-cols-[auto_minmax(0,1fr)] gap-x-[6px] pt-[3px]">
               {rows.map(([label, value]) => (
                 <div key={label} className="contents">
                   <dt className="muted">{label}</dt>
-                  <dd>{value}</dd>
+                  <dd className="ellipsis font-medium">{value}</dd>
                 </div>
               ))}
             </dl>
-            {pass.remarks && <p className="mt-1">{pass.remarks}</p>}
-          </section>
 
-          <section className="rule mt-3 flex flex-1 items-center gap-3 pt-3">
-            {/* Server-generated SVG from the qrcode library; encodes only the gate URL. */}
-            <div className="size-[1.6in] shrink-0 [&>svg]:size-full" role="img" aria-label="QR code to verify this pass at the gate" dangerouslySetInnerHTML={{ __html: svg }} />
-            <div className="min-w-0">
-              <p className="font-semibold">Scan at the gate</p>
-              <p className="muted mt-1">Issued {formatDateTime(pass.createdAt)}</p>
-              <p className="muted">OTP valid until {formatDateTime(pass.otpExpiresAt)}</p>
-              <p className="muted">Pass valid until the vehicle leaves or a new pass is issued.</p>
-            </div>
-          </section>
-
-          <footer className="rule mt-3 pt-2">
-            <p className="muted">Security matches the registration plate and the receiver&apos;s ID before release.</p>
-            <div className="mt-4 flex justify-between gap-4">
-              <p className="muted sign flex-1 pt-1">Receiver</p>
-              <p className="muted sign flex-1 pt-1">Security</p>
-            </div>
-          </footer>
+            <p className="muted ellipsis mt-auto">
+              Job ID <span className="font-mono">{job.jobNumber}</span> · Issued {formatDateTime(pass.createdAt)}
+            </p>
+          </div>
         </article>
       </div>
     </>

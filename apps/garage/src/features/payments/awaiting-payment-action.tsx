@@ -6,6 +6,8 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Presence } from "@/components/ui/presence";
 import { issueInvoiceFromDelivery } from "@/features/delivery/actions";
+import { ReopenDialog } from "@/features/delivery/delivery-actions";
+import { RotateCcw } from "lucide-react";
 import { useNextStep } from "@/features/jobs/use-next-step";
 import { RecordPaymentDialog } from "./record-payment-dialog";
 import type { AwaitingPaymentRow } from "./queries";
@@ -22,46 +24,91 @@ export function AwaitingPaymentAction({
   can,
 }: {
   row: AwaitingPaymentRow;
-  can: { issueInvoice: boolean; recordPayment: boolean; payLater: boolean };
+  can: {
+    issueInvoice: boolean;
+    recordPayment: boolean;
+    payLater: boolean;
+    reopen: boolean;
+  };
 }) {
   const router = useRouter();
   const goNext = useNextStep();
   const [pending, startTransition] = useTransition();
   const searchParams = useSearchParams();
-  const [payOpen, setPayOpen] = useState(() => searchParams.get("pay") === row.jobId);
+  const [payOpen, setPayOpen] = useState(
+    () => searchParams.get("pay") === row.jobId,
+  );
+  const [reopenOpen, setReopenOpen] = useState(false);
   const inv = row.invoice;
-  if (!inv) return null;
+
+  // Reopen sends the vehicle back to In Service; an issued invoice has to be voided first (the dialog says so).
+  const reopen = can.reopen && (
+    <>
+      <Button size="sm" variant="ghost" onClick={() => setReopenOpen(true)}>
+        <RotateCcw />
+        Reopen
+      </Button>
+      <Presence open={reopenOpen}>
+        {(o) => (
+          <ReopenDialog
+            jobId={row.jobId}
+            jobNumber={row.jobNumber}
+            invoiceIssued={inv?.status === "issued" ? inv.number : null}
+            open={o}
+            onOpenChange={setReopenOpen}
+          />
+        )}
+      </Presence>
+    </>
+  );
+
+  if (!inv) return <div className="flex justify-end gap-2">{reopen}</div>;
 
   if (inv.status === "draft") {
-    if (!can.issueInvoice) return null;
+    if (!can.issueInvoice)
+      return <div className="flex justify-end gap-2">{reopen}</div>;
     return (
-      <Button
-        size="sm"
-        variant="outline"
-        disabled={pending}
-        onClick={() =>
-          startTransition(async () => {
-            const r = await issueInvoiceFromDelivery(row.jobId);
-            if (!r.ok) {
-              toast.error(r.message);
-              return;
-            }
-            toast.success(r.message);
-            if (can.recordPayment) setPayOpen(true);
-            router.refresh();
-          })
-        }
-      >
-        Issue Invoice
-      </Button>
+      <div className="flex justify-end gap-2">
+        {reopen}
+        <Button
+          size="sm"
+          variant="outline"
+          disabled={pending}
+          onClick={() =>
+            startTransition(async () => {
+              const r = await issueInvoiceFromDelivery(row.jobId);
+              if (!r.ok) {
+                toast.error(r.message);
+                return;
+              }
+              toast.success(r.message);
+              if (can.recordPayment) setPayOpen(true);
+              router.refresh();
+            })
+          }
+        >
+          Issue Invoice
+        </Button>
+      </div>
     );
   }
 
   const balance = inv.total - inv.amountPaid;
-  if (!can.recordPayment || !inv.number || balance <= 0) return null;
-  const payable: PayableInvoice[] = [{ id: inv.id, number: inv.number, total: inv.total, amountPaid: inv.amountPaid, dueDate: inv.dueDate, payLater: inv.payLater }];
+  if (!can.recordPayment || !inv.number || balance <= 0)
+    return <div className="flex justify-end gap-2">{reopen}</div>;
+  const payable: PayableInvoice[] = [
+    {
+      id: inv.id,
+      number: inv.number,
+      total: inv.total,
+      amountPaid: inv.amountPaid,
+      dueDate: inv.dueDate,
+      payLater: inv.payLater,
+    },
+  ];
   return (
-    <>
+    <div className="flex justify-end gap-2">
+      {reopen}
       <Button size="sm" variant="outline" onClick={() => setPayOpen(true)}>
         Record Payment
       </Button>
@@ -79,6 +126,6 @@ export function AwaitingPaymentAction({
           />
         )}
       </Presence>
-    </>
+    </div>
   );
 }

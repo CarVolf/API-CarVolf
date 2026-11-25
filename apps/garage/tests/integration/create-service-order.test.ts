@@ -42,6 +42,7 @@ describe.skipIf(!url)("create job card (integration)", () => {
   const userId = `cso-${stamp}`;
   let garageId = "";
   let branchId = "";
+  let bay1 = "";
   let oil = "";
   let vehicleIds: string[] = [];
 
@@ -70,6 +71,15 @@ describe.skipIf(!url)("create job card (integration)", () => {
     garageId = g!.id;
     const [b] = await db.insert(schema.branch).values({ garageId, code: "T1", name: "Test Branch" }).returning();
     branchId = b!.id;
+    // Two bays, out of order: a new job card takes the first by sort order (Bay 1).
+    const bays = await db
+      .insert(schema.bay)
+      .values([
+        { garageId, branchId, name: "Bay 2", sortOrder: 2 },
+        { garageId, branchId, name: "Bay 1", sortOrder: 1 },
+      ])
+      .returning();
+    bay1 = bays.find((x) => x.name === "Bay 1")!.id;
     const [c] = await db.insert(schema.customer).values({ garageId, code: "CU-0001", name: "Rahul Sharma", phone: "+919820125533" }).returning();
     const vs = await db
       .insert(schema.vehicle)
@@ -90,7 +100,8 @@ describe.skipIf(!url)("create job card (integration)", () => {
       branches: [{ id: branchId, name: "Test Branch", code: "T1", isPrimary: true }],
       memberships: [],
       platform: null,
-      access: { modules: ["job_sheets"], permissions: { job_sheets: ["view", "create"] } },
+      // This garage has Job Card Services on (Garage Features); the next test checks it off.
+      access: { modules: ["job_sheets", "job_services"], permissions: { job_sheets: ["view", "create"] } },
     };
   });
 
@@ -112,6 +123,20 @@ describe.skipIf(!url)("create job card (integration)", () => {
     expect(r.ok).toBe(false);
   });
 
+  it("refuses service lines when the garage doesn't have Job Card Services", async () => {
+    auth.rights = new Set(["job_sheets.create"]);
+    const ctx = auth.ctx as { access: { modules: string[] } };
+    const access = ctx.access;
+    ctx.access = { ...access, modules: ["job_sheets"] };
+    try {
+      const r = await createServiceOrder(base(vehicleIds[0]!));
+      expect(r.ok).toBe(false);
+      if (!r.ok) expect(r.message).toMatch(/Services aren't turned on/);
+    } finally {
+      ctx.access = access;
+    }
+  });
+
   it("opens the visit and the Job Card with priced lines, tasks and reserved parts", async () => {
     auth.rights = new Set(["job_sheets.create"]);
     const r = await createServiceOrder(base(vehicleIds[0]!));
@@ -119,7 +144,7 @@ describe.skipIf(!url)("create job card (integration)", () => {
     if (!r.ok || "openJob" in r.data) throw new Error("expected a new Job Card");
 
     const [wo] = await db.select().from(schema.workOrder).where(eq(schema.workOrder.id, r.data.id));
-    expect(wo).toMatchObject({ source: "manual", garageId });
+    expect(wo).toMatchObject({ source: "manual", garageId, bayId: bay1 });
     expect(wo!.instructions).toContain("Keep the old brake pads.");
     expect(wo!.expectedDeliveryAt).not.toBeNull();
     const [j] = await db.select().from(schema.job).where(eq(schema.job.id, wo!.jobId));
@@ -144,7 +169,8 @@ describe.skipIf(!url)("create job card (integration)", () => {
     expect(toMilli(level.reserved)).toBe(4000);
 
     const tasks = await db.select().from(schema.workOrderTask).where(eq(schema.workOrderTask.workOrderId, wo!.id)).orderBy(asc(schema.workOrderTask.sortOrder));
-    expect(tasks.map((t) => t.title)).toEqual(["Periodic service", "Brake cleaning"]);
+    // Service Request points first, then services; labour (Brake cleaning) is a charge, not a task.
+    expect(tasks.map((t) => t.title)).toEqual(["Periodic service. Front brakes squeal.", "Periodic service"]);
   });
 
   it("adds a service with the parts ticked for it on an open Job Card, in one go", async () => {

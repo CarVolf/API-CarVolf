@@ -24,7 +24,7 @@ import { qrSvg } from "@/features/vehicles/qr";
 import { garageAppUrl } from "@/env";
 import { TaskList } from "@/features/job-sheets/task-list";
 import { formatRateBp } from "@/features/settings/settings-schemas";
-import { can } from "@/lib/access";
+import { can, hasFeature } from "@/lib/access";
 import { formatDate, formatDateTime, formatDuration, formatINR } from "@/lib/format";
 import { documentTotals } from "@/lib/money";
 import { formatQty, toMilli } from "@/lib/quantity";
@@ -75,6 +75,8 @@ export default async function JobSheetPage({ params }: PageProps<"/job-sheets/[i
 
   const partLines = data.lines.filter((l) => l.kind === "part");
   const serviceLines = data.lines.filter((l) => l.kind === "service");
+  const servicesOn = hasFeature(ctx.access, "job_services");
+  const showServices = servicesOn || serviceLines.length > 0;
   const otherLines = data.lines.filter((l) => l.kind === "labour" || l.kind === "other");
   const pendingParts = partLines.filter((l) => l.availability === "pending").length;
   const openPos = data.purchaseOrders.filter((p) => OPEN_PO.includes(p.status));
@@ -84,8 +86,10 @@ export default async function JobSheetPage({ params }: PageProps<"/job-sheets/[i
 
   const poFor = (l: Line) => (l.partId ? data.purchaseOrders.filter((p) => p.partIds.includes(l.partId!)) : []);
 
-  const amountTable = (lines: Line[], opts: { parts?: boolean; empty: string }) =>
-    lines.length === 0 ? (
+  // Labour is one price per line, so its table drops Qty, unless an older line was billed by the hour.
+  const amountTable = (lines: Line[], opts: { parts?: boolean; single?: boolean; empty: string }) => {
+    const showQty = !opts.single || lines.some((l) => toMilli(l.quantity) !== 1000);
+    return lines.length === 0 ? (
       <p className="px-4 pb-4 text-sm text-muted-foreground">{opts.empty}</p>
     ) : (
       <Table label={opts.parts ? "Parts" : "Services and labour"}>
@@ -93,8 +97,8 @@ export default async function JobSheetPage({ params }: PageProps<"/job-sheets/[i
             <TableRow className="border-t">
               <TableHead>{opts.parts ? "Part" : "Description"}</TableHead>
               {opts.parts && <TableHead>Availability</TableHead>}
-              <TableHead className="text-right">Qty</TableHead>
-              <TableHead className="text-right">Rate</TableHead>
+              {showQty && <TableHead className="text-right">Qty</TableHead>}
+              <TableHead className="text-right">{showQty ? "Rate" : "Price"}</TableHead>
               <TableHead className="text-right">GST</TableHead>
               <TableHead className="text-right">Amount</TableHead>
               {editable && (
@@ -141,7 +145,7 @@ export default async function JobSheetPage({ params }: PageProps<"/job-sheets/[i
                       )}
                     </TableCell>
                   )}
-                  <TableCell className="text-right tabular-nums whitespace-nowrap">{formatQty(l.quantity, l.unit)}</TableCell>
+                  {showQty && <TableCell className="text-right tabular-nums whitespace-nowrap">{formatQty(l.quantity, l.unit)}</TableCell>}
                   <TableCell className="text-right tabular-nums whitespace-nowrap">{formatINR(l.unitPrice / 100)}</TableCell>
                   <TableCell className="text-right tabular-nums">{formatRateBp(l.taxRate)}</TableCell>
                   <TableCell className="text-right tabular-nums whitespace-nowrap">
@@ -157,6 +161,7 @@ export default async function JobSheetPage({ params }: PageProps<"/job-sheets/[i
           </TableBody>
       </Table>
     );
+  };
 
   return (
     <>
@@ -246,17 +251,20 @@ export default async function JobSheetPage({ params }: PageProps<"/job-sheets/[i
               hint={wo.status === "paused" ? "Paused. Resume to update tasks." : wo.status === "received" && canEdit ? "Marking the first task done starts the work." : null}
             />
           </Card>
+          {/* Off unless the garage has Job Card Services (Garage Features); a card that already has services keeps showing them. */}
+          {showServices && (
           <Card className="gap-0 py-0">
             <CardHeader className="py-4">
               <CardTitle>Services</CardTitle>
-              {editable && (
+              {editable && servicesOn && (
                 <CardAction>
                   <AddLineButton kind="service" woId={wo.id} services={options.services} parts={options.parts} />
                 </CardAction>
               )}
             </CardHeader>
-            {amountTable(serviceLines, { empty: editable ? "No services. Use Add Service." : "No services." })}
+            {amountTable(serviceLines, { empty: editable && servicesOn ? "No services. Use Add Service." : "No services." })}
           </Card>
+          )}
           <Card className="gap-0 py-0">
             <CardHeader className="py-4">
               <CardTitle>Parts Used</CardTitle>
@@ -284,7 +292,7 @@ export default async function JobSheetPage({ params }: PageProps<"/job-sheets/[i
                 </CardAction>
               )}
             </CardHeader>
-            {amountTable(otherLines, { empty: editable ? "No labour lines. Use Add Labour." : "No labour lines." })}
+            {amountTable(otherLines, { single: true, empty: editable ? "No labour lines. Use Add Labour." : "No labour lines." })}
           </Card>
           <Card>
             <CardHeader>
@@ -293,7 +301,7 @@ export default async function JobSheetPage({ params }: PageProps<"/job-sheets/[i
             <CardContent className="flex flex-col gap-4">
               <dl className="flex flex-col gap-2 text-sm">
                 {[
-                  ["Services", serviceLines],
+                  ...(showServices ? [["Services", serviceLines] as const] : []),
                   ["Parts", partLines],
                   ["Labour & Other", otherLines],
                 ].map(([label, ls]) => (

@@ -9,7 +9,8 @@ import { PAYMENT_METHODS } from "@/features/payments/service";
 import { formatQty } from "@/lib/quantity";
 import { formatMobile } from "@/lib/validation";
 import { sendEmail } from "./send";
-import { documentEmail, jobUpdateEmail, type GarageSender, type JobEvent } from "./templates";
+import { documentEmail, jobUpdateEmail, ratingRequestEmail, type GarageSender, type JobEvent } from "./templates";
+import type { SendResult } from "./send";
 
 /*
  * Emails to car owners: estimate sent, invoice issued, payment received, vehicle checked in and
@@ -198,4 +199,17 @@ export function emailJobUpdate(garageId: string, event: "checked_in" | "ready_fo
     });
     await sendEmail({ ...mail, to: row.email, fromName: `${sender.name} via CarVolf`, replyTo: sender.email, tag: `job_${event}` });
   });
+}
+
+/**
+ * Completed Jobs → Email: the thank-you with the rating link, sent when the counter asks (not
+ * gated by Alerts). Sent now, not after the response, so the person sees whether it went.
+ */
+export async function emailRatingRequest(
+  garageId: string,
+  p: { branchId: string; to: string; customerName: string; vehicle: { make: string | null; model: string | null; registrationNo: string | null }; jobNumber: string; url: string },
+): Promise<SendResult> {
+  const sender = await senderFor(garageId, p.branchId);
+  const mail = ratingRequestEmail(sender, { customerName: p.customerName, vehicle: vehicleLabel(p.vehicle), jobNumber: p.jobNumber, url: p.url });
+  return sendEmail({ ...mail, to: p.to, fromName: `${sender.name} via CarVolf`, replyTo: sender.email, tag: "rating_request" });
 }

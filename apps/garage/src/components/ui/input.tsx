@@ -3,6 +3,7 @@
 import * as React from "react"
 import { EyeIcon, EyeOffIcon } from "lucide-react"
 import { cn } from "@/lib/utils"
+import { capitalizeFirst, shouldCapitalize } from "./capitalize"
 
 const inputClassName =
   "cn-input w-full min-w-0 outline-none file:inline-flex file:border-0 file:bg-transparent file:text-foreground placeholder:text-muted-foreground disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50"
@@ -34,7 +35,26 @@ function Input({ className, type, ...props }: React.ComponentProps<"input">) {
       </div>
     )
   }
-  return <input type={type} data-slot="input" className={cn(inputClassName, className)} {...props} />
+  // First letter capital as people type, except where a capital would be wrong (see capitalize.ts).
+  const cap = shouldCapitalize({ type, inputMode: props.inputMode, autoComplete: props.autoComplete, autoCapitalize: props.autoCapitalize, className, readOnly: props.readOnly })
+  const { onChange } = props
+  return (
+    <input
+      type={type}
+      data-slot="input"
+      className={cn(inputClassName, className)}
+      autoCapitalize={cap ? "words" : undefined}
+      {...props}
+      onChange={
+        cap
+          ? (e) => {
+              capitalizeFirst(e.currentTarget)
+              onChange?.(e)
+            }
+          : onChange
+      }
+    />
+  )
 }
 
 export { Input }

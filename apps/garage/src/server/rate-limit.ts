@@ -137,6 +137,8 @@ export const RATE_LIMITS = {
   /** Public rating page: submissions per IP, and wrong-mobile attempts per rating link. */
   ratingIp: { max: 20, windowSec: 15 * 60 },
   ratingToken: { max: 5, windowSec: 15 * 60 },
+  /** Completed Jobs → Email: rating emails per visit, so a double click can't spam the customer. */
+  ratingEmail: { max: 3, windowSec: 60 * 60 },
   /** Public vehicle history page behind the windscreen QR. */
   publicVehicleIp: { max: 60, windowSec: 60 },
   /** Gate OTP, on top of the 5-wrong-attempts lock per pass. */

@@ -2,17 +2,17 @@
 
 import { useState, useTransition } from "react";
 import { toast } from "sonner";
-import { Copy, ExternalLink, MessageCircle, QrCode } from "lucide-react";
+import { Copy, ExternalLink, Mail, MessageCircle, QrCode } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { PresenceFor } from "@/components/ui/presence-for";
 import { NEW_TAB } from "@/lib/new-tab";
-import { getRatingShare, type RatingShare } from "./actions";
+import { emailRatingLink, getRatingShare, type RatingShare } from "./actions";
 
 /**
- * Completed Jobs row: send the customer a thank-you with the rating link on WhatsApp, or show the
- * rating QR to scan at the counter. Clicks don't open the row.
+ * Completed Jobs row: send the customer a thank-you with the rating link on WhatsApp or by email,
+ * or show the rating QR to scan at the counter. Clicks don't open the row.
  */
 export function RatingShareButtons({ jobId }: { jobId: string }) {
   const [pending, start] = useTransition();
@@ -33,6 +33,14 @@ export function RatingShareButtons({ jobId }: { jobId: string }) {
     });
   }
 
+  function email() {
+    start(async () => {
+      const r = await emailRatingLink(jobId);
+      if (!r.ok) toast.error(r.message);
+      else toast.success(r.message);
+    });
+  }
+
   function showQr() {
     start(async () => {
       const r = await getRatingShare(jobId);
@@ -48,6 +56,9 @@ export function RatingShareButtons({ jobId }: { jobId: string }) {
     <div className="flex justify-end gap-1" onClick={(e) => e.stopPropagation()}>
       <Button size="icon-sm" variant="ghost" aria-label="Send thank-you and rating link on WhatsApp" title="Send on WhatsApp" disabled={pending} onClick={whatsapp}>
         <MessageCircle />
+      </Button>
+      <Button size="icon-sm" variant="ghost" aria-label="Email the thank-you and rating link" title="Send by Email" disabled={pending} onClick={email}>
+        <Mail />
       </Button>
       <Button size="icon-sm" variant="ghost" aria-label="Show rating QR" title="Rating QR" disabled={pending} onClick={showQr}>
         <QrCode />

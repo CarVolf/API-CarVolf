@@ -3,6 +3,7 @@
 import * as React from "react"
 import { Command as CommandPrimitive } from "cmdk"
 import { cn } from "@/lib/utils"
+import { capitalizeWords } from "./capitalize"
 
 import {
   Dialog,
@@ -67,6 +68,7 @@ function CommandDialog({
 
 function CommandInput({
   className,
+  onValueChange,
   ...props
 }: React.ComponentProps<typeof CommandPrimitive.Input>) {
   return (
@@ -78,7 +80,10 @@ function CommandInput({
             "cn-command-input outline-hidden disabled:cursor-not-allowed disabled:opacity-50",
             className
           )}
+          autoCapitalize="words"
           {...props}
+          // Every word starts with a capital, as in every other text field (capitalize.ts).
+          onValueChange={onValueChange ? (v) => onValueChange(capitalizeWords(v)) : undefined}
         />
         <InputGroupAddon>
           <SearchIcon

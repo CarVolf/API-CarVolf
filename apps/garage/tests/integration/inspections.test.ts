@@ -115,6 +115,7 @@ describe.skipIf(!url)("check-in → inspection → job card (integration)", () =
     expect(wo).toMatchObject({ source: "inspection", sourceInspectionId: ins!.id, jobId: ins!.jobId });
     const tasks = await db.select().from(schema.workOrderTask).where(eq(schema.workOrderTask.workOrderId, wo!.id)).orderBy(asc(schema.workOrderTask.sortOrder));
     expect(tasks.map((t) => t.title)).toEqual([
+      "Brake noise at low speed",
       "Top Up · Engine Oil",
       "Clean / Treat · Battery",
       "Replace · Front Brake Pads",

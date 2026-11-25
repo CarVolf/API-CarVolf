@@ -28,6 +28,8 @@ export async function AwaitingPayment({ ctx }: { ctx: GarageContext }) {
     issueInvoice: can(ctx.access, "invoices", "edit") && can(ctx.access, "delivery", "view"),
     recordPayment: can(ctx.access, "payments", "create"),
     payLater: can(ctx.access, "payments", "edit"),
+    // Same rights as Reopen on Ready to Deliver.
+    reopen: can(ctx.access, "job_sheets", "settings") && can(ctx.access, "delivery", "view"),
   };
 
   return (
