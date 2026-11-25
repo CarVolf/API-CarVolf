@@ -33,8 +33,23 @@ export class ImageContentError extends Error {
 
 const EXT: Record<string, string> ={ "image/png": "png", "image/jpeg": "jpg", "image/webp": "webp", "image/svg+xml": "svg" };
 
+/** Local uploads are for development and tests only; production always uses Vercel Blob. */
+const LOCAL_ALLOWED = process.env.NODE_ENV !== "production";
+
 function localDir() {
-  return process.env.LOCAL_UPLOAD_DIR ?? path.join(process.cwd(), "public", "uploads");
+  return path.resolve(/*turbopackIgnore: true*/ process.env.LOCAL_UPLOAD_DIR ?? path.join(process.cwd(), "public", "uploads"));
+}
+
+/**
+ * The disk path for a stored file, `rel` being what follows /uploads/. It must stay inside the
+ * uploads folder. Marked turbopackIgnore: the folder is only known at run time (LOCAL_UPLOAD_DIR),
+ * and without the mark Vercel's build traces the whole project into the server bundle.
+ */
+function localPath(rel: string): string {
+  const base = localDir();
+  const full = path.resolve(/*turbopackIgnore: true*/ base, rel);
+  if (!full.startsWith(base + path.sep)) throw new Error("Not a stored image");
+  return full;
 }
 
 /** Store an image under `folder` (e.g. "garages/<id>/logo") and return its public URL. */
@@ -51,8 +66,8 @@ export async function putPublicImage(folder: string, file: File): Promise<string
     const blob = await put(name, bytes, { access: "public", contentType: file.type, addRandomSuffix: false, token });
     return blob.url;
   }
-  if (process.env.NODE_ENV === "production") throw new StorageNotConfiguredError();
-  const target = path.join(localDir(), name);
+  if (!LOCAL_ALLOWED) throw new StorageNotConfiguredError();
+  const target = localPath(name);
   await mkdir(path.dirname(target), { recursive: true });
   await writeFile(target, bytes);
   return `/uploads/${name}`;
@@ -74,10 +89,10 @@ export async function copyPublicImage(url: string, folder: string): Promise<stri
     const blob = await copy(url, name, { access: "public", addRandomSuffix: false, allowOverwrite: true, token });
     return blob.url;
   }
-  if (url.startsWith("/uploads/") && !url.includes("..")) {
-    const target = path.join(localDir(), name);
+  if (LOCAL_ALLOWED && url.startsWith("/uploads/") && !url.includes("..")) {
+    const target = localPath(name);
     await mkdir(path.dirname(target), { recursive: true });
-    await copyFile(path.join(localDir(), url.slice("/uploads/".length)), target);
+    await copyFile(localPath(url.slice("/uploads/".length)), target);
     return `/uploads/${name}`;
   }
   throw new Error("Not a stored image");
@@ -92,7 +107,7 @@ export async function deletePublicImage(url: string | null | undefined): Promise
       await del(url, { token });
       return;
     }
-    if (url.startsWith("/uploads/") && !url.includes("..")) await unlink(path.join(localDir(), url.slice("/uploads/".length)));
+    if (LOCAL_ALLOWED && url.startsWith("/uploads/") && !url.includes("..")) await unlink(localPath(url.slice("/uploads/".length)));
   } catch {
     // The old file staying behind costs a few KB; never fail the user's change for it.
   }
