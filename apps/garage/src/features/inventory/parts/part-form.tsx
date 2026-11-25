@@ -1,5 +1,7 @@
 "use client";
 
+import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group";
+import { ScanPartNumberButton } from "./part-number-scanner";
 import { unitName } from "@/lib/quantity";
 import { useMemo, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
@@ -157,7 +159,14 @@ export function PartForm({ open, onOpenChange, options, partId, defaults, branch
           </FormField>
           <div className="grid gap-4 sm:grid-cols-2">
             <FormField label="Part No." required error={errors.partNumber?.message} help={partId ? undefined : "Suggested from the category; change it to the OEM number if you have one."}>
-              {(p) => <Input {...p} {...register("partNumber")} className="font-mono uppercase" autoComplete="off" placeholder="BP-SW-1102" />}
+              {(p) => (
+                <InputGroup>
+                  <InputGroupInput {...p} {...register("partNumber")} className="font-mono uppercase" autoComplete="off" placeholder="BP-SW-1102" />
+                  <InputGroupAddon align="inline-end">
+                    <ScanPartNumberButton onScan={(no) => setValue("partNumber", no, { shouldDirty: true, shouldValidate: true })} />
+                  </InputGroupAddon>
+                </InputGroup>
+              )}
             </FormField>
             <FormField label="Type" error={errors.type?.message}>
               {(p) => <FormSelect {...p} control={control} name="type" options={TYPE_OPTIONS} />}

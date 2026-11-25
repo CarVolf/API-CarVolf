@@ -231,3 +231,39 @@ export async function getPurchaseOrder(id: string) {
 
   return { ...row, lines, activity };
 }
+
+export type ReceivablePo = Awaited<ReturnType<typeof receivablePurchaseOrders>>[number];
+
+/**
+ * Stock In on the phone: purchase orders for the active branch that still have parts to receive,
+ * newest first, each with its lines (ordered, received so far, cost).
+ */
+export async function receivablePurchaseOrders() {
+  const ctx = await requireModule("inventory");
+  const g = ctx.garage.id;
+  const pos = await db
+    .select({ id: purchaseOrder.id, number: purchaseOrder.number, status: purchaseOrder.status, supplier: supplier.name, createdAt: purchaseOrder.createdAt })
+    .from(purchaseOrder)
+    .innerJoin(supplier, eq(purchaseOrder.supplierId, supplier.id))
+    .where(and(eq(purchaseOrder.garageId, g), eq(purchaseOrder.branchId, ctx.branch.id), inArray(purchaseOrder.status, [...RECEIVABLE_STATUSES])))
+    .orderBy(desc(purchaseOrder.createdAt))
+    .limit(50);
+  if (!pos.length) return [];
+  const lines = await db
+    .select({
+      id: purchaseOrderLine.id,
+      purchaseOrderId: purchaseOrderLine.purchaseOrderId,
+      partId: purchaseOrderLine.partId,
+      partNumber: part.partNumber,
+      partName: part.name,
+      unit: part.unit,
+      quantityOrdered: purchaseOrderLine.quantityOrdered,
+      quantityReceived: purchaseOrderLine.quantityReceived,
+      unitCost: purchaseOrderLine.unitCost,
+    })
+    .from(purchaseOrderLine)
+    .innerJoin(part, and(eq(purchaseOrderLine.partId, part.id), eq(part.garageId, g)))
+    .where(inArray(purchaseOrderLine.purchaseOrderId, pos.map((p) => p.id)))
+    .orderBy(asc(purchaseOrderLine.sortOrder), asc(purchaseOrderLine.id));
+  return pos.map((p) => ({ ...p, lines: lines.filter((l) => l.purchaseOrderId === p.id) }));
+}
