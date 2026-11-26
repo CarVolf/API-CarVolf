@@ -291,7 +291,7 @@ describe.skipIf(!url)("CSV exports (integration)", () => {
         route: () => import("@/app/(garage)/staff/export/route"),
         right: "staff.export",
         query: "status=disabled",
-        header: "Employee Code,Name,Designation,Department,Role,Mobile,Branches,Login,Driver,Status",
+        header: "Employee Code,Name,Designation,Role,Mobile,Branches,Login,Driver,Status",
         match: (t) => `EMP-${t}2,Former Fitter ${t}`,
         excluded: (t) => `EMP-${t}1`,
       },
