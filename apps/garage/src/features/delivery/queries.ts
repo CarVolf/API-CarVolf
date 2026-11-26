@@ -183,7 +183,8 @@ export type GatePassView = {
   receiverName: string;
   receiverPhone: string;
   relation: (typeof gatePass.relation.enumValues)[number];
-  idProofType: (typeof gatePass.idProofType.enumValues)[number];
+  /** Null when no ID was recorded (it's optional). */
+  idProofType: (typeof gatePass.idProofType.enumValues)[number] | null;
   idProofLast4: string | null;
   odometerOut: number | null;
   fuelOut: (typeof gatePass.fuelOut.enumValues)[number] | null;

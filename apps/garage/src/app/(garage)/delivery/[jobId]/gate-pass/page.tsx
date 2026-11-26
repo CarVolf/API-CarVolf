@@ -1,3 +1,4 @@
+import { Logo } from "@/components/brand/logo";
 import { printOnlyCss } from "@/components/documents/document";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
@@ -43,7 +44,7 @@ export default async function GatePassPrintPage({ params }: PageProps<"/delivery
   const rows: [string, React.ReactNode][] = [
     ["Receiver", `${pass.receiverName} · ${RELATION_LABELS[pass.relation]}`],
     ["Mobile", formatMobile(pass.receiverPhone)],
-    ["ID", <>{ID_PROOF_LABELS[pass.idProofType]}{pass.idProofLast4 ? <> ending <span className="font-mono">{pass.idProofLast4}</span></> : null}</>],
+    ["ID", <>{pass.idProofType ? ID_PROOF_LABELS[pass.idProofType] : "Not recorded"}{pass.idProofType && pass.idProofLast4 ? <> ending <span className="font-mono">{pass.idProofLast4}</span></> : null}</>],
     ["Odometer", pass.odometerOut != null ? formatKm(pass.odometerOut) : "—"],
     ...(pass.remarks ? ([["Note", pass.remarks]] as [string, React.ReactNode][]) : []),
   ];
@@ -75,8 +76,17 @@ export default async function GatePassPrintPage({ params }: PageProps<"/delivery
 
           {/* Right: what security checks against the vehicle and the receiver. */}
           <div className="flex min-w-0 flex-col">
-            <header className="flex items-baseline justify-between gap-2">
-              <p className="text-[11px] leading-none font-bold tracking-wide">GATE PASS</p>
+            <header className="flex items-center justify-between gap-2">
+              <div className="flex min-w-0 items-center gap-[5px]">
+                {/* The garage's logo as on its other documents; CarVolf's when it has none. */}
+                {lh.issuer.logoUrl ? (
+                  // eslint-disable-next-line @next/next/no-img-element -- printed as is, like the document letterhead
+                  <img src={lh.issuer.logoUrl} alt={lh.issuer.name} className="h-[0.22in] w-auto max-w-[0.9in] shrink-0 object-contain" />
+                ) : (
+                  <Logo variant="dark" className="h-[0.18in] w-auto shrink-0" />
+                )}
+                <p className="text-[11px] leading-none font-bold tracking-wide">GATE PASS</p>
+              </div>
               <p className="font-mono text-[9px] font-semibold">{pass.number}</p>
             </header>
             <p className="muted ellipsis mt-[1px]">

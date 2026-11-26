@@ -436,7 +436,8 @@ export const gatePass = pgTable(
     receiverName: text().notNull(),
     receiverPhone: text().notNull(),
     relation: receiverRelation().notNull().default("owner"),
-    idProofType: idProofType().notNull(),
+    /** Optional: the ID the receiver showed, if any. */
+    idProofType: idProofType(),
     /** Last 4 characters only. Full Aadhaar/PAN numbers are never stored. */
     idProofLast4: text(),
     odometerOut: integer(),

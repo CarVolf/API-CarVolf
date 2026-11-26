@@ -1,0 +1,1 @@
+ALTER TABLE "gate_pass" ALTER COLUMN "id_proof_type" DROP NOT NULL;

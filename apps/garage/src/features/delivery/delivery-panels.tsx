@@ -58,7 +58,7 @@ export type CurrentPass = {
   receiverName: string;
   receiverPhone: string;
   relation: keyof typeof RELATION_LABELS;
-  idProofType: keyof typeof ID_PROOF_LABELS;
+  idProofType: keyof typeof ID_PROOF_LABELS | null;
   idProofLast4: string | null;
   odometerOut: number | null;
   fuelOut: keyof typeof FUEL_LEVELS | null;
@@ -130,10 +130,10 @@ export function GatePassForm({
         <FormField label="Relation to Owner" required error={e.relation?.message}>
           {(p) => <FormSelect control={control} name="relation" options={[...RELATION_OPTIONS]} {...p} />}
         </FormField>
-        <FormField label="ID Shown" required error={e.idProofType?.message}>
-          {(p) => <FormSelect control={control} name="idProofType" options={[...ID_PROOF_OPTIONS]} placeholder="Choose ID type" {...p} />}
+        <FormField label="ID Shown" error={e.idProofType?.message} help="Optional.">
+          {(p) => <FormSelect control={control} name="idProofType" options={[{ value: "", label: "No ID shown" }, ...ID_PROOF_OPTIONS]} placeholder="Choose ID type" {...p} />}
         </FormField>
-        <FormField label="ID Last 4 Characters" required error={e.idProofLast4?.message} help="Only the last 4. Never the full Aadhaar or PAN.">
+        <FormField label="ID Last 4 Characters" error={e.idProofLast4?.message} help="Optional. Only the last 4, never the full Aadhaar or PAN.">
           {(p) => <Input {...p} {...register("idProofLast4")} maxLength={4} autoComplete="off" className="font-mono uppercase" placeholder="4821" />}
         </FormField>
         <FormField label="Odometer Out (km)" required error={e.odometerOut?.message} help={odometerIn != null ? `At check-in: ${formatKm(odometerIn)}` : undefined}>

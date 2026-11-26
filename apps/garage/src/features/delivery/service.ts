@@ -6,6 +6,7 @@ import { allocateNumber } from "@/server/db/sequence";
 import { uuidv7 } from "@/server/db/id";
 import type { Tx } from "@/server/db/types";
 import { logActivity } from "@/server/audit";
+import { notify } from "@/features/notifications/notify";
 import type { Access } from "@/lib/access";
 import { formatDateTime } from "@/lib/format";
 import { addJobEvent, lockJob, returnWithoutRepair, setJobStage, type JobRow, type RwrReason, type ServiceActor } from "@/features/jobs/service";
@@ -145,7 +146,9 @@ export async function issueGatePass(tx: Tx, ctx: ServiceActor, jobId: string, in
   if (!inv || inv.status !== "issued") throw new DeliveryError("Issue the invoice before the gate pass.");
   if (!isSettled(inv)) throw new DeliveryError(`${inv.number} isn't paid. Record the payment or allow Pay Later first.`);
 
-  if (!/^[A-Z0-9]{4}$/.test(input.idProofLast4)) throw new DeliveryError("Enter only the last 4 letters or digits of the ID.");
+  // The ID is optional; when the last 4 are given they must be 4 letters or digits, with the ID type.
+  if (input.idProofLast4 != null && !/^[A-Z0-9]{4}$/.test(input.idProofLast4)) throw new DeliveryError("Enter only the last 4 letters or digits of the ID.");
+  if (input.idProofLast4 && !input.idProofType) throw new DeliveryError("Choose which ID these 4 characters are from.");
   if (!Number.isInteger(input.odometerOut) || input.odometerOut < 0) throw new DeliveryError("Enter the odometer reading in km.");
   if (jobRow.odometerIn != null && input.odometerOut < jobRow.odometerIn) {
     throw new DeliveryError(`Odometer out can't be less than at check-in (${jobRow.odometerIn.toLocaleString("en-IN")} km).`);
@@ -166,8 +169,8 @@ export async function issueGatePass(tx: Tx, ctx: ServiceActor, jobId: string, in
     receiverName: input.receiverName.trim(),
     receiverPhone: input.receiverPhone,
     relation: input.relation,
-    idProofType: input.idProofType,
-    idProofLast4: input.idProofLast4,
+    idProofType: input.idProofType ?? null,
+    idProofLast4: input.idProofLast4 ?? null,
     odometerOut: input.odometerOut,
     remarks: input.remarks?.trim() || null,
     scanToken: newScanToken(),
@@ -258,6 +261,15 @@ export async function verifyAtGate(tx: Tx, ctx: ServiceActor, input: { token: st
     entityId: pass.id,
     summary: `Released ${jobRow.jobNumber} on ${pass.number} by ${method === "scan" ? "QR scan" : "OTP"}`,
     after: { method },
+  });
+  await notify(tx, ctx, {
+    event: "vehicle_delivered",
+    module: "completed",
+    branchId: jobRow.branchId,
+    title: `Vehicle delivered: ${jobRow.jobNumber}`,
+    body: `To ${pass.receiverName} at the gate (${method === "scan" ? "QR scan" : "OTP"}, ${pass.number})`,
+    entityType: "job",
+    entityId: jobRow.id,
   });
   return { released: true, number: pass.number, jobId: jobRow.id, jobNumber: jobRow.jobNumber, method };
 }

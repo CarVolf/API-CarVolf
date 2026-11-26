@@ -441,8 +441,8 @@ function IssuedPass({
         <div>
           <dt className="text-xs text-muted-foreground">ID</dt>
           <dd className="mt-1">
-            {ID_PROOF_LABELS[pass.idProofType]}
-            {pass.idProofLast4 ? (
+            {pass.idProofType ? ID_PROOF_LABELS[pass.idProofType] : "Not recorded"}
+            {pass.idProofType && pass.idProofLast4 ? (
               <>
                 {" "}
                 ending <span className="font-mono">{pass.idProofLast4}</span>

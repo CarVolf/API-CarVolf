@@ -70,12 +70,17 @@ export const idLast4 = z
   .transform((v) => v.replace(/\s/g, "").toUpperCase())
   .refine((v) => /^[A-Z0-9]{4}$/.test(v), "Enter only the last 4 letters or digits of the ID.");
 
-export const gatePassSchema = z.object({
+/** Blank form values ("" from an empty field) as not given. */
+const blank = (v: unknown) => (typeof v === "string" && v.trim() === "" ? undefined : v);
+
+export const gatePassSchema = z
+  .object({
   receiverName: z.string().trim().min(2, "Enter the receiver's name.").max(80, "Keep the name under 80 characters."),
   receiverPhone: indianMobile,
   relation: z.enum(enumOf(RELATION_OPTIONS), { error: "Choose the receiver's relation to the owner." }),
-  idProofType: z.enum(enumOf(ID_PROOF_OPTIONS), { error: "Choose the ID shown." }),
-  idProofLast4: idLast4,
+  /** Optional: record the ID shown when there is one. */
+  idProofType: z.preprocess(blank, z.enum(enumOf(ID_PROOF_OPTIONS), { error: "Choose the ID shown." }).optional()),
+  idProofLast4: z.preprocess(blank, idLast4.optional()),
   odometerOut: z
     .string()
     .trim()
@@ -83,7 +88,9 @@ export const gatePassSchema = z.object({
     .refine((v) => /^\d{1,7}$/.test(v), "Enter the odometer reading in km.")
     .transform(Number),
   remarks: z.string().trim().max(300, "Keep remarks under 300 characters.").optional(),
-});
+  })
+  // The last 4 characters mean nothing without which ID they belong to.
+  .refine((v) => !v.idProofLast4 || v.idProofType, { path: ["idProofType"], message: "Choose which ID these 4 characters are from." });
 export type GatePassFormInput = z.input<typeof gatePassSchema>;
 export type GatePassInput = z.output<typeof gatePassSchema>;
 

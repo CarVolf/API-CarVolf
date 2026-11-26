@@ -155,6 +155,13 @@
       "when": 1795520095879,
       "tag": "0021_ratings_owner_emails",
       "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1795690282445,
+      "tag": "0022_easy_korvac",
+      "breakpoints": true
     }
   ]
 }

@@ -118,8 +118,8 @@ export function GateView({ mode, lookup, token, searched }: { mode: "scan" | "ot
                   <div>
                     <dt className="text-sm text-muted-foreground">Check ID</dt>
                     <dd className="text-base">
-                      {ID_PROOF_LABELS[lookup.idProofType]}
-                      {lookup.idProofLast4 ? <> ending <span className="font-mono">{lookup.idProofLast4}</span></> : null}
+                      {lookup.idProofType ? ID_PROOF_LABELS[lookup.idProofType] : "Not recorded"}
+                      {lookup.idProofType && lookup.idProofLast4 ? <> ending <span className="font-mono">{lookup.idProofLast4}</span></> : null}
                     </dd>
                   </div>
                   <div>
