@@ -73,8 +73,8 @@ export async function deletePlanAction(id: string): Promise<ActionResult> {
   try {
     const ctx = await assertPlatform("plans", { superAdmin: true });
     if (!/^[0-9a-f-]{36}$/i.test(id)) return { ok: false, message: "This plan no longer exists." };
-    await db.transaction((tx) => deletePlan(tx, ctx, id));
-    return { ok: true, data: undefined, message: "Plan deleted." };
+    const r = await db.transaction((tx) => deletePlan(tx, ctx, id));
+    return { ok: true, data: undefined, message: r.archived ? "Plan deleted. Garages' past subscriptions still show it." : "Plan deleted." };
   } catch (err) {
     return handled(err);
   }

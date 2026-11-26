@@ -26,6 +26,7 @@ export async function listPlans(conn: DbOrTx = db): Promise<PlanRow[]> {
     })
     .from(plan)
     .leftJoin(live, eq(live.planId, plan.id))
+    .where(isNull(plan.archivedAt))
     .orderBy(asc(plan.sortOrder), asc(plan.name));
   return rows.map((r) => ({ ...r.plan, liveGarages: r.liveGarages, everUsed: r.everUsed }));
 }
@@ -37,7 +38,7 @@ export type PlanAccessData = {
 /** Module × plan matrix, plus each plan's live garages and their overrides for the removal warning. */
 export async function planAccessData(conn: DbOrTx = db): Promise<PlanAccessData> {
   const [plans, modules, garages] = await Promise.all([
-    conn.select({ id: plan.id, code: plan.code, name: plan.name, isActive: plan.isActive }).from(plan).orderBy(asc(plan.sortOrder), asc(plan.name)),
+    conn.select({ id: plan.id, code: plan.code, name: plan.name, isActive: plan.isActive }).from(plan).where(isNull(plan.archivedAt)).orderBy(asc(plan.sortOrder), asc(plan.name)),
     conn.select({ planId: planModule.planId, key: planModule.moduleKey }).from(planModule),
     conn
       .select({

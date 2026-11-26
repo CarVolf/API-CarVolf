@@ -186,7 +186,19 @@ export async function deletePlan(tx: Tx, actor: PlatformActor, id: string) {
   const subs = await tx.select({ status: garageSubscription.status }).from(garageSubscription).where(eq(garageSubscription.planId, id));
   const live = subs.filter((s) => ["trialing", "active", "past_due"].includes(s.status)).length;
   if (live) throw new PlanError(`${live} ${live === 1 ? "garage is" : "garages are"} on ${before.name}. Move ${live === 1 ? "it" : "them"} to another plan first, or set this plan Inactive.`);
-  if (subs.length) throw new PlanError(`Garages have been on ${before.name} before, and their subscription history points at it. Set it Inactive instead.`);
+  if (subs.length) {
+    // Garages' past subscriptions point at it: archive instead of removing the row, so their
+    // history keeps the plan's name and prices. It leaves every list and can't be chosen again;
+    // its code is freed so a new plan can use it.
+    const code = `${before.code}-archived-${id.slice(0, 8)}`.slice(0, 60);
+    await tx
+      .update(plan)
+      .set({ archivedAt: new Date(), isActive: false, isPublic: false, isPopular: false, code })
+      .where(eq(plan.id, id));
+    await audit(tx, actor, { action: "delete", entityType: "plan", entityId: id, summary: `Deleted plan ${before.name} (kept for ${subs.length} past subscription${subs.length === 1 ? "" : "s"})`, before, after: { archived: true, code } });
+    return { archived: true as const };
+  }
   await tx.delete(plan).where(eq(plan.id, id));
   await audit(tx, actor, { action: "delete", entityType: "plan", entityId: id, summary: `Deleted plan ${before.name}`, before });
+  return { archived: false as const };
 }

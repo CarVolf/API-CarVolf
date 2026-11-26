@@ -41,6 +41,7 @@ describe.skipIf(!url)("platform plans and garage features (integration)", () => 
 
   let plans: typeof import("@/features/platform/plans/actions");
   let planQueries: typeof import("@/features/platform/plans/queries");
+  let oldPlanId = "";
   let features: typeof import("@/features/platform/features/actions");
   let featureQueries: typeof import("@/features/platform/features/queries");
 
@@ -79,6 +80,7 @@ describe.skipIf(!url)("platform plans and garage features (integration)", () => 
 
   afterAll(async () => {
     if (garageId) await db.delete(schema.garage).where(eq(schema.garage.id, garageId));
+    if (oldPlanId) await db.delete(schema.plan).where(eq(schema.plan.id, oldPlanId));
     if (planId) {
       await db.delete(schema.activityLog).where(and(inArray(schema.activityLog.entityType, ["plan", "plan_module"]), eq(schema.activityLog.entityId, planId)));
       await db.delete(schema.plan).where(eq(schema.plan.id, planId));
@@ -204,7 +206,7 @@ describe.skipIf(!url)("platform plans and garage features (integration)", () => 
     expect(await enabled()).not.toContain("inventory");
   });
 
-  it("deletes a plan no garage has been on, and keeps plans with subscriptions", async () => {
+  it("deletes unused plans, archives ones with past subscriptions, keeps ones in use", async () => {
     asSuper();
     // The test plan has a live garage: it stays.
     expect(await plans.deletePlanAction(planId)).toMatchObject({ ok: false, message: expect.stringMatching(/1 garage is on .* Move it to another plan first/) });
@@ -219,5 +221,29 @@ describe.skipIf(!url)("platform plans and garage features (integration)", () => 
     asSuper();
     expect(await plans.deletePlanAction(spareId)).toMatchObject({ ok: true, message: "Plan deleted." });
     expect(await db.select().from(schema.plan).where(eq(schema.plan.id, spareId))).toHaveLength(0);
+
+    // A plan garages were on before (no one now): deleted from lists, kept for their history.
+    const old = await plans.savePlanAction(null, planForm({ code: `o${stamp}`, name: `Old Plan ${stamp}` }));
+    oldPlanId = old.ok ? old.data.id : "";
+    const now = new Date();
+    await db.insert(schema.garageSubscription).values({
+      garageId,
+      planId: oldPlanId,
+      cycle: "monthly",
+      status: "expired",
+      price: 999_00,
+      currentPeriodStart: new Date(now.getTime() - 60 * 864e5),
+      currentPeriodEnd: new Date(now.getTime() - 30 * 864e5),
+    });
+    expect(await plans.deletePlanAction(oldPlanId)).toMatchObject({ ok: true, message: expect.stringMatching(/past subscriptions still show it/) });
+    const [kept] = await db.select().from(schema.plan).where(eq(schema.plan.id, oldPlanId));
+    expect(kept).toMatchObject({ isActive: false, isPublic: false, name: `Old Plan ${stamp}` });
+    expect(kept!.archivedAt).toBeInstanceOf(Date);
+    expect(kept!.code).not.toBe(`o${stamp}`); // the code is free for a new plan
+    expect((await planQueries.listPlans()).some((p) => p.id === oldPlanId)).toBe(false);
+    expect(await db.select().from(schema.garageSubscription).where(eq(schema.garageSubscription.planId, oldPlanId))).toHaveLength(1);
+    const again = await plans.savePlanAction(null, planForm({ code: `o${stamp}`, name: `Old Plan ${stamp}` }));
+    expect(again.ok).toBe(true);
+    if (again.ok) await db.delete(schema.plan).where(eq(schema.plan.id, again.data.id));
   });
 });

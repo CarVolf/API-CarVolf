@@ -11,7 +11,8 @@ import { deletePlanAction } from "./actions";
 
 /**
  * Edit and Delete on a plans row (Super Admin). Edit opens the plan dialog through ?edit=.
- * A plan garages are or were on can't be deleted (subscription history); the dialog says why.
+ * A plan garages are on now can't be deleted (move them first). One garages were on before is
+ * deleted from lists but kept for their subscription history; the dialog says so.
  */
 export function PlanRowMenu({ planId, planName, liveGarages, everUsed }: { planId: string; planName: string; liveGarages: number; everUsed: boolean }) {
   const router = useRouter();
@@ -19,9 +20,10 @@ export function PlanRowMenu({ planId, planName, liveGarages, everUsed }: { planI
   const [pending, startTransition] = useTransition();
   const blocked = liveGarages
     ? `${liveGarages} ${liveGarages === 1 ? "garage is" : "garages are"} on ${planName}. Move ${liveGarages === 1 ? "it" : "them"} to another plan first, or edit the plan and set it Inactive.`
-    : everUsed
-      ? `Garages have been on ${planName} before, and their subscription history points at it. Edit the plan and set it Inactive instead.`
-      : null;
+    : null;
+  const what = everUsed
+    ? "It leaves Plans and can't be chosen again. Garages that were on it keep it in their past subscriptions, so their history stays as it was. This can't be undone."
+    : "No garage has ever been on it. Its plan access and plan services are deleted with it. This can't be undone.";
 
   return (
     <span className="flex justify-end gap-0.5">
@@ -37,7 +39,7 @@ export function PlanRowMenu({ planId, planName, liveGarages, everUsed }: { planI
             <DialogContent>
               <DialogHeader>
                 <DialogTitle>{blocked ? `${planName} can't be deleted` : `Delete plan ${planName}?`}</DialogTitle>
-                <DialogDescription>{blocked ?? "No garage has ever been on it. Its plan access and plan services are deleted with it. This can't be undone."}</DialogDescription>
+                <DialogDescription>{blocked ?? what}</DialogDescription>
               </DialogHeader>
               <DialogFooter>
                 <DialogClose asChild>

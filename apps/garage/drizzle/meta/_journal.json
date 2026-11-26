@@ -162,6 +162,13 @@
       "when": 1795690282445,
       "tag": "0022_easy_korvac",
       "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1795691693989,
+      "tag": "0023_mean_agent_zero",
+      "breakpoints": true
     }
   ]
 }

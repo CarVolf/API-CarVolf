@@ -43,6 +43,7 @@ export async function listPlanColumns(area: PlatformArea = "service_master"): Pr
       allServices: sql<boolean>`not exists (select 1 from plan_service ps where ps.plan_id = "plan"."id")`,
     })
     .from(plan)
+    .where(isNull(plan.archivedAt))
     .orderBy(asc(plan.sortOrder), asc(plan.name));
 }
 

@@ -55,7 +55,7 @@ export default async function AdminHome() {
           .where(and(liveGarage, eq(garageSubscription.status, "trialing"), gte(garageSubscription.trialEndsAt, now), lte(garageSubscription.trialEndsAt, new Date(now.getTime() + 7 * DAY))))
           .then(n)
       : null,
-    can("plans") ? db.select({ n: count() }).from(plan).then(n) : null,
+    can("plans") ? db.select({ n: count() }).from(plan).where(isNull(plan.archivedAt)).then(n) : null,
     can("vehicle_master") ? db.select({ n: count() }).from(vehicleMake).then(n) : null,
     can("service_master") ? db.select({ n: count() }).from(serviceMaster).then(n) : null,
   ]);

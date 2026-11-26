@@ -59,6 +59,11 @@ export const plan = pgTable("plan", {
   isPublic: boolean().notNull().default(true),
   isActive: boolean().notNull().default(true),
   sortOrder: smallint().notNull().default(0),
+  /**
+   * Set when a Super Admin deletes a plan garages have been on: it leaves every list and picker,
+   * and old subscriptions keep pointing at it so their history stays whole.
+   */
+  archivedAt: tstz(),
   ...timestamps,
 });
 

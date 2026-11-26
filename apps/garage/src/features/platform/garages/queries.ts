@@ -140,7 +140,7 @@ export async function garageStats() {
 export async function garageFilterOptions() {
   await requirePlatform("garages");
   const [plans, cities] = await Promise.all([
-    db.select({ id: plan.id, name: plan.name }).from(plan).orderBy(asc(plan.sortOrder)),
+    db.select({ id: plan.id, name: plan.name }).from(plan).where(isNull(plan.archivedAt)).orderBy(asc(plan.sortOrder)),
     // tenant-scope: console filter: cities of every garage's primary branch
     db
       .selectDistinct({ id: city.id, name: city.name })
