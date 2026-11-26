@@ -53,7 +53,7 @@ async function ConsoleShell({ children }: { children: React.ReactNode }) {
   if (ctx.platform.role === "super_admin") {
     const platform = groups.find((g) => g.label === "Platform");
     const items = [
-      { key: "owner_emails", label: "Owner Emails", href: "/admin/emails", icon: <Mail /> },
+      { key: "owner_emails", label: "Emails", href: "/admin/emails", icon: <Mail /> },
       { key: "console_settings", label: "Settings", href: "/admin/settings", icon: <Settings /> },
     ];
     if (platform) platform.items.push(...items);

@@ -30,13 +30,16 @@ export interface RadioCardProps
   options: RadioCardOption[]
   value?: string
   onChange?: (value: string) => void
+  /** "small": a compact chip, icon and label on one line; the description becomes a tooltip. */
+  size?: "default" | "small"
 }
 
 /**
  * Large selectable option tiles (Figma "Radio Card", "Payment Mode"). Use for payment method,
  * service type, pickup choice. A real radio group: arrow keys move the selection.
  */
-export function RadioCard({ options, value, onChange, className, ...props }: RadioCardProps) {
+export function RadioCard({ options, value, onChange, className, size = "default", ...props }: RadioCardProps) {
+  const small = size === "small"
   const baseId = React.useId()
 
   return (
@@ -51,17 +54,22 @@ export function RadioCard({ options, value, onChange, className, ...props }: Rad
         const id = `${baseId}-${option.value}`
         const Icon = option.icon
         return (
-          <FieldLabel key={option.value} htmlFor={id} className="w-full rounded-lg">
-            <Field orientation="horizontal" data-disabled={option.disabled || undefined} className="items-center p-3.5!">
+          <FieldLabel
+            key={option.value}
+            htmlFor={id}
+            className={cn("w-full rounded-lg", small && "w-auto has-[>[data-slot=field]]:w-auto")}
+            title={small ? option.description : undefined}
+          >
+            <Field orientation="horizontal" data-disabled={option.disabled || undefined} className={cn("items-center", small ? "gap-2 px-3! py-2!" : "p-3.5!")}>
               {Icon && (
                 <Icon
-                  className="size-5 shrink-0 text-muted-foreground group-has-data-[state=checked]/field-label:text-primary"
+                  className={cn("shrink-0 text-muted-foreground group-has-data-[state=checked]/field-label:text-primary", small ? "size-4" : "size-5")}
                   aria-hidden
                 />
               )}
-              <FieldContent>
-                <FieldTitle>{option.label}</FieldTitle>
-                {option.description && (
+              <FieldContent className={cn(small && "min-w-0")}>
+                <FieldTitle className={cn(small && "text-sm leading-tight font-medium")}>{option.label}</FieldTitle>
+                {option.description && !small && (
                   <FieldDescription>{option.description}</FieldDescription>
                 )}
               </FieldContent>
