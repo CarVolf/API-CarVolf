@@ -240,7 +240,7 @@ export function RoleMatrix({ role, enabledModules, assignedCount, isAdminRole }:
                     () => deleteRole(role.id),
                     () => {
                       unsaved.markSaved();
-                      router.push("/staff/roles");
+                      router.push("/settings?tab=roles");
                     },
                   )
                 }

@@ -43,7 +43,6 @@ export const staffSchema = z
     email: optionalEmail,
     roleId: z.uuid("Choose a role."),
     designation: optionalText(80),
-    department: optionalText(80),
     branchIds: z.array(z.uuid()).min(1, "Choose at least one branch."),
     homeBranchId: z.uuid("Choose the home branch."),
     joiningDate: optionalDate,

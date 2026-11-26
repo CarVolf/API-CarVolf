@@ -75,72 +75,11 @@ export function landingPath(access: Access | null | undefined): string | null {
   return key ? moduleDef(key).href : null;
 }
 
-/*
- * Per-person permissions (Staff → a person → Permissions). A person inherits their role's
- * rights; a module listed in their overrides uses the View / Edit / Delete chosen for them
- * instead. Edit covers adding and changing records (create + edit). Export and Settings stay
- * as the role has them, and only while the person can still view the module.
+/**
+ * What a staff member can do: their role's rights, nothing more. Roles are set up in
+ * Settings → Roles. (Per-person changes saved before roles took this over stay in
+ * staff.permission_overrides but are no longer read.)
  */
-
-export const PERSON_RIGHTS = ["view", "edit", "delete"] as const;
-export type PersonRight = (typeof PERSON_RIGHTS)[number];
-export type PermissionOverrides = Partial<Record<ModuleKey, PersonRight[]>>;
-
-/** Drop unknown modules/rights from stored overrides; any right implies view. An empty list means no access. */
-export function sanitizeOverrides(raw: unknown): PermissionOverrides {
-  if (!raw || typeof raw !== "object") return {};
-  const out: PermissionOverrides = {};
-  for (const [key, rights] of Object.entries(raw as Record<string, unknown>)) {
-    if (!isModuleKey(key) || !Array.isArray(rights)) continue;
-    const set = new Set(rights.filter((r): r is PersonRight => (PERSON_RIGHTS as readonly string[]).includes(r as string)));
-    if (set.size) set.add("view");
-    out[key] = PERSON_RIGHTS.filter((r) => set.has(r));
-  }
-  return out;
-}
-
-/** View / Edit / Delete as a role grants them for one module. */
-export function personRightsOf(permissions: Permissions, module: ModuleKey): PersonRight[] {
-  const rights = permissions[module] ?? [];
-  const out: PersonRight[] = [];
-  if (rights.includes("view")) out.push("view");
-  if (rights.includes("edit") || rights.includes("create")) out.push("edit");
-  if (rights.includes("delete")) out.push("delete");
-  return out;
-}
-
-/** A person's effective rights: their role's, with each overridden module replaced. */
-export function personPermissions(role: Permissions, overrides: PermissionOverrides | null | undefined): Permissions {
-  if (!overrides) return role;
-  const out: Permissions = { ...role };
-  for (const [key, chosen] of Object.entries(overrides) as [ModuleKey, PersonRight[]][]) {
-    if (!chosen.includes("view")) {
-      delete out[key];
-      continue;
-    }
-    const kept = (role[key] ?? []).filter((r) => r === "export" || r === "settings");
-    const set = new Set<Right>(["view", ...kept]);
-    if (chosen.includes("edit")) {
-      set.add("create");
-      set.add("edit");
-    }
-    if (chosen.includes("delete")) set.add("delete");
-    out[key] = (["view", "create", "edit", "delete", "export", "settings"] as const).filter((r) => set.has(r));
-  }
-  return out;
-}
-
-/** Keep only overrides that differ from the role, so "Customised" means something. */
-export function trimOverrides(role: Permissions, overrides: PermissionOverrides): PermissionOverrides {
-  const out: PermissionOverrides = {};
-  for (const [key, chosen] of Object.entries(overrides) as [ModuleKey, PersonRight[]][]) {
-    if (chosen.join() !== personRightsOf(role, key).join()) out[key] = chosen;
-  }
-  return out;
-}
-
-/** What a staff member can do, from stored role JSON and their overrides. Garage Admin ignores overrides, so the garage can't lock itself out. */
-export function staffPermissions(roleKey: string | null | undefined, rolePermissions: unknown, overrides: unknown): Permissions {
-  const base = sanitizePermissions(rolePermissions);
-  return roleKey === "garage_admin" ? base : personPermissions(base, sanitizeOverrides(overrides));
+export function staffPermissions(rolePermissions: unknown): Permissions {
+  return sanitizePermissions(rolePermissions);
 }

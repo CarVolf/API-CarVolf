@@ -131,11 +131,11 @@ async function loadContext(): Promise<AppContext | null> {
     supported
       ? // Support mode acts with the garage's own Garage Admin role, without a staff record.
         db
-          .select({ id: sql<string>`${SUPPORT_STAFF_ID}`, name: sql<string>`${name}`, roleKey: role.key, roleName: sql<string>`'CarVolf Support'`, permissions: role.permissions, overrides: sql<unknown>`null` })
+          .select({ id: sql<string>`${SUPPORT_STAFF_ID}`, name: sql<string>`${name}`, roleKey: role.key, roleName: sql<string>`'CarVolf Support'`, permissions: role.permissions })
           .from(role)
           .where(and(eq(role.garageId, active.garageId), eq(role.key, "garage_admin")))
       : db
-          .select({ id: staff.id, name: staff.name, roleKey: role.key, roleName: role.name, permissions: role.permissions, overrides: staff.permissionOverrides })
+          .select({ id: staff.id, name: staff.name, roleKey: role.key, roleName: role.name, permissions: role.permissions })
           .from(staff)
           .leftJoin(role, eq(staff.roleId, role.id))
           .where(and(eq(staff.garageId, active.garageId), eq(staff.userId, userId))),
@@ -188,7 +188,7 @@ async function loadContext(): Promise<AppContext | null> {
     branch: activeBranch ? { id: activeBranch.id, name: activeBranch.name, code: activeBranch.code } : null,
     access: {
       modules: garageModules(planModules, overrides, parseWorkflowSettings(workflowRow?.value)),
-      permissions: staffPermissions(member.roleKey, member.permissions, member.overrides),
+      permissions: staffPermissions(member.permissions),
     },
     support: Boolean(supported),
   };

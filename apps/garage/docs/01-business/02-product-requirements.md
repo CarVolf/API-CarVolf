@@ -154,7 +154,7 @@ Evaluated against the application and roadmap. "Module" here is the product area
 | M6 | Vehicle inspection | `/inspections` | `inspections` | MVP | Available. Per-garage checklists Post-MVP |
 | M7 | Estimates and approvals | `/estimates` | `estimates` | MVP | Available |
 | M8 | Invoices and payments | `/invoices`, `/payments`, `/payments/outstanding`, `/job-sheets/payments` | `invoices`, `payments` | MVP | Available. Refunds, credit notes, gateway Post-MVP |
-| M9 | Staff management | `/staff`, `/staff/roles` | `staff` | MVP | Available. Attendance and leave Post-MVP |
+| M9 | Staff management | `/staff`, `/settings/roles` | `staff` | MVP | Available. Attendance and leave Post-MVP |
 | M10 | Inventory and spare parts | `/inventory/parts`, `/inventory/part-in` | `inventory` | MVP | Available |
 | M11 | Suppliers | `/inventory/suppliers` | `inventory` | MVP | Available |
 | M12 | Purchase orders | `/inventory/purchase-orders` | `inventory` | MVP | Available |

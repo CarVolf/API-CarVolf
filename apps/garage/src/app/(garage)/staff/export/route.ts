@@ -17,12 +17,11 @@ export function GET(request: Request) {
       const filters = { roleId: param(sp, "role"), status: param(sp, "status"), login: param(sp, "login") };
       const { rows, total } = await listStaff(exportListParams(sp, STAFF_SORT), filters, ctx);
       return {
-        header: ["Employee Code", "Name", "Designation", "Department", "Role", "Mobile", "Branches", "Login", "Driver", "Status"],
+        header: ["Employee Code", "Name", "Designation", "Role", "Mobile", "Branches", "Login", "Driver", "Status"],
         rows: rows.map((r) => [
           r.employeeCode,
           r.name,
           r.designation,
-          r.department,
           r.roleName,
           formatMobile(r.phone),
           r.branches,

@@ -41,7 +41,6 @@ async function loadCandidates(tx: DbOrTx, garageId: string, actorId: string | nu
       userId: staff.userId,
       roleKey: role.key,
       permissions: role.permissions,
-      personOverrides: staff.permissionOverrides,
       branchIds: sql<string[]>`coalesce((select array_agg(${staffBranch.branchId}::text) from ${staffBranch} where ${staffBranch.staffId} = ${staff.id}), '{}'::text[])`,
       planModules: sql<string[]>`coalesce((select array_agg(${planModule.moduleKey}) from ${planModule} inner join ${garageSubscription} on ${garageSubscription.planId} = ${planModule.planId} where ${garageSubscription.garageId} = ${garageId} and ${garageSubscription.status} in ('trialing', 'active', 'past_due')), '{}'::text[])`,
       overrides: sql<ModuleOverride[]>`coalesce((select json_agg(json_build_object('moduleKey', ${garageModuleOverride.moduleKey}, 'enabled', ${garageModuleOverride.enabled})) from ${garageModuleOverride} where ${garageModuleOverride.garageId} = ${garageId}), '[]'::json)`,
@@ -70,7 +69,7 @@ export async function notify(tx: DbOrTx, ctx: NotifyActor, input: NotifyInput): 
   const first = rows[0]!;
   if (!pushEnabled(parseAlertSettings(first.alerts), input.event)) return 0;
   const userIds = selectRecipients(
-    rows.map((r) => ({ userId: r.userId!, roleKey: r.roleKey, permissions: staffPermissions(r.roleKey, r.permissions, r.personOverrides), branchIds: r.branchIds ?? [] })),
+    rows.map((r) => ({ userId: r.userId!, roleKey: r.roleKey, permissions: staffPermissions(r.permissions), branchIds: r.branchIds ?? [] })),
     { planModules: first.planModules ?? [], overrides: first.overrides ?? [], workflow: parseWorkflowSettings(first.workflow) },
     { module: input.module, branchId: input.branchId, actorId },
   );

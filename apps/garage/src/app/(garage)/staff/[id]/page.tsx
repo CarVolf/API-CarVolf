@@ -9,9 +9,7 @@ import { getStaff, staffFormOptions } from "@/features/staff/queries";
 import { canManageRole } from "@/features/staff/rules";
 import { EMPLOYMENT_TYPE_LABELS } from "@/features/staff/schemas";
 import { StaffProfileActions } from "@/features/staff/staff-actions";
-import { StaffPermissions } from "@/features/staff/staff-permissions";
-import { ADMIN_ROLE_KEY } from "@/features/staff/rules";
-import { can, sanitizeOverrides, sanitizePermissions, staffPermissions } from "@/lib/access";
+import { can } from "@/lib/access";
 import { formatDate, formatINR, formatRelativeDate } from "@/lib/format";
 import { formatMobile } from "@/lib/validation";
 import { requireModule } from "@/server/auth/session";
@@ -31,18 +29,12 @@ export default async function StaffProfilePage({ params, searchParams }: PagePro
   const rights = { settings, assignableRoleIds: options.roles.filter((r) => canManageRole(actor, r.permissions)).map((r) => r.id) };
   const home = data.branches.find((b) => b.isHome) ?? data.branches[0];
   const ec = s.emergencyContact;
-  const locked =
-    data.roleKey === ADMIN_ROLE_KEY
-      ? "Garage Admins always have every right, so the garage can never lock itself out."
-      : s.id === ctx.staff.id
-        ? "You can't change your own permissions. Ask another admin."
-        : null;
 
   return (
     <>
       <PageHeader back="/staff"
         title={s.name}
-        description={[s.employeeCode, data.roleName ?? "No role", s.designation, s.department].filter(Boolean).join(" · ")}
+        description={[s.employeeCode, data.roleName ?? "No role", s.designation].filter(Boolean).join(" · ")}
         actions={
           <StaffProfileActions
             openEdit={openEdit}
@@ -57,7 +49,7 @@ export default async function StaffProfilePage({ params, searchParams }: PagePro
               edit: can(ctx.access, "staff", "edit"),
               delete: can(ctx.access, "staff", "delete") && s.id !== ctx.staff.id,
               access: settings,
-              manage: canManageRole(actor, staffPermissions(data.roleKey, data.rolePermissions, s.permissionOverrides)),
+              manage: canManageRole(actor, data.rolePermissions),
             }}
             defaults={{
               name: s.name,
@@ -65,7 +57,6 @@ export default async function StaffProfilePage({ params, searchParams }: PagePro
               email: s.email ?? "",
               roleId: s.roleId ?? "",
               designation: s.designation ?? "",
-              department: s.department ?? "",
               branchIds: data.branches.map((b) => b.id),
               homeBranchId: home?.id ?? "",
               joiningDate: s.joiningDate ?? "",
@@ -99,7 +90,6 @@ export default async function StaffProfilePage({ params, searchParams }: PagePro
                 ["Role", data.roleName],
                 ["Login", <StatusBadge key="login" tone={loginState[data.login].color}>{loginState[data.login].label}</StatusBadge>],
                 ["Designation", s.designation],
-                ["Department", s.department],
                 ["Branches", data.branches.map((b) => (b.isHome ? `${b.name} (home)` : b.name)).join(", ")],
                 ["Reporting Manager", data.manager ? <Link key="mgr" href={`/staff/${data.manager.id}`} className="text-primary hover:underline">{data.manager.name}</Link> : null],
                 ["Joining Date", s.joiningDate ? formatDate(s.joiningDate) : null],
@@ -137,22 +127,18 @@ export default async function StaffProfilePage({ params, searchParams }: PagePro
         </Card>
       </div>
 
-      {settings && data.roleKey && (
+      {settings && s.roleId && (
         <Card className="mt-4">
           <CardHeader>
             <CardTitle>Permissions</CardTitle>
           </CardHeader>
           <CardContent>
-            <StaffPermissions
-              key={JSON.stringify(s.permissionOverrides ?? null)}
-              staffId={s.id}
-              name={s.name}
-              roleName={data.roleName ?? "their"}
-              rolePermissions={sanitizePermissions(data.rolePermissions)}
-              overrides={sanitizeOverrides(s.permissionOverrides)}
-              modules={ctx.access.modules}
-              locked={locked}
-            />
+            <p className="text-sm text-muted-foreground">
+              {s.name} can open and change what the {data.roleName ?? "assigned"} role allows. To change it, edit the role or pick another role for them.{" "}
+              <Link href={`/settings/roles/${s.roleId}`} className="font-medium text-primary hover:underline">
+                Open {data.roleName ?? "Role"} in Settings
+              </Link>
+            </p>
           </CardContent>
         </Card>
       )}

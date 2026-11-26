@@ -39,7 +39,7 @@ function DuplicateButton({ role }: { role: RoleRow }) {
             return;
           }
           toast.success(r.message);
-          router.push(`/staff/roles/${r.data.id}`);
+          router.push(`/settings/roles/${r.data.id}`);
         });
       }}
     >
@@ -75,7 +75,7 @@ export function RolesTable({ rows }: { rows: RoleRow[] }) {
       columns={columns}
       data={rows}
       getRowId={(r) => r.id}
-      onRowClick={(r) => router.push(`/staff/roles/${r.id}`)}
+      onRowClick={(r) => router.push(`/settings/roles/${r.id}`)}
       caption="Roles"
       meta={{ moduleCount: { align: "right" }, staffCount: { align: "right" }, actions: { align: "right" } }}
       empty={<EmptyState icon={ShieldCheck} title="No roles yet" description="Create a role, then assign it to staff." />}
@@ -104,7 +104,7 @@ export function NewRoleButton({ roles }: { roles: { id: string; name: string }[]
       }
       toast.success(r.message);
       setOpen(false);
-      router.push(`/staff/roles/${r.data.id}`);
+      router.push(`/settings/roles/${r.data.id}`);
     });
   }
 

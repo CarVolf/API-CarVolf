@@ -71,7 +71,7 @@ function toRow(v: StaffValues) {
     email: v.email ?? null,
     roleId: v.roleId,
     designation: v.designation ?? null,
-    department: v.department ?? null,
+    // Department is no longer asked (roles carry it); saves leave any stored value as it is.
     joiningDate: v.joiningDate ?? null,
     employmentType: v.employmentType,
     shift: v.shift ?? null,
@@ -160,7 +160,7 @@ export async function updateStaff(id: string, input: StaffInput): Promise<Action
     .where(and(eq(staff.id, id), eq(staff.garageId, g), isNull(staff.deletedAt)));
   if (!before) return { ok: false, message: "This staff member no longer exists." };
   const prevRow = before.staff;
-  if (!canManageRole(actor, staffPermissions(before.roleKey, before.rolePermissions, before.staff.permissionOverrides))) return { ok: false, message: "This person's role has rights you don't have, so you can't edit them." };
+  if (!canManageRole(actor, staffPermissions(before.rolePermissions))) return { ok: false, message: "This person's role has rights you don't have, so you can't edit them." };
 
   const { errors, role: r } = await checkReferences(g, v, id);
   if (v.roleId !== prevRow.roleId && !actor.hasStaffSettings) errors.roleId = ["Changing a role needs the staff settings right."];
@@ -206,12 +206,12 @@ export async function setStaffStatus(id: string, status: "active" | "disabled"):
   if (status !== "active" && status !== "disabled") return { ok: false, message: "Unknown status." };
   const g = ctx.garage.id;
   const [row] = await db
-    .select({ name: staff.name, code: staff.employeeCode, status: staff.status, roleKey: role.key, rolePermissions: role.permissions, overrides: staff.permissionOverrides })
+    .select({ name: staff.name, code: staff.employeeCode, status: staff.status, roleKey: role.key, rolePermissions: role.permissions })
     .from(staff)
     .leftJoin(role, eq(staff.roleId, role.id))
     .where(and(eq(staff.id, id), eq(staff.garageId, g), isNull(staff.deletedAt)));
   if (!row) return { ok: false, message: "This staff member no longer exists." };
-  if (!canManageRole(actorOf(ctx), staffPermissions(row.roleKey, row.rolePermissions, row.overrides))) return { ok: false, message: "This person's role has rights you don't have." };
+  if (!canManageRole(actorOf(ctx), staffPermissions(row.rolePermissions))) return { ok: false, message: "This person's role has rights you don't have." };
   const adminOnly = adminChangeRefusal(ctx.staff?.roleKey, row.roleKey);
   if (adminOnly) return { ok: false, message: adminOnly };
   if (row.status === status) return { ok: true, data: undefined };
@@ -255,12 +255,12 @@ export async function deleteStaff(id: string): Promise<ActionResult> {
   const g = ctx.garage.id;
   if (id === ctx.staff.id) return { ok: false, message: "You can't delete yourself." };
   const [row] = await db
-    .select({ name: staff.name, code: staff.employeeCode, status: staff.status, userId: staff.userId, roleKey: role.key, rolePermissions: role.permissions, overrides: staff.permissionOverrides })
+    .select({ name: staff.name, code: staff.employeeCode, status: staff.status, userId: staff.userId, roleKey: role.key, rolePermissions: role.permissions })
     .from(staff)
     .leftJoin(role, eq(staff.roleId, role.id))
     .where(and(eq(staff.id, id), eq(staff.garageId, g), isNull(staff.deletedAt)));
   if (!row) return { ok: false, message: "This staff member no longer exists." };
-  if (!canManageRole(actorOf(ctx), staffPermissions(row.roleKey, row.rolePermissions, row.overrides))) return { ok: false, message: "This person's role has rights you don't have." };
+  if (!canManageRole(actorOf(ctx), staffPermissions(row.rolePermissions))) return { ok: false, message: "This person's role has rights you don't have." };
   const adminOnly = adminChangeRefusal(ctx.staff?.roleKey, row.roleKey);
   if (adminOnly) return { ok: false, message: adminOnly };
 
