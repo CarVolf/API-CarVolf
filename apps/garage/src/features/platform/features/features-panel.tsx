@@ -12,11 +12,12 @@ import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { FormField } from "@/components/forms/form-field";
 import { MODULE_DESCRIPTIONS } from "@/config/module-descriptions";
-import { MODULE_ICONS } from "@/config/module-icons";
-import { CURRENT_RELEASE, MODULE_GROUPS, type ModuleKey } from "@/config/modules";
+import { NAV_ICONS } from "@/config/module-icons";
+import { CURRENT_RELEASE, FEATURE_KEYS, type ModuleKey } from "@/config/modules";
 import { formatDate, formatNumber } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { applyModuleStateAction } from "./actions";
+import { featureMenu } from "./menu-tree";
 
 export type FeatureScope = { kind: "all"; garages: number } | { kind: "garage"; id: string; name: string; code: string; planName: string | null };
 
@@ -40,21 +41,43 @@ export type FeatureItem = {
 type Target = "on" | "off" | "plan";
 type Change = { keys: ModuleKey[]; target: Target; label: string; affected: string };
 
+const MENU = featureMenu();
+
+/** "A", "A and B", "A, B and C". */
+const names = (xs: string[]) => (xs.length <= 1 ? (xs[0] ?? "") : `${xs.slice(0, -1).join(", ")} and ${xs.at(-1)}`);
+
+function AlwaysOn() {
+  return (
+    <span className="flex items-center gap-1.5 text-sm text-muted-foreground">
+      <Lock className="size-4" aria-hidden />
+      Always On
+    </span>
+  );
+}
+
 const plural = (n: number, one: string, many = `${one}s`) => `${formatNumber(n)} ${n === 1 ? one : many}`;
 
 /**
- * Garage Features: a switch per feature, grouped as the garage's side menu groups them, for one
- * garage or every garage at once. Every change is confirmed with what it affects and asks why
+ * Garage Features: a list of the garage's side menu sections; picking one shows only the pages and
+ * page options inside it, for one garage or every garage at once. A section with several pages has
+ * its own switch for all of them. Every change is confirmed with what it affects and asks why
  * (it lands in each garage's activity log); Reset to Plan puts a garage back on its plan.
  */
 export function FeaturesPanel({ scope, items }: { scope: FeatureScope; items: FeatureItem[] }) {
   const [change, setChange] = useState<Change | null>(null);
+  const [active, setActive] = useState<string | null>(null);
   const all = scope.kind === "all";
   const n = all ? scope.garages : 1;
   const switchable = items.filter((i) => !i.alwaysOn);
   const onCount = switchable.filter((i) => i.on).length;
   const overrides = all ? switchable.reduce((s, i) => s + (i.overridden ?? 0), 0) : switchable.filter((i) => i.override).length;
-  const groups = MODULE_GROUPS.map((g) => ({ ...g, items: items.filter((i) => i.group === g.key) })).filter((g) => g.items.length);
+  const byKey = new Map(items.map((i) => [i.key, i]));
+  const menu = MENU.map((g) => ({
+    ...g,
+    entries: g.entries.map((e) => ({ ...e, items: e.options.flatMap((k) => byKey.get(k) ?? []) })).filter((e) => e.items.length > 0),
+  })).filter((g) => g.entries.length > 0);
+  const entries = menu.flatMap((g) => g.entries);
+  const current = entries.find((e) => e.key === active) ?? entries[0];
   const where = all ? (n === 1 ? "the 1 garage" : `all ${plural(n, "garage")}`) : scope.name;
 
   function toggle(item: FeatureItem, next: boolean) {
@@ -92,6 +115,70 @@ export function FeaturesPanel({ scope, items }: { scope: FeatureScope; items: Fe
     });
   }
 
+  /** A section's pages (feature switches aside) and how many are on, for one garage or every garage. */
+  function entryState(list: FeatureItem[]) {
+    const screens = list.filter((i) => !i.alwaysOn && !FEATURE_KEYS.includes(i.key));
+    const onN = screens.filter((i) => (all ? (i.count ?? 0) === n && n > 0 : i.on)).length;
+    return { screens, onN, someOn: screens.some((i) => (all ? (i.count ?? 0) > 0 : i.on)), allOn: screens.length > 0 && onN === screens.length };
+  }
+
+  function isMixed(item: FeatureItem) {
+    return all && (item.count ?? 0) > 0 && (item.count ?? 0) < n;
+  }
+
+  /** Turn every page of one sidebar item on or off; feature switches inside it keep their own setting. */
+  function toggleEntry(label: string, screens: FeatureItem[], next: boolean) {
+    const pages = names(screens.map((i) => i.label));
+    setChange({
+      keys: screens.map((i) => i.key),
+      target: next ? "on" : "off",
+      label: `Turn ${label} ${next ? "on" : "off"} for ${where}?`,
+      affected: next ? `${pages} turn on. Staff see them within a minute, if their role allows it.` : `${pages} turn off. Their data is kept.`,
+    });
+  }
+
+  /** One switch: the label, what it is, where its setting comes from, and its controls. */
+  function featureRow(item: FeatureItem, label: string, note: string | null) {
+    const mixed = isMixed(item);
+    return (
+      <>
+        <div className="min-w-0 flex-1">
+          <p className="flex flex-wrap items-center gap-2 text-sm font-medium">
+            {label}
+            {item.release > CURRENT_RELEASE && <StatusBadge>Release {item.release}</StatusBadge>}
+            {FEATURE_KEYS.includes(item.key) && <StatusBadge>Page Option</StatusBadge>}
+          </p>
+          <p className="text-sm text-muted-foreground">
+            {MODULE_DESCRIPTIONS[item.key]}
+            {" · "}
+            {item.alwaysOn ? "Every garage has it" : all ? `On for ${formatNumber(item.count ?? 0)} of ${formatNumber(n)}` : sourceLine(item, scope.kind === "garage" ? scope.planName : null)}
+            {note ? ` · ${note}` : ""}
+          </p>
+          {all && (item.overridden ?? 0) > 0 && <p className="mt-0.5 text-xs text-muted-foreground">{plural(item.overridden ?? 0, "garage")} set apart from their plan</p>}
+          {!all && item.override?.reason && <p className="mt-0.5 text-xs text-muted-foreground">Reason: {item.override.reason}</p>}
+        </div>
+        {item.alwaysOn ? (
+          <AlwaysOn />
+        ) : (
+          <div className="flex items-center gap-3">
+            {(all ? (item.overridden ?? 0) > 0 : Boolean(item.override)) && (
+              <Button size="sm" variant="ghost" onClick={() => resetOne(item)}>
+                <RotateCcw />
+                Reset to Plan
+              </Button>
+            )}
+            {mixed && <span className="text-xs text-muted-foreground">Mixed</span>}
+            <Switch
+              checked={item.on}
+              onCheckedChange={(v) => toggle(item, v)}
+              aria-label={`${item.label}: ${all ? `on for ${item.count ?? 0} of ${n} garages` : item.on ? "on" : "off"}`}
+            />
+          </div>
+        )}
+      </>
+    );
+  }
+
   return (
     <section aria-labelledby="features-heading" className="overflow-hidden rounded-xl border border-border bg-card">
       <header className="flex flex-wrap items-start justify-between gap-4 border-b border-border px-6 py-5">
@@ -126,58 +213,71 @@ export function FeaturesPanel({ scope, items }: { scope: FeatureScope; items: Fe
         </div>
       </header>
 
-      {groups.map((g) => (
-        <div key={g.key} className="px-6 pt-6 last:pb-2">
-          <h3 className="text-xs font-medium tracking-wide text-muted-foreground uppercase">{g.label}</h3>
-          <ul className="mt-2">
-            {g.items.map((item) => {
-              const Icon = MODULE_ICONS[item.key];
-              const mixed = all && (item.count ?? 0) > 0 && (item.count ?? 0) < n;
+      <div className="grid md:grid-cols-[240px_minmax(0,1fr)]">
+        <nav aria-label="Side menu sections" className="border-b border-border py-3 md:border-r md:border-b-0">
+          {menu.map((g) => (
+            <div key={g.key} className="pb-2">
+              <h3 className="px-6 pt-2 pb-1 text-xs font-medium tracking-wide text-muted-foreground uppercase md:px-4">{g.label}</h3>
+              <ul>
+                {g.entries.map((entry) => {
+                  const Icon = NAV_ICONS[entry.icon];
+                  const st = entryState(entry.items);
+                  const selected = entry.key === current?.key;
+                  return (
+                    <li key={entry.key}>
+                      <button
+                        type="button"
+                        onClick={() => setActive(entry.key)}
+                        aria-current={selected ? "true" : undefined}
+                        className={cn("flex w-full items-center gap-3 px-6 py-2 text-left hover:bg-accent md:px-4", selected && "bg-info-subtle hover:bg-info-subtle")}
+                      >
+                        <Icon className={cn("size-4 shrink-0", selected || st.someOn ? "text-primary" : "text-muted-foreground")} aria-hidden />
+                        <span className={cn("min-w-0 flex-1 truncate text-sm", selected && "font-medium text-primary")}>{entry.label}</span>
+                        <span className="shrink-0 text-xs tabular-nums text-muted-foreground">{st.screens.length ? `${st.onN}/${st.screens.length}` : <Lock className="size-3.5" aria-label="Always on" />}</span>
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          ))}
+        </nav>
+
+        {current && (
+          <div className="min-w-0 px-6 py-5">
+            {(() => {
+              const Icon = NAV_ICONS[current.icon];
+              const st = entryState(current.items);
+              const also = current.alsoIn.length ? `Also opens ${names(current.alsoIn)}` : null;
               return (
-                <li key={item.key} className="flex items-center gap-4 border-b border-border py-4 last:border-0">
-                  <Icon className={cn("size-5 shrink-0", item.on || mixed ? "text-primary" : "text-muted-foreground")} aria-hidden />
+                <div className="flex items-center gap-4 border-b border-border pb-4">
+                  <Icon className={cn("size-5 shrink-0", st.someOn ? "text-primary" : "text-muted-foreground")} aria-hidden />
                   <div className="min-w-0 flex-1">
-                    <p className="flex flex-wrap items-center gap-2 text-sm font-medium">
-                      {item.label}
-                      {item.release > CURRENT_RELEASE && <StatusBadge>Release {item.release}</StatusBadge>}
-                    </p>
+                    <h3 className="text-base font-semibold">{current.label}</h3>
                     <p className="text-sm text-muted-foreground">
-                      {MODULE_DESCRIPTIONS[item.key]}
-                      {" · "}
-                      {item.alwaysOn ? "Every garage has it" : all ? `On for ${formatNumber(item.count ?? 0)} of ${formatNumber(n)}` : sourceLine(item, scope.kind === "garage" ? scope.planName : null)}
+                      {st.screens.length === 0 ? "Every garage has these pages" : `${st.onN} of ${st.screens.length} ${st.screens.length === 1 ? "page" : "pages"} on${all ? " for every garage" : ""}`}
+                      {also ? ` · ${also}` : ""}
                     </p>
-                    {all && (item.overridden ?? 0) > 0 && (
-                      <p className="mt-0.5 text-xs text-muted-foreground">{plural(item.overridden ?? 0, "garage")} set apart from their plan</p>
-                    )}
-                    {!all && item.override?.reason && <p className="mt-0.5 text-xs text-muted-foreground">Reason: {item.override.reason}</p>}
                   </div>
-                  {item.alwaysOn ? (
-                    <span className="flex items-center gap-1.5 text-sm text-muted-foreground">
-                      <Lock className="size-4" aria-hidden />
-                      Always On
-                    </span>
-                  ) : (
+                  {st.screens.length > 1 && (
                     <div className="flex items-center gap-3">
-                      {(all ? (item.overridden ?? 0) > 0 : Boolean(item.override)) && (
-                        <Button size="sm" variant="ghost" onClick={() => resetOne(item)}>
-                          <RotateCcw />
-                          Reset to Plan
-                        </Button>
-                      )}
-                      {mixed && <span className="text-xs text-muted-foreground">Mixed</span>}
-                      <Switch
-                        checked={item.on}
-                        onCheckedChange={(v) => toggle(item, v)}
-                        aria-label={`${item.label}: ${all ? `on for ${item.count ?? 0} of ${n} garages` : item.on ? "on" : "off"}`}
-                      />
+                      {st.someOn && !st.allOn && <span className="text-xs text-muted-foreground">Mixed</span>}
+                      <Switch checked={st.allOn} onCheckedChange={(v) => toggleEntry(current.label, st.screens, v)} aria-label={`All ${current.label} pages: ${st.onN} of ${st.screens.length} on`} />
                     </div>
                   )}
-                </li>
+                </div>
               );
-            })}
-          </ul>
-        </div>
-      ))}
+            })()}
+            <ul>
+              {current.items.map((item) => (
+                <li key={item.key} className="flex items-center gap-4 border-b border-border py-4 last:border-0">
+                  {featureRow(item, item.label, null)}
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+      </div>
       <PresenceFor value={change}>{(kept, o) => <ChangeDialog scope={scope} change={kept} open={o} onClose={() => setChange(null)} />}</PresenceFor>
     </section>
   );
