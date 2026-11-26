@@ -98,22 +98,29 @@ export async function sendOwnerEmail(input: OwnerEmailInput): Promise<ActionResu
 
   let sent = 0;
   let failed = 0;
+  /** Why the first email that failed didn't go, shown to the sender. */
+  let reason: string | undefined;
   if (v.kind === "password_reset") {
     if (people.length > 50) return { ok: false, message: "Send reset links to 50 people or fewer at a time." };
     for (const p of people) {
       if (!p.userId) {
         failed++;
+        reason ??= `${p.name} has no login yet, so there's no password to reset.`;
         continue;
       }
       const url = await ownerResetLink(p.userId);
       const m = passwordResetEmail({ name: p.name, url, validForMs: INVITE_TTL_MS, requestedBy: "CarVolf" });
-      if ((await sendEmail({ ...m, to: p.email, tag: "owner_password_reset" })).sent) sent++;
-      else failed++;
+      const r = await sendEmail({ ...m, to: p.email, tag: "owner_password_reset" });
+      if (r.sent) sent++;
+      else {
+        failed++;
+        reason ??= r.reason;
+      }
     }
   } else {
     const signature = await signatureFor(v, ctx.user.id);
     const msgs: Outgoing[] = people.map((p) => ({ ...messageFor(v, p, signature), to: p.email, tag: `owner_${v.kind}` }));
-    ({ sent, failed } = await sendEmailBatch(msgs));
+    ({ sent, failed, reason } = await sendEmailBatch(msgs));
   }
 
   const subject = v.kind === "password_reset" ? "Reset your CarVolf Garage password" : v.subject!;
@@ -123,9 +130,9 @@ export async function sendOwnerEmail(input: OwnerEmailInput): Promise<ActionResu
       action: "create",
       entityType: "owner_email",
       summary: `Sent "${subject}" (${OWNER_EMAIL_KIND_LABELS[v.kind]}) to ${peopleLabel(people.length, typed)}: ${sent} sent, ${failed} not sent`,
-      after: { kind: v.kind, audience: v.audience, sent, failed },
+      after: { kind: v.kind, audience: v.audience, sent, failed, ...(reason ? { reason } : {}) },
     });
   });
-  if (!sent) return { ok: false, message: failed ? "Nothing was sent. Check that email is set up (Console Settings → Emails)." : "Nothing to send." };
-  return { ok: true, data: { sent, failed }, message: `Sent to ${peopleLabel(sent, typed)}${failed ? `; ${failed} couldn't be sent` : ""}.` };
+  if (!sent) return { ok: false, message: failed ? `Nothing was sent. ${reason ?? "Check that email is set up (Console Settings → Emails)."}` : "Nothing to send." };
+  return { ok: true, data: { sent, failed }, message: `Sent to ${peopleLabel(sent, typed)}.${failed ? ` ${failed} couldn't be sent. ${reason ?? ""}`.trimEnd() : ""}` };
 }
