@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { notify } from "@/features/notifications/notify";
 import { and, eq, inArray, isNull } from "drizzle-orm";
 import { db } from "@/server/db";
 import { part, supplier } from "@/server/db/schema";
@@ -61,6 +62,16 @@ export async function recordPartIn(input: RecordPartInInput): Promise<ActionResu
         entityId: ctx.branch.id,
         summary: `Recorded part in: ${what}${sup ? ` from ${sup.name}` : ""}${v.billNo ? ` (bill ${v.billNo})` : ""}`,
         after: { supplierId: sup?.id ?? null, billNo: v.billNo ?? null, lines: v.lines },
+      });
+      // One notification for the whole receipt, not one per line.
+      await notify(tx, ctx, {
+        event: "stock_updated",
+        module: "inventory",
+        branchId: ctx.branch.id,
+        title: `Part in: ${what}`,
+        body: [sup ? `From ${sup.name}` : null, v.billNo ? `Bill ${v.billNo}` : null, ctx.branch.name].filter(Boolean).join(" · "),
+        entityType: v.lines.length === 1 ? "part" : "stock",
+        entityId: v.lines.length === 1 ? v.lines[0]!.partId : ctx.branch.id,
       });
     });
   } catch (err) {

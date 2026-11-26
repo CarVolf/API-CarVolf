@@ -67,6 +67,8 @@ export function notificationHref(n: { type: string; entityType: string | null; e
     case "job":
       if (n.type === "vehicle_ready") return `/delivery/${id}`;
       if (n.type === "rwr") return `/rwr`;
+      // Delivered vehicles and their ratings live under Completed Jobs.
+      if (n.type === "vehicle_delivered" || n.type === "rating_received") return `/completed/${id}`;
       return `/check-in?job=${id}`;
     case "estimate":
       return `/estimates/${id}`;
@@ -78,6 +80,10 @@ export function notificationHref(n: { type: string; entityType: string | null; e
       return `/payments/receipts/${id}`;
     case "part":
       return `/inventory/parts/${id}`;
+    case "purchase_order":
+      return `/inventory/purchase-orders/${id}`;
+    case "stock":
+      return "/inventory/part-in";
     default:
       return null;
   }
@@ -87,6 +93,7 @@ export function notificationHref(n: { type: string; entityType: string | null; e
 export function notificationModule(n: { type: string; entityType: string | null }): ModuleKey | null {
   switch (n.entityType) {
     case "job":
+      if (n.type === "vehicle_delivered" || n.type === "rating_received") return "completed";
       return n.type === "vehicle_ready" ? "delivery" : n.type === "rwr" ? "rwr" : "check_in";
     case "estimate":
       return "estimates";
@@ -97,6 +104,8 @@ export function notificationModule(n: { type: string; entityType: string | null 
     case "payment":
       return "payments";
     case "part":
+    case "purchase_order":
+    case "stock":
       return "inventory";
     default:
       return null;

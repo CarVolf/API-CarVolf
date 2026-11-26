@@ -6,6 +6,7 @@ import { customer, garage, job, jobRating, vehicle } from "@/server/db/schema";
 import { garageAppUrl } from "@/env";
 import { getBrandAssets } from "@/features/platform/branding/queries";
 import { maskRegistration } from "./schemas";
+import { notify } from "@/features/notifications/notify";
 
 /*
  * Customer ratings of completed visits. The garage shares a link (WhatsApp or a QR); the link's
@@ -78,7 +79,17 @@ export type SaveRatingResult = "saved" | "not_found" | "already" | "wrong_phone"
 export async function saveRating(token: string, v: { phoneLast4: string; serviceRating: number; garageRating: number; comment: string | null }): Promise<SaveRatingResult> {
   return db.transaction(async (tx) => {
     const [r] = await tx
-      .select({ id: jobRating.id, submittedAt: jobRating.submittedAt, phone: customer.phone, whatsapp: customer.whatsapp })
+      .select({
+        id: jobRating.id,
+        submittedAt: jobRating.submittedAt,
+        phone: customer.phone,
+        whatsapp: customer.whatsapp,
+        garageId: job.garageId,
+        jobId: job.id,
+        jobNumber: job.jobNumber,
+        branchId: job.branchId,
+        customerName: customer.name,
+      })
       .from(jobRating)
       .innerJoin(job, eq(job.id, jobRating.jobId))
       .innerJoin(customer, eq(customer.id, job.customerId))
@@ -92,6 +103,18 @@ export async function saveRating(token: string, v: { phoneLast4: string; service
       .update(jobRating)
       .set({ serviceRating: v.serviceRating, garageRating: v.garageRating, comment: v.comment, submittedAt: new Date(), updatedAt: new Date() })
       .where(eq(jobRating.id, r.id)); // tenant-scope: the row found by its token above
+    // No signed-in person: the customer rated from their link, so nobody is skipped.
+    const low = Math.min(v.serviceRating, v.garageRating) <= 2;
+    await notify(tx, { user: null, garage: { id: r.garageId } }, {
+      event: "rating_received",
+      module: "completed",
+      branchId: r.branchId,
+      severity: low ? "warning" : "info",
+      title: `${r.customerName} rated ${r.jobNumber}: ${v.serviceRating}★ service, ${v.garageRating}★ garage`,
+      body: v.comment ? `“${v.comment.slice(0, 140)}${v.comment.length > 140 ? "…" : ""}”` : null,
+      entityType: "job",
+      entityId: r.jobId,
+    });
     return "saved";
   });
 }

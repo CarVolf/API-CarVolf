@@ -333,6 +333,15 @@ export async function approveEstimate(tx: Tx, ctx: ServiceActor, estimateId: str
     entityId: e.id,
     summary: `Customer approved ${label} (${workOrder.created ? "opened" : "updated"} job card ${workOrder.number})`,
   });
+  await notify(tx, ctx, {
+    event: "estimate_decided",
+    module: "estimates",
+    branchId: j.branchId,
+    title: `Estimate ${label} approved`,
+    body: `Job card ${workOrder.number} ${workOrder.created ? "opened" : "updated"} · ${j.jobNumber}`,
+    entityType: "estimate",
+    entityId: e.id,
+  });
   return { label, workOrder, jobStage: j.stage };
 }
 
@@ -359,6 +368,16 @@ export async function rejectEstimate(tx: Tx, ctx: ServiceActor, estimateId: stri
     note,
   });
   await logActivity(tx, ctx, { action: "reject", entityType: "estimate", entityId: e.id, summary: `Customer rejected ${label}: ${reasonText}${note ? ` (${note})` : ""}` });
+  await notify(tx, ctx, {
+    event: "estimate_decided",
+    module: "estimates",
+    branchId: j.branchId,
+    severity: "warning",
+    title: `Estimate ${label} rejected`,
+    body: `${RWR_REASONS[input.reason]}${note ? `: ${note}` : ""} · ${j.jobNumber}`,
+    entityType: "estimate",
+    entityId: e.id,
+  });
 
   const sheet = await findWorkOrderForJob(tx, g, e.jobId);
   if (sheet) return { label, rwr: false, workOrderNumber: sheet.number };

@@ -112,6 +112,10 @@ export const ALERT_EVENTS = [
   "payment_received",
   "payment_due",
   "low_stock",
+  "stock_updated",
+  "estimate_decided",
+  "vehicle_delivered",
+  "rating_received",
   "daily_summary",
 ] as const;
 export type AlertEvent = (typeof ALERT_EVENTS)[number];
@@ -124,6 +128,10 @@ export const ALERT_EVENT_LABELS: Record<AlertEvent, string> = {
   payment_received: "Payment Received",
   payment_due: "Payment Due",
   low_stock: "Low Stock",
+  stock_updated: "Stock Updated",
+  estimate_decided: "Estimate Approved or Rejected",
+  vehicle_delivered: "Vehicle Delivered",
+  rating_received: "Rating Received",
   daily_summary: "Daily Summary",
 };
 
@@ -149,6 +157,11 @@ const DEFAULT_CHANNELS: Record<AlertEvent, AlertChannels> = {
   payment_received: { email: true, whatsapp: true, sms: false, push: false },
   payment_due: { email: true, whatsapp: true, sms: false, push: false },
   low_stock: { email: true, whatsapp: false, sms: false, push: true },
+  // In-app only by default: these happen often, and nothing sends them by email yet.
+  stock_updated: { email: false, whatsapp: false, sms: false, push: true },
+  estimate_decided: { email: false, whatsapp: false, sms: false, push: true },
+  vehicle_delivered: { email: false, whatsapp: false, sms: false, push: true },
+  rating_received: { email: false, whatsapp: false, sms: false, push: true },
   daily_summary: { email: true, whatsapp: false, sms: false, push: false },
 };
 

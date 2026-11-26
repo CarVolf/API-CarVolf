@@ -4,6 +4,7 @@ import { branch, part, purchaseOrder, purchaseOrderLine, supplier } from "@/serv
 import { allocateNumber } from "@/server/db/sequence";
 import type { Tx } from "@/server/db/types";
 import { logActivity } from "@/server/audit";
+import { notify } from "@/features/notifications/notify";
 import type { GarageContext } from "@/server/auth/session";
 import { receiveStock } from "@/server/inventory/stock";
 import { fromMilli, toMilli } from "@/lib/quantity";
@@ -337,6 +338,15 @@ export async function receivePurchaseOrder(
     summary: `Received ${received.length} item${received.length === 1 ? "" : "s"} on ${po.number} (${purchaseOrderStatus[status].label})`,
     before: { status: po.status },
     after: { status, received, reservedForJobs },
+  });
+  await notify(tx, ctx, {
+    event: "stock_updated",
+    module: "inventory",
+    branchId: po.branchId,
+    title: `Stock received on ${po.number}`,
+    body: `${received.length === 1 ? `${received[0]!.quantity} × ${received[0]!.part}` : `${received.length} parts`} · ${purchaseOrderStatus[status].label}`,
+    entityType: "purchase_order",
+    entityId: id,
   });
   return { number: po.number, status, reservedForJobs };
 }

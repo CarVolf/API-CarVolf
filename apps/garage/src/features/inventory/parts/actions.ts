@@ -1,6 +1,7 @@
 "use server";
 
 import { and, eq, gt, isNull, sql } from "drizzle-orm";
+import { notify } from "@/features/notifications/notify";
 import { z } from "zod";
 import { db } from "@/server/db";
 import { garagePartBrand, garagePartCategory, part, partBrandMaster, partCategoryMaster, partCompatibility, stockLevel } from "@/server/db/schema";
@@ -244,6 +245,15 @@ export async function adjustPartStock(input: AdjustStockInput): Promise<ActionRe
         entityId: v.partId,
         summary: `${v.direction === "add" ? "Added" : "Removed"} ${formatQty(v.quantity, p.unit)} of ${p.name} (${STOCK_REASON_LABELS[v.reason]}) at ${ctx.branch.name}`,
         after: { quantity: signed, reason: v.reason, onHand: l.onHand },
+      });
+      await notify(tx, ctx, {
+        event: "stock_updated",
+        module: "inventory",
+        branchId: ctx.branch.id,
+        title: `Stock ${v.direction === "add" ? "added" : "removed"}: ${p.name}`,
+        body: `${v.direction === "add" ? "+" : "−"}${formatQty(v.quantity, p.unit)} (${STOCK_REASON_LABELS[v.reason]}) · ${formatQty(l.onHand, p.unit)} on hand at ${ctx.branch.name}`,
+        entityType: "part",
+        entityId: v.partId,
       });
       return l;
     });
