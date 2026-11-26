@@ -25,7 +25,8 @@ export function proxy(request: NextRequest) {
 }
 
 export const config = {
-  // Everything except public pages, auth API, the health check, cron jobs (own secret), static files and brand assets.
+  // Everything except public pages, auth API, the health check, cron jobs (own secret), static files,
+  // brand assets and email artwork (email/: email apps fetch the illustrations and stripe signed out).
   // Security headers come from next.config.ts, so they reach excluded paths too.
-  matcher: ["/((?!login|forgot-password|reset-password|set-password|no-access|v/|r/|unsubscribe|design-system|api/auth|api/health|api/cron/|_next/|brand/|icon.png|apple-icon.png|favicon).*)"],
+  matcher: ["/((?!login|forgot-password|reset-password|set-password|no-access|v/|r/|unsubscribe|design-system|api/auth|api/health|api/cron/|_next/|brand/|email/|icon.png|apple-icon.png|favicon).*)"],
 };

@@ -1,5 +1,4 @@
 import "server-only";
-import sharp from "sharp";
 import { readConsoleSetting } from "@/features/platform/console-settings/store";
 import { contentMatchesType } from "@/lib/images";
 export { shownSize } from "./schemas";
@@ -67,6 +66,9 @@ export async function signaturePng(bytes: Buffer, type: string): Promise<{ png: 
   if (!(SIGNATURE_TYPES as readonly string[]).includes(type)) throw new SignatureImageError("Use a PNG or SVG image (JPG and WebP work too).");
   if (!contentMatchesType(bytes, type)) throw new SignatureImageError("That file isn't a valid image of its type. Export it again as PNG or SVG.");
   try {
+    // Loaded only when an image is uploaded: sharp is a large native module, and importing it at
+    // the top would load it with every page that reads signatures.
+    const { default: sharp } = await import("sharp");
     // SVGs are drawn at a high density so small artboards stay sharp once scaled.
     const img = sharp(bytes, type === "image/svg+xml" ? { density: 300 } : {}).rotate();
     const { data, info } = await img
