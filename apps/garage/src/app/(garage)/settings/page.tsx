@@ -13,13 +13,20 @@ import { TaxRatesTable } from "@/features/settings/tax-rates";
 import { WorkflowForm } from "@/features/settings/workflow-form";
 import { can } from "@/lib/access";
 import { requireModule } from "@/server/auth/session";
-import { DepartmentsForm } from "@/features/settings/departments-form";
+import { listRoles } from "@/features/staff/queries";
+import { NewRoleButton, RolesTable } from "@/features/staff/roles-table";
 
 export const metadata: Metadata = { title: "Settings" };
 
-export default async function SettingsPage() {
+const TABS = ["company", "workflow", "roles", "tax", "numbering", "alerts"] as const;
+
+export default async function SettingsPage({ searchParams }: PageProps<"/settings">) {
   const ctx = await requireModule("settings");
-  const data = await getSettingsData();
+  // Roles (what each role can open and change) need the staff Settings right, as before in Staff.
+  const canManageRoles = can(ctx.access, "staff", "settings");
+  const [data, roles, sp] = await Promise.all([getSettingsData(), canManageRoles ? listRoles() : Promise.resolve([]), searchParams]);
+  // ?tab= opens a tab directly (Settings → Roles is linked from role pages).
+  const tab = TABS.find((t) => t === sp.tab && (t !== "roles" || canManageRoles)) ?? "company";
   const c = data.company;
   const gstinRequest = data.pending.gstin;
   const canEdit = can(ctx.access, "settings", "edit");
@@ -27,14 +34,14 @@ export default async function SettingsPage() {
 
   return (
     <>
-      <PageHeader title="Settings" description="Company, departments, GST and alerts." />
+      <PageHeader title="Settings" description="Company, roles, GST and alerts." />
       <PageTabs section="settings" access={ctx.access} label="Settings" />
-      <Tabs defaultValue="company">
+      <Tabs defaultValue={tab}>
         <TabsList>
           <TabsTrigger value="company">Company</TabsTrigger>
           {/* Service workflow (Check-In, Inspections, QC) is set by CarVolf, in support mode only. */}
           {ctx.support && <TabsTrigger value="workflow">Workflow</TabsTrigger>}
-          <TabsTrigger value="departments">Departments</TabsTrigger>
+          {canManageRoles && <TabsTrigger value="roles">Roles</TabsTrigger>}
           <TabsTrigger value="tax">Tax</TabsTrigger>
           {ctx.support && <TabsTrigger value="numbering">Numbering</TabsTrigger>}
           <TabsTrigger value="alerts">Alerts</TabsTrigger>
@@ -69,9 +76,17 @@ export default async function SettingsPage() {
           <TaxRatesTable rows={data.rates} canEdit={canConfigure} />
         </TabsContent>
 
-        <TabsContent value="departments" className="mt-4">
-          <DepartmentsForm departments={data.departments} canEdit={canConfigure} />
-        </TabsContent>
+        {canManageRoles && (
+          <TabsContent value="roles" className="mt-4 flex flex-col gap-3">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <p className="text-sm text-muted-foreground">What each role can open and change. Pick a role for each person in Staff.</p>
+              <NewRoleButton roles={roles.map((r) => ({ id: r.id, name: r.name }))} />
+            </div>
+            <Card className="gap-0 py-0">
+              <RolesTable rows={roles} />
+            </Card>
+          </TabsContent>
+        )}
 
         {ctx.support && (
           <TabsContent value="numbering" className="mt-4 flex flex-col gap-3">

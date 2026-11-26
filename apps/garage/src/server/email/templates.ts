@@ -1,7 +1,7 @@
 import "server-only";
 import { garageAppUrl } from "@/env";
 import { formatDate, formatINR } from "@/lib/format";
-import { renderEmail, type EmailBlock, type EmailBrand, type RenderedEmail } from "./layout";
+import { renderEmail, type EmailArt, type EmailBlock, type EmailBrand, type RenderedEmail } from "./layout";
 
 /*
  * Every email CarVolf sends, as content for the shared layout. Account emails carry CarVolf's
@@ -9,6 +9,8 @@ import { renderEmail, type EmailBlock, type EmailBrand, type RenderedEmail } fro
  */
 
 const abs = (url: string) => (/^https?:\/\//i.test(url) ? url : new URL(url, garageAppUrl()).toString());
+/** An illustration from public/email, by its absolute URL. */
+const art = (name: EmailArt) => ({ name, url: abs(`/email/${name}.png`) });
 
 export function carvolfBrand(): EmailBrand {
   return {
@@ -16,6 +18,7 @@ export function carvolfBrand(): EmailBrand {
     logoUrl: abs("/brand/carvolf-logo-email.png"),
     footer: ["Garage management for Indian workshops", new URL(garageAppUrl()).host],
     poweredBy: false,
+    stripeBase: abs("/email/"),
   };
 }
 
@@ -27,6 +30,7 @@ export function garageBrand(g: GarageSender): EmailBrand {
     logoUrl: g.iconUrl ? abs(g.iconUrl) : null,
     footer: [g.address ?? "", [g.phone, g.email].filter(Boolean).join(" · ")].filter(Boolean),
     poweredBy: true,
+    stripeBase: abs("/email/"),
   };
 }
 
@@ -40,6 +44,8 @@ export function inviteEmail(p: { name: string; garageName: string | null; roleNa
   const where = p.garageName ? p.garageName : "the CarVolf console";
   return renderEmail(carvolfBrand(), {
     subject: p.garageName ? `You're invited to ${p.garageName} on CarVolf Garage` : "Your CarVolf console account",
+    art: art("invite"),
+    eyebrow: "Invitation",
     preheader: `Set your password to start using ${where}.`,
     heading: p.garageName ? `Join ${p.garageName}` : "Set up your console account",
     greeting: `Hi ${p.name},`,
@@ -56,6 +62,8 @@ export function inviteEmail(p: { name: string; garageName: string | null; roleNa
 export function passwordResetEmail(p: { name: string; url: string; validForMs: number; requestedBy?: string | null }): RenderedEmail {
   return renderEmail(carvolfBrand(), {
     subject: "Reset your CarVolf Garage password",
+    art: art("password"),
+    eyebrow: "Password Reset",
     preheader: "Choose a new password with this one-time link.",
     heading: "Reset your password",
     greeting: `Hi ${p.name},`,
@@ -114,6 +122,8 @@ export function documentEmail(
   }
   return renderEmail(garageBrand(sender), {
     subject: `${noun} ${p.number} from ${sender.name}${total ? ` · ${formatINR(total.paise / 100)}` : ""}`,
+    art: art(p.kind),
+    eyebrow: noun,
     preheader: `${noun} ${p.number} for your ${p.vehicle}${total ? `: ${formatINR(total.paise / 100)}` : ""}.`,
     heading: `${noun} ${p.number}`,
     greeting: `Dear ${p.customerName},`,
@@ -124,6 +134,8 @@ export function documentEmail(
 }
 
 export type JobEvent = "checked_in" | "estimate_ready" | "ready_for_delivery";
+
+const JOB_ART: Record<JobEvent, EmailArt> = { checked_in: "checkin", estimate_ready: "estimate", ready_for_delivery: "ready" };
 
 const JOB_COPY: Record<JobEvent, { subject: string; heading: string; text: string }> = {
   checked_in: { subject: "Your vehicle is checked in", heading: "We've received your vehicle", text: "Your vehicle is checked in. We'll keep you posted as the work goes on." },
@@ -139,6 +151,8 @@ export function jobUpdateEmail(
   const copy = JOB_COPY[p.event];
   return renderEmail(garageBrand(sender), {
     subject: `${copy.subject} · ${p.vehicle}`,
+    art: art(JOB_ART[p.event]),
+    eyebrow: "Job Update",
     preheader: `${copy.text} Job ID ${p.jobNumber}.`,
     heading: copy.heading,
     greeting: `Dear ${p.customerName},`,
@@ -156,6 +170,8 @@ export function jobUpdateEmail(
 export function ratingRequestEmail(sender: GarageSender, p: { customerName: string; vehicle: string; jobNumber: string; url: string }): RenderedEmail {
   return renderEmail(garageBrand(sender), {
     subject: `How was your visit to ${sender.name}?`,
+    art: art("rating"),
+    eyebrow: "Your Feedback",
     preheader: `Rate the service on your ${p.vehicle}. It takes a few seconds.`,
     heading: "Thank you for your visit",
     greeting: `Dear ${p.customerName},`,
@@ -173,11 +189,15 @@ export function ratingRequestEmail(sender: GarageSender, p: { customerName: stri
 export const OWNER_EMAIL_KINDS = ["update", "approval", "offer", "password_reset"] as const;
 export type OwnerEmailKind = (typeof OWNER_EMAIL_KINDS)[number];
 
+const OWNER_ART: Record<Exclude<OwnerEmailKind, "password_reset">, EmailArt> = { update: "update", approval: "approved", offer: "offer" };
+const OWNER_EYEBROW: Record<Exclude<OwnerEmailKind, "password_reset">, string> = { update: "CarVolf Update", approval: "Approval Notice", offer: "Offer" };
+
 /** An update, approval notice or offer from CarVolf to a Garage Admin. */
 export function ownerMessageEmail(p: {
   kind: Exclude<OwnerEmailKind, "password_reset">;
-  name: string;
-  garageName: string;
+  /** Null for a typed address: no name, no garage. */
+  name: string | null;
+  garageName: string | null;
   subject: string;
   heading: string;
   message: string;
@@ -185,6 +205,8 @@ export function ownerMessageEmail(p: {
   offerCode?: string | null;
   validTill?: Date | string | null;
   unsubscribeUrl?: string | null;
+  /** The sender's sign-off and image (shown size; the URL may be a stored /uploads path). */
+  signature?: { text: string | null; image: { url: string; width: number; height: number } | null } | null;
 }): RenderedEmail {
   const blocks: EmailBlock[] = p.message
     .split(/\n{2,}/)
@@ -195,13 +217,17 @@ export function ownerMessageEmail(p: {
   else if (p.validTill) blocks.push({ kind: "note", text: `Valid till ${formatDate(p.validTill)}.` });
   return renderEmail(carvolfBrand(), {
     subject: p.subject,
+    art: art(OWNER_ART[p.kind]),
+    eyebrow: OWNER_EYEBROW[p.kind],
     preheader: p.message.replace(/\s+/g, " ").slice(0, 120),
     heading: p.heading,
-    greeting: `Hi ${p.name},`,
+    greeting: p.name ? `Hi ${p.name},` : "Hello,",
     blocks,
     cta: p.cta ?? undefined,
-    after:
-      p.kind === "offer"
+    signature: p.signature ? { text: p.signature.text, image: p.signature.image ? { ...p.signature.image, url: abs(p.signature.image.url) } : null } : undefined,
+    after: !p.garageName
+      ? "Sent to you by CarVolf."
+      : p.kind === "offer"
         ? `You're getting this because ${p.garageName} uses CarVolf Garage.${p.unsubscribeUrl ? ` Don't want offers? Unsubscribe: ${p.unsubscribeUrl}` : ""}`
         : `Sent to the Garage Admins of ${p.garageName}.`,
   });
@@ -211,6 +237,8 @@ export function ownerMessageEmail(p: {
 export function garageApprovedEmail(p: { name: string; garageName: string; garageCode: string; status: string; signInUrl: string }): RenderedEmail {
   return renderEmail(carvolfBrand(), {
     subject: `${p.garageName} is approved on CarVolf Garage`,
+    art: art("approved"),
+    eyebrow: "Approval Notice",
     preheader: "Your garage is approved. Sign in to start creating job cards.",
     heading: "Your garage is approved",
     greeting: `Hi ${p.name},`,

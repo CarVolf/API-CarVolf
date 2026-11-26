@@ -45,7 +45,7 @@ export default async function StaffPage({ searchParams }: PageProps<"/staff">) {
     <>
       <PageHeader title="Staff" description={headline} />
       <PageTabs
-        tabs={staffTabs(settings)}
+        tabs={staffTabs()}
         label="Staff sections"
         actions={
           <>

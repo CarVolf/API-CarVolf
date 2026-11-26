@@ -10,12 +10,13 @@ import { sendEmail, sendEmailBatch, type Outgoing } from "@/server/email/send";
 import { ownerMessageEmail, passwordResetEmail } from "@/server/email/templates";
 import { INVITE_TTL_MS } from "@/features/staff/invite-token";
 import { unsubscribeUrl } from "@/server/email/unsubscribe";
-import { audienceSchema, OWNER_EMAIL_KIND_LABELS, ownerEmailSchema, type OwnerEmailInput, type OwnerEmailValues } from "./schemas";
-import { ownerRecipients, ownerResetLink, type OwnerRecipient } from "./service";
+import { audienceSchema, OWNER_EMAIL_KIND_LABELS, ownerEmailSchema, peopleLabel, type OwnerEmailInput, type OwnerEmailValues } from "./schemas";
+import { ownerResetLink, recipientsFor, type OwnerRecipient, type Recipient } from "./service";
+import { readSignatures, shownSize } from "./signature";
 
 /*
- * Owner Emails: a Super Admin writes to Garage Admins (updates, approval notices, offers) or
- * sends password reset links. Each send is recorded with its counts.
+ * Emails: a Super Admin writes to Garage Admins (updates, approval notices, offers), to
+ * addresses they type (updates and notices), or sends password reset links. Each send is recorded with its counts.
  */
 
 async function superAdmin(): Promise<PlatformContext | ActionResult<never>> {
@@ -28,7 +29,17 @@ async function superAdmin(): Promise<PlatformContext | ActionResult<never>> {
 }
 const refused = (v: PlatformContext | ActionResult<never>): v is ActionResult<never> => "ok" in v;
 
-function messageFor(v: OwnerEmailValues, to: OwnerRecipient) {
+type Signature = { text: string | null; image: { url: string; width: number; height: number } | null } | null;
+
+/** The sign-off to add: the text typed now and the chosen saved signature's image, or nothing. */
+async function signatureFor(v: OwnerEmailValues, userId: string): Promise<Signature> {
+  if (!v.signature) return null;
+  const saved = v.signatureId ? (await readSignatures(userId)).find((s) => s.id === v.signatureId) : undefined;
+  const image = saved?.image ? { url: saved.image.url, ...shownSize(saved.image) } : null;
+  return v.signatureText || image ? { text: v.signatureText, image } : null;
+}
+
+function messageFor(v: OwnerEmailValues, to: Recipient, signature: Signature) {
   if (v.kind === "password_reset") throw new Error("reset emails are built per person");
   return ownerMessageEmail({
     kind: v.kind,
@@ -40,18 +51,19 @@ function messageFor(v: OwnerEmailValues, to: OwnerRecipient) {
     cta: v.ctaLabel && v.ctaUrl ? { label: v.ctaLabel, url: v.ctaUrl } : null,
     offerCode: v.offerCode,
     validTill: v.validTill,
-    unsubscribeUrl: v.kind === "offer" ? unsubscribeUrl(to.garageId) : null,
+    unsubscribeUrl: v.kind === "offer" && to.garageId ? unsubscribeUrl(to.garageId) : null,
+    signature,
   });
 }
 
-/** How many Garage Admins the audience reaches. */
+/** How many Garage Admins (or typed addresses) the audience reaches. */
 export async function countOwnerRecipients(input: { kind: string; audience: unknown }): Promise<ActionResult<{ people: number; garages: number }>> {
   const ctx = await superAdmin();
   if (refused(ctx)) return ctx;
   const a = audienceSchema.safeParse(input.audience);
   if (!a.success) return { ok: true, data: { people: 0, garages: 0 } };
-  const list = await ownerRecipients(a.data, { offer: input.kind === "offer" });
-  return { ok: true, data: { people: list.length, garages: new Set(list.map((r) => r.garageId)).size } };
+  const list = await recipientsFor(a.data, { offer: input.kind === "offer" });
+  return { ok: true, data: { people: list.length, garages: new Set(list.flatMap((r) => r.garageId ?? [])).size } };
 }
 
 /** The email as the first recipient (or a sample garage) will see it. */
@@ -66,7 +78,9 @@ export async function previewOwnerEmail(input: OwnerEmailInput): Promise<ActionR
     const m = passwordResetEmail({ name: sample.name, url: "https://garage.carvolf.com/set-password?token=…", validForMs: INVITE_TTL_MS, requestedBy: "CarVolf" });
     return { ok: true, data: { subject: m.subject, html: m.html } };
   }
-  const m = messageFor(v, sample);
+  // Typed addresses get no name and no garage line, so preview them that way.
+  const to: Recipient = v.audience.type === "emails" ? { garageId: null, garageName: null, garageCode: null, name: null, email: v.audience.emails[0] ?? "name@example.com", userId: null } : sample;
+  const m = messageFor(v, to, await signatureFor(v, ctx.user.id));
   return { ok: true, data: { subject: m.subject, html: m.html } };
 }
 
@@ -78,8 +92,9 @@ export async function sendOwnerEmail(input: OwnerEmailInput): Promise<ActionResu
   const parsed = ownerEmailSchema.safeParse(input);
   if (!parsed.success) return { ok: false, message: "Check the highlighted fields.", fieldErrors: fieldErrorsFrom(parsed.error) };
   const v = parsed.data;
-  const people = await ownerRecipients(v.audience, { offer: v.kind === "offer" });
+  const people = await recipientsFor(v.audience, { offer: v.kind === "offer" });
   if (!people.length) return { ok: false, message: "No Garage Admins with an email match. Change who it goes to." };
+  const typed = v.audience.type === "emails";
 
   let sent = 0;
   let failed = 0;
@@ -96,7 +111,8 @@ export async function sendOwnerEmail(input: OwnerEmailInput): Promise<ActionResu
       else failed++;
     }
   } else {
-    const msgs: Outgoing[] = people.map((p) => ({ ...messageFor(v, p), to: p.email, tag: `owner_${v.kind}` }));
+    const signature = await signatureFor(v, ctx.user.id);
+    const msgs: Outgoing[] = people.map((p) => ({ ...messageFor(v, p, signature), to: p.email, tag: `owner_${v.kind}` }));
     ({ sent, failed } = await sendEmailBatch(msgs));
   }
 
@@ -106,10 +122,10 @@ export async function sendOwnerEmail(input: OwnerEmailInput): Promise<ActionResu
     await logPlatformActivity(tx, ctx, null, {
       action: "create",
       entityType: "owner_email",
-      summary: `Sent "${subject}" (${OWNER_EMAIL_KIND_LABELS[v.kind]}) to ${people.length} Garage Admin${people.length === 1 ? "" : "s"}: ${sent} sent, ${failed} not sent`,
+      summary: `Sent "${subject}" (${OWNER_EMAIL_KIND_LABELS[v.kind]}) to ${peopleLabel(people.length, typed)}: ${sent} sent, ${failed} not sent`,
       after: { kind: v.kind, audience: v.audience, sent, failed },
     });
   });
   if (!sent) return { ok: false, message: failed ? "Nothing was sent. Check that email is set up (Console Settings → Emails)." : "Nothing to send." };
-  return { ok: true, data: { sent, failed }, message: `Sent to ${sent} Garage Admin${sent === 1 ? "" : "s"}${failed ? `; ${failed} couldn't be sent` : ""}.` };
+  return { ok: true, data: { sent, failed }, message: `Sent to ${peopleLabel(sent, typed)}${failed ? `; ${failed} couldn't be sent` : ""}.` };
 }

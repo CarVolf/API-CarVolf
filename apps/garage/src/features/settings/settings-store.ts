@@ -6,7 +6,7 @@ import { enabledModules, WORKFLOW_MODULES, type WorkflowModule } from "@/lib/acc
 import { LIVE_SUBSCRIPTION_STATUSES } from "@/features/subscription/rules";
 import type { DbOrTx } from "@/server/db/types";
 import { alertDefaults, documentDefaults } from "@/features/platform/console-settings/store";
-import { parseAlertSettings, parseDepartments, parseDocumentSettings, parseWorkflowSettings, type AlertSettings, type DocumentSettings, type WorkflowSettings } from "./settings-schemas";
+import { parseAlertSettings, parseDocumentSettings, parseWorkflowSettings, type AlertSettings, type DocumentSettings, type WorkflowSettings } from "./settings-schemas";
 
 /*
  * Read access to garage_setting rows for any phase (estimates read estimateValidityDays,
@@ -14,7 +14,8 @@ import { parseAlertSettings, parseDepartments, parseDocumentSettings, parseWorkf
  * typed object: missing rows and fields fall back to the defaults in settings-schemas.ts.
  */
 
-export const SETTING_KEYS = { documents: "documents", alerts: "alerts", workflow: "workflow", departments: "departments" } as const;
+// "departments" rows may still exist from before Settings → Roles; nothing reads them now.
+export const SETTING_KEYS = { documents: "documents", alerts: "alerts", workflow: "workflow" } as const;
 export type SettingKey = (typeof SETTING_KEYS)[keyof typeof SETTING_KEYS];
 
 async function readSetting(garageId: string, key: SettingKey, tx: DbOrTx = db): Promise<unknown> {
@@ -35,11 +36,6 @@ export async function getDocumentSettings(garageId: string, tx?: DbOrTx): Promis
 export async function getAlertSettings(garageId: string, tx?: DbOrTx): Promise<AlertSettings> {
   const own = await readSetting(garageId, SETTING_KEYS.alerts, tx);
   return own === undefined ? alertDefaults(tx) : parseAlertSettings(own);
-}
-
-/** The garage's departments, for the staff form. */
-export async function getDepartments(garageId: string, tx?: DbOrTx): Promise<string[]> {
-  return parseDepartments(await readSetting(garageId, SETTING_KEYS.departments, tx));
 }
 
 /** Optional service steps (Check-In, Inspections, QC) this garage has switched on. */

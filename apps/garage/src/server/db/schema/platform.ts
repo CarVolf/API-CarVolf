@@ -85,7 +85,7 @@ export const addon = pgTable("addon", {
 });
 
 /** Platform branding (Powered-by seal etc.). Single row keyed by "default". */
-/** One email a Super Admin sent to Garage Admins (Owner Emails), for the history. */
+/** One email a Super Admin sent from Emails (to Garage Admins or typed addresses), for the history. */
 export const ownerEmail = pgTable("owner_email", {
   id: pk(),
   /** update, approval, offer, password_reset */

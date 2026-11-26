@@ -1,11 +1,12 @@
 "use client";
 
-import { useEffect, useMemo, useState, useTransition } from "react";
+import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { Search, Send } from "lucide-react";
+import { AtSign, BadgeCheck, BadgeIndianRupee, Building2, CheckSquare, KeyRound, ListFilter, Megaphone, Search, Send, TicketPercent, type LucideIcon } from "lucide-react";
 import { FormField } from "@/components/forms/form-field";
-import { DatePickerInput, SelectInput } from "@/components/forms/fields";
+import { DatePickerInput } from "@/components/forms/fields";
+import { RadioCard } from "@/components/carvolf/radio-card";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -16,49 +17,80 @@ import { Textarea } from "@/components/ui/textarea";
 import { garageStatus } from "@/config/status";
 import { GARAGE_STATUSES } from "@/features/platform/garages/schemas";
 import { countOwnerRecipients, previewOwnerEmail, sendOwnerEmail } from "./actions";
-import { OWNER_EMAIL_KIND_LABELS, type OwnerEmailInput, type OwnerEmailKindKey } from "./schemas";
+import { PRESETS } from "./defaults";
+import { EmailAddressInput } from "./email-address-input";
+import { SignatureBox, type SavedSignature } from "./signature-box";
+import { MAX_TYPED_EMAILS, OWNER_EMAIL_KIND_LABELS, peopleLabel, type OwnerEmailInput, type OwnerEmailKindKey } from "./schemas";
 
 type Garage = { id: string; name: string; code: string; status: string };
 type Plan = { id: string; name: string };
-type AudienceType = "all" | "status" | "plan" | "garages";
+type AudienceType = "all" | "status" | "plan" | "garages" | "emails";
 
-/** Starting text per kind, filled in only while the fields are still empty. */
-const PRESETS: Partial<Record<OwnerEmailKindKey, { subject: string; heading: string; message: string; ctaLabel?: string }>> = {
-  update: {
-    subject: "What's new in CarVolf Garage",
-    heading: "What's new this month",
-    message: "We've added a few things to make your day at the counter faster.\n\nOpen CarVolf Garage to see them.",
-    ctaLabel: "Open CarVolf Garage",
-  },
-  approval: {
-    subject: "Your garage is approved on CarVolf Garage",
-    heading: "Your garage is approved",
-    message: "Your garage is now live on CarVolf Garage. You can create job cards, estimates and invoices.",
-    ctaLabel: "Sign In",
-  },
-  offer: {
-    subject: "20% off CarVolf Professional this month",
-    heading: "20% off CarVolf Professional",
-    message: "Move to the Professional plan this month and save 20% on your first year.\n\nUse the code below when you upgrade, or reply to this email and we'll set it up for you.",
-    ctaLabel: "See Plans",
-  },
+/** Kinds that need a garage: offers carry its unsubscribe link, reset links its account. */
+const TYPED_BLOCKED: string[] = ["offer", "password_reset"];
+
+/** The promise, or a rejection if it hasn't settled within `ms`. */
+function within<T>(promise: Promise<T>, ms = 4000): Promise<T> {
+  return new Promise((resolve, reject) => {
+    const t = setTimeout(() => reject(new Error("timed out")), ms);
+    promise.then(
+      (v) => (clearTimeout(t), resolve(v)),
+      (e) => (clearTimeout(t), reject(e)),
+    );
+  });
+}
+
+const KIND_HINTS: Record<OwnerEmailKindKey, { description: string; icon: LucideIcon }> = {
+  update: { description: "News and new features", icon: Megaphone },
+  approval: { description: "A garage is approved", icon: BadgeCheck },
+  offer: { description: "A discount, with a code", icon: TicketPercent },
+  password_reset: { description: "One-time link per Garage Admin", icon: KeyRound },
 };
+/** Short names for the Type chips; the full name stays in the Sent list. */
+const KIND_SHORT: Record<OwnerEmailKindKey, string> = { update: "Update", approval: "Approval Notice", offer: "Offer", password_reset: "Password Reset" };
+const KIND_OPTIONS = (Object.keys(OWNER_EMAIL_KIND_LABELS) as OwnerEmailKindKey[]).map((k) => ({ value: k, label: KIND_SHORT[k], ...KIND_HINTS[k] }));
 
-const KIND_OPTIONS = (Object.keys(OWNER_EMAIL_KIND_LABELS) as OwnerEmailKindKey[]).map((k) => ({ value: k, label: OWNER_EMAIL_KIND_LABELS[k] }));
+/** One numbered part of the form, divided from the next by a hairline. */
+function Section({ n, title, children }: { n: number; title: string; children: React.ReactNode }) {
+  return (
+    <section aria-labelledby={`email-step-${n}`} className="flex flex-col gap-4 border-b border-border px-6 py-5 last:border-0">
+      <h2 id={`email-step-${n}`} className="flex items-center gap-2 text-sm font-semibold">
+        <span className="flex size-6 items-center justify-center rounded-md border border-border text-xs tabular-nums text-muted-foreground">{n}</span>
+        {title}
+      </h2>
+      {children}
+    </section>
+  );
+}
 const AUDIENCE_OPTIONS = [
-  { value: "all", label: "All garages" },
-  { value: "status", label: "Garages by status" },
-  { value: "plan", label: "Garages on a plan" },
-  { value: "garages", label: "Garages I pick" },
+  { value: "all", label: "All Garages", description: "Garage Admins of every garage", icon: Building2 },
+  { value: "status", label: "By Status", description: "Active, trial, pending…", icon: ListFilter },
+  { value: "plan", label: "By Plan", description: "Garages on chosen plans", icon: BadgeIndianRupee },
+  { value: "garages", label: "Pick Garages", description: "Search and tick garages", icon: CheckSquare },
+  { value: "emails", label: "Email Addresses", description: "Type any address", icon: AtSign },
 ];
 
-export function OwnerEmailComposer({ garages, plans, appUrl }: { garages: Garage[]; plans: Plan[]; appUrl: string }) {
+export function OwnerEmailComposer({
+  garages,
+  plans,
+  appUrl,
+  signatures,
+  initial,
+}: {
+  garages: Garage[];
+  plans: Plan[];
+  appUrl: string;
+  signatures: SavedSignature[];
+  /** Count and preview for the form as it opens, worked out on the server with the page. */
+  initial: { count: { people: number; garages: number } | null; preview: { subject: string; html: string } | null };
+}) {
   const router = useRouter();
   const [kind, setKind] = useState<OwnerEmailKindKey>("update");
   const [audienceType, setAudienceType] = useState<AudienceType>("all");
   const [statuses, setStatuses] = useState<string[]>(["active", "trial"]);
   const [planIds, setPlanIds] = useState<string[]>([]);
   const [garageIds, setGarageIds] = useState<string[]>([]);
+  const [emails, setEmails] = useState<string[]>([]);
   const [q, setQ] = useState("");
   const [subject, setSubject] = useState(PRESETS.update!.subject);
   const [heading, setHeading] = useState(PRESETS.update!.heading);
@@ -67,8 +99,14 @@ export function OwnerEmailComposer({ garages, plans, appUrl }: { garages: Garage
   const [ctaUrl, setCtaUrl] = useState(appUrl);
   const [offerCode, setOfferCode] = useState("");
   const [validTill, setValidTill] = useState("");
-  const [count, setCount] = useState<{ people: number; garages: number } | null>(null);
-  const [preview, setPreview] = useState<{ subject: string; html: string } | null>(null);
+  const [sigs, setSigs] = useState(signatures);
+  const [sigId, setSigId] = useState<string | null>(signatures[0]?.id ?? null);
+  const [useSignature, setUseSignature] = useState(signatures.length > 0);
+  const [signatureText, setSignatureText] = useState(signatures[0]?.text ?? "");
+  const [count, setCount] = useState<{ people: number; garages: number } | null>(initial.count);
+  const [preview, setPreview] = useState<{ subject: string; html: string } | null>(initial.preview);
+  // The opening count and preview come with the page; ask again only once the form changes.
+  const opened = useRef(true);
   const [previewError, setPreviewError] = useState<string | null>(null);
   const [errors, setErrors] = useState<Record<string, string[]>>({});
   const [confirm, setConfirm] = useState(false);
@@ -78,7 +116,7 @@ export function OwnerEmailComposer({ garages, plans, appUrl }: { garages: Garage
   const input: OwnerEmailInput = useMemo(
     () => ({
       kind,
-      audience: { type: audienceType, statuses: statuses as never, planIds, garageIds },
+      audience: { type: audienceType, statuses: statuses as never, planIds, garageIds, emails },
       subject,
       heading,
       message,
@@ -86,22 +124,49 @@ export function OwnerEmailComposer({ garages, plans, appUrl }: { garages: Garage
       ctaUrl,
       offerCode: kind === "offer" ? offerCode : "",
       validTill: kind === "offer" ? validTill : "",
+      signature: useSignature,
+      signatureId: useSignature ? (sigId ?? "") : "",
+      signatureText: useSignature ? signatureText : "",
     }),
-    [kind, audienceType, statuses, planIds, garageIds, subject, heading, message, ctaLabel, ctaUrl, offerCode, validTill],
+    [kind, audienceType, statuses, planIds, garageIds, emails, subject, heading, message, ctaLabel, ctaUrl, offerCode, validTill, useSignature, sigId, signatureText],
   );
 
-  // Recipient count and preview follow the form, a moment after typing stops.
+  // Recipient count and preview follow the form, a moment after typing stops. Each loads on its
+  // own. A call cancelled while the page is still loading never settles, so one that hasn't
+  // answered in 4 seconds is tried again, up to 3 times; the page never sits on "Counting…".
   useEffect(() => {
-    const t = setTimeout(async () => {
-      const [c, p] = await Promise.all([countOwnerRecipients({ kind, audience: input.audience }), previewOwnerEmail(input)]);
-      if (c.ok) setCount(c.data);
-      if (p.ok) {
-        setPreview(p.data);
-        setPreviewError(null);
-      } else setPreviewError(p.message);
-    }, 500);
-    return () => clearTimeout(t);
-  }, [input, kind]);
+    if (opened.current && initial.count && initial.preview) {
+      opened.current = false;
+      return;
+    }
+    opened.current = false;
+    let stale = false;
+    const timers: ReturnType<typeof setTimeout>[] = [];
+    const load = (attempt: number) =>
+      timers.push(
+        setTimeout(
+          async () => {
+            const [c, p] = await Promise.allSettled([within(countOwnerRecipients({ kind, audience: input.audience })), within(previewOwnerEmail(input))]);
+            if (stale) return;
+            if (c.status === "fulfilled" && c.value.ok) setCount(c.value.data);
+            if (p.status === "fulfilled") {
+              if (p.value.ok) {
+                setPreview(p.value.data);
+                setPreviewError(null);
+              } else setPreviewError(p.value.message);
+            }
+            if ((c.status === "rejected" || p.status === "rejected") && attempt < 3) load(attempt + 1);
+          },
+          attempt === 0 ? 500 : 1000,
+        ),
+      );
+    load(0);
+    return () => {
+      stale = true;
+      timers.forEach(clearTimeout);
+    };
+    // sigs: a new image changes the preview though the form didn't change.
+  }, [input, kind, sigs, initial]);
 
   function chooseKind(next: OwnerEmailKindKey) {
     setKind(next);
@@ -114,6 +179,11 @@ export function OwnerEmailComposer({ garages, plans, appUrl }: { garages: Garage
       setMessage(preset.message);
       setCtaLabel(preset.ctaLabel ?? "");
     }
+  }
+
+  function chooseAudience(next: AudienceType) {
+    setAudienceType(next);
+    setErrors({});
   }
 
   function send() {
@@ -134,31 +204,43 @@ export function OwnerEmailComposer({ garages, plans, appUrl }: { garages: Garage
   const toggle = (list: string[], set: (v: string[]) => void, id: string, on: boolean) => set(on ? [...list, id] : list.filter((x) => x !== id));
   const err = (k: string) => errors[k]?.[0];
 
+  const typed = audienceType === "emails";
+  const who = count ? `${peopleLabel(count.people, typed)}${typed ? "" : ` in ${count.garages} garage${count.garages === 1 ? "" : "s"}`}` : "Counting…";
+
   return (
     <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
-      <Card>
-        <CardHeader>
-          <CardTitle>Write an Email</CardTitle>
-          <CardDescription>Goes to the Garage Admins of the garages you choose, from CarVolf.</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <form
-            method="post"
-            noValidate
-            className="flex flex-col gap-5"
-            onSubmit={(e) => {
-              e.preventDefault();
-              setConfirm(true);
-            }}
-          >
-            <div className="grid gap-4 sm:grid-cols-2">
-              <FormField label="Type" required>
-                {(p) => <SelectInput {...p} value={kind} onChange={(v) => chooseKind(v as OwnerEmailKindKey)} options={KIND_OPTIONS} />}
-              </FormField>
-              <FormField label="Send To" required error={err("audience.type")}>
-                {(p) => <SelectInput {...p} value={audienceType} onChange={(v) => setAudienceType(v as AudienceType)} options={reset ? AUDIENCE_OPTIONS.filter((o) => o.value === "garages") : AUDIENCE_OPTIONS} />}
-              </FormField>
-            </div>
+      <Card className="gap-0 py-0">
+        <form
+          method="post"
+          noValidate
+          className="flex flex-col"
+          onSubmit={(e) => {
+            e.preventDefault();
+            setConfirm(true);
+          }}
+        >
+          <Section n={1} title="Type">
+            <RadioCard
+              aria-label="Type"
+              size="small"
+              value={kind}
+              onChange={(v) => chooseKind(v as OwnerEmailKindKey)}
+              className="grid grid-cols-2 gap-2 sm:grid-cols-3"
+              options={KIND_OPTIONS.map((o) => ({ ...o, disabled: typed && TYPED_BLOCKED.includes(o.value) }))}
+            />
+            {typed && <p className="text-sm text-muted-foreground">Offers and reset links go to garages only.</p>}
+          </Section>
+
+          <Section n={2} title="Send To">
+            <RadioCard
+              aria-label="Send To"
+              size="small"
+              value={audienceType}
+              onChange={(v) => chooseAudience(v as AudienceType)}
+              className="grid grid-cols-2 gap-2 sm:grid-cols-3"
+              options={AUDIENCE_OPTIONS.map((o) => ({ ...o, disabled: reset && o.value !== "garages" }))}
+            />
+            {err("audience.type") && <p className="text-sm text-destructive">{err("audience.type")}</p>}
 
             {audienceType === "status" && (
               <fieldset className="flex flex-col gap-2">
@@ -191,9 +273,23 @@ export function OwnerEmailComposer({ garages, plans, appUrl }: { garages: Garage
             {audienceType === "garages" && (
               <fieldset className="flex flex-col gap-2">
                 <legend className="mb-1 text-sm font-medium">Garages {garageIds.length ? `(${garageIds.length} chosen)` : ""}</legend>
-                <div className="relative">
-                  <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
-                  <Input type="search" aria-label="Search garages" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search garage or code" className="pl-9" />
+                <div className="flex flex-wrap items-center gap-2">
+                  <div className="relative min-w-48 flex-1">
+                    <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
+                    <Input type="search" aria-label="Search garages" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search garage or code" className="pl-9" />
+                  </div>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    className="h-10 w-32 shrink-0"
+                    disabled={shownGarages.length === 0 || shownGarages.every((g) => garageIds.includes(g.id))}
+                    onClick={() => setGarageIds([...new Set([...garageIds, ...shownGarages.map((g) => g.id)])])}
+                  >
+                    {q.trim() ? `Select All ${shownGarages.length}` : "Select All"}
+                  </Button>
+                  <Button type="button" variant="ghost" className="h-10 w-20 shrink-0" disabled={garageIds.length === 0} onClick={() => setGarageIds([])}>
+                    Clear
+                  </Button>
                 </div>
                 <div className="max-h-56 overflow-y-auto rounded-md border border-border">
                   {shownGarages.map((g) => (
@@ -208,12 +304,18 @@ export function OwnerEmailComposer({ garages, plans, appUrl }: { garages: Garage
                 {err("audience.garageIds") && <p className="text-sm text-destructive">{err("audience.garageIds")}</p>}
               </fieldset>
             )}
+            {typed && (
+              <FormField label="Email Addresses" required help={`Press Enter or a comma after each one, or paste a list. Up to ${MAX_TYPED_EMAILS}.`}>
+                {(p) => <EmailAddressInput {...p} value={emails} onChange={setEmails} error={err("audience.emails")} />}
+              </FormField>
+            )}
 
             <p className="text-sm text-muted-foreground" role="status">
-              {count ? `${count.people} Garage Admin${count.people === 1 ? "" : "s"} in ${count.garages} garage${count.garages === 1 ? "" : "s"}` : "Counting…"}
-              {kind === "offer" ? ", not counting garages that unsubscribed from offers." : "."}
+              {count ? `Goes to ${who}${kind === "offer" ? ", not counting garages that unsubscribed from offers." : "."}` : "Counting who it goes to…"}
             </p>
+          </Section>
 
+          <Section n={3} title="Message">
             {reset ? (
               <p className="rounded-md bg-background p-3 text-sm text-muted-foreground">
                 Each Garage Admin gets their own one-time link to choose a new password. It expires in 72 hours, and earlier links stop working. Their current password works until they use it.
@@ -249,18 +351,42 @@ export function OwnerEmailComposer({ garages, plans, appUrl }: { garages: Garage
                 )}
               </>
             )}
+          </Section>
 
-            <div className="flex justify-end">
-              <Button type="submit" disabled={sending || !count?.people}>
-                <Send />
-                {reset ? "Send Reset Links" : "Send Email"}
-              </Button>
-            </div>
-          </form>
-        </CardContent>
+          {!reset && (
+            <Section n={4} title="Signature">
+              <label className="flex items-center gap-2 text-sm">
+                <Checkbox checked={useSignature} onCheckedChange={(v) => setUseSignature(Boolean(v))} />
+                Add my signature under the message
+              </label>
+              {useSignature && (
+                <SignatureBox
+                  list={sigs}
+                  onList={setSigs}
+                  selectedId={sigId}
+                  onSelect={(id, text) => {
+                    setSigId(id);
+                    setSignatureText(text);
+                  }}
+                  text={signatureText}
+                  onText={setSignatureText}
+                  error={err("signatureText")}
+                />
+              )}
+            </Section>
+          )}
+
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border px-6 py-4">
+            <p className="text-sm text-muted-foreground">{count?.people ? `Ready for ${who}.` : typed ? "Add an address to send." : "No one to send to yet."}</p>
+            <Button type="submit" disabled={sending || !count?.people}>
+              <Send />
+              {reset ? "Send Reset Links" : "Send Email"}
+            </Button>
+          </div>
+        </form>
       </Card>
 
-      <Card className="gap-0 py-0">
+      <Card className="gap-0 py-0 xl:sticky xl:top-4">
         <CardHeader className="py-4">
           <CardTitle>Preview</CardTitle>
           <CardDescription>{preview ? `Subject: ${preview.subject}` : previewError ?? "Fill the email in to see it."}</CardDescription>
@@ -280,7 +406,7 @@ export function OwnerEmailComposer({ garages, plans, appUrl }: { garages: Garage
               <DialogHeader>
                 <DialogTitle>{reset ? "Send reset links?" : `Send "${subject}"?`}</DialogTitle>
                 <DialogDescription>
-                  It goes to {count?.people ?? 0} Garage Admin{count?.people === 1 ? "" : "s"} in {count?.garages ?? 0} garage{count?.garages === 1 ? "" : "s"}. Sent emails can&apos;t be taken back.
+                  It goes to {who}. Sent emails can&apos;t be taken back.
                 </DialogDescription>
               </DialogHeader>
               <DialogFooter>

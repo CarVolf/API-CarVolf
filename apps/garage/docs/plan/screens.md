@@ -113,13 +113,13 @@ One list for both: each customer with the vehicles they own. A customer can own 
 - **Done when:** find a customer by name, mobile or registration and see all their vehicles; add a vehicle for a new or existing owner; the vehicle quick actions all work; sticker prints at 600×300 and opens `/v/[token]`.
 
 ### 3.3 Staff and Roles
-*`/staff`, `/staff/[id]`, `/staff/roles` · `staff` · owner, manager*
+*`/staff`, `/staff/[id]` · `staff` · owner, manager. Roles: `/settings?tab=roles`, `/settings/roles/[id]` (old `/staff/roles` links redirect)*
 
-- **Tabs:** Directory · Roles & Permissions (Performance and Attendance in R2).
-- **Directory table:** Name (+ employee code) · Role · Department · Phone · Branches · Login (Yes / Invite pending / No) · Status · actions (Edit, Send Invite, Reset Access, Deactivate).
+- **Tabs:** Directory (Performance and Attendance in R2). Roles live in Settings → Roles.
+- **Directory table:** Name (+ employee code) · Role · Phone · Branches · Login (Yes / Invite pending / No) · Status · actions (Edit, Send Invite, Reset Access, Deactivate).
 - **Header line:** "12 / 15 staff · Professional plan" with an upgrade prompt at the limit.
-- **Add/Edit:** Full Name*, Phone*, Email (needed for login), Employee Code (auto `EMP-0012`), Role*, Department, Designation, Branches*, Joining Date, Employment Type, Shift, Reporting Manager, Skills, Mark as Driver, Emergency Contact, Salary (needs staff settings right). "Give login access" sends an email invite; no passwords are typed by admins.
-- **Roles:** list of roles (system + custom) → permission matrix: modules × six rights, row toggle, Reset to Template, Save; Assigned Staff tab; Duplicate role. At least one Garage Admin must remain.
+- **Add/Edit:** Full Name*, Phone*, Email (needed for login), Employee Code (auto `EMP-0012`), Role*, Designation, Branches*, Joining Date, Employment Type, Shift, Reporting Manager, Skills, Mark as Driver, Emergency Contact, Salary (needs staff settings right). "Give login access" sends an email invite; no passwords are typed by admins.
+- **Roles (Settings → Roles, needs the staff settings right):** list of roles (system + custom) → permission matrix: modules × six rights, row toggle, Reset to Template, Save; Assigned Staff tab; Duplicate role. At least one Garage Admin must remain. A person's access is exactly their role's: there are no per-person changes, and departments are gone (roles carry them). Older `staff.department` and `staff.permission_overrides` values stay stored but unused.
 - **Data:** `staff`, `staff_branch`, `role`, `user` (invite).
 - **Done when:** a new Technician signs in from an invite and sees only job cards, vehicles and inventory (view).
 
@@ -135,6 +135,7 @@ One list for both: each customer with the vehicles they own. A customer can own 
 
 - **Tabs:**
   - **Company:** display/legal name, business type, GSTIN, PAN, logo for documents.
+  - **Roles:** the garage's roles and what each can open and change (see 3.3); shown to people with the staff settings right.
   - **Tax:** category rows with HSN/SAC and rate; place of supply defaults; reverse charge.
   - **Numbering:** read-only formats + next numbers.
   - **Documents:** invoice terms, estimate validity (default 15 days), footer line, signature.

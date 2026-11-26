@@ -10,12 +10,24 @@ import type { Audience } from "./schemas";
 export const MARKETING_KEY = "owner_marketing";
 
 export type OwnerRecipient = { garageId: string; garageName: string; garageCode: string; name: string; email: string; userId: string | null };
+/** An address the Super Admin typed: no garage, name or account. */
+export type TypedRecipient = { garageId: null; garageName: null; garageCode: null; name: null; email: string; userId: null };
+export type Recipient = OwnerRecipient | TypedRecipient;
+
+/** Who an audience reaches: Garage Admins of its garages, or the typed addresses. */
+export async function recipientsFor(audience: Audience, opts: { offer: boolean }): Promise<Recipient[]> {
+  // Typed addresses go as typed (already lower-cased and de-duplicated by the schema).
+  if (audience.type === "emails") return audience.emails.map((email) => ({ garageId: null, garageName: null, garageCode: null, name: null, email, userId: null }));
+  return ownerRecipients(audience, opts);
+}
 
 /**
  * Garage Admins (active, with an email) of the garages in the audience. Offers skip garages that
  * unsubscribed. Platform query across garages: each row carries its own garage.
  */
-export async function ownerRecipients(audience: Audience, opts: { offer: boolean }): Promise<OwnerRecipient[]> {
+export async function ownerRecipients(audience: Omit<Audience, "emails">, opts: { offer: boolean }): Promise<OwnerRecipient[]> {
+  // Without a garage filter this would reach every garage; typed addresses go through recipientsFor.
+  if (audience.type === "emails") throw new Error("typed addresses are not Garage Admins");
   const where: (SQL | undefined)[] = [
     isNull(garage.deletedAt),
     isNull(staff.deletedAt),

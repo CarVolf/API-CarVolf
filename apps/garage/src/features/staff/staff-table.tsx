@@ -34,7 +34,6 @@ const columns: Columns<StaffRow> = [
       </div>
     ),
   }),
-  col.accessor("department", { header: "Department", cell: ({ row }) => row.original.department ?? "—" }),
   col.accessor("phone", { header: "Phone", cell: ({ row }) => <span className="tabular-nums">{formatMobile(row.original.phone) || "—"}</span> }),
   col.accessor("branches", { header: "Branches", cell: ({ row }) => <span className="text-muted-foreground">{row.original.branches ?? "—"}</span> }),
   col.accessor("login", {
