@@ -5,7 +5,7 @@ import { PageHeader } from "@/components/layout/page-header";
 import { MODULES } from "@/config/modules";
 import { requirePlatform } from "@/server/auth/session";
 import { FeaturesPanel, type FeatureItem } from "@/features/platform/features/features-panel";
-import { GarageList } from "@/features/platform/features/garage-list";
+import { GaragePicker } from "@/features/platform/features/garage-list";
 import { featureMatrix, garageFeatures, TOGGLEABLE } from "@/features/platform/features/queries";
 
 export const metadata: Metadata = { title: "Garage Features" };
@@ -28,8 +28,8 @@ export default async function FeaturesPage({ searchParams }: PageProps<"/admin/f
   return (
     <>
       <PageHeader title="Garage Features" description="Switch features on or off for one garage, or for every garage at once. Garages follow their plan unless set apart here." />
-      <div className="grid gap-4 lg:grid-cols-[340px_minmax(0,1fr)] lg:items-start">
-        <GarageList garages={matrix.garages} selectedId={selected ? selected.garage.id : null} total={TOGGLEABLE.length} />
+      <div className="flex flex-col gap-4">
+        {matrix.garages.length > 0 && <GaragePicker garages={matrix.garages} selectedId={selected ? selected.garage.id : null} total={TOGGLEABLE.length} />}
         <div className="min-w-0">
           {garageId && !selected ? (
             <div className="rounded-xl border border-border bg-card">
