@@ -61,7 +61,7 @@ The garage app (`garage.carvolf.com`) and the CarVolf console are separate Verce
 | Function region | `bom1` (Mumbai) | Same region as Neon. Set under Settings → Functions, or `"regions": ["bom1"]` in `vercel.json` |
 | Runtime | Node.js (default). Don't switch routes to Edge: `pg` and Better Auth need Node | |
 | Fluid compute | On (default for new projects) | Instances are reused across requests, so the `pg` pool is reused too |
-| Build command | `npm run build` | Migrations are **not** part of the build (see [Deploying](#deploying)) |
+| Build command | Default (`vercel-build`: migrate, then `next build`) | The garage project migrates before building; the console skips it (see [Deploying](#deploying)) |
 | Production branch | `main` | |
 | Preview deployments | Off: `vercel.json` `ignoreCommand` runs `scripts/vercel-ignore-build.sh`, which builds only production (`main`) | The Neon integration attaches the production `DATABASE_URL` to Preview too, so a preview would read and write live garage data. Turn previews on only with their own Neon branch and `BETTER_AUTH_URL` |
 | Deployment protection | On for preview deployments | Previews must not be public: they can point at a database branch with real data |
@@ -114,20 +114,16 @@ Never set in production or preview: `DEV_LOGIN_AUTOFILL`, `SEED_DEMO_USERS`, `SE
 
 ## Deploying
 
-Migrations are a separate, explicit step that runs **before** the new code serves traffic. The app never migrates itself at runtime (cold starts racing to migrate, partial failures mid-request, and the app role needing DDL rights are all avoided).
+Migrations run **before** the new code serves traffic, as the first step of the garage project's production build (`vercel-build` → `scripts/vercel-migrate.sh` → `next build`). The app never migrates itself at runtime (cold starts racing to migrate and partial failures mid-request are avoided). A failed migration fails the build, so the previous deployment keeps serving.
 
 ### Routine deploy
 
 1. Merge to `main`. Vercel builds; CI runs typecheck, lint and tests.
-2. If the change includes a new file in `drizzle/`, apply it to production first:
-   ```bash
-   DATABASE_URL="$DATABASE_URL_DIRECT" npx drizzle-kit migrate
-   ```
-   (from CI with the secret, or from a trusted machine). `drizzle-kit migrate` applies pending files in order inside a transaction each and records them in `drizzle.__drizzle_migrations`.
-3. Promote / let the production deployment go live.
+2. The garage project's production build applies any new file in `drizzle/` before `next build` (look for `migrate:` lines in the build log). It connects with Neon's direct URL: `DATABASE_URL_UNPOOLED` (set by the Neon integration) or `DATABASE_URL_DIRECT`, else the pooled `DATABASE_URL` with `-pooler` dropped from the host. The console project's build skips it (`APP_SURFACE=console`), so the two builds never race. `drizzle-kit migrate` applies pending files in order, each in a transaction, and records them in `drizzle.__drizzle_migrations`.
+3. The production deployment goes live once the build passes.
 4. Watch Sentry and `/api/health` for 15 minutes.
 
-To make step 2 automatic, configure Vercel's production deployment to wait for a CI job ("Deployment Checks" / a GitHub Action with `vercel deploy --prebuilt` after migrate). Until that exists, the person merging runs it by hand.
+To migrate by hand (a fix outside a deploy, or a build that couldn't reach the database), run `sh scripts/migrate-production.sh` in the `CarVolf` folder on a trusted machine. It asks for the direct URL without showing it and refuses pooled or local URLs.
 
 ### Writing migrations that deploy safely
 
