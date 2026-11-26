@@ -11,6 +11,7 @@ import { garageAppUrl } from "@/env";
 import { db } from "@/server/db";
 import { garage, plan } from "@/server/db/schema";
 import { requirePlatform } from "@/server/auth/session";
+import { blobStorageOn } from "@/server/storage";
 import { EMAIL_TABS } from "./tabs";
 
 export const metadata: Metadata = { title: "Emails" };
@@ -37,6 +38,7 @@ export default async function EmailsPage() {
         plans={plans}
         appUrl={garageAppUrl()}
         signatures={signatures}
+        blob={blobStorageOn()}
         initial={{ count: count.ok ? count.data : null, preview: preview.ok ? preview.data : null }}
       />
     </>

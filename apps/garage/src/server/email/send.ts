@@ -25,6 +25,8 @@ export type Outgoing = RenderedEmail & {
   replyTo?: string | null;
   /** Groups the email in logs: "invite", "invoice"… */
   tag: string;
+  /** Files the email service fetches from these absolute URLs and attaches. */
+  attachments?: { filename: string; url: string }[];
 };
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -67,7 +69,8 @@ export async function sendEmail(msg: Outgoing): Promise<SendResult> {
     const id = `${new Date().toISOString().replace(/[:.]/g, "-")}-${msg.tag}-${randomUUID().slice(0, 8)}`;
     await mkdir(dir, { recursive: true });
     await writeFile(path.join(dir, `${id}.html`), msg.html);
-    await writeFile(path.join(dir, `${id}.txt`), `To: ${msg.to}\nSubject: ${msg.subject}\n\n${msg.text}`);
+    const files = msg.attachments?.length ? `Attachments:\n${msg.attachments.map((a) => `  ${a.filename} (${a.url})`).join("\n")}\n` : "";
+    await writeFile(path.join(dir, `${id}.txt`), `To: ${msg.to}\nSubject: ${msg.subject}\n${files}\n${msg.text}`);
     console.info(`[email] ${msg.tag} to ${msg.to} written to ${path.join(dir, id)}.html`);
     return { sent: true, id };
   }
@@ -84,8 +87,10 @@ export async function sendEmail(msg: Outgoing): Promise<SendResult> {
         text: msg.text,
         reply_to: msg.replyTo && EMAIL.test(msg.replyTo) ? msg.replyTo : undefined,
         tags: [{ name: "type", value: msg.tag.replace(/[^a-z0-9_-]/gi, "_") }],
+        attachments: msg.attachments?.length ? msg.attachments.map((a) => ({ filename: a.filename, path: a.url })) : undefined,
       }),
-      signal: AbortSignal.timeout(10_000),
+      // Fetching attachments takes the service longer.
+      signal: AbortSignal.timeout(msg.attachments?.length ? 30_000 : 10_000),
     });
     const body = (await res.json().catch(() => ({}))) as { id?: string; message?: string };
     if (!res.ok || !body.id) {
@@ -101,7 +106,7 @@ export async function sendEmail(msg: Outgoing): Promise<SendResult> {
 
 /**
  * Many emails at once (CarVolf to garage owners): Resend's batch endpoint, 100 per call.
- * Without a key it falls back to sendEmail one by one (local files outside production).
+ * Without a key, or when the emails carry files, it falls back to sendEmail one by one.
  */
 export async function sendEmailBatch(msgs: Outgoing[]): Promise<{ sent: number; failed: number; reason?: string }> {
   const valid = msgs.filter((m) => EMAIL.test(m.to));
@@ -111,8 +116,12 @@ export async function sendEmailBatch(msgs: Outgoing[]): Promise<{ sent: number; 
   let reason: string | undefined = failed ? "Some addresses aren't valid email addresses." : undefined;
   const key = process.env.RESEND_API_KEY;
   const from = process.env.EMAIL_FROM;
-  if (!key || !from) {
-    for (const m of valid) {
+  // The bulk endpoint takes no attachments: emails with files go one at a time, paced under the
+  // service's default 2 requests a second.
+  const withFiles = valid.some((m) => m.attachments?.length);
+  if (!key || !from || withFiles) {
+    for (const [i, m] of valid.entries()) {
+      if (withFiles && key && from && i > 0) await new Promise((r) => setTimeout(r, 550));
       const r = await sendEmail(m);
       if (r.sent) sent++;
       else {

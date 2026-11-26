@@ -13,6 +13,9 @@ import { unsubscribeUrl } from "@/server/email/unsubscribe";
 import { audienceSchema, OWNER_EMAIL_KIND_LABELS, ownerEmailSchema, peopleLabel, type OwnerEmailInput, type OwnerEmailValues } from "./schemas";
 import { ownerResetLink, recipientsFor, type OwnerRecipient, type Recipient } from "./service";
 import { readSignatures, shownSize } from "./signature";
+import { ATTACHMENT_FOLDER, fileSize, MAX_ATTACHMENT_BYTES, MAX_RECIPIENTS_WITH_FILES, safeFileName, type Attachment } from "./attachments";
+import { storedFileSize } from "@/server/storage";
+import { garageAppUrl } from "@/env";
 
 /*
  * Emails: a Super Admin writes to Garage Admins (updates, approval notices, offers), to
@@ -37,6 +40,24 @@ async function signatureFor(v: OwnerEmailValues, userId: string): Promise<Signat
   const saved = v.signatureId ? (await readSignatures(userId)).find((s) => s.id === v.signatureId) : undefined;
   const image = saved?.image ? { url: saved.image.url, ...shownSize(saved.image) } : null;
   return v.signatureText || image ? { text: v.signatureText, image } : null;
+}
+
+/**
+ * The email's files as the email service fetches them, after checking each is a file we stored
+ * for email attachments and measuring its real size (the browser's figure isn't trusted).
+ * A message string when one isn't right.
+ */
+async function checkedAttachments(list: Attachment[]): Promise<{ filename: string; url: string }[] | string> {
+  let total = 0;
+  const out: { filename: string; url: string }[] = [];
+  for (const a of list) {
+    const size = await storedFileSize(a.url, ATTACHMENT_FOLDER);
+    if (size == null) return `${a.name} isn't an uploaded attachment any more. Remove it and attach it again.`;
+    total += size;
+    out.push({ filename: safeFileName(a.name), url: /^https?:\/\//i.test(a.url) ? a.url : new URL(a.url, garageAppUrl()).toString() });
+  }
+  if (total > MAX_ATTACHMENT_BYTES) return `Files together are ${fileSize(total)}. Keep them under ${fileSize(MAX_ATTACHMENT_BYTES)}.`;
+  return out;
 }
 
 function messageFor(v: OwnerEmailValues, to: Recipient, signature: Signature) {
@@ -95,6 +116,11 @@ export async function sendOwnerEmail(input: OwnerEmailInput): Promise<ActionResu
   const people = await recipientsFor(v.audience, { offer: v.kind === "offer" });
   if (!people.length) return { ok: false, message: "No Garage Admins with an email match. Change who it goes to." };
   const typed = v.audience.type === "emails";
+  const files = await checkedAttachments(v.attachments);
+  if (typeof files === "string") return { ok: false, message: files, fieldErrors: { attachments: [files] } };
+  if (files.length && people.length > MAX_RECIPIENTS_WITH_FILES) {
+    return { ok: false, message: `Emails with files go one at a time: send them to ${MAX_RECIPIENTS_WITH_FILES} people or fewer, or send without files.` };
+  }
 
   let sent = 0;
   let failed = 0;
@@ -119,7 +145,7 @@ export async function sendOwnerEmail(input: OwnerEmailInput): Promise<ActionResu
     }
   } else {
     const signature = await signatureFor(v, ctx.user.id);
-    const msgs: Outgoing[] = people.map((p) => ({ ...messageFor(v, p, signature), to: p.email, tag: `owner_${v.kind}` }));
+    const msgs: Outgoing[] = people.map((p) => ({ ...messageFor(v, p, signature), to: p.email, tag: `owner_${v.kind}`, attachments: files.length ? files : undefined }));
     ({ sent, failed, reason } = await sendEmailBatch(msgs));
   }
 
@@ -130,7 +156,7 @@ export async function sendOwnerEmail(input: OwnerEmailInput): Promise<ActionResu
       action: "create",
       entityType: "owner_email",
       summary: `Sent "${subject}" (${OWNER_EMAIL_KIND_LABELS[v.kind]}) to ${peopleLabel(people.length, typed)}: ${sent} sent, ${failed} not sent`,
-      after: { kind: v.kind, audience: v.audience, sent, failed, ...(reason ? { reason } : {}) },
+      after: { kind: v.kind, audience: v.audience, sent, failed, ...(files.length ? { attachments: files.map((f) => f.filename) } : {}), ...(reason ? { reason } : {}) },
     });
   });
   if (!sent) return { ok: false, message: failed ? `Nothing was sent. ${reason ?? "Check that email is set up (Console Settings → Emails)."}` : "Nothing to send." };

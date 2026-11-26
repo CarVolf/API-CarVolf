@@ -1,6 +1,6 @@
 import "server-only";
 import { randomUUID } from "node:crypto";
-import { copyFile, mkdir, unlink, writeFile } from "node:fs/promises";
+import { copyFile, mkdir, stat, unlink, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { copy, del, put } from "@vercel/blob";
 import { contentMatchesType } from "@/lib/images";
@@ -111,4 +111,48 @@ export async function deletePublicImage(url: string | null | undefined): Promise
   } catch {
     // The old file staying behind costs a few KB; never fail the user's change for it.
   }
+}
+
+/** True when files go to Vercel Blob (and browsers can upload to it directly). */
+export function blobStorageOn(): boolean {
+  return Boolean(process.env.BLOB_READ_WRITE_TOKEN);
+}
+
+/**
+ * Store a file (not only images) under `folder`, for local development and tests without
+ * Vercel Blob; with Blob, browsers upload straight to it instead (see the attachments route).
+ * The caller has checked the type and size. Returns the /uploads/… URL.
+ */
+export async function putLocalFile(folder: string, fileName: string, bytes: Uint8Array): Promise<string> {
+  if (!LOCAL_ALLOWED) throw new StorageNotConfiguredError();
+  const safeFolder = folder.replace(/[^a-z0-9/_-]/gi, "");
+  const safeName = fileName.replace(/[^a-z0-9._-]/gi, "-").slice(0, 80) || "file";
+  const name = `${safeFolder}/${randomUUID()}-${safeName}`;
+  const target = localPath(name);
+  await mkdir(path.dirname(target), { recursive: true });
+  await writeFile(target, bytes);
+  return `/uploads/${name}`;
+}
+
+/**
+ * The real size of a file this module stored under `folder`, or null when the URL isn't one of
+ * ours (so an email can't be made to carry someone else's link). Blob files are measured with a
+ * HEAD request; local ones on disk.
+ */
+export async function storedFileSize(url: string, folder: string): Promise<number | null> {
+  const safeFolder = folder.replace(/[^a-z0-9/_-]/gi, "");
+  try {
+    if (blobStorageOn() && BLOB_URL.test(url)) {
+      if (!new URL(url).pathname.startsWith(`/${safeFolder}/`)) return null;
+      const res = await fetch(url, { method: "HEAD", signal: AbortSignal.timeout(10_000) });
+      const len = Number(res.headers.get("content-length"));
+      return res.ok && Number.isFinite(len) && len > 0 ? len : null;
+    }
+    if (LOCAL_ALLOWED && url.startsWith(`/uploads/${safeFolder}/`) && !url.includes("..")) {
+      return (await stat(localPath(url.slice("/uploads/".length)))).size;
+    }
+  } catch {
+    return null;
+  }
+  return null;
 }

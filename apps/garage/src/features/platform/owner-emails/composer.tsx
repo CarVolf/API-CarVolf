@@ -20,6 +20,8 @@ import { countOwnerRecipients, previewOwnerEmail, sendOwnerEmail } from "./actio
 import { PRESETS } from "./defaults";
 import { EmailAddressInput } from "./email-address-input";
 import { SignatureBox, type SavedSignature } from "./signature-box";
+import { AttachmentsBox } from "./attachments-box";
+import type { Attachment } from "./attachments";
 import { MAX_TYPED_EMAILS, OWNER_EMAIL_KIND_LABELS, peopleLabel, type OwnerEmailInput, type OwnerEmailKindKey } from "./schemas";
 
 type Garage = { id: string; name: string; code: string; status: string };
@@ -75,12 +77,15 @@ export function OwnerEmailComposer({
   plans,
   appUrl,
   signatures,
+  blob,
   initial,
 }: {
   garages: Garage[];
   plans: Plan[];
   appUrl: string;
   signatures: SavedSignature[];
+  /** Files upload straight to Vercel Blob when it's on (else through the app, locally). */
+  blob: boolean;
   /** Count and preview for the form as it opens, worked out on the server with the page. */
   initial: { count: { people: number; garages: number } | null; preview: { subject: string; html: string } | null };
 }) {
@@ -103,6 +108,7 @@ export function OwnerEmailComposer({
   const [sigId, setSigId] = useState<string | null>(signatures[0]?.id ?? null);
   const [useSignature, setUseSignature] = useState(signatures.length > 0);
   const [signatureText, setSignatureText] = useState(signatures[0]?.text ?? "");
+  const [attachments, setAttachments] = useState<Attachment[]>([]);
   const [count, setCount] = useState<{ people: number; garages: number } | null>(initial.count);
   const [preview, setPreview] = useState<{ subject: string; html: string } | null>(initial.preview);
   // The opening count and preview come with the page; ask again only once the form changes.
@@ -127,8 +133,9 @@ export function OwnerEmailComposer({
       signature: useSignature,
       signatureId: useSignature ? (sigId ?? "") : "",
       signatureText: useSignature ? signatureText : "",
+      attachments: kind === "password_reset" ? [] : attachments,
     }),
-    [kind, audienceType, statuses, planIds, garageIds, emails, subject, heading, message, ctaLabel, ctaUrl, offerCode, validTill, useSignature, sigId, signatureText],
+    [kind, audienceType, statuses, planIds, garageIds, emails, subject, heading, message, ctaLabel, ctaUrl, offerCode, validTill, useSignature, sigId, signatureText, attachments],
   );
 
   // Recipient count and preview follow the form, a moment after typing stops. Each loads on its
@@ -339,6 +346,12 @@ export function OwnerEmailComposer({
                     {(p) => <Input {...p} value={ctaUrl} onChange={(e) => setCtaUrl(e.target.value)} placeholder="https://garage.carvolf.com" />}
                   </FormField>
                 </div>
+                <div role="group" aria-labelledby="email-attachments" className="flex flex-col gap-2">
+                  <p id="email-attachments" className="text-sm font-medium">
+                    Attachments
+                  </p>
+                  <AttachmentsBox value={attachments} onChange={setAttachments} blob={blob} error={err("attachments")} />
+                </div>
                 {kind === "offer" && (
                   <div className="grid gap-4 sm:grid-cols-2">
                     <FormField label="Offer Code" error={err("offerCode")} help="Optional. Shown large in the email.">
@@ -390,6 +403,11 @@ export function OwnerEmailComposer({
         <CardHeader className="py-4">
           <CardTitle>Preview</CardTitle>
           <CardDescription>{preview ? `Subject: ${preview.subject}` : previewError ?? "Fill the email in to see it."}</CardDescription>
+          {!reset && attachments.length > 0 && (
+            <p className="text-sm text-muted-foreground">
+              Attached: {attachments.map((a) => a.name).join(", ")}
+            </p>
+          )}
         </CardHeader>
         {preview && (
           <CardContent className="border-t border-border p-0">

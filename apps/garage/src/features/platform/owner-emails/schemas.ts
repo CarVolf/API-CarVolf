@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { GARAGE_STATUSES } from "@/features/platform/garages/schemas";
+import { attachmentsSchema } from "./attachments";
 
 export const OWNER_EMAIL_KIND_LABELS = {
   update: "Update or Announcement",
@@ -109,10 +110,13 @@ export const ownerEmailSchema = z
       .optional()
       .transform((v) => v || null),
     signatureText: optional(300, "signature"),
+    /** Files uploaded first (see attachments.ts); the send action checks each is ours. */
+    attachments: attachmentsSchema,
   })
   .superRefine((v, ctx) => {
     if (v.kind === "password_reset") {
       if (v.audience.type !== "garages") ctx.addIssue({ code: "custom", path: ["audience", "type"], message: "Pick the garages: reset links go to chosen garages only." });
+      if (v.attachments.length) ctx.addIssue({ code: "custom", path: ["attachments"], message: "Reset links go without files." });
       return;
     }
     // Offers carry a per-garage unsubscribe link, which a typed address doesn't have.
