@@ -43,3 +43,13 @@ export type FeatureRow = {
 export function groupedModules() {
   return MODULE_GROUPS.map((g) => ({ ...g, modules: MODULES.filter((m) => m.group === g.key) })).filter((g) => g.modules.length > 0);
 }
+
+export const applySchema = z
+  .object({
+    garageId: z.uuid().nullable(), // null: every garage
+    moduleKeys: z.array(moduleKey).min(1, "Choose a feature.").max(40),
+    target: z.enum(["on", "off", "plan"]),
+    reason: z.string().trim().max(300, "Keep the reason under 300 characters.").optional(),
+  })
+  .refine((v) => v.target === "plan" || (v.reason ?? "").length >= 3, { path: ["reason"], message: "Enter why, for the garages' activity logs." });
+export type ApplyInput = z.input<typeof applySchema>;

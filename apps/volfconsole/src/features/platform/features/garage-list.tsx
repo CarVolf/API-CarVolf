@@ -2,59 +2,59 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { Search } from "lucide-react";
+import { Layers, Search } from "lucide-react";
 import { Input } from "@/components/ui/input";
+import { formatNumber } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import type { FeatureGarage } from "./queries";
+import type { MatrixGarage } from "./queries";
 
-/** Left column: All Garages, then each garage (search filters by name or code). */
-export function GarageList({ garages, selectedId }: { garages: FeatureGarage[]; selectedId: string | null }) {
+const STATUS_LABEL: Record<string, string> = { pending: "Pending", trial: "Trial", active: "Active", inactive: "Inactive", suspended: "Suspended" };
+
+/** Left column: All Garages, then each garage with how many switchable features it has on. */
+export function GarageList({ garages, selectedId, total }: { garages: MatrixGarage[]; selectedId: string | null; total: number }) {
   const [q, setQ] = useState("");
   const shown = useMemo(() => {
     const term = q.trim().toLowerCase();
-    return term ? garages.filter((g) => g.name.toLowerCase().includes(term) || g.code.toLowerCase().includes(term)) : garages;
+    return term ? garages.filter((g) => [g.name, g.code, g.city ?? ""].some((v) => v.toLowerCase().includes(term))) : garages;
   }, [garages, q]);
 
   const item = (active: boolean) =>
-    cn(
-      "flex items-center justify-between gap-3 rounded-md px-3 py-2 hover:bg-accent",
-      active && "bg-info-subtle text-primary/80 hover:bg-info-subtle",
-    );
+    cn("flex items-center gap-3 px-4 py-3 hover:bg-accent", active && "bg-info-subtle hover:bg-info-subtle");
 
   return (
-    <nav aria-label="Garages" className="flex flex-col gap-2 rounded-xl border border-border bg-card p-2">
-      <div className="relative">
-        <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
-        <Input aria-label="Search garages" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search garage or code" className="pl-9" />
+    <nav aria-label="Garages" className="flex flex-col overflow-hidden rounded-xl border border-border bg-card">
+      <div className="border-b border-border p-3">
+        <div className="relative">
+          <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
+          <Input type="search" aria-label="Search garages" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search garage, code or city" className="pl-9" />
+        </div>
       </div>
-      <Link href="/admin/features" aria-current={selectedId ? undefined : "page"} className={item(!selectedId)}>
+      <Link href="/admin/features" aria-current={selectedId ? undefined : "page"} className={cn(item(!selectedId), "border-b border-border")}>
+        <Layers className={cn("size-5 shrink-0", !selectedId ? "text-primary" : "text-muted-foreground")} aria-hidden />
         <span className="min-w-0">
-          <span className="block text-sm font-medium">All Garages</span>
-          <span className="block text-xs text-muted-foreground">Overrides per module</span>
+          <span className={cn("block text-sm font-medium", !selectedId && "text-primary")}>All Garages</span>
+          <span className="block text-xs text-muted-foreground">Turn a feature on or off for every garage at once</span>
         </span>
       </Link>
-      <ul className="flex max-h-[60vh] flex-col gap-0.5 overflow-y-auto lg:max-h-[calc(100vh-16rem)]">
+      <ul className="max-h-[60vh] overflow-y-auto lg:max-h-[calc(100vh-14rem)]">
         {shown.map((g) => {
           const active = g.id === selectedId;
+          const meta = [g.city, g.planName ?? "No live plan", STATUS_LABEL[g.status] ?? g.status].filter(Boolean).join(" · ");
           return (
-            <li key={g.id}>
+            <li key={g.id} className="border-b border-border last:border-0">
               <Link href={`/admin/features?garage=${g.id}`} aria-current={active ? "page" : undefined} className={item(active)}>
-                <span className="min-w-0">
-                  <span className="block truncate text-sm">{g.name}</span>
-                  <span className="block truncate text-xs text-muted-foreground">
-                    <span className="font-mono">{g.code}</span> · {g.planName ?? "No live plan"}
-                  </span>
+                <span className="min-w-0 flex-1">
+                  <span className={cn("block truncate text-sm font-medium", active && "text-primary")}>{g.name}</span>
+                  <span className={cn("block truncate text-xs", g.status === "pending" || g.status === "suspended" ? "text-warning-text" : "text-muted-foreground")}>{meta}</span>
                 </span>
-                {g.overrides > 0 && (
-                  <span className="shrink-0 text-xs text-muted-foreground tabular-nums" title={`${g.overrides} overrides`}>
-                    {g.overrides} {g.overrides === 1 ? "override" : "overrides"}
-                  </span>
-                )}
+                <span className="shrink-0 text-xs tabular-nums text-muted-foreground" title={`${g.on} of ${total} switchable features on`}>
+                  {formatNumber(g.on)}/{formatNumber(total)} on
+                </span>
               </Link>
             </li>
           );
         })}
-        {shown.length === 0 && <li className="px-3 py-6 text-center text-sm text-muted-foreground">No garages match &ldquo;{q}&rdquo;.</li>}
+        {shown.length === 0 && <li className="px-4 py-6 text-center text-sm text-muted-foreground">No garages match &ldquo;{q}&rdquo;.</li>}
       </ul>
     </nav>
   );
