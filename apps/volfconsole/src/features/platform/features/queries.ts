@@ -1,50 +1,13 @@
 import "server-only";
-import { and, asc, count, eq, inArray, isNull, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, isNull } from "drizzle-orm";
 import { db } from "@/server/db";
-import { garage, garageModuleOverride, garageSubscription, plan, planModule, user } from "@/server/db/schema";
+import { branch, city, garage, garageModuleOverride, garageSubscription, plan, planModule, user } from "@/server/db/schema";
 import type { DbOrTx } from "@/server/db/types";
 import { enabledModules } from "@/lib/access";
-import { MODULES, isModuleKey, type ModuleKey } from "@/config/modules";
+import { ALWAYS_ON, MODULES, isModuleKey, type ModuleKey } from "@/config/modules";
 import type { FeatureRow } from "./schemas";
 
 const LIVE_SUBSCRIPTION = ["trialing", "active", "past_due"] as const;
-
-export type FeatureGarage = { id: string; name: string; code: string; status: string; planName: string | null; overrides: number };
-
-/** Every garage with its live plan and how many overrides it has. */
-export async function listFeatureGarages(conn: DbOrTx = db): Promise<FeatureGarage[]> {
-  // tenant-scope: console lists override counts for every garage
-  const overrides = conn
-    .select({ garageId: garageModuleOverride.garageId, n: count().as("n") })
-    .from(garageModuleOverride)
-    .groupBy(garageModuleOverride.garageId)
-    .as("overrides");
-  const rows = await conn
-    .select({ id: garage.id, name: garage.name, code: garage.code, status: garage.status, planName: plan.name, overrides: sql<number>`coalesce(${overrides.n}, 0)::int` })
-    .from(garage)
-    .leftJoin(garageSubscription, and(eq(garageSubscription.garageId, garage.id), inArray(garageSubscription.status, [...LIVE_SUBSCRIPTION])))
-    .leftJoin(plan, eq(plan.id, garageSubscription.planId))
-    .leftJoin(overrides, eq(overrides.garageId, garage.id))
-    .where(isNull(garage.deletedAt))
-    .orderBy(asc(garage.name));
-  return rows;
-}
-
-/** All Garages: per module, how many garages have it forced on and forced off. */
-export async function overrideSummary(conn: DbOrTx = db): Promise<Record<string, { on: number; off: number }>> {
-  const rows = await conn
-    .select({ moduleKey: garageModuleOverride.moduleKey, enabled: garageModuleOverride.enabled, n: count() })
-    .from(garageModuleOverride)
-    .innerJoin(garage, and(eq(garage.id, garageModuleOverride.garageId), isNull(garage.deletedAt)))
-    .groupBy(garageModuleOverride.moduleKey, garageModuleOverride.enabled);
-  const out: Record<string, { on: number; off: number }> = {};
-  for (const r of rows) {
-    const slot = (out[r.moduleKey] ??= { on: 0, off: 0 });
-    if (r.enabled) slot.on = r.n;
-    else slot.off = r.n;
-  }
-  return out;
-}
 
 export type GarageFeatures = {
   garage: { id: string; name: string; code: string; status: string };
@@ -94,4 +57,68 @@ export async function garageFeatures(garageId: string, conn: DbOrTx = db): Promi
     };
   });
   return { garage: { id: g.id, name: g.name, code: g.code, status: g.status }, plan: g.planId ? { id: g.planId, name: g.planName! } : null, rows, enabled };
+}
+
+// ---------- The matrix behind the page: every garage's effective features ----------
+
+/** Modules CarVolf can switch per garage (always-on ones can't be). */
+export const TOGGLEABLE: ModuleKey[] = MODULES.filter((m) => !(ALWAYS_ON as string[]).includes(m.key)).map((m) => m.key);
+
+export type MatrixGarage = {
+  id: string;
+  name: string;
+  code: string;
+  status: string;
+  city: string | null;
+  planName: string | null;
+  /** Switchable modules on for this garage, of TOGGLEABLE.length. */
+  on: number;
+};
+
+export type FeatureMatrix = {
+  garages: MatrixGarage[];
+  /** Per module: garages it's on for, and garages with an override on it. */
+  modules: Record<string, { on: number; overridden: number }>;
+};
+
+export async function featureMatrix(conn: DbOrTx = db): Promise<FeatureMatrix> {
+  // tenant-scope: console reads every garage's plan and overrides
+  const [rows, planRows, overrideRows] = await Promise.all([
+    conn
+      .select({ id: garage.id, name: garage.name, code: garage.code, status: garage.status, planId: plan.id, planName: plan.name, city: city.name })
+      .from(garage)
+      .leftJoin(garageSubscription, and(eq(garageSubscription.garageId, garage.id), inArray(garageSubscription.status, [...LIVE_SUBSCRIPTION])))
+      .leftJoin(plan, eq(plan.id, garageSubscription.planId))
+      .leftJoin(branch, and(eq(branch.garageId, garage.id), eq(branch.isPrimary, true), isNull(branch.deletedAt)))
+      .leftJoin(city, eq(city.id, branch.cityId))
+      .where(isNull(garage.deletedAt))
+      .orderBy(asc(garage.name)),
+    conn.select({ planId: planModule.planId, key: planModule.moduleKey }).from(planModule),
+    // tenant-scope: console reads every garage's overrides
+    conn.select({ garageId: garageModuleOverride.garageId, moduleKey: garageModuleOverride.moduleKey, enabled: garageModuleOverride.enabled }).from(garageModuleOverride),
+  ]);
+  const byPlan = new Map<string, string[]>();
+  for (const r of planRows) byPlan.set(r.planId, [...(byPlan.get(r.planId) ?? []), r.key]);
+  const byGarage = new Map<string, { moduleKey: string; enabled: boolean }[]>();
+  for (const o of overrideRows) byGarage.set(o.garageId, [...(byGarage.get(o.garageId) ?? []), o]);
+
+  const modules: FeatureMatrix["modules"] = Object.fromEntries(TOGGLEABLE.map((k) => [k, { on: 0, overridden: 0 }]));
+  const seen = new Set<string>();
+  const garages: MatrixGarage[] = [];
+  for (const r of rows) {
+    if (seen.has(r.id)) continue; // one row per garage even with two primary branches
+    seen.add(r.id);
+    const overrides = byGarage.get(r.id) ?? [];
+    const enabled = new Set(enabledModules(r.planId ? (byPlan.get(r.planId) ?? []) : [], overrides));
+    let on = 0;
+    for (const k of TOGGLEABLE) {
+      if (enabled.has(k)) {
+        on++;
+        modules[k]!.on++;
+      }
+    }
+    for (const o of overrides) if (modules[o.moduleKey]) modules[o.moduleKey]!.overridden++;
+    garages.push({ id: r.id, name: r.name, code: r.code, status: r.status, city: r.city, planName: r.planName, on });
+  }
+  return { garages, modules };
 }

@@ -28,6 +28,13 @@ export type ModuleDef = {
   release: 1 | 2 | 3;
   /** Always available regardless of plan or overrides (core administration). */
   alwaysOn?: boolean;
+  /**
+   * A switch on part of a screen, not a screen of its own: off unless the plan or a Super
+   * Admin (Garage Features) turns it on; never in navigation or role permissions.
+   */
+  feature?: boolean;
+  /** For a feature switch: the screen it sits on, so Garage Features lists it under that page. */
+  parent?: string;
 };
 
 export const MODULES = [
@@ -42,6 +49,8 @@ export const MODULES = [
   { key: "delivery", label: "Ready to Deliver", group: "service", href: "/delivery", release: 1 },
   { key: "rwr", label: "RWR", group: "service", href: "/rwr", release: 1 },
   { key: "completed", label: "Completed Jobs", group: "service", href: "/completed", release: 1 },
+  // Services section on Job Cards: off for every garage until a Super Admin turns it on (Garage Features).
+  { key: "job_services", label: "Job Card Services", group: "service", href: "/job-sheets", release: 1, feature: true, parent: "job_sheets" },
   { key: "pick_drop", label: "Pick & Drop", group: "service", href: "/pick-drop", release: 2 },
   { key: "appointments", label: "Appointments", group: "service", href: "/appointments", release: 2 },
   { key: "workshop", label: "Workshop Monitor", group: "service", href: "/workshop", release: 3 },
@@ -66,7 +75,7 @@ export const MODULES = [
   { key: "staff", label: "Staff", group: "garage", href: "/staff", release: 1 },
   { key: "branches", label: "Branches", group: "garage", href: "/branches", release: 1 },
   { key: "settings", label: "Settings", group: "garage", href: "/settings", release: 1, alwaysOn: true },
-  { key: "subscription", label: "Subscription", group: "garage", href: "/subscription", release: 1, alwaysOn: true },
+  { key: "subscription", label: "Plan Details", group: "garage", href: "/subscription", release: 1, alwaysOn: true },
   { key: "audit", label: "Activity Logs", group: "garage", href: "/activity", release: 2 },
 ] as const satisfies readonly ModuleDef[];
 
@@ -76,6 +85,10 @@ export const MODULE_KEYS = MODULES.map((m) => m.key) as ModuleKey[];
 export const ALWAYS_ON: ModuleKey[] = MODULES.filter((m) => "alwaysOn" in m && m.alwaysOn).map((m) => m.key);
 /** Built in this release; used to hide unbuilt modules from navigation. */
 export const CURRENT_RELEASE = 1;
+/** Feature switches (see ModuleDef.feature). */
+export const FEATURE_KEYS: ModuleKey[] = MODULES.filter((m) => "feature" in m && m.feature).map((m) => m.key);
+/** Screens people open: every module except feature switches. */
+export const SCREEN_MODULES = MODULES.filter((m) => !("feature" in m && m.feature));
 
 /**
  * Where people land after sign-in: the first of these their role can open. Technicians
@@ -108,7 +121,8 @@ export const PLAN_MODULE_DEFAULTS: Record<string, ModuleKey[]> = {
   free: CORE,
   professional: [...CORE, "inventory", "qc", "pick_drop", "appointments", "leads", "workshop", "ai", "notifications", "reports", "documents", "campaigns", "feedback", "membership"],
   business: [...CORE, "inventory", "qc", "pick_drop", "appointments", "leads", "workshop", "ai", "notifications", "reports", "documents", "campaigns", "feedback", "membership", "audit"],
-  enterprise: [...MODULE_KEYS],
+  // Feature switches start off on every plan; a Super Admin turns them on per garage.
+  enterprise: MODULE_KEYS.filter((k) => !FEATURE_KEYS.includes(k)),
 };
 
 // Console (platform) areas for CarVolf Admins.

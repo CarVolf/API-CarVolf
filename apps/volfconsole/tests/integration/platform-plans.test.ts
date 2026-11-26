@@ -151,30 +151,49 @@ describe.skipIf(!url)("platform plans and garage features (integration)", () => 
     expect(rows[0]).toMatchObject({ garage: { id: garageId }, cycle: "yearly", status: "active", mrr: 2490_00, seatsUsed: 1, maxStaff: 3, lapsed: false });
   });
 
-  it("turns modules on and off per garage and resets them to the plan", async () => {
+  it("turns modules on and off per garage, or for every garage, and resets them to the plan", async () => {
     asAdmin(); // Admins with the Garage Features area may override
     const enabled = async () => (await featureQueries.garageFeatures(garageId))!.enabled;
+    const apply = features.applyModuleStateAction;
     expect(await enabled()).toContain("qc");
     expect(await enabled()).not.toContain("inventory");
 
-    expect(await features.setModuleOverrideAction({ garageId, moduleKey: "inventory", enabled: true, reason: "" })).toMatchObject({ ok: false });
-    expect(await features.setModuleOverrideAction({ garageId, moduleKey: "inventory", enabled: true, reason: "Parts pilot agreed with owner" })).toMatchObject({ ok: true });
-    expect(await features.setModuleOverrideAction({ garageId, moduleKey: "qc", enabled: false, reason: "Owner does QC on paper" })).toMatchObject({ ok: true });
+    expect(await apply({ garageId, moduleKeys: ["inventory"], target: "on", reason: "" })).toMatchObject({ ok: false }); // reason required
+    expect(await apply({ garageId, moduleKeys: ["inventory"], target: "on", reason: "Parts pilot agreed with owner" })).toMatchObject({ ok: true, data: { changes: 1 } });
+    expect(await apply({ garageId, moduleKeys: ["qc"], target: "off", reason: "Owner does QC on paper" })).toMatchObject({ ok: true });
     expect(await enabled()).toContain("inventory");
     expect(await enabled()).not.toContain("qc");
     const state = await featureQueries.garageFeatures(garageId);
     expect(state!.rows.find((r) => r.key === "qc")).toMatchObject({ planDefault: true, effective: false, override: { enabled: false, reason: "Owner does QC on paper", updatedBy: "Arjun CarVolf" } });
-    expect((await featureQueries.overrideSummary()).inventory?.on).toBeGreaterThanOrEqual(1);
 
-    expect(await features.setModuleOverrideAction({ garageId, moduleKey: "settings", enabled: false, reason: "Always-on can't change" })).toMatchObject({ ok: false });
+    // Turning on what the plan already gives removes the override instead of adding one.
+    expect(await apply({ garageId, moduleKeys: ["qc"], target: "on", reason: "Back on paper-free QC" })).toMatchObject({ ok: true, data: { changes: 1 } });
+    expect((await featureQueries.garageFeatures(garageId))!.rows.find((r) => r.key === "qc")).toMatchObject({ effective: true, override: null });
+    expect(await apply({ garageId, moduleKeys: ["qc"], target: "on", reason: "Again" })).toMatchObject({ ok: true, data: { changes: 0 } }); // nothing to do
 
-    expect(await features.resetModuleOverrideAction({ garageId, moduleKey: "qc" })).toMatchObject({ ok: true });
-    expect(await enabled()).toContain("qc");
+    expect(await apply({ garageId, moduleKeys: ["settings"], target: "off", reason: "Always-on can't change" })).toMatchObject({ ok: false });
+
+    // The matrix counts it for this garage.
+    const matrix = await featureQueries.featureMatrix();
+    const mine = matrix.garages.find((g) => g.id === garageId)!;
+    expect(mine.on).toBe((await enabled()).filter((k) => featureQueries.TOGGLEABLE.includes(k)).length);
+    expect(matrix.modules.inventory!.overridden).toBeGreaterThanOrEqual(1);
+
+    // Reset to the plan; one activity entry per change.
+    expect(await apply({ garageId, moduleKeys: ["inventory"], target: "plan" })).toMatchObject({ ok: true, data: { changes: 1 } });
+    expect(await enabled()).not.toContain("inventory");
     const trail = await db.select().from(schema.activityLog).where(and(eq(schema.activityLog.garageId, garageId), eq(schema.activityLog.entityType, "garage_module_override")));
-    expect(trail).toHaveLength(3);
+    expect(trail).toHaveLength(4);
+
+    // Every garage at once.
+    expect(await apply({ garageId: null, moduleKeys: ["leads"], target: "on", reason: "Leads for everyone" })).toMatchObject({ ok: true });
+    expect(await enabled()).toContain("leads");
+    expect((await featureQueries.featureMatrix()).modules.leads!.on).toBe((await featureQueries.featureMatrix()).garages.length);
+    expect(await apply({ garageId: null, moduleKeys: ["leads"], target: "plan" })).toMatchObject({ ok: true });
+    expect(await enabled()).not.toContain("leads");
 
     auth.ctx = { user: { id: adminId, name: "Arjun CarVolf", email: "x@example.test" }, platform: { role: "admin", areas: ["plans"] } };
-    expect(await features.resetModuleOverrideAction({ garageId, moduleKey: "inventory" })).toMatchObject({ ok: false });
-    expect(await enabled()).toContain("inventory");
+    expect(await apply({ garageId, moduleKeys: ["inventory"], target: "on", reason: "No area" })).toMatchObject({ ok: false });
+    expect(await enabled()).not.toContain("inventory");
   });
 });
