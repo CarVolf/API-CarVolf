@@ -1,0 +1,13 @@
+# Netlify hosts pre-production (testing) only. Production is Vercel, built from main (vercel.json).
+# The site builds the pre-production branch and nothing else; its environment points at the
+# pre-production Neon branch, never the production database. See docs/operations/runbook.md →
+# Pre-production on Netlify.
+
+[build]
+  command = "sh scripts/netlify-build.sh"
+  ignore = "sh scripts/netlify-ignore-build.sh"
+  publish = ".next"
+
+[build.environment]
+  NODE_VERSION = "22"
+  NEXT_TELEMETRY_DISABLED = "1"

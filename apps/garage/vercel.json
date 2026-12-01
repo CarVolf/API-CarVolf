@@ -1,0 +1,11 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "ignoreCommand": "sh scripts/vercel-ignore-build.sh",
+  "regions": ["bom1"],
+  "crons": [
+    {
+      "path": "/api/cron/archive-inspection-photos",
+      "schedule": "30 21 * * *"
+    }
+  ]
+}

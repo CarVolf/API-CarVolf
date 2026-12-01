@@ -1,0 +1,73 @@
+import { Suspense } from "react";
+import { Building2, CircleGauge, ClipboardCheck, Database, Layers, Mail, Settings, ToggleRight, UserCog } from "lucide-react";
+import { AppShell, type NavGroup } from "@/components/layout/app-shell";
+import { ShellFallback } from "@/components/layout/shell-fallback";
+import { PLATFORM_AREAS, type PlatformArea } from "@/config/modules";
+import { requirePlatform } from "@/server/auth/session";
+import { MASTER_TABS } from "@/features/platform/masters/master-tabs";
+import { SuperAdminProvider } from "@/features/platform/console-role";
+
+const ICONS: Partial<Record<PlatformArea, React.ReactNode>> = {
+  garages: <Building2 />,
+  approvals: <ClipboardCheck />,
+  plans: <Layers />,
+  features: <ToggleRight />,
+  admins: <UserCog />,
+};
+const GROUPS: { label: string; areas: PlatformArea[] }[] = [
+  { label: "Garages", areas: ["garages", "approvals", "plans", "features"] },
+  { label: "Platform", areas: ["admins"] },
+];
+
+export default function AdminLayout({ children }: LayoutProps<"/admin">) {
+  return (
+    <Suspense fallback={<ShellFallback />}>
+      <ConsoleShell>{children}</ConsoleShell>
+    </Suspense>
+  );
+}
+
+async function ConsoleShell({ children }: { children: React.ReactNode }) {
+  const ctx = await requirePlatform();
+  const groups: NavGroup[] = [
+    { label: "Console", items: [{ key: "home", label: "Overview", href: "/admin", icon: <CircleGauge /> }] },
+    ...GROUPS.map((g) => ({
+      label: g.label,
+      items: PLATFORM_AREAS.filter((a) => g.areas.includes(a.key) && ctx.platform.areas.includes(a.key)).map((a) => ({
+        key: a.key,
+        label: a.label,
+        href: a.href,
+        icon: ICONS[a.key],
+      })),
+    })),
+  ];
+  // Master DB: one entry for the masters and branding, which open as tabs (MasterTabs).
+  const masters = MASTER_TABS.filter((t) => ctx.platform.areas.includes(t.area));
+  if (masters.length) {
+    groups.splice(2, 0, {
+      label: "Master Data",
+      items: [{ key: "master_db", label: "Master DB", href: masters[0]!.href, icon: <Database />, match: ["/admin/master", "/admin/branding"] }],
+    });
+  }
+  // Console Settings: Super Admins only.
+  if (ctx.platform.role === "super_admin") {
+    const platform = groups.find((g) => g.label === "Platform");
+    const items = [
+      { key: "owner_emails", label: "Emails", href: "/admin/emails", icon: <Mail /> },
+      { key: "console_settings", label: "Settings", href: "/admin/settings", icon: <Settings /> },
+    ];
+    if (platform) platform.items.push(...items);
+    else groups.push({ label: "Platform", items });
+  }
+  const visible = groups.filter((g) => g.items.length > 0);
+
+  return (
+    <AppShell
+      context="Platform Console"
+      groups={visible}
+      user={{ name: ctx.user.name, subtitle: ctx.platform.role === "super_admin" ? "Super Admin" : "Admin", profileHref: "/admin/profile" }}
+    >
+      <SuperAdminProvider value={ctx.platform.role === "super_admin"}>{children}</SuperAdminProvider>
+    </AppShell>
+  );
+}

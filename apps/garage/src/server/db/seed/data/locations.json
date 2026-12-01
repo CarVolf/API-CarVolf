@@ -1,0 +1,518 @@
+[
+ {
+  "name": "Andhra Pradesh",
+  "code": "AP",
+  "gstCode": "37",
+  "isUnionTerritory": false,
+  "cities": [
+   "Visakhapatnam",
+   "Vijayawada",
+   "Guntur",
+   "Tirupati",
+   "Nellore",
+   "Kurnool",
+   "Rajahmundry",
+   "Kakinada",
+   "Kadapa",
+   "Anantapur"
+  ]
+ },
+ {
+  "name": "Arunachal Pradesh",
+  "code": "AR",
+  "gstCode": "12",
+  "isUnionTerritory": false,
+  "cities": [
+   "Itanagar",
+   "Naharlagun",
+   "Pasighat",
+   "Tawang",
+   "Ziro"
+  ]
+ },
+ {
+  "name": "Assam",
+  "code": "AS",
+  "gstCode": "18",
+  "isUnionTerritory": false,
+  "cities": [
+   "Guwahati",
+   "Silchar",
+   "Dibrugarh",
+   "Jorhat",
+   "Nagaon",
+   "Tezpur",
+   "Tinsukia"
+  ]
+ },
+ {
+  "name": "Bihar",
+  "code": "BR",
+  "gstCode": "10",
+  "isUnionTerritory": false,
+  "cities": [
+   "Patna",
+   "Gaya",
+   "Bhagalpur",
+   "Muzaffarpur",
+   "Purnia",
+   "Darbhanga",
+   "Arrah",
+   "Begusarai"
+  ]
+ },
+ {
+  "name": "Chhattisgarh",
+  "code": "CG",
+  "gstCode": "22",
+  "isUnionTerritory": false,
+  "cities": [
+   "Raipur",
+   "Bhilai",
+   "Bilaspur",
+   "Korba",
+   "Durg",
+   "Raigarh",
+   "Jagdalpur"
+  ]
+ },
+ {
+  "name": "Goa",
+  "code": "GA",
+  "gstCode": "30",
+  "isUnionTerritory": false,
+  "cities": [
+   "Panaji",
+   "Margao",
+   "Vasco da Gama",
+   "Mapusa",
+   "Ponda"
+  ]
+ },
+ {
+  "name": "Gujarat",
+  "code": "GJ",
+  "gstCode": "24",
+  "isUnionTerritory": false,
+  "cities": [
+   "Ahmedabad",
+   "Surat",
+   "Vadodara",
+   "Rajkot",
+   "Bhavnagar",
+   "Jamnagar",
+   "Gandhinagar",
+   "Junagadh",
+   "Anand",
+   "Bharuch",
+   "Morbi"
+  ]
+ },
+ {
+  "name": "Haryana",
+  "code": "HR",
+  "gstCode": "06",
+  "isUnionTerritory": false,
+  "cities": [
+   "Gurugram",
+   "Faridabad",
+   "Panipat",
+   "Ambala",
+   "Karnal",
+   "Hisar",
+   "Rohtak",
+   "Sonipat",
+   "Yamunanagar"
+  ]
+ },
+ {
+  "name": "Himachal Pradesh",
+  "code": "HP",
+  "gstCode": "02",
+  "isUnionTerritory": false,
+  "cities": [
+   "Shimla",
+   "Dharamshala",
+   "Solan",
+   "Mandi",
+   "Kullu",
+   "Manali",
+   "Una"
+  ]
+ },
+ {
+  "name": "Jharkhand",
+  "code": "JH",
+  "gstCode": "20",
+  "isUnionTerritory": false,
+  "cities": [
+   "Ranchi",
+   "Jamshedpur",
+   "Dhanbad",
+   "Bokaro",
+   "Deoghar",
+   "Hazaribagh"
+  ]
+ },
+ {
+  "name": "Karnataka",
+  "code": "KA",
+  "gstCode": "29",
+  "isUnionTerritory": false,
+  "cities": [
+   "Bengaluru",
+   "Mysuru",
+   "Hubballi",
+   "Mangaluru",
+   "Belagavi",
+   "Kalaburagi",
+   "Davanagere",
+   "Ballari",
+   "Shivamogga",
+   "Udupi"
+  ]
+ },
+ {
+  "name": "Kerala",
+  "code": "KL",
+  "gstCode": "32",
+  "isUnionTerritory": false,
+  "cities": [
+   "Thiruvananthapuram",
+   "Kochi",
+   "Kozhikode",
+   "Thrissur",
+   "Kollam",
+   "Kannur",
+   "Alappuzha",
+   "Palakkad",
+   "Kottayam"
+  ]
+ },
+ {
+  "name": "Madhya Pradesh",
+  "code": "MP",
+  "gstCode": "23",
+  "isUnionTerritory": false,
+  "cities": [
+   "Bhopal",
+   "Indore",
+   "Jabalpur",
+   "Gwalior",
+   "Ujjain",
+   "Sagar",
+   "Satna",
+   "Rewa",
+   "Ratlam"
+  ]
+ },
+ {
+  "name": "Maharashtra",
+  "code": "MH",
+  "gstCode": "27",
+  "isUnionTerritory": false,
+  "cities": [
+   "Mumbai",
+   "Pune",
+   "Nagpur",
+   "Nashik",
+   "Thane",
+   "Aurangabad",
+   "Solapur",
+   "Kolhapur",
+   "Navi Mumbai",
+   "Amravati",
+   "Sangli",
+   "Jalgaon"
+  ]
+ },
+ {
+  "name": "Manipur",
+  "code": "MN",
+  "gstCode": "14",
+  "isUnionTerritory": false,
+  "cities": [
+   "Imphal",
+   "Thoubal",
+   "Bishnupur",
+   "Churachandpur"
+  ]
+ },
+ {
+  "name": "Meghalaya",
+  "code": "ML",
+  "gstCode": "17",
+  "isUnionTerritory": false,
+  "cities": [
+   "Shillong",
+   "Tura",
+   "Jowai",
+   "Nongpoh"
+  ]
+ },
+ {
+  "name": "Mizoram",
+  "code": "MZ",
+  "gstCode": "15",
+  "isUnionTerritory": false,
+  "cities": [
+   "Aizawl",
+   "Lunglei",
+   "Champhai",
+   "Serchhip"
+  ]
+ },
+ {
+  "name": "Nagaland",
+  "code": "NL",
+  "gstCode": "13",
+  "isUnionTerritory": false,
+  "cities": [
+   "Kohima",
+   "Dimapur",
+   "Mokokchung",
+   "Tuensang"
+  ]
+ },
+ {
+  "name": "Odisha",
+  "code": "OD",
+  "gstCode": "21",
+  "isUnionTerritory": false,
+  "cities": [
+   "Bhubaneswar",
+   "Cuttack",
+   "Rourkela",
+   "Berhampur",
+   "Sambalpur",
+   "Puri",
+   "Balasore"
+  ]
+ },
+ {
+  "name": "Punjab",
+  "code": "PB",
+  "gstCode": "03",
+  "isUnionTerritory": false,
+  "cities": [
+   "Ludhiana",
+   "Amritsar",
+   "Jalandhar",
+   "Patiala",
+   "Bathinda",
+   "Mohali",
+   "Pathankot"
+  ]
+ },
+ {
+  "name": "Rajasthan",
+  "code": "RJ",
+  "gstCode": "08",
+  "isUnionTerritory": false,
+  "cities": [
+   "Jaipur",
+   "Jodhpur",
+   "Udaipur",
+   "Kota",
+   "Bikaner",
+   "Ajmer",
+   "Alwar",
+   "Bhilwara",
+   "Sikar"
+  ]
+ },
+ {
+  "name": "Sikkim",
+  "code": "SK",
+  "gstCode": "11",
+  "isUnionTerritory": false,
+  "cities": [
+   "Gangtok",
+   "Namchi",
+   "Gyalshing",
+   "Mangan"
+  ]
+ },
+ {
+  "name": "Tamil Nadu",
+  "code": "TN",
+  "gstCode": "33",
+  "isUnionTerritory": false,
+  "cities": [
+   "Chennai",
+   "Coimbatore",
+   "Madurai",
+   "Tiruchirappalli",
+   "Salem",
+   "Tirunelveli",
+   "Erode",
+   "Vellore",
+   "Thoothukudi",
+   "Hosur"
+  ]
+ },
+ {
+  "name": "Telangana",
+  "code": "TS",
+  "gstCode": "36",
+  "isUnionTerritory": false,
+  "cities": [
+   "Hyderabad",
+   "Warangal",
+   "Nizamabad",
+   "Karimnagar",
+   "Khammam",
+   "Secunderabad"
+  ]
+ },
+ {
+  "name": "Tripura",
+  "code": "TR",
+  "gstCode": "16",
+  "isUnionTerritory": false,
+  "cities": [
+   "Agartala",
+   "Udaipur",
+   "Dharmanagar",
+   "Kailasahar"
+  ]
+ },
+ {
+  "name": "Uttar Pradesh",
+  "code": "UP",
+  "gstCode": "09",
+  "isUnionTerritory": false,
+  "cities": [
+   "Lucknow",
+   "Kanpur",
+   "Noida",
+   "Ghaziabad",
+   "Agra",
+   "Varanasi",
+   "Prayagraj",
+   "Meerut",
+   "Bareilly",
+   "Aligarh",
+   "Moradabad",
+   "Gorakhpur",
+   "Mathura"
+  ]
+ },
+ {
+  "name": "Uttarakhand",
+  "code": "UK",
+  "gstCode": "05",
+  "isUnionTerritory": false,
+  "cities": [
+   "Dehradun",
+   "Haridwar",
+   "Haldwani",
+   "Roorkee",
+   "Rishikesh",
+   "Nainital"
+  ]
+ },
+ {
+  "name": "West Bengal",
+  "code": "WB",
+  "gstCode": "19",
+  "isUnionTerritory": false,
+  "cities": [
+   "Kolkata",
+   "Howrah",
+   "Durgapur",
+   "Asansol",
+   "Siliguri",
+   "Bardhaman",
+   "Kharagpur"
+  ]
+ },
+ {
+  "name": "Andaman and Nicobar Islands",
+  "code": "AN",
+  "gstCode": "35",
+  "isUnionTerritory": true,
+  "cities": [
+   "Port Blair",
+   "Diglipur"
+  ]
+ },
+ {
+  "name": "Chandigarh",
+  "code": "CH",
+  "gstCode": "04",
+  "isUnionTerritory": true,
+  "cities": [
+   "Chandigarh"
+  ]
+ },
+ {
+  "name": "Dadra and Nagar Haveli and Daman and Diu",
+  "code": "DN",
+  "gstCode": "26",
+  "isUnionTerritory": true,
+  "cities": [
+   "Silvassa",
+   "Daman",
+   "Diu"
+  ]
+ },
+ {
+  "name": "Delhi",
+  "code": "DL",
+  "gstCode": "07",
+  "isUnionTerritory": true,
+  "cities": [
+   "New Delhi",
+   "Dwarka",
+   "Rohini",
+   "Saket",
+   "Karol Bagh"
+  ]
+ },
+ {
+  "name": "Jammu and Kashmir",
+  "code": "JK",
+  "gstCode": "01",
+  "isUnionTerritory": true,
+  "cities": [
+   "Srinagar",
+   "Jammu",
+   "Anantnag",
+   "Baramulla",
+   "Udhampur"
+  ]
+ },
+ {
+  "name": "Ladakh",
+  "code": "LA",
+  "gstCode": "38",
+  "isUnionTerritory": true,
+  "cities": [
+   "Leh",
+   "Kargil"
+  ]
+ },
+ {
+  "name": "Lakshadweep",
+  "code": "LD",
+  "gstCode": "31",
+  "isUnionTerritory": true,
+  "cities": [
+   "Kavaratti",
+   "Agatti"
+  ]
+ },
+ {
+  "name": "Puducherry",
+  "code": "PY",
+  "gstCode": "34",
+  "isUnionTerritory": true,
+  "cities": [
+   "Puducherry",
+   "Karaikal",
+   "Mahe",
+   "Yanam"
+  ]
+ }
+]

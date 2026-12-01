@@ -1,0 +1,45 @@
+import { Suspense } from "react";
+import { AppShell, type NavGroup } from "@/components/layout/app-shell";
+import { BranchSwitcher } from "@/components/layout/branch-switcher";
+import { GarageSwitcher } from "@/components/layout/garage-switcher";
+import { NotificationsBell } from "@/components/layout/notifications-bell";
+import { ShellFallback } from "@/components/layout/shell-fallback";
+import { NAV_ICONS } from "@/config/module-icons";
+import { buildNav } from "@/config/navigation";
+import { navModules } from "@/lib/access";
+import { requireGarage } from "@/server/auth/session";
+import { SupportBanner } from "@/features/platform/support/support-ui";
+
+// The session is read at request time, so it streams in behind Suspense (Cache Components).
+export default function GarageLayout({ children }: LayoutProps<"/">) {
+  return (
+    <Suspense fallback={<ShellFallback />}>
+      <GarageShell>{children}</GarageShell>
+    </Suspense>
+  );
+}
+
+async function GarageShell({ children }: { children: React.ReactNode }) {
+  const ctx = await requireGarage();
+  const groups: NavGroup[] = buildNav(navModules(ctx.access)).map((section) => ({
+    label: section.label,
+    items: section.items.map((item) => {
+      const Icon = NAV_ICONS[item.icon];
+      return { key: item.key, label: item.label, href: item.href, icon: <Icon />, match: item.match };
+    }),
+  }));
+
+  return (
+    <AppShell
+      context={ctx.garage.name}
+      contextMenu={<GarageSwitcher garageName={ctx.garage.name} branches={ctx.branches} activeId={ctx.branch.id} />}
+      groups={groups}
+      user={{ name: ctx.user.name, subtitle: ctx.staff.roleName ?? "Staff", profileHref: "/profile" }}
+      switcher={<BranchSwitcher tone="sidebar" branches={ctx.branches} activeId={ctx.branch.id} />}
+      notifications={<NotificationsBell tone="sidebar" />}
+      banner={ctx.support ? <SupportBanner garageName={ctx.garage.name} /> : undefined}
+    >
+      {children}
+    </AppShell>
+  );
+}

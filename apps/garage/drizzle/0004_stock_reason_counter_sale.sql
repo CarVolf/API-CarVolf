@@ -1,0 +1,1 @@
+ALTER TYPE "public"."stock_reason" ADD VALUE 'counter_sale';

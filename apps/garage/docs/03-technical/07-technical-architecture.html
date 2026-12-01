@@ -1,0 +1,398 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" /><title>CarVolf BOS Technical Architecture</title><link rel="preconnect" href="https://fonts.googleapis.com" /><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Google+Sans+Flex:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" /><style>
+:root {
+  /* Layout: one reading column with a contents rail on wide screens; tables scroll inside it. */
+  --bg: #f6f8fb; --paper: #ffffff; --ink: #14202e; --muted: #5a6b80; --line: #d9e1ea;
+  --accent: #1c70d4; --navy: #081a3c; --code-bg: #eef2f7;
+  --ok-bg: #e5f4ea; --ok-fg: #1d6b3a; --plan-bg: #e6effb; --plan-fg: #1652a0;
+  --warn-bg: #fdf1dc; --warn-fg: #8a5300; --opp-bg: #efeafb; --opp-fg: #5b3aa6;
+  --off-bg: #eef1f4; --off-fg: #536274; --confirm-bg: #fde8e8; --confirm-fg: #a42323;
+  --font-body: "Google Sans Flex", "Google Sans", Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0c131d; --paper: #111a26; --ink: #e6edf5; --muted: #9aabbf; --line: #253446;
+    --accent: #5aa2f0; --navy: #cfe0f7; --code-bg: #1a2635;
+    --ok-bg: #14321f; --ok-fg: #7fd39d; --plan-bg: #15284a; --plan-fg: #8db9f2; --warn-bg: #3a2a10; --warn-fg: #f0c06b;
+    --opp-bg: #2a2045; --opp-fg: #c2aef2; --off-bg: #1d2836; --off-fg: #a3b2c3; --confirm-bg: #3d1717; --confirm-fg: #f2a3a3;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0c131d; --paper: #111a26; --ink: #e6edf5; --muted: #9aabbf; --line: #253446;
+  --accent: #5aa2f0; --navy: #cfe0f7; --code-bg: #1a2635;
+  --ok-bg: #14321f; --ok-fg: #7fd39d; --plan-bg: #15284a; --plan-fg: #8db9f2; --warn-bg: #3a2a10; --warn-fg: #f0c06b;
+  --opp-bg: #2a2045; --opp-fg: #c2aef2; --off-bg: #1d2836; --off-fg: #a3b2c3; --confirm-bg: #3d1717; --confirm-fg: #f2a3a3;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--ink); font-family: var(--font-body); font-size: 15px; line-height: 1.6; margin: 0; }
+.wrap { display: grid; grid-template-columns: minmax(0, 1fr); gap: 32px; max-width: 1180px; margin: 0 auto;
+  padding-block: 40px 64px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+@media (min-width: 1024px) { .wrap { grid-template-columns: 240px minmax(0, 1fr); } }
+nav.toc { display: none; }
+@media (min-width: 1024px) {
+  nav.toc { display: block; position: sticky; top: calc(24px + env(safe-area-inset-top, 0px)); align-self: start; max-height: calc(100vh - 48px); overflow: auto; font-size: 13px; }
+}
+nav.toc .brand { font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; font-size: 11px; color: var(--accent); margin-bottom: 12px; }
+nav.toc ol { list-style: none; padding: 0; margin: 0; display: grid; gap: 2px; }
+nav.toc a { display: block; padding: 5px 10px; border-radius: 6px; color: var(--muted); text-decoration: none; }
+nav.toc a:hover { background: var(--paper); color: var(--ink); }
+article { background: var(--paper); border: 1px solid var(--line); border-radius: 16px; padding: 40px clamp(20px, 4vw, 56px); min-width: 0; }
+article > * { max-width: 78ch; }
+article > .scroll, article > hr { max-width: none; }
+h1 { font-size: clamp(26px, 3.2vw, 34px); line-height: 1.2; margin: 0 0 20px; color: var(--navy); text-wrap: balance; letter-spacing: -0.01em; }
+h2 { font-size: 22px; margin: 44px 0 12px; color: var(--navy); text-wrap: balance; scroll-margin-top: 24px; padding-top: 20px; border-top: 1px solid var(--line); }
+h3 { font-size: 17px; margin: 28px 0 8px; color: var(--ink); scroll-margin-top: 24px; }
+h4 { font-size: 15px; margin: 20px 0 6px; }
+p, li { color: var(--ink); }
+p { margin: 0 0 12px; }
+ul, ol { margin: 0 0 14px; padding-left: 22px; display: grid; gap: 4px; }
+a { color: var(--accent); }
+strong { font-weight: 650; }
+code { font-family: var(--font-mono); font-size: 0.86em; background: var(--code-bg); padding: 1px 5px; border-radius: 4px; }
+hr { border: 0; height: 0; margin: 8px 0; }
+.scroll { overflow-x: auto; margin: 12px 0 20px; }
+table { border-collapse: separate; border-spacing: 0; width: 100%; font-size: 13.5px; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+th, td { text-align: left; vertical-align: top; padding: 9px 12px; border-bottom: 1px solid var(--line); }
+thead th { background: var(--code-bg); color: var(--muted); font-weight: 600; font-size: 12px; letter-spacing: 0.03em; white-space: nowrap; }
+tbody tr:last-child > * { border-bottom: 0; }
+td:first-child { white-space: nowrap; font-variant-numeric: tabular-nums; }
+table.meta th[scope="row"] { width: 160px; color: var(--muted); font-weight: 600; background: var(--code-bg); }
+table.meta td:first-child { white-space: normal; }
+.tag { display: inline-block; font-size: 11.5px; font-weight: 650; line-height: 1; padding: 4px 7px; border-radius: 6px; white-space: nowrap; vertical-align: 1px; }
+.tag-ok { background: var(--ok-bg); color: var(--ok-fg); }
+.tag-plan { background: var(--plan-bg); color: var(--plan-fg); }
+.tag-warn { background: var(--warn-bg); color: var(--warn-fg); }
+.tag-opp { background: var(--opp-bg); color: var(--opp-fg); }
+.tag-off { background: var(--off-bg); color: var(--off-fg); }
+.tag-confirm { background: var(--confirm-bg); color: var(--confirm-fg); }
+.cell-note { color: var(--ink); }
+pre.mermaid { background: var(--paper); border: 1px solid var(--line); text-align: center; }
+pre.mermaid[data-processed] { font-family: inherit; white-space: normal; }
+pre.mermaid svg { max-width: 100%; height: auto; }
+pre.diagram { font-family: var(--font-mono); font-size: 12.5px; line-height: 1.45; background: var(--code-bg); padding: 16px 18px; border-radius: 10px; margin: 0; color: var(--ink); }
+.legend { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 24px; font-size: 13px; color: var(--muted); align-items: center; }
+.foot { margin-top: 40px; padding-top: 16px; border-top: 1px solid var(--line); font-size: 12.5px; color: var(--muted); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+@media print {
+  @page { size: A4; margin: 16mm 14mm 18mm; }
+  :root { --bg: #fff; --paper: #fff; }
+  body { font-size: 10.5pt; background: #fff; }
+  .wrap { display: block; padding: 0; max-width: none; }
+  nav.toc { display: none !important; }
+  article { border: 0; padding: 0; border-radius: 0; }
+  article > * { max-width: none; }
+  h2 { break-after: avoid; page-break-after: avoid; margin-top: 28px; }
+  h3 { break-after: avoid; }
+  tr, pre, .figure { break-inside: avoid; }
+  table { font-size: 9pt; }
+  .scroll { overflow: visible; }
+  a { color: inherit; text-decoration: none; }
+}
+</style></head><body><div class="wrap"><nav class="toc" aria-label="Contents"><div class="brand">CarVolf BOS</div><ol><li><a href="#1-system-overview">1. System overview</a></li><li><a href="#2-high-level-architecture">2. High-level architecture</a></li><li><a href="#3-technology-stack-inventory">3. Technology stack inventory</a></li><li><a href="#4-application-folder-structure">4. Application folder structure</a></li><li><a href="#5-frontend-architecture">5. Frontend architecture</a></li><li><a href="#6-backend-architecture">6. Backend architecture</a></li><li><a href="#7-next-js-architecture">7. Next.js architecture</a></li><li><a href="#8-api-architecture">8. API architecture</a></li><li><a href="#9-authentication-architecture">9. Authentication architecture</a></li><li><a href="#10-authorization-architecture">10. Authorization architecture</a></li><li><a href="#11-middleware">11. Middleware</a></li><li><a href="#12-service-layer">12. Service layer</a></li><li><a href="#13-repository-layer">13. Repository layer</a></li><li><a href="#14-database-integration">14. Database integration</a></li><li><a href="#15-file-storage">15. File storage</a></li><li><a href="#16-notification-architecture">16. Notification architecture</a></li><li><a href="#17-background-jobs">17. Background jobs</a></li><li><a href="#18-third-party-integrations">18. Third-party integrations</a></li><li><a href="#19-error-handling">19. Error handling</a></li><li><a href="#20-logging">20. Logging</a></li><li><a href="#21-security-architecture-cross-cutting">21. Security architecture (cross-cutting)</a></li><li><a href="#22-caching">22. Caching</a></li><li><a href="#23-performance">23. Performance</a></li><li><a href="#24-scalability">24. Scalability</a></li><li><a href="#25-monitoring">25. Monitoring</a></li><li><a href="#26-development-environment">26. Development environment</a></li><li><a href="#27-staging-environment">27. Staging environment</a></li><li><a href="#28-production-environment">28. Production environment</a></li><li><a href="#29-deployment-architecture">29. Deployment architecture</a></li><li><a href="#30-architecture-decisions">30. Architecture decisions</a></li><li><a href="#31-architecture-trade-offs">31. Architecture trade-offs</a></li><li><a href="#32-technical-risks">32. Technical risks</a></li><li><a href="#33-recommended-improvements">33. Recommended improvements</a></li></ol></nav><article><h1>CarVolf BOS: Technical Architecture</h1><div class="legend" aria-label="Status labels"><span>Status:</span><span class="tag tag-ok">Available</span><span class="tag tag-plan">Planned</span><span class="tag tag-warn">Partial</span><span class="tag tag-opp">Opportunity</span><span class="tag tag-confirm">Confirm</span></div>
+<div class="scroll"><table class="meta"><tbody><tr><th scope="row">Document</th><td>07 · Technical Architecture</td></tr><tr><th scope="row">Product</th><td>CarVolf BOS, built and deployed as <strong>CarVolf Garage</strong></td></tr><tr><th scope="row">Version</th><td>1.0 (draft for review)</td></tr><tr><th scope="row">Date</th><td>23 Nov 2026</td></tr><tr><th scope="row">Companions</th><td><a href="../01-business/02-product-requirements.html">02 · Product Requirements</a> (non-functional requirements PR-201 – PR-219), <a href="../01-business/03-user-roles-permissions.html">03 · User Roles and Permissions</a>, <a href="../02-product-ux/05-functional-specification.html">05 · Functional Specification</a>, <a href="../architecture/data-model.html">Data model</a>, <a href="../operations/runbook.html">Operations runbook</a>, <a href="../operations/performance.html">Performance</a></td></tr><tr><th scope="row">Source of truth</th><td><code>package.json</code>, <code>next.config.ts</code>, <code>vercel.json</code>, <code>src/env.ts</code>, <code>src/proxy.ts</code>, <code>src/instrumentation.ts</code>, <code>src/server/<strong></code>, <code>src/app/</strong></code>, <code>drizzle/</code>, <code>.github/workflows/ci.yml</code>. Inspected on branch <code>Sufiyan/run-project-523140</code> (based on <code>bd184c4</code>, the last production deploy)</td></tr></tbody></table></div>
+<h3 id="conventions">Conventions</h3>
+<div class="scroll"><table><thead><tr><th>Label</th><th>Meaning</th></tr></thead><tbody><tr><td><strong>Existing</strong></td><td>Built and in the repository today</td></tr><tr><td><strong>In progress</strong></td><td>Written on another branch, not merged</td></tr><tr><td><strong>Proposed</strong></td><td>Recommended by this document; not built. Collected in section 33</td></tr><tr><td><span class="tag tag-confirm">Confirm</span></td><td>A fact the code can't show (account settings, provider choices)</td></tr></tbody></table></div>
+<p>Sections 1–29 describe the existing architecture. Proposals appear only in clearly marked rows and in sections 31–33.</p>
+<h3 id="supabase">Supabase</h3>
+<p><strong>Supabase is not used.</strong> No Supabase package, client, project configuration, auth, storage or realtime exists in the repository. The word appears only in <code>.env.example</code> as one example of where a Postgres <code>DATABASE_URL</code> may point ("local Postgres, Neon, Supabase, RDS, …"), and in a legacy audit of the original prototype. The database is Neon Postgres, identity is Better Auth, storage is Vercel Blob. Section 30 (AD-04) records why Supabase is not adopted and the one role it could play.</p>
+<hr />
+<h2 id="1-system-overview">1. System overview</h2>
+<p>CarVolf Garage is a multi-tenant SaaS for Indian car workshops: each garage (tenant) runs check-in, inspections, estimates, job cards, QC, invoicing with GST, payments, inventory and purchasing across one or more branches. CarVolf staff run a platform console to onboard garages, set plans and maintain shared master data.</p>
+<div class="scroll"><table><thead><tr><th>Property</th><th>Existing design</th></tr></thead><tbody><tr><td>Shape</td><td>One full-stack Next.js 16 application (modular monolith): UI, server actions, route handlers and the domain layer in one deployable</td></tr><tr><td>Tenancy</td><td>Shared database, shared schema; every operational row carries <code>garage_id</code>; every query filters by it</td></tr><tr><td>Data</td><td>One PostgreSQL database for tenants, identity, operations, audit and rate-limit counters. No Redis, no queue</td></tr><tr><td>Hosting</td><td>Vercel (Node runtime, project <code>carvolf-crm</code>) and Neon Postgres (<code>carvolf-crm-db</code>, <strong>US East</strong>); live at <code>garage.carvolf.com</code>. The runbook's target of Mumbai for both is <strong>not yet met</strong> (TR-12)</td></tr><tr><td>Scale today</td><td>Pilot: a handful of garages. Measured headroom: lists stay under ~100 ms on a synthetic 3.25-million-row garage set (performance.md)</td></tr><tr><td>Codebase</td><td>621 TypeScript files; 69 tables in 9 schema files; 13 SQL migrations; 20 route handlers; 43 server-action files</td></tr></tbody></table></div>
+<h2 id="2-high-level-architecture">2. High-level architecture</h2>
+<div class="scroll figure"><pre class="diagram mermaid">flowchart LR
+  subgraph Clients
+    B[Browser&lt;br/&gt;desk, tablet, phone]
+    P[Public QR page&lt;br/&gt;/v/token]
+    U[Uptime checker]
+  end
+  subgraph Vercel["Vercel · Node runtime"]
+    PX[proxy.ts&lt;br/&gt;cookie redirect]
+    APP[Next.js 16 App Router&lt;br/&gt;RSC pages · server actions · route handlers]
+    DAL[DAL&lt;br/&gt;src/server/auth/session.ts]
+    DOM[Domain services&lt;br/&gt;src/features/*/service.ts&lt;br/&gt;src/server/inventory/stock.ts]
+    BA[Better Auth&lt;br/&gt;/api/auth/*]
+  end
+  subgraph Data
+    NEON[(Neon Postgres 17&lt;br/&gt;US East today&lt;br/&gt;pooled endpoint)]
+    BLOB[(Vercel Blob&lt;br/&gt;public images)]
+  end
+  SEN[Sentry&lt;br/&gt;optional]
+  B --&gt; PX --&gt; APP
+  P --&gt; APP
+  U --&gt;|/api/health| APP
+  APP --&gt; DAL --&gt; DOM --&gt; NEON
+  APP --&gt; BA --&gt; NEON
+  DOM --&gt; BLOB
+  APP -. errors .-&gt; SEN
+  B -. browser errors .-&gt; SEN</pre></div>
+<p>Everything a request needs (identity, tenant context, permissions, data) is resolved inside the same Vercel function against the same database. There is no separate API service, no message broker and no cache server.</p>
+<h2 id="3-technology-stack-inventory">3. Technology stack inventory</h2>
+<div class="scroll"><table><thead><tr><th>Layer</th><th>Technology</th><th>Version (package.json)</th><th>Role</th></tr></thead><tbody><tr><td>Runtime</td><td>Node.js</td><td>CI 24; Vercel 22.x LTS <span class="tag tag-confirm">Confirm</span></td><td>Server functions (Edge not used: <code>pg</code> and Better Auth need Node)</td></tr><tr><td>Framework</td><td>Next.js</td><td>16.4.6</td><td>App Router, React Server Components, server actions, Cache Components, partial prerendering, Turbopack</td></tr><tr><td>UI runtime</td><td>React, React DOM</td><td>19.3.0</td><td><code>&lt;ViewTransition&gt;</code>, <code>useActionState</code>, Suspense streaming</td></tr><tr><td>Language</td><td>TypeScript</td><td>5.x</td><td>Strict typing end to end</td></tr><tr><td>Styling</td><td>Tailwind CSS (+ <code>@tailwindcss/turbopack</code>), <code>tw-animate-css</code></td><td>4.3.3</td><td>Ghost-UI tokens and slot styles</td></tr><tr><td>Components</td><td>Radix UI (<code>radix-ui</code>), Base UI (<code>@base-ui/react</code>), <code>cmdk</code>, <code>vaul</code>, <code>embla-carousel-react</code>, <code>react-day-picker</code>, <code>input-otp</code>, <code>react-resizable-panels</code>, <code>sonner</code>, <code>lucide-react</code></td><td></td><td>Ghost-UI component library kept in the repo</td></tr><tr><td>Tables</td><td>TanStack Table</td><td>9.3</td><td>Server-driven lists</td></tr><tr><td>Forms</td><td>React Hook Form + <code>@hookform/resolvers</code>, Zod</td><td>7.92 / 4.6</td><td>One schema validates the form and the server action</td></tr><tr><td>Charts</td><td>Recharts</td><td>3.8</td><td>Through the themed <code>chart</code> component</td></tr><tr><td>Database driver</td><td><code>pg</code> (node-postgres)</td><td>8.23</td><td>Pool per instance</td></tr><tr><td>ORM / migrations</td><td>Drizzle ORM, drizzle-kit</td><td>0.45 / 0.31</td><td>Typed SQL, generated migrations in <code>drizzle/</code></td></tr><tr><td>Identity</td><td>Better Auth</td><td>1.7</td><td>Email + password, sessions in our database, rate limits</td></tr><tr><td>Files</td><td><code>@vercel/blob</code></td><td>2.9</td><td>Public images (logos, garage icon, cover)</td></tr><tr><td>Errors</td><td><code>@sentry/nextjs</code></td><td>11.12</td><td>Server, edge and browser; loaded only with a DSN in production</td></tr><tr><td>Utilities</td><td><code>date-fns</code>, <code>qrcode</code>, <code>clsx</code>, <code>tailwind-merge</code>, <code>class-variance-authority</code>, <code>server-only</code></td><td></td><td></td></tr><tr><td>Local database</td><td>PGlite (<code>@electric-sql/pglite</code>, <code>pglite-socket</code>)</td><td>0.5</td><td>Postgres in WebAssembly for development and tests</td></tr><tr><td>Tests</td><td>Vitest, Playwright, <code>@axe-core/playwright</code></td><td>5.1 / 1.65 / 4.14</td><td>Unit, integration, guardrail, end-to-end, accessibility</td></tr><tr><td>Lint</td><td>ESLint + <code>eslint-config-next</code></td><td>9 / 16.4.6</td><td></td></tr><tr><td>CI</td><td>GitHub Actions (<code>ci.yml</code>) with <code>postgres:17</code> service</td><td></td><td>Typegen, typecheck, lint, migrate, test, build</td></tr><tr><td>Hosting</td><td>Vercel, Neon</td><td></td><td>Production only (section 28)</td></tr></tbody></table></div>
+<h2 id="4-application-folder-structure">4. Application folder structure</h2>
+<div class="scroll figure"><pre class="diagram">.
+├── src/
+│   ├── app/                         Next.js App Router
+│   │   ├── (auth)/login             Sign-in
+│   │   ├── (garage)/…               Garage app, 65 pages (layout loads the session inside &lt;Suspense&gt;)
+│   │   ├── admin/…                  Platform console, 26 pages
+│   │   ├── api/auth/[...all]        Better Auth handler
+│   │   ├── api/health               Liveness + database round trip
+│   │   ├── api/notifications(/feed) Bell count and feed (polled)
+│   │   ├── **/export/route.ts       CSV exports (GET), 16 handlers
+│   │   ├── set-password, change-password, no-access, v/[token] (public vehicle page)
+│   │   └── error.tsx, not-found     Error boundaries
+│   ├── proxy.ts                     Optimistic cookie redirect (Next 16 "proxy", formerly middleware)
+│   ├── instrumentation.ts           Server instrumentation: Sentry or structured log for request errors
+│   ├── instrumentation-client.ts    Browser Sentry (only with a DSN)
+│   ├── env.ts                       Zod-validated environment
+│   ├── config/                      modules.ts, role-templates.ts, navigation.ts, status.ts, checklists.ts
+│   ├── lib/                         Pure code: access.ts, money.ts, quantity.ts, numbering.ts, validation.ts, format.ts, action.ts
+│   ├── server/                      Server-only infrastructure
+│   │   ├── auth/                    auth.ts (Better Auth), session.ts (DAL and guards)
+│   │   ├── db/                      index.ts (pool), schema/*.ts (69 tables), scope.ts, sequence.ts, id.ts
+│   │   ├── inventory/stock.ts       The only code that changes stock
+│   │   ├── audit.ts, platform-audit.ts   Activity logs
+│   │   ├── rate-limit.ts, export.ts, storage.ts, documents/letterhead.ts
+│   │   ├── notify/sms.ts            Placeholder (logs in development, sends nothing)
+│   │   └── observability/           logger.ts, sentry.ts, scrub.ts
+│   ├── features/&lt;module&gt;/           One folder per module: schemas.ts, queries.ts, service.ts, actions.ts, components
+│   ├── components/                  ui/, layout/, data-table/, forms/, documents/, carvolf/, brand/
+│   ├── hooks/, styles/              Client hooks; Ghost-UI colour tokens and slot styles
+├── drizzle/                         SQL migrations + journal (committed)
+├── tests/                           unit (35), integration (34), guardrails (7)
+├── e2e/                             Playwright specs (7)
+├── scripts/                         seed, demo data, perf seed, backup, restore drill, verify, bootstrap, docs export, design check
+├── docs/                            Business, product, technical, design, operations, plan
+├── next.config.ts, vercel.json, drizzle.config.ts, playwright.config.ts, vitest.config.mts
+└── .github/workflows/ci.yml</pre></div>
+<h2 id="5-frontend-architecture">5. Frontend architecture</h2>
+<div class="scroll"><table><thead><tr><th>Concern</th><th>Existing design</th></tr></thead><tbody><tr><td>Rendering</td><td>React Server Components by default. Pages fetch on the server through feature <code>queries.ts</code>; client components (<code>"use client"</code>) only for interactive parts: forms, tables' URL state, dialogs, charts</td></tr><tr><td>Cache Components and PPR</td><td><code>cacheComponents: true</code>, <code>partialPrefetching: true</code>. The static shell prerenders; session-dependent parts stream inside <code>&lt;Suspense&gt;</code> (the garage layout wraps the session read)</td></tr><tr><td>Navigation</td><td><code>&lt;Link&gt;</code> with partial prefetching; page bodies cross-fade through <code>&lt;ViewTransition&gt;</code> (<code>PageTransition</code>). No route <code>loading.tsx</code> (React's 300ms fallback hold would slow every navigation)</td></tr><tr><td>URL state</td><td>Lists keep search, filters, tabs, sort and page in the URL (<code>src/lib/list-params.ts</code>), so views are shareable and exports match the screen</td></tr><tr><td>Forms</td><td>React Hook Form + Zod resolver on the client; the same Zod schema re-validates in the server action; results come back as <code>ActionResult</code></td></tr><tr><td>Client data</td><td><span class="tag tag-off">No</span> <span class="cell-note">client-side data store or fetch library. Mutations go through server actions; the server re-renders. The bell polls <code>/api/notifications</code> every 60 s while visible</span></td></tr><tr><td>Components</td><td>Ghost-UI in <code>src/components/ui</code> (Radix + Tailwind), CarVolf layout and data-table components; design rules enforced by <code>npm run check:design</code> and guardrail tests</td></tr><tr><td>Printing</td><td>A4 document pages (<code>src/components/documents/document.tsx</code>) printed by the browser; no server PDF</td></tr><tr><td>Bundling</td><td>Turbopack (dev and build)</td></tr></tbody></table></div>
+<h2 id="6-backend-architecture">6. Backend architecture</h2>
+<p>The backend is the server half of the same Next.js app, layered as follows.</p>
+<div class="scroll figure"><pre class="diagram mermaid">flowchart TD
+  E1[Page · RSC] --&gt; G1[requireModule / requirePlatform]
+  E2[Server action · use server] --&gt; G2[assertCan / assertPlatform]
+  E3[Route handler · GET export, health, notifications, auth] --&gt; G3[assertCan + rate limit / none for health]
+  G1 --&gt; Q[Feature queries.ts&lt;br/&gt;read models, garage-scoped]
+  G2 --&gt; V[Zod schema] --&gt; T[db.transaction]
+  T --&gt; S[Feature service.ts&lt;br/&gt;domain rules, row locks]
+  S --&gt; ST[stock.ts]
+  S --&gt; SEQ[sequence.ts&lt;br/&gt;allocateNumber]
+  S --&gt; AU[audit.ts&lt;br/&gt;logActivity]
+  S --&gt; NO[notify]
+  Q --&gt; DB[(Postgres)]
+  ST --&gt; DB
+  SEQ --&gt; DB
+  AU --&gt; DB
+  NO --&gt; DB
+  G3 --&gt; Q</pre></div>
+<div class="scroll"><table><thead><tr><th>Layer</th><th>Location</th><th>Responsibility</th></tr></thead><tbody><tr><td>Entry points</td><td><code>src/app/**/page.tsx</code>, <code>actions.ts</code> (<code>"use server"</code>), <code>route.ts</code></td><td>Thin: guard, parse, call the layer below, return</td></tr><tr><td>Guards (DAL)</td><td><code>src/server/auth/session.ts</code></td><td>Session, tenant, branch, plan modules and rights; throws <code>ForbiddenError</code> or redirects</td></tr><tr><td>Validation</td><td><code>src/features/*/schemas.ts</code>, <code>src/lib/validation.ts</code></td><td>Zod schemas shared with the client</td></tr><tr><td>Domain services</td><td><code>src/features/*/service.ts</code>, <code>job-sheets/workflow.ts</code>, <code>src/server/inventory/stock.ts</code></td><td>Business rules; run inside the caller's transaction; lock the rows they change in a fixed order (job → sheet → stock)</td></tr><tr><td>Read models</td><td><code>src/features/*/queries.ts</code></td><td>Garage- and branch-scoped queries for lists, stats and detail pages</td></tr><tr><td>Cross-cutting</td><td><code>sequence.ts</code>, <code>audit.ts</code>, <code>notify.ts</code>, <code>rate-limit.ts</code>, <code>export.ts</code>, <code>storage.ts</code></td><td>Numbering, audit, notifications, limits, CSV, files</td></tr><tr><td>Data access</td><td>Drizzle over <code>pg</code></td><td>Typed SQL; tenant helpers <code>inGarage</code> / <code>liveInGarage</code> (<code>src/server/db/scope.ts</code>)</td></tr></tbody></table></div>
+<h2 id="7-next-js-architecture">7. Next.js architecture</h2>
+<div class="scroll"><table><thead><tr><th>Feature</th><th>Use</th></tr></thead><tbody><tr><td>App Router route groups</td><td><code>(auth)</code>, <code>(garage)</code> and <code>admin</code> with their own layouts and shells</td></tr><tr><td>Server Components</td><td>All pages and layouts; data loading on the server</td></tr><tr><td>Server Actions</td><td>All mutations (43 action files); body limit 4 MB for image uploads (<code>experimental.serverActions.bodySizeLimit</code>)</td></tr><tr><td>Route Handlers</td><td>20: Better Auth, health, two notifications endpoints, 16 CSV exports</td></tr><tr><td><code>proxy.ts</code></td><td>Next 16's request proxy (replaces <code>middleware.ts</code>): redirects requests without a session cookie to <code>/login?next=…</code>; excludes public paths</td></tr><tr><td>Cache Components</td><td><code>"use cache"</code> with <code>cacheLife("days")</code> and <code>cacheTag</code> for branding and brand assets; <code>updateTag</code> on change; <code>revalidatePath</code> after numbering changes</td></tr><tr><td><code>instrumentation.ts</code></td><td><code>register()</code> loads Sentry when configured; <code>onRequestError</code> reports to Sentry or the structured log</td></tr><tr><td>Typed routes</td><td><code>next typegen</code> in CI; <code>PageProps&lt;"/route"&gt;</code> types</td></tr><tr><td>Headers</td><td><code>next.config.ts</code> sets CSP and security headers on every path (section 21)</td></tr><tr><td>Instant navigation insights</td><td><code>experimental.instantInsights</code> at <code>manual-warning</code>: segments opt in with <code>export const instant</code></td></tr></tbody></table></div>
+<h2 id="8-api-architecture">8. API architecture</h2>
+<p>The product has <strong>no public REST or GraphQL API</strong>. The browser talks to the server through three channels:</p>
+<div class="scroll"><table><thead><tr><th>Channel</th><th>Used for</th><th>Contract</th></tr></thead><tbody><tr><td>Server actions (RPC over POST)</td><td>Every create, update and workflow action</td><td>Typed function call; input validated by Zod; returns `ActionResult&lt;T&gt; = { ok: true, data, message? } \</td><td>{ ok: false, message, fieldErrors? }`</td></tr><tr><td>Route handlers (HTTP GET/POST)</td><td><code>/api/auth/*</code> (Better Auth), <code>/api/health</code>, <code>/api/notifications</code> (count, mark read), <code>/api/notifications/feed</code>, <code>GET …/export</code> (CSV)</td><td>JSON or <code>text/csv</code>; same DAL guards; exports rate-limited and audited</td></tr><tr><td>RSC payload</td><td>Page data</td><td>Streamed by Next; not a public contract</td></tr></tbody></table></div>
+<p>Public, unauthenticated endpoints: <code>/api/health</code> (no details), <code>/v/[token]</code> (public vehicle history, rate-limited 60/min/IP), <code>/set-password</code> (rate-limited), <code>/delivery/gate</code> behind sign-in.</p>
+<p><strong>Proposed:</strong> a versioned REST API (<code>/api/v1</code>) with API keys per garage only when integrations need it (fleet, insurance, accounting export; PRD PR-196). Not needed for Release 1 or 2.</p>
+<h2 id="9-authentication-architecture">9. Authentication architecture</h2>
+<div class="scroll"><table><thead><tr><th>Element</th><th>Existing design</th></tr></thead><tbody><tr><td>Provider</td><td>Better Auth 1.7, email + password, mounted at <code>/api/auth/[...all]</code></td></tr><tr><td>Scope</td><td><strong>Identity only</strong>: users, credentials, sessions. All authorisation is CarVolf's own (section 10)</td></tr><tr><td>Storage</td><td>Better Auth tables in our Postgres (<code>user</code>, <code>account</code> with password hash, <code>session</code> with IP and user agent, <code>verification</code> with hashed tokens) through the Drizzle adapter</td></tr><tr><td>Sign-up</td><td>Disabled in production (<code>disableSignUp</code>); people join by invite; garages are created by CarVolf</td></tr><tr><td>Sessions</td><td>HTTP-only cookie; 7-day expiry, refreshed daily; cookie cache 5 minutes (signed) to avoid a database read on every request; <code>Secure</code> in production (env check requires <code>https://</code> for <code>BETTER_AUTH_URL</code>)</td></tr><tr><td>Password</td><td>Minimum 8 characters; set via one-time links (72 h); forced change after a temporary password (<code>must_change_password</code>)</td></tr><tr><td>Rate limits</td><td>Stored in the <code>rate_limit</code> table so they hold across instances: sign-in 5/min, sign-up 3/min, change-password 5/min, reset 3/15 min, others 100/min per IP</td></tr><tr><td>Email verification</td><td>Off until an email provider exists</td></tr><tr><td>Sign-out other devices</td><td>My Profile</td></tr><tr><td>Not built</td><td>Email delivery, password reset by email, phone OTP (PRD PR-098), 2FA for console admins (document 03, PERM-019)</td></tr></tbody></table></div>
+<h3 id="9-1-sign-in-flow">9.1 Sign-in flow</h3>
+<div class="scroll figure"><pre class="diagram mermaid">sequenceDiagram
+  autonumber
+  actor U as User
+  participant B as Browser
+  participant PX as proxy.ts
+  participant BA as Better Auth (/api/auth)
+  participant DB as Postgres
+  participant DAL as session.ts
+  U-&gt;&gt;B: Open /job-sheets
+  B-&gt;&gt;PX: GET /job-sheets (no cookie)
+  PX--&gt;&gt;B: 302 /login?next=/job-sheets
+  U-&gt;&gt;B: Email + password
+  B-&gt;&gt;BA: POST /api/auth/sign-in/email
+  BA-&gt;&gt;DB: rate_limit check, user + account lookup, verify hash
+  BA-&gt;&gt;DB: insert session
+  BA--&gt;&gt;B: Set-Cookie (session, HttpOnly, Secure)
+  B-&gt;&gt;DAL: GET /job-sheets (cookie)
+  DAL-&gt;&gt;BA: getSession (cookie cache or DB)
+  DAL-&gt;&gt;DB: memberships, garage, plan modules, role, branches (2 parallel rounds)
+  alt must_change_password
+    DAL--&gt;&gt;B: redirect /change-password
+  else no usable garage / no role
+    DAL--&gt;&gt;B: redirect /no-access
+  else
+    DAL--&gt;&gt;B: render page (or homeFor: first screen the role allows)
+  end</pre></div>
+<h3 id="9-2-invite-and-set-password-flow">9.2 Invite and set-password flow</h3>
+<div class="scroll figure"><pre class="diagram mermaid">sequenceDiagram
+  autonumber
+  actor A as Garage Admin
+  actor S as New staff member
+  participant APP as Server action (staff)
+  participant DB as Postgres
+  A-&gt;&gt;APP: Give Login Access (Staff · Settings)
+  APP-&gt;&gt;DB: create user (no password), verification token (hashed, 72 h), link staff.user_id
+  APP--&gt;&gt;A: One-time link shown once
+  A--&gt;&gt;S: Shares the link by hand, e.g. on WhatsApp (no email provider)
+  S-&gt;&gt;APP: Open /set-password?token=…
+  APP-&gt;&gt;DB: rate limit (10/15 min per IP, 5 per user), verify token, set password, delete token
+  APP--&gt;&gt;S: Signed in, lands on home branch</pre></div>
+<h3 id="9-3-support-mode-carvolf-into-a-garage">9.3 Support mode (CarVolf into a garage)</h3>
+<div class="scroll figure"><pre class="diagram mermaid">sequenceDiagram
+  autonumber
+  actor SA as Super Admin
+  participant C as Console action
+  participant DAL as session.ts
+  participant DB as Postgres
+  SA-&gt;&gt;C: Open Garage (support)
+  C-&gt;&gt;DAL: assertPlatform({ superAdmin: true })
+  C-&gt;&gt;DB: activity_log "support started" (actor labelled CarVolf Super Admin)
+  C--&gt;&gt;SA: Set cv_support cookie, redirect to garage home
+  SA-&gt;&gt;DAL: Any garage request
+  DAL-&gt;&gt;DB: Re-check live platform_admin (role super_admin, active)
+  DAL--&gt;&gt;SA: Context = that garage, its Garage Admin role, staff "CarVolf Support", banner with Exit</pre></div>
+<h2 id="10-authorization-architecture">10. Authorization architecture</h2>
+<div class="scroll"><table><thead><tr><th>Rule</th><th>Existing design</th></tr></thead><tbody><tr><td>Model</td><td>Rights per module: view, create, edit, delete, export, settings (<code>src/config/modules.ts</code>). Roles are per garage (8 templates copied at onboarding, editable), with per-person overrides</td></tr><tr><td>Effective access</td><td>Garage modules (plan ∩ overrides ∩ workflow switches) ∩ role rights (with overrides) — computed once per request in <code>loadContext</code> (<code>React.cache</code>)</td></tr><tr><td>Pure rules</td><td><code>src/lib/access.ts</code>: <code>can()</code>, <code>enabledModules()</code>, landing page; unit-tested; also used by the UI to hide controls</td></tr><tr><td>Enforcement points</td><td>Pages <code>requireModule(module, right)</code>; actions <code>assertCan(module, right)</code>; route handlers the same; console <code>requirePlatform(area)</code> / <code>assertPlatform(area, { superAdmin })</code></td></tr><tr><td>Tenant isolation</td><td>Every query filters by the active <code>garage_id</code> (<code>inGarage</code>, <code>liveInGarage</code>); branch-scoped lists by branch. <code>tests/guardrails/tenant-scope.test.ts</code> scans query code for unscoped tables</td></tr><tr><td>Rule</td><td>Never check a role key inline for feature access</td></tr><tr><td>Platform</td><td><code>platform_admin</code> with role <code>super_admin</code> (all areas) or <code>admin</code> (listed areas)</td></tr><tr><td>Database-level</td><td><span class="tag tag-off">No</span> <span class="cell-note">row-level security**; the database role used by the app can read every tenant. Isolation is enforced in application code (risk TR-02, proposal IMP-05)</span></td></tr></tbody></table></div>
+<p>Full permission catalogue: document 03.</p>
+<h2 id="11-middleware">11. Middleware</h2>
+<div class="scroll"><table><thead><tr><th>Layer</th><th>Behaviour</th></tr></thead><tbody><tr><td><code>src/proxy.ts</code></td><td>Runs before matched routes. If there's no Better Auth session cookie, redirect to <code>/login</code> keeping <code>next</code>. <strong>Not a security check</strong>: it never validates the session or permissions. Excludes login, password pages, <code>no-access</code>, <code>/v/</code>, <code>design-system</code>, <code>/api/auth</code>, <code>/api/health</code>, <code>_next</code>, brand assets</td></tr><tr><td>Security headers</td><td>From <code>next.config.ts</code> <code>headers()</code>, applied to every path including those the proxy skips</td></tr><tr><td>Instrumentation</td><td><code>onRequestError</code> for every server error</td></tr><tr><td>DAL</td><td>The real gate, inside each page, action and handler</td></tr></tbody></table></div>
+<h2 id="12-service-layer">12. Service layer</h2>
+<div class="scroll"><table><thead><tr><th>Principle</th><th>Existing design</th></tr></thead><tbody><tr><td>Transaction boundary</td><td>The action opens <code>db.transaction</code>; services receive <code>tx</code> and never open their own</td></tr><tr><td>Row locking</td><td>Services <code>SELECT … FOR UPDATE</code> the rows they change, in a fixed order (job → work order → delivery → gate pass → stock level) to avoid deadlocks</td></tr><tr><td>Numbering</td><td><code>allocateNumber</code> (<code>src/server/db/sequence.ts</code>) inside the transaction: gap-free; a rollback releases the number</td></tr><tr><td>Stock</td><td>Only <code>src/server/inventory/stock.ts</code> (adjust, receive, reserve, release, issue); every change writes <code>stock_movement</code> and updates <code>stock_level</code> together</td></tr><tr><td>Audit</td><td><code>logActivity</code> in the same transaction for every change; <code>logPlatformActivity</code> (same <code>activity_log</code> table) for console actions</td></tr><tr><td>Notifications</td><td><code>notify(tx, …)</code> writes the feed rows in the same transaction (one multi-row insert)</td></tr><tr><td>Money and quantity</td><td>Integers in paise (<code>src/lib/money.ts</code>); quantities as exact decimals in milli-units (<code>src/lib/quantity.ts</code>); never floating point</td></tr><tr><td>Errors</td><td>Each domain has its error class (<code>JobError</code>, <code>EstimateError</code>, <code>InvoiceError</code>, <code>PaymentError</code>, <code>StockError</code>, <code>PurchaseOrderError</code>, …) with user-facing messages; actions convert them to <code>ActionResult</code></td></tr></tbody></table></div>
+<h2 id="13-repository-layer">13. Repository layer</h2>
+<p><strong>Existing:</strong> there is no separate repository layer, by design. Feature <code>queries.ts</code> files hold read models and services use Drizzle directly inside transactions. Drizzle is already a thin, typed SQL layer, and tenant scoping is applied through shared helpers (<code>scope.ts</code>) plus a guardrail test.</p>
+<p><strong>Assessment:</strong> adding a generic repository abstraction would duplicate Drizzle and hide the SQL that the performance work depends on. <strong>Not recommended.</strong> If row-level security is adopted (IMP-05), a small <code>withGarage(tx, garageId)</code> helper that sets the tenant for the transaction is the only data-access wrapper needed.</p>
+<h2 id="14-database-integration">14. Database integration</h2>
+<div class="scroll"><table><thead><tr><th>Aspect</th><th>Existing design</th></tr></thead><tbody><tr><td>Engine</td><td>PostgreSQL 17 on Neon, project <code>carvolf-crm-db</code> in <strong>US East</strong> (runbook target: <code>aws-ap-south-1</code> Mumbai); PGlite (Postgres in WebAssembly) locally</td></tr><tr><td>Driver and pool</td><td><code>pg</code> Pool per server instance: <code>max = DB_POOL_MAX</code> (default 10; 5 recommended on Vercel), idle 10 s, connect timeout 10 s; reused across hot reloads in development</td></tr><tr><td>Connection path</td><td>Neon <strong>pooled</strong> endpoint (PgBouncer, transaction mode) for the app; <strong>direct</strong> endpoint for migrations, backups and drills. No session-level state is used, so transaction pooling is safe</td></tr><tr><td>ORM</td><td>Drizzle with <code>casing: "snake_case"</code>; schema in 9 files (tenancy, auth, platform, crm, service, finance, inventory, system, enums)</td></tr><tr><td>IDs</td><td>UUIDv7 (RFC 9562, time-ordered) generated in the app (<code>src/server/db/id.ts</code>), so primary-key indexes stay append-mostly</td></tr><tr><td>Migrations</td><td><code>npm run db:generate</code> writes SQL to <code>drizzle/</code> (12 files plus snapshots, committed); applied with <code>drizzle-kit migrate</code> <strong>before</strong> deploy, never at runtime; expand-then-contract rule</td></tr><tr><td>Indexes</td><td>Composite indexes led by <code>garage_id</code>; partial indexes for open invoices, current estimates, live vehicles (<code>0006_performance_indexes</code>)</td></tr><tr><td>Soft delete</td><td><code>deleted_at</code> on records with history (customers, vehicles, parts, suppliers, staff)</td></tr><tr><td>Backups</td><td>Neon point-in-time restore (≥ 7 days); daily encrypted <code>pg_dump</code> script (<code>scripts/db-backup.sh</code>) and restore drill (<code>scripts/db-restore-drill.*</code>, <code>db-verify.ts</code>). Scheduling the daily job: <span class="tag tag-confirm">Confirm</span></td></tr><tr><td>Data model reference</td><td><code>docs/architecture/data-model.md</code></td></tr></tbody></table></div>
+<h2 id="15-file-storage">15. File storage</h2>
+<div class="scroll"><table><thead><tr><th>Aspect</th><th>Existing design</th></tr></thead><tbody><tr><td>Service</td><td>Vercel Blob (<code>@vercel/blob</code>), one module <code>src/server/storage.ts</code></td></tr><tr><td>What is stored</td><td>Public images only: brand logos (console), garage icon and cover</td></tr><tr><td>Access</td><td>Public URLs (<code>*.public.blob.vercel-storage.com</code>, allowed in CSP <code>img-src</code>); the URL is stored on the row</td></tr><tr><td>Paths</td><td>Built from a fixed folder and a random name; nothing from the uploaded file name reaches the path</td></tr><tr><td>Limits</td><td>Server-action body 4 MB; covers up to 3 MB</td></tr><tr><td>Local</td><td>Without <code>BLOB_READ_WRITE_TOKEN</code>, files are written under <code>public/uploads</code>; production without a token refuses uploads</td></tr><tr><td>Metadata table</td><td><code>attachment</code> exists for future files (metadata only)</td></tr><tr><td>Not built</td><td>Job card photos, inspection photos, vehicle documents (RC, insurance), PO bills, part images</td></tr></tbody></table></div>
+<p><strong>Proposed (IMP-07):</strong> private documents and photos need private storage with signed, expiring URLs (Vercel Blob private access or S3-compatible storage in <code>ap-south-1</code>), virus scanning on upload, and retention rules under the DPDP Act. Public Blob URLs must not be used for customer documents.</p>
+<h2 id="16-notification-architecture">16. Notification architecture</h2>
+<div class="scroll figure"><pre class="diagram mermaid">flowchart LR
+  A[Domain service&lt;br/&gt;check-in, estimate sent, QC, invoice, payment, stock] --&gt;|notify tx| R[Recipient rules&lt;br/&gt;module enabled · role can view · branch · not the actor · Push on]
+  R --&gt;|multi-row insert, same transaction| N[(notification)]
+  B[Bell client] --&gt;|poll 60 s while visible| API[/api/notifications · /feed/]
+  API --&gt; N
+  B --&gt;|open item| MR[mark read]
+  AL[Alerts tab] --&gt;|computed live per request| Q[(low stock, overdue &gt; 30 d,&lt;br/&gt;awaiting parts, plan limits)]</pre></div>
+<div class="scroll"><table><thead><tr><th>Aspect</th><th>Existing design</th></tr></thead><tbody><tr><td>Channel</td><td>In-app only; written synchronously inside the business transaction</td></tr><tr><td>Delivery to the client</td><td>Polling every 60 s (no WebSockets or server-sent events)</td></tr><tr><td>Settings</td><td>Per garage, per event: email, WhatsApp, SMS, push switches and quiet hours. <strong>Only Push is acted on</strong>; the others are stored but nothing sends</td></tr><tr><td>SMS</td><td><code>src/server/notify/sms.ts</code> logs in development and sends nothing ("No SMS provider is configured")</td></tr><tr><td>Email</td><td><span class="tag tag-off">No</span> <span class="cell-note">provider; invite and reset links are shared by hand</span></td></tr></tbody></table></div>
+<p><strong>Proposed (IMP-03, IMP-04):</strong> an outbox table written in the same transaction, drained by a background worker that sends email (transactional provider), WhatsApp (Business API via a BSP) and SMS (DLT-registered templates, required in India), honouring quiet hours and consent, with retries and a <code>message_log</code>. Keep the in-app write synchronous.</p>
+<h2 id="17-background-jobs">17. Background jobs</h2>
+<p><strong>Existing: none.</strong> No cron jobs, queues or scheduled functions are configured (<code>vercel.json</code> has only <code>ignoreCommand</code>). Everything happens inside a request:</p>
+<div class="scroll"><table><thead><tr><th>Work that would normally be a job</th><th>How it is handled today</th></tr></thead><tbody><tr><td>Notifications</td><td>Synchronous insert in the transaction</td></tr><tr><td>Business alerts (low stock, overdue)</td><td>Computed live when the bell opens</td></tr><tr><td>Overdue invoices</td><td>Derived at query time (<code>due_date &lt; today</code>), never stored</td></tr><tr><td>Estimate expiry</td><td>Derived at query time</td></tr><tr><td>Stock replenishment after a PO receipt</td><td>Same transaction (waiting job cards reserved oldest first)</td></tr><tr><td>Backups</td><td>Script exists; scheduling is a CI/ops task <span class="tag tag-confirm">Confirm</span></td></tr></tbody></table></div>
+<p><strong>Proposed (IMP-04):</strong> Vercel Cron (or GitHub Actions cron for backups) calling authenticated route handlers for: outbox delivery, service and document reminders, daily summary, payment-due reminders, cleanup of expired verification tokens and rate-limit rows, and the daily backup. Use a database-backed job table with <code>FOR UPDATE SKIP LOCKED</code> before adding a managed queue; move to a managed queue (for example Upstash QStash or Inngest) only if volume or retries require it.</p>
+<h2 id="18-third-party-integrations">18. Third-party integrations</h2>
+<div class="scroll"><table><thead><tr><th>Integration</th><th>Status</th><th>Notes</th></tr></thead><tbody><tr><td>Vercel (hosting, functions, Blob)</td><td>Existing</td><td>Production only</td></tr><tr><td>Neon (Postgres)</td><td>Existing</td><td>US East today; Mumbai is the target (TR-12)</td></tr><tr><td>Better Auth</td><td>Existing (library, self-hosted)</td><td><span class="tag tag-off">No</span> <span class="cell-note">external auth service</span></td></tr><tr><td>Sentry</td><td>Existing, optional</td><td>On only with a DSN in production; PII scrubbed (<code>scrub.ts</code>)</td></tr><tr><td>Google Fonts</td><td>None at runtime</td><td>Fonts self-hosted through <code>next/font</code></td></tr><tr><td>UPI</td><td>Existing, no API</td><td>A <code>upi://pay</code> QR is generated locally (<code>qrcode</code>); no payment confirmation</td></tr><tr><td>Email provider</td><td>Not integrated</td><td>Proposed</td></tr><tr><td>WhatsApp Business / SMS (DLT)</td><td>Not integrated</td><td>Proposed (PRD PR-151)</td></tr><tr><td>Payment gateway</td><td>Not integrated</td><td>Proposed for plan payments (PR-180) and customer payments (PR-081)</td></tr><tr><td>GST e-invoice (IRP), GSTR-1</td><td>Not integrated</td><td>Proposed (PR-082, BR-109)</td></tr><tr><td>Vehicle registration lookup (Vahan)</td><td>Not integrated</td><td>Future</td></tr></tbody></table></div>
+<h2 id="19-error-handling">19. Error handling</h2>
+<div class="scroll figure"><pre class="diagram mermaid">flowchart TD
+  X[Error thrown] --&gt; K{Where}
+  K --&gt;|Zod parse in action| F[ActionResult fieldErrors&lt;br/&gt;'Check the highlighted fields.']
+  K --&gt;|Domain rule, e.g. InvoiceError| M[ActionResult message&lt;br/&gt;shown inline]
+  K --&gt;|ForbiddenError| FB[ActionResult message / redirect /no-access]
+  K --&gt;|Unexpected in action, page or handler| B[error.tsx boundary&lt;br/&gt;'This page couldn't load' + reference digest]
+  B --&gt; I[instrumentation onRequestError]
+  I --&gt;|SENTRY_DSN + production| S[Sentry, PII scrubbed, tagged with garage id]
+  I --&gt;|otherwise| L[Structured JSON log]
+  K --&gt;|Invalid environment| E[parseEnv throws, names variables never values]</pre></div>
+<div class="scroll"><table><thead><tr><th>Rule</th><th>Existing design</th></tr></thead><tbody><tr><td>Expected errors</td><td>Never thrown to the client: returned as <code>ActionResult</code> with product wording</td></tr><tr><td>Unexpected errors</td><td>Error boundaries per area (<code>app/error.tsx</code>, <code>(garage)/error.tsx</code>, <code>admin/error.tsx</code>); the sidebar stays usable; the reference shown is the server digest that matches the log and Sentry event</td></tr><tr><td>Transactions</td><td>Any throw rolls back the whole business change, including the number allocation, stock movement, audit and notifications</td></tr><tr><td>Not found</td><td><code>notFound()</code> and a branded 404 page</td></tr><tr><td>Environment</td><td><code>src/env.ts</code> validates on import; production refuses development-only variables and non-HTTPS auth URLs</td></tr><tr><td>In progress</td><td>Branch <code>Sufiyan/lazy-env-build</code> (commit <code>9478a7d</code>) validates the environment on first use instead of on import, so <code>next build</code> doesn't need runtime secrets; <code>/api/health</code> returns 503 when variables are missing. <strong>Not merged</strong></td></tr></tbody></table></div>
+<h2 id="20-logging">20. Logging</h2>
+<div class="scroll"><table><thead><tr><th>Log</th><th>Where</th><th>Content</th></tr></thead><tbody><tr><td>Application log</td><td><code>src/server/observability/logger.ts</code> → stdout (Vercel logs)</td><td>One JSON object per line; never secrets, tokens, passwords, OTPs, emails or phone numbers</td></tr><tr><td>Error events</td><td>Sentry (optional)</td><td>Server, edge and browser; <code>scrub.ts</code> removes PII from messages and URLs</td></tr><tr><td>Activity log (business audit)</td><td><code>activity_log</code> table</td><td>Actor, IP, user agent, action, entity, summary, before/after JSON; written in the same transaction as the change; guardrail test <code>audit-coverage</code> checks writes are audited</td></tr><tr><td>Platform audit</td><td><code>activity_log</code> via <code>logPlatformActivity</code> (<code>src/server/platform-audit.ts</code>), with the garage id when an action concerns a garage and null otherwise</td><td>Console actions and support mode</td></tr><tr><td>Export audit</td><td><code>activity_log</code> with action <code>export</code></td><td>Every CSV export</td></tr></tbody></table></div>
+<p><strong>Gap:</strong> no log drain or retention beyond Vercel's default [Confirm plan]; <code>activity_log</code> has no viewer yet (PR-145) and no branch column (document 03, PERM-032).</p>
+<h2 id="21-security-architecture-cross-cutting">21. Security architecture (cross-cutting)</h2>
+<div class="scroll"><table><thead><tr><th>Control</th><th>Existing design</th></tr></thead><tbody><tr><td>Transport</td><td>HTTPS; HSTS (1 year) in production</td></tr><tr><td>CSP</td><td><code>default-src 'self'</code>; scripts from self with <code>'unsafe-inline'</code> (required by streamed RSC payloads without nonces, chosen to keep partial prerendering); no remote scripts; images from self, data, blob and Vercel Blob; <code>frame-ancestors 'none'</code>; <code>form-action 'self'</code></td></tr><tr><td>Other headers</td><td><code>X-Content-Type-Options: nosniff</code>, <code>X-Frame-Options: DENY</code>, <code>Referrer-Policy: strict-origin-when-cross-origin</code>, <code>Permissions-Policy</code> (camera self only for gate scanning), <code>Cross-Origin-Opener-Policy: same-origin</code>, no <code>X-Powered-By</code></td></tr><tr><td>Forms</td><td><code>method="post"</code> so values never reach URLs; server actions are same-origin</td></tr><tr><td>Secrets</td><td>Only in Vercel environment variables; validated by <code>env.ts</code>; never logged</td></tr><tr><td>Rate limits</td><td>Database-backed (<code>rate_limit</code>): auth endpoints, set-password, public vehicle page, gate OTP, CSV exports, invite issuing</td></tr><tr><td>Sensitive data</td><td>Gate pass stores ID type and last 4 characters only; OTPs hashed; tokens hashed; bank account numbers masked in the UI and never exported</td></tr><tr><td>CSV injection</td><td>Cells starting with <code>= + - @</code> are escaped</td></tr></tbody></table></div>
+<h2 id="22-caching">22. Caching</h2>
+<div class="scroll"><table><thead><tr><th>Layer</th><th>Existing design</th></tr></thead><tbody><tr><td>Static shell</td><td>Prerendered by partial prerendering; dynamic parts stream</td></tr><tr><td>Per-request</td><td><code>getContext</code> wrapped in <code>React.cache</code>: one session/context load per request however many components ask</td></tr><tr><td>Session</td><td>Better Auth signed cookie cache (5 minutes) avoids a session query on most requests</td></tr><tr><td>Data cache</td><td><code>"use cache"</code> only for platform branding and brand assets (<code>cacheLife("days")</code>, invalidated with <code>updateTag</code>). Tenant data is <strong>not</strong> cached: it changes constantly and must be exact (money, stock)</td></tr><tr><td>Client</td><td><span class="tag tag-off">No</span> <span class="cell-note">client data cache; Next's router cache with partial prefetching</span></td></tr><tr><td>CDN</td><td>Vercel edge for static assets and fonts</td></tr><tr><td>Not used</td><td>Redis, HTTP caching of API responses</td></tr></tbody></table></div>
+<p><strong>Proposed:</strong> cache shared master data (vehicle, service, location and parts masters) with <code>"use cache"</code> and tags (listed as a follow-up in the UI audit). Do not cache tenant lists.</p>
+<h2 id="23-performance">23. Performance</h2>
+<div class="scroll"><table><thead><tr><th>Measure</th><th>Existing</th></tr></thead><tbody><tr><td>Region co-location</td><td>Target: app and database in the same region (a few milliseconds per query). Today the database is in US East; the function region should match it until both move to Mumbai [Confirm the function region]</td></tr><tr><td>Request context</td><td>Session and garage context in two parallel query rounds</td></tr><tr><td>Lists</td><td>Server pagination (25 per page), indexes led by <code>garage_id</code>; correlated subqueries instead of garage-wide <code>GROUP BY</code>; joins only when a search needs them</td></tr><tr><td>Measured</td><td>Synthetic set of 3.25 million rows (large garage: 60,000 jobs, 70,000 invoices); top reads reduced to tens of milliseconds on PGlite (expect 2–4× faster on Neon)</td></tr><tr><td>Known slow spots</td><td><code>%term%</code> search (20–80 ms, no trigram index), exact <code>count(*)</code> totals (20–60 ms), Completed Jobs sort (136 ms), Delivery All tab (94 ms)</td></tr><tr><td>Front end</td><td>Server rendering, streaming, partial prefetch, no route loading skeletons, small client bundles (no client data library)</td></tr><tr><td>Budget</td><td>PRD: p95 server response under 1.5 s (runbook alert threshold)</td></tr></tbody></table></div>
+<p><strong>Proposed:</strong> <code>pg_trgm</code> GIN indexes for search fields; stored <code>completed_at</code> / <code>ready_at</code> for the two slow sorts; capped counts ("1,000+") on very large lists.</p>
+<h2 id="24-scalability">24. Scalability</h2>
+<div class="scroll"><table><thead><tr><th>Dimension</th><th>Existing approach</th><th>Headroom and limit</th></tr></thead><tbody><tr><td>Web tier</td><td>Stateless serverless functions (Fluid compute reuses instances)</td><td>Scales horizontally with Vercel</td></tr><tr><td>Database connections</td><td>Small pool per instance into Neon's PgBouncer (up to 10,000 client connections)</td><td>Comfortable at hundreds of garages</td></tr><tr><td>Database compute</td><td>Neon autoscaling (0.25–2 CU suggested), scale-to-zero off in production</td><td>Vertical; read replicas available if needed</td></tr><tr><td>Tenancy</td><td>Shared schema with <code>garage_id</code> on every table and index</td><td>Thousands of garages on one database; a very large tenant can later move to its own Neon project with the same code</td></tr><tr><td>Hot rows</td><td><code>document_sequence</code> row lock per garage per series; stock level row per part per branch</td><td>Serialises only within one garage; fine at workshop volumes</td></tr><tr><td>Growth tables</td><td><code>notification</code>, <code>job_event</code>, <code>activity_log</code>, <code>stock_movement</code></td><td>Need retention or partitioning by time beyond a few million rows per year (proposed)</td></tr></tbody></table></div>
+<h2 id="25-monitoring">25. Monitoring</h2>
+<div class="scroll"><table><thead><tr><th>Signal</th><th>Existing</th><th>Alert (runbook)</th></tr></thead><tbody><tr><td>Health</td><td><code>GET /api/health</code> (liveness + database round trip; no details)</td><td>External checker every minute, 2 failures [Confirm checker is set up]</td></tr><tr><td>Errors</td><td>Sentry when DSNs are set</td><td>New production issue; error rate &gt; 1%</td></tr><tr><td>Latency and 5xx</td><td>Vercel Observability</td><td>p95 &gt; 1.5 s for 10 min; 5xx &gt; 1%</td></tr><tr><td>Database</td><td>Neon monitoring; <code>pg_stat_statements</code> recommended</td><td>CPU &gt; 80% for 15 min; connections &gt; 80%</td></tr><tr><td>Backups</td><td>CI job status</td><td>Job fails or is skipped</td></tr><tr><td>Business</td><td>Dashboard and console usage pages</td><td>—</td></tr></tbody></table></div>
+<h2 id="26-development-environment">26. Development environment</h2>
+<div class="scroll"><table><thead><tr><th>Item</th><th>Existing</th></tr></thead><tbody><tr><td>Database</td><td><code>npm run db:local</code> starts PGlite on port 5433 (data in <code>.data/pglite</code>); tests use an isolated PGlite on 5434; performance runs on 5435</td></tr><tr><td>Setup</td><td><code>npm run db:migrate</code>, <code>npm run db:seed</code> (master data, plans, demo garage, one login per role), optional <code>npm run db:demo</code></td></tr><tr><td>Server</td><td><code>npm run dev</code> (Turbopack) on port 3000</td></tr><tr><td>Configuration</td><td><code>.env.local</code> (not committed): local <code>DATABASE_URL</code>, <code>BETTER_AUTH_SECRET</code>, <code>BETTER_AUTH_URL</code>, seed variables, <code>DEV_LOGIN_AUTOFILL</code></td></tr><tr><td>Files</td><td>Uploads to <code>public/uploads</code> without a Blob token</td></tr><tr><td>Quality gates</td><td><code>npm run typecheck</code>, <code>lint</code>, <code>test</code> (Vitest: unit, integration with <code>TEST_DATABASE_URL</code>, guardrails), <code>test:e2e</code> (Playwright with axe), <code>check:design</code></td></tr><tr><td>Guardrails</td><td>Tests that fail the build on unscoped tenant queries, unaudited writes, pill shapes and thick strokes, and wrong tab-bar layout</td></tr></tbody></table></div>
+<h2 id="27-staging-environment">27. Staging environment</h2>
+<p><strong>Existing: there is no staging environment.</strong> Preview deployments are deliberately skipped (<code>scripts/vercel-ignore-build.sh</code> builds only production) because the Neon–Vercel integration gives Preview the production <code>DATABASE_URL</code>, so a preview would read and write live garage data. Changes are verified locally and in CI, then go straight to production.</p>
+<p><strong>Proposed (IMP-01):</strong></p>
+<div class="scroll"><table><thead><tr><th>Component</th><th>Proposal</th></tr></thead><tbody><tr><td>Database</td><td>A Neon branch <code>staging</code> (copy of production schema, synthetic or anonymised data), its own role and password</td></tr><tr><td>App</td><td>Vercel Preview (or a <code>staging</code> branch deployment) with its own <code>DATABASE_URL</code>, <code>BETTER_AUTH_URL</code> (<code>staging.garage.carvolf.com</code>), <code>BETTER_AUTH_SECRET</code>, no Blob token or a separate store, deployment protection on</td></tr><tr><td>Flow</td><td>Merge → staging deploy → migrations on the staging branch → smoke test → promote to production</td></tr><tr><td>Data</td><td>Never real customer data in staging unless anonymised (DPDP)</td></tr></tbody></table></div>
+<h2 id="28-production-environment">28. Production environment</h2>
+<div class="scroll"><table><thead><tr><th>Item</th><th>Existing</th></tr></thead><tbody><tr><td>URL</td><td><code>https://garage.carvolf.com</code></td></tr><tr><td>App</td><td>Vercel project <code>carvolf-crm</code> (team <code>carvolf</code>), built from <code>main</code> of GitHub <code>CarVolf/CVBMS-Garage</code>; Node runtime, Fluid compute; function region set in project settings (<code>vercel.json</code> does not pin it) <span class="tag tag-confirm">Confirm</span></td></tr><tr><td>Database</td><td>Neon project <code>carvolf-crm-db</code> in <strong>US East</strong>, Postgres 17, pooled endpoint for the app, unpooled endpoint for migrations (needs <code>NODE_OPTIONS=--network-family-autoselection-attempt-timeout=3000</code> from India); PITR and scale-to-zero settings <span class="tag tag-confirm">Confirm</span></td></tr><tr><td>Files</td><td>Vercel Blob store linked to the project</td></tr><tr><td>Errors</td><td>Sentry when DSNs are set [Confirm configured]</td></tr><tr><td>Variables</td><td><code>DATABASE_URL</code>, <code>DB_POOL_MAX</code>, <code>BETTER_AUTH_SECRET</code>, <code>BETTER_AUTH_URL</code>, <code>BLOB_READ_WRITE_TOKEN</code>, optional Sentry; development variables refused by <code>env.ts</code></td></tr><tr><td>Data residency</td><td><strong>Not in India today</strong>: the production database is in US East. Moving to Neon <code>aws-ap-south-1</code> and Vercel <code>bom1</code> is the runbook's target (TR-12, IMP-16)</td></tr></tbody></table></div>
+<p>The runbook's opening line ("Nothing here has been provisioned yet") predates the production launch and should be updated (IMP-12).</p>
+<h2 id="29-deployment-architecture">29. Deployment architecture</h2>
+<div class="scroll figure"><pre class="diagram mermaid">flowchart LR
+  DEV[Developer branch] --&gt;|PR| GH[GitHub&lt;br/&gt;CarVolf/CarVolf]
+  GH --&gt;|ci.yml on PR and main| CI[CI: typegen · typecheck · lint ·&lt;br/&gt;migrate test DB · test · build]
+  GH --&gt;|merge to main| MAIN[main]
+  MAIN --&gt;|push main to origin remote| CRM[GitHub&lt;br/&gt;CarVolf/CVBMS-Garage]
+  CRM --&gt;|Vercel Git integration| VB[Vercel build&lt;br/&gt;ignoreCommand: production only]
+  OPS[Operator] --&gt;|drizzle-kit migrate&lt;br/&gt;direct endpoint, before promote| NEON[(Neon main)]
+  VB --&gt; PROD[Production deployment&lt;br/&gt;garage.carvolf.com]
+  PROD --&gt; NEON
+  PROD --&gt;|/api/health, Sentry| MON[Monitoring]</pre></div>
+<div class="scroll"><table><thead><tr><th>Step</th><th>Existing practice</th></tr></thead><tbody><tr><td>1</td><td>Work on a branch; CI (<code>ci.yml</code>) runs on pull requests and <code>main</code>: <code>npm ci</code>, <code>next typegen</code>, typecheck, lint, migrate a Postgres 17 service, tests, build</td></tr><tr><td>2</td><td>Merge to <code>main</code></td></tr><tr><td>3</td><td>If <code>drizzle/</code> changed, apply migrations to Neon production (direct endpoint) <strong>first</strong>; migrations must be backward-compatible (expand, then contract)</td></tr><tr><td>4</td><td>Push <code>main</code> to the <code>origin</code> remote (<code>git push origin HEAD:refs/heads/main</code>); Vercel builds production only</td></tr><tr><td>5</td><td>Check <code>/api/health</code> and Sentry for 15 minutes</td></tr><tr><td>Rollback</td><td>Vercel Instant Rollback (app); roll-forward migration or Neon PITR into a branch (data)</td></tr></tbody></table></div>
+<p><strong>Note:</strong> CI is configured in this repository; whether it runs on the <code>CVBMS-Garage</code> repository that Vercel builds from is <span class="tag tag-confirm">Confirm</span>. Migrations are a manual step today (IMP-02 automates them).</p>
+<div class="scroll figure"><pre class="diagram mermaid">sequenceDiagram
+  autonumber
+  participant B as Browser
+  participant V as Vercel edge
+  participant F as Function (Next.js)
+  participant DAL as DAL (session.ts)
+  participant S as Service
+  participant DB as Neon (pooled)
+  Note over B,DB: Request lifecycle: server action "Issue Invoice"
+  B-&gt;&gt;V: POST (server action id, form data, cookie)
+  V-&gt;&gt;F: route to function (project region)
+  F-&gt;&gt;DAL: assertCan("invoices", "edit")
+  DAL-&gt;&gt;DB: session (cookie cache) + context (2 parallel rounds)
+  F-&gt;&gt;F: Zod parse input
+  F-&gt;&gt;DB: BEGIN
+  F-&gt;&gt;S: issueDraftInvoice(tx, ctx, id)
+  S-&gt;&gt;DB: SELECT invoice FOR UPDATE
+  S-&gt;&gt;DB: allocateNumber (document_sequence row lock)
+  S-&gt;&gt;DB: UPDATE invoice, stock movements (counter sale), activity_log, notification
+  F-&gt;&gt;DB: COMMIT
+  F--&gt;&gt;B: ActionResult { ok, data: { number } } + RSC refresh</pre></div>
+<div class="scroll figure"><pre class="diagram mermaid">sequenceDiagram
+  autonumber
+  participant B as Browser
+  participant PX as proxy.ts
+  participant L as (garage) layout
+  participant P as Page (RSC)
+  participant Q as queries.ts
+  participant DB as Postgres
+  Note over B,DB: Request lifecycle: page render /invoices
+  B-&gt;&gt;PX: GET /invoices (cookie)
+  PX-&gt;&gt;L: cookie present, continue
+  L--&gt;&gt;B: static shell streamed (prerendered)
+  L-&gt;&gt;L: Suspense: getContext() (React.cache)
+  P-&gt;&gt;P: requireModule("invoices")
+  P-&gt;&gt;Q: listInvoices(ctx.garage.id, ctx.branch.id, params)
+  Q-&gt;&gt;DB: scoped, indexed, paginated SELECT + count + stats
+  P--&gt;&gt;B: streamed table, stat cards, filters</pre></div>
+<h2 id="30-architecture-decisions">30. Architecture decisions</h2>
+<div class="scroll"><table><thead><tr><th>ID</th><th>Decision</th><th>Alternatives considered</th><th>Reason</th></tr></thead><tbody><tr><td>AD-01</td><td>One Next.js full-stack app (modular monolith), feature folders</td><td>Separate API service + SPA; microservices</td><td>One team, one deploy, transactions across modules (invoice + stock + audit) stay in one database transaction</td></tr><tr><td>AD-02</td><td>PostgreSQL + Drizzle</td><td>Document store; Prisma</td><td>Relational, transactional data (GST invoices, stock ledger, gap-free numbers); Drizzle is close to SQL and typed</td></tr><tr><td>AD-03</td><td>Better Auth for identity only; authorisation in our DAL</td><td>Clerk/Auth0; Supabase Auth; NextAuth</td><td>Sessions and users stay in our database (data residency, no per-user fee); garage roles, plans and branches are domain rules no auth provider models</td></tr><tr><td>AD-04</td><td><strong>Not Supabase</strong></td><td>Supabase (Postgres + Auth + Storage + RLS)</td><td>Its auth would duplicate Better Auth; its RLS model needs every query to run as an authenticated database user, which conflicts with transaction pooling from serverless functions and the existing DAL. Supabase could serve only as a Postgres host, which Neon already does with branching and PITR. Revisit only if realtime or managed storage become central</td></tr><tr><td>AD-05</td><td>Shared schema multi-tenancy with <code>garage_id</code> everywhere</td><td>Schema per tenant; database per tenant</td><td>Simple migrations, cheap tenants, cross-tenant console queries; isolation enforced by DAL + guardrail test (risk TR-02)</td></tr><tr><td>AD-06</td><td><span class="tag tag-off">No</span> <span class="cell-note">Redis, no queue; rate limits in Postgres</span></td><td>Upstash Redis; managed queue</td><td>Fewer moving parts at pilot scale; one backup covers everything</td></tr><tr><td>AD-07</td><td>Vercel + Neon, targeting Mumbai (production is in US East today)</td><td>AWS ECS/RDS; Railway</td><td>Managed, serverless, India region available, Neon branching and PITR</td></tr><tr><td>AD-08</td><td>Cache Components + PPR; CSP without nonces</td><td>Nonce CSP (forces dynamic rendering)</td><td>Fast static shells; the CSP still blocks every remote script</td></tr><tr><td>AD-09</td><td>Migrations outside the build, before deploy, expand/contract</td><td>Migrate on boot</td><td>Avoids cold starts racing to migrate and DDL rights on the runtime role</td></tr><tr><td>AD-10</td><td>Money in paise, quantities in milli-units, gap-free numbers in a table</td><td>Floats; database sequences</td><td>Exact GST maths; GST requires consecutive invoice numbers; sequences leave gaps on rollback</td></tr><tr><td>AD-11</td><td>Stock only through a ledger service</td><td>Direct updates</td><td>Ledger and levels never disagree; full traceability</td></tr><tr><td>AD-12</td><td>Production-only deploys (no previews)</td><td>Previews on the live database</td><td>Previews would write real garage data; staging proposed instead (IMP-01)</td></tr><tr><td>AD-13</td><td>Server actions instead of a public API</td><td>REST for the UI</td><td>Typed calls, same-origin, no API surface to secure; a public API is added only for integrations</td></tr><tr><td>AD-14</td><td>Ghost-UI components copied into the repo</td><td>npm component library</td><td>Full control of styling and accessibility; no upstream breaking changes</td></tr></tbody></table></div>
+<h2 id="31-architecture-trade-offs">31. Architecture trade-offs</h2>
+<div class="scroll"><table><thead><tr><th>Choice</th><th>Benefit</th><th>Cost</th></tr></thead><tbody><tr><td>Monolith</td><td>Simple deploys, cross-module transactions</td><td>Whole app redeploys for any change; module boundaries rely on discipline and tests</td></tr><tr><td>App-level tenancy</td><td>Simple, fast, pool-friendly</td><td>One missed <code>garage_id</code> filter could leak data; no database backstop</td></tr><tr><td>Synchronous notifications</td><td>Consistent with the business change</td><td>Adds a write to every action; outbound messaging can't be done this way</td></tr><tr><td><span class="tag tag-off">No</span> <span class="cell-note">Redis</span></td><td>One data store</td><td>Rate limits and counters cost database writes</td></tr><tr><td>Polling bell</td><td><span class="tag tag-off">No</span> <span class="cell-note">socket infrastructure</span></td><td>Up to 60 s delay; requests from idle tabs (mitigated by visibility check)</td></tr><tr><td><span class="tag tag-off">No</span> <span class="cell-note">previews or staging</span></td><td><span class="tag tag-off">No</span> <span class="cell-note">risk to live data from previews</span></td><td>Changes meet real data first in production</td></tr><tr><td><code>unsafe-inline</code> scripts</td><td><span class="tag tag-warn">Partial</span> <span class="cell-note">prerendering works</span></td><td>Weaker XSS defence than nonces (still no remote scripts)</td></tr><tr><td>Public Blob URLs</td><td>Simple image delivery</td><td>Unsuitable for private documents</td></tr><tr><td>Print-to-PDF in the browser</td><td><span class="tag tag-off">No</span> <span class="cell-note">server PDF stack</span></td><td>Documents can't be attached to messages automatically</td></tr></tbody></table></div>
+<h2 id="32-technical-risks">32. Technical risks</h2>
+<div class="scroll"><table><thead><tr><th>ID</th><th>Risk</th><th>Likelihood</th><th>Impact</th><th>Mitigation today</th><th>Proposal</th></tr></thead><tbody><tr><td>TR-01</td><td><span class="tag tag-off">No</span> <span class="cell-note">staging: a bad migration or release hits production first</span></td><td>Medium</td><td>High</td><td>CI, expand/contract, Instant Rollback, PITR</td><td>IMP-01, IMP-02</td></tr><tr><td>TR-02</td><td>Tenant data leak through an unscoped query</td><td>Low</td><td>Critical</td><td>DAL, <code>inGarage</code> helpers, tenant-scope guardrail test, cross-tenant integration tests</td><td>IMP-05 (RLS backstop)</td></tr><tr><td>TR-03</td><td>Manual migration step forgotten or run out of order</td><td>Medium</td><td>High</td><td>Runbook</td><td>IMP-02</td></tr><tr><td>TR-04</td><td><span class="tag tag-off">No</span> <span class="cell-note">email provider: no self-service password reset; admins share links by hand</span></td><td>High</td><td>Medium</td><td>One-time links, 72 h expiry, rate limits</td><td>IMP-03</td></tr><tr><td>TR-05</td><td>Branch drift: production fixes on side branches (lazy env, <code>9478a7d</code>) not merged; two remotes (<code>origin</code>, <code>crm</code>)</td><td>Medium</td><td>Medium</td><td>—</td><td>IMP-12</td></tr><tr><td>TR-06</td><td>Backups not proven scheduled; restore drill run only on synthetic data</td><td>Medium</td><td>High</td><td>Neon PITR</td><td>IMP-09</td></tr><tr><td>TR-07</td><td>Growth of <code>notification</code>, <code>job_event</code>, <code>activity_log</code> without retention</td><td>Medium (over years)</td><td>Medium</td><td>Indexes</td><td>IMP-10</td></tr><tr><td>TR-08</td><td>Single region, single database</td><td>Low</td><td>High</td><td>Neon availability, PITR, off-site dump</td><td>Accept for pilot; document RTO 1 h / RPO 5 min</td></tr><tr><td>TR-09</td><td><code>%term%</code> searches slow down on large garages</td><td>Medium</td><td>Low</td><td>Pagination</td><td>IMP-08</td></tr><tr><td>TR-10</td><td>Messaging settings visible but inactive; customers expect WhatsApp</td><td>High</td><td>Medium</td><td>—</td><td>IMP-03, IMP-04</td></tr><tr><td>TR-11</td><td>Console admins without 2FA</td><td>Medium</td><td>High</td><td>Rate limits, strong passwords</td><td>IMP-06</td></tr><tr><td>TR-12</td><td>Production data held outside India (Neon US East) while customers may expect Indian residency; higher latency from India</td><td>High (today)</td><td>High</td><td>None; no residency claim should be made</td><td>IMP-16</td></tr></tbody></table></div>
+<h2 id="33-recommended-improvements">33. Recommended improvements</h2>
+<p>All <strong>Proposed</strong>. None replaces the stack; each extends it.</p>
+<div class="scroll"><table><thead><tr><th>ID</th><th>Improvement</th><th>Priority</th><th>Effort</th><th>Addresses</th></tr></thead><tbody><tr><td>IMP-01</td><td>Staging: Neon <code>staging</code> branch + protected Vercel environment with its own secrets and domain</td><td>High</td><td>S–M</td><td>TR-01</td></tr><tr><td>IMP-02</td><td>Automate migrations: CI job runs <code>drizzle-kit migrate</code> on the direct endpoint, then promotes the Vercel deployment (Deployment Checks)</td><td>High</td><td>M</td><td>TR-01, TR-03</td></tr><tr><td>IMP-03</td><td>Transactional email provider (invites, password reset, email verification); then WhatsApp BSP and DLT SMS</td><td>High</td><td>M</td><td>TR-04, TR-10</td></tr><tr><td>IMP-04</td><td>Outbox table + Vercel Cron worker (<code>FOR UPDATE SKIP LOCKED</code>) for messages, reminders, daily summary, cleanups</td><td>High</td><td>M</td><td>TR-10</td></tr><tr><td>IMP-05</td><td>Row-level security as a backstop: policies on <code>garage_id</code> using <code>current_setting('app.garage_id')</code>, set per transaction with <code>set_config(…, true)</code> (compatible with PgBouncer transaction mode); app keeps its filters</td><td>Medium</td><td>L</td><td>TR-02</td></tr><tr><td>IMP-06</td><td>TOTP 2FA for console admins (Better Auth two-factor plugin)</td><td>High</td><td>S</td><td>TR-11</td></tr><tr><td>IMP-07</td><td>Private file storage with signed URLs for photos and documents; upload scanning; retention</td><td>Medium</td><td>M</td><td>Storage gaps</td></tr><tr><td>IMP-08</td><td><code>pg_trgm</code> indexes for search; stored <code>completed_at</code> / <code>ready_at</code>; capped counts</td><td>Medium</td><td>S</td><td>TR-09</td></tr><tr><td>IMP-09</td><td>Schedule the daily encrypted backup (GitHub Actions cron) and run a restore drill on a production branch; record results in the runbook</td><td>High</td><td>S</td><td>TR-06</td></tr><tr><td>IMP-10</td><td>Retention and archiving for notifications (e.g. 90 days), job events and activity log (time partitioning when large)</td><td>Low</td><td>M</td><td>TR-07</td></tr><tr><td>IMP-11</td><td>Log drain with retention (Vercel → provider), uptime checker on <code>/api/health</code>, <code>pg_stat_statements</code> review</td><td>Medium</td><td>S</td><td>Monitoring gaps</td></tr><tr><td>IMP-12</td><td>Merge <code>Sufiyan/lazy-env-build</code>; settle one remote for CI and deploys; update the runbook's provisioning status</td><td>Medium</td><td>S</td><td>TR-05</td></tr><tr><td>IMP-13</td><td>Cache shared master data with <code>"use cache"</code> and tags</td><td>Low</td><td>S</td><td>Performance</td></tr><tr><td>IMP-14</td><td>Server-side PDF generation for invoices and estimates (to attach to messages)</td><td>Medium</td><td>M</td><td>Messaging</td></tr><tr><td>IMP-15</td><td>Activity log branch column and viewer</td><td>Medium</td><td>M</td><td>Audit (PR-145)</td></tr><tr><td>IMP-16</td><td>Move production to India: new Neon project in <code>aws-ap-south-1</code>, restore from a dump or logical replication, switch <code>DATABASE_URL</code>, pin Vercel functions to <code>bom1</code>; plan a short maintenance window</td><td>High</td><td>M</td><td>TR-12 (PRD PR-217)</td></tr></tbody></table></div>
+<h3 id="open-confirmations">Open confirmations</h3>
+<div class="scroll"><table><thead><tr><th>#</th><th>Item</th></tr></thead><tbody><tr><td>T-1</td><td>Vercel function region today, and the date for moving app and database to Mumbai</td></tr><tr><td>T-2</td><td>Sentry DSNs set in production</td></tr><tr><td>T-3</td><td>Uptime checker on <code>/api/health</code> configured</td></tr><tr><td>T-4</td><td>Daily backup job scheduled and where dumps are stored</td></tr><tr><td>T-5</td><td>Which GitHub repository runs CI for the code Vercel deploys (<code>CarVolf/CarVolf</code> or <code>CarVolf/CVBMS-Garage</code>)</td></tr><tr><td>T-6</td><td>Node.js version on Vercel</td></tr></tbody></table></div><p class="foot">Source: docs/03-technical/07-technical-architecture.md. Exported from the Markdown in this repository; edit the Markdown, then run <code>node scripts/docs-export.mjs</code>.</p></article></div><script type="module">
+const root = document.documentElement;
+try {
+  const { default: mermaid } = await import("https://cdn.jsdelivr.net/npm/mermaid@11.4.1/dist/mermaid.esm.min.mjs");
+  const dark = matchMedia("(prefers-color-scheme: dark)").matches;
+  mermaid.initialize({ startOnLoad: false, securityLevel: "strict", theme: dark ? "dark" : "neutral", fontFamily: "Google Sans Flex, system-ui, sans-serif", flowchart: { htmlLabels: true } });
+  await mermaid.run({ querySelector: "pre.mermaid" });
+  root.dataset.diagrams = "done";
+} catch (err) {
+  console.error("Diagrams not drawn:", err);
+  root.dataset.diagrams = "failed";
+}
+</script></body></html>

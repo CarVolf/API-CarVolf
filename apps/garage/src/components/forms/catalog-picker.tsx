@@ -1,0 +1,131 @@
+"use client";
+
+import { useState } from "react";
+import { ChevronDown, Plus } from "lucide-react";
+import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { cn } from "@/lib/utils";
+
+/*
+ * Catalogue picker for services and parts: a select-style box that opens a list with a search
+ * field, items grouped under category headings, and a detail line under each name (price,
+ * time, stock). Typing a name that isn't in the list offers Add "…" to keep it as written.
+ */
+
+export type CatalogItem = { value: string; label: string; sub?: string; keywords?: string; disabled?: boolean };
+export type CatalogGroup = { label: string; items: CatalogItem[] };
+
+export function CatalogPicker({
+  value,
+  display,
+  groups,
+  onChange,
+  onCreate,
+  placeholder = "Select or type",
+  searchPlaceholder = "Search",
+  emptyText = "Nothing matches.",
+  className,
+  onBlur,
+  ...a11y
+}: {
+  /** Selected item value; "" for none. */
+  value: string;
+  /** What the box shows: the chosen item, or a typed name. */
+  display?: string;
+  groups: CatalogGroup[];
+  onChange: (value: string) => void;
+  onCreate?: (text: string) => void;
+  placeholder?: string;
+  searchPlaceholder?: string;
+  emptyText?: string;
+  className?: string;
+  onBlur?: () => void;
+  id?: string;
+  "aria-label"?: string;
+  "aria-invalid"?: true;
+  "aria-describedby"?: string;
+}) {
+  const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState("");
+  const text = query.trim();
+  const exact = groups.some((g) => g.items.some((i) => i.label.toLowerCase() === text.toLowerCase()));
+  const canCreate = Boolean(onCreate) && text.length > 0 && !exact;
+
+  function close(next: boolean) {
+    setOpen(next);
+    if (!next) {
+      setQuery("");
+      onBlur?.();
+    }
+  }
+
+  return (
+    <Popover open={open} onOpenChange={close}>
+      <PopoverTrigger asChild>
+        <button
+          type="button"
+          id={a11y.id}
+          aria-label={a11y["aria-label"]}
+          aria-describedby={a11y["aria-describedby"]}
+          data-invalid={a11y["aria-invalid"] ? "true" : undefined}
+          className={cn(
+            "flex h-10 w-full min-w-0 items-center justify-between gap-2 rounded-lg border border-input bg-card px-3 text-left text-sm outline-none focus-visible:border-ring focus-visible:ring focus-visible:ring-ring/50 aria-expanded:border-ring data-[invalid=true]:border-destructive",
+            className,
+          )}
+        >
+          <span className={cn("truncate", !display && "text-muted-foreground")}>{display || placeholder}</span>
+          <ChevronDown className={cn("size-4 shrink-0 text-muted-foreground transition-transform", open && "rotate-180")} aria-hidden />
+        </button>
+      </PopoverTrigger>
+      <PopoverContent align="start" className="w-(--radix-popover-trigger-width) min-w-72 p-0">
+        <Command loop>
+          <CommandInput placeholder={searchPlaceholder} value={query} onValueChange={setQuery} />
+          <CommandList className="max-h-80">
+            {!canCreate && <CommandEmpty>{onCreate ? "Type a name to add it." : emptyText}</CommandEmpty>}
+            {groups.map((g) =>
+              g.items.length ? (
+                <CommandGroup key={g.label} heading={g.label} className="**:[[cmdk-group-heading]]:tracking-wide **:[[cmdk-group-heading]]:uppercase">
+                  {g.items.map((i) => (
+                    <CommandItem
+                      key={i.value}
+                      value={`${i.label} ${i.sub ?? ""} ${i.keywords ?? ""} ${i.value}`}
+                      disabled={i.disabled}
+                      data-checked={i.value === value}
+                      onSelect={() => {
+                        onChange(i.value);
+                        close(false);
+                      }}
+                      className="items-start py-2.5"
+                    >
+                      <span className="flex min-w-0 flex-col gap-0.5">
+                        <span className="text-sm text-foreground">{i.label}</span>
+                        {i.sub && <span className="text-xs text-muted-foreground">{i.sub}</span>}
+                      </span>
+                    </CommandItem>
+                  ))}
+                </CommandGroup>
+              ) : null,
+            )}
+            {canCreate && (
+              <CommandGroup heading="Not in the list">
+                <CommandItem
+                  value={`${text} __create__`}
+                  onSelect={() => {
+                    onCreate?.(text);
+                    close(false);
+                  }}
+                  className="py-2.5"
+                >
+                  <Plus className="size-4 text-primary" aria-hidden />
+                  <span className="text-sm">
+                    Add <span className="font-medium">“{text}”</span>
+                  </span>
+                </CommandItem>
+              </CommandGroup>
+            )}
+          </CommandList>
+        </Command>
+      </PopoverContent>
+    </Popover>
+  );
+}

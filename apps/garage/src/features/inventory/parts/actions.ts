@@ -1,0 +1,306 @@
+"use server";
+
+import { and, eq, gt, isNull, sql } from "drizzle-orm";
+import { notify } from "@/features/notifications/notify";
+import { z } from "zod";
+import { db } from "@/server/db";
+import { garagePartBrand, garagePartCategory, part, partBrandMaster, partCategoryMaster, partCompatibility, stockLevel } from "@/server/db/schema";
+import type { Tx } from "@/server/db/types";
+import { logActivity } from "@/server/audit";
+import { assertCan, ForbiddenError, type GarageContext } from "@/server/auth/session";
+import { StockError, adjustStock, setBinLocation } from "@/server/inventory/stock";
+import { fieldErrorsFrom, type ActionResult } from "@/lib/action";
+import { formatQty, fromMilli, toMilli } from "@/lib/quantity";
+import { adjustStockSchema, CUSTOM_BRAND, partSchema, partToInput, STOCK_REASON_LABELS, type AdjustStockInput, type PartInput, type PartValues } from "./schemas";
+import { partNumberPrefix, suggestPartNumber } from "./stock-helpers";
+import { partNumbersWithPrefix } from "./queries";
+
+function forbidden(err: unknown): ActionResult<never> {
+  if (err instanceof ForbiddenError) return { ok: false, message: err.message };
+  throw err;
+}
+
+const DUPLICATE_NUMBER: ActionResult<never> = {
+  ok: false,
+  message: "Part number already exists.",
+  fieldErrors: { partNumber: ["Part number already exists. Search for it instead, or use another number."] },
+};
+
+function isUniqueViolation(err: unknown) {
+  const e = err as { code?: string; cause?: { code?: string } };
+  return e?.code === "23505" || e?.cause?.code === "23505";
+}
+
+async function numberTaken(garageId: string, partNumber: string, excludeId?: string) {
+  const rows = await db
+    .select({ id: part.id })
+    .from(part)
+    .where(and(eq(part.garageId, garageId), isNull(part.deletedAt), sql`upper(${part.partNumber}) = ${partNumber.toUpperCase()}`))
+    .limit(2);
+  return rows.some((r) => r.id !== excludeId);
+}
+
+/**
+ * Resolve a picked category / brand into the stored ids and name snapshot. An id is looked up in
+ * the shared CarVolf list first, then in this garage's own list (never another garage's).
+ * Unknown ids are dropped.
+ */
+async function toRow(garageId: string, v: PartValues) {
+  const catId = v.categoryId || undefined;
+  const brandPick = v.brandId && v.brandId !== CUSTOM_BRAND ? v.brandId : undefined;
+  const [[sharedCat], [ownCat], [sharedBrand], [ownBrand]] = await Promise.all([
+    catId ? db.select({ id: partCategoryMaster.id, name: partCategoryMaster.name }).from(partCategoryMaster).where(eq(partCategoryMaster.id, catId)) : [],
+    catId
+      ? db
+          .select({ id: garagePartCategory.id, name: garagePartCategory.name })
+          .from(garagePartCategory)
+          .where(and(eq(garagePartCategory.id, catId), eq(garagePartCategory.garageId, garageId)))
+      : [],
+    brandPick ? db.select({ id: partBrandMaster.id, name: partBrandMaster.name }).from(partBrandMaster).where(eq(partBrandMaster.id, brandPick)) : [],
+    brandPick
+      ? db
+          .select({ id: garagePartBrand.id, name: garagePartBrand.name })
+          .from(garagePartBrand)
+          .where(and(eq(garagePartBrand.id, brandPick), eq(garagePartBrand.garageId, garageId)))
+      : [],
+  ]);
+  const cat = sharedCat ?? ownCat;
+  const brand = sharedBrand ?? ownBrand;
+  return {
+    name: v.name,
+    partNumber: v.partNumber,
+    type: v.type,
+    categoryId: sharedCat?.id ?? null,
+    garageCategoryId: sharedCat ? null : (ownCat?.id ?? null),
+    category: cat?.name ?? null,
+    brandId: sharedBrand?.id ?? null,
+    garageBrandId: sharedBrand ? null : (ownBrand?.id ?? null),
+    brand: brand?.name ?? (v.brandId === CUSTOM_BRAND ? (v.brandCustom ?? null) : null),
+    description: v.description ?? null,
+    unit: v.unit,
+    hsnCode: v.hsnCode ?? null,
+    taxRate: v.taxRate,
+    purchasePrice: v.purchasePrice ?? null,
+    sellingPrice: v.sellingPrice,
+    mrp: v.mrp ?? null,
+    reorderLevel: v.reorderLevel ?? null,
+    maxLevel: v.maxLevel ?? null,
+    isUniversal: v.isUniversal,
+  };
+}
+
+async function writeCompatibility(tx: Tx, partId: string, v: PartValues) {
+  await tx.delete(partCompatibility).where(eq(partCompatibility.partId, partId));
+  const ids = v.isUniversal ? [] : [...new Set(v.modelIds)];
+  if (ids.length) await tx.insert(partCompatibility).values(ids.map((vehicleModelId) => ({ partId, vehicleModelId })));
+}
+
+/**
+ * Rack/shelf for the active branch, written through the stock service like every stock_level change.
+ */
+async function writeLocation(tx: Tx, ctx: GarageContext, partId: string, v: PartValues) {
+  await setBinLocation(tx, { garageId: ctx.garage.id, branchId: ctx.branch.id, partId }, { rack: v.rack ?? null, shelf: v.shelf ?? null });
+}
+
+function invalid(error: Parameters<typeof fieldErrorsFrom>[0]): ActionResult<never> {
+  return { ok: false, message: "Check the highlighted fields.", fieldErrors: fieldErrorsFrom(error) };
+}
+
+export async function createPart(input: PartInput): Promise<ActionResult<{ id: string }>> {
+  let ctx;
+  try {
+    ctx = await assertCan("inventory", "create");
+  } catch (err) {
+    return forbidden(err);
+  }
+  const parsed = partSchema.safeParse(input);
+  if (!parsed.success) return invalid(parsed.error);
+  const v = parsed.data;
+  if (await numberTaken(ctx.garage.id, v.partNumber)) return DUPLICATE_NUMBER;
+  const row = await toRow(ctx.garage.id, v);
+
+  try {
+    const created = await db.transaction(async (tx) => {
+      const [p] = await tx.insert(part).values({ garageId: ctx.garage.id, ...row }).returning({ id: part.id });
+      await writeCompatibility(tx, p!.id, v);
+      await writeLocation(tx, ctx, p!.id, v);
+      if (v.openingStock && toMilli(v.openingStock) > 0) {
+        await adjustStock(
+          tx,
+          { garageId: ctx.garage.id, branchId: ctx.branch.id, partId: p!.id, userId: ctx.user.id },
+          { quantity: v.openingStock, reason: "opening", unitCost: v.purchasePrice ?? null },
+        );
+      }
+      await logActivity(tx, ctx, {
+        action: "create",
+        entityType: "part",
+        entityId: p!.id,
+        summary: `Added part ${v.name} (${v.partNumber})${v.openingStock ? ` with ${formatQty(v.openingStock, v.unit)} opening stock` : ""}`,
+      });
+      return p!;
+    });
+    return { ok: true, data: created, message: `${v.name} added.` };
+  } catch (err) {
+    if (isUniqueViolation(err)) return DUPLICATE_NUMBER;
+    if (err instanceof StockError) return { ok: false, message: err.message };
+    throw err;
+  }
+}
+
+export async function updatePart(id: string, input: PartInput): Promise<ActionResult<{ id: string }>> {
+  let ctx;
+  try {
+    ctx = await assertCan("inventory", "edit");
+  } catch (err) {
+    return forbidden(err);
+  }
+  const parsed = partSchema.safeParse({ ...input, openingStock: "" });
+  if (!parsed.success) return invalid(parsed.error);
+  const v = parsed.data;
+
+  const [before] = await db
+    .select()
+    .from(part)
+    .where(and(eq(part.id, id), eq(part.garageId, ctx.garage.id), isNull(part.deletedAt)));
+  if (!before) return { ok: false, message: "This part no longer exists." };
+  if (v.partNumber !== before.partNumber && (await numberTaken(ctx.garage.id, v.partNumber, id))) return DUPLICATE_NUMBER;
+  const next = await toRow(ctx.garage.id, v);
+
+  try {
+    await db.transaction(async (tx) => {
+      await tx.update(part).set(next).where(and(eq(part.id, id), eq(part.garageId, ctx.garage.id)));
+      await writeCompatibility(tx, id, v);
+      await writeLocation(tx, ctx, id, v);
+      const changed = Object.fromEntries(
+        Object.entries(next).filter(([k, val]) => JSON.stringify(val) !== JSON.stringify(before[k as keyof typeof before])),
+      );
+      const prev = Object.fromEntries(Object.keys(changed).map((k) => [k, before[k as keyof typeof before]]));
+      await logActivity(tx, ctx, { action: "update", entityType: "part", entityId: id, summary: `Updated ${v.name} (${v.partNumber})`, before: prev, after: changed });
+    });
+  } catch (err) {
+    if (isUniqueViolation(err)) return DUPLICATE_NUMBER;
+    throw err;
+  }
+  return { ok: true, data: { id }, message: "Part updated." };
+}
+
+/** Archive (soft delete). Blocked while any branch holds stock reserved for a job card. */
+export async function archivePart(id: string): Promise<ActionResult> {
+  let ctx;
+  try {
+    ctx = await assertCan("inventory", "delete");
+  } catch (err) {
+    return forbidden(err);
+  }
+  const result = await db.transaction(async (tx) => {
+    // Lock the levels so a reservation can't land between the check and the archive.
+    const reserved = await tx
+      .select({ reserved: stockLevel.reserved })
+      .from(stockLevel)
+      .where(and(eq(stockLevel.partId, id), eq(stockLevel.garageId, ctx.garage.id), gt(stockLevel.reserved, "0")))
+      .for("update");
+    if (reserved.length) return { blocked: true as const };
+    const [row] = await tx
+      .update(part)
+      .set({ deletedAt: new Date(), isActive: false })
+      .where(and(eq(part.id, id), eq(part.garageId, ctx.garage.id), isNull(part.deletedAt)))
+      .returning({ name: part.name, partNumber: part.partNumber });
+    if (row) await logActivity(tx, ctx, { action: "archive", entityType: "part", entityId: id, summary: `Archived part ${row.name} (${row.partNumber})` });
+    return { row };
+  });
+  if ("blocked" in result) return { ok: false, message: "Stock of this part is reserved for open job cards. Issue or release it first." };
+  if (!result.row) return { ok: false, message: "This part no longer exists." };
+  return { ok: true, data: undefined, message: `${result.row.name} archived.` };
+}
+
+export async function adjustPartStock(input: AdjustStockInput): Promise<ActionResult<{ onHand: string; available: string }>> {
+  let ctx;
+  try {
+    ctx = await assertCan("inventory", "edit");
+  } catch (err) {
+    return forbidden(err);
+  }
+  const parsed = adjustStockSchema.safeParse(input);
+  if (!parsed.success) return invalid(parsed.error);
+  const v = parsed.data;
+
+  const [p] = await db
+    .select({ name: part.name, partNumber: part.partNumber, unit: part.unit })
+    .from(part)
+    .where(and(eq(part.id, v.partId), eq(part.garageId, ctx.garage.id), isNull(part.deletedAt)));
+  if (!p) return { ok: false, message: "This part no longer exists.", fieldErrors: { partId: ["Pick another part."] } };
+
+  const milli = toMilli(v.quantity);
+  const signed = fromMilli(v.direction === "remove" ? -milli : milli);
+  try {
+    const level = await db.transaction(async (tx) => {
+      const l = await adjustStock(
+        tx,
+        { garageId: ctx.garage.id, branchId: ctx.branch.id, partId: v.partId, userId: ctx.user.id },
+        { quantity: signed, reason: v.reason, note: v.note },
+      );
+      await logActivity(tx, ctx, {
+        action: "update",
+        entityType: "part",
+        entityId: v.partId,
+        summary: `${v.direction === "add" ? "Added" : "Removed"} ${formatQty(v.quantity, p.unit)} of ${p.name} (${STOCK_REASON_LABELS[v.reason]}) at ${ctx.branch.name}`,
+        after: { quantity: signed, reason: v.reason, onHand: l.onHand },
+      });
+      await notify(tx, ctx, {
+        event: "stock_updated",
+        module: "inventory",
+        branchId: ctx.branch.id,
+        title: `Stock ${v.direction === "add" ? "added" : "removed"}: ${p.name}`,
+        body: `${v.direction === "add" ? "+" : "−"}${formatQty(v.quantity, p.unit)} (${STOCK_REASON_LABELS[v.reason]}) · ${formatQty(l.onHand, p.unit)} on hand at ${ctx.branch.name}`,
+        entityType: "part",
+        entityId: v.partId,
+      });
+      return l;
+    });
+    return {
+      ok: true,
+      data: { onHand: level.onHand, available: level.available },
+      message: `${p.name}: ${formatQty(level.onHand, p.unit)} on hand.`,
+    };
+  } catch (err) {
+    if (err instanceof StockError) return { ok: false, message: err.message };
+    throw err;
+  }
+}
+
+/** Next free part number for a category, e.g. "EOF-004". */
+export async function suggestPartNumberFor(categoryName: string | null): Promise<ActionResult<{ partNumber: string }>> {
+  let ctx;
+  try {
+    ctx = await assertCan("inventory", "create");
+  } catch (err) {
+    return forbidden(err);
+  }
+  const prefix = partNumberPrefix(categoryName);
+  const existing = await partNumbersWithPrefix(ctx.garage.id, prefix);
+  return { ok: true, data: { partNumber: suggestPartNumber(prefix, existing) } };
+}
+
+/** Drawer values for editing a part from the catalogue list. */
+export async function loadPartForEdit(id: string): Promise<ActionResult<PartInput>> {
+  let ctx;
+  try {
+    ctx = await assertCan("inventory", "edit");
+  } catch (err) {
+    return forbidden(err);
+  }
+  if (!z.uuid().safeParse(id).success) return { ok: false, message: "This part no longer exists." };
+  const [p] = await db
+    .select()
+    .from(part)
+    .where(and(eq(part.id, id), eq(part.garageId, ctx.garage.id), isNull(part.deletedAt)));
+  if (!p) return { ok: false, message: "This part no longer exists." };
+  const [models, [location]] = await Promise.all([
+    db.select({ id: partCompatibility.vehicleModelId }).from(partCompatibility).where(eq(partCompatibility.partId, id)),
+    db
+      .select({ rack: stockLevel.rack, shelf: stockLevel.shelf })
+      .from(stockLevel)
+      .where(and(eq(stockLevel.partId, id), eq(stockLevel.branchId, ctx.branch.id), eq(stockLevel.garageId, ctx.garage.id))),
+  ]);
+  return { ok: true, data: partToInput(p, models.map((m) => m.id), location ?? null) };
+}

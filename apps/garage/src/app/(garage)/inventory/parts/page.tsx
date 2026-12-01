@@ -1,0 +1,71 @@
+import type { Metadata } from "next";
+import { PageTabs } from "@/components/layout/page-tabs";
+import { TabsRow } from "@/components/layout/tabs-row";
+import { Pagination } from "@/components/data-table/pagination";
+import { TableToolbar } from "@/components/data-table/table-toolbar";
+import { UrlSelectFilter } from "@/components/data-table/url-select-filter";
+import { PageHeader } from "@/components/layout/page-header";
+import { Card } from "@/components/ui/card";
+import { stockStatus } from "@/config/status";
+import { CarFilter } from "@/features/inventory/parts/car-filter";
+import { PartsHeaderActions, PartsTable } from "@/features/inventory/parts/parts-catalogue";
+import { adjustableParts, listParts, PART_SORT, partFilterOptions, partFormOptions, STOCK_FILTERS, type PartFilters } from "@/features/inventory/parts/queries";
+import { can } from "@/lib/access";
+import { parseListParams } from "@/lib/list-params";
+import { requireModule } from "@/server/auth/session";
+import { INVENTORY_TABS } from "@/features/inventory/inventory-tabs";
+
+export const metadata: Metadata = { title: "Parts Catalogue" };
+
+const str = (v: string | string[] | undefined) => (typeof v === "string" && v ? v : undefined);
+
+export default async function PartsPage({ searchParams }: PageProps<"/inventory/parts">) {
+  const ctx = await requireModule("inventory");
+  const sp = await searchParams;
+  const params = parseListParams(sp, PART_SORT);
+  const filters: PartFilters = {
+    category: str(sp.category),
+    brand: str(sp.brand),
+    make: str(sp.make),
+    model: str(sp.make) ? str(sp.model) : undefined,
+    stock: (STOCK_FILTERS as readonly string[]).includes(str(sp.stock) ?? "") ? str(sp.stock) : undefined,
+  };
+  const rights = {
+    create: can(ctx.access, "inventory", "create"),
+    edit: can(ctx.access, "inventory", "edit"),
+    export: can(ctx.access, "inventory", "export"),
+  };
+  const [{ rows, total }, filterOptions, formOptions, parts] = await Promise.all([
+    listParts(params, filters),
+    partFilterOptions(),
+    rights.create || rights.edit ? partFormOptions() : Promise.resolve({ categories: [], brands: [], models: [] }),
+    rights.edit ? adjustableParts() : Promise.resolve([]),
+  ]);
+  const shared = { options: formOptions, parts, branchName: ctx.branch.name, can: rights };
+  const filtered = Boolean(params.q || Object.values(filters).some(Boolean));
+
+  return (
+    <>
+      <PageHeader
+        title="Parts Catalogue"
+        description={`Stock shown for ${ctx.branch.name}.`}
+      />
+      <PageTabs
+actions={rights.create || rights.edit || rights.export ? <PartsHeaderActions {...shared} /> : undefined} tabs={INVENTORY_TABS} label="Inventory sections" />
+      <TabsRow
+        filters={
+          <TableToolbar inline placeholder="Name, part number or brand">
+            <UrlSelectFilter param="category" label="Category" options={filterOptions.categories.map((c) => ({ value: c, label: c }))} />
+            <UrlSelectFilter param="brand" label="Brand" options={filterOptions.brands.map((b) => ({ value: b, label: b }))} />
+            <CarFilter makes={filterOptions.makes} models={filterOptions.models} />
+            <UrlSelectFilter param="stock" label="Stock" options={STOCK_FILTERS.map((s) => ({ value: s, label: stockStatus[s].label }))} />
+          </TableToolbar>
+        }
+      />
+      <Card className="gap-0 py-0">
+        <PartsTable rows={rows} filtered={filtered} {...shared} />
+        <Pagination total={total} page={params.page} size={params.size} />
+      </Card>
+    </>
+  );
+}
