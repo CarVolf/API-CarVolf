@@ -7,6 +7,7 @@ import { platformAdmin, user, verification } from "@bms-carvolf/database/schema"
 import type { Tx } from "@/server/db/types";
 import { auth } from "@/server/auth/auth";
 import { assertPlatform, ForbiddenError, type PlatformContext } from "@/server/auth/session";
+import { revokeAppSessions } from "@/server/auth/revoke";
 import { logPlatformActivity } from "@/server/platform-audit";
 import { fieldErrorsFrom, type ActionResult } from "@/lib/action";
 import { env } from "@/env";
@@ -198,6 +199,8 @@ export async function setAdminStatus(id: string, next: "active" | "disabled"): P
     const blocked = adminChangeBlocked(ctx.user.id, target, { status }, supers);
     if (blocked) return blocked;
     await tx.update(platformAdmin).set({ status }).where(eq(platformAdmin.id, id));
+    // Disabled: signed out of the console at once; their garage session, if any, stays (G5).
+    if (status === "disabled") await revokeAppSessions(tx, [target.userId], "console");
     // A pending console link stops working once access is disabled.
     if (status === "disabled" && target.status === "invited") await tx.delete(verification).where(eq(verification.identifier, inviteIdentifier(target.userId)));
     await logPlatformActivity(tx, ctx, null, {

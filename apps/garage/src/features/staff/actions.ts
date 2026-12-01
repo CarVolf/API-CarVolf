@@ -11,6 +11,7 @@ import { allocateNumber } from "@/server/db/sequence";
 import { logActivity } from "@/server/audit";
 import { auth } from "@/server/auth/auth";
 import { assertCan, ForbiddenError, type GarageContext } from "@/server/auth/session";
+import { revokeLostGarageAccess } from "@/server/auth/revoke";
 import { can, sanitizePermissions, staffPermissions } from "@bms-carvolf/authorization/access";
 import { fieldErrorsFrom, type ActionResult } from "@/lib/action";
 import { garageAppUrl } from "@/env";
@@ -206,7 +207,7 @@ export async function setStaffStatus(id: string, status: "active" | "disabled"):
   if (status !== "active" && status !== "disabled") return { ok: false, message: "Unknown status." };
   const g = ctx.garage.id;
   const [row] = await db
-    .select({ name: staff.name, code: staff.employeeCode, status: staff.status, roleKey: role.key, rolePermissions: role.permissions })
+    .select({ name: staff.name, code: staff.employeeCode, status: staff.status, userId: staff.userId, roleKey: role.key, rolePermissions: role.permissions })
     .from(staff)
     .leftJoin(role, eq(staff.roleId, role.id))
     .where(and(eq(staff.id, id), eq(staff.garageId, g), isNull(staff.deletedAt)));
@@ -225,6 +226,8 @@ export async function setStaffStatus(id: string, status: "active" | "disabled"):
       if (atStaffLimit(head.active, head.maxStaff)) return `Your plan allows ${head.maxStaff} active staff. Upgrade the plan or deactivate someone first.`;
     }
     await tx.update(staff).set({ status }).where(and(eq(staff.id, id), eq(staff.garageId, g)));
+    // Deactivated: signed out of the garage app unless they still work at another garage (G5).
+    if (status === "disabled") await revokeLostGarageAccess(tx, [row.userId]);
     await logActivity(tx, ctx, {
       action: "status_change",
       entityType: "staff",
@@ -267,6 +270,7 @@ export async function deleteStaff(id: string): Promise<ActionResult> {
   const outcome = await db.transaction(async (tx) => {
     if (breaksLastAdmin(await adminCandidates(tx, g), id, { archived: true })) return LAST_ADMIN;
     await tx.update(staff).set({ deletedAt: new Date(), status: "disabled", userId: null }).where(and(eq(staff.id, id), eq(staff.garageId, g)));
+    await revokeLostGarageAccess(tx, [row.userId]);
     await logActivity(tx, ctx, {
       action: "delete",
       entityType: "staff",

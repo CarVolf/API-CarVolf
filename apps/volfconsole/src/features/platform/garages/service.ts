@@ -27,6 +27,7 @@ import {
 import type { Tx } from "@/server/db/types";
 import { logPlatformActivity } from "@/server/platform-audit";
 import type { PlatformContext } from "@/server/auth/session";
+import { garageLogins, revokeLostGarageAccess } from "@/server/auth/revoke";
 import { garageStatusFor } from "@/features/subscription/rules";
 import { liveSubscription } from "@/features/subscription/usage";
 import { garageStatus } from "@/config/status";
@@ -92,6 +93,8 @@ export async function changeGarageStatus(
   if (already) throw new GarageStatusError(`${g.name} is already ${garageStatus[g.status].label.toLowerCase()}.`);
   const next = status === "active" ? garageStatusFor(await liveSubscription(tx, id)) : status;
   await tx.update(garage).set({ status: next }).where(eq(garage.id, id));
+  // Deactivated or suspended: its people are signed out of the garage app unless they work elsewhere (G5).
+  if (next === "inactive" || next === "suspended") await revokeLostGarageAccess(tx, await garageLogins(tx, id));
   await logPlatformActivity(tx, ctx, id, {
     action: "status_change",
     entityType: "garage",
@@ -206,6 +209,7 @@ export async function archiveGarage(tx: Tx, ctx: PlatformContext, id: string, co
   const g = await lock(tx, id);
   confirmMatches(confirmCode, g.code, g.name);
   await tx.update(garage).set({ deletedAt: new Date() }).where(eq(garage.id, id));
+  await revokeLostGarageAccess(tx, await garageLogins(tx, id));
   await logPlatformActivity(tx, ctx, id, {
     action: "archive",
     entityType: "garage",
@@ -401,7 +405,8 @@ export async function updateGarageMember(tx: Tx, ctx: PlatformContext, garageId:
   }
   if (before.userId && v.name !== before.name) await tx.update(user).set({ name: v.name, updatedAt: new Date() }).where(eq(user.id, before.userId));
   // A deactivated person loses access at once rather than when their session expires.
-  if (before.userId && v.status === "disabled" && before.status !== "disabled") await tx.delete(session).where(eq(session.userId, before.userId));
+  // Disabled: signed out of the garage app unless they work at another garage; their console session, if any, stays (G5).
+  if (before.userId && v.status === "disabled" && before.status !== "disabled") await revokeLostGarageAccess(tx, [before.userId]);
 
   const prev = Object.fromEntries(Object.keys(changed).map((k) => [k, before[k as keyof typeof before] ?? null]));
   await logPlatformActivity(tx, ctx, garageId, {

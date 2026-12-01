@@ -186,3 +186,19 @@ Policy: `packages/authorization/src/session-policy.ts` (tested). Applied in each
   check) makes two of its tests fail.
 - On the console, My Profile treats the person as a console account: the mobile is optional there,
   and clearing it leaves the number on their garage staff record.
+
+### G5: sessions end when access is taken away (done, 2026-12-01)
+
+`src/server/auth/revoke.ts` (both apps), run inside the same transaction as the change:
+
+| Change | Sessions ended |
+|---|---|
+| Garage app: deactivate or delete a staff member | Their garage-app sessions, unless they still work at another usable garage |
+| Console: disable a garage member | Same as above (before: every session, console included) |
+| Console: deactivate, suspend or archive a garage | Garage-app sessions of everyone there with no other usable garage |
+| Console: disable a console admin | Their console sessions; a garage session stays |
+| Console: set an owner's temporary password | Every session, both apps (unchanged: a credential change) |
+| Role or permission change | None needed: `getContext` re-reads role, areas and statuses on every request |
+
+Tests: `apps/garage/tests/integration/security-revocation.test.ts` (mandatory cases 8 and 9); a
+mutation check (removing the staff revocation call) makes it fail.
