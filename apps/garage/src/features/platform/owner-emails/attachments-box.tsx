@@ -3,7 +3,7 @@
 import { useRef, useState } from "react";
 import { upload } from "@vercel/blob/client";
 import { FileText, Paperclip, X } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Button } from "@bms-carvolf/ui/button";
 import { ATTACHMENT_ACCEPT, ATTACHMENT_FOLDER, ATTACHMENT_TYPES, attachmentProblem, fileSize, MAX_ATTACHMENT_BYTES, MAX_ATTACHMENTS, safeFileName, type Attachment } from "./attachments";
 
 const ROUTE = "/admin/emails/attachments";

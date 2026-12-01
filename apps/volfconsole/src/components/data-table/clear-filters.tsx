@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
-import { Button } from "@/components/ui/button";
+import { Button } from "@bms-carvolf/ui/button";
 
 /** Params that pick a view rather than narrow it; clearing filters keeps them. */
 const VIEW_PARAMS = ["tab"];

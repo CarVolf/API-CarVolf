@@ -41,9 +41,8 @@ This app was split from the garage app at commit `685385f`; both now live in the
 
 - **Database schema and migrations** are shared through `packages/database` (`@bms-carvolf/database`). Change them there; see its README. This app's `drizzle.config.ts` re-exports the shared config, so `db:migrate:test` builds the test database from the same migrations. Production migrations run on the garage deploy only.
 
-Until the remaining shared packages exist (ADR 0001, phase 3), the following are still copies. When one changes, change it in both apps in the same commit:
-- **Sign-in and access rules:** `src/server/auth`, `src/lib/surface.ts`, `src/lib/access.ts` and `src/config`.
-- **UI kit and tokens:** `src/components/ui`, `src/app/globals.css` and `src/styles`.
+- **Shared packages** (one copy, both apps): access rules and app-surface rules (`@bms-carvolf/authorization`), modules, roles and navigation (`@bms-carvolf/config`), the UI kit and module icons (`@bms-carvolf/ui`), design tokens (`@bms-carvolf/design-tokens`) and formatting (`@bms-carvolf/utils`).
+- **Still copied** until the auth split (ADR 0001, phase 5): `src/server/auth`, `src/app/globals.css`, `src/config/status.ts`, and the layout, forms and data-table components. Change them in both apps in the same commit.
 
 ## Support mode (Open Garage)
 

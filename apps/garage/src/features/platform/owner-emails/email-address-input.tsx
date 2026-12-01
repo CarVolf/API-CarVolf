@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { X } from "lucide-react";
-import { Input } from "@/components/ui/input";
+import { Input } from "@bms-carvolf/ui/input";
 import { MAX_TYPED_EMAILS, parseEmailList } from "./schemas";
 
 /**

@@ -7,14 +7,14 @@ import { PageHeader } from "@/components/layout/page-header";
 import { PageTabs } from "@/components/layout/page-tabs";
 import { QueryTabs } from "@/components/layout/query-tabs";
 import { TabsRow } from "@/components/layout/tabs-row";
-import { Card } from "@/components/ui/card";
+import { Card } from "@bms-carvolf/ui/card";
 import { ApplyLeaveButton } from "@/features/attendance/leave-form";
 import { LeaveTable } from "@/features/attendance/leave-table";
 import { attendanceStaff, LEAVE_FILTERS, leaveCounts, listLeaveRequests, type LeaveFilter } from "@/features/attendance/queries";
 import { dayIST } from "@/features/attendance/rules";
 import { attendanceTabs } from "@/features/attendance/tabs";
 import { leaveTableRows } from "@/features/attendance/view";
-import { can } from "@/lib/access";
+import { can } from "@bms-carvolf/authorization/access";
 import { requireModule } from "@/server/auth/session";
 
 export const metadata: Metadata = { title: "Leave Requests" };

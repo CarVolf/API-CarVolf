@@ -7,7 +7,7 @@ import { adjustStock, StockError } from "@/server/inventory/stock";
 import type { GarageContext } from "@/server/auth/session";
 import { addJobEvent } from "@/features/jobs/events";
 import { lineGross } from "@/features/estimates/schemas";
-import { formatINR } from "@/lib/format";
+import { formatINR } from "@bms-carvolf/utils/format";
 import { fromMilli, toMilli } from "@/lib/quantity";
 import { issueInvoice, lockInvoice, todayIST, voidInvoice } from "./billing";
 import { InvoiceError, placeOfSupply } from "./service";

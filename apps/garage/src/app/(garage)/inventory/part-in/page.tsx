@@ -7,7 +7,7 @@ import { PageHeader } from "@/components/layout/page-header";
 import { PageTabs } from "@/components/layout/page-tabs";
 import { StatCard } from "@/components/layout/stat-card";
 import { TabsRow } from "@/components/layout/tabs-row";
-import { Card } from "@/components/ui/card";
+import { Card } from "@bms-carvolf/ui/card";
 import { PURCHASE_TABS } from "@/features/inventory/inventory-tabs";
 import { listPartIn, partInStats } from "@/features/inventory/part-in/queries";
 import { RecordPartInButton } from "@/features/inventory/part-in/record-part-in";
@@ -19,8 +19,8 @@ import {
   parsePartInFilters,
 } from "@/features/inventory/part-in/schemas";
 import { purchaseOrderFormOptions } from "@/features/inventory/purchase-orders/queries";
-import { can } from "@/lib/access";
-import { formatINR, formatNumber } from "@/lib/format";
+import { can } from "@bms-carvolf/authorization/access";
+import { formatINR, formatNumber } from "@bms-carvolf/utils/format";
 import { parseListParams } from "@/lib/list-params";
 import { requireModule } from "@/server/auth/session";
 import { StockInQrButton } from "@/features/inventory/stock-in/stock-in-qr";

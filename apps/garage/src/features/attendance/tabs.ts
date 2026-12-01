@@ -1,4 +1,4 @@
-import { can, MY_ATTENDANCE_HREF, type Access } from "@/lib/access";
+import { can, MY_ATTENDANCE_HREF, type Access } from "@bms-carvolf/authorization/access";
 
 /** Primary tabs for Attendance (for `PageTabs`), limited to what this person can open. */
 export function attendanceTabs(access: Access): { href: string; label: string }[] {

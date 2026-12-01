@@ -3,9 +3,9 @@
 import * as React from "react"
 import { Check } from "lucide-react"
 
-import { cn } from "@/lib/utils"
-import { Badge } from "@/components/ui/badge"
-import { Button } from "@/components/ui/button"
+import { cn } from "@bms-carvolf/ui/utils"
+import { Badge } from "@bms-carvolf/ui/badge"
+import { Button } from "@bms-carvolf/ui/button"
 
 export interface PlanCardProps extends React.ComponentProps<"div"> {
   name: string

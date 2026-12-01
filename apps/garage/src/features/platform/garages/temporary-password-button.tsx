@@ -4,10 +4,10 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { Copy, KeySquare } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
-import { useKept } from "@/components/ui/presence-for";
+import { Button } from "@bms-carvolf/ui/button";
+import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@bms-carvolf/ui/dialog";
+import { Input } from "@bms-carvolf/ui/input";
+import { useKept } from "@bms-carvolf/ui/presence-for";
 import { setOwnerTemporaryPasswordAction } from "./actions";
 
 type Issued = { name: string; email: string; password: string };

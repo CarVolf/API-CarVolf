@@ -1,9 +1,9 @@
 "use client";
 
 import { Cell, Pie, PieChart } from "recharts";
-import { ChartContainer, type ChartConfig } from "@/components/ui/chart";
-import { useChartMotion } from "@/components/ui/chart-motion";
-import { formatNumber } from "@/lib/format";
+import { ChartContainer, type ChartConfig } from "@bms-carvolf/ui/chart";
+import { useChartMotion } from "@bms-carvolf/ui/chart-motion";
+import { formatNumber } from "@bms-carvolf/utils/format";
 import type { WorkshopStage } from "./queries";
 
 /**

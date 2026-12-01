@@ -5,7 +5,7 @@ import type { Tx } from "@/server/db/types";
 import { logActivity } from "@/server/audit";
 import { addJobEvent } from "@/features/jobs/events";
 import { lockJob, type ServiceActor } from "@/features/jobs/service";
-import { formatDate } from "@/lib/format";
+import { formatDate } from "@bms-carvolf/utils/format";
 import { FOLLOW_UP_LABELS, SETTABLE_FOLLOW_UPS } from "./schemas";
 
 /*

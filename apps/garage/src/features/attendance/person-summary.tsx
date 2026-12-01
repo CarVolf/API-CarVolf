@@ -1,4 +1,4 @@
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@bms-carvolf/ui/card";
 import type { LeaveBalance } from "./queries";
 import { durationLabel, type MonthSummary } from "./rules";
 import { LEAVE_TYPE_LABELS } from "./settings";

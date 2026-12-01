@@ -2,8 +2,8 @@
 
 import { useLayoutEffect, useRef } from "react";
 import { Plus, X } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { Button } from "@bms-carvolf/ui/button";
+import { Input } from "@bms-carvolf/ui/input";
 
 /**
  * A list of short points edited one per row, stored as newline-separated text. Enter in a row

@@ -7,7 +7,7 @@ import { columnHelper, DataTable, type Columns } from "@/components/data-table/d
 import { EmptyState } from "@/components/layout/empty-state";
 import { StatusBadge } from "@/components/carvolf/status-badge";
 import { qcResult } from "@/config/status";
-import { formatAgo, formatDateTime } from "@/lib/format";
+import { formatAgo, formatDateTime } from "@bms-carvolf/utils/format";
 import type { QcHistoryRow, QcQueueRow } from "./queries";
 import { ClearFiltersButton } from "@/components/data-table/clear-filters";
 import { openInNewTab } from "@/lib/new-tab";

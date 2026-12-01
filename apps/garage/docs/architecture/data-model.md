@@ -1,6 +1,6 @@
 # Data model
 
-The database for CarVolf Garage: a multi-tenant SaaS where CarVolf runs the platform and each subscribing garage runs its workshop. Schema code lives in `src/server/db/schema/` (one file per domain). This document explains the shape and the rules the code relies on.
+The database for CarVolf Garage: a multi-tenant SaaS where CarVolf runs the platform and each subscribing garage runs its workshop. Schema code lives in `packages/database/src/schema/` (one file per domain). This document explains the shape and the rules the code relies on.
 
 **Status:** schema written and validated (the generated SQL applies cleanly to Postgres: 66 tables, 46 enums, 174 indexes, 149 foreign keys). **No migration has been generated into `drizzle/` yet.** That happens in plan phase 1, together with the auth refactor, after review.
 
@@ -69,7 +69,7 @@ verification                     │       │       │              ├─ wor
 - **`staff`** is a person who works at the garage, with an **optional** `user_id`. Technicians and drivers who never sign in can still be assigned jobs and marked present. A login maps to at most one staff record per garage; one user can work at several garages.
 - **`staff_branch`** decides which branches a person can see (the header branch switcher).
 
-**Effective access** for a request = the user's staff role permissions, with their per-person overrides applied (`staffPermissions` in `src/lib/access.ts`), ∩ the modules the garage has (plan ∩ overrides, below). The DAL computes it once per request and every query and action checks it.
+**Effective access** for a request = the user's staff role permissions, with their per-person overrides applied (`staffPermissions` in `packages/authorization/src/access.ts`), ∩ the modules the garage has (plan ∩ overrides, below). The DAL computes it once per request and every query and action checks it.
 
 **Transitional columns:** `user.role` and `user.garage_id` belong to the baseline login built before the product document arrived. Plan phase 1 moves garage roles to `staff`/`role`, makes `user.role` platform-only, and drops `user.garage_id`.
 
@@ -77,7 +77,7 @@ verification                     │       │       │              ├─ wor
 
 - `plan` holds prices and limits (`max_branches`, `max_staff`, `max_vehicles_per_month`; null = unlimited); `plan_module` lists the module keys it unlocks.
 - `garage_module_override` is the platform's per-garage switch. **It can switch a module on or off regardless of plan** (the prototype could only switch off; the product document asks for both).
-- Module keys live in code (`src/config/modules.ts`, phase 1) so routes, navigation, gating and the role matrix share one list.
+- Module keys live in code (`packages/config/src/modules.ts`, phase 1) so routes, navigation, gating and the role matrix share one list.
 - `garage_subscription` keeps history; a partial unique index allows one live row (`trialing`, `active`, `past_due`) per garage.
 
 ---

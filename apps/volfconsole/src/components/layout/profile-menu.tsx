@@ -10,7 +10,7 @@ import {
   DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+} from "@bms-carvolf/ui/dropdown-menu";
 import { signOut } from "@/lib/auth-client";
 
 function initials(name: string) {

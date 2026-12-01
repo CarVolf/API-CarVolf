@@ -6,7 +6,7 @@ import { PackagePlus } from "lucide-react";
 import { columnHelper, DataTable, type Columns } from "@/components/data-table/data-table";
 import { ClearFiltersButton } from "@/components/data-table/clear-filters";
 import { EmptyState } from "@/components/layout/empty-state";
-import { formatDateTime, formatINR } from "@/lib/format";
+import { formatDateTime, formatINR } from "@bms-carvolf/utils/format";
 import { formatQty } from "@/lib/quantity";
 import type { PartInRow } from "./queries";
 import { PART_IN_REASON_LABELS } from "./schemas";

@@ -1,7 +1,7 @@
 "use client";
 
 import { usePathname } from "next/navigation";
-import { activeNavKey } from "@/config/navigation";
+import { activeNavKey } from "@bms-carvolf/config/navigation";
 import type { NavGroup } from "./app-shell";
 import { NavLink } from "./nav-link";
 

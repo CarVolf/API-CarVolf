@@ -4,7 +4,7 @@ import { garage, garageModuleOverride, garageSubscription, planModule } from "@b
 import type { Tx } from "@/server/db/types";
 import { logPlatformActivity } from "@/server/platform-audit";
 import type { PlatformContext } from "@/server/auth/session";
-import { moduleDef, type ModuleKey } from "@/config/modules";
+import { moduleDef, type ModuleKey } from "@bms-carvolf/config/modules";
 
 /*
  * Per-garage module overrides. Each change locks the garage row so two admins editing the same

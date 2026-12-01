@@ -3,8 +3,8 @@
 import * as React from "react"
 import { Minus, Plus } from "lucide-react"
 
-import { cn } from "@/lib/utils"
-import { Button } from "@/components/ui/button"
+import { cn } from "@bms-carvolf/ui/utils"
+import { Button } from "@bms-carvolf/ui/button"
 
 export interface InputStepperProps extends Omit<React.ComponentProps<"div">, "onChange" | "defaultValue"> {
   /**

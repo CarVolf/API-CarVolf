@@ -3,7 +3,7 @@ import { and, count, desc, eq, inArray, isNull, sql } from "drizzle-orm";
 import { db } from "@/server/db";
 import { notification } from "@bms-carvolf/database/schema";
 import type { DbOrTx } from "@/server/db/types";
-import { can, type Access } from "@/lib/access";
+import { can, type Access } from "@bms-carvolf/authorization/access";
 import { isSeverity, notificationHref, notificationModule, type Severity } from "./rules";
 
 /*

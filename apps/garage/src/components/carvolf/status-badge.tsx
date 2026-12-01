@@ -1,7 +1,7 @@
 import * as React from "react"
 
-import { Badge } from "@/components/ui/badge"
-import { cn } from "@/lib/utils"
+import { Badge } from "@bms-carvolf/ui/badge"
+import { cn } from "@bms-carvolf/ui/utils"
 
 /** Ghost-UI status tones. The same status always uses the same tone across modules. */
 export type StatusTone = "success" | "warning" | "error" | "info" | "pending" | "neutral"

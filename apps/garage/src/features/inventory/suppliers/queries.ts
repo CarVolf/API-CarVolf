@@ -4,7 +4,7 @@ import { db } from "@/server/db";
 import { purchaseOrder, supplier } from "@bms-carvolf/database/schema";
 import { liveInGarage } from "@bms-carvolf/database/scope";
 import { requireModule, type GarageContext } from "@/server/auth/session";
-import { can } from "@/lib/access";
+import { can } from "@bms-carvolf/authorization/access";
 import { offsetOf, type ListParams } from "@/lib/list-params";
 import { maskBankDetails, type BankDetails } from "./schemas";
 

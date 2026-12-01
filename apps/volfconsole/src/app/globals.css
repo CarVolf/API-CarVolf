@@ -1,13 +1,15 @@
 @import "tailwindcss";
 @import "tw-animate-css";
-@import "../styles/variants.css";
-@import "../styles/colors.css";
-@import "../styles/ghost-ui-style.css";
+@import "@bms-carvolf/design-tokens/variants.css";
+@import "@bms-carvolf/design-tokens/colors.css";
+@import "@bms-carvolf/design-tokens/ghost-ui-style.css";
+/* The UI kit lives in packages/ui; this makes Tailwind scan it. */
+@import "@bms-carvolf/ui/styles.css";
 
 /*
- * Ghost-UI theme for CarVolf Garage. Colour lives in src/styles/colors.css (light, plus
- * [data-theme="dark"]); component slot styles in src/styles/ghost-ui-style.css; data-* variants
- * in src/styles/variants.css. Spec: docs/design/design-system.md. Never hardcode hex in components.
+ * Ghost-UI theme for CarVolf Garage. Colour lives in packages/design-tokens/colors.css (light, plus
+ * [data-theme="dark"]); component slot styles in packages/design-tokens/ghost-ui-style.css; data-* variants
+ * in packages/design-tokens/variants.css. Spec: docs/design/design-system.md. Never hardcode hex in components.
  */
 
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));

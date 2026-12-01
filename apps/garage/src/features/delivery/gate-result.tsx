@@ -1,5 +1,5 @@
 import { CircleCheck, OctagonX } from "lucide-react";
-import { cn } from "@/lib/utils";
+import { cn } from "@bms-carvolf/ui/utils";
 
 /**
  * The gate's answer, impossible to misread: green "Release the vehicle" or red "Do not release

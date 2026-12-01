@@ -9,7 +9,7 @@ import { PrintButton } from "@/components/layout/print-button";
 import { publicVehicleUrl, qrSvg } from "@/features/vehicles/qr";
 import { getVehicle } from "@/features/vehicles/queries";
 import { vehicleTitle } from "@/features/vehicles/schemas";
-import { formatDate } from "@/lib/format";
+import { formatDate } from "@bms-carvolf/utils/format";
 import { requireModule } from "@/server/auth/session";
 
 export const metadata: Metadata = { title: "QR Sticker" };

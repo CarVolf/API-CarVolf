@@ -4,7 +4,7 @@ One section per screen for Release 1, in build order. Every screen follows [the 
 
 **Spec format.** *Route · module key · who uses it* → purpose → layout → table → forms → rules → data → prototype notes → done when.
 
-Module keys are the ones in `src/config/modules.ts` (phase 1). "Rights" are view / create / edit / delete / export / settings.
+Module keys are the ones in `packages/config/src/modules.ts` (phase 1). "Rights" are view / create / edit / delete / export / settings.
 
 ---
 
@@ -186,7 +186,7 @@ One list for both: each customer with the vehicles they own. A customer can own 
 
 ### 5.0 Job Cards section and workflow switches
 
-One sidebar entry, **Job Cards**, with tabs in flow order: Check-In* · Inspections* · **Job Cards** · Quality Control* · Payments · Ready to Deliver · Completed Jobs (follows the reference prototype at carvolfgarage.vercel.app). Tabs marked * are optional steps a garage turns on in **Settings → Workflow** (stored in `garage_setting` key `workflow`; off by default; only steps the plan includes can be turned on). A step that is off is removed from the garage's modules for the session (`garageModules` in `src/lib/access.ts`), so its tab, pages, actions and notifications all disappear together. **Payments** (`/job-sheets/payments`, `payments` module) is a step of this section, not a link to Finance: it holds completed vehicles until their bill is cleared. Finance → Payments keeps Collections and Outstanding.
+One sidebar entry, **Job Cards**, with tabs in flow order: Check-In* · Inspections* · **Job Cards** · Quality Control* · Payments · Ready to Deliver · Completed Jobs (follows the reference prototype at carvolfgarage.vercel.app). Tabs marked * are optional steps a garage turns on in **Settings → Workflow** (stored in `garage_setting` key `workflow`; off by default; only steps the plan includes can be turned on). A step that is off is removed from the garage's modules for the session (`garageModules` in `packages/authorization/src/access.ts`), so its tab, pages, actions and notifications all disappear together. **Payments** (`/job-sheets/payments`, `payments` module) is a step of this section, not a link to Finance: it holds completed vehicles until their bill is cleared. Finance → Payments keeps Collections and Outstanding.
 
 - **Default flow (all optional steps off):** Create Job Card → add services and parts → Start Work → Work Complete (completes, locks, drafts the invoice; visit Ready for Delivery) → Payments → Ready to Deliver → Completed Jobs.
 - **Payment hold:** a completed vehicle waits under Job Cards → Payments (Job ID · Customer & Vehicle · Job Card · Completed · Bill · Balance · Issue Invoice / Record Payment) until its invoice is issued and paid in full or allowed Pay Later. Only then does it appear in the Ready to Deliver queue and counts; ticking the handover checklist is refused until then (`billClearedSql` in `src/features/delivery/queries.ts`, `setChecklistItem`).

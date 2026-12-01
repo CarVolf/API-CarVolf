@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
-import { can } from "@/lib/access";
-import { roleTemplate } from "@/config/role-templates";
-import { MODULE_KEYS } from "@/config/modules";
+import { can } from "@bms-carvolf/authorization/access";
+import { roleTemplate } from "@bms-carvolf/config/role-templates";
+import { MODULE_KEYS } from "@bms-carvolf/config/modules";
 import { invoiceDisplay, invoiceSchema, priceInvoice, taxBySlab, upiPayUrl, type InvoiceInput } from "@/features/invoices/schemas";
 import { csvCell, paiseToCsv, toCsv } from "@/lib/csv";
 import { addMonths, ageBucket, daysPastDue, lastMonths, periodRange } from "@/features/payments/periods";

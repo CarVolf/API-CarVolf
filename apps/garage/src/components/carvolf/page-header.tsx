@@ -1,6 +1,6 @@
 import * as React from "react"
 
-import { cn } from "@/lib/utils"
+import { cn } from "@bms-carvolf/ui/utils"
 
 export interface PageHeaderProps extends Omit<React.ComponentProps<"div">, "title"> {
   /** Page title, rendered as the page's `h1`. */

@@ -4,9 +4,9 @@ import { BranchSwitcher } from "@/components/layout/branch-switcher";
 import { GarageSwitcher } from "@/components/layout/garage-switcher";
 import { NotificationsBell } from "@/components/layout/notifications-bell";
 import { ShellFallback } from "@/components/layout/shell-fallback";
-import { NAV_ICONS } from "@/config/module-icons";
-import { buildNav } from "@/config/navigation";
-import { navModules } from "@/lib/access";
+import { NAV_ICONS } from "@bms-carvolf/ui/module-icons";
+import { buildNav } from "@bms-carvolf/config/navigation";
+import { navModules } from "@bms-carvolf/authorization/access";
 import { requireGarage } from "@/server/auth/session";
 import { SupportBanner } from "@/features/platform/support/support-ui";
 

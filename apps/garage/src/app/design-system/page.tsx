@@ -2,14 +2,14 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Search, Plus, Wrench } from "lucide-react";
 import { StatusBadge } from "@/components/carvolf/status-badge";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { Button } from "@bms-carvolf/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@bms-carvolf/ui/card";
+import { Input } from "@bms-carvolf/ui/input";
+import { Label } from "@bms-carvolf/ui/label";
 import { FieldsDemo } from "./fields-demo";
 import { PageHeader } from "@/components/layout/page-header";
 import { workOrderStatus, stockStatus, invoiceStatus } from "@/config/status";
-import { formatINR, formatKm } from "@/lib/format";
+import { formatINR, formatKm } from "@bms-carvolf/utils/format";
 
 export const metadata: Metadata = { title: "Design System" };
 

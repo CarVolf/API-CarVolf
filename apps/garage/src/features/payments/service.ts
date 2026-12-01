@@ -7,7 +7,7 @@ import { logActivity } from "@/server/audit";
 import type { GarageContext } from "@/server/auth/session";
 import { addJobEvent } from "@/features/jobs/events";
 import { balanceOf, paymentStatusFor } from "@/features/invoices/billing";
-import { formatINR } from "@/lib/format";
+import { formatINR } from "@bms-carvolf/utils/format";
 import { notify } from "@/features/notifications/notify";
 import { referenceError } from "./schemas";
 

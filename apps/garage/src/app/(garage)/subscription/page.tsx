@@ -5,14 +5,14 @@ import { Check, Clock, Crown } from "lucide-react";
 import { DetailList } from "@/components/layout/detail-list";
 import { PageHeader } from "@/components/layout/page-header";
 import { StatusBadge } from "@/components/carvolf/status-badge";
-import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { ALWAYS_ON, CURRENT_RELEASE, MODULES } from "@/config/modules";
+import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@bms-carvolf/ui/card";
+import { ALWAYS_ON, CURRENT_RELEASE, MODULES } from "@bms-carvolf/config/modules";
 import { UpgradePlanButton } from "@/features/subscription/upgrade-plan";
 import { getSubscriptionOverview } from "@/features/subscription/queries";
 import { CYCLE_LABELS, daysUntil, periodPrice } from "@/features/subscription/rules";
 import { UsageMeters } from "@/features/subscription/usage-meters";
-import { can } from "@/lib/access";
-import { formatDate, formatINR, formatNumber } from "@/lib/format";
+import { can } from "@bms-carvolf/authorization/access";
+import { formatDate, formatINR, formatNumber } from "@bms-carvolf/utils/format";
 import { requireModule } from "@/server/auth/session";
 import { subscriptionStatus, activeState } from "@/config/status";
 

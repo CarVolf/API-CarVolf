@@ -4,8 +4,8 @@ import { Fragment, useMemo, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { createColumnHelper, tableFeatures, useTable, type ColumnDef, type RowData } from "@tanstack/react-table";
 import { ArrowDown, ArrowUp, ChevronRight, ChevronsUpDown } from "lucide-react";
-import { cn } from "@/lib/utils";
-import { ScrollRegion } from "@/components/ui/scroll-region";
+import { cn } from "@bms-carvolf/ui/utils";
+import { ScrollRegion } from "@bms-carvolf/ui/scroll-region";
 
 /**
  * Server-driven table on TanStack Table v9 (core features only). Sorting, search and

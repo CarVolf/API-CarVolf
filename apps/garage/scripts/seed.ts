@@ -15,7 +15,7 @@ async function main() {
   const { db } = await import("@/server/db");
   const s = await import("@bms-carvolf/database/schema");
   const { auth } = await import("@/server/auth/auth");
-  const { ROLE_TEMPLATES } = await import("@/config/role-templates");
+  const { ROLE_TEMPLATES } = await import("@bms-carvolf/config/role-templates");
   const { loadMasters, loadSeedFile } = await import("./lib/masters");
 
   await loadMasters(db);

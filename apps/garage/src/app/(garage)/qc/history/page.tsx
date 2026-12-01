@@ -3,7 +3,7 @@ import { ExportCsvButton } from "@/components/data-table/export-button";
 import { Pagination } from "@/components/data-table/pagination";
 import { TableToolbar } from "@/components/data-table/table-toolbar";
 import { UrlSelectFilter } from "@/components/data-table/url-select-filter";
-import { Card } from "@/components/ui/card";
+import { Card } from "@bms-carvolf/ui/card";
 import { qcResult } from "@/config/status";
 import { QcOverview } from "@/features/qc/qc-overview";
 import { QcHistoryTable } from "@/features/qc/qc-tables";

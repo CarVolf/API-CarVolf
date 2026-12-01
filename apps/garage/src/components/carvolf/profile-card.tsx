@@ -1,9 +1,9 @@
 import * as React from "react"
 import { Mail, Phone } from "lucide-react"
 
-import { cn } from "@/lib/utils"
-import { Avatar, AvatarFallback } from "@/components/ui/avatar"
-import { Card } from "@/components/ui/card"
+import { cn } from "@bms-carvolf/ui/utils"
+import { Avatar, AvatarFallback } from "@bms-carvolf/ui/avatar"
+import { Card } from "@bms-carvolf/ui/card"
 
 function initials(name: string) {
   return name

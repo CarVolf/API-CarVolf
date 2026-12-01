@@ -10,7 +10,7 @@ import { CUSTOM_SECTION, INSPECTION_ACTIONS, INSPECTION_CONDITIONS, INSPECTION_S
 import { inspectionResult, priorityTag } from "@/config/status";
 import { getInspection } from "@/features/inspections/queries";
 import { letterhead } from "@/server/documents/letterhead";
-import { formatDate } from "@/lib/format";
+import { formatDate } from "@bms-carvolf/utils/format";
 
 import { requireModule } from "@/server/auth/session";
 

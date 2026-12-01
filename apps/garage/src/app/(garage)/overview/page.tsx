@@ -7,14 +7,14 @@ import { EmptyState } from "@/components/layout/empty-state";
 import { PageHeader } from "@/components/layout/page-header";
 import { StatCard } from "@/components/layout/stat-card";
 import { ExportCsvButton } from "@/components/data-table/export-button";
-import { Button } from "@/components/ui/button";
+import { Button } from "@bms-carvolf/ui/button";
 import {
   Card,
   CardAction,
   CardContent,
   CardHeader,
   CardTitle,
-} from "@/components/ui/card";
+} from "@bms-carvolf/ui/card";
 import {
   Table,
   TableBody,
@@ -22,7 +22,7 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from "@/components/ui/table";
+} from "@bms-carvolf/ui/table";
 import { todayIST } from "@/features/invoices/billing";
 import { EngineerTable } from "@/features/overview/engineer-table";
 import { OverviewFilters } from "@/features/overview/overview-filters";
@@ -48,8 +48,8 @@ import {
 } from "@/features/overview/queries";
 import { RevenueChart } from "@/features/overview/revenue-chart";
 import { WorkshopStatus } from "@/features/overview/workshop-status";
-import { can } from "@/lib/access";
-import { formatAgo, formatDate, formatINR, formatNumber } from "@/lib/format";
+import { can } from "@bms-carvolf/authorization/access";
+import { formatAgo, formatDate, formatINR, formatNumber } from "@bms-carvolf/utils/format";
 import { requireModule, type GarageContext } from "@/server/auth/session";
 import { PageTabs } from "@/components/layout/page-tabs";
 import { TabsRow } from "@/components/layout/tabs-row";

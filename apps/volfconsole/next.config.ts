@@ -73,7 +73,7 @@ const nextConfig: NextConfig = {
   partialPrefetching: true,
   poweredByHeader: false,
   // Workspace packages ship TypeScript source; Next compiles them with the app.
-  transpilePackages: ["@bms-carvolf/database"],
+  transpilePackages: ["@bms-carvolf/authorization", "@bms-carvolf/config", "@bms-carvolf/database", "@bms-carvolf/ui", "@bms-carvolf/utils"],
   experimental: {
     // Logo and cover uploads go through server actions (covers up to 3 MB, under Vercel's 4.5 MB body limit).
     serverActions: { bodySizeLimit: "4mb" },

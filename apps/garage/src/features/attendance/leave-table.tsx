@@ -4,11 +4,11 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { Check, X } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { PresenceFor } from "@/components/ui/presence-for";
-import { ScrollRegion } from "@/components/ui/scroll-region";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Button } from "@bms-carvolf/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@bms-carvolf/ui/dialog";
+import { PresenceFor } from "@bms-carvolf/ui/presence-for";
+import { ScrollRegion } from "@bms-carvolf/ui/scroll-region";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@bms-carvolf/ui/table";
 import { cancelLeave, decideLeave } from "./actions";
 import { LeaveStatusBadge } from "./day-badge";
 

@@ -5,9 +5,9 @@ import { account, activityLog, branch, garageSubscription, plan, role, staff, st
 import { inGarage, liveInGarage } from "@bms-carvolf/database/scope";
 import type { DbOrTx } from "@/server/db/types";
 import { requireModule, type GarageContext } from "@/server/auth/session";
-import { sanitizePermissions } from "@/lib/access";
+import { sanitizePermissions } from "@bms-carvolf/authorization/access";
 import { offsetOf, type ListParams } from "@/lib/list-params";
-import type { Permissions } from "@/config/role-templates";
+import type { Permissions } from "@bms-carvolf/config/role-templates";
 import type { AdminCandidate } from "./rules";
 import type { LoginState } from "./schemas";
 

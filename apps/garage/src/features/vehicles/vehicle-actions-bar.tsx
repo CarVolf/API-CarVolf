@@ -5,14 +5,14 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { Archive, ClipboardPlus, Pencil, Plus, Power, QrCode, UserRoundPen } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Button } from "@bms-carvolf/ui/button";
+import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@bms-carvolf/ui/dialog";
 import type { VehicleMasterOptions } from "@/features/master/vehicle-master";
 import { archiveVehicle, changeVehicleOwner, setVehicleStatus } from "./actions";
 import { OwnerPicker } from "./owner-picker";
 import { EditVehicleSheet } from "./vehicle-form";
 import type { OwnerOption, VehicleInput } from "./schemas";
-import { Presence } from "@/components/ui/presence";
+import { Presence } from "@bms-carvolf/ui/presence";
 import { NEW_TAB } from "@/lib/new-tab";
 
 /** The list page's primary action: a customer always comes in with their vehicle. */

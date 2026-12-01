@@ -10,7 +10,7 @@ import { PrintButton } from "@/components/layout/print-button";
 import { estimatePrintContext, getEstimate, type EstimateLineRow } from "@/features/estimates/queries";
 import { CHARGE_KIND_LABELS, displayStatus, estimateLabel, isInterState, lineGross, savedTotals } from "@/features/estimates/schemas";
 import { formatRateBp } from "@/features/settings/settings-schemas";
-import { formatDate, formatDuration, formatINR } from "@/lib/format";
+import { formatDate, formatDuration, formatINR } from "@bms-carvolf/utils/format";
 import { formatQty } from "@/lib/quantity";
 
 import { requireModule } from "@/server/auth/session";

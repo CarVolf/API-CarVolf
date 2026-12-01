@@ -18,7 +18,7 @@ import { inspectionResult, workOrderStatus } from "@/config/status";
 import { getJobSheetForPrint } from "@/features/job-sheets/queries";
 import { requestPoints } from "@/features/job-sheets/requests";
 import { formatRateBp } from "@/features/settings/settings-schemas";
-import { formatDateTime, formatINR } from "@/lib/format";
+import { formatDateTime, formatINR } from "@bms-carvolf/utils/format";
 import { documentTotals } from "@/lib/money";
 import { formatQty, toMilli } from "@/lib/quantity";
 

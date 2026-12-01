@@ -1,0 +1,6 @@
+/*
+ * Import from each app's globals.css. Tailwind v4 does not scan node_modules, and this package
+ * reaches the app through a node_modules symlink, so without this line classes used only inside
+ * the kit would be missing from the app's CSS. @source resolves relative to this file.
+ */
+@source "./src";

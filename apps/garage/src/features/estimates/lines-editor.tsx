@@ -3,15 +3,15 @@
 import { useMemo, useState } from "react";
 import { Controller, useFieldArray, useWatch, type FieldErrors, type UseFormReturn } from "react-hook-form";
 import { Plus, Trash2 } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Card, CardHeader, CardTitle } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Switch } from "@/components/ui/switch";
+import { Button } from "@bms-carvolf/ui/button";
+import { Card, CardHeader, CardTitle } from "@bms-carvolf/ui/card";
+import { Input } from "@bms-carvolf/ui/input";
+import { Label } from "@bms-carvolf/ui/label";
+import { Switch } from "@bms-carvolf/ui/switch";
 import { SelectInput } from "@/components/forms/fields";
 import { CatalogPicker, type CatalogGroup } from "@/components/forms/catalog-picker";
 import { formatRateBp, TAX_RATE_OPTIONS } from "@/features/settings/settings-schemas";
-import { formatDuration, formatINR, formatPricePaise } from "@/lib/format";
+import { formatDuration, formatINR, formatPricePaise } from "@bms-carvolf/utils/format";
 import { formatQty, fromMilli, toMilli, unitName } from "@/lib/quantity";
 import {
   CHARGE_KIND_LABELS,

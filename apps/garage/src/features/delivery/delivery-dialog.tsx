@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { StatusBadge } from "@/components/carvolf/status-badge";
-import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@bms-carvolf/ui/dialog";
 import { DeliveryWorkspace, type DeliveryWorkspaceData } from "./delivery-workspace";
 
 /** Opened by ?open=<job id> on the Vehicle Delivery list; closing drops the parameter. */

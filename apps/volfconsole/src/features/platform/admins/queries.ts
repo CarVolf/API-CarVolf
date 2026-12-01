@@ -4,7 +4,7 @@ import { db } from "@/server/db";
 import { platformAdmin, user } from "@bms-carvolf/database/schema";
 import { requirePlatform } from "@/server/auth/session";
 import { offsetOf, type ListParams } from "@/lib/list-params";
-import type { PlatformArea } from "@/config/modules";
+import type { PlatformArea } from "@bms-carvolf/config/modules";
 import { ADMIN_ROLES, ADMIN_STATUSES, type AdminRole, type AdminStatus } from "./schemas";
 
 export const ADMIN_SORT = ["name", "role", "status", "added"] as const;

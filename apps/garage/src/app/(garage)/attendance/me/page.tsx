@@ -6,7 +6,7 @@ import { EmptyState } from "@/components/layout/empty-state";
 import { PageHeader } from "@/components/layout/page-header";
 import { PageTabs } from "@/components/layout/page-tabs";
 import { TabsRow } from "@/components/layout/tabs-row";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@bms-carvolf/ui/card";
 import { DayLegend } from "@/features/attendance/day-badge";
 import { ApplyLeaveButton } from "@/features/attendance/leave-form";
 import { LeaveTable } from "@/features/attendance/leave-table";
@@ -18,8 +18,8 @@ import { dayIST, dayKind, durationLabel, leaveDays, monthLabel, monthParam, time
 import { SelfCheckCard, type SelfCheckState } from "@/features/attendance/self-check-card";
 import { attendanceTabs } from "@/features/attendance/tabs";
 import { dayLabel, leaveTableRows, personMonth } from "@/features/attendance/view";
-import { can, hasSelfAttendance } from "@/lib/access";
-import { formatDate } from "@/lib/format";
+import { can, hasSelfAttendance } from "@bms-carvolf/authorization/access";
+import { formatDate } from "@bms-carvolf/utils/format";
 import { requireGarage } from "@/server/auth/session";
 
 export const metadata: Metadata = { title: "My Attendance" };

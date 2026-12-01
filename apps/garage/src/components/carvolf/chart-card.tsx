@@ -1,6 +1,6 @@
 import * as React from "react"
 
-import { cn } from "@/lib/utils"
+import { cn } from "@bms-carvolf/ui/utils"
 import {
   Card,
   CardAction,
@@ -8,7 +8,7 @@ import {
   CardDescription,
   CardHeader,
   CardTitle,
-} from "@/components/ui/card"
+} from "@bms-carvolf/ui/card"
 
 export interface ChartCardProps
   extends Omit<React.ComponentProps<typeof Card>, "title"> {
@@ -20,7 +20,7 @@ export interface ChartCardProps
   subtitle?: React.ReactNode
   /** Optional control in the top-right corner (filter, menu, period toggle). */
   action?: React.ReactNode
-  /** The chart itself, typically a `ChartContainer` from `@/components/ui/chart`. */
+  /** The chart itself, typically a `ChartContainer` from `@bms-carvolf/ui/chart`. */
   children?: React.ReactNode
 }
 

@@ -1,0 +1,22 @@
+{
+  "name": "@bms-carvolf/authorization",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Pure access rules (role rights ∩ garage modules) and app-surface routing rules. No I/O; the server guards in each app call these.",
+  "exports": {
+    "./access": "./src/access.ts",
+    "./surface": "./src/surface.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@bms-carvolf/config": "workspace:*"
+  },
+  "devDependencies": {
+    "typescript": "^5",
+    "@types/node": "^24.19.2",
+    "vitest": "^5.1.0"
+  }
+}

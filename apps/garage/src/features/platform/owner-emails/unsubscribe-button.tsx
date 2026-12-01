@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { Button } from "@/components/ui/button";
+import { Button } from "@bms-carvolf/ui/button";
 import { unsubscribeGarage } from "./unsubscribe-actions";
 
 export function UnsubscribeButton({ garageId, signature }: { garageId: string; signature: string }) {

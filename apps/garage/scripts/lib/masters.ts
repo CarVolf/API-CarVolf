@@ -7,7 +7,7 @@ import { readFileSync } from "node:fs";
 import { and, eq } from "drizzle-orm";
 import type { Db } from "@/server/db";
 import * as s from "@bms-carvolf/database/schema";
-import { PLAN_MODULE_DEFAULTS } from "@/config/modules";
+import { PLAN_MODULE_DEFAULTS } from "@bms-carvolf/config/modules";
 
 type VehicleSeed = { name: string; country: string | null; type: string | null; status: string; models: { name: string; body: string | null; status: string; variants: { name: string; fuel: string | null; status: string }[] }[] };
 type ServiceSeed = { name: string; services: { name: string; price: number; time: string }[] };

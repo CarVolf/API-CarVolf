@@ -7,7 +7,7 @@ import type { Tx } from "@/server/db/types";
 import { logActivity } from "@/server/audit";
 import { actingStaffId } from "@/lib/support";
 import { RWR_REASONS } from "@/config/checklists";
-import { formatDate, formatINR } from "@/lib/format";
+import { formatDate, formatINR } from "@bms-carvolf/utils/format";
 import { addJobEvent, CLOSED_STAGES, lockJob, returnWithoutRepair, setJobStage, type JobRow, type ServiceActor } from "@/features/jobs/service";
 import { createWorkOrder, findWorkOrderForJob, syncWorkOrderLines, type PricedLineDraft } from "@/features/job-sheets/service";
 import { getDocumentSettings } from "@/features/settings/settings-store";

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { MODULE_KEYS, RIGHTS } from "@/config/modules";
-import { roleTemplate, type Permissions } from "@/config/role-templates";
+import { MODULE_KEYS, RIGHTS } from "@bms-carvolf/config/modules";
+import { roleTemplate, type Permissions } from "@bms-carvolf/config/role-templates";
 import { hashInviteToken, inviteIdentifier, newInviteToken, setPasswordUrl } from "@/features/staff/invite-token";
 import {
   ADMIN_ONLY,

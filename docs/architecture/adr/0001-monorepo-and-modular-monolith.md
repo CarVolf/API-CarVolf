@@ -1,6 +1,6 @@
 # ADR 0001: One monorepo (BMS-CarVolf), two Next.js apps, shared packages, modular monolith
 
-- Status: accepted. Phases 1–2 done; phases 3–6 proposed
+- Status: accepted. Phases 1–3 done; phases 4–6 proposed
 - Date: 2026-12-01
 - Supersedes: the two-repository layout (`CarVolf/CVBMS-Garage`, `CarVolf/CVBMS-VolfConsole`)
 
@@ -55,7 +55,8 @@
 |---|---|---|
 | 1 | Monorepo with history, pnpm + Turborepo, root CI (per-app jobs + audit), change-aware Vercel/Netlify ignore scripts, dependency parity with the npm lockfiles | **Done** (local only, not pushed) |
 | 2 | `@bms-carvolf/database`: one schema + one `drizzle/` (garage's 0000–0024, moved with history); console drops its copies (schema, `drizzle/` 0000–0012, `scope.ts`, `id.ts`) and builds and tests on the full schema; each app's `drizzle.config.ts` re-exports the shared one so deploy scripts are unchanged; CI fails if schema and migrations disagree | **Done** (local only) |
-| 3 | DB connection, `types.ts`, `sequence.ts` into the package once `@/lib/numbering` and `env` are shared; `@bms-carvolf/config` (modules, roles, areas), `@bms-carvolf/authorization` (pure `access.ts`), `@bms-carvolf/ui` + `design-tokens` (UI kit, globals, brand #1C70D4 / #FF1619), `@bms-carvolf/validators` | Planned |
+| 3 | `@bms-carvolf/config`, `@bms-carvolf/authorization`, `@bms-carvolf/ui` (+ module icons, hooks, `cn`), `@bms-carvolf/design-tokens`, `@bms-carvolf/utils`; console copies removed; pure tests moved into the packages; CI runs package typecheck and tests | **Done** (local only) |
+| 3b | Still per-app: DB connection, `types.ts`, `sequence.ts` (need shared `env` and `@/lib/numbering`); `src/server/auth` (rewritten in phase 5); `globals.css`; `config/status.ts` (imports an app component); layout, forms and data-table components (import feature code); validators (Zod schemas live with each feature) | Later, as each is touched |
 | 4 | Console reconciliation: bring the garage repo's newer console code into `apps/volfconsole`, then remove `/admin` and `features/platform` from `apps/garage` (after the console Vercel project builds from `apps/volfconsole`) | Planned; changes what production serves |
 | 5 | Security domain split per the approved RBAC matrix (G1–G11): separate auth, MFA, support grants, session revocation, audit of auth events, tenant-isolation and authorization tests | Waiting on matrix approval |
 | 6 | Deployment cut-over: new Vercel projects `cvbms-garage` / `cvbms-volfconsole` and Netlify sites from `BMS-CarVolf`, domain move, old projects disabled as rollback | Needs the user (accounts, env vars, domains) |
@@ -69,6 +70,19 @@
   `drizzle.__drizzle_migrations` sees nothing new). VolfConsole still never migrates.
 - Per-person permission overrides (`staff.permission_overrides`) still exist as a column; the
   console's copy of `access.ts` / `session.ts` still reads them. Phase 3 removes that drift.
+
+## Phase 3 notes
+
+- For every drifted shared file, the garage copy was the newer one (checked per file against both
+  histories), so the packages hold the garage versions.
+- Garage: compiled CSS is byte-identical before and after the move (Tailwind scans the UI package
+  through `@bms-carvolf/ui/styles.css`).
+- VolfConsole app (not yet what production serves) picks up the garage versions of 7 components
+  and the module icons: popovers/comboboxes render inside dialogs, toast clicks and Escape no
+  longer close sheets, text fields capitalise words (never emails, passwords, codes or IDs).
+  Production volfconsole.carvolf.com already behaves this way: it still builds from the garage code.
+- The console stops applying per-person permission overrides, as garage did in `cc34d3d`; its tests
+  for them are removed. Overrides stay stored in `staff.permission_overrides`, unread.
 
 ## Consequences
 

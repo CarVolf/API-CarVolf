@@ -1,6 +1,6 @@
 import * as React from "react"
 
-import { cn } from "@/lib/utils"
+import { cn } from "@bms-carvolf/ui/utils"
 
 export interface PlateNumberProps extends React.ComponentProps<"span"> {
   /** The registration, e.g. `MH 12 AB 1234`. */

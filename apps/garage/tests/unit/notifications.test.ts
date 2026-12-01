@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { roleTemplate } from "@/config/role-templates";
+import { roleTemplate } from "@bms-carvolf/config/role-templates";
 import { DEFAULT_ALERT_SETTINGS, parseAlertSettings } from "@/features/settings/settings-schemas";
 import {
   crossedReorderLevel,

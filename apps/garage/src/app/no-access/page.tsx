@@ -4,8 +4,8 @@ import Link from "next/link";
 import { ShieldAlert } from "lucide-react";
 import { BrandLogo } from "@/components/brand/brand-logo";
 import { EmptyState } from "@/components/layout/empty-state";
-import { buttonVariants } from "@/components/ui/button";
-import { isModuleKey, moduleDef } from "@/config/modules";
+import { buttonVariants } from "@bms-carvolf/ui/button";
+import { isModuleKey, moduleDef } from "@bms-carvolf/config/modules";
 
 export const metadata: Metadata = { title: "No Access" };
 

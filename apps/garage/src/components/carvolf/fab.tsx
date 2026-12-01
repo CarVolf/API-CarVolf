@@ -1,8 +1,8 @@
 import * as React from "react"
 import { Plus, type LucideIcon } from "lucide-react"
 
-import { cn } from "@/lib/utils"
-import { Button } from "@/components/ui/button"
+import { cn } from "@bms-carvolf/ui/utils"
+import { Button } from "@bms-carvolf/ui/button"
 
 export interface FABProps extends Omit<React.ComponentProps<"button">, "children"> {
   /** Lucide icon component (was a Jin icon-name string in the legacy API). @default Plus */

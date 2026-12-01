@@ -8,10 +8,10 @@ import { toast } from "sonner";
 import { Logo } from "@/components/brand/logo";
 import { FormSelect } from "@/components/forms/fields";
 import { FormField } from "@/components/forms/form-field";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Checkbox } from "@/components/ui/checkbox";
-import { Input } from "@/components/ui/input";
+import { Button } from "@bms-carvolf/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@bms-carvolf/ui/card";
+import { Checkbox } from "@bms-carvolf/ui/checkbox";
+import { Input } from "@bms-carvolf/ui/input";
 import { saveBranding } from "./actions";
 import { brandingSchema, type BrandingInput } from "./schemas";
 

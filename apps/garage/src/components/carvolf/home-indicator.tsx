@@ -1,6 +1,6 @@
 import * as React from "react"
 
-import { cn } from "@/lib/utils"
+import { cn } from "@bms-carvolf/ui/utils"
 
 export interface HomeIndicatorProps extends Omit<React.ComponentProps<"div">, "children"> {
   /** Inverted chrome (`bg-foreground` with a `bg-background` bar). @default false */

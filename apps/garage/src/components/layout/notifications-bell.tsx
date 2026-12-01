@@ -2,9 +2,9 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Bell } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Popover, PopoverContent, PopoverTitle, PopoverTrigger } from "@/components/ui/popover";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Button } from "@bms-carvolf/ui/button";
+import { Popover, PopoverContent, PopoverTitle, PopoverTrigger } from "@bms-carvolf/ui/popover";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@bms-carvolf/ui/tabs";
 import { markAllNotificationsReadAction, markNotificationReadAction } from "@/features/notifications/actions";
 import type { BellFeed, BellSummary } from "@/features/notifications/bell";
 import { ActivityList, AlertsList, FeedError, FeedSkeleton } from "@/features/notifications/notification-feed";

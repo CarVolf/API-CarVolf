@@ -1,10 +1,10 @@
 import { PageHeader } from "@/components/layout/page-header";
 import { DetailList } from "@/components/layout/detail-list";
 import { StatusBadge } from "@/components/carvolf/status-badge";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@bms-carvolf/ui/card";
 import { markerColor } from "@/config/status";
-import { PLATFORM_AREAS } from "@/config/modules";
-import { formatDate, formatDateTime } from "@/lib/format";
+import { PLATFORM_AREAS } from "@bms-carvolf/config/modules";
+import { formatDate, formatDateTime } from "@bms-carvolf/utils/format";
 import { formatMobile } from "@/lib/validation";
 import { actingStaffId } from "@/lib/support";
 import type { AppContext } from "@/server/auth/session";

@@ -11,7 +11,7 @@ import { allocateNumber } from "@/server/db/sequence";
 import { logActivity } from "@/server/audit";
 import { auth } from "@/server/auth/auth";
 import { assertCan, ForbiddenError, type GarageContext } from "@/server/auth/session";
-import { can, sanitizePermissions, staffPermissions } from "@/lib/access";
+import { can, sanitizePermissions, staffPermissions } from "@bms-carvolf/authorization/access";
 import { fieldErrorsFrom, type ActionResult } from "@/lib/action";
 import { garageAppUrl } from "@/env";
 import { hashInviteToken, INVITE_TTL_MS, inviteIdentifier, newInviteToken, setPasswordUrl } from "./invite-token";

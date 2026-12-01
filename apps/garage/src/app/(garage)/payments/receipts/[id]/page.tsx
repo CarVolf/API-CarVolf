@@ -5,7 +5,7 @@ import { PageHeader } from "@/components/layout/page-header";
 import { PrintButton } from "@/components/layout/print-button";
 import { getReceipt } from "@/features/payments/queries";
 import { PAYMENT_METHODS } from "@/features/payments/service";
-import { formatDate, formatDateTime, formatINR } from "@/lib/format";
+import { formatDate, formatDateTime, formatINR } from "@bms-carvolf/utils/format";
 import { amountInWords } from "@/lib/money";
 import { formatMobile } from "@/lib/validation";
 import { requireModule } from "@/server/auth/session";

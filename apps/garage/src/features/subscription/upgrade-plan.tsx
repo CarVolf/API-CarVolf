@@ -2,9 +2,9 @@
 
 import { useState } from "react";
 import { ArrowUpCircle } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Presence } from "@/components/ui/presence";
+import { Button } from "@bms-carvolf/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@bms-carvolf/ui/dialog";
+import { Presence } from "@bms-carvolf/ui/presence";
 import { PlanPicker } from "./plan-picker";
 import type { PlanCard } from "./queries";
 import type { CurrentPlan, Usage } from "./rules";

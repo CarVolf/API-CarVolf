@@ -4,7 +4,7 @@ import { useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { LifeBuoy, LogOut } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Button } from "@bms-carvolf/ui/button";
 import { exitGarageSupport, openGarageAsSupport } from "./actions";
 
 /** Console: open a garage in support mode (Super Admin only; the server checks too). */

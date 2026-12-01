@@ -1,6 +1,6 @@
 import type { LucideIcon } from "lucide-react";
-import { Card, CardAction, CardDescription, CardHeader } from "@/components/ui/card";
-import { formatNumber } from "@/lib/format";
+import { Card, CardAction, CardDescription, CardHeader } from "@bms-carvolf/ui/card";
+import { formatNumber } from "@bms-carvolf/utils/format";
 
 /** Headline figures drop zero paise (₹2,82,510 not ₹2,82,510.00); real paise stay. */
 function headline(value: number | string): string {

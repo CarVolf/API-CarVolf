@@ -78,13 +78,10 @@ jobs:
         env:
           APP_SURFACE: ${{ matrix.surface }}
 
-  database:
-    name: database schema
+  packages:
+    name: shared packages
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    defaults:
-      run:
-        working-directory: packages/database
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -93,12 +90,14 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-        working-directory: .
-      - run: pnpm typecheck
+      - run: pnpm --filter "./packages/*" --if-present run typecheck
+      - run: pnpm --filter "./packages/*" --if-present run test
       # Migration history is consistent (no collisions, valid snapshots).
       - run: pnpm db:check
+        working-directory: packages/database
       # Every schema change ships with its migration: generating now must produce nothing.
       - name: Schema matches migrations
+        working-directory: packages/database
         run: |
           pnpm db:generate
           if [ -n "$(git status --porcelain -- drizzle)" ]; then

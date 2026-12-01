@@ -3,10 +3,10 @@ import { connection } from "next/server";
 import { Lock } from "lucide-react";
 import { EmptyState } from "@/components/layout/empty-state";
 import { PageHeader } from "@/components/layout/page-header";
-import { Card } from "@/components/ui/card";
+import { Card } from "@bms-carvolf/ui/card";
 import { purchaseOrderFormOptions, receivablePurchaseOrders } from "@/features/inventory/purchase-orders/queries";
 import { StockInMobile } from "@/features/inventory/stock-in/stock-in-mobile";
-import { can } from "@/lib/access";
+import { can } from "@bms-carvolf/authorization/access";
 import { requireModule } from "@/server/auth/session";
 
 export const metadata: Metadata = { title: "Stock In" };

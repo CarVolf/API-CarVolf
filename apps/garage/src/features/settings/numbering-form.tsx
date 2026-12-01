@@ -2,9 +2,9 @@
 
 import { useState, useTransition } from "react";
 import { toast } from "sonner";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Button } from "@bms-carvolf/ui/button";
+import { Input } from "@bms-carvolf/ui/input";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@bms-carvolf/ui/table";
 import { PREFIX_PATTERN } from "@/lib/numbering";
 import { saveNumberingSeries } from "./numbering-actions";
 import type { NumberingRow } from "./numbering";

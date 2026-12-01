@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import localFont from "next/font/local";
 import { Geist_Mono } from "next/font/google";
-import { Toaster } from "@/components/ui/sonner";
+import { Toaster } from "@bms-carvolf/ui/sonner";
 import "./globals.css";
 
 // Ghost-UI typeface: SJ Pro, self-hosted. Tabular figures for money columns. See docs/design/design-system.md → Type.

@@ -6,13 +6,13 @@ import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "sonner";
 import { Copy } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
+import { Button } from "@bms-carvolf/ui/button";
+import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@bms-carvolf/ui/dialog";
+import { Input } from "@bms-carvolf/ui/input";
+import { Textarea } from "@bms-carvolf/ui/textarea";
 import { FormField } from "@/components/forms/form-field";
 import { FormSelect } from "@/components/forms/fields";
-import { formatINR } from "@/lib/format";
+import { formatINR } from "@bms-carvolf/utils/format";
 import { CYCLE_LABELS, BILLING_CYCLES, monthlyEquivalent, periodPrice, type BillingCycle } from "@/features/subscription/rules";
 import {
   approveGarage,
@@ -41,7 +41,7 @@ import {
   type GarageStatusInput,
 } from "./schemas";
 import type { ConsolePlan } from "./queries";
-import { useKept } from "@/components/ui/presence-for";
+import { useKept } from "@bms-carvolf/ui/presence-for";
 
 type Target = { id: string; name: string };
 type DialogProps = { garage: Target; open: boolean; onOpenChange: (open: boolean) => void };

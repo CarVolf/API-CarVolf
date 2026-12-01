@@ -27,7 +27,7 @@ import { allocateNumber } from "@/server/db/sequence";
 import { logPlatformActivity } from "@/server/platform-audit";
 import type { PlatformContext } from "@/server/auth/session";
 import { defaultGarageCode } from "@/lib/numbering";
-import { ROLE_TEMPLATES } from "@/config/role-templates";
+import { ROLE_TEMPLATES } from "@bms-carvolf/config/role-templates";
 import { hashInviteToken, INVITE_TTL_MS, inviteIdentifier, newInviteToken } from "@/features/staff/invite-token";
 import { limitBreaches, periodEnd, periodPrice, trialEnd } from "@/features/subscription/rules";
 import type { ProvisionValues } from "./garages/schemas";

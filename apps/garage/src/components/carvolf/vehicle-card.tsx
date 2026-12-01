@@ -1,9 +1,9 @@
 import * as React from "react"
 import { Car } from "lucide-react"
 
-import { cn } from "@/lib/utils"
+import { cn } from "@bms-carvolf/ui/utils"
 import { StatusBadge, type StatusTone } from "@/components/carvolf/status-badge"
-import { Card } from "@/components/ui/card"
+import { Card } from "@bms-carvolf/ui/card"
 
 
 export interface VehicleCardProps extends Omit<React.ComponentProps<"div">, "children"> {

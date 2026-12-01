@@ -2,7 +2,7 @@ import "server-only";
 import { RWR_REASONS } from "@/config/checklists";
 import { toCsv } from "@/lib/csv";
 import { formatMobile } from "@/lib/validation";
-import { formatDate, formatDateTime } from "@/lib/format";
+import { formatDate, formatDateTime } from "@bms-carvolf/utils/format";
 import type { RwrRow } from "./queries";
 import { FOLLOW_UP_LABELS, RWR_STAGE_LABELS } from "./schemas";
 import { rwrCaseStatus } from "@/config/status";

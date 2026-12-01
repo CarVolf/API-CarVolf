@@ -1,4 +1,4 @@
-import { appSurface } from "@/lib/surface";
+import { appSurface } from "@bms-carvolf/authorization/surface";
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import { AuthForm } from "@/components/auth/auth-form";

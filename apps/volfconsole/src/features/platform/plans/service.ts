@@ -4,7 +4,7 @@ import { addon, garage, garageAddon, garageModuleOverride, garageSubscription, p
 import type { DbOrTx, Tx } from "@/server/db/types";
 import { logPlatformActivity } from "@/server/platform-audit";
 import type { PlatformContext } from "@/server/auth/session";
-import { moduleDef, type ModuleKey } from "@/config/modules";
+import { moduleDef, type ModuleKey } from "@bms-carvolf/config/modules";
 import { normalisePlanModules, type PlanValues } from "./schemas";
 
 /*

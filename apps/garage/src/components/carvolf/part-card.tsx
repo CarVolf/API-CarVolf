@@ -1,7 +1,7 @@
 import * as React from "react"
 import { Package } from "lucide-react"
 
-import { cn } from "@/lib/utils"
+import { cn } from "@bms-carvolf/ui/utils"
 
 export interface PartCardProps extends React.ComponentProps<"div"> {
   name: string

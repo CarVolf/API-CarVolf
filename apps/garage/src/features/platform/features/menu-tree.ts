@@ -1,5 +1,5 @@
-import { CURRENT_RELEASE, MODULE_GROUPS, MODULES, type ModuleDef, type ModuleGroup, type ModuleKey } from "@/config/modules";
-import { NAV_ENTRIES, type NavEntry, type NavIconKey } from "@/config/navigation";
+import { CURRENT_RELEASE, MODULE_GROUPS, MODULES, type ModuleDef, type ModuleGroup, type ModuleKey } from "@bms-carvolf/config/modules";
+import { NAV_ENTRIES, type NavEntry, type NavIconKey } from "@bms-carvolf/config/navigation";
 
 /** One sidebar item as Garage Features lists it, with the switches on its pages. */
 export type MenuEntry = {

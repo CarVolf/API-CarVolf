@@ -3,7 +3,7 @@ import { PageHeader } from "@/components/layout/page-header";
 import { PurchaseOrderForm } from "@/features/inventory/purchase-orders/po-form";
 import { purchaseOrderFormOptions } from "@/features/inventory/purchase-orders/queries";
 import { paiseToInput, suggestReorderQty, type PurchaseOrderInput } from "@/features/inventory/purchase-orders/schemas";
-import { can } from "@/lib/access";
+import { can } from "@bms-carvolf/authorization/access";
 import { requireModule } from "@/server/auth/session";
 
 export const metadata: Metadata = { title: "Create Purchase Order" };

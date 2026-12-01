@@ -2,9 +2,9 @@
 
 import { useEffect, useRef, useState } from "react";
 import { ScanBarcode } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Presence } from "@/components/ui/presence";
+import { Button } from "@bms-carvolf/ui/button";
+import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@bms-carvolf/ui/dialog";
+import { Presence } from "@bms-carvolf/ui/presence";
 
 /*
  * A field's scan button: opens the back camera and reads a barcode or QR code with the browser's

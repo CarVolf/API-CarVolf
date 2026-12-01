@@ -7,7 +7,7 @@ import { garage, garageService, partCategoryMaster, plan, planService, serviceCa
 import { assertPlatform } from "@/server/auth/session";
 import { logPlatformActivity } from "@/server/platform-audit";
 import { fieldErrorsFrom, type ActionResult } from "@/lib/action";
-import { formatINR } from "@/lib/format";
+import { formatINR } from "@bms-carvolf/utils/format";
 import { fromMilli, toMilli } from "@/lib/quantity";
 import type { Tx } from "@/server/db/types";
 import { countOf, deleteMaster, lockMaster, plural, refused, saveMaster, UUID_RE } from "./server";

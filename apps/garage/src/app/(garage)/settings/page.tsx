@@ -3,15 +3,15 @@ import { PageTabs } from "@/components/layout/page-tabs";
 import type { Metadata } from "next";
 import { formatMobile } from "@/lib/validation";
 import { PageHeader } from "@/components/layout/page-header";
-import { Card, CardContent } from "@/components/ui/card";
+import { Card, CardContent } from "@bms-carvolf/ui/card";
 
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@bms-carvolf/ui/tabs";
 import { AlertsForm } from "@/features/settings/alerts-form";
 import { CompanyForm } from "@/features/settings/company-form";
 import { getSettingsData } from "@/features/settings/queries";
 import { TaxRatesTable } from "@/features/settings/tax-rates";
 import { WorkflowForm } from "@/features/settings/workflow-form";
-import { can } from "@/lib/access";
+import { can } from "@bms-carvolf/authorization/access";
 import { requireModule } from "@/server/auth/session";
 import { listRoles } from "@/features/staff/queries";
 import { NewRoleButton, RolesTable } from "@/features/staff/roles-table";

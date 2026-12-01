@@ -7,15 +7,15 @@ import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "sonner";
 import { Check, Pencil, Printer, Send, X } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Textarea } from "@/components/ui/textarea";
+import { Button } from "@bms-carvolf/ui/button";
+import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@bms-carvolf/ui/dialog";
+import { Textarea } from "@bms-carvolf/ui/textarea";
 import { FormField } from "@/components/forms/form-field";
 import { SelectInput } from "@/components/forms/fields";
 import { RWR_REASONS } from "@/config/checklists";
 import { approveCustomerEstimate, markEstimateSent, rejectCustomerEstimate } from "./actions";
 import { REJECT_REASONS, rejectSchema, type EstimateDisplayStatus, type RejectInput } from "./schemas";
-import { Presence } from "@/components/ui/presence";
+import { Presence } from "@bms-carvolf/ui/presence";
 import { NEW_TAB } from "@/lib/new-tab";
 
 /** Header actions. Draft: Print · Edit · Send. Sent, decided or expired: Print · Revise. Older versions: Print only. */

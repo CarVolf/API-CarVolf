@@ -1,5 +1,5 @@
-import { MODULE_KEYS, RIGHTS, type ModuleKey, type Right } from "@/config/modules";
-import { ROLE_TEMPLATES, type Permissions } from "@/config/role-templates";
+import { MODULE_KEYS, RIGHTS, type ModuleKey, type Right } from "@bms-carvolf/config/modules";
+import { ROLE_TEMPLATES, type Permissions } from "@bms-carvolf/config/role-templates";
 
 /**
  * Pure staff and role rules, shared by server actions and unit tests. No database access.

@@ -6,10 +6,10 @@ import type { FieldValues, Path, UseFormSetError } from "react-hook-form";
 import { toast } from "sonner";
 import { Pencil, Trash2 } from "lucide-react";
 import { ComboboxInput, type Option } from "@/components/forms/fields";
-import { Button } from "@/components/ui/button";
-import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Button } from "@bms-carvolf/ui/button";
+import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@bms-carvolf/ui/dialog";
 import type { ActionResult } from "@/lib/action";
-import { useKept } from "@/components/ui/presence-for";
+import { useKept } from "@bms-carvolf/ui/presence-for";
 
 /** Edit and delete at the end of a row. Delete is left out when the caller passes no handler. */
 export function RowActions({ label, onEdit, onDelete }: { label: string; onEdit?: () => void; onDelete?: () => void }) {

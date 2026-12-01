@@ -1,6 +1,6 @@
 "use client";
 
-import { TrendChart } from "@/components/ui/trend-chart";
+import { TrendChart } from "@bms-carvolf/ui/trend-chart";
 import { monthLabel } from "@/features/payments/periods";
 import type { MonthPoint } from "./queries";
 

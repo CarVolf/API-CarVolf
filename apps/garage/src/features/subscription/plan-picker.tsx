@@ -5,11 +5,11 @@ import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { Check } from "lucide-react";
 import { StatusBadge } from "@/components/carvolf/status-badge";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
-import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { formatINR } from "@/lib/format";
-import { cn } from "@/lib/utils";
+import { Button } from "@bms-carvolf/ui/button";
+import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@bms-carvolf/ui/card";
+import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@bms-carvolf/ui/dialog";
+import { formatINR } from "@bms-carvolf/utils/format";
+import { cn } from "@bms-carvolf/ui/utils";
 import { switchPlan } from "./actions";
 import type { PlanCard } from "./queries";
 import {
@@ -26,8 +26,8 @@ import {
   type Usage,
 } from "./rules";
 import { planBadge } from "@/config/status";
-import { segmentedItem, segmentedItemActive, segmentedTrack } from "@/components/ui/segmented";
-import { useKept } from "@/components/ui/presence-for";
+import { segmentedItem, segmentedItemActive, segmentedTrack } from "@bms-carvolf/ui/segmented";
+import { useKept } from "@bms-carvolf/ui/presence-for";
 
 const rupees = (paise: number) => formatINR(paise / 100);
 const MODULES_SHOWN = 8;

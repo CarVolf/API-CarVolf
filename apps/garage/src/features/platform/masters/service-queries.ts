@@ -3,7 +3,7 @@ import { and, asc, count, desc, eq, ilike, inArray, isNull, or, sql } from "driz
 import { db } from "@/server/db";
 import { branch, garage, garageService, garageSubscription, partCategoryMaster, plan, serviceCategory, serviceMaster, state } from "@bms-carvolf/database/schema";
 import { requirePlatform } from "@/server/auth/session";
-import type { PlatformArea } from "@/config/modules";
+import type { PlatformArea } from "@bms-carvolf/config/modules";
 import { offsetOf, type ListParams } from "@/lib/list-params";
 import { likePattern, UUID_RE, uuidOrUndefined } from "./server";
 import { MASTER_STATUSES, type MasterStatus } from "./schemas";

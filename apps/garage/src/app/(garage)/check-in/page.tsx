@@ -6,7 +6,7 @@ import { TableToolbar } from "@/components/data-table/table-toolbar";
 import { PageHeader } from "@/components/layout/page-header";
 import { StatCard } from "@/components/layout/stat-card";
 import { QueryTabs } from "@/components/layout/query-tabs";
-import { Card } from "@/components/ui/card";
+import { Card } from "@bms-carvolf/ui/card";
 import { CheckInPanel } from "@/features/check-in/check-in-panel";
 import { CheckInTable } from "@/features/check-in/check-in-table";
 import { NewCheckInButton } from "@/features/check-in/new-check-in";
@@ -14,7 +14,7 @@ import { checkInStats, getCheckInPanel, getVehicleOption, listCheckIns } from "@
 import { CHECK_IN_TABS, type CheckInTab } from "@/features/check-in/schemas";
 import { ListDetailWorkspace } from "@/components/layout/list-detail-workspace";
 import { staffOptions } from "@/features/inspections/queries";
-import { can } from "@/lib/access";
+import { can } from "@bms-carvolf/authorization/access";
 import { parseListParams } from "@/lib/list-params";
 import { requireModule } from "@/server/auth/session";
 import { TabsRow } from "@/components/layout/tabs-row";

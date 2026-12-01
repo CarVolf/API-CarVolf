@@ -1,6 +1,6 @@
 import "server-only";
 import { deliveryStatus, jobStage } from "@/config/status";
-import { can } from "@/lib/access";
+import { can } from "@bms-carvolf/authorization/access";
 import { formatMobile } from "@/lib/validation";
 import type { GarageContext } from "@/server/auth/session";
 import type { BillInvoice, CurrentPass } from "./delivery-panels";

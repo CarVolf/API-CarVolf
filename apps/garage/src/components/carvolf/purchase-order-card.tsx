@@ -1,7 +1,7 @@
 import * as React from "react"
 import { ClipboardList } from "lucide-react"
 
-import { cn } from "@/lib/utils"
+import { cn } from "@bms-carvolf/ui/utils"
 import { StatusBadge, type StatusTone } from "@/components/carvolf/status-badge"
 
 export type PurchaseOrderTone = StatusTone

@@ -6,7 +6,7 @@ import { garage, garageService, plan, planService, serviceCategory, serviceMaste
 import { assertPlatform } from "@/server/auth/session";
 import { logPlatformActivity } from "@/server/platform-audit";
 import { fieldErrorsFrom, type ActionResult } from "@/lib/action";
-import { formatINR } from "@/lib/format";
+import { formatINR } from "@bms-carvolf/utils/format";
 import { countOf, deleteMaster, lockMaster, plural, refused, saveMaster, UUID_RE } from "./server";
 import {
   bulkResetSchema,

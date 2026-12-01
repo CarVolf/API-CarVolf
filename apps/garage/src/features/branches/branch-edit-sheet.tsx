@@ -6,10 +6,10 @@ import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "sonner";
 import { Pencil } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Separator } from "@/components/ui/separator";
-import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { Button } from "@bms-carvolf/ui/button";
+import { Input } from "@bms-carvolf/ui/input";
+import { Separator } from "@bms-carvolf/ui/separator";
+import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from "@bms-carvolf/ui/sheet";
 import { FormCombobox, FormSelect } from "@/components/forms/fields";
 import { FormField } from "@/components/forms/form-field";
 import { useUnsavedChanges } from "@/components/forms/use-unsaved-changes";
@@ -18,7 +18,7 @@ import { PendingChangeNote } from "@/features/settings/pending-change";
 import { updateBranch } from "./actions";
 import { BRANCH_TYPE_OPTIONS, useCityReset } from "./form-options";
 import { branchSchema, type BranchInput } from "./schemas";
-import { Presence } from "@/components/ui/presence";
+import { Presence } from "@bms-carvolf/ui/presence";
 
 export type PendingNote = { requested: string; since: Date } | null;
 

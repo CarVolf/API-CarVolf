@@ -1,11 +1,11 @@
 import { RouteTabs } from "@/components/layout/route-tabs";
 import { PageTabs } from "@/components/layout/page-tabs";
 import { TabsRow } from "@/components/layout/tabs-row";
-import { sectionTabs } from "@/config/navigation";
-import { visibleModules, type Access } from "@/lib/access";
+import { sectionTabs } from "@bms-carvolf/config/navigation";
+import { visibleModules, type Access } from "@bms-carvolf/authorization/access";
 import { PageHeader } from "@/components/layout/page-header";
 import { StatCard } from "@/components/layout/stat-card";
-import { Card, CardDescription, CardHeader } from "@/components/ui/card";
+import { Card, CardDescription, CardHeader } from "@bms-carvolf/ui/card";
 import { qcStats } from "./queries";
 
 export const QC_TABS = [

@@ -2,9 +2,9 @@
 
 import { useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { Button } from "@bms-carvolf/ui/button";
+import { Input } from "@bms-carvolf/ui/input";
+import { Label } from "@bms-carvolf/ui/label";
 import { signIn } from "@/lib/auth-client";
 
 /** Only allow same-origin relative redirects to avoid open-redirect abuse. */

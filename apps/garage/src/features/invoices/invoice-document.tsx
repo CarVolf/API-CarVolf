@@ -2,7 +2,7 @@ import { DocumentHeader, DocumentNotes, DocumentParties, DocumentScanToPay, Docu
 import { customerRows, vehicleRows } from "@/components/documents/party-rows";
 import { formatRateBp } from "@/features/settings/settings-schemas";
 import { lineGross } from "@/features/estimates/schemas";
-import { formatDate, formatINR } from "@/lib/format";
+import { formatDate, formatINR } from "@bms-carvolf/utils/format";
 import { formatQty } from "@/lib/quantity";
 import type { InvoiceDetail } from "./queries";
 import { invoiceLabel } from "./schemas";

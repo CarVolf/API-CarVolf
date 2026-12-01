@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
 import { PageHeader } from "@/components/layout/page-header";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@bms-carvolf/ui/card";
 import { BrandingForm } from "@/features/platform/branding/branding-form";
 import { BrandAssetsPanel } from "@/features/platform/branding/brand-assets-panel";
 import { brandingForConsole, brandingPreviewGarage, getBrandAssets } from "@/features/platform/branding/queries";
-import { formatDateTime } from "@/lib/format";
+import { formatDateTime } from "@bms-carvolf/utils/format";
 import { requirePlatform } from "@/server/auth/session";
 
 export const metadata: Metadata = { title: "Branding" };

@@ -1,7 +1,7 @@
 import "server-only";
 import { toCsv } from "@/lib/csv";
 import { formatMobile } from "@/lib/validation";
-import { formatDate } from "@/lib/format";
+import { formatDate } from "@bms-carvolf/utils/format";
 import type { CompletedRow } from "./queries";
 import { PAYMENT_STATES } from "./schemas";
 

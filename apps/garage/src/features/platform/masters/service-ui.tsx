@@ -10,14 +10,14 @@ import { FormCombobox, FormSelect } from "@/components/forms/fields";
 import { FormField } from "@/components/forms/form-field";
 import { EmptyState } from "@/components/layout/empty-state";
 import { StatusBadge } from "@/components/carvolf/status-badge";
-import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
-import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Textarea } from "@/components/ui/textarea";
-import { formatDuration, formatINR, formatNumber } from "@/lib/format";
-import { cn } from "@/lib/utils";
+import { Button } from "@bms-carvolf/ui/button";
+import { Checkbox } from "@bms-carvolf/ui/checkbox";
+import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@bms-carvolf/ui/dialog";
+import { Input } from "@bms-carvolf/ui/input";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@bms-carvolf/ui/table";
+import { Textarea } from "@bms-carvolf/ui/textarea";
+import { formatDuration, formatINR, formatNumber } from "@bms-carvolf/utils/format";
+import { cn } from "@bms-carvolf/ui/utils";
 import {
   resetGarageOverrides,
   saveService,
@@ -27,7 +27,7 @@ import {
 } from "./service-actions";
 import type { CategoryRow, OverrideRow, PlanColumn, ServiceRow } from "./service-queries";
 import { categorySchema, formatRate, GST_RATES, MASTER_STATUSES, paiseToRupeesInput, serviceSchema, timeForForm, toMinutes, type CategoryInput, type ServiceInput } from "./schemas";
-import { Presence } from "@/components/ui/presence";
+import { Presence } from "@bms-carvolf/ui/presence";
 import { FormDialog, useSave } from "./ui-kit";
 import { masterStatus, markerColor, priceSync } from "@/config/status";
 import { ClearFiltersButton } from "@/components/data-table/clear-filters";

@@ -3,15 +3,15 @@
 import * as React from "react"
 import type { LucideIcon } from "lucide-react"
 
-import { cn } from "@/lib/utils"
+import { cn } from "@bms-carvolf/ui/utils"
 import {
   Field,
   FieldContent,
   FieldDescription,
   FieldLabel,
   FieldTitle,
-} from "@/components/ui/field"
-import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
+} from "@bms-carvolf/ui/field"
+import { RadioGroup, RadioGroupItem } from "@bms-carvolf/ui/radio-group"
 
 export interface RadioCardOption {
   value: string

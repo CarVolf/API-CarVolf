@@ -3,8 +3,8 @@ import { and, asc, eq, inArray, isNull } from "drizzle-orm";
 import { db } from "@/server/db";
 import { branch, city, garage, garageModuleOverride, garageSubscription, plan, planModule, user } from "@bms-carvolf/database/schema";
 import type { DbOrTx } from "@/server/db/types";
-import { enabledModules } from "@/lib/access";
-import { ALWAYS_ON, MODULES, isModuleKey, type ModuleKey } from "@/config/modules";
+import { enabledModules } from "@bms-carvolf/authorization/access";
+import { ALWAYS_ON, MODULES, isModuleKey, type ModuleKey } from "@bms-carvolf/config/modules";
 import type { FeatureRow } from "./schemas";
 
 const LIVE_SUBSCRIPTION = ["trialing", "active", "past_due"] as const;

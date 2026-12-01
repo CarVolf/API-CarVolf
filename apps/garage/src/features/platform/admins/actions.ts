@@ -4,7 +4,7 @@ import { randomUUID } from "node:crypto";
 import { and, eq, isNull } from "drizzle-orm";
 import { db } from "@/server/db";
 import { platformAdmin, platformRole, staff, user, verification } from "@bms-carvolf/database/schema";
-import type { PlatformArea } from "@/config/modules";
+import type { PlatformArea } from "@bms-carvolf/config/modules";
 import { adminDepartments } from "@/features/platform/console-settings/store";
 import { emailInvite, linkNote } from "@/server/email/accounts";
 import type { Tx } from "@/server/db/types";

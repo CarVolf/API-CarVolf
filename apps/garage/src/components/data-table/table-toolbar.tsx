@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Search } from "lucide-react";
-import { Input } from "@/components/ui/input";
+import { Input } from "@bms-carvolf/ui/input";
 
 /**
  * Debounced search box bound to ?q=, always at the far right. Extra filters go in `children`,

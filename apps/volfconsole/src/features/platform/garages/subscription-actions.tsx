@@ -1,9 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import { Button } from "@/components/ui/button";
-import { Presence } from "@/components/ui/presence";
-import { PresenceFor } from "@/components/ui/presence-for";
+import { Button } from "@bms-carvolf/ui/button";
+import { Presence } from "@bms-carvolf/ui/presence";
+import { PresenceFor } from "@bms-carvolf/ui/presence-for";
 import type { BillingCycle } from "@/features/subscription/rules";
 import { CancelSubscriptionDialog, ChangePlanDialog, ExtendTrialDialog } from "./garage-dialogs";
 import type { ConsolePlan } from "./queries";

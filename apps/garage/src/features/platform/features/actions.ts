@@ -3,7 +3,7 @@
 import { db } from "@/server/db";
 import { assertPlatform, ForbiddenError } from "@/server/auth/session";
 import { fieldErrorsFrom, type ActionResult } from "@/lib/action";
-import { moduleDef } from "@/config/modules";
+import { moduleDef } from "@bms-carvolf/config/modules";
 import { applySchema, type ApplyInput } from "./schemas";
 import { applyModuleState, FeatureError } from "./service";
 

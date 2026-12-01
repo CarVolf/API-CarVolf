@@ -4,7 +4,7 @@ import { getVehicleOption } from "@/features/check-in/queries";
 import { lineCatalogue } from "@/features/estimates/queries";
 import { staffOptions } from "@/features/inspections/queries";
 import { CreateServiceOrderForm } from "@/features/job-sheets/create-service-order-form";
-import { can, hasFeature } from "@/lib/access";
+import { can, hasFeature } from "@bms-carvolf/authorization/access";
 import { requireModule } from "@/server/auth/session";
 
 export const metadata: Metadata = { title: "Create Job Card" };

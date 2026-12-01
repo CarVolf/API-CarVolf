@@ -5,7 +5,7 @@ import { Pagination } from "@/components/data-table/pagination";
 import { TableToolbar } from "@/components/data-table/table-toolbar";
 import { UrlSelectFilter } from "@/components/data-table/url-select-filter";
 import { PageHeader } from "@/components/layout/page-header";
-import { Card } from "@/components/ui/card";
+import { Card } from "@bms-carvolf/ui/card";
 import { listStates, locationStats, STATE_SORT } from "@/features/platform/masters/location-queries";
 import { AddLocationButton, StatesTable } from "@/features/platform/masters/location-ui";
 import { parseListParams } from "@/lib/list-params";

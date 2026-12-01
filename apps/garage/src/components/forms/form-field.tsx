@@ -1,8 +1,8 @@
 "use client";
 
 import { useId } from "react";
-import { Label } from "@/components/ui/label";
-import { cn } from "@/lib/utils";
+import { Label } from "@bms-carvolf/ui/label";
+import { cn } from "@bms-carvolf/ui/utils";
 
 /**
  * Label above, control, one line of help or error below, wired for screen readers.

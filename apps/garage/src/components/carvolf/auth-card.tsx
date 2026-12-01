@@ -2,8 +2,8 @@
 
 import * as React from "react"
 
-import { cn } from "@/lib/utils"
-import { Button } from "@/components/ui/button"
+import { cn } from "@bms-carvolf/ui/utils"
+import { Button } from "@bms-carvolf/ui/button"
 import {
   Card,
   CardContent,
@@ -11,9 +11,9 @@ import {
   CardFooter,
   CardHeader,
   CardTitle,
-} from "@/components/ui/card"
-import { Field, FieldGroup, FieldLabel } from "@/components/ui/field"
-import { Input } from "@/components/ui/input"
+} from "@bms-carvolf/ui/card"
+import { Field, FieldGroup, FieldLabel } from "@bms-carvolf/ui/field"
+import { Input } from "@bms-carvolf/ui/input"
 
 export interface AuthCardValues {
   mobile: string

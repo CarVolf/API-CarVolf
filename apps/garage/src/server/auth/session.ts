@@ -19,11 +19,11 @@ import {
   staffBranch,
   user,
 } from "@bms-carvolf/database/schema";
-import { can, garageModules, landingPath, staffPermissions, type Access } from "@/lib/access";
+import { can, garageModules, landingPath, staffPermissions, type Access } from "@bms-carvolf/authorization/access";
 import { parseWorkflowSettings } from "@/features/settings/settings-schemas";
 import { SUPPORT_STAFF_ID } from "@/lib/support";
-import { appSurface } from "@/lib/surface";
-import { isModuleKey, PLATFORM_AREAS, type ModuleKey, type PlatformArea, type Right } from "@/config/modules";
+import { appSurface } from "@bms-carvolf/authorization/surface";
+import { isModuleKey, PLATFORM_AREAS, type ModuleKey, type PlatformArea, type Right } from "@bms-carvolf/config/modules";
 
 /**
  * Data Access Layer for identity and access. This, not proxy.ts, is the security boundary:

@@ -1,7 +1,7 @@
 "use client";
 
 import { SelectInput } from "@/components/forms/fields";
-import { Switch } from "@/components/ui/switch";
+import { Switch } from "@bms-carvolf/ui/switch";
 import { DAY_LABELS, DAYS, type BusinessHours, type Day } from "./settings-schemas";
 import { timeSlotOptions } from "./time-slots";
 

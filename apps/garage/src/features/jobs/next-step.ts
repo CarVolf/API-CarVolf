@@ -5,7 +5,7 @@ import { db } from "@/server/db";
 import { job, workOrder } from "@bms-carvolf/database/schema";
 import { assertGarage } from "@/server/auth/session";
 import { billClearedSql } from "@/features/delivery/queries";
-import { can } from "@/lib/access";
+import { can } from "@bms-carvolf/authorization/access";
 
 const isUuid = (v: unknown): v is string => typeof v === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v);
 

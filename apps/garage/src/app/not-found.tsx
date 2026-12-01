@@ -3,7 +3,7 @@ import Link from "next/link";
 import { SearchX } from "lucide-react";
 import { BrandLogo } from "@/components/brand/brand-logo";
 import { EmptyState } from "@/components/layout/empty-state";
-import { buttonVariants } from "@/components/ui/button";
+import { buttonVariants } from "@bms-carvolf/ui/button";
 
 export const metadata: Metadata = { title: "Page Not Found", robots: { index: false, follow: false } };
 

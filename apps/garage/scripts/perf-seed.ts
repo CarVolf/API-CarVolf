@@ -15,7 +15,7 @@
  * rolls each garage back (to check the SQL quickly).
  */
 import { Client } from "pg";
-import { ROLE_TEMPLATES } from "../src/config/role-templates";
+import { ROLE_TEMPLATES } from "@bms-carvolf/config/role-templates";
 
 const url = process.env.PERF_DATABASE_URL;
 if (!url) throw new Error("Set PERF_DATABASE_URL to a scratch database.");

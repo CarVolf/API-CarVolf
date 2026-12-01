@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Building2 } from "lucide-react";
 import { EmptyState } from "@/components/layout/empty-state";
 import { PageHeader } from "@/components/layout/page-header";
-import { MODULES } from "@/config/modules";
+import { MODULES } from "@bms-carvolf/config/modules";
 import { requirePlatform } from "@/server/auth/session";
 import { FeaturesPanel, type FeatureItem } from "@/features/platform/features/features-panel";
 import { GaragePicker } from "@/features/platform/features/garage-list";

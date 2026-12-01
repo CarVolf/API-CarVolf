@@ -2,9 +2,9 @@
 
 import { useState } from "react";
 import { ChevronDown, Plus } from "lucide-react";
-import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { cn } from "@/lib/utils";
+import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@bms-carvolf/ui/command";
+import { Popover, PopoverContent, PopoverTrigger } from "@bms-carvolf/ui/popover";
+import { cn } from "@bms-carvolf/ui/utils";
 
 /*
  * Catalogue picker for services and parts: a select-style box that opens a list with a search

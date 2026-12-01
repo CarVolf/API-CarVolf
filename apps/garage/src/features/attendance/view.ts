@@ -3,7 +3,7 @@ import type { MarkTarget } from "./mark-dialog";
 import type { LeaveTableRow } from "./leave-table";
 import { attendanceStaff, byStaffAndDay, calendarFor, getAttendanceSettings, recordsBetween, type AttendanceStaff, type LeaveRow, type StoredDay } from "./queries";
 import { attendanceDay } from "@/config/status";
-import { formatDate } from "@/lib/format";
+import { formatDate } from "@bms-carvolf/utils/format";
 import { dayIST, dayKind, durationLabel, leaveDays, minutesIST, monthDays, parseShift, summarize, timeIST, toHHMM, weekday, workedMinutes, type DayKind } from "./rules";
 import { LEAVE_TYPE_LABELS, type AttendanceSettings } from "./settings";
 import type { TodayRow } from "./today-board";

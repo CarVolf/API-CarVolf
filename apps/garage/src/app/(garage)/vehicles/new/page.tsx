@@ -4,7 +4,7 @@ import { getLocationOptions } from "@/features/master/locations";
 import { getVehicleMaster } from "@/features/master/vehicle-master";
 import { CustomerVehiclePage } from "@/features/customers/customer-vehicle-shells";
 import { getOwnerOption } from "@/features/vehicles/queries";
-import { can } from "@/lib/access";
+import { can } from "@bms-carvolf/authorization/access";
 import { requireModule } from "@/server/auth/session";
 
 export const metadata: Metadata = { title: "Add Customer & Vehicle" };

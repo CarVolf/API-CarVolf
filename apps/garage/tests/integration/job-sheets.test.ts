@@ -5,7 +5,7 @@ import { Pool } from "pg";
 import * as schema from "@bms-carvolf/database/schema";
 import { adjustStock, readLevel } from "@/server/inventory/stock";
 import { toMilli } from "@/lib/quantity";
-import type { Access } from "@/lib/access";
+import type { Access } from "@bms-carvolf/authorization/access";
 import { QC_SECTIONS } from "@/config/checklists";
 import { checkInVehicle, type ServiceActor } from "@/features/jobs/service";
 import { createWorkOrder, WorkOrderError } from "@/features/job-sheets/service";

@@ -1,6 +1,6 @@
 import "server-only";
 import { garageAppUrl } from "@/env";
-import { formatDate, formatINR } from "@/lib/format";
+import { formatDate, formatINR } from "@bms-carvolf/utils/format";
 import { renderEmail, type EmailArt, type EmailBlock, type EmailBrand, type RenderedEmail } from "./layout";
 
 /*

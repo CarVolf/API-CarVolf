@@ -2,10 +2,10 @@ import { Suspense } from "react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { BrandLogo } from "@/components/brand/brand-logo";
-import { Skeleton } from "@/components/ui/skeleton";
+import { Skeleton } from "@bms-carvolf/ui/skeleton";
 import { getPublicVehicle } from "@/features/vehicles/queries";
 import { vehicleTitle } from "@/features/vehicles/schemas";
-import { formatDate } from "@/lib/format";
+import { formatDate } from "@bms-carvolf/utils/format";
 import { limitByIp, RATE_LIMITS, tooManyMessage } from "@/server/rate-limit";
 
 export const metadata: Metadata = { title: "Service History", robots: { index: false, follow: false } };

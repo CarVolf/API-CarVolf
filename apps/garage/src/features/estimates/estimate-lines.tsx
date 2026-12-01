@@ -1,6 +1,6 @@
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@bms-carvolf/ui/table";
 import { formatRateBp } from "@/features/settings/settings-schemas";
-import { formatDuration, formatINR } from "@/lib/format";
+import { formatDuration, formatINR } from "@bms-carvolf/utils/format";
 import { formatQty } from "@/lib/quantity";
 import { CHARGE_KIND_LABELS, lineGross } from "./schemas";
 import type { EstimateLineRow } from "./queries";

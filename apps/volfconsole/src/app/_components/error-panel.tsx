@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { TriangleAlert } from "lucide-react";
-import { Button, buttonVariants } from "@/components/ui/button";
+import { Button, buttonVariants } from "@bms-carvolf/ui/button";
 
 /*
  * Shared body for the error.tsx boundaries. Shows a reference the person can quote to

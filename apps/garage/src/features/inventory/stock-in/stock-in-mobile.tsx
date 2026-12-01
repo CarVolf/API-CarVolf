@@ -5,16 +5,16 @@ import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { Minus, PackageCheck, Plus, Trash2 } from "lucide-react";
 import { ComboboxInput, SelectInput } from "@/components/forms/fields";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { Button } from "@bms-carvolf/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@bms-carvolf/ui/card";
+import { Input } from "@bms-carvolf/ui/input";
+import { Label } from "@bms-carvolf/ui/label";
 import { ScanPartNumberButton } from "@/features/inventory/parts/part-number-scanner";
 import { recordPartIn } from "@/features/inventory/part-in/actions";
 import { receiveItems } from "@/features/inventory/purchase-orders/actions";
 import type { ReceivablePo } from "@/features/inventory/purchase-orders/queries";
 import { formatQty, fromMilli, toMilli, unitName } from "@/lib/quantity";
-import { cn } from "@/lib/utils";
+import { cn } from "@bms-carvolf/ui/utils";
 
 /*
  * Stock In on the phone, at the counter or in the store room: receive a purchase order (type what

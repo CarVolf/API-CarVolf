@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { ALWAYS_ON, isModuleKey, type ModuleKey } from "@/config/modules";
+import { ALWAYS_ON, isModuleKey, type ModuleKey } from "@bms-carvolf/config/modules";
 import { rupeesToPaise } from "@/lib/money";
 import { optionalText, requiredText } from "@/lib/validation";
 import { subscriptionStatus } from "@/config/status";

@@ -5,13 +5,13 @@ import { QrCode } from "lucide-react";
 import { PageHeader } from "@/components/layout/page-header";
 import { PageTabs } from "@/components/layout/page-tabs";
 import { StatCard } from "@/components/layout/stat-card";
-import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
+import { Button } from "@bms-carvolf/ui/button";
+import { Card } from "@bms-carvolf/ui/card";
 import { attendanceTabs } from "@/features/attendance/tabs";
 import { TodayBoard } from "@/features/attendance/today-board";
 import { todayBoard } from "@/features/attendance/view";
-import { can } from "@/lib/access";
-import { formatDate } from "@/lib/format";
+import { can } from "@bms-carvolf/authorization/access";
+import { formatDate } from "@bms-carvolf/utils/format";
 import { NEW_TAB } from "@/lib/new-tab";
 import { requireModule } from "@/server/auth/session";
 

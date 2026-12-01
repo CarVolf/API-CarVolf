@@ -7,7 +7,11 @@ CarVolf Business Management System. One repository, two independently deployed a
 | `apps/garage` | `cvbms-garage` | CVBMS Garage, the garage ERP. Its production deploy applies database migrations. | garage.carvolf.com (Vercel) |
 | `apps/volfconsole` | `cvbms-volfconsole` | CVBMS VolfConsole, the platform console for CarVolf staff | volfconsole.carvolf.com (Vercel) |
 | `packages/database` | `@bms-carvolf/database` | Schema, migrations, tenant scoping (see its README) | n/a |
-| `packages/*` | `@bms-carvolf/*` | Further shared code, being extracted (see ADR 0001) | n/a |
+| `packages/config` | `@bms-carvolf/config` | Modules, rights, plan defaults, role templates, navigation, platform areas | n/a |
+| `packages/authorization` | `@bms-carvolf/authorization` | Pure access rules (`can`, role rights ∩ garage modules) and app-surface rules | n/a |
+| `packages/ui` | `@bms-carvolf/ui` | CarVolf UI kit (Ghost-UI on Base UI / Radix), hooks, module icons | n/a |
+| `packages/design-tokens` | `@bms-carvolf/design-tokens` | Colours (brand #1C70D4 / #FF1619), component slot styles, data-* variants | n/a |
+| `packages/utils` | `@bms-carvolf/utils` | Framework-free helpers (formatting) | n/a |
 | `infrastructure/scripts` | n/a | Deploy helpers shared by both apps | n/a |
 | `docs/` | n/a | Monorepo-level architecture and security docs; app docs stay in `apps/*/docs` | n/a |
 

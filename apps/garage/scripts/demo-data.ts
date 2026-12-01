@@ -227,7 +227,7 @@ async function main() {
   const { gstinChecksumValid } = await import("@/lib/validation");
   const { INSPECTION_SECTIONS, INSPECTION_CONDITIONS, QC_SECTIONS } = await import("@/config/checklists");
   const { MANUAL_CHECK_KEYS } = await import("@/features/delivery/schemas");
-  const { formatINR } = await import("@/lib/format");
+  const { formatINR } = await import("@bms-carvolf/utils/format");
 
   // ---------- Garage, guard, actors ----------
   const [g] = await db.select().from(s.garage).where(eq(s.garage.code, "CVG001"));

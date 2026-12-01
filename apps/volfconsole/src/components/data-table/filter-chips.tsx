@@ -2,8 +2,8 @@
 
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
-import { formatNumber } from "@/lib/format";
-import { cn } from "@/lib/utils";
+import { formatNumber } from "@bms-carvolf/utils/format";
+import { cn } from "@bms-carvolf/ui/utils";
 
 export type FilterChip = { value: string; label: string; count?: number };
 

@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { MODULE_KEYS, PLAN_MODULE_DEFAULTS } from "@/config/modules";
-import { buildNav } from "@/config/navigation";
-import { roleTemplate } from "@/config/role-templates";
-import { can, hasSelfAttendance, navModules } from "@/lib/access";
+import { MODULE_KEYS, PLAN_MODULE_DEFAULTS } from "@bms-carvolf/config/modules";
+import { buildNav } from "@bms-carvolf/config/navigation";
+import { roleTemplate } from "@bms-carvolf/config/role-templates";
+import { can, hasSelfAttendance, navModules } from "@bms-carvolf/authorization/access";
 import {
   assess,
   atIST,

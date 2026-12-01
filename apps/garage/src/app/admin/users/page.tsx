@@ -4,7 +4,7 @@ import { TableToolbar } from "@/components/data-table/table-toolbar";
 import { UrlSelectFilter } from "@/components/data-table/url-select-filter";
 import { PageHeader } from "@/components/layout/page-header";
 import { StatCard } from "@/components/layout/stat-card";
-import { Card } from "@/components/ui/card";
+import { Card } from "@bms-carvolf/ui/card";
 import { AdminsTable, InviteAdminButton } from "@/features/platform/admins/admins-ui";
 import { ADMIN_SORT, adminFormOptions, adminStats, listAdmins } from "@/features/platform/admins/queries";
 import { ADMIN_ROLE_LABELS, ADMIN_ROLES, ADMIN_STATUSES } from "@/features/platform/admins/schemas";

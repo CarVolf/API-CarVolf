@@ -4,13 +4,13 @@ import { History } from "lucide-react";
 import { DetailList } from "@/components/layout/detail-list";
 import { EmptyState } from "@/components/layout/empty-state";
 import { StatusBadge } from "@/components/carvolf/status-badge";
-import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@bms-carvolf/ui/card";
 import { getLocationOptions } from "@/features/master/locations";
 import { EditGarageDetailsButton } from "@/features/platform/garages/garage-details-sheet";
 import { EditBranchButton } from "@/features/platform/garages/garage-editors";
 import { getGarageOverview } from "@/features/platform/garages/queries";
 import { GARAGE_TYPE_LABELS } from "@/features/platform/garages/schemas";
-import { formatDate, formatDateTime } from "@/lib/format";
+import { formatDate, formatDateTime } from "@bms-carvolf/utils/format";
 import { formatMobile } from "@/lib/validation";
 import { markerColor, recordStatus } from "@/config/status";
 

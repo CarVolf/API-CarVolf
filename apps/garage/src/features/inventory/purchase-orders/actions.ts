@@ -3,9 +3,9 @@
 import { db } from "@/server/db";
 import { assertCan, ForbiddenError } from "@/server/auth/session";
 import { StockError } from "@/server/inventory/stock";
-import { can } from "@/lib/access";
+import { can } from "@bms-carvolf/authorization/access";
 import { fieldErrorsFrom, type ActionResult } from "@/lib/action";
-import type { Right } from "@/config/modules";
+import type { Right } from "@bms-carvolf/config/modules";
 import { purchaseOrderSchema, receiveSchema, type PurchaseOrderInput, type PurchaseOrderValues, type ReceiveInput } from "./schemas";
 import {
   cancelPurchaseOrder,
