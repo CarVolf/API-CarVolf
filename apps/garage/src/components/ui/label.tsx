@@ -2,7 +2,6 @@
 
 import * as React from "react"
 import { cn } from "@/lib/utils"
-import { Label as LabelPrimitive } from "radix-ui"
 
 /** Controls a label click should still flip: checkboxes, radios and switches. */
 function isToggle(el: HTMLElement): boolean {
@@ -12,16 +11,17 @@ function isToggle(el: HTMLElement): boolean {
 
 /**
  * Field label. Clicking the text of a text field's or select's label leaves focus where it is,
- * so the label can be selected and copied; screen readers still announce it with the field.
- * Labels of checkboxes, radios and switches still toggle them.
+ * so the label can be selected (drag or double-click) and copied; screen readers still announce
+ * it with the field. Labels of checkboxes, radios and switches still toggle them. A plain
+ * <label>: Radix's Label blocks double-click selection.
  */
 function Label({
   className,
   onClick,
   ...props
-}: React.ComponentProps<typeof LabelPrimitive.Root>) {
+}: React.ComponentProps<"label">) {
   return (
-    <LabelPrimitive.Root
+    <label
       data-slot="label"
       className={cn(
         "cn-label flex items-center group-data-[disabled=true]:pointer-events-none peer-disabled:cursor-not-allowed",
