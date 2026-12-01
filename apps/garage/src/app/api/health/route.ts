@@ -11,7 +11,8 @@ import { version as packageVersion } from "../../../../package.json";
  */
 
 const DB_TIMEOUT_MS = 2000;
-const version = process.env.VERCEL_GIT_COMMIT_SHA?.slice(0, 7) ?? packageVersion;
+// Deployed commit: Vercel (production) or Netlify (pre-production), else the package version.
+const version = (process.env.VERCEL_GIT_COMMIT_SHA ?? process.env.COMMIT_REF)?.slice(0, 7) ?? packageVersion;
 
 async function checkDb(): Promise<"ok" | "down"> {
   let timer: ReturnType<typeof setTimeout> | undefined;
