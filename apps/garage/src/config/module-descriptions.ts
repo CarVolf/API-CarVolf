@@ -30,6 +30,7 @@ export const MODULE_DESCRIPTIONS: Record<ModuleKey, string> = {
   ai: "Automated reminders and suggestions",
   garage_profile: "The garage's business details",
   staff: "Staff, roles and access",
+  attendance: "Check-in, attendance register and leave",
   branches: "Several branch locations",
   settings: "Garage settings",
   subscription: "The garage's CarVolf plan",

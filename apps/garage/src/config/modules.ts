@@ -73,6 +73,8 @@ export const MODULES = [
 
   { key: "garage_profile", label: "Garage Profile", group: "garage", href: "/garage", release: 1, alwaysOn: true },
   { key: "staff", label: "Staff", group: "garage", href: "/staff", release: 1 },
+  // Not in any plan by default: CarVolf picks the plans that get it (console → Plans).
+  { key: "attendance", label: "Attendance", group: "garage", href: "/attendance", release: 1 },
   { key: "branches", label: "Branches", group: "garage", href: "/branches", release: 1 },
   { key: "settings", label: "Settings", group: "garage", href: "/settings", release: 1, alwaysOn: true },
   { key: "subscription", label: "Plan Details", group: "garage", href: "/subscription", release: 1, alwaysOn: true },

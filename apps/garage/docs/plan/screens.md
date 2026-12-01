@@ -115,13 +115,26 @@ One list for both: each customer with the vehicles they own. A customer can own 
 ### 3.3 Staff and Roles
 *`/staff`, `/staff/[id]` · `staff` · owner, manager. Roles: `/settings?tab=roles`, `/settings/roles/[id]` (old `/staff/roles` links redirect)*
 
-- **Tabs:** Directory (Performance and Attendance in R2). Roles live in Settings → Roles.
+- **Tabs:** Directory (Performance in R2; attendance is its own module, §3.3a). Roles live in Settings → Roles.
 - **Directory table:** Name (+ employee code) · Role · Phone · Branches · Login (Yes / Invite pending / No) · Status · actions (Edit, Send Invite, Reset Access, Deactivate).
 - **Header line:** "12 / 15 staff · Professional plan" with an upgrade prompt at the limit.
 - **Add/Edit:** Full Name*, Phone*, Email (needed for login), Employee Code (auto `EMP-0012`), Role*, Designation, Branches*, Joining Date, Employment Type, Shift, Reporting Manager, Skills, Mark as Driver, Emergency Contact, Salary (needs staff settings right). "Give login access" sends an email invite; no passwords are typed by admins.
 - **Roles (Settings → Roles, needs the staff settings right):** list of roles (system + custom) → permission matrix: modules × six rights, row toggle, Reset to Template, Save; Assigned Staff tab; Duplicate role. At least one Garage Admin must remain. A person's access is exactly their role's: there are no per-person changes, and departments are gone (roles carry them). Older `staff.department` and `staff.permission_overrides` values stay stored but unused.
 - **Data:** `staff`, `staff_branch`, `role`, `user` (invite).
 - **Done when:** a new Technician signs in from an invite and sees only job cards, vehicles and inventory (view).
+
+### 3.3a Attendance
+*`/attendance` (Today), `/attendance/register`, `/attendance/calendar`, `/attendance/leave`, `/attendance/settings`, `/attendance/qr` · `attendance` · owner, manager (accountant: view and export). `/attendance/me` (My Attendance) is open to everyone in a garage that has the module. In no plan by default; CarVolf chooses the plans.*
+
+- **Today:** stat cards (Checked In, Late, Not Checked In, Absent, On Leave, Checked Out) and one row per active staff member: Shift · In · Out · Worked · Source · Status, with Check In / Check Out and Mark Attendance (create; changing a recorded day needs edit, Clear Record needs delete). Garage QR (settings right) opens the poster.
+- **Monthly Register:** one code per day per person (P, L, OT, HD, A, LV, WO, H) and the month's totals; Export CSV. A name opens the Staff Calendar.
+- **Staff Calendar:** one person's month; a day opens Mark Attendance. Side panel: month summary and the year's leave balance.
+- **Leave Requests:** Pending / Approved / Rejected / All; Approve, Reject (confirm) and Cancel. Approving writes leave days to the register, skipping days the person worked; cancelling takes them off. Deciding on your own leave needs the attendance settings right.
+- **Settings:** garage QR code (print, replace), weekly off, default shift, late grace, half-day and overtime thresholds, self check-in checks (QR, location with radius), yearly quota per leave type, holidays.
+- **My Attendance:** check in and out with the garage code (the poster's QR opens this page with it filled in) and, when the garage asks, the phone's location (only the distance is stored); own month, leave balance and requests; Apply Leave; cancel a pending request or an approved one that hasn't started.
+- **Rules:** a person's Shift on their staff record wins over the default shift. Days with no record are derived: week off, holiday, absent once a working day has passed. Late counts from the shift start once past the grace; a day shorter than the half-day threshold is a half day; overtime is time beyond the shift once past the threshold.
+- **Data:** `staff_attendance`, `leave_request`, `holiday`, `garage_setting` key `attendance`.
+- **Not yet:** Payroll (payable days, loss of pay, late cuts, overtime pay).
 
 ### 3.4 Branch and Bays
 *`/branches/[id]` · `branches` · owner*

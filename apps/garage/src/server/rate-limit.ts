@@ -152,6 +152,8 @@ export const RATE_LIMITS = {
   changePasswordUser: { max: 5, windowSec: 15 * 60 },
   /** Sign-in attempts per account, on top of Better Auth's per-IP limit: stops guessing one password from many addresses. */
   signInAccount: { max: 10, windowSec: 15 * 60 },
+  /** Self check-in/out: a wrong garage QR code can't be guessed at. */
+  attendanceSelfUser: { max: 10, windowSec: 10 * 60 },
   /** Notification bell polling; generous. */
   notificationsUser: { max: 120, windowSec: 60 },
 } satisfies Record<string, LimitRule>;

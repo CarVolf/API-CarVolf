@@ -6,7 +6,7 @@ import { NotificationsBell } from "@/components/layout/notifications-bell";
 import { ShellFallback } from "@/components/layout/shell-fallback";
 import { NAV_ICONS } from "@/config/module-icons";
 import { buildNav } from "@/config/navigation";
-import { visibleModules } from "@/lib/access";
+import { navModules } from "@/lib/access";
 import { requireGarage } from "@/server/auth/session";
 import { SupportBanner } from "@/features/platform/support/support-ui";
 
@@ -21,7 +21,7 @@ export default function GarageLayout({ children }: LayoutProps<"/">) {
 
 async function GarageShell({ children }: { children: React.ReactNode }) {
   const ctx = await requireGarage();
-  const groups: NavGroup[] = buildNav(visibleModules(ctx.access)).map((section) => ({
+  const groups: NavGroup[] = buildNav(navModules(ctx.access)).map((section) => ({
     label: section.label,
     items: section.items.map((item) => {
       const Icon = NAV_ICONS[item.icon];

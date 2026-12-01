@@ -31,7 +31,7 @@ export const ROLE_TEMPLATES: RoleTemplate[] = [
     permissions: {
       ...grant(
         ["dashboard", "check_in", "inspections", "estimates", "job_sheets", "qc", "delivery", "rwr", "completed",
-         "vehicles", "customers", "invoices", "payments", "inventory", "staff", "reports", "documents",
+         "vehicles", "customers", "invoices", "payments", "inventory", "staff", "attendance", "reports", "documents",
          "pick_drop", "appointments", "leads", "workshop", "notifications"],
         VCEX,
       ),
@@ -94,7 +94,7 @@ export const ROLE_TEMPLATES: RoleTemplate[] = [
     description: "Invoices, payments, outstanding dues, tax reports.",
     permissions: {
       ...grant(["invoices", "payments"], [...VCEX, "delete"]),
-      ...grant(["reports", "documents"], ["view", "export"]),
+      ...grant(["reports", "documents", "attendance"], ["view", "export"]),
       ...grant(["dashboard", "customers", "completed", "inventory", "settings"], VIEW),
     },
   },

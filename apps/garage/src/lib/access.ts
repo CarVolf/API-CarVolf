@@ -1,4 +1,4 @@
-import { ALWAYS_ON, isModuleKey, LANDING_ORDER, SCREEN_MODULES, CURRENT_RELEASE, moduleDef, type ModuleKey, type Right } from "@/config/modules";
+import { ALWAYS_ON, isModuleKey, LANDING_ORDER, SCREEN_MODULES, CURRENT_RELEASE, moduleDef, type ModuleDef, type ModuleKey, type Right } from "@/config/modules";
 import type { Permissions } from "@/config/role-templates";
 
 /**
@@ -69,10 +69,33 @@ export function visibleModules(access: Access | null | undefined) {
   return SCREEN_MODULES.filter((m) => m.release <= CURRENT_RELEASE && can(access, m.key, "view"));
 }
 
+/**
+ * Self-service attendance: anyone in a garage that has the Attendance module checks themselves in
+ * and out, sees their own month and applies for leave, whatever their role. Looking at or changing
+ * anyone else's attendance still needs the attendance rights (`can`).
+ */
+export function hasSelfAttendance(access: Access | null | undefined): boolean {
+  return Boolean(access?.modules.includes("attendance"));
+}
+
+export const MY_ATTENDANCE_HREF = "/attendance/me";
+
+/**
+ * Modules for the sidebar: `visibleModules`, plus Attendance pointing at My Attendance for people
+ * who can't view the garage's attendance but can record their own.
+ */
+export function navModules(access: Access | null | undefined): ModuleDef[] {
+  const visible: ModuleDef[] = visibleModules(access);
+  if (!hasSelfAttendance(access) || visible.some((m) => m.key === "attendance")) return visible;
+  return [...visible, { ...moduleDef("attendance"), href: MY_ATTENDANCE_HREF }];
+}
+
 /** First screen this person can open, or null when their role grants nothing usable. */
 export function landingPath(access: Access | null | undefined): string | null {
   const key = LANDING_ORDER.find((m) => can(access, m, "view"));
-  return key ? moduleDef(key).href : null;
+  if (key) return moduleDef(key).href;
+  // A role with no screens of its own still has My Attendance when the garage uses attendance.
+  return hasSelfAttendance(access) ? MY_ATTENDANCE_HREF : null;
 }
 
 /**

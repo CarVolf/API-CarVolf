@@ -169,6 +169,13 @@
       "when": 1795691693989,
       "tag": "0023_mean_agent_zero",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1796100094278,
+      "tag": "0024_staff_attendance_leave",
+      "breakpoints": true
     }
   ]
 }

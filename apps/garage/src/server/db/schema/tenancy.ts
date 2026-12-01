@@ -1,6 +1,7 @@
 import { sql } from "drizzle-orm";
 import { boolean, customType, date, index, integer, jsonb, pgTable, primaryKey, smallint, text, uniqueIndex, uuid, type AnyPgColumn } from "drizzle-orm/pg-core";
 import {
+  attendanceSource,
   attendanceStatus,
   bayType,
   billingCycle,
@@ -8,6 +9,8 @@ import {
   employmentType,
   garageStatus,
   garageType,
+  leaveStatus,
+  leaveType,
   recordStatus,
   subscriptionStatus,
 } from "./enums";
@@ -319,6 +322,11 @@ export const staffBranch = pgTable(
   (t) => [primaryKey({ columns: [t.staffId, t.branchId] }), index("staff_branch_branch_idx").on(t.branchId)],
 );
 
+/**
+ * One row per person per day once something is recorded: a check-in, a manager's mark or an
+ * approved leave. Days with no row are derived (week off, holiday, absent once the day has passed).
+ * Late and overtime minutes are worked out against the person's shift when the row is written.
+ */
 export const staffAttendance = pgTable(
   "staff_attendance",
   {
@@ -333,11 +341,66 @@ export const staffAttendance = pgTable(
     status: attendanceStatus().notNull(),
     checkIn: tstz(),
     checkOut: tstz(),
+    lateMinutes: integer().notNull().default(0),
+    overtimeMinutes: integer().notNull().default(0),
+    source: attendanceSource().notNull().default("manager"),
+    checkOutSource: attendanceSource(),
+    /** Self check-in: the garage QR code was entered or scanned. */
+    qrVerified: boolean().notNull().default(false),
+    /** Self check-in: metres from the garage. Coordinates themselves are never stored. */
+    checkInDistanceM: integer(),
+    /** Leave days (status leave, or half_day from a half-day leave). */
+    leaveType: leaveType(),
+    leaveRequestId: uuid().references((): AnyPgColumn => leaveRequest.id, { onDelete: "set null" }),
     note: text(),
     markedBy: text().references(() => user.id, { onDelete: "set null" }),
     ...timestamps,
   },
-  (t) => [uniqueIndex("staff_attendance_staff_day_uq").on(t.staffId, t.day), index("staff_attendance_garage_day_idx").on(t.garageId, t.day)],
+  (t) => [
+    uniqueIndex("staff_attendance_staff_day_uq").on(t.staffId, t.day),
+    index("staff_attendance_garage_day_idx").on(t.garageId, t.day),
+    index("staff_attendance_leave_request_idx").on(t.leaveRequestId),
+  ],
+);
+
+/** A leave application. Approving it writes staff_attendance rows for its working days. */
+export const leaveRequest = pgTable(
+  "leave_request",
+  {
+    id: pk(),
+    garageId: uuid()
+      .notNull()
+      .references(() => garage.id, { onDelete: "cascade" }),
+    staffId: uuid()
+      .notNull()
+      .references(() => staff.id, { onDelete: "cascade" }),
+    type: leaveType().notNull(),
+    fromDay: date().notNull(),
+    toDay: date().notNull(),
+    halfDay: boolean().notNull().default(false),
+    reason: text().notNull(),
+    status: leaveStatus().notNull().default("pending"),
+    appliedBy: text().references(() => user.id, { onDelete: "set null" }),
+    decidedBy: text().references(() => user.id, { onDelete: "set null" }),
+    decidedAt: tstz(),
+    ...timestamps,
+  },
+  (t) => [index("leave_request_garage_status_idx").on(t.garageId, t.status), index("leave_request_staff_idx").on(t.staffId, t.fromDay)],
+);
+
+/** Garage holidays: no one is marked absent on these days and leave doesn't count them. */
+export const holiday = pgTable(
+  "holiday",
+  {
+    id: pk(),
+    garageId: uuid()
+      .notNull()
+      .references(() => garage.id, { onDelete: "cascade" }),
+    day: date().notNull(),
+    name: text().notNull(),
+    ...timestamps,
+  },
+  (t) => [uniqueIndex("holiday_garage_day_uq").on(t.garageId, t.day)],
 );
 
 export const bay = pgTable(

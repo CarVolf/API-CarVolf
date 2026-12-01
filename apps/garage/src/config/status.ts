@@ -240,3 +240,23 @@ export const severityTag = {
   warning: { label: "Warning", color: "warning" },
   critical: { label: "Critical", color: "error" },
 } as const satisfies TagMap;
+
+/** One day on the attendance register (short codes for the grid live in features/attendance/rules.ts). */
+export const attendanceDay = {
+  present: { label: "Present", color: "success" },
+  late: { label: "Late", color: "warning" },
+  overtime: { label: "Overtime", color: "success" },
+  half_day: { label: "Half Day", color: "pending" },
+  absent: { label: "Absent", color: "error" },
+  leave: { label: "On Leave", color: "info" },
+  week_off: { label: "Week Off", color: "neutral" },
+  holiday: { label: "Holiday", color: "neutral" },
+} as const satisfies TagMap;
+
+/** Leave applications. */
+export const leaveStatus = {
+  pending: { label: "Pending", color: "warning" },
+  approved: { label: "Approved", color: "success" },
+  rejected: { label: "Rejected", color: "error" },
+  cancelled: { label: "Cancelled", color: "neutral" },
+} as const satisfies TagMap;
