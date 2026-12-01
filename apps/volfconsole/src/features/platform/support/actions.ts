@@ -29,7 +29,7 @@ export async function openGarageAsSupport(garageId: string): Promise<ActionResul
   if (!/^[0-9a-f-]{36}$/i.test(garageId)) return { ok: false, message: "This garage no longer exists." };
   // This repository has no garage screens. Until the support hand-over to the garage app is built
   // (README → Support mode), Open Garage is refused here instead of landing on a missing page.
-  if (!SUPPORT_HANDOVER_READY) return { ok: false, message: "Open Garage isn't available in this console yet. Use the console deployed from CarVolf-CRM." };
+  if (!SUPPORT_HANDOVER_READY) return { ok: false, message: "Open Garage isn't available in this console yet. Use the console deployed from CVBMS-Garage." };
   const [g] = await db.select({ id: garage.id, name: garage.name, code: garage.code }).from(garage).where(and(eq(garage.id, garageId), isNull(garage.deletedAt)));
   if (!g) return { ok: false, message: "This garage no longer exists." };
   await logPlatformActivity(db, ctx, g.id, { action: "update", entityType: "garage", entityId: g.id, summary: `Opened ${g.name} (${g.code}) in support mode` });

@@ -6,7 +6,7 @@ The CarVolf platform console. CarVolf staff (Super Admins and Admins) use it to:
 - maintain the master data (vehicles, services, parts, locations);
 - manage branding and invite other admins.
 
-Garage staff use the garage app, which lives in its own repository (`CarVolf/CarVolf-CRM`, deployed at garage.carvolf.com). Both apps use the same PostgreSQL database.
+Garage staff use the garage app, which lives in its own repository (`CarVolf/CVBMS-Garage`, deployed at garage.carvolf.com). Both apps use the same PostgreSQL database.
 
 ## Stack
 
@@ -37,7 +37,7 @@ src/
 
 ## Shared with the garage app
 
-This repository was split from `CarVolf/CarVolf-CRM` at commit `685385f`. Until shared packages exist, the following are copies. When one changes, change it in both repositories:
+This repository was split from `CarVolf/CVBMS-Garage` at commit `685385f`. Until shared packages exist, the following are copies. When one changes, change it in both repositories:
 
 - **Database schema** (`src/server/db/schema`) and **migrations** (`drizzle/`). The garage repository owns them:
   1. Make the schema change there and run `npm run db:generate` there.
@@ -56,7 +56,7 @@ The next step is a hand-over:
 1. The console issues a short-lived, single-use support token.
 2. garage.carvolf.com exchanges it for a support session on its own domain.
 
-Until that ships, volfconsole.carvolf.com keeps deploying from `CarVolf/CarVolf-CRM`, and this repository is not connected to Vercel.
+Until that ships, volfconsole.carvolf.com keeps deploying from `CarVolf/CVBMS-Garage`, and this repository is not connected to Vercel.
 
 ## Getting started
 
