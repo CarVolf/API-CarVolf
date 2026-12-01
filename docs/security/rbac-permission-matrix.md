@@ -1,0 +1,142 @@
+# RBAC permission matrix
+
+Status: **draft for review, 2026-12-01.** Describes what the code does today (`apps/garage`,
+which is the newest copy of the shared access code), and lists the gaps against the
+Authentication & RBAC requirements. No authorization behaviour has been changed yet; the
+implementation waits on approval of this matrix.
+
+Sources of truth: `apps/garage/src/config/modules.ts` (modules, rights, platform areas),
+`src/config/role-templates.ts` (garage roles), `src/lib/access.ts` (rules),
+`src/server/auth/session.ts` (server guards), `src/server/auth/auth.ts` (sign-in policy).
+The garage table below is generated from those files, not typed by hand.
+
+## 1. Two authorization contexts
+
+| | Garage context | Platform (VolfConsole) context |
+|---|---|---|
+| Who | Staff of a garage (`staff` row with a `role`) | CarVolf staff (`platform_admin` row) |
+| Roles | Garage Admin, Garage Manager, Service Advisor, Technician, QC Inspector, Receptionist, Store Keeper, Accountant (plus roles a garage adds itself) | Super Admin, Admin |
+| Unit of permission | module × right | platform area (+ Super-Admin-only operations) |
+| Resource scope | One garage (`garageId` from the membership, never the request) and its branches | Platform-wide, limited to assigned areas |
+| Page guard | `requireModule(module, right)` | `requirePlatform(area)` |
+| Action guard | `assertCan(module, right)` | `assertPlatform(area, { superAdmin? })` |
+| Audit | `logActivity` in the business transaction | `logPlatformActivity` |
+
+There is no "Service" role, and none is proposed.
+
+## 2. Garage roles
+
+Effective access = **role rights ∩ modules the garage has** (plan modules, then per-garage
+overrides, plus always-on modules; workflow steps Check-In / Inspections / QC only when the
+garage switched them on). Anything not granted is denied (`can()` returns false; unknown
+modules or rights in stored role JSON are dropped by `sanitizePermissions`).
+
+Rights: **V** view · **C** create · **E** edit · **D** delete · **X** export · **S** settings · **—** none.
+Release-1 screens only. Later-release modules (notifications, pick & drop, appointments,
+workshop, leads, reports, documents, campaigns, feedback, membership, AI, activity logs) carry
+the same template rights but have no screens yet.
+
+| Module | Garage Admin | Garage Manager | Service Advisor | Technician | QC Inspector | Receptionist | Store Keeper | Accountant |
+|---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|
+| Overview (`dashboard`) | VCEDXS | VCEX | V | — | — | V | — | V |
+| Check-In (`check_in`) | VCEDXS | VCEX | VCE | — | — | VCE | — | — |
+| Inspections (`inspections`) | VCEDXS | VCEX | VCE | VE | V | — | — | — |
+| Estimates (`estimates`) | VCEDXS | VCEX | VCE | — | — | V | — | — |
+| Job Cards (`job_sheets`) | VCEDXS | VCEX | VC | VE | V | — | V | — |
+| Quality Control (`qc`) | VCEDXS | VCEX | — | — | VCE | — | — | — |
+| Ready to Deliver (`delivery`) | VCEDXS | VCEX | VCE | — | — | V | — | — |
+| RWR (`rwr`) | VCEDXS | VCEX | VCE | — | — | — | — | — |
+| Completed Jobs (`completed`) | VCEDXS | VCEX | V | — | — | — | — | V |
+| Vehicles (`vehicles`) | VCEDXS | VCEX | VCE | V | V | VCE | — | — |
+| Customers (`customers`) | VCEDXS | VCEX | VCE | — | — | VCE | — | V |
+| Invoices (`invoices`) | VCEDXS | VCEX | V | — | — | — | — | VCEDX |
+| Payments (`payments`) | VCEDXS | VCEX | VC | — | — | — | — | VCEDX |
+| Inventory (`inventory`) | VCEDXS | VCEX | V | V | — | — | VCEDX | V |
+| Garage Profile (`garage_profile`) | VCEDXS | V | — | — | — | — | — | — |
+| Staff (`staff`) | VCEDXS | VCEX | — | — | — | — | — | — |
+| Attendance (`attendance`) | VCEDXS | VCEX | — | — | — | — | — | VX |
+| Branches (`branches`) | VCEDXS | V | — | — | — | — | — | — |
+| Settings (`settings`) | VCEDXS | V | — | — | — | — | — | V |
+| Plan Details (`subscription`) | VCEDXS | V | — | — | — | — | — | — |
+
+Feature switch `job_services` (Job Card Services) carries no role rights: it is on or off per
+garage, set by a Super Admin.
+
+### Restricted actions (enforced in code beyond the table)
+
+| Rule | Where |
+|---|---|
+| Changing someone's role needs **Staff S**; you can only assign a role whose rights are within your own; nobody changes their own role | `features/staff/actions.ts` |
+| Giving a staff member a login needs **Staff S** | `createStaff`, `giveLoginAccess` |
+| Every garage keeps at least one Garage Admin | role template + staff actions |
+| Creating, editing or deleting roles (Settings → Roles) needs **Staff S** | `features/staff/role-actions.ts` |
+| Stock moves only through `server/inventory/stock.ts` inside the business transaction | inventory, job cards, purchase orders |
+| Self-service attendance (own check-in/out, leave) for anyone in a garage with the Attendance module, whatever the role; anyone else's attendance needs Attendance rights | `lib/access.ts → hasSelfAttendance` |
+| Exports need **X** on the module and are logged | `server/export.ts` |
+| Plan changes from the garage side need **Plan Details S** | `features/subscription` |
+
+### Resource scope
+
+- **Garage:** resolved from the signed-in user's `staff` membership; the `cv_garage` cookie only
+  picks *which* of the user's memberships is active and is re-checked against them. Every query
+  filters by that `garageId` (`inGarage` / `liveInGarage`).
+- **Branch:** staff with branch assignments see only those branches; **Garage Admins and staff
+  with no assignments see every branch** (see gap G7).
+
+## 3. Platform roles (VolfConsole)
+
+| Area (`PLATFORM_AREAS`) | Super Admin | Admin (area assigned) | Super Admin only within the area |
+|---|:-:|:-:|---|
+| Garages | ✓ | ✓ | edit locked garage details, set owner temporary password, add/edit garage members, archive / restore / erase a garage |
+| Pending Approvals | ✓ | ✓ | — |
+| Plans | ✓ | view | every change: save/delete plan, add-ons, plan access |
+| Garage Features | ✓ | ✓ | — |
+| Vehicle Master | ✓ | ✓ | delete make/model/variant (force delete) |
+| Service Master | ✓ | ✓ | delete service, offer services on plans |
+| Locations | ✓ | ✓ | delete state/city |
+| Parts Master | ✓ | ✓ | delete brand/category |
+| Admin Users | ✓ | view | invite, resend invite, update, enable/disable admins |
+| Branding | ✓ | ✓ (text) | upload/remove brand assets |
+| Console settings (departments, payment methods, tax/document/alert defaults, console roles, test email) | ✓ | ✗ | all |
+| "Open Garage" (support mode) | ✓ | ✗ | all |
+
+An Admin with no areas assigned can open nothing (deny by default). Super Admins get every area
+automatically.
+
+**Admins with the Garages area can today, without Super Admin:** approve a garage, change its
+status (including **suspend**), change its plan, extend a trial, cancel a subscription, resend
+the owner invite and edit branches. See gap G9.
+
+## 4. Requirements check
+
+| # | Requirement | Today | Status |
+|---|---|---|---|
+| 1 | Separate login routes, auth policies, cookies, contexts | One Better Auth config and one `/login` route in both apps; separation is by host (`APP_SURFACE`) and a post-password refusal hook. Same cookie name, same `user`/`session` tables; one `AppContext` type carries both `garage` and `platform` | **Gap G1** |
+| 2 | Garage user never gets Console access | Console refuses sign-in without an active `platform_admin` row; console guards re-check every request | Met in production (`APP_SURFACE=console`); local `all` mode mixes both |
+| 3 | Console admin never gets Garage access automatically | Garage app refuses platform accounts. Super Admins can enter a garage through "Open Garage" support mode | **Gap G2**: support mode needs short-lived, single-garage, audited grants |
+| 4 | Same person in both apps only by explicit provisioning in each | Impossible today: one `user` row; a `platform_admin` row makes the garage app refuse that account | **Gap G3** |
+| 5 | Many users per garage with own credentials and roles | `staff` + `role` per garage, one login each | Met |
+| 6 | Invitations, activation, recovery, suspension, revocation | Staff and admin invites with set-password links; staff/admin disable; garage suspend. Self-service password reset routes disabled and `requireEmailVerification: false` until an email provider is live. Session revocation on password change and garage lifecycle; on staff/admin disable not yet verified | **Gap G4, G5** |
+| 7 | Role and resource checks on every protected server operation | 49 of 52 server-action files call a guard; the other 3 are public token flows (unsubscribe, public rating, set-password) | Met; the 3 public flows to re-review (G8) |
+| 8 | Garage permissions scoped to garage and branch memberships | Garage: yes. Branch: unassigned staff see all branches | **Gap G7** |
+| 9 | Console permissions scoped to assigned responsibilities | Areas per Admin; Super-Admin-only operations | Met, with G9 |
+| 10 | Deny by default | `can()`, `sanitizePermissions`, empty areas = nothing | Met, except G7 |
+| 11 | No elevation through modified requests | Garage and role resolved server-side; role assignment bounded by actor's rights; no self role change | Met (add tests, G10) |
+| 12 | Audit sensitive auth, permission and admin changes | `logActivity` / `logPlatformActivity` on staff, roles, garages, plans, admins | Partial: sign-in, sign-out, failed sign-in and session revocation are not audited (**G6**) |
+| — | MFA for Super Admins and Admins (CarVolf.md §4) | Not implemented | **Gap G11** |
+
+## 5. Proposed changes (for approval)
+
+| Gap | Proposal | Risk |
+|---|---|---|
+| G1 | Two auth instances from one shared factory in `@bms-carvolf/auth`: different `basePath`, cookie prefix (`cvg` / `cvc`), secret (`GARAGE_AUTH_SECRET` / `CONSOLE_AUTH_SECRET`), session lifetime (console: 12 h absolute, 30 min idle; garage: unchanged 7 days). Split `AppContext` into `GarageContext` and `PlatformContext` packages so neither app can import the other's guards | Signs everyone out once at release; needs new env vars in Vercel and Netlify (the user sets them) |
+| G2 | Replace the `cv_support` cookie with a `support_grant` row: one garage, reason required, 60-minute expiry, revocable, logged on open and close; garage app reads it with the garage role "CarVolf Support" (existing) | Changes the "Open Garage" flow; ties in with `SUPPORT_HANDOVER_READY` |
+| G3 | Keep one `user` table, but make access per context explicit: a garage sign-in needs an active `staff` membership, a console sign-in an active `platform_admin` row; drop the rule that a platform row blocks garage sign-in. Separate sessions (G1) mean holding both never merges them | Schema unchanged; behaviour change for anyone who is both |
+| G4 | Password recovery and email verification on, once Resend is configured (user task) | Depends on `RESEND_API_KEY` |
+| G5 | Disabling a staff member or admin, suspending a garage and changing a role revoke that user's sessions in that context, in the same transaction | Low |
+| G6 | Audit sign-in success/failure, sign-out, revocation, MFA events (no passwords, tokens or full IPs) | Low; table growth |
+| G7 | Decide: should staff with no branch assignment see **no** branch (deny by default) or **every** branch (today)? | Product decision; changing it hides data from existing users |
+| G8 | Re-review the three public server actions for token expiry, single use and rate limits | Low |
+| G9 | Decide: should suspending a garage, changing its plan and cancelling a subscription become Super-Admin-only? | Product decision |
+| G10 | Tests for the 12 mandatory security cases in CarVolf.md §13 that are not yet covered | None |
+| G11 | MFA (TOTP via Better Auth `twoFactor` plugin, already part of the installed library) required for every console account, enforced at sign-in and by `requirePlatform` | Every admin enrols once |
