@@ -27,6 +27,7 @@ import {
   paiseToRupeesInput,
   parseRupees,
   PAYMENT_METHOD_OPTIONS,
+  referenceField,
   recordPaymentSchema,
   type PayableInvoice,
   type RecordPaymentInput,
@@ -93,6 +94,7 @@ export function RecordPaymentDialog({
     form;
   const errors = formState.errors;
   const mode = useWatch({ control, name: "mode" });
+  const reference = referenceField(useWatch({ control, name: "method" }));
   const watchedIds = useWatch({ control, name: "invoiceIds" });
   const ids = useMemo(() => watchedIds ?? [], [watchedIds]);
   const amountText = useWatch({ control, name: "amount" }) ?? "";
@@ -310,9 +312,10 @@ export function RecordPaymentDialog({
                 </div>
                 <div className="grid gap-4 sm:grid-cols-2">
                   <FormField
-                    label="Reference"
+                    label={reference.label}
+                    required={reference.required}
                     error={errors.reference?.message}
-                    help="UTR, cheque number or card last 4."
+                    help={reference.help}
                   >
                     {(p) => (
                       <Input

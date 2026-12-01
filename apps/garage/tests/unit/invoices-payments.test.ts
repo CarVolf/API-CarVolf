@@ -5,6 +5,7 @@ import { MODULE_KEYS } from "@/config/modules";
 import { invoiceDisplay, invoiceSchema, priceInvoice, taxBySlab, upiPayUrl, type InvoiceInput } from "@/features/invoices/schemas";
 import { csvCell, paiseToCsv, toCsv } from "@/lib/csv";
 import { addMonths, ageBucket, daysPastDue, lastMonths, periodRange } from "@/features/payments/periods";
+import { PAYMENT_METHOD_OPTIONS, recordPaymentSchema, referenceField } from "@/features/payments/schemas";
 
 // The export route's dependencies: a stand-in DAL whose guard we control, and no real database.
 // A plain function rather than vi.fn(): the guard rejects, and the handler must catch that itself.
@@ -130,5 +131,46 @@ describe("outstanding CSV export access", () => {
     expect(session.calls).toEqual([["payments", "export"]]);
     expect(res.status).toBe(403);
     expect(await res.text()).not.toContain("Invoice No.");
+  });
+});
+
+describe("Record Payment method and reference", () => {
+  const base = { customerId: "00000000-0000-4000-8000-000000000001", mode: "full" as const, amount: "2500", receivedOn: "2026-12-01", invoiceIds: ["00000000-0000-4000-8000-000000000002"] };
+  const referenceError = (method: string, reference = "") => {
+    const r = recordPaymentSchema.safeParse({ ...base, method, reference });
+    return r.success ? null : (r.error.issues.find((i) => i.path[0] === "reference")?.message ?? null);
+  };
+
+  it("lists Cash first", () => {
+    expect(PAYMENT_METHOD_OPTIONS[0].value).toBe("cash");
+  });
+
+  it("asks for a required Cheque No. on cheque payments", () => {
+    expect(referenceField("cheque")).toMatchObject({ label: "Cheque No.", required: true });
+    expect(referenceError("cheque")).toBe("Enter the cheque number.");
+    expect(referenceError("cheque", "004512")).toBeNull();
+  });
+
+  it("asks for the card's last 6 digits on card payments", () => {
+    expect(referenceField("card")).toMatchObject({ label: "Card No. (last 6 digits)", required: true });
+    expect(referenceError("card")).toBe("Enter the last 6 digits of the card.");
+    expect(referenceError("card", "4417")).toBe("Enter the last 6 digits of the card.");
+    expect(referenceError("card", "52441A")).toBe("Enter the last 6 digits of the card.");
+    expect(referenceError("card", "524417")).toBeNull();
+  });
+
+  it("asks for a Reference No. on bank transfers and a UTR on net banking", () => {
+    expect(referenceField("bank_transfer")).toMatchObject({ label: "Reference No.", required: true });
+    expect(referenceError("bank_transfer")).toBe("Enter the reference number.");
+    expect(referenceError("bank_transfer", "UTR8812345")).toBeNull();
+    expect(referenceField("net_banking")).toMatchObject({ required: true });
+    expect(referenceError("net_banking")).toBe("Enter the transaction reference (UTR).");
+  });
+
+  it("leaves the reference optional for cash and UPI", () => {
+    for (const m of ["cash", "upi"]) {
+      expect(referenceField(m)).toMatchObject({ label: "Reference", required: false });
+      expect(referenceError(m)).toBeNull();
+    }
   });
 });

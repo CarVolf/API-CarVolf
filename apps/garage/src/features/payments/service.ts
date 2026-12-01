@@ -9,6 +9,7 @@ import { addJobEvent } from "@/features/jobs/events";
 import { balanceOf, paymentStatusFor } from "@/features/invoices/billing";
 import { formatINR } from "@/lib/format";
 import { notify } from "@/features/notifications/notify";
+import { referenceError } from "./schemas";
 
 /*
  * Money received. One payment settles one or more issued invoices of the same customer via
@@ -27,8 +28,8 @@ export class PaymentError extends Error {
 }
 
 export const PAYMENT_METHODS: Record<PaymentMethod, string> = {
-  upi: "UPI",
   cash: "Cash",
+  upi: "UPI",
   card: "Card",
   bank_transfer: "Bank Transfer",
   cheque: "Cheque",
@@ -36,8 +37,6 @@ export const PAYMENT_METHODS: Record<PaymentMethod, string> = {
   wallet: "Wallet",
 };
 
-/** Methods where a reference (UTR, cheque no.) is required. */
-export const REFERENCE_REQUIRED: PaymentMethod[] = ["cheque", "bank_transfer", "net_banking"];
 
 export type RecordPaymentInput = {
   customerId: string;
@@ -57,7 +56,8 @@ export async function recordPayment(tx: Tx, ctx: Actor, input: RecordPaymentInpu
   if (!Number.isInteger(input.amount) || input.amount <= 0) throw new PaymentError("Enter an amount more than zero.");
   if (!(input.method in PAYMENT_METHODS)) throw new PaymentError("Choose how the customer paid.");
   const reference = input.reference?.trim() || null;
-  if (REFERENCE_REQUIRED.includes(input.method) && !reference) throw new PaymentError(`Enter the ${input.method === "cheque" ? "cheque number" : "transaction reference (UTR)"}.`);
+  const referenceIssue = referenceError(input.method, reference);
+  if (referenceIssue) throw new PaymentError(referenceIssue);
   if (input.receivedAt && input.receivedAt.getTime() > Date.now() + 5 * 60_000) throw new PaymentError("The payment date can't be in the future.");
   if (input.allocations.length === 0) throw new PaymentError("Choose the invoice this payment is for.");
 

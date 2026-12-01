@@ -782,7 +782,7 @@ async function main() {
     complaint: "Squealing noise from the front brakes",
     lines: [svcLine("Brake Repair"), partLine("BP-CRETA-F", "1"), partLine("BF-DOT4-500", "1")],
     method: "card",
-    reference: "HDFC card ending 4417",
+    reference: "524417",
   });
   finishedVisit(visit("H3", "V7", 26_700), {
     d: 150,
@@ -816,7 +816,7 @@ async function main() {
     lines: [labour("Periodic Service (diesel)", 1800, 120), partLine("EO-5W30-4L", "2"), partLine("DB-UNI", "1"), partLine("CL-PRE-1L", "2"), svcLine("Engine Bay Cleaning")],
     voidReissue: { reason: "Issued before the agreed loyalty discount was applied", discountRupees: 300 },
     method: "card",
-    reference: "ICICI card ending 0707",
+    reference: "430707",
   });
 
   // H7: inspection-led visit.
@@ -873,7 +873,7 @@ async function main() {
     addLine(v, at(d, "10:30"), svcLine("Battery Testing & Replacement"));
     addLine(v, at(d, "10:31"), svcLine("Headlight & Taillight Repair"));
     assign(v, at(d, "10:35"), "Bay 1");
-    afterApproval(v, { method: "card", reference: "SBI card ending 3345" }, d);
+    afterApproval(v, { method: "card", reference: "461345" }, d);
   }
 
   // H9: fleet bill on credit, part-paid, now 40+ days overdue.
