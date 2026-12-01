@@ -552,7 +552,7 @@ flowchart TD
 | Item | Existing |
 | --- | --- |
 | URL | `https://garage.carvolf.com` |
-| App | Vercel project `carvolf-crm` (team `carvolf`), built from `main` of GitHub `CarVolf/CarVolf-CRM`; Node runtime, Fluid compute; function region set in project settings (`vercel.json` does not pin it) [Confirm] |
+| App | Vercel project `carvolf-crm` (team `carvolf`), built from `main` of GitHub `CarVolf/CVBMS-Garage`; Node runtime, Fluid compute; function region set in project settings (`vercel.json` does not pin it) [Confirm] |
 | Database | Neon project `carvolf-crm-db` in **US East**, Postgres 17, pooled endpoint for the app, unpooled endpoint for migrations (needs `NODE_OPTIONS=--network-family-autoselection-attempt-timeout=3000` from India); PITR and scale-to-zero settings [Confirm] |
 | Files | Vercel Blob store linked to the project |
 | Errors | Sentry when DSNs are set [Confirm configured] |
@@ -568,7 +568,7 @@ flowchart LR
   DEV[Developer branch] -->|PR| GH[GitHub<br/>CarVolf/CarVolf]
   GH -->|ci.yml on PR and main| CI[CI: typegen · typecheck · lint ·<br/>migrate test DB · test · build]
   GH -->|merge to main| MAIN[main]
-  MAIN -->|push main to crm remote| CRM[GitHub<br/>CarVolf/CarVolf-CRM]
+  MAIN -->|push main to crm remote| CRM[GitHub<br/>CarVolf/CVBMS-Garage]
   CRM -->|Vercel Git integration| VB[Vercel build<br/>ignoreCommand: production only]
   OPS[Operator] -->|drizzle-kit migrate<br/>direct endpoint, before promote| NEON[(Neon main)]
   VB --> PROD[Production deployment<br/>garage.carvolf.com]
@@ -712,5 +712,5 @@ All **Proposed**. None replaces the stack; each extends it.
 | T-2 | Sentry DSNs set in production |
 | T-3 | Uptime checker on `/api/health` configured |
 | T-4 | Daily backup job scheduled and where dumps are stored |
-| T-5 | Which GitHub repository runs CI for the code Vercel deploys (`CarVolf/CarVolf` or `CarVolf/CarVolf-CRM`) |
+| T-5 | Which GitHub repository runs CI for the code Vercel deploys (`CarVolf/CarVolf` or `CarVolf/CVBMS-Garage`) |
 | T-6 | Node.js version on Vercel |
