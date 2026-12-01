@@ -1,6 +1,11 @@
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { config } from "dotenv";
 import { defineConfig } from "drizzle-kit";
+
+// The env of whichever app runs drizzle-kit (its working directory). Loaded here, not in the app's
+// drizzle.config.ts: that file only re-exports this one, and ES re-exports run before its own code.
+config({ path: [".env.local", ".env"], quiet: true });
 
 /*
  * The one Drizzle config. Apps re-export it from their own drizzle.config.ts (after loading their

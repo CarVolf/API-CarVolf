@@ -1,6 +1,2 @@
-import { config } from "dotenv";
-
-// Load this app's env (DATABASE_URL) first; the schema and migrations live in @bms-carvolf/database.
-config({ path: [".env.local", ".env"] });
-
+// The schema, migrations and env loading live in @bms-carvolf/database (see its drizzle.config.ts).
 export { default } from "@bms-carvolf/database/drizzle-config";
