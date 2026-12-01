@@ -69,7 +69,7 @@ export function CatalogPicker({
           aria-describedby={a11y["aria-describedby"]}
           data-invalid={a11y["aria-invalid"] ? "true" : undefined}
           className={cn(
-            "flex h-10 w-full min-w-0 items-center justify-between gap-2 rounded-lg border border-input bg-card px-3 text-left text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 aria-expanded:border-ring data-[invalid=true]:border-destructive",
+            "flex h-10 w-full min-w-0 items-center justify-between gap-2 rounded-lg border border-input bg-card px-3 text-left text-sm outline-none focus-visible:border-ring focus-visible:ring focus-visible:ring-ring/50 aria-expanded:border-ring data-[invalid=true]:border-destructive",
             className,
           )}
         >

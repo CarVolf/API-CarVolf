@@ -163,7 +163,8 @@
   --ease-standard: var(--ease-standard);
 
   /* 0.6px strokes: every `border`, `border-t`…, and `ring` (default width) draws at this width,
-     including inside the @apply'd Ghost-UI slot styles. Focus rings stay 3px. */
+     including inside the @apply'd Ghost-UI slot styles. Text fields, selects and text areas
+     focus with a 0.6px ring beside their blue border; buttons, checkboxes and tabs keep 3px. */
   --default-border-width: 0.6px;
   --default-ring-width: 0.6px;
 }
@@ -196,7 +197,7 @@
   .lucide[stroke-width="2"] {
     stroke-width: 1.5;
   }
-  /* Keyboard focus is always visible: 3px blue ring on controls (in their slot styles), a 2px outline elsewhere. */
+  /* Keyboard focus is always visible: a blue ring on controls (in their slot styles), a 2px outline elsewhere. */
   :where(a, summary, [tabindex]):focus-visible {
     outline: 2px solid var(--ring);
     outline-offset: 2px;
