@@ -1,0 +1,199 @@
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { drizzle } from "drizzle-orm/node-postgres";
+import { and, eq, inArray } from "drizzle-orm";
+import { Pool } from "pg";
+import * as schema from "@/server/db/schema";
+import { ALWAYS_ON } from "@/config/modules";
+
+const url = process.env.TEST_DATABASE_URL;
+
+// Console actions call assertPlatform; the test decides who is signed in (same rules as the DAL).
+const auth = vi.hoisted(() => ({ ctx: null as null | { user: { id: string; name: string; email: string }; platform: { role: "super_admin" | "admin"; areas: string[] } | null } }));
+vi.mock("@/server/auth/session", () => {
+  class ForbiddenError extends Error {
+    constructor(message = "You don't have permission to do that.") {
+      super(message);
+      this.name = "ForbiddenError";
+    }
+  }
+  return {
+    ForbiddenError,
+    assertPlatform: async (area?: string, opts: { superAdmin?: boolean } = {}) => {
+      const ctx = auth.ctx;
+      if (!ctx?.platform) throw new ForbiddenError();
+      if (area && !ctx.platform.areas.includes(area)) throw new ForbiddenError();
+      if (opts.superAdmin && ctx.platform.role !== "super_admin") throw new ForbiddenError("Only a Super Admin can do that.");
+      return ctx;
+    },
+  };
+});
+
+describe.skipIf(!url)("platform plans and garage features (integration)", () => {
+  const pool = new Pool({ connectionString: url, max: 1 });
+  const db = drizzle(pool, { schema, casing: "snake_case" });
+  const stamp = Date.now().toString().slice(-8);
+  const superId = `pln-super-${stamp}`;
+  const adminId = `pln-admin-${stamp}`;
+  const staffUserId = `pln-staff-${stamp}`;
+  const code = `t${stamp}`;
+  let planId = "";
+  let garageId = "";
+
+  let plans: typeof import("@/features/platform/plans/actions");
+  let planQueries: typeof import("@/features/platform/plans/queries");
+  let features: typeof import("@/features/platform/features/actions");
+  let featureQueries: typeof import("@/features/platform/features/queries");
+
+  const asSuper = () => (auth.ctx = { user: { id: superId, name: "Neha CarVolf", email: `${superId}@example.test` }, platform: { role: "super_admin", areas: ["plans", "features", "garages"] } });
+  const asAdmin = () => (auth.ctx = { user: { id: adminId, name: "Arjun CarVolf", email: `${adminId}@example.test` }, platform: { role: "admin", areas: ["plans", "features"] } });
+  const planForm = (over: Record<string, unknown> = {}) => ({
+    code,
+    name: `Test Plan ${stamp}`,
+    description: "",
+    priceMonthly: "2999",
+    priceYearly: "2490",
+    maxBranches: "1",
+    maxStaff: "3",
+    maxVehiclesPerMonth: "",
+    trialDays: "14",
+    sortOrder: "50",
+    isPopular: false,
+    isPublic: false,
+    isActive: true,
+    ...over,
+  });
+  const planRow = async () => (await db.select().from(schema.plan).where(eq(schema.plan.id, planId)))[0]!;
+  const planKeys = async () => (await db.select({ k: schema.planModule.moduleKey }).from(schema.planModule).where(eq(schema.planModule.planId, planId))).map((r) => r.k).sort();
+
+  beforeAll(async () => {
+    plans = await import("@/features/platform/plans/actions");
+    planQueries = await import("@/features/platform/plans/queries");
+    features = await import("@/features/platform/features/actions");
+    featureQueries = await import("@/features/platform/features/queries");
+    await db.insert(schema.user).values([
+      { id: superId, name: "Neha CarVolf", email: `${superId}@example.test` },
+      { id: adminId, name: "Arjun CarVolf", email: `${adminId}@example.test` },
+      { id: staffUserId, name: "Imran Khan", email: `${staffUserId}@example.test` },
+    ]);
+  });
+
+  afterAll(async () => {
+    if (garageId) await db.delete(schema.garage).where(eq(schema.garage.id, garageId));
+    if (planId) {
+      await db.delete(schema.activityLog).where(and(inArray(schema.activityLog.entityType, ["plan", "plan_module"]), eq(schema.activityLog.entityId, planId)));
+      await db.delete(schema.plan).where(eq(schema.plan.id, planId));
+    }
+    await db.delete(schema.user).where(inArray(schema.user.id, [superId, adminId, staffUserId]));
+    await pool.end();
+    await (globalThis as { pool?: Pool }).pool?.end();
+  });
+
+  it("lets a Super Admin create a plan and refuses pricing edits from an Admin", async () => {
+    asSuper();
+    const created = await plans.savePlanAction(null, planForm());
+    expect(created).toMatchObject({ ok: true });
+    planId = created.ok ? created.data.id : "";
+    expect(await planRow()).toMatchObject({ code, priceMonthly: 2999_00, priceYearly: 2490_00, maxStaff: 3, maxVehiclesPerMonth: null, isPublic: false });
+    expect(await planKeys()).toEqual([...ALWAYS_ON].sort());
+
+    asAdmin();
+    expect(await plans.savePlanAction(planId, planForm({ priceMonthly: "1" }))).toMatchObject({ ok: false, message: "Only a Super Admin can do that." });
+    expect(await plans.savePlanAccessAction({ planId, modules: ["inventory"] })).toMatchObject({ ok: false });
+    expect(await plans.saveAddonAction(null, { code: `a${stamp}`, name: "Extra Branch", unit: "branch", price: "999", isActive: true })).toMatchObject({ ok: false });
+    expect((await planRow()).priceMonthly).toBe(2999_00);
+
+    auth.ctx = { user: { id: staffUserId, name: "Imran Khan", email: "x@example.test" }, platform: null };
+    expect(await plans.savePlanAction(planId, planForm({ priceMonthly: "1" }))).toMatchObject({ ok: false });
+  });
+
+  it("rewrites plan_module on save and warns before taking a module away from garages", async () => {
+    asSuper();
+    expect(await plans.savePlanAccessAction({ planId, modules: ["inventory", "qc", "check_in"] })).toMatchObject({ ok: true });
+    expect(await planKeys()).toEqual([...ALWAYS_ON, "check_in", "inventory", "qc"].sort());
+
+    // A garage on the plan, using it.
+    const [g] = await db.insert(schema.garage).values({ code: `PLN${stamp}`, name: "Kulkarni Auto Care", status: "active" }).returning();
+    garageId = g!.id;
+    const now = new Date();
+    await db.insert(schema.garageSubscription).values({
+      garageId,
+      planId,
+      cycle: "yearly",
+      status: "active",
+      price: 2490_00 * 12,
+      currentPeriodStart: now,
+      currentPeriodEnd: new Date(now.getTime() + 365 * 864e5),
+    });
+
+    const refused = await plans.savePlanAccessAction({ planId, modules: ["check_in", "qc"] });
+    expect(refused).toMatchObject({ ok: false, fieldErrors: { impact: [expect.any(String)] } });
+    expect(await planKeys()).toContain("inventory");
+    expect(await plans.savePlanAccessAction({ planId, modules: ["check_in", "qc"], acknowledge: true })).toMatchObject({ ok: true });
+    expect(await planKeys()).toEqual([...ALWAYS_ON, "check_in", "qc"].sort());
+  });
+
+  it("keeps the code once garages use the plan", async () => {
+    asSuper();
+    const r = await plans.savePlanAction(planId, planForm({ code: `x${stamp}`, priceMonthly: "3199" }));
+    expect(r).toMatchObject({ ok: false, fieldErrors: { code: [expect.any(String)] } });
+    expect(await plans.savePlanAction(planId, planForm({ priceMonthly: "3199" }))).toMatchObject({ ok: true });
+    expect((await planRow()).priceMonthly).toBe(3199_00);
+  });
+
+  it("reports MRR (yearly ÷ 12) and seats used against the plan's staff limit", async () => {
+    const [role] = await db.insert(schema.role).values({ garageId, key: "garage_admin", name: "Garage Admin" }).returning();
+    await db.insert(schema.staff).values([
+      { garageId, userId: staffUserId, roleId: role!.id, employeeCode: "EMP-0001", name: "Imran Khan" },
+      { garageId, employeeCode: "EMP-0002", name: "Driver without login", isDriver: true },
+    ]);
+    const { rows, total } = await planQueries.listSubscriptions({ status: "live", cycle: undefined, planId }, undefined, 1, 25);
+    expect(total).toBe(1);
+    expect(rows[0]).toMatchObject({ garage: { id: garageId }, cycle: "yearly", status: "active", mrr: 2490_00, seatsUsed: 1, maxStaff: 3, lapsed: false });
+  });
+
+  it("turns modules on and off per garage, or for every garage, and resets them to the plan", async () => {
+    asAdmin(); // Admins with the Garage Features area may override
+    const enabled = async () => (await featureQueries.garageFeatures(garageId))!.enabled;
+    const apply = features.applyModuleStateAction;
+    expect(await enabled()).toContain("qc");
+    expect(await enabled()).not.toContain("inventory");
+
+    expect(await apply({ garageId, moduleKeys: ["inventory"], target: "on", reason: "" })).toMatchObject({ ok: false }); // reason required
+    expect(await apply({ garageId, moduleKeys: ["inventory"], target: "on", reason: "Parts pilot agreed with owner" })).toMatchObject({ ok: true, data: { changes: 1 } });
+    expect(await apply({ garageId, moduleKeys: ["qc"], target: "off", reason: "Owner does QC on paper" })).toMatchObject({ ok: true });
+    expect(await enabled()).toContain("inventory");
+    expect(await enabled()).not.toContain("qc");
+    const state = await featureQueries.garageFeatures(garageId);
+    expect(state!.rows.find((r) => r.key === "qc")).toMatchObject({ planDefault: true, effective: false, override: { enabled: false, reason: "Owner does QC on paper", updatedBy: "Arjun CarVolf" } });
+
+    // Turning on what the plan already gives removes the override instead of adding one.
+    expect(await apply({ garageId, moduleKeys: ["qc"], target: "on", reason: "Back on paper-free QC" })).toMatchObject({ ok: true, data: { changes: 1 } });
+    expect((await featureQueries.garageFeatures(garageId))!.rows.find((r) => r.key === "qc")).toMatchObject({ effective: true, override: null });
+    expect(await apply({ garageId, moduleKeys: ["qc"], target: "on", reason: "Again" })).toMatchObject({ ok: true, data: { changes: 0 } }); // nothing to do
+
+    expect(await apply({ garageId, moduleKeys: ["settings"], target: "off", reason: "Always-on can't change" })).toMatchObject({ ok: false });
+
+    // The matrix counts it for this garage.
+    const matrix = await featureQueries.featureMatrix();
+    const mine = matrix.garages.find((g) => g.id === garageId)!;
+    expect(mine.on).toBe((await enabled()).filter((k) => featureQueries.TOGGLEABLE.includes(k)).length);
+    expect(matrix.modules.inventory!.overridden).toBeGreaterThanOrEqual(1);
+
+    // Reset to the plan; one activity entry per change.
+    expect(await apply({ garageId, moduleKeys: ["inventory"], target: "plan" })).toMatchObject({ ok: true, data: { changes: 1 } });
+    expect(await enabled()).not.toContain("inventory");
+    const trail = await db.select().from(schema.activityLog).where(and(eq(schema.activityLog.garageId, garageId), eq(schema.activityLog.entityType, "garage_module_override")));
+    expect(trail).toHaveLength(4);
+
+    // Every garage at once.
+    expect(await apply({ garageId: null, moduleKeys: ["leads"], target: "on", reason: "Leads for everyone" })).toMatchObject({ ok: true });
+    expect(await enabled()).toContain("leads");
+    expect((await featureQueries.featureMatrix()).modules.leads!.on).toBe((await featureQueries.featureMatrix()).garages.length);
+    expect(await apply({ garageId: null, moduleKeys: ["leads"], target: "plan" })).toMatchObject({ ok: true });
+    expect(await enabled()).not.toContain("leads");
+
+    auth.ctx = { user: { id: adminId, name: "Arjun CarVolf", email: "x@example.test" }, platform: { role: "admin", areas: ["plans"] } };
+    expect(await apply({ garageId, moduleKeys: ["inventory"], target: "on", reason: "No area" })).toMatchObject({ ok: false });
+    expect(await enabled()).not.toContain("inventory");
+  });
+});

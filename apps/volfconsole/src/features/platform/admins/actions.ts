@@ -1,0 +1,249 @@
+"use server";
+
+import { randomUUID } from "node:crypto";
+import { and, eq, isNull } from "drizzle-orm";
+import { db } from "@/server/db";
+import { platformAdmin, user, verification } from "@/server/db/schema";
+import type { Tx } from "@/server/db/types";
+import { auth } from "@/server/auth/auth";
+import { assertPlatform, ForbiddenError, type PlatformContext } from "@/server/auth/session";
+import { logPlatformActivity } from "@/server/platform-audit";
+import { fieldErrorsFrom, type ActionResult } from "@/lib/action";
+import { env } from "@/env";
+import { hashInviteToken, INVITE_TTL_MS, inviteIdentifier, newInviteToken, setPasswordUrl } from "@/features/staff/invite-token";
+import { adminChangeBlocked } from "./rules";
+import { ADMIN_ROLE_LABELS, inviteAdminSchema, SAME_AS_SIGN_IN, updateAdminSchema, type AdminStatus, type InviteAdminInput, type InviteLink, type UpdateAdminInput } from "./schemas";
+import { limitByUser, RATE_LIMITS, tooManyMessage } from "@/server/rate-limit";
+
+/*
+ * Console admins. Only Super Admins manage them (assertPlatform(..., { superAdmin: true })).
+ *
+ * Invites: there is no email provider, so the Super Admin gets a one-time set-password link
+ * (72 hours) to share. Only its SHA-256 is stored, in Better Auth's verification table, under
+ * the same identifier the public /set-password page consumes. The row stays `invited` until
+ * the person sets their password (see activation.ts). Someone who already has a CarVolf
+ * Garage password (e.g. garage staff) is never sent a reset link: their access is active
+ * straight away and they sign in as they already do. No default passwords exist.
+ */
+
+const UUID = /^[0-9a-f-]{36}$/i;
+const LINK_NOTE = "Send this link to them. It works once and expires in 72 hours.";
+
+function refused(err: unknown): ActionResult<never> {
+  if (err instanceof ForbiddenError) return { ok: false, message: err.message };
+  throw err;
+}
+
+async function writeInviteToken(tx: Tx, userId: string): Promise<string> {
+  const token = newInviteToken();
+  await tx.delete(verification).where(eq(verification.identifier, inviteIdentifier(userId)));
+  await tx.insert(verification).values({
+    id: randomUUID(),
+    identifier: inviteIdentifier(userId),
+    value: hashInviteToken(token),
+    expiresAt: new Date(Date.now() + INVITE_TTL_MS),
+  });
+  return token;
+}
+
+async function credentialState(userId: string) {
+  const c = await auth.$context;
+  const accounts = await c.internalAdapter.findAccounts(userId);
+  return accounts.some((a) => a.providerId === "credential" && !!a.password);
+}
+
+/** Active Super Admins, locked so two concurrent demotions can't both pass the last-one check. */
+async function lockedSuperAdminCount(tx: Tx): Promise<number> {
+  const rows = await tx
+    .select({ id: platformAdmin.id })
+    .from(platformAdmin)
+    .where(and(eq(platformAdmin.role, "super_admin"), eq(platformAdmin.status, "active")))
+    .for("update");
+  return rows.length;
+}
+
+export async function inviteAdmin(input: InviteAdminInput): Promise<ActionResult<InviteLink>> {
+  let ctx: PlatformContext;
+  try {
+    ctx = await assertPlatform("admins", { superAdmin: true });
+  } catch (err) {
+    return refused(err);
+  }
+  const limited = await limitByUser("invite", ctx.user.id, RATE_LIMITS.inviteUser);
+  if (!limited.allowed) return { ok: false, message: tooManyMessage(limited.retryAfter, "invite links") };
+  const parsed = inviteAdminSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, message: "Check the highlighted fields.", fieldErrors: fieldErrorsFrom(parsed.error) };
+  const v = parsed.data;
+
+  const c = await auth.$context;
+  const found = await c.internalAdapter.findUserByEmail(v.email, { includeAccounts: true });
+  let userId: string;
+  let hasPassword = false;
+  if (found) {
+    userId = found.user.id;
+    hasPassword = found.accounts.some((a) => a.providerId === "credential" && !!a.password);
+  } else {
+    const created = await c.internalAdapter.createUser({ email: v.email, name: v.name, emailVerified: false }, { method: "admin" });
+    userId = created.id;
+  }
+
+  const outcome = await db.transaction(async (tx) => {
+    const [existing] = await tx.select({ status: platformAdmin.status }).from(platformAdmin).where(eq(platformAdmin.userId, userId)).for("update");
+    if (existing) {
+      return existing.status === "disabled"
+        ? `${v.email} already has a console account that is disabled. Enable it from the list instead.`
+        : `${v.email} already has console access.`;
+    }
+    // Contact details: a new login takes them; an existing login keeps what its owner set and only fills gaps.
+    if (v.phone) await tx.update(user).set({ phone: v.phone }).where(found ? and(eq(user.id, userId), isNull(user.phone)) : eq(user.id, userId));
+    if (v.recoveryEmail) await tx.update(user).set({ recoveryEmail: v.recoveryEmail }).where(found ? and(eq(user.id, userId), isNull(user.recoveryEmail)) : eq(user.id, userId));
+    const status: AdminStatus = hasPassword ? "active" : "invited";
+    const [row] = await tx
+      .insert(platformAdmin)
+      .values({ userId, role: v.role, areas: v.areas, status, invitedBy: ctx.user.id })
+      .returning({ id: platformAdmin.id });
+    const token = hasPassword ? null : await writeInviteToken(tx, userId);
+    await logPlatformActivity(tx, ctx, null, {
+      action: "create",
+      entityType: "platform_admin",
+      entityId: row!.id,
+      summary: `Invited ${v.email} as ${ADMIN_ROLE_LABELS[v.role]}`,
+      after: { email: v.email, role: v.role, areas: v.areas, status },
+    });
+    return { token };
+  });
+  if (typeof outcome === "string") return { ok: false, message: outcome, fieldErrors: { email: [outcome] } };
+  if (!outcome.token) {
+    return { ok: true, data: { url: null, message: `${v.name} already has a CarVolf Garage login, so their console access is active. They sign in with their existing password.` } };
+  }
+  return { ok: true, data: { url: setPasswordUrl(env.BETTER_AUTH_URL, outcome.token, userId), message: LINK_NOTE } };
+}
+
+export async function updateAdmin(id: string, input: UpdateAdminInput): Promise<ActionResult> {
+  let ctx: PlatformContext;
+  try {
+    ctx = await assertPlatform("admins", { superAdmin: true });
+  } catch (err) {
+    return refused(err);
+  }
+  if (!UUID.test(id)) return { ok: false, message: "This admin no longer exists." };
+  const parsed = updateAdminSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, message: "Check the highlighted fields.", fieldErrors: fieldErrorsFrom(parsed.error) };
+  const v = parsed.data;
+
+  const outcome = await db.transaction(async (tx) => {
+    const supers = await lockedSuperAdminCount(tx);
+    const [target] = await tx.select().from(platformAdmin).where(eq(platformAdmin.id, id)).for("update");
+    if (!target) return "This admin no longer exists.";
+    const [login] = await tx.select({ email: user.email, phone: user.phone, recoveryEmail: user.recoveryEmail }).from(user).where(eq(user.id, target.userId));
+    if (!login) return "This admin no longer exists.";
+    if (v.recoveryEmail && v.recoveryEmail === login.email) return { field: "recoveryEmail", message: SAME_AS_SIGN_IN };
+
+    const sameAreas = JSON.stringify([...target.areas].sort()) === JSON.stringify(v.areas);
+    const accessChanged = target.role !== v.role || !sameAreas;
+    const contactChanged = (login.phone ?? null) !== (v.phone ?? null) || (login.recoveryEmail ?? null) !== (v.recoveryEmail ?? null);
+    if (accessChanged) {
+      const blocked = adminChangeBlocked(ctx.user.id, target, { role: v.role }, supers);
+      if (blocked) return blocked;
+      await tx.update(platformAdmin).set({ role: v.role, areas: v.areas }).where(eq(platformAdmin.id, id));
+      await logPlatformActivity(tx, ctx, null, {
+        action: "update",
+        entityType: "platform_admin",
+        entityId: id,
+        summary: `Changed console access to ${ADMIN_ROLE_LABELS[v.role]}${v.role === "admin" ? ` (${v.areas.length} areas)` : ""}`,
+        before: { role: target.role, areas: target.areas },
+        after: { role: v.role, areas: v.areas },
+      });
+    }
+    if (contactChanged) {
+      await tx.update(user).set({ phone: v.phone ?? null, recoveryEmail: v.recoveryEmail ?? null, updatedAt: new Date() }).where(eq(user.id, target.userId));
+      await logPlatformActivity(tx, ctx, null, {
+        action: "update",
+        entityType: "platform_admin",
+        entityId: id,
+        summary: `Updated contact details for ${login.email}`,
+        before: { phone: login.phone, recoveryEmail: login.recoveryEmail },
+        after: { phone: v.phone ?? null, recoveryEmail: v.recoveryEmail ?? null },
+      });
+    }
+    return null;
+  });
+  if (outcome && typeof outcome === "object") return { ok: false, message: "Check the highlighted fields.", fieldErrors: { [outcome.field]: [outcome.message] } };
+  if (outcome) return { ok: false, message: outcome };
+  return { ok: true, data: undefined, message: "Admin updated." };
+}
+
+/** Disable (console access ends on their next request; their login stays for any garage work) or enable again. */
+export async function setAdminStatus(id: string, next: "active" | "disabled"): Promise<ActionResult> {
+  let ctx: PlatformContext;
+  try {
+    ctx = await assertPlatform("admins", { superAdmin: true });
+  } catch (err) {
+    return refused(err);
+  }
+  if (!UUID.test(id) || (next !== "active" && next !== "disabled")) return { ok: false, message: "This admin no longer exists." };
+
+  const [row] = await db.select({ userId: platformAdmin.userId }).from(platformAdmin).where(eq(platformAdmin.id, id));
+  if (!row) return { ok: false, message: "This admin no longer exists." };
+  // Enabling someone who never set a password puts them back to Invited; they need a fresh link.
+  const enabledStatus: AdminStatus = next === "active" && !(await credentialState(row.userId)) ? "invited" : "active";
+
+  const outcome = await db.transaction(async (tx) => {
+    const supers = await lockedSuperAdminCount(tx);
+    const [target] = await tx.select().from(platformAdmin).where(eq(platformAdmin.id, id)).for("update");
+    if (!target) return "This admin no longer exists.";
+    const status: AdminStatus = next === "disabled" ? "disabled" : enabledStatus;
+    if (next === "active" && target.status !== "disabled") return null;
+    if (next === "disabled" && target.status === "disabled") return null;
+    const blocked = adminChangeBlocked(ctx.user.id, target, { status }, supers);
+    if (blocked) return blocked;
+    await tx.update(platformAdmin).set({ status }).where(eq(platformAdmin.id, id));
+    // A pending console link stops working once access is disabled.
+    if (status === "disabled" && target.status === "invited") await tx.delete(verification).where(eq(verification.identifier, inviteIdentifier(target.userId)));
+    await logPlatformActivity(tx, ctx, null, {
+      action: "status_change",
+      entityType: "platform_admin",
+      entityId: id,
+      summary: status === "disabled" ? "Disabled console access" : "Enabled console access",
+      before: { status: target.status },
+      after: { status },
+    });
+    return null;
+  });
+  if (outcome) return { ok: false, message: outcome };
+  return { ok: true, data: undefined, message: next === "disabled" ? "Access disabled." : enabledStatus === "invited" ? "Enabled. Resend the invite so they can set a password." : "Access enabled." };
+}
+
+/** New one-time link for an Invited admin (earlier links stop working). */
+export async function resendAdminInvite(id: string): Promise<ActionResult<InviteLink>> {
+  let ctx: PlatformContext;
+  try {
+    ctx = await assertPlatform("admins", { superAdmin: true });
+  } catch (err) {
+    return refused(err);
+  }
+  const limited = await limitByUser("invite", ctx.user.id, RATE_LIMITS.inviteUser);
+  if (!limited.allowed) return { ok: false, message: tooManyMessage(limited.retryAfter, "invite links") };
+  if (!UUID.test(id)) return { ok: false, message: "This admin no longer exists." };
+  const [row] = await db.select({ userId: platformAdmin.userId, status: platformAdmin.status }).from(platformAdmin).where(eq(platformAdmin.id, id));
+  if (!row) return { ok: false, message: "This admin no longer exists." };
+  if (row.status !== "invited") return { ok: false, message: "Only invited admins get a new link." };
+  const hasPassword = await credentialState(row.userId);
+
+  const outcome = await db.transaction(async (tx) => {
+    const [target] = await tx.select({ status: platformAdmin.status }).from(platformAdmin).where(eq(platformAdmin.id, id)).for("update");
+    if (target?.status !== "invited") return "Only invited admins get a new link.";
+    if (hasPassword) {
+      // They set a password already (or had one): the invite is accepted.
+      await tx.update(platformAdmin).set({ status: "active" }).where(eq(platformAdmin.id, id));
+      await logPlatformActivity(tx, ctx, null, { action: "status_change", entityType: "platform_admin", entityId: id, summary: "Activated console access (password already set)", before: { status: "invited" }, after: { status: "active" } });
+      return { token: null };
+    }
+    const token = await writeInviteToken(tx, row.userId);
+    await logPlatformActivity(tx, ctx, null, { action: "update", entityType: "platform_admin", entityId: id, summary: "Sent a new console invite link" });
+    return { token };
+  });
+  if (typeof outcome === "string") return { ok: false, message: outcome };
+  if (!outcome.token) return { ok: true, data: { url: null, message: "They have already set a password, so their console access is now active." } };
+  return { ok: true, data: { url: setPasswordUrl(env.BETTER_AUTH_URL, outcome.token, row.userId), message: `${LINK_NOTE} Earlier links no longer work.` } };
+}

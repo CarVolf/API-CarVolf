@@ -1,0 +1,2 @@
+ALTER TABLE "work_order_line" ADD COLUMN "reserved_quantity" numeric(14, 3) DEFAULT '0' NOT NULL;--> statement-breakpoint
+ALTER TABLE "work_order_line" ADD CONSTRAINT "wo_line_reserved_range" CHECK ("work_order_line"."reserved_quantity" >= 0 and "work_order_line"."reserved_quantity" <= "work_order_line"."quantity");

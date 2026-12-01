@@ -1,0 +1,76 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import { ChevronDown, LogOut, UserRound } from "lucide-react";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuGroup,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { signOut } from "@/lib/auth-client";
+
+function initials(name: string) {
+  return name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0]!.toUpperCase())
+    .join("");
+}
+
+/**
+ * The signed-in person, at the right of the top bar: initials always, name and role from 768px
+ * up. Opens a menu with My Profile and Sign Out.
+ */
+export function ProfileMenu({ user }: { user: { name: string; subtitle: string; profileHref?: string } }) {
+  const router = useRouter();
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger
+        aria-label={`Account: ${user.name}, ${user.subtitle}`}
+        className="flex h-10 items-center gap-2.5 rounded-lg px-1.5 text-left outline-none transition-colors duration-[120ms] ease-out hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring data-open:bg-accent md:pr-2.5"
+      >
+        <span
+          aria-hidden
+          className="flex size-8 shrink-0 items-center justify-center rounded-md bg-primary text-xs font-medium text-primary-foreground"
+        >
+          {initials(user.name)}
+        </span>
+        <span className="hidden max-w-44 min-w-0 md:block">
+          <span className="block truncate text-sm font-medium text-foreground">{user.name}</span>
+          <span className="block truncate text-xs text-muted-foreground">{user.subtitle}</span>
+        </span>
+        <ChevronDown aria-hidden className="hidden size-4 text-muted-foreground md:block" />
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="w-56">
+        <DropdownMenuGroup>
+          <DropdownMenuLabel className="flex flex-col gap-0.5 px-2 py-1.5">
+            <span className="truncate text-sm font-medium text-foreground">{user.name}</span>
+            <span className="truncate text-xs text-muted-foreground">{user.subtitle}</span>
+          </DropdownMenuLabel>
+        </DropdownMenuGroup>
+        <DropdownMenuSeparator />
+        {user.profileHref && (
+          <DropdownMenuItem onClick={() => router.push(user.profileHref!)}>
+            <UserRound />
+            My Profile
+          </DropdownMenuItem>
+        )}
+        <DropdownMenuItem
+          onClick={async () => {
+            await signOut();
+            router.replace("/login");
+            router.refresh();
+          }}
+        >
+          <LogOut />
+          Sign Out
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}
