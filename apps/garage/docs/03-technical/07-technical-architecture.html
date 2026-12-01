@@ -327,14 +327,14 @@ pre.diagram { font-family: var(--font-mono); font-size: 12.5px; line-height: 1.4
   DEV[Developer branch] --&gt;|PR| GH[GitHub&lt;br/&gt;CarVolf/CarVolf]
   GH --&gt;|ci.yml on PR and main| CI[CI: typegen · typecheck · lint ·&lt;br/&gt;migrate test DB · test · build]
   GH --&gt;|merge to main| MAIN[main]
-  MAIN --&gt;|push main to crm remote| CRM[GitHub&lt;br/&gt;CarVolf/CVBMS-Garage]
+  MAIN --&gt;|push main to origin remote| CRM[GitHub&lt;br/&gt;CarVolf/CVBMS-Garage]
   CRM --&gt;|Vercel Git integration| VB[Vercel build&lt;br/&gt;ignoreCommand: production only]
   OPS[Operator] --&gt;|drizzle-kit migrate&lt;br/&gt;direct endpoint, before promote| NEON[(Neon main)]
   VB --&gt; PROD[Production deployment&lt;br/&gt;garage.carvolf.com]
   PROD --&gt; NEON
   PROD --&gt;|/api/health, Sentry| MON[Monitoring]</pre></div>
-<div class="scroll"><table><thead><tr><th>Step</th><th>Existing practice</th></tr></thead><tbody><tr><td>1</td><td>Work on a branch; CI (<code>ci.yml</code>) runs on pull requests and <code>main</code>: <code>npm ci</code>, <code>next typegen</code>, typecheck, lint, migrate a Postgres 17 service, tests, build</td></tr><tr><td>2</td><td>Merge to <code>main</code></td></tr><tr><td>3</td><td>If <code>drizzle/</code> changed, apply migrations to Neon production (direct endpoint) <strong>first</strong>; migrations must be backward-compatible (expand, then contract)</td></tr><tr><td>4</td><td>Push <code>main</code> to the <code>crm</code> remote (<code>git push crm HEAD:refs/heads/main</code>); Vercel builds production only</td></tr><tr><td>5</td><td>Check <code>/api/health</code> and Sentry for 15 minutes</td></tr><tr><td>Rollback</td><td>Vercel Instant Rollback (app); roll-forward migration or Neon PITR into a branch (data)</td></tr></tbody></table></div>
-<p><strong>Note:</strong> CI is configured in this repository; whether it runs on the <code>crm</code> repository that Vercel builds from is <span class="tag tag-confirm">Confirm</span>. Migrations are a manual step today (IMP-02 automates them).</p>
+<div class="scroll"><table><thead><tr><th>Step</th><th>Existing practice</th></tr></thead><tbody><tr><td>1</td><td>Work on a branch; CI (<code>ci.yml</code>) runs on pull requests and <code>main</code>: <code>npm ci</code>, <code>next typegen</code>, typecheck, lint, migrate a Postgres 17 service, tests, build</td></tr><tr><td>2</td><td>Merge to <code>main</code></td></tr><tr><td>3</td><td>If <code>drizzle/</code> changed, apply migrations to Neon production (direct endpoint) <strong>first</strong>; migrations must be backward-compatible (expand, then contract)</td></tr><tr><td>4</td><td>Push <code>main</code> to the <code>origin</code> remote (<code>git push origin HEAD:refs/heads/main</code>); Vercel builds production only</td></tr><tr><td>5</td><td>Check <code>/api/health</code> and Sentry for 15 minutes</td></tr><tr><td>Rollback</td><td>Vercel Instant Rollback (app); roll-forward migration or Neon PITR into a branch (data)</td></tr></tbody></table></div>
+<p><strong>Note:</strong> CI is configured in this repository; whether it runs on the <code>CVBMS-Garage</code> repository that Vercel builds from is <span class="tag tag-confirm">Confirm</span>. Migrations are a manual step today (IMP-02 automates them).</p>
 <div class="scroll figure"><pre class="diagram mermaid">sequenceDiagram
   autonumber
   participant B as Browser

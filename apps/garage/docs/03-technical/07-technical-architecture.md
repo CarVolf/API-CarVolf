@@ -568,7 +568,7 @@ flowchart LR
   DEV[Developer branch] -->|PR| GH[GitHub<br/>CarVolf/CarVolf]
   GH -->|ci.yml on PR and main| CI[CI: typegen · typecheck · lint ·<br/>migrate test DB · test · build]
   GH -->|merge to main| MAIN[main]
-  MAIN -->|push main to crm remote| CRM[GitHub<br/>CarVolf/CVBMS-Garage]
+  MAIN -->|push main to origin remote| CRM[GitHub<br/>CarVolf/CVBMS-Garage]
   CRM -->|Vercel Git integration| VB[Vercel build<br/>ignoreCommand: production only]
   OPS[Operator] -->|drizzle-kit migrate<br/>direct endpoint, before promote| NEON[(Neon main)]
   VB --> PROD[Production deployment<br/>garage.carvolf.com]
@@ -581,11 +581,11 @@ flowchart LR
 | 1 | Work on a branch; CI (`ci.yml`) runs on pull requests and `main`: `npm ci`, `next typegen`, typecheck, lint, migrate a Postgres 17 service, tests, build |
 | 2 | Merge to `main` |
 | 3 | If `drizzle/` changed, apply migrations to Neon production (direct endpoint) **first**; migrations must be backward-compatible (expand, then contract) |
-| 4 | Push `main` to the `crm` remote (`git push crm HEAD:refs/heads/main`); Vercel builds production only |
+| 4 | Push `main` to the `origin` remote (`git push origin HEAD:refs/heads/main`); Vercel builds production only |
 | 5 | Check `/api/health` and Sentry for 15 minutes |
 | Rollback | Vercel Instant Rollback (app); roll-forward migration or Neon PITR into a branch (data) |
 
-**Note:** CI is configured in this repository; whether it runs on the `crm` repository that Vercel builds from is [Confirm]. Migrations are a manual step today (IMP-02 automates them).
+**Note:** CI is configured in this repository; whether it runs on the `CVBMS-Garage` repository that Vercel builds from is [Confirm]. Migrations are a manual step today (IMP-02 automates them).
 
 ```mermaid
 sequenceDiagram
