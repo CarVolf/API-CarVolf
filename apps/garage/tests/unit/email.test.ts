@@ -27,6 +27,10 @@ describe("email layout", () => {
   });
 
   it("invite and invoice carry the facts that matter", () => {
+    // Templates build absolute art and logo URLs from the app's address, which reads the env.
+    vi.stubEnv("DATABASE_URL", "postgres://localhost:5432/unused");
+    vi.stubEnv("BETTER_AUTH_SECRET", "unit-test-secret-unit-test-secret-1234");
+    vi.stubEnv("BETTER_AUTH_URL", "http://localhost:3000");
     const inv = inviteEmail({ name: "Neha", garageName: "Shree Auto Care", roleName: "Service Advisor", url: "https://garage.carvolf.com/set-password?token=t", validForMs: 72 * 3_600_000 });
     expect(inv.subject).toBe("You're invited to Shree Auto Care on CarVolf Garage");
     expect(inv.html).toContain("Set My Password");
