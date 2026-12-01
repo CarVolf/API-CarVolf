@@ -120,7 +120,7 @@ function InputStepper({
         aria-valuetext={text}
         aria-disabled={disabled || undefined}
         onKeyDown={disabled ? undefined : onKeyDown}
-        className="min-w-12 rounded-md px-1 text-center text-sm font-medium text-foreground tabular-nums outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+        className="min-w-12 rounded-md px-1 text-center text-sm font-medium text-foreground tabular-nums outline-none focus-visible:ring focus-visible:ring-ring/50"
       >
         {text}
       </span>
