@@ -51,3 +51,6 @@ next-env.d.ts
 /playwright/.cache
 /backups
 /public/uploads
+
+# netlify
+.netlify
