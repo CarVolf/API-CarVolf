@@ -33,7 +33,8 @@ plan ── plan_module              │       ├─ garage_subscription, garag
 addon                            │       ├─ garage_change_request
 platform_setting                 │       ├─ garage_setting, tax_rate
 state ── city                    │       ├─ role ── staff ─┬─ staff_branch
-vehicle_make ── model ── variant │       │                 └─ staff_attendance
+vehicle_make ── model ── variant │       │                 └─ staff_attendance, leave_request
+                                 │       ├─ holiday
 service_category ── service_master       ├─ garage_service (catalogue + overrides)
 part_category_master             │       ├─ customer ── vehicle ── vehicle_ownership
 part_brand_master                │       ├─ job ─┬─ job_event

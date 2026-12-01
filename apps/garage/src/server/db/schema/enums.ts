@@ -29,6 +29,10 @@ export const transmission = pgEnum("transmission", ["manual", "automatic", "amt"
 // Staff
 export const employmentType = pgEnum("employment_type", ["full_time", "part_time", "contract", "intern"]);
 export const attendanceStatus = pgEnum("attendance_status", ["present", "absent", "half_day", "leave", "holiday"]);
+/** Who wrote an attendance row: a manager on the board, the person themselves (QR/location), or an approved leave. */
+export const attendanceSource = pgEnum("attendance_source", ["manager", "self", "leave"]);
+export const leaveType = pgEnum("leave_type", ["casual", "sick", "earned", "unpaid"]);
+export const leaveStatus = pgEnum("leave_status", ["pending", "approved", "rejected", "cancelled"]);
 
 // Customers & vehicles
 export const customerType = pgEnum("customer_type", ["individual", "business", "fleet"]);

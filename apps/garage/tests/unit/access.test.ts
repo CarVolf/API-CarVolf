@@ -110,6 +110,9 @@ describe("landingPath", () => {
     expect(forRole("store_keeper")).toBe("/job-sheets");
   });
   it("returns null when nothing is allowed", () => {
-    expect(landingPath({ modules: MODULE_KEYS, permissions: {} })).toBeNull();
+    expect(landingPath({ modules: MODULE_KEYS.filter((m) => m !== "attendance"), permissions: {} })).toBeNull();
+  });
+  it("lands on My Attendance when that is all a role has", () => {
+    expect(landingPath({ modules: MODULE_KEYS, permissions: {} })).toBe("/attendance/me");
   });
 });

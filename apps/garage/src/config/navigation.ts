@@ -71,6 +71,7 @@ export const NAV_ENTRIES = [
   { key: "engagement", label: "Customer Engagement", group: "customers", modules: ["campaigns", "feedback", "membership"] },
 
   { key: "staff", label: "Staff Management", group: "garage", modules: ["staff"] },
+  { key: "attendance", label: "Attendance", group: "garage", modules: ["attendance"] },
   { key: "branches", label: "Branches", group: "garage", modules: ["branches"] },
   { key: "ai", label: "AI & Automation", group: "garage", modules: ["ai"] },
   { key: "settings", label: "Settings", group: "garage", modules: ["settings", "garage_profile", "subscription"] },

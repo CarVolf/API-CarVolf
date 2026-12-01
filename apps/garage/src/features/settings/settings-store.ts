@@ -15,7 +15,7 @@ import { parseAlertSettings, parseDocumentSettings, parseWorkflowSettings, type 
  */
 
 // "departments" rows may still exist from before Settings → Roles; nothing reads them now.
-export const SETTING_KEYS = { documents: "documents", alerts: "alerts", workflow: "workflow" } as const;
+export const SETTING_KEYS = { documents: "documents", alerts: "alerts", workflow: "workflow", attendance: "attendance" } as const;
 export type SettingKey = (typeof SETTING_KEYS)[keyof typeof SETTING_KEYS];
 
 async function readSetting(garageId: string, key: SettingKey, tx: DbOrTx = db): Promise<unknown> {

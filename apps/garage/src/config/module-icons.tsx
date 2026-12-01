@@ -2,6 +2,7 @@ import type { LucideIcon } from "lucide-react";
 import {
   BadgeIndianRupee,
   Bell,
+  CalendarCheck,
   Boxes,
   CalendarDays,
   Car,
@@ -65,6 +66,7 @@ export const MODULE_ICONS: Record<ModuleKey, LucideIcon> = {
   ai: Sparkles,
   garage_profile: Store,
   staff: UserCog,
+  attendance: CalendarCheck,
   branches: Store,
   settings: Settings,
   subscription: BadgeIndianRupee,
