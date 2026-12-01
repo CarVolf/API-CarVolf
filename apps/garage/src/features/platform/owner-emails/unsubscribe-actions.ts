@@ -2,7 +2,7 @@
 
 import { eq } from "drizzle-orm";
 import { db } from "@/server/db";
-import { garage, garageSetting } from "@/server/db/schema";
+import { garage, garageSetting } from "@bms-carvolf/database/schema";
 import { limitByIp, tooManyMessage } from "@/server/rate-limit";
 import type { ActionResult } from "@/lib/action";
 import { validUnsubscribe } from "@/server/email/unsubscribe";

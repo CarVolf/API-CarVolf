@@ -37,14 +37,11 @@ src/
 
 ## Shared with the garage app
 
-This repository was split from `CarVolf/CVBMS-Garage` at commit `685385f`. Until shared packages exist, the following are copies. When one changes, change it in both repositories:
+This app was split from the garage app at commit `685385f`; both now live in the BMS-CarVolf monorepo.
 
-- **Database schema** (`src/server/db/schema`) and **migrations** (`drizzle/`). The garage repository owns them:
-  1. Make the schema change there and run `npm run db:generate` there.
-  2. Apply the migration to Neon from there.
-  3. Copy `src/server/db/schema` and `drizzle/` here.
+- **Database schema and migrations** are shared through `packages/database` (`@bms-carvolf/database`). Change them there; see its README. This app's `drizzle.config.ts` re-exports the shared config, so `db:migrate:test` builds the test database from the same migrations. Production migrations run on the garage deploy only.
 
-  This repository has no `db:generate` script. `drizzle/` exists here only to build the test database.
+Until the remaining shared packages exist (ADR 0001, phase 3), the following are still copies. When one changes, change it in both apps in the same commit:
 - **Sign-in and access rules:** `src/server/auth`, `src/lib/surface.ts`, `src/lib/access.ts` and `src/config`.
 - **UI kit and tokens:** `src/components/ui`, `src/app/globals.css` and `src/styles`.
 

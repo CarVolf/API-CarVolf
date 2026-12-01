@@ -24,7 +24,7 @@ import {
   vehicle,
   vehicleOwnership,
   verification,
-} from "@/server/db/schema";
+} from "@bms-carvolf/database/schema";
 import type { Tx } from "@/server/db/types";
 import { logPlatformActivity } from "@/server/platform-audit";
 import type { PlatformContext } from "@/server/auth/session";

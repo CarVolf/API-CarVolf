@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { drizzle } from "drizzle-orm/node-postgres";
 import { and, eq } from "drizzle-orm";
 import { Pool } from "pg";
-import * as schema from "@/server/db/schema";
+import * as schema from "@bms-carvolf/database/schema";
 
 /*
  * My Profile actions through the real session lookup (getContext). Only the edges are faked:
@@ -13,7 +13,7 @@ vi.mock("next/headers", () => ({ headers: async () => new Headers(), cookies: as
 vi.mock("next/cache", () => ({ cacheLife: () => undefined, cacheTag: () => undefined }));
 vi.mock("@/server/auth/auth", async () => {
   const { db } = await import("@/server/db");
-  const s = await import("@/server/db/schema");
+  const s = await import("@bms-carvolf/database/schema");
   const { eq: same } = await import("drizzle-orm");
   return {
     auth: {

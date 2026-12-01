@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { drizzle } from "drizzle-orm/node-postgres";
 import { and, eq } from "drizzle-orm";
 import { Pool } from "pg";
-import * as schema from "@/server/db/schema";
+import * as schema from "@bms-carvolf/database/schema";
 
 /* Settings → Numbering: CarVolf Super Admin (support mode) changes a series' prefix and next number. */
 

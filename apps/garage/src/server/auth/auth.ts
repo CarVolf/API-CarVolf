@@ -10,7 +10,7 @@ import { env } from "@/env";
 import { lazyObject } from "@/lib/lazy";
 import { appSurface, signInRefusal } from "@/lib/surface";
 import { db } from "@/server/db";
-import * as schema from "@/server/db/schema";
+import * as schema from "@bms-carvolf/database/schema";
 import { ipAddressHeaders, limit, RATE_LIMITS, tooManyMessage } from "@/server/rate-limit";
 
 /**

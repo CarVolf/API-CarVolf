@@ -60,7 +60,7 @@ src/
     forms/                        FormField
     layout/                       App shell, nav, branch switcher, page header, empty and planned states
 tests/unit, tests/integration     Vitest
-drizzle/                          SQL migrations (commit these)
+../../packages/database          Schema (src/schema), SQL migrations (drizzle/), inGarage scoping: @bms-carvolf/database
 scripts/seed.ts                   Master data, plans, demo garage and logins (idempotent)
 docs/                             Plan, data model, design system, legacy reference
 ```
@@ -123,7 +123,7 @@ Open http://localhost:3000. With the demo seed, every login below uses `SEED_OWN
 | `npm run typecheck` / `lint` | Checks |
 | `npm test` | Unit tests; set `TEST_DATABASE_URL` to also run Postgres integration tests |
 | `npm run db:local` | Local Postgres (PGlite) on :5433 |
-| `npm run db:generate` / `db:migrate` | Create / apply migrations |
+| `npm run db:generate` / `db:migrate` | Create / apply migrations (schema and SQL live in `packages/database`) |
 | `npm run db:seed` | Master data, plans, and (dev) the demo garage and logins |
 | `npm run db:demo` | Six months of demo visits, invoices, payments, RWR and POs in the demo garage CVG001 (dev, runs once) |
 | `npm run db:studio` | Browse the database |

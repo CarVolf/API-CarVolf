@@ -1,7 +1,7 @@
 "use server";
 
 import { and, eq, inArray, ne, sql } from "drizzle-orm";
-import { partCompatibility, vehicle, vehicleMake, vehicleModel, vehicleVariant } from "@/server/db/schema";
+import { partCompatibility, vehicle, vehicleMake, vehicleModel, vehicleVariant } from "@bms-carvolf/database/schema";
 import { assertPlatform } from "@/server/auth/session";
 import { fieldErrorsFrom, type ActionResult } from "@/lib/action";
 import { countOf, deleteMaster, MASTER_TAGS, plural, refused, saveMaster, UUID_RE } from "./server";

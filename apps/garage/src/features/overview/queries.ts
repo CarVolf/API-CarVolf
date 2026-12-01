@@ -1,7 +1,7 @@
 import "server-only";
 import { and, asc, count, desc, eq, gt, inArray, isNotNull, isNull, sql, type SQL, type SQLWrapper } from "drizzle-orm";
 import { db } from "@/server/db";
-import { activityLog, branch, invoice, job, jobEvent, payment, qcCheck, staff, workOrder } from "@/server/db/schema";
+import { activityLog, branch, invoice, job, jobEvent, payment, qcCheck, staff, workOrder } from "@bms-carvolf/database/schema";
 import type { DbOrTx } from "@/server/db/types";
 import { lastMonths } from "@/features/payments/periods";
 import type { EngineerRow } from "./periods";

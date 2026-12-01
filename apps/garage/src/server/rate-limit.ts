@@ -4,8 +4,8 @@ import { headers } from "next/headers";
 import { connection } from "next/server";
 import { sql } from "drizzle-orm";
 import { db } from "@/server/db";
-import { rateLimit } from "@/server/db/schema";
-import { uuidv7 } from "@/server/db/id";
+import { rateLimit } from "@bms-carvolf/database/schema";
+import { uuidv7 } from "@bms-carvolf/database/id";
 import type { DbOrTx } from "@/server/db/types";
 import { log } from "@/server/observability/logger";
 

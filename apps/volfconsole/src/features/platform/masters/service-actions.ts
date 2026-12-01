@@ -2,7 +2,7 @@
 
 import { and, asc, eq, inArray, ne, sql } from "drizzle-orm";
 import { db } from "@/server/db";
-import { garage, garageService, plan, planService, serviceCategory, serviceMaster } from "@/server/db/schema";
+import { garage, garageService, plan, planService, serviceCategory, serviceMaster } from "@bms-carvolf/database/schema";
 import { assertPlatform } from "@/server/auth/session";
 import { logPlatformActivity } from "@/server/platform-audit";
 import { fieldErrorsFrom, type ActionResult } from "@/lib/action";

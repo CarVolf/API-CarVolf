@@ -3,7 +3,7 @@
 import { eq } from "drizzle-orm";
 import { updateTag } from "next/cache";
 import { db } from "@/server/db";
-import { platformSetting } from "@/server/db/schema";
+import { platformSetting } from "@bms-carvolf/database/schema";
 import { assertPlatform, ForbiddenError } from "@/server/auth/session";
 import { logPlatformActivity } from "@/server/platform-audit";
 import { fieldErrorsFrom, type ActionResult } from "@/lib/action";

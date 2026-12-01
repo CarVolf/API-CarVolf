@@ -18,7 +18,7 @@ import {
   stockLevel,
   user,
   vehicle,
-} from "@/server/db/schema";
+} from "@bms-carvolf/database/schema";
 import { requireModule, type GarageContext } from "@/server/auth/session";
 import { offsetOf, type ListParams } from "@/lib/list-params";
 

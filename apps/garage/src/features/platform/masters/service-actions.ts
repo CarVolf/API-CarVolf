@@ -3,7 +3,7 @@
 import { syncAllGarageCopies, syncGarageCopies } from "./garage-sync";
 import { and, asc, eq, inArray, ne, sql } from "drizzle-orm";
 import { db } from "@/server/db";
-import { garage, garageService, partCategoryMaster, plan, planService, serviceCategory, serviceMaster, serviceMasterPart } from "@/server/db/schema";
+import { garage, garageService, partCategoryMaster, plan, planService, serviceCategory, serviceMaster, serviceMasterPart } from "@bms-carvolf/database/schema";
 import { assertPlatform } from "@/server/auth/session";
 import { logPlatformActivity } from "@/server/platform-audit";
 import { fieldErrorsFrom, type ActionResult } from "@/lib/action";

@@ -18,7 +18,7 @@ import {
   state,
   taxRate,
   verification,
-} from "@/server/db/schema";
+} from "@bms-carvolf/database/schema";
 import type { Db } from "@/server/db";
 import { countsTowardStaffLimit } from "@/features/staff/plan-count";
 import { taxDefaults } from "@/features/platform/console-settings/store";

@@ -3,7 +3,7 @@ import { drizzle } from "drizzle-orm/node-postgres";
 import { Pool } from "pg";
 import { env } from "@/env";
 import { lazyObject } from "@/lib/lazy";
-import * as schema from "./schema";
+import * as schema from "@bms-carvolf/database/schema";
 
 // Reuse the pool across hot reloads in dev to avoid exhausting connections.
 const globalForDb = globalThis as unknown as { pool?: Pool };

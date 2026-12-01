@@ -2,7 +2,7 @@ import "server-only";
 import { and, asc, count, desc, eq, ilike, inArray, isNull, ne, or, sql, type SQL } from "drizzle-orm";
 import { byLastActivity } from "@/features/jobs/last-activity";
 import { db } from "@/server/db";
-import { customer, delivery, gatePass, invoice, job, jobEvent, payment, paymentAllocation, staff, user, vehicle, workOrder, workOrderLine } from "@/server/db/schema";
+import { customer, delivery, gatePass, invoice, job, jobEvent, payment, paymentAllocation, staff, user, vehicle, workOrder, workOrderLine } from "@bms-carvolf/database/schema";
 import { PAYMENT_METHODS } from "@/features/payments/service";
 import type { GarageContext } from "@/server/auth/session";
 import { offsetOf, type ListParams } from "@/lib/list-params";

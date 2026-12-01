@@ -2,7 +2,7 @@ import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
 import { asc, ne } from "drizzle-orm";
 import { db } from "@/server/db";
-import { vehicleMake, vehicleModel, vehicleVariant } from "@/server/db/schema";
+import { vehicleMake, vehicleModel, vehicleVariant } from "@bms-carvolf/database/schema";
 import type { Fuel, Transmission } from "@/features/vehicles/schemas";
 
 export type VehicleMasterOptions = {

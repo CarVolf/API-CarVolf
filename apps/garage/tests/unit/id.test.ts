@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { uuidv7 } from "@/server/db/id";
+import { uuidv7 } from "@bms-carvolf/database/id";
 
 describe("uuidv7", () => {
   it("is a valid version-7 UUID", () => {

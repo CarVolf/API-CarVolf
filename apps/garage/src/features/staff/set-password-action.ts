@@ -3,7 +3,7 @@
 import { and, eq, gt, isNull } from "drizzle-orm";
 import { redirect } from "next/navigation";
 import { db } from "@/server/db";
-import { staff, verification } from "@/server/db/schema";
+import { staff, verification } from "@bms-carvolf/database/schema";
 import { logActivity } from "@/server/audit";
 import { auth } from "@/server/auth/auth";
 import { limit, limitByIp, RATE_LIMITS, tooManyMessage } from "@/server/rate-limit";

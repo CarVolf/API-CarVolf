@@ -18,7 +18,7 @@ import {
   staff,
   staffBranch,
   user,
-} from "@/server/db/schema";
+} from "@bms-carvolf/database/schema";
 import { can, garageModules, landingPath, staffPermissions, type Access } from "@/lib/access";
 import { parseWorkflowSettings } from "@/features/settings/settings-schemas";
 import { SUPPORT_STAFF_ID } from "@/lib/support";

@@ -1,6 +1,6 @@
 import "server-only";
 import { and, asc, eq, inArray, isNull, or, sql } from "drizzle-orm";
-import { branch, customer, garage, garageService, invoice, invoiceLine, part, state, vehicle } from "@/server/db/schema";
+import { branch, customer, garage, garageService, invoice, invoiceLine, part, state, vehicle } from "@bms-carvolf/database/schema";
 import type { Tx } from "@/server/db/types";
 import { logActivity } from "@/server/audit";
 import { adjustStock, StockError } from "@/server/inventory/stock";

@@ -1,7 +1,7 @@
 "use server";
 
 import { and, ne, sql } from "drizzle-orm";
-import { part, partBrandMaster, partCategoryMaster } from "@/server/db/schema";
+import { part, partBrandMaster, partCategoryMaster } from "@bms-carvolf/database/schema";
 import { assertPlatform } from "@/server/auth/session";
 import { fieldErrorsFrom, type ActionResult } from "@/lib/action";
 import { countOf, deleteMaster, plural, refused, saveMaster, UUID_RE } from "./server";

@@ -1,6 +1,6 @@
 import "server-only";
 import { and, asc, eq, inArray, isNull, sql } from "drizzle-orm";
-import { garage, garageModuleOverride, garageSubscription, planModule } from "@/server/db/schema";
+import { garage, garageModuleOverride, garageSubscription, planModule } from "@bms-carvolf/database/schema";
 import type { Tx } from "@/server/db/types";
 import { logPlatformActivity } from "@/server/platform-audit";
 import type { PlatformContext } from "@/server/auth/session";

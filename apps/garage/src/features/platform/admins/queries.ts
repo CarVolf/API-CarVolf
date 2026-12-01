@@ -2,7 +2,7 @@ import "server-only";
 import { adminDepartments } from "@/features/platform/console-settings/store";
 import { and, asc, count, desc, eq, ilike, or, sql } from "drizzle-orm";
 import { db } from "@/server/db";
-import { platformAdmin, platformRole, user } from "@/server/db/schema";
+import { platformAdmin, platformRole, user } from "@bms-carvolf/database/schema";
 import { requirePlatform } from "@/server/auth/session";
 import { offsetOf, type ListParams } from "@/lib/list-params";
 import type { PlatformArea } from "@/config/modules";

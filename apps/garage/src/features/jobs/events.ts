@@ -1,5 +1,5 @@
 import "server-only";
-import { jobEvent } from "@/server/db/schema";
+import { jobEvent } from "@bms-carvolf/database/schema";
 import type { Tx } from "@/server/db/types";
 import type { GarageContext } from "@/server/auth/session";
 

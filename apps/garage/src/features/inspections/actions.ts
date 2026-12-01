@@ -2,7 +2,7 @@
 
 import { and, eq } from "drizzle-orm";
 import { db } from "@/server/db";
-import { inspection } from "@/server/db/schema";
+import { inspection } from "@bms-carvolf/database/schema";
 import { assertCan, ForbiddenError } from "@/server/auth/session";
 import { StockError } from "@/server/inventory/stock";
 import { fieldErrorsFrom, type ActionResult } from "@/lib/action";

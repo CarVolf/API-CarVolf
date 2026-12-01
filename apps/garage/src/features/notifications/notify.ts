@@ -1,6 +1,6 @@
 import "server-only";
 import { and, eq, isNotNull, isNull, ne, sql } from "drizzle-orm";
-import { garageModuleOverride, garageSetting, garageSubscription, notification, planModule, role, staff, staffBranch } from "@/server/db/schema";
+import { garageModuleOverride, garageSetting, garageSubscription, notification, planModule, role, staff, staffBranch } from "@bms-carvolf/database/schema";
 import type { DbOrTx } from "@/server/db/types";
 import type { ModuleKey } from "@/config/modules";
 import { staffPermissions, type ModuleOverride } from "@/lib/access";

@@ -19,8 +19,8 @@ import {
   vehicleModel,
   workOrder,
   workOrderLine,
-} from "@/server/db/schema";
-import { inGarage, liveInGarage } from "@/server/db/scope";
+} from "@bms-carvolf/database/schema";
+import { inGarage, liveInGarage } from "@bms-carvolf/database/scope";
 import { requireModule } from "@/server/auth/session";
 import { offsetOf, type ListParams } from "@/lib/list-params";
 import { getVehicleMaster } from "@/features/master/vehicle-master";

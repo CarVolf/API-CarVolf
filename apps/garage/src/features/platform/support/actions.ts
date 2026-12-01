@@ -3,7 +3,7 @@
 import { cookies } from "next/headers";
 import { and, eq, isNull } from "drizzle-orm";
 import { db } from "@/server/db";
-import { garage } from "@/server/db/schema";
+import { garage } from "@bms-carvolf/database/schema";
 import { assertPlatform, BRANCH_COOKIE, ForbiddenError, getContext, SUPPORT_COOKIE } from "@/server/auth/session";
 import { logPlatformActivity } from "@/server/platform-audit";
 import type { ActionResult } from "@/lib/action";

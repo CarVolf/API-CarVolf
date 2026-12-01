@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { sql } from "drizzle-orm";
 import { db } from "@/server/db";
-import { documentSequence, garageSetting } from "@/server/db/schema";
+import { documentSequence, garageSetting } from "@bms-carvolf/database/schema";
 import { assertGarage, ForbiddenError } from "@/server/auth/session";
 import { logActivity } from "@/server/audit";
 import { numberPrefixes } from "@/server/db/sequence";

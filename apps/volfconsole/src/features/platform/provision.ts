@@ -18,7 +18,7 @@ import {
   state,
   taxRate,
   verification,
-} from "@/server/db/schema";
+} from "@bms-carvolf/database/schema";
 import type { Db } from "@/server/db";
 import type { DbOrTx, Tx } from "@/server/db/types";
 import { allocateNumber } from "@/server/db/sequence";

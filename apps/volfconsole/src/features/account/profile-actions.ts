@@ -3,7 +3,7 @@
 import { headers } from "next/headers";
 import { and, eq, isNull, ne } from "drizzle-orm";
 import { db } from "@/server/db";
-import { account, session, staff, user } from "@/server/db/schema";
+import { account, session, staff, user } from "@bms-carvolf/database/schema";
 import { auth } from "@/server/auth/auth";
 import { getContext, type AppContext } from "@/server/auth/session";
 import { logActivity } from "@/server/audit";

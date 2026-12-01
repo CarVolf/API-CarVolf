@@ -21,7 +21,7 @@ export type TenantFinding = { file: string; line: number; op: "from" | "update" 
 
 const OPS = new Set(["from", "update", "delete"]);
 const JOINS = new Set(["innerJoin", "leftJoin", "rightJoin", "fullJoin", "crossJoin", "innerJoinLateral", "leftJoinLateral"]);
-const SCHEMA_MODULES = new Set(["@/server/db/schema"]);
+const SCHEMA_MODULES = new Set(["@bms-carvolf/database/schema"]);
 const REASON = /tenant-scope:\s*\S/;
 const FILE_REASON = /tenant-scope-file:\s*\S/;
 

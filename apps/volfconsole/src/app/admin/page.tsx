@@ -12,7 +12,7 @@ import { TrendChart } from "@/components/ui/trend-chart";
 import { PLATFORM_AREAS, type PlatformArea } from "@/config/modules";
 import { garageStatus } from "@/config/status";
 import { db } from "@/server/db";
-import { garage, garageChangeRequest, garageSubscription, plan, serviceMaster, vehicleMake } from "@/server/db/schema";
+import { garage, garageChangeRequest, garageSubscription, plan, serviceMaster, vehicleMake } from "@bms-carvolf/database/schema";
 import { requirePlatform } from "@/server/auth/session";
 import { formatINR, formatNumber } from "@/lib/format";
 import { GARAGE_STATUSES, type GarageStatus } from "@/features/platform/garages/schemas";

@@ -4,7 +4,7 @@ import { letterhead } from "@/server/documents/letterhead";
 import { and, asc, count, desc, eq, ilike, inArray, isNull, notInArray, or, sql, type SQL } from "drizzle-orm";
 import { byLastActivity } from "@/features/jobs/last-activity";
 import { db } from "@/server/db";
-import { activityLog, branch, customer, estimate, estimateLine, garage, garageService, job, part, staff, stockLevel, vehicle, workOrder } from "@/server/db/schema";
+import { activityLog, branch, customer, estimate, estimateLine, garage, garageService, job, part, staff, stockLevel, vehicle, workOrder } from "@bms-carvolf/database/schema";
 import { requireModule, type GarageContext } from "@/server/auth/session";
 import { offsetOf, type ListParams } from "@/lib/list-params";
 import { CLOSED_STAGES } from "@/features/jobs/service";

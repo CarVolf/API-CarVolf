@@ -2,7 +2,7 @@
 
 import { and, eq, ne } from "drizzle-orm";
 import { db } from "@/server/db";
-import { garage, taxRate } from "@/server/db/schema";
+import { garage, taxRate } from "@bms-carvolf/database/schema";
 import { logActivity } from "@/server/audit";
 import { assertCan, ForbiddenError } from "@/server/auth/session";
 import { fieldErrorsFrom, type ActionResult } from "@/lib/action";

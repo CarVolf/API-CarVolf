@@ -1,7 +1,7 @@
 import "server-only";
 import { and, asc, count, desc, eq, ilike, inArray, isNull, or, sql } from "drizzle-orm";
 import { db } from "@/server/db";
-import { branch, garage, garageService, garageSubscription, partCategoryMaster, plan, serviceCategory, serviceMaster, state } from "@/server/db/schema";
+import { branch, garage, garageService, garageSubscription, partCategoryMaster, plan, serviceCategory, serviceMaster, state } from "@bms-carvolf/database/schema";
 import { requirePlatform } from "@/server/auth/session";
 import type { PlatformArea } from "@/config/modules";
 import { offsetOf, type ListParams } from "@/lib/list-params";

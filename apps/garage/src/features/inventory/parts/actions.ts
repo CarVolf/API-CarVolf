@@ -4,7 +4,7 @@ import { and, eq, gt, isNull, sql } from "drizzle-orm";
 import { notify } from "@/features/notifications/notify";
 import { z } from "zod";
 import { db } from "@/server/db";
-import { garagePartBrand, garagePartCategory, part, partBrandMaster, partCategoryMaster, partCompatibility, stockLevel } from "@/server/db/schema";
+import { garagePartBrand, garagePartCategory, part, partBrandMaster, partCategoryMaster, partCompatibility, stockLevel } from "@bms-carvolf/database/schema";
 import type { Tx } from "@/server/db/types";
 import { logActivity } from "@/server/audit";
 import { assertCan, ForbiddenError, type GarageContext } from "@/server/auth/session";

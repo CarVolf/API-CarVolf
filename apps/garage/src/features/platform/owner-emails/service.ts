@@ -2,7 +2,7 @@ import "server-only";
 import { randomUUID } from "node:crypto";
 import { and, eq, inArray, isNotNull, isNull, sql, type SQL } from "drizzle-orm";
 import { db } from "@/server/db";
-import { garage, garageSetting, garageSubscription, role, staff, verification } from "@/server/db/schema";
+import { garage, garageSetting, garageSubscription, role, staff, verification } from "@bms-carvolf/database/schema";
 import { hashInviteToken, INVITE_TTL_MS, inviteIdentifier, newInviteToken, setPasswordUrl } from "@/features/staff/invite-token";
 import { garageAppUrl } from "@/env";
 import type { Audience } from "./schemas";

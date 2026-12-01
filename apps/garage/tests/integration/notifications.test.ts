@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { drizzle } from "drizzle-orm/node-postgres";
 import { and, asc, eq } from "drizzle-orm";
 import { Pool } from "pg";
-import * as schema from "@/server/db/schema";
+import * as schema from "@bms-carvolf/database/schema";
 import { ROLE_TEMPLATES } from "@/config/role-templates";
 import { QC_SECTIONS } from "@/config/checklists";
 import { enabledModules, sanitizePermissions, type Access } from "@/lib/access";

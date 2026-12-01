@@ -1,7 +1,7 @@
 import "server-only";
 import { and, asc, eq, inArray } from "drizzle-orm";
 import { db } from "@/server/db";
-import { customer, estimate, estimateLine, invoice, invoiceLine, job, payment, paymentAllocation, vehicle, workOrder } from "@/server/db/schema";
+import { customer, estimate, estimateLine, invoice, invoiceLine, job, payment, paymentAllocation, vehicle, workOrder } from "@bms-carvolf/database/schema";
 import { letterhead } from "@/server/documents/letterhead";
 import { getAlertSettings } from "@/features/settings/settings-store";
 import type { AlertEvent } from "@/features/settings/settings-schemas";

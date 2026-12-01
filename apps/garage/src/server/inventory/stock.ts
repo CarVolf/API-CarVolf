@@ -1,6 +1,6 @@
 import "server-only";
 import { and, eq, sql } from "drizzle-orm";
-import { stockLevel, stockMovement, part } from "@/server/db/schema";
+import { stockLevel, stockMovement, part } from "@bms-carvolf/database/schema";
 import type { Tx } from "@/server/db/types";
 import { formatQty, fromMilli, toMilli } from "@/lib/quantity";
 import { notify } from "@/features/notifications/notify";

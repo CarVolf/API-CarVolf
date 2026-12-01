@@ -1,6 +1,6 @@
 import "server-only";
 import { and, eq, sql } from "drizzle-orm";
-import { job, rwrCase } from "@/server/db/schema";
+import { job, rwrCase } from "@bms-carvolf/database/schema";
 import type { Tx } from "@/server/db/types";
 import { logActivity } from "@/server/audit";
 import { addJobEvent } from "@/features/jobs/events";

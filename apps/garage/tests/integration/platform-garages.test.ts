@@ -3,7 +3,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { drizzle } from "drizzle-orm/node-postgres";
 import { and, eq, inArray, like } from "drizzle-orm";
 import { Pool } from "pg";
-import * as schema from "@/server/db/schema";
+import * as schema from "@bms-carvolf/database/schema";
 import type { Db } from "@/server/db";
 import type { PlatformContext } from "@/server/auth/session";
 import { can, enabledModules, landingPath, sanitizePermissions } from "@/lib/access";

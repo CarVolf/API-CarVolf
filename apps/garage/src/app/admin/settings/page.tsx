@@ -12,7 +12,7 @@ import { AlertsForm } from "@/features/settings/alerts-form";
 import { EmailPreview } from "@/features/platform/console-settings/email-preview";
 import { sampleEmails } from "@/server/email/samples";
 import { db } from "@/server/db";
-import { platformRole } from "@/server/db/schema";
+import { platformRole } from "@bms-carvolf/database/schema";
 import { requirePlatform } from "@/server/auth/session";
 
 export const metadata: Metadata = { title: "Console Settings" };

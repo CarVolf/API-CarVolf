@@ -1,7 +1,7 @@
 import "server-only";
 import { and, eq, inArray, notExists, sql } from "drizzle-orm";
 import type { Tx } from "@/server/db/types";
-import { estimate, invoice, invoiceLine, job, payment, paymentAllocation, purchaseOrder, workOrder, workOrderLine } from "@/server/db/schema";
+import { estimate, invoice, invoiceLine, job, payment, paymentAllocation, purchaseOrder, workOrder, workOrderLine } from "@bms-carvolf/database/schema";
 import { adjustStock, releaseStock } from "@/server/inventory/stock";
 import { fromMilli, toMilli } from "@/lib/quantity";
 

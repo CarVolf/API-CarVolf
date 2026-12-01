@@ -2,7 +2,7 @@
 
 import { and, desc, eq } from "drizzle-orm";
 import { db } from "@/server/db";
-import { job, workOrder } from "@/server/db/schema";
+import { job, workOrder } from "@bms-carvolf/database/schema";
 import { assertGarage } from "@/server/auth/session";
 import { billClearedSql } from "@/features/delivery/queries";
 import { can } from "@/lib/access";

@@ -1,7 +1,7 @@
 import "server-only";
 import { and, asc, desc, eq, gt, inArray, isNull, or } from "drizzle-orm";
 import { db } from "@/server/db";
-import { addon, garageAddon, garageChangeRequest, plan, planModule } from "@/server/db/schema";
+import { addon, garageAddon, garageChangeRequest, plan, planModule } from "@bms-carvolf/database/schema";
 import { requireModule } from "@/server/auth/session";
 import { ALWAYS_ON, CURRENT_RELEASE, MODULES, type ModuleKey } from "@/config/modules";
 import { PLAN_REQUEST, type PlanRequestValue } from "@/features/platform/subscriptions";

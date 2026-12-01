@@ -5,7 +5,7 @@ import { emailInvite, emailPasswordReset, linkNote } from "@/server/email/accoun
 import { randomUUID } from "node:crypto";
 import { and, eq, inArray, isNull, ne, sql } from "drizzle-orm";
 import { db } from "@/server/db";
-import { branch, documentSequence, platformAdmin, role, staff, staffBranch, verification } from "@/server/db/schema";
+import { branch, documentSequence, platformAdmin, role, staff, staffBranch, verification } from "@bms-carvolf/database/schema";
 import type { Tx } from "@/server/db/types";
 import { allocateNumber } from "@/server/db/sequence";
 import { logActivity } from "@/server/audit";

@@ -1,7 +1,7 @@
 import "server-only";
 import { and, asc, eq, inArray, isNull } from "drizzle-orm";
 import { db } from "@/server/db";
-import { branch, city, garage, garageModuleOverride, garageSubscription, plan, planModule, user } from "@/server/db/schema";
+import { branch, city, garage, garageModuleOverride, garageSubscription, plan, planModule, user } from "@bms-carvolf/database/schema";
 import type { DbOrTx } from "@/server/db/types";
 import { enabledModules } from "@/lib/access";
 import { ALWAYS_ON, MODULES, isModuleKey, type ModuleKey } from "@/config/modules";

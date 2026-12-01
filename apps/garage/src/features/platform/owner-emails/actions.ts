@@ -1,7 +1,7 @@
 "use server";
 
 import { db } from "@/server/db";
-import { ownerEmail } from "@/server/db/schema";
+import { ownerEmail } from "@bms-carvolf/database/schema";
 import { assertPlatform, ForbiddenError, type PlatformContext } from "@/server/auth/session";
 import { logPlatformActivity } from "@/server/platform-audit";
 import { limitByUser, tooManyMessage } from "@/server/rate-limit";

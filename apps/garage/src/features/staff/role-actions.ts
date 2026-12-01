@@ -2,7 +2,7 @@
 
 import { and, count, eq, isNull } from "drizzle-orm";
 import { db } from "@/server/db";
-import { role, staff } from "@/server/db/schema";
+import { role, staff } from "@bms-carvolf/database/schema";
 import { logActivity } from "@/server/audit";
 import { assertCan, ForbiddenError } from "@/server/auth/session";
 import { sanitizePermissions } from "@/lib/access";

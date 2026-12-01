@@ -1,7 +1,7 @@
 import "server-only";
 import { and, asc, count, desc, eq, ilike, or, sql, type SQL } from "drizzle-orm";
 import { db } from "@/server/db";
-import { vehicle, vehicleMake, vehicleModel, vehicleVariant } from "@/server/db/schema";
+import { vehicle, vehicleMake, vehicleModel, vehicleVariant } from "@bms-carvolf/database/schema";
 import { requirePlatform } from "@/server/auth/session";
 import { offsetOf, type ListParams } from "@/lib/list-params";
 import { likePattern, uuidOrUndefined } from "./server";

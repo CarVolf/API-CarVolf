@@ -4,7 +4,7 @@ import { StatusBadge } from "@/components/carvolf/status-badge";
 import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { garageStatus } from "@/config/status";
 import { GARAGE_TYPE_LABELS } from "@/features/platform/garages/schemas";
-import type { garage } from "@/server/db/schema";
+import type { garage } from "@bms-carvolf/database/schema";
 import { formatDate, formatNumber } from "@/lib/format";
 import { NEW_TAB } from "@/lib/new-tab";
 import { cn } from "@/lib/utils";

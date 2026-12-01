@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { notify } from "@/features/notifications/notify";
 import { and, eq, inArray, isNull } from "drizzle-orm";
 import { db } from "@/server/db";
-import { part, supplier } from "@/server/db/schema";
+import { part, supplier } from "@bms-carvolf/database/schema";
 import { logActivity } from "@/server/audit";
 import { assertCan, ForbiddenError } from "@/server/auth/session";
 import { StockError, adjustStock } from "@/server/inventory/stock";

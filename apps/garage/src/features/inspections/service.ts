@@ -1,6 +1,6 @@
 import "server-only";
 import { and, eq, inArray, isNull, sql } from "drizzle-orm";
-import { inspection, inspectionItem, part, staff } from "@/server/db/schema";
+import { inspection, inspectionItem, part, staff } from "@bms-carvolf/database/schema";
 
 import { allocateNumber } from "@/server/db/sequence";
 import type { Tx } from "@/server/db/types";

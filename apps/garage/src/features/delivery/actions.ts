@@ -4,7 +4,7 @@ import { emailAfterResponse } from "@/server/email/later";
 import { emailInvoice } from "@/server/email/customer";
 import { and, eq } from "drizzle-orm";
 import { db } from "@/server/db";
-import { invoice } from "@/server/db/schema";
+import { invoice } from "@bms-carvolf/database/schema";
 import { assertCan, ForbiddenError, type GarageContext } from "@/server/auth/session";
 import { StockError } from "@/server/inventory/stock";
 import { limitAll, RATE_LIMITS, tooManyMessage } from "@/server/rate-limit";

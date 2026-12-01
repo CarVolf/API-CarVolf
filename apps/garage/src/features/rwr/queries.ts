@@ -1,7 +1,7 @@
 import "server-only";
 import { and, asc, count, desc, eq, ilike, isNotNull, isNull, or, sql, type SQL } from "drizzle-orm";
 import { db } from "@/server/db";
-import { customer, job, rwrCase, user, vehicle } from "@/server/db/schema";
+import { customer, job, rwrCase, user, vehicle } from "@bms-carvolf/database/schema";
 import type { DbOrTx } from "@/server/db/types";
 import { getJobSummary, getJobTimeline } from "@/features/jobs/queries";
 import { registrationKey } from "@/lib/numbering";

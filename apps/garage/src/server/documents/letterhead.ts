@@ -1,7 +1,7 @@
 import "server-only";
 import { and, eq, isNull } from "drizzle-orm";
 import { db } from "@/server/db";
-import { branch, city, garage, state } from "@/server/db/schema";
+import { branch, city, garage, state } from "@bms-carvolf/database/schema";
 import { getDocumentSettings } from "@/features/settings/settings-store";
 import { getBrandAssets } from "@/features/platform/branding/queries";
 import type { DocumentIssuer } from "@/components/documents/document";

@@ -1,7 +1,7 @@
 import "server-only";
 import { asc, sql } from "drizzle-orm";
 import { db } from "@/server/db";
-import { facilityMaster } from "@/server/db/schema";
+import { facilityMaster } from "@bms-carvolf/database/schema";
 import { requirePlatform } from "@/server/auth/session";
 
 export type FacilityRow = { id: string; name: string; branches: number };

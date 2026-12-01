@@ -1,6 +1,6 @@
 import "server-only";
 import { and, eq, notInArray, sql } from "drizzle-orm";
-import { customer, delivery, job, rwrCase, staff, vehicle, branch } from "@/server/db/schema";
+import { customer, delivery, job, rwrCase, staff, vehicle, branch } from "@bms-carvolf/database/schema";
 import { allocateNumber } from "@/server/db/sequence";
 import type { DbOrTx, Tx } from "@/server/db/types";
 import { logActivity } from "@/server/audit";

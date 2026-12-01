@@ -2,7 +2,7 @@ import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
 import { and, eq, isNull } from "drizzle-orm";
 import { db } from "@/server/db";
-import { branch, city, garage, platformSetting, state, user } from "@/server/db/schema";
+import { branch, city, garage, platformSetting, state, user } from "@bms-carvolf/database/schema";
 import { requirePlatform } from "@/server/auth/session";
 import { BRANDING_KEY, BRANDING_TAG, readBranding, type BrandingSettings } from "./schemas";
 import { BRAND_ASSETS_KEY, BRAND_ASSETS_TAG, readBrandAssets, type BrandAssets } from "./assets";

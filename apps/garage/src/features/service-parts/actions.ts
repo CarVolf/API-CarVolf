@@ -2,7 +2,7 @@
 
 import { and, eq, inArray, isNull } from "drizzle-orm";
 import { db } from "@/server/db";
-import { garageService, garageServicePart, part, serviceMasterPart } from "@/server/db/schema";
+import { garageService, garageServicePart, part, serviceMasterPart } from "@bms-carvolf/database/schema";
 import { assertCan, ForbiddenError } from "@/server/auth/session";
 import { logActivity } from "@/server/audit";
 import { fieldErrorsFrom, type ActionResult } from "@/lib/action";

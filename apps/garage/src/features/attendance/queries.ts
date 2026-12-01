@@ -1,8 +1,8 @@
 import "server-only";
 import { and, asc, desc, eq, gte, inArray, isNull, lte, type SQL } from "drizzle-orm";
 import { db } from "@/server/db";
-import { garageSetting, holiday, leaveRequest, role, staff, staffAttendance } from "@/server/db/schema";
-import { inGarage, liveInGarage } from "@/server/db/scope";
+import { garageSetting, holiday, leaveRequest, role, staff, staffAttendance } from "@bms-carvolf/database/schema";
+import { inGarage, liveInGarage } from "@bms-carvolf/database/scope";
 import type { DbOrTx } from "@/server/db/types";
 import { SETTING_KEYS } from "@/features/settings/settings-store";
 import { leaveUsed, type Calendar, type DayRecord } from "./rules";

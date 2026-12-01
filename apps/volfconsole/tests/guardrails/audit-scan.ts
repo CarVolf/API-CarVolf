@@ -48,7 +48,7 @@ class Project {
     for (const st of sf.statements) {
       if (!ts.isImportDeclaration(st) || !ts.isStringLiteral(st.moduleSpecifier) || !st.importClause?.namedBindings) continue;
       const spec = st.moduleSpecifier.text;
-      const isSchema = /\/db\/schema(\/index)?$/.test(spec) || spec === "@/server/db/schema";
+      const isSchema = /\/db\/schema(\/index)?$/.test(spec) || spec === "@bms-carvolf/database/schema";
       const nb = st.importClause.namedBindings;
       if (!ts.isNamedImports(nb)) continue;
       const file = isSchema ? null : this.resolveModule(sf.fileName, spec);

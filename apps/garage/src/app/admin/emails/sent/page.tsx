@@ -8,7 +8,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { audienceLabel, OWNER_EMAIL_KIND_LABELS, type OwnerEmailKindKey } from "@/features/platform/owner-emails/schemas";
 import { formatDateTime, formatNumber } from "@/lib/format";
 import { db } from "@/server/db";
-import { ownerEmail, user } from "@/server/db/schema";
+import { ownerEmail, user } from "@bms-carvolf/database/schema";
 import { requirePlatform } from "@/server/auth/session";
 import { EMAIL_TABS } from "../tabs";
 

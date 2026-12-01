@@ -1,6 +1,6 @@
 import "server-only";
 import { and, eq, inArray, isNull, sql } from "drizzle-orm";
-import { delivery, gatePass, invoice, invoiceLine, job } from "@/server/db/schema";
+import { delivery, gatePass, invoice, invoiceLine, job } from "@bms-carvolf/database/schema";
 import { allocateNumber } from "@/server/db/sequence";
 import type { Tx } from "@/server/db/types";
 import { logActivity } from "@/server/audit";

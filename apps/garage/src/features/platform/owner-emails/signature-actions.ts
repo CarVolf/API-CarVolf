@@ -3,7 +3,7 @@
 import { randomUUID } from "node:crypto";
 import { eq } from "drizzle-orm";
 import { db } from "@/server/db";
-import { platformSetting } from "@/server/db/schema";
+import { platformSetting } from "@bms-carvolf/database/schema";
 import { assertPlatform, ForbiddenError, type PlatformContext } from "@/server/auth/session";
 import { logPlatformActivity } from "@/server/platform-audit";
 import { deletePublicImage, putPublicImage, StorageNotConfiguredError } from "@/server/storage";

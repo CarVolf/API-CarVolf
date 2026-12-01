@@ -1,9 +1,9 @@
 import "server-only";
 import { and, desc, eq, isNull, ne, sql } from "drizzle-orm";
-import { delivery, gatePass, invoice, workOrder } from "@/server/db/schema";
+import { delivery, gatePass, invoice, workOrder } from "@bms-carvolf/database/schema";
 
 import { allocateNumber } from "@/server/db/sequence";
-import { uuidv7 } from "@/server/db/id";
+import { uuidv7 } from "@bms-carvolf/database/id";
 import type { Tx } from "@/server/db/types";
 import { logActivity } from "@/server/audit";
 import { notify } from "@/features/notifications/notify";

@@ -4,7 +4,7 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { and, eq, ne } from "drizzle-orm";
 import { db } from "@/server/db";
-import { account, session, user } from "@/server/db/schema";
+import { account, session, user } from "@bms-carvolf/database/schema";
 import { auth } from "@/server/auth/auth";
 import { getContext, homeFor } from "@/server/auth/session";
 import { logActivity } from "@/server/audit";

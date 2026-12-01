@@ -208,7 +208,7 @@ async function main() {
   assertSafeTarget();
   const { and, asc, eq, inArray, isNull, sql } = await import("drizzle-orm");
   const { db } = await import("@/server/db");
-  const s = await import("@/server/db/schema");
+  const s = await import("@bms-carvolf/database/schema");
   const jobs = await import("@/features/jobs/service");
   const est = await import("@/features/estimates/service");
   const insp = await import("@/features/inspections/service");

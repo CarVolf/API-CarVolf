@@ -1,6 +1,6 @@
 import "server-only";
 import { and, eq, isNull, sql } from "drizzle-orm";
-import { qcCheck, qcCheckItem, staff, workOrder, workOrderTask } from "@/server/db/schema";
+import { qcCheck, qcCheckItem, staff, workOrder, workOrderTask } from "@bms-carvolf/database/schema";
 import type { Tx } from "@/server/db/types";
 import { logActivity } from "@/server/audit";
 import { QC_SECTIONS } from "@/config/checklists";

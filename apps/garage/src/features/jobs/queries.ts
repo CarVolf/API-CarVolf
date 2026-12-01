@@ -1,7 +1,7 @@
 import "server-only";
 import { and, desc, eq } from "drizzle-orm";
 import { db } from "@/server/db";
-import { city, customer, job, jobEvent, staff, user, vehicle } from "@/server/db/schema";
+import { city, customer, job, jobEvent, staff, user, vehicle } from "@bms-carvolf/database/schema";
 
 /*
  * Visit reads shared by every service screen. These take the garage id from a page or action

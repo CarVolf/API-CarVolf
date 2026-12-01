@@ -2,8 +2,8 @@
 
 import { eq } from "drizzle-orm";
 import { db } from "@/server/db";
-import { holiday, leaveRequest, staffAttendance } from "@/server/db/schema";
-import { inGarage } from "@/server/db/scope";
+import { holiday, leaveRequest, staffAttendance } from "@bms-carvolf/database/schema";
+import { inGarage } from "@bms-carvolf/database/scope";
 import type { Tx } from "@/server/db/types";
 import { logActivity } from "@/server/audit";
 import { assertCan, assertGarage, ForbiddenError, type GarageContext } from "@/server/auth/session";

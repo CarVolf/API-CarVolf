@@ -15,7 +15,7 @@ import {
   staff,
   state,
   vehicle,
-} from "@/server/db/schema";
+} from "@bms-carvolf/database/schema";
 import { requirePlatform } from "@/server/auth/session";
 import { offsetOf, type ListParams } from "@/lib/list-params";
 import { LIVE_SUBSCRIPTION_STATUSES } from "@/features/subscription/rules";

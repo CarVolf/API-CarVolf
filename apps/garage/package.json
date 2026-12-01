@@ -25,6 +25,7 @@
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",
+    "@bms-carvolf/database": "workspace:*",
     "@hookform/resolvers": "^7.0.6",
     "@sentry/nextjs": "^11.12.0",
     "@tanstack/react-table": "^9.3.1",

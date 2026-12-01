@@ -1,7 +1,7 @@
 import "server-only";
 import { and, asc, count, desc, eq, ilike, inArray, isNull, or, sql, type SQL } from "drizzle-orm";
 import { db } from "@/server/db";
-import { addon, garage, garageAddon, garageModuleOverride, garageSubscription, plan, planModule, staff } from "@/server/db/schema";
+import { addon, garage, garageAddon, garageModuleOverride, garageSubscription, plan, planModule, staff } from "@bms-carvolf/database/schema";
 import type { DbOrTx } from "@/server/db/types";
 import { notGarageAdmin } from "@/features/staff/plan-count";
 import { subscriptionMrr, type SubscriptionFilters, type SubscriptionStatus } from "./schemas";

@@ -1,13 +1,6 @@
 import { config } from "dotenv";
-import { defineConfig } from "drizzle-kit";
 
+// Load this app's env (DATABASE_URL) first; the schema and migrations live in @bms-carvolf/database.
 config({ path: [".env.local", ".env"] });
 
-export default defineConfig({
-  schema: "./src/server/db/schema/index.ts",
-  out: "./drizzle",
-  dialect: "postgresql",
-  casing: "snake_case",
-  dbCredentials: { url: process.env.DATABASE_URL! },
-  strict: true,
-});
+export { default } from "@bms-carvolf/database/drizzle-config";
