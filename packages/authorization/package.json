@@ -5,7 +5,9 @@
   "description": "Pure access rules (role rights ∩ garage modules) and app-surface routing rules. No I/O; the server guards in each app call these.",
   "exports": {
     "./access": "./src/access.ts",
-    "./surface": "./src/surface.ts"
+    "./surface": "./src/surface.ts",
+    "./session-policy": "./src/session-policy.ts",
+    "./auth-secret": "./src/auth-secret.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",

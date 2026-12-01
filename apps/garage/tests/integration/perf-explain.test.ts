@@ -31,9 +31,25 @@ vi.mock("next/headers", () => ({
   cookies: async () => ({ get: (name: string) => (state.cookies[name] ? { name, value: state.cookies[name] } : undefined) }),
 }));
 vi.mock("next/cache", () => ({ cacheLife: () => undefined, cacheTag: () => undefined, updateTag: () => undefined, revalidateTag: () => undefined }));
-vi.mock("@/server/auth/auth", () => ({
-  auth: { api: { getSession: async () => (state.user ? { user: state.user, session: { id: "perf" } } : null) } },
-}));
+// A real, app-tagged session row: getContext reads it on every request (session-policy.ts).
+vi.mock("@/server/auth/auth", async () => {
+  const { db } = await import("@/server/db");
+  const s = await import("@bms-carvolf/database/schema");
+  const { sessionPolicy } = await import("@bms-carvolf/authorization/session-policy");
+  const { appSurface } = await import("@bms-carvolf/authorization/surface");
+  return {
+    auth: {
+      api: {
+        getSession: async () => {
+          if (!state.user) return null;
+          const id = `perf-${state.user.id}`;
+          await db.insert(s.session).values({ id, token: id, userId: state.user.id, app: sessionPolicy(appSurface()).app, expiresAt: new Date(Date.now() + 3_600_000) }).onConflictDoNothing();
+          return { user: state.user, session: { id } };
+        },
+      },
+    },
+  };
+});
 // Page guards return the context resolved once by the real getContext; getContext itself stays real.
 vi.mock("@/server/auth/session", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/server/auth/session")>();

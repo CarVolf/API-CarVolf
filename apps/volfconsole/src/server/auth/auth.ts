@@ -9,6 +9,8 @@ import { eq } from "drizzle-orm";
 import { env } from "@/env";
 import { lazyObject } from "@/lib/lazy";
 import { appSurface, signInRefusal } from "@bms-carvolf/authorization/surface";
+import { sessionPolicy } from "@bms-carvolf/authorization/session-policy";
+import { authSecret } from "@bms-carvolf/authorization/auth-secret";
 import { db } from "@/server/db";
 import * as schema from "@bms-carvolf/database/schema";
 import { ipAddressHeaders, limit, RATE_LIMITS, tooManyMessage } from "@/server/rate-limit";
@@ -19,9 +21,11 @@ import { ipAddressHeaders, limit, RATE_LIMITS, tooManyMessage } from "@/server/r
  */
 function createAuth() {
   const production = env.NODE_ENV === "production";
+  // This app's own cookie name, signing key and session lifetime (G1, docs/security/rbac-permission-matrix.md).
+  const policy = sessionPolicy(appSurface());
   return betterAuth({
     baseURL: env.BETTER_AUTH_URL,
-    secret: env.BETTER_AUTH_SECRET,
+    secret: authSecret(env.BETTER_AUTH_SECRET, policy.app),
     database: drizzleAdapter(db, { provider: "pg", schema }),
     emailAndPassword: {
       enabled: true,
@@ -33,9 +37,20 @@ function createAuth() {
       requireEmailVerification: false,
     },
     session: {
-      expiresIn: 60 * 60 * 24 * 7, // 7 days
-      updateAge: 60 * 60 * 24, // refresh daily
-      cookieCache: { enabled: true, maxAge: 5 * 60 },
+      expiresIn: policy.expiresIn,
+      updateAge: policy.updateAge,
+      cookieCache: policy.cookieCacheMaxAge ? { enabled: true, maxAge: policy.cookieCacheMaxAge } : { enabled: false },
+      // Which app made the session; session.ts accepts only this app's (packages/authorization/src/session-policy.ts).
+      additionalFields: {
+        app: { type: "string", required: false, input: false },
+      },
+    },
+    databaseHooks: {
+      session: {
+        create: {
+          before: async (session) => ({ data: { ...session, app: policy.app } }),
+        },
+      },
     },
     user: {
       additionalFields: {
@@ -66,6 +81,8 @@ function createAuth() {
       },
     },
     advanced: {
+      // Separate from the other app's cookie even on one host (local development).
+      cookiePrefix: policy.cookiePrefix,
       // Client IP for rate limits: only headers the platform overwrites (see src/server/rate-limit.ts).
       ipAddress: { ipAddressHeaders: ipAddressHeaders() },
       // Session cookies are HttpOnly and SameSite=Lax (Better Auth defaults), and Secure with the

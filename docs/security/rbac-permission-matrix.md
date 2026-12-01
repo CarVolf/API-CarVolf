@@ -1,6 +1,6 @@
 # RBAC permission matrix
 
-Status: **draft for review, 2026-12-01.** Describes what the code does today (`apps/garage`,
+Status: **approved 2026-12-01; being implemented (section 6).** Describes what the code does today (`apps/garage`,
 which is the newest copy of the shared access code), and lists the gaps against the
 Authentication & RBAC requirements. No authorization behaviour has been changed yet; the
 implementation waits on approval of this matrix.
@@ -140,3 +140,31 @@ the owner invite and edit branches. See gap G9.
 | G9 | Decide: should suspending a garage, changing its plan and cancelling a subscription become Super-Admin-only? | Product decision |
 | G10 | Tests for the 12 mandatory security cases in CarVolf.md §13 that are not yet covered | None |
 | G11 | MFA (TOTP via Better Auth `twoFactor` plugin, already part of the installed library) required for every console account, enforced at sign-in and by `requirePlatform` | Every admin enrols once |
+
+## 6. Implementation log
+
+G7 (branch default) and G9 (which console garage operations are Super-Admin-only) await a product
+decision; both keep today's behaviour.
+
+### G1: separate sessions (done, 2026-12-01)
+
+Policy: `packages/authorization/src/session-policy.ts` (tested). Applied in each app's
+`src/server/auth/auth.ts`, `session.ts` and `proxy.ts`.
+
+| | Garage | VolfConsole | Local development (`APP_SURFACE=all`) |
+|---|---|---|---|
+| Session cookie | `__Secure-cvbms-garage.session_token` | `__Secure-cvbms-console.session_token` | `cvbms-local.session_token` |
+| Signing key | HMAC of `BETTER_AUTH_SECRET` for `garage` | HMAC of `BETTER_AUTH_SECRET` for `console` | for `local` |
+| Lifetime | 7 days, refreshed daily | 30 minutes idle, 12 hours at most | as garage |
+| Cookie cache | 5 minutes (Better Auth only) | off | 5 minutes |
+| Accepts sessions made by | garage only | console only | any (one server plays both apps) |
+
+- Every session row records the app that made it (`session.app`, migration 0025). `getContext`
+  reads the row on every request, in the same database round trip as the rest of the context, so a
+  revoked session (deleted row) stops working on its next request, whatever the cookie cache says.
+- Cookies stay host-only (no parent-domain sharing), HttpOnly, SameSite=Lax, and Secure with the
+  `__Secure-` prefix in production.
+- **At release, everyone is signed out once:** the cookie names and signing keys change, and
+  sessions from before the change carry no app tag, so they are refused.
+- Gate-pass OTP hashes and unsubscribe links keep signing with the raw `BETTER_AUTH_SECRET`
+  (made in one app, checked in the other); invite tokens are unkeyed SHA-256 and unaffected.

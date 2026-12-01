@@ -25,9 +25,32 @@ vi.mock("next/headers", () => ({
   cookies: async () => ({ get: (k: string) => (jar.has(k) ? { name: k, value: jar.get(k)! } : undefined) }),
 }));
 vi.mock("next/cache", () => ({ cacheLife: () => undefined, cacheTag: () => undefined }));
-vi.mock("@/server/auth/auth", () => ({
-  auth: { api: { getSession: async () => (session.user ? { user: session.user, session: { id: "s" } } : null) } },
-}));
+/*
+ * A real session row per person, tagged with this app, created the first time they sign in here.
+ * Created once only: when the code under test revokes it (deletes the row), it stays revoked.
+ */
+const signedIn = vi.hoisted(() => new Set<string>());
+vi.mock("@/server/auth/auth", async () => {
+  const { db } = await import("@/server/db");
+  const s = await import("@bms-carvolf/database/schema");
+  const { sessionPolicy } = await import("@bms-carvolf/authorization/session-policy");
+  const { appSurface } = await import("@bms-carvolf/authorization/surface");
+  return {
+    auth: {
+      api: {
+        getSession: async () => {
+          if (!session.user) return null;
+          const id = `pgs-${session.user.id}`;
+          if (!signedIn.has(id)) {
+            signedIn.add(id);
+            await db.insert(s.session).values({ id, token: id, userId: session.user.id, app: sessionPolicy(appSurface()).app, expiresAt: new Date(Date.now() + 3_600_000) });
+          }
+          return { user: session.user, session: { id } };
+        },
+      },
+    },
+  };
+});
 
 const url = process.env.TEST_DATABASE_URL;
 

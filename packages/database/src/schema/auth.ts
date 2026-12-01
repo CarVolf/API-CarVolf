@@ -40,13 +40,19 @@ export const session = pgTable(
     userId: text("user_id")
       .notNull()
       .references(() => user.id, { onDelete: "cascade" }),
+    /**
+     * The app that created the session: garage, console, or local (development). Each app accepts
+     * only its own sessions and revokes only its own (packages/authorization/src/session-policy.ts).
+     * Null on sessions from before the split; those are refused.
+     */
+    app: text("app"),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true })
       .notNull()
       .defaultNow()
       .$onUpdate(() => new Date()),
   },
-  (t) => [index("session_user_id_idx").on(t.userId)],
+  (t) => [index("session_user_id_idx").on(t.userId), index("session_user_app_idx").on(t.userId, t.app)],
 );
 
 export const account = pgTable(

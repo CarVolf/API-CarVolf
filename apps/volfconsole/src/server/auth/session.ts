@@ -15,6 +15,7 @@ import {
   planModule,
   platformAdmin,
   role,
+  session as sessionRow,
   staff,
   staffBranch,
   user,
@@ -23,6 +24,7 @@ import { can, garageModules, landingPath, staffPermissions, type Access } from "
 import { parseWorkflowSettings } from "@/features/settings/settings-schemas";
 import { SUPPORT_STAFF_ID } from "@/lib/support";
 import { appSurface } from "@bms-carvolf/authorization/surface";
+import { sessionPolicy, sessionUsable } from "@bms-carvolf/authorization/session-policy";
 import { isModuleKey, PLATFORM_AREAS, type ModuleKey, type PlatformArea, type Right } from "@bms-carvolf/config/modules";
 
 /**
@@ -78,8 +80,9 @@ async function loadContext(): Promise<AppContext | null> {
   // Two parallel rounds instead of eight sequential queries: this runs on every request, and
   // each round trip to the database costs more than the queries themselves.
   // The flag is read from the table, not the session cookie cache, so it clears the moment
-  // the password is changed.
-  const [[admin], memberships, [flags]] = await Promise.all([
+  // the password is changed. The session row is read the same way: a revoked session (deleted
+  // row) stops working on its next request, and a session another app created is refused.
+  const [[admin], memberships, [flags], [live]] = await Promise.all([
     db
       .select({ role: platformAdmin.role, areas: platformAdmin.areas })
       .from(platformAdmin)
@@ -91,7 +94,12 @@ async function loadContext(): Promise<AppContext | null> {
       .where(and(eq(staff.userId, userId), eq(staff.status, "active"), isNull(staff.deletedAt), isNull(garage.deletedAt)))
       .orderBy(asc(garage.name)),
     db.select({ mustChangePassword: user.mustChangePassword }).from(user).where(eq(user.id, userId)),
+    db
+      .select({ app: sessionRow.app, createdAt: sessionRow.createdAt, expiresAt: sessionRow.expiresAt })
+      .from(sessionRow)
+      .where(eq(sessionRow.id, session.session.id)),
   ]);
+  if (!sessionUsable(sessionPolicy(appSurface()), live)) return null;
 
   const base: AppContext = {
     user: { id: userId, name, email },
