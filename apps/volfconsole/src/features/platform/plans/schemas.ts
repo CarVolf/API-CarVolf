@@ -150,3 +150,33 @@ export function paiseToInput(paise: number | null): string {
   if (paise == null) return "";
   return paise % 100 === 0 ? String(paise / 100) : (paise / 100).toFixed(2);
 }
+
+/** Percent-off choices for the yearly price in the plan form. */
+export const YEARLY_DISCOUNTS = [5, 10, 15, 20, 25, 30, 40, 50] as const;
+
+/** Paise from a rupee form field, or null when blank or not an amount. */
+function inputToPaise(value: string): number | null {
+  const clean = value.replace(/[₹,\s]/g, "");
+  return /^\d{1,9}(\.\d{1,2})?$/.test(clean) ? rupeesToPaise(clean) : null;
+}
+
+/**
+ * The yearly per-month price for `percent` off the monthly price, as a form value rounded to
+ * whole rupees (₹2,999 at 20% off is ₹2,399). Null when the monthly price isn't an amount yet.
+ */
+export function discountedYearlyInput(monthly: string, percent: number): string | null {
+  const m = inputToPaise(monthly);
+  if (m == null) return null;
+  return paiseToInput(percent === 0 ? m : Math.round((m * (100 - percent)) / 10_000) * 100);
+}
+
+/** The discount choice the two prices match (0 = no discount), or null for a custom yearly price. */
+export function matchingYearlyDiscount(monthly: string, yearly: string): number | null {
+  const y = inputToPaise(yearly);
+  if (y == null) return null;
+  for (const p of [0, ...YEARLY_DISCOUNTS]) {
+    const expected = discountedYearlyInput(monthly, p);
+    if (expected != null && inputToPaise(expected) === y) return p;
+  }
+  return null;
+}

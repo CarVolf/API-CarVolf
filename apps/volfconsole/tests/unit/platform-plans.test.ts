@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { ALWAYS_ON } from "@/config/modules";
-import { addonSchema, normalisePlanModules, paiseToInput, parseSubscriptionFilters, planSchema, subscriptionMrr, type PlanInput } from "@/features/platform/plans/schemas";
+import { addonSchema, discountedYearlyInput, matchingYearlyDiscount, normalisePlanModules, paiseToInput, parseSubscriptionFilters, planSchema, subscriptionMrr, type PlanInput } from "@/features/platform/plans/schemas";
 
 const form = (over: Partial<PlanInput> = {}): PlanInput => ({
   code: "Growth",
@@ -51,6 +51,22 @@ describe("plan form", () => {
     expect(paiseToInput(2999_00)).toBe("2999");
     expect(paiseToInput(2490_50)).toBe("2490.50");
     expect(paiseToInput(null)).toBe("");
+  });
+
+  it("fills the yearly price from a percent off the monthly price, in whole rupees", () => {
+    expect(discountedYearlyInput("2999", 20)).toBe("2399");
+    expect(discountedYearlyInput("₹1,499", 15)).toBe("1274");
+    expect(discountedYearlyInput("2999.50", 0)).toBe("2999.50");
+    expect(discountedYearlyInput("", 20)).toBeNull();
+    expect(discountedYearlyInput("abc", 20)).toBeNull();
+  });
+
+  it("recognises which discount the prices match, else custom", () => {
+    expect(matchingYearlyDiscount("2999", "2399")).toBe(20);
+    expect(matchingYearlyDiscount("2999", "2999")).toBe(0);
+    expect(matchingYearlyDiscount("2999", "2490")).toBeNull();
+    expect(matchingYearlyDiscount("2999", "")).toBeNull();
+    expect(matchingYearlyDiscount("", "2399")).toBeNull();
   });
 });
 
