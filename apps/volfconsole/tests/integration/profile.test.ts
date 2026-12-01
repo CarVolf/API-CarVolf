@@ -76,11 +76,13 @@ describe.skipIf(!url)("my profile (integration)", () => {
     expect(u).toMatchObject({ name: "Ravi K Sharma", phone: "+919700012345" });
     const [st] = await db.select().from(schema.staff).where(eq(schema.staff.id, staffId));
     expect(st).toMatchObject({ name: "Ravi K Sharma", phone: "+919700012345" });
-    // Garage staff must keep a mobile.
+    // The console never loads garage memberships (G3), so here the person is a console account,
+    // not garage staff: the mobile is optional, and clearing it keeps the staff record's number.
     auth.user = { ...auth.user!, name: "Ravi K Sharma" };
     const noPhone = await updateMyProfile({ name: "Ravi K Sharma", phone: "" });
-    expect(noPhone.ok).toBe(false);
-    if (!noPhone.ok) expect(noPhone.fieldErrors?.phone?.[0]).toMatch(/reaches you/);
+    expect(noPhone.ok).toBe(true);
+    const [kept] = await db.select({ phone: schema.staff.phone }).from(schema.staff).where(eq(schema.staff.id, staffId));
+    expect(kept!.phone).toBe("+919700012345");
   });
 
   it("saves a recovery email that differs from the sign-in email", async () => {

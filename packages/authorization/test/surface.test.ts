@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { appSurface, CONSOLE_ONLY, GARAGE_ONLY, routeFor, signInRefusal } from "@bms-carvolf/authorization/surface";
+import { appSurface, GARAGE_ONLY, NO_GARAGE_ACCESS, routeFor, signInRefusal } from "@bms-carvolf/authorization/surface";
 
 describe("app surface", () => {
   it("reads APP_SURFACE, defaulting to both apps on one server", () => {
@@ -31,18 +31,23 @@ describe("app surface", () => {
     expect(routeFor("all", "/invoices", false)).toEqual({ kind: "pass" });
   });
 
-  it("garage sign-in refuses console admins (active or invited), not disabled ones or staff", () => {
-    expect(signInRefusal("garage", { status: "active" })).toBe(CONSOLE_ONLY);
-    expect(signInRefusal("garage", { status: "invited" })).toBe(CONSOLE_ONLY);
-    expect(signInRefusal("garage", { status: "disabled" })).toBeNull();
-    expect(signInRefusal("garage", null)).toBeNull();
+  const access = (consoleAdmin: "active" | "invited" | "disabled" | null, garageStaff: boolean) => ({ consoleAdmin, garageStaff });
+
+  it("garage sign-in needs an active staff record, whatever the console record says", () => {
+    expect(signInRefusal("garage", access(null, true))).toBeNull();
+    expect(signInRefusal("garage", access("active", true))).toBeNull();
+    expect(signInRefusal("garage", access(null, false))).toBe(NO_GARAGE_ACCESS);
+    // A console admin gets no garage access from that alone, and the refusal doesn't say they're an admin.
+    expect(signInRefusal("garage", access("active", false))).toBe(NO_GARAGE_ACCESS);
   });
 
-  it("console sign-in accepts only active console admins", () => {
-    expect(signInRefusal("console", { status: "active" })).toBeNull();
-    expect(signInRefusal("console", { status: "invited" })).toBe(GARAGE_ONLY);
-    expect(signInRefusal("console", { status: "disabled" })).toBe(GARAGE_ONLY);
-    expect(signInRefusal("console", null)).toBe(GARAGE_ONLY);
-    expect(signInRefusal("all", null)).toBeNull();
+  it("console sign-in needs an active console admin record, whatever the garage record says", () => {
+    expect(signInRefusal("console", access("active", false))).toBeNull();
+    expect(signInRefusal("console", access("active", true))).toBeNull();
+    expect(signInRefusal("console", access("invited", true))).toBe(GARAGE_ONLY);
+    expect(signInRefusal("console", access("disabled", true))).toBe(GARAGE_ONLY);
+    // A Garage Admin gets no console access from that alone.
+    expect(signInRefusal("console", access(null, true))).toBe(GARAGE_ONLY);
+    expect(signInRefusal("all", access(null, false))).toBeNull();
   });
 });

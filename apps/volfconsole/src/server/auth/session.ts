@@ -76,6 +76,10 @@ async function loadContext(): Promise<AppContext | null> {
   if (!session) return null;
   const { id: userId, name, email } = session.user;
   const cookieStore = await cookies();
+  // Each app loads only its own authorization context (G3): the garage app never reads console
+  // roles, the console never reads garage memberships (it reaches a garage only in support mode).
+  // Local development (all) plays both apps and loads both.
+  const surface = appSurface();
 
   // Two parallel rounds instead of eight sequential queries: this runs on every request, and
   // each round trip to the database costs more than the queries themselves.
@@ -83,23 +87,27 @@ async function loadContext(): Promise<AppContext | null> {
   // the password is changed. The session row is read the same way: a revoked session (deleted
   // row) stops working on its next request, and a session another app created is refused.
   const [[admin], memberships, [flags], [live]] = await Promise.all([
-    db
-      .select({ role: platformAdmin.role, areas: platformAdmin.areas })
-      .from(platformAdmin)
-      .where(and(eq(platformAdmin.userId, userId), eq(platformAdmin.status, "active"))),
-    db
-      .select({ garageId: garage.id, garageName: garage.name, garageCode: garage.code, garageStatus: garage.status })
-      .from(staff)
-      .innerJoin(garage, eq(staff.garageId, garage.id))
-      .where(and(eq(staff.userId, userId), eq(staff.status, "active"), isNull(staff.deletedAt), isNull(garage.deletedAt)))
-      .orderBy(asc(garage.name)),
+    surface === "garage"
+      ? Promise.resolve([])
+      : db
+          .select({ role: platformAdmin.role, areas: platformAdmin.areas })
+          .from(platformAdmin)
+          .where(and(eq(platformAdmin.userId, userId), eq(platformAdmin.status, "active"))),
+    surface === "console"
+      ? Promise.resolve([])
+      : db
+          .select({ garageId: garage.id, garageName: garage.name, garageCode: garage.code, garageStatus: garage.status })
+          .from(staff)
+          .innerJoin(garage, eq(staff.garageId, garage.id))
+          .where(and(eq(staff.userId, userId), eq(staff.status, "active"), isNull(staff.deletedAt), isNull(garage.deletedAt)))
+          .orderBy(asc(garage.name)),
     db.select({ mustChangePassword: user.mustChangePassword }).from(user).where(eq(user.id, userId)),
     db
       .select({ app: sessionRow.app, createdAt: sessionRow.createdAt, expiresAt: sessionRow.expiresAt })
       .from(sessionRow)
       .where(eq(sessionRow.id, session.session.id)),
   ]);
-  if (!sessionUsable(sessionPolicy(appSurface()), live)) return null;
+  if (!sessionUsable(sessionPolicy(surface), live)) return null;
 
   const base: AppContext = {
     user: { id: userId, name, email },
@@ -207,13 +215,13 @@ export const getContext = cache(loadContext);
 export const CHANGE_PASSWORD_PATH = "/change-password";
 
 /**
- * The page for someone signed in on the wrong app (see src/lib/surface.ts): console admins on the
- * garage app, garage staff on the console. Null when this app is theirs.
+ * The page for someone signed in to the console without an active console admin record (it was
+ * disabled after they signed in). Null when this app is theirs. The garage app needs no check
+ * here: its context never holds console roles, and without a garage the guards send people to
+ * /no-access.
  */
 function wrongSurface(ctx: AppContext): string | null {
-  const surface = appSurface();
-  if (surface === "garage" && ctx.platform) return "/no-access?reason=console-account";
-  if (surface === "console" && !ctx.platform) return "/no-access?reason=garage-account";
+  if (appSurface() === "console" && !ctx.platform) return "/no-access?reason=garage-account";
   return null;
 }
 

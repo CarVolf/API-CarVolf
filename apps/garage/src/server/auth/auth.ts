@@ -5,7 +5,7 @@ import { APIError, createAuthMiddleware } from "better-auth/api";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { deleteSessionCookie } from "better-auth/cookies";
 import { nextCookies } from "better-auth/next-js";
-import { eq } from "drizzle-orm";
+import { and, eq, isNull } from "drizzle-orm";
 import { env } from "@/env";
 import { lazyObject } from "@/lib/lazy";
 import { appSurface, signInRefusal } from "@bms-carvolf/authorization/surface";
@@ -123,10 +123,11 @@ function createAuth() {
         if (!result.allowed) throw new APIError("TOO_MANY_REQUESTS", { message: tooManyMessage(result.retryAfter, "sign-in attempts for this account") });
       }),
       /*
-       * Each app signs in only its own people (src/lib/surface.ts): console admins on the console,
-       * garage staff on the garage app. Checked after the password, so the refusal never tells a
-       * stranger which emails are admin accounts. The new session is deleted and its cookies
-       * cleared; the page guards in session.ts enforce the same rule on every request.
+       * Each app signs in only the people provisioned for it (signInRefusal, G3): active garage
+       * staff on the garage app, active console admins on the console. Access to one never implies
+       * the other. Checked after the password, so the refusal never tells a stranger which emails
+       * have accounts. The new session is deleted and its cookies cleared; the guards in
+       * session.ts enforce the same rule on every request.
        */
       after: createAuthMiddleware(async (ctx) => {
         if (ctx.path !== "/sign-in/email") return;
@@ -134,8 +135,17 @@ function createAuth() {
         if (!created) return;
         const surface = appSurface();
         if (surface === "all") return;
-        const [admin] = await db.select({ status: schema.platformAdmin.status }).from(schema.platformAdmin).where(eq(schema.platformAdmin.userId, created.user.id));
-        const refusal = signInRefusal(surface, admin ?? null);
+        const userId = created.user.id;
+        const [[admin], [member]] = await Promise.all([
+          db.select({ status: schema.platformAdmin.status }).from(schema.platformAdmin).where(eq(schema.platformAdmin.userId, userId)),
+          db
+            .select({ id: schema.staff.id })
+            .from(schema.staff)
+            .innerJoin(schema.garage, eq(schema.staff.garageId, schema.garage.id))
+            .where(and(eq(schema.staff.userId, userId), eq(schema.staff.status, "active"), isNull(schema.staff.deletedAt), isNull(schema.garage.deletedAt)))
+            .limit(1),
+        ]);
+        const refusal = signInRefusal(surface, { consoleAdmin: admin?.status ?? null, garageStaff: Boolean(member) });
         if (!refusal) return;
         await ctx.context.internalAdapter.deleteSession(created.session.token);
         deleteSessionCookie(ctx);

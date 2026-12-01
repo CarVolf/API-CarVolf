@@ -168,3 +168,21 @@ Policy: `packages/authorization/src/session-policy.ts` (tested). Applied in each
   sessions from before the change carry no app tag, so they are refused.
 - Gate-pass OTP hashes and unsubscribe links keep signing with the raw `BETTER_AUTH_SECRET`
   (made in one app, checked in the other); invite tokens are unkeyed SHA-256 and unaffected.
+
+### G3: access to each app is provisioned separately (done, 2026-12-01)
+
+| | Garage app | VolfConsole |
+|---|---|---|
+| Sign-in needs | an active staff record in a garage that isn't deleted | an active console admin record |
+| Context loads | garage memberships, role, branches; **never** console roles | console role and areas; **never** garage memberships (a garage only through support mode) |
+| Refusal text | "This account has no garage access. Ask your Garage Admin to add you as staff." (same for a console admin, so it reveals nothing) | "This page is for CarVolf staff. Sign in at your garage's CarVolf Garage page." |
+
+- The old rule "a console admin can't sign in to the garage app" is gone: someone provisioned in
+  both signs in to each app separately, with separate sessions, and neither grants the other.
+- Rule: `signInRefusal` in `packages/authorization/src/surface.ts` (unit tests). Enforcement:
+  the sign-in hook in `auth.ts` and `getContext` in `session.ts`.
+- Integration test `apps/garage/tests/integration/security-app-boundary.test.ts` covers mandatory
+  cases 1, 2, 9, 10 and 11 against a real database. A mutation check (removing the session app-tag
+  check) makes two of its tests fail.
+- On the console, My Profile treats the person as a console account: the mobile is optional there,
+  and clearing it leaves the number on their garage staff record.

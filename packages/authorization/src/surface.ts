@@ -40,16 +40,26 @@ export function routeFor(surface: Surface, path: string, inSupport: boolean): Ro
   return { kind: "redirect", to: "/admin" };
 }
 
-export const CONSOLE_ONLY = "This account signs in at the CarVolf console, not the garage app.";
+export const NO_GARAGE_ACCESS = "This account has no garage access. Ask your Garage Admin to add you as staff.";
 export const GARAGE_ONLY = "This page is for CarVolf staff. Sign in at your garage's CarVolf Garage page.";
 
+/** What a person may sign in to, read live from the database after their password is checked. */
+export type SignInAccess = {
+  /** Their console admin record's status, or null when they have none. */
+  consoleAdmin: "active" | "invited" | "disabled" | null;
+  /** An active staff record in a garage that hasn't been deleted. */
+  garageStaff: boolean;
+};
+
 /**
- * Who may sign in here, given the person's console admin record (null when they have none).
- * Garage app: anyone except console admins (active or invited; a disabled admin is back to being
- * garage staff only). Console: active console admins only.
+ * Who may sign in here. Access to each app is provisioned separately and never implied by the
+ * other (G3, docs/security/rbac-permission-matrix.md): the garage app needs an active staff
+ * record, the console an active console admin record. Someone with both signs in to each app on
+ * its own, with a separate session. Checked after the password, so a refusal never tells a stranger
+ * which emails have accounts; the garage refusal reads the same for an admin as for anyone else.
  */
-export function signInRefusal(surface: Surface, admin: { status: "active" | "invited" | "disabled" } | null): string | null {
-  if (surface === "garage") return admin && admin.status !== "disabled" ? CONSOLE_ONLY : null;
-  if (surface === "console") return admin?.status === "active" ? null : GARAGE_ONLY;
+export function signInRefusal(surface: Surface, access: SignInAccess): string | null {
+  if (surface === "garage") return access.garageStaff ? null : NO_GARAGE_ACCESS;
+  if (surface === "console") return access.consoleAdmin === "active" ? null : GARAGE_ONLY;
   return null;
 }
