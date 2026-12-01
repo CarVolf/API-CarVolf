@@ -248,7 +248,7 @@ export function FeaturesPanel({ scope, items }: { scope: FeatureScope; items: Fe
             {(() => {
               const Icon = NAV_ICONS[current.icon];
               const st = entryState(current.items);
-              const also = current.alsoIn.length ? `Also opens ${names(current.alsoIn)}` : null;
+              const also = current.sharedWith ? `Same switch as ${current.sharedWith}` : current.alsoIn.length ? `Also opens ${names(current.alsoIn)}` : null;
               return (
                 <div className="flex items-center gap-4 border-b border-border pb-4">
                   <Icon className={cn("size-5 shrink-0", st.someOn ? "text-primary" : "text-muted-foreground")} aria-hidden />

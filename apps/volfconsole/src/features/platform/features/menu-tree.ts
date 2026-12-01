@@ -1,4 +1,4 @@
-import { MODULE_GROUPS, MODULES, type ModuleDef, type ModuleGroup, type ModuleKey } from "@/config/modules";
+import { CURRENT_RELEASE, MODULE_GROUPS, MODULES, type ModuleDef, type ModuleGroup, type ModuleKey } from "@/config/modules";
 import { NAV_ENTRIES, type NavEntry, type NavIconKey } from "@/config/navigation";
 
 /** One sidebar item as Garage Features lists it, with the switches on its pages. */
@@ -10,24 +10,28 @@ export type MenuEntry = {
   options: ModuleKey[];
   /** Other sidebar items that open these modules' screens (Inventory → Purchase Orders). */
   alsoIn: string[];
+  /** A sidebar item that is one screen inside another item's module: that item's label (Purchase Orders → Inventory). */
+  sharedWith: string | null;
 };
 
-export type MenuGroup = { key: ModuleGroup; label: string; entries: MenuEntry[] };
+export type MenuGroup = { key: ModuleGroup | "later"; label: string; entries: MenuEntry[] };
 
 const isFeature = (m: ModuleDef) => Boolean(m.feature);
 
 /**
- * Garage Features laid out like the garage's side menu: menu category → sidebar item → the
- * screens and feature switches inside it. Each module shows once. A sidebar item that is one
- * screen inside another item's module (Purchase Orders) gets no switches of its own; the owning
- * item names it instead. A module no item claims (a later-release screen) gets its own item,
- * as `buildNav` does. No UI imports, so tests can load it.
+ * Garage Features laid out exactly like the garage's side menu: menu category → sidebar item →
+ * the screens and feature switches inside it, for modules built in this release (the ones the
+ * sidebar can show). Each switch belongs to one item; a sidebar item that is one screen inside
+ * another item's module (Purchase Orders) is listed too, showing that item's switch. Modules
+ * from later releases follow in their own group, so plans can be set up ahead of them.
+ * No UI imports, so tests can load it.
  */
 export function featureMenu(): MenuGroup[] {
   const defs: readonly ModuleDef[] = MODULES;
   const byKey = new Map(defs.map((m) => [m.key, m]));
   const entries = NAV_ENTRIES as readonly NavEntry[];
   const placed = new Set<string>();
+  const released = (k: string) => (byKey.get(k)?.release ?? Infinity) <= CURRENT_RELEASE;
 
   // Feature switches, by the screen they sit on.
   const childrenOf = new Map<string, ModuleKey[]>();
@@ -37,6 +41,7 @@ export function featureMenu(): MenuGroup[] {
 
   // Sidebar items that only open a screen inside another item's module.
   const screenEntries = entries.filter((e) => e.href);
+  const ownerOf = (k: string) => entries.find((e) => !e.href && e.modules.includes(k as ModuleKey));
 
   function optionsFor(modules: readonly string[]): ModuleKey[] {
     const out: ModuleKey[] = [];
@@ -53,22 +58,48 @@ export function featureMenu(): MenuGroup[] {
     return out;
   }
 
-  return MODULE_GROUPS.map((g) => {
+  function entryFor(e: NavEntry, keep: (k: string) => boolean): MenuEntry | null {
+    // Tab order first (Check-In … Completed Jobs), then any module the tabs leave out.
+    const tabKeys = (e.tabs ?? []).filter((t): t is ModuleKey => typeof t === "string");
+    const options = optionsFor([...tabKeys, ...e.modules].filter(keep));
+    if (options.length === 0) return null;
+    const alsoIn = screenEntries.filter((s) => s.modules.some((k) => options.includes(k))).map((s) => s.label);
+    return { key: e.key, label: e.label, icon: e.icon ?? options[0]!, options, alsoIn, sharedWith: null };
+  }
+
+  const groups: MenuGroup[] = MODULE_GROUPS.map((g) => {
     const list: MenuEntry[] = [];
     for (const e of entries) {
-      if (e.group !== g.key || e.href) continue;
-      // Tab order first (Check-In … Completed Jobs), then any module the tabs leave out.
-      const tabKeys = (e.tabs ?? []).filter((t): t is ModuleKey => typeof t === "string");
-      const options = optionsFor([...tabKeys, ...e.modules]);
-      if (options.length === 0) continue;
-      const alsoIn = screenEntries.filter((s) => s.modules.some((k) => options.includes(k))).map((s) => s.label);
-      list.push({ key: e.key, label: e.label, icon: e.icon ?? options[0]!, options, alsoIn });
+      if (e.group !== g.key) continue;
+      if (e.href) {
+        const options = e.modules.filter(released);
+        const owner = options.length ? ownerOf(options[0]!) : undefined;
+        if (owner) list.push({ key: e.key, label: e.label, icon: e.icon ?? options[0]!, options: [...options], alsoIn: [], sharedWith: owner.label });
+        continue;
+      }
+      const entry = entryFor(e, released);
+      if (entry) list.push(entry);
     }
+    // A released module no sidebar item claims gets its own item, as `buildNav` does.
     for (const m of defs) {
-      if (m.group !== g.key || placed.has(m.key) || (isFeature(m) && m.parent)) continue;
-      const options = optionsFor([m.key]);
-      list.push({ key: m.key, label: m.label, icon: m.key as ModuleKey, options, alsoIn: [] });
+      if (m.group !== g.key || placed.has(m.key) || !released(m.key) || (isFeature(m) && m.parent)) continue;
+      list.push({ key: m.key, label: m.label, icon: m.key as ModuleKey, options: optionsFor([m.key]), alsoIn: [], sharedWith: null });
     }
     return { key: g.key, label: g.label, entries: list };
-  }).filter((g) => g.entries.length > 0);
+  });
+
+  // Later releases: the rest, by sidebar item and then on their own.
+  const later: MenuEntry[] = [];
+  for (const e of entries) {
+    if (e.href) continue;
+    const entry = entryFor(e, () => true);
+    if (entry) later.push(entry);
+  }
+  for (const m of defs) {
+    if (placed.has(m.key) || (isFeature(m) && m.parent)) continue;
+    later.push({ key: m.key, label: m.label, icon: m.key as ModuleKey, options: optionsFor([m.key]), alsoIn: [], sharedWith: null });
+  }
+  groups.push({ key: "later", label: "Later Releases", entries: later });
+
+  return groups.filter((g) => g.entries.length > 0);
 }
