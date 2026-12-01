@@ -1,13 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { MODULES } from "@/config/modules";
+import { CURRENT_RELEASE, MODULES } from "@/config/modules";
+import { NAV_ENTRIES } from "@/config/navigation";
 import { featureMenu } from "@/features/platform/features/menu-tree";
 
 const entries = () => featureMenu().flatMap((g) => g.entries);
 const entry = (key: string) => entries().find((e) => e.key === key)!;
 
 describe("Garage Features menu", () => {
-  it("lists every module exactly once", () => {
-    const keys = entries().flatMap((e) => e.options);
+  it("lists every module exactly once (Purchase Orders only repeats Inventory's switch)", () => {
+    const keys = entries().filter((e) => !e.sharedWith).flatMap((e) => e.options);
     expect([...keys].sort()).toEqual(MODULES.map((m) => m.key).sort());
   });
 
@@ -17,14 +18,22 @@ describe("Garage Features menu", () => {
     expect(entry("service_order").options).toEqual(["check_in", "inspections", "job_sheets", "job_services", "qc", "delivery", "completed"]);
   });
 
-  it("keeps Payments under Payments & Invoices and names Purchase Orders on Inventory", () => {
+  it("keeps Payments under Payments & Invoices and lists Purchase Orders with Inventory's switch", () => {
     expect(entry("billing").options).toEqual(["invoices", "payments"]);
-    expect(entries().some((e) => e.key === "purchase_orders")).toBe(false);
+    expect(entry("purchase_orders")).toMatchObject({ options: ["inventory"], sharedWith: "Inventory" });
     expect(entry("inventory").alsoIn).toEqual(["Purchase Orders"]);
   });
 
-  it("gives a module no sidebar item claims its own item in its category", () => {
-    const service = featureMenu().find((g) => g.key === "service")!;
-    expect(service.entries.map((e) => e.key)).toContain("workshop");
+  it("matches the side menu this release, with later releases in their own group", () => {
+    const groups = featureMenu();
+    const current = groups.filter((g) => g.key !== "later");
+    // Attendance only where that module exists (the console copy gets it later).
+    const sidebar = ["Dashboard", "Vehicles & Customers", "Job Cards", "Estimates", "RWR", "Payments & Invoices", "Purchase Orders",
+      "Inventory", "Staff Management", "Attendance", "Branches", "Settings"];
+    expect(current.flatMap((g) => g.entries.map((e) => e.label))).toEqual(sidebar.filter((l) => NAV_ENTRIES.some((e) => e.label === l)));
+    for (const k of current.flatMap((g) => g.entries.flatMap((e) => e.options))) expect(MODULES.find((m) => m.key === k)!.release).toBe(CURRENT_RELEASE);
+    const later = groups.at(-1)!;
+    expect(later.label).toBe("Later Releases");
+    expect(later.entries.map((e) => e.key)).toEqual(expect.arrayContaining(["reports", "engagement", "ai", "workshop", "documents", "audit"]));
   });
 });
