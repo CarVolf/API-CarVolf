@@ -42,6 +42,13 @@ export async function saveServiceCategory(id: string | null, input: CategoryInpu
     values: id ? { name: v.name } : { name: v.name, sortOrder: sql`coalesce((select max(${serviceCategory.sortOrder}) + 1 from ${serviceCategory}), 0)` },
     label: v.name,
     audit: { name: v.name },
+    // A rename carries into every garage's copy of the category's services (garage-sync.ts).
+    children: async (tx, categoryId) => {
+      if (!id) return null;
+      const rows = await tx.select({ id: serviceMaster.id }).from(serviceMaster).where(eq(serviceMaster.categoryId, categoryId));
+      const synced = await syncGarageCopies(tx, rows.map((r) => r.id));
+      return synced.updated || synced.added ? { garagesUpdated: synced.updated, garagesAdded: synced.added } : null;
+    },
     conflict: async (tx) => {
       const [dup] = await tx
         .select({ id: serviceCategory.id })
@@ -255,7 +262,7 @@ export async function moveService(id: string, toIndex: number): Promise<ActionRe
 
 /**
  * The category switch: on makes its inactive services active, off makes its active services
- * inactive. Upcoming services stay upcoming. Garages keep the services they already offer.
+ * inactive. Upcoming services stay upcoming. Garages' copies follow at once (garage-sync.ts).
  */
 export async function setCategoryActive(categoryId: string, active: boolean): Promise<ActionResult> {
   let ctx;
@@ -275,6 +282,7 @@ export async function setCategoryActive(categoryId: string, active: boolean): Pr
       .where(and(eq(serviceMaster.categoryId, categoryId), eq(serviceMaster.status, active ? "inactive" : "active")))
       .returning({ id: serviceMaster.id });
     if (changed.length === 0) return { name: cat.name, n: 0 };
+    await syncGarageCopies(tx, changed.map((r) => r.id));
     await logPlatformActivity(tx, ctx, null, {
       action: "update",
       entityType: "service_category",
@@ -448,35 +456,4 @@ export async function resetGarageOverrides(input: BulkResetInput): Promise<Actio
     data: outcome,
     message: outcome.garages ? `Reset ${plural(outcome.garages, "garage")} to the master default.` : "The selected garages already match the master.",
   };
-}
-
-/**
- * Service Master → Sync to Garages: put every garage's copy of every service back in line with
- * Service Master and its plans (garage-sync.ts). Clears copies left behind by older data.
- */
-export async function syncServicesToGarages(): Promise<ActionResult<{ updated: number; added: number }>> {
-  let ctx;
-  try {
-    ctx = await assertPlatform("service_master", { superAdmin: true });
-  } catch (err) {
-    return refused(err);
-  }
-  const r = await db.transaction(async (tx) => {
-    const counts = await syncAllGarageCopies(tx);
-    if (counts.updated || counts.added) {
-      await logPlatformActivity(tx, ctx, null, {
-        action: "update",
-        entityType: "service_master",
-
-        summary: `Synced Service Master to garages: ${counts.updated} copies updated, ${counts.added} added`,
-        after: counts,
-      });
-    }
-    return counts;
-  });
-  const message =
-    r.updated || r.added
-      ? `Garages updated: ${r.updated} service ${r.updated === 1 ? "copy" : "copies"} brought in line, ${r.added} added.`
-      : "Every garage already matches Service Master.";
-  return { ok: true, data: r, message };
 }

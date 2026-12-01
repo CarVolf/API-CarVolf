@@ -12,6 +12,8 @@ import type { Tx } from "@/server/db/types";
  *     keeps what it had until it gets one);
  *   - an Active service its plan offers is added to every garage that doesn't have it yet.
  *
+ * It runs inside every save that can change a copy (a service, a category, a plan's service
+ * list, a garage's plan), so garages never need a separate sync step.
  * Copies are never deleted: old estimates, job cards and invoices point at them.
  */
 
@@ -26,10 +28,14 @@ const notOffered = (garageCol: SQL, serviceCol: SQL) => sql`exists (
 
 export type SyncCounts = { updated: number; added: number };
 
-/** Bring garages' copies of these master services (null = every service) in line with the master. */
-export async function syncGarageCopies(tx: Tx, serviceIds: string[] | null): Promise<SyncCounts> {
+/**
+ * Bring garages' copies of these master services (null = every service) in line with the master;
+ * `garageId` limits it to one garage.
+ */
+export async function syncGarageCopies(tx: Tx, serviceIds: string[] | null, garageId?: string): Promise<SyncCounts> {
   if (serviceIds && serviceIds.length === 0) return { updated: 0, added: 0 };
   const only = (col: SQL) => (serviceIds ? sql`and ${col} in (${sql.join(serviceIds.map((id) => sql`${id}::uuid`), sql`, `)})` : sql``);
+  const inGarage = (col: SQL) => (garageId ? sql`and ${col} = ${garageId}::uuid` : sql``);
 
   // tenant-scope: console sync of every garage's copy of a master service; each row keeps its garage.
   const updated = await tx.execute(sql`
@@ -45,7 +51,7 @@ export async function syncGarageCopies(tx: Tx, serviceIds: string[] | null): Pro
       updated_at = now()
     from service_master sm
     left join service_category sc on sc.id = sm.category_id
-    where gs.service_master_id = sm.id ${only(sql`sm.id`)}
+    where gs.service_master_id = sm.id ${only(sql`sm.id`)} ${inGarage(sql`gs.garage_id`)}
       and (gs.name is distinct from sm.name
         or gs.category is distinct from sc.name
         or gs.sac_code is distinct from sm.sac_code
@@ -63,7 +69,7 @@ export async function syncGarageCopies(tx: Tx, serviceIds: string[] | null): Pro
     left join service_category sc on sc.id = sm.category_id
     join garage_subscription s on s.status in ${LIVE}
     join garage g on g.id = s.garage_id and g.deleted_at is null
-    where sm.status = 'active' ${only(sql`sm.id`)}
+    where sm.status = 'active' ${only(sql`sm.id`)} ${inGarage(sql`g.id`)}
       and (not exists (select 1 from plan_service ps where ps.plan_id = s.plan_id)
            or exists (select 1 from plan_service ps where ps.plan_id = s.plan_id and ps.service_id = sm.id))
       and not exists (select 1 from garage_service x where x.garage_id = g.id and x.service_master_id = sm.id)
@@ -74,3 +80,6 @@ export async function syncGarageCopies(tx: Tx, serviceIds: string[] | null): Pro
 
 /** Same, for every service a plan change can affect (all of them: a plan's list can change wholesale). */
 export const syncAllGarageCopies = (tx: Tx) => syncGarageCopies(tx, null);
+
+/** Every service for one garage, after it moves to another plan. */
+export const syncGarageServices = (tx: Tx, garageId: string) => syncGarageCopies(tx, null, garageId);

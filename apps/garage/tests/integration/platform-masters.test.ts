@@ -316,10 +316,6 @@ describe.skipIf(!url)("platform masters (integration)", () => {
 
     const q = await import("@/features/platform/masters/service-queries");
     const alpha = async () => (await q.listServiceCategories()).find((c) => c.id === cat!.id)!;
-    expect(await services.setCategoryActive(cat!.id, false)).toMatchObject({ ok: true });
-    expect(await alpha()).toMatchObject({ services: 3, active: 0 });
-    expect(await services.setCategoryActive(cat!.id, true)).toMatchObject({ ok: true });
-    expect(await alpha()).toMatchObject({ services: 3, active: 3 });
 
     // Garage scope: the garage's own price and time beside the master; pending garages aren't onboarded.
     const [c] = await db.select({ id: schema.garage.id }).from(schema.garage).where(eq(schema.garage.name, T("Reset C")));
@@ -331,6 +327,13 @@ describe.skipIf(!url)("platform masters (integration)", () => {
     expect(await q.serviceScopeSummary({ garageId: c!.id })).toMatchObject({ garageCount: 1, customised: 1, garage: { value: c!.id, code: expect.any(String) } });
     const searched = await q.listCatalogue({ q: `wheel alignment ${stamp}` }, {});
     expect(searched.map((r) => r.name)).toEqual([T("Wheel Alignment")]);
+
+    // The category switch syncs garages too, so the customised copy goes back to the master price.
+    expect(await services.setCategoryActive(cat!.id, false)).toMatchObject({ ok: true });
+    expect(await alpha()).toMatchObject({ services: 3, active: 0 });
+    expect(await services.setCategoryActive(cat!.id, true)).toMatchObject({ ok: true });
+    expect(await alpha()).toMatchObject({ services: 3, active: 3 });
+    expect((await q.listCatalogue({ categoryId: cat!.id }, { garageId: c!.id }))[0]).toMatchObject({ garagePrice: 149950 });
   });
 
   it("validates states and cities, keeps them unique and protects ones in use", async () => {
@@ -402,20 +405,34 @@ describe.skipIf(!url)("platform masters (integration)", () => {
     expect(Object.keys(by)).toHaveLength(2);
     expect([by[garageA]!.isActive, by[garageB]!.isActive]).toEqual([true, true]);
 
-    // Taken off the plan: hidden for its garages. Sync to Garages repairs drift in one go.
+    // Taken off the plan: hidden for its garages; offered again: back.
     expect((await services.setPlanService(sid, p!.id, false)).ok).toBe(true);
     by = await copies();
     expect([by[garageA]!.isActive, by[garageB]!.isActive]).toEqual([false, false]);
     expect((await services.offerAllServicesOnPlan(p!.id)).ok).toBe(true);
     expect((await copies())[garageA]!.isActive).toBe(true);
-    await db.update(schema.garageService).set({ minutes: 999 }).where(and(eq(schema.garageService.serviceMasterId, sid), eq(schema.garageService.garageId, garageA)));
-    const synced = await services.syncServicesToGarages();
-    expect(synced).toMatchObject({ ok: true });
-    expect((await copies())[garageA]!.minutes).toBe(45);
 
-    // Only a Super Admin can run the full sync.
-    signIn();
-    expect((await services.syncServicesToGarages()).ok).toBe(false);
+    // A category rename and the category switch reach every garage on save.
+    const gammaId = gamma.ok ? gamma.data.id : "";
+    expect((await services.saveServiceCategory(gammaId, { name: T("Gamma Care") })).ok).toBe(true);
+    by = await copies();
+    expect([by[garageA]!.category, by[garageB]!.category]).toEqual([T("Gamma Care"), T("Gamma Care")]);
+    expect((await services.setCategoryActive(gammaId, false)).ok).toBe(true);
+    by = await copies();
+    expect([by[garageA]!.isActive, by[garageB]!.isActive]).toEqual([false, false]);
+    expect((await services.setCategoryActive(gammaId, true)).ok).toBe(true);
+    by = await copies();
+    expect([by[garageA]!.isActive, by[garageB]!.isActive]).toEqual([true, true]);
+
+    // A garage moved to a plan that doesn't offer the service loses it; the other garage keeps it.
+    const other = await services.saveService(null, { ...base, name: T("Wheel Wash") });
+    const [narrow] = await db.insert(schema.plan).values({ code: `sync2-${stamp}`, name: T("Sync Narrow") }).returning();
+    created.plans.push(narrow!.id);
+    await db.insert(schema.planService).values({ planId: narrow!.id, serviceId: other.ok ? other.data.id : "" });
+    const subs = await import("@/features/platform/subscriptions");
+    await db.transaction((tx) => subs.changePlan(tx, { kind: "platform", ctx: h.ctx as never }, garageA, narrow!.id, "monthly"));
+    by = await copies();
+    expect([by[garageA]!.isActive, by[garageB]!.isActive]).toEqual([false, true]);
   });
 
   it("Facility Master: Super Admin only; renames and deletes carry into branches", async () => {

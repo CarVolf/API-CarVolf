@@ -6,7 +6,7 @@ import { Card } from "@/components/ui/card";
 import { MasterTabs } from "@/features/platform/masters/master-tabs";
 import { listCatalogue, listServiceCategories, partTypeOptions, serviceScopeSummary } from "@/features/platform/masters/service-queries";
 import { CatalogueTable, CategoryList, ScopeFilters, type ScopeKind } from "@/features/platform/masters/service-master-ui";
-import { AddServiceButton, SyncToGaragesButton } from "@/features/platform/masters/service-ui";
+import { AddServiceButton } from "@/features/platform/masters/service-ui";
 import { formatNumber } from "@/lib/format";
 import { requirePlatform } from "@/server/auth/session";
 
@@ -16,7 +16,7 @@ const str = (v: string | string[] | undefined) => (typeof v === "string" && v ? 
 const garagesLabel = (n: number) => `${formatNumber(n)} ${n === 1 ? "garage" : "garages"}`;
 
 export default async function ServiceMasterPage({ searchParams }: PageProps<"/admin/master/services">) {
-  const ctx = await requirePlatform("service_master");
+  await requirePlatform("service_master");
   const sp = await searchParams;
   const q = str(sp.q);
   const raw = { stateId: str(sp.state), garageId: str(sp.garage) };
@@ -45,12 +45,7 @@ export default async function ServiceMasterPage({ searchParams }: PageProps<"/ad
         description="Service categories and the services under each, offered across garages. Garages follow their plan unless customised."
       />
       <MasterTabs
-        actions={
-          <>
-            {ctx.platform.role === "super_admin" && <SyncToGaragesButton />}
-            <AddServiceButton categories={categories} partTypes={partTypes} defaultCategoryId={category?.id} />
-          </>
-        }
+        actions={<AddServiceButton categories={categories} partTypes={partTypes} defaultCategoryId={category?.id} />}
       />
       <div className="mb-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard label="Categories" value={categories.length} icon={Layers} />
