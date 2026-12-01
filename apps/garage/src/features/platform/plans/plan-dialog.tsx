@@ -11,9 +11,10 @@ import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, Di
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { FormField } from "@/components/forms/form-field";
+import { SelectInput } from "@/components/forms/fields";
 import { PresenceFor } from "@/components/ui/presence-for";
 import { savePlanAction } from "./actions";
-import { paiseToInput, planSchema, type PlanInput } from "./schemas";
+import { discountedYearlyInput, matchingYearlyDiscount, paiseToInput, planSchema, YEARLY_DISCOUNTS, type PlanInput } from "./schemas";
 import type { PlanRow } from "./queries";
 
 export type EditablePlan = Pick<
@@ -22,6 +23,13 @@ export type EditablePlan = Pick<
 >;
 
 const num = (v: number | null) => (v == null ? "" : String(v));
+
+/** "" = a custom yearly price; otherwise the percent off the monthly price. */
+const DISCOUNT_OPTIONS = [
+  { value: "", label: "Custom Price" },
+  { value: "0", label: "No Discount" },
+  ...YEARLY_DISCOUNTS.map((p) => ({ value: String(p), label: `${p}% Off` })),
+];
 
 /**
  * Mounts the plan dialog for ?edit=new|<id> (an unknown id opens nothing) and keeps it on
@@ -59,8 +67,18 @@ function PlanDialog({ plan, nextSortOrder, open }: { plan: EditablePlan | null; 
         }
       : { code: "", name: "", description: "", priceMonthly: "", priceYearly: "", maxBranches: "", maxStaff: "", maxVehiclesPerMonth: "", trialDays: "14", sortOrder: String(nextSortOrder), isPopular: false, isPublic: true, isActive: true },
   });
-  const { register, handleSubmit, setError, control, formState } = form;
+  const { register, handleSubmit, setError, control, formState, getValues, setValue } = form;
   const errors = formState.errors;
+  // Not saved: the yearly price is. The choice fills it in and follows it when edited by hand.
+  const [discount, setDiscount] = useState(() => {
+    const p = plan && matchingYearlyDiscount(paiseToInput(plan.priceMonthly), paiseToInput(plan.priceYearly));
+    return p == null ? "" : String(p);
+  });
+  const fillYearly = (percent: string, monthly: string) => {
+    if (percent === "") return;
+    const yearly = discountedYearlyInput(monthly, Number(percent));
+    if (yearly != null) setValue("priceYearly", yearly, { shouldDirty: true, shouldValidate: formState.isSubmitted });
+  };
   const close = () => {
     setClosing(true);
     router.replace(pathname, { scroll: false });
@@ -115,12 +133,46 @@ function PlanDialog({ plan, nextSortOrder, open }: { plan: EditablePlan | null; 
           <FormField label="Description" error={errors.description?.message}>
             {(p) => <Textarea {...p} {...register("description")} rows={2} maxLength={300} placeholder="For single-branch workshops with a parts store" />}
           </FormField>
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid gap-4 sm:grid-cols-3">
             <FormField label="Monthly Price (₹)" error={errors.priceMonthly?.message}>
-              {(p) => <Input {...p} {...register("priceMonthly")} inputMode="decimal" className="tabular-nums" placeholder="2999" />}
+              {(p) => (
+                <Input
+                  {...p}
+                  {...register("priceMonthly", { onChange: (e) => fillYearly(discount, e.target.value) })}
+                  inputMode="decimal"
+                  className="tabular-nums"
+                  placeholder="2999"
+                />
+              )}
+            </FormField>
+            <FormField label="Yearly Discount" help="Fills in the yearly price.">
+              {(p) => (
+                <SelectInput
+                  {...p}
+                  value={discount}
+                  options={DISCOUNT_OPTIONS}
+                  onChange={(v) => {
+                    setDiscount(v);
+                    fillYearly(v, getValues("priceMonthly"));
+                  }}
+                />
+              )}
             </FormField>
             <FormField label="Yearly Price (₹ per month)" error={errors.priceYearly?.message} help="Monthly rate when billed yearly.">
-              {(p) => <Input {...p} {...register("priceYearly")} inputMode="decimal" className="tabular-nums" placeholder="2490" />}
+              {(p) => (
+                <Input
+                  {...p}
+                  {...register("priceYearly", {
+                    onChange: (e) => {
+                      const match = matchingYearlyDiscount(getValues("priceMonthly"), e.target.value);
+                      setDiscount(match == null ? "" : String(match));
+                    },
+                  })}
+                  inputMode="decimal"
+                  className="tabular-nums"
+                  placeholder="2490"
+                />
+              )}
             </FormField>
           </div>
           <div className="grid gap-4 sm:grid-cols-3">
