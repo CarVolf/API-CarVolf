@@ -1,0 +1,44 @@
+{
+  "name": "bms-carvolf",
+  "private": true,
+  "description": "CarVolf Business Management System: CVBMS Garage, CVBMS VolfConsole and their shared packages.",
+  "packageManager": "pnpm@9.15.9",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "turbo run dev",
+    "dev:garage": "turbo run dev --filter=cvbms-garage",
+    "dev:volfconsole": "turbo run dev --filter=cvbms-volfconsole",
+    "build": "turbo run build",
+    "typecheck": "turbo run typecheck",
+    "lint": "turbo run lint",
+    "test": "turbo run test",
+    "check:design": "turbo run check:design",
+    "check": "turbo run typecheck lint test check:design"
+  },
+  "devDependencies": {
+    "turbo": "2.5.8"
+  },
+  "pnpm": {
+    "overrides": {
+      "@axe-core/playwright": "4.14.0",
+      "@electric-sql/pglite": "0.5.16",
+      "@electric-sql/pglite-socket": "0.2.19",
+      "@hookform/resolvers": "7.0.6",
+      "@sentry/nextjs": "11.12.0",
+      "@types/node": "24.19.2",
+      "@types/react": "19.3.0",
+      "@vercel/cli-config>zod": "4.6.7",
+      "better-auth": "1.7.22",
+      "embla-carousel-react": "8.5.2",
+      "input-otp": "1.4.2",
+      "lucide-react": "1.72.0",
+      "radix-ui": "1.4.3",
+      "react-resizable-panels": "4.5.8",
+      "recharts": "3.8.0",
+      "sharp": "0.35.5",
+      "vitest": "5.1.0"
+    }
+  }
+}

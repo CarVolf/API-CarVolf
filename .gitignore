@@ -1,0 +1,32 @@
+# Dependencies and build output (every workspace)
+node_modules/
+.next/
+out/
+dist/
+coverage/
+.turbo/
+*.tsbuildinfo
+next-env.d.ts
+
+# Local data, secrets and machine state. Never commit env files, dumps or backups.
+.env*
+!.env.example
+.data/
+.emails/
+*.dump
+*.sql.gz
+*.ndjson.gz
+backups/
+.vercel/
+.netlify/
+*.pem
+.DS_Store
+
+# Claude Code: per-machine state stays local; shared skills are committed.
+.claude/settings.local.json
+.claude/worktrees/
+.claude/launch.json
+
+# Logs
+npm-debug.log*
+.pnpm-debug.log*
