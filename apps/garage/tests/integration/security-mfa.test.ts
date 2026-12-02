@@ -1,7 +1,7 @@
 import { createHmac } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { drizzle } from "drizzle-orm/node-postgres";
-import { eq } from "drizzle-orm";
+import { desc, eq } from "drizzle-orm";
 import { Pool } from "pg";
 import * as schema from "@bms-carvolf/database/schema";
 
@@ -122,13 +122,48 @@ describe.skipIf(!url)("two-step sign-in on the console (integration)", () => {
     expect(await events()).toContain("sign_in");
   });
 
-  it("refuses to remember the device and to switch two-step sign-in off", async () => {
+  it("trusts a device on request: no code there for 30 days, ended by losing the console", async () => {
+    await db.delete(schema.session).where(eq(schema.session.userId, userId));
+    const trusted = jar();
+    await passwordStep(trusted);
+    trusted.take(await auth.api.verifyTOTP({ body: { code: totp(secret), trustDevice: true }, headers: trusted.headers(), asResponse: true }));
+    expect(trusted.has("trust_device")).toBe(true);
+    expect(await events()).toContain("mfa_device_trusted");
+
+    // Same browser, password only: signed in, through the console's access rule, and recorded.
+    await db.delete(schema.session).where(eq(schema.session.userId, userId));
+    const again = await passwordStep(trusted);
+    expect(again.status).toBe(200);
+    expect(again.body.twoFactorRedirect).toBeUndefined();
+    expect(await sessions()).toEqual([{ app: "console" }]);
+    const [last] = await db
+      .select({ event: schema.securityEvent.event, detail: schema.securityEvent.detail })
+      .from(schema.securityEvent)
+      .where(eq(schema.securityEvent.userId, userId))
+      .orderBy(desc(schema.securityEvent.createdAt))
+      .limit(1);
+    expect(last).toMatchObject({ event: "sign_in", detail: { mfa: "trusted_device" } });
+
+    // Another browser still needs the code.
+    await db.delete(schema.session).where(eq(schema.session.userId, userId));
+    expect((await passwordStep(jar())).body.twoFactorRedirect).toBe(true);
+
+    // A disabled admin is refused even on the trusted browser (the access rule still runs).
+    await db.update(schema.platformAdmin).set({ status: "disabled" }).where(eq(schema.platformAdmin.userId, userId));
+    expect((await passwordStep(trusted)).status).toBe(403);
+    expect(await sessions()).toEqual([]);
+    await db.update(schema.platformAdmin).set({ status: "active" }).where(eq(schema.platformAdmin.userId, userId));
+
+    // Losing the console (disable, two-step reset) forgets the device: the code is asked again.
+    const { revokeAppSessions } = await import("@/server/auth/revoke");
+    await revokeAppSessions(db, [userId], "console", { reason: "test" });
+    expect((await passwordStep(trusted)).body.twoFactorRedirect).toBe(true);
+  });
+
+  it("refuses to switch two-step sign-in off", async () => {
     await db.delete(schema.session).where(eq(schema.session.userId, userId));
     const browser = jar();
     await passwordStep(browser);
-    await expect(auth.api.verifyTOTP({ body: { code: totp(secret), trustDevice: true }, headers: browser.headers() })).rejects.toMatchObject({ status: "BAD_REQUEST" });
-    expect(await sessions()).toEqual([]);
-
     browser.take(await auth.api.verifyTOTP({ body: { code: totp(secret) }, headers: browser.headers(), asResponse: true }));
     await expect(auth.api.disableTwoFactor({ body: { password }, headers: browser.headers() })).rejects.toMatchObject({ status: "FORBIDDEN" });
     expect((await db.select({ on: schema.user.twoFactorEnabled }).from(schema.user).where(eq(schema.user.id, userId)))[0]!.on).toBe(true);

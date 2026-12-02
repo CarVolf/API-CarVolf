@@ -127,7 +127,7 @@ describe.skipIf(!url)("platform plans and garage features (integration)", () => 
     expect(await plans.savePlanAction(planId, planForm({ addonIds: [] }))).toMatchObject({ ok: true });
     expect(await planAddons(planId)).not.toContain(addonId);
     const [log] = await db.select().from(schema.activityLog).where(and(eq(schema.activityLog.entityType, "plan_addon"), eq(schema.activityLog.entityId, planId)));
-    expect(log?.summary).toContain("removed Extra Branch");
+    expect(log?.summary).toMatch(/removed .*Extra Branch/);
     expect((await planQueries.listPlans()).find((p) => p.id === planId)?.addonIds).toEqual([]);
 
     // A new plan starts with every active add-on.

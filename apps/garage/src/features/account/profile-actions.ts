@@ -14,6 +14,7 @@ import { fieldErrorsFrom, type ActionResult } from "@/lib/action";
 import { IMAGE_TYPES, imageProblem, UPLOAD_MAX_BYTES } from "@/lib/images";
 import { deletePublicImage, ImageContentError, putPublicImage, StorageNotConfiguredError } from "@/server/storage";
 import { passwordChangeSchema, profileSchema, SAME_AS_SIGN_IN, type PasswordChangeInput, type ProfileInput } from "./schemas";
+import { forgetTrustedDevices } from "@/server/auth/revoke";
 
 /** Any signed-in person may edit their own profile; a temporary password only opens Change Password. */
 async function me(): Promise<AppContext | ActionResult<never>> {
@@ -93,6 +94,8 @@ export async function changeMyPassword(input: PasswordChangeInput): Promise<Acti
       .where(keep ? and(eq(session.userId, ctx.user.id), ne(session.id, keep)) : eq(session.userId, ctx.user.id))
       .returning({ id: session.id });
     await logActivity(tx, actor(ctx), { action: "update", entityType: "user", entityId: ctx.user.id, summary: `${ctx.user.name} changed their password` });
+    // A new password also ends "Trust this device": the next console sign-in asks for a code.
+    await forgetTrustedDevices(tx, [ctx.user.id]);
     await recordSecurityEvent(tx, { event: "password_changed", userId: ctx.user.id, detail: { otherSessionsEnded: gone.length } });
     return gone.length;
   });

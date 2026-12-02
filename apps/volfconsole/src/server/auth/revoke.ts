@@ -1,6 +1,6 @@
 import "server-only";
-import { and, eq, inArray, isNull, or } from "drizzle-orm";
-import { garage, session, staff } from "@bms-carvolf/database/schema";
+import { and, eq, inArray, isNull, like, or } from "drizzle-orm";
+import { garage, session, staff, verification } from "@bms-carvolf/database/schema";
 import type { DbOrTx } from "@/server/db/types";
 import { recordSecurityEvent } from "./security-events";
 
@@ -26,6 +26,8 @@ export type RevokeAudit = { reason: string; actorId?: string | null };
  */
 export async function revokeAppSessions(tx: DbOrTx, userIds: readonly string[], app: "garage" | "console", audit: RevokeAudit): Promise<number> {
   if (userIds.length === 0) return 0;
+  // Losing the console also ends "Trust this device", so the next sign-in asks for a code again.
+  if (app === "console") await forgetTrustedDevices(tx, userIds);
   const gone = await tx
     .delete(session)
     .where(and(inArray(session.userId, [...userIds]), or(eq(session.app, app), eq(session.app, "local"), isNull(session.app))))
@@ -35,6 +37,20 @@ export async function revokeAppSessions(tx: DbOrTx, userIds: readonly string[], 
   for (const [userId, count] of perPerson) {
     await recordSecurityEvent(tx, { event: "session_revoked", userId, actorId: audit.actorId, detail: { app, reason: audit.reason, sessions: count } });
   }
+  return gone.length;
+}
+
+/**
+ * Ends every "Trust this device" these people set up (Better Auth's two-factor plugin keeps each
+ * as a verification row, identifier trust-device-…, value = user id). Their next console sign-in
+ * asks for a code. Returns how many devices were forgotten.
+ */
+export async function forgetTrustedDevices(tx: DbOrTx, userIds: readonly string[]): Promise<number> {
+  if (userIds.length === 0) return 0;
+  const gone = await tx
+    .delete(verification)
+    .where(and(like(verification.identifier, "trust-device-%"), inArray(verification.value, [...userIds])))
+    .returning({ id: verification.id });
   return gone.length;
 }
 

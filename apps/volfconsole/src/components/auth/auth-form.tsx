@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Button } from "@bms-carvolf/ui/button";
 import { Input } from "@bms-carvolf/ui/input";
+import { Checkbox } from "@bms-carvolf/ui/checkbox";
 import { Label } from "@bms-carvolf/ui/label";
 import { InputOTP, InputOTPGroup, InputOTPSlot } from "@bms-carvolf/ui/input-otp";
 import { authClient, signIn } from "@/lib/auth-client";
@@ -28,6 +29,8 @@ export function AuthForm({
   const [step, setStep] = useState<"password" | "code">("password");
   const [useBackup, setUseBackup] = useState(false);
   const [code, setCode] = useState("");
+  // "Trust this device": skip the code on this browser for 30 days (TRUSTED_DEVICE_DAYS, auth.ts).
+  const [trustDevice, setTrustDevice] = useState(false);
 
   function finish() {
     // "/" routes each person to their home; an explicit ?next= wins.
@@ -69,7 +72,7 @@ export function AuthForm({
     setError(null);
     setPending(true);
     const value = code.trim();
-    const { error } = useBackup ? await authClient.twoFactor.verifyBackupCode({ code: value }) : await authClient.twoFactor.verifyTotp({ code: value });
+    const { error } = useBackup ? await authClient.twoFactor.verifyBackupCode({ code: value, trustDevice }) : await authClient.twoFactor.verifyTotp({ code: value, trustDevice });
     setPending(false);
     setCode("");
     if (error) {
@@ -105,6 +108,13 @@ export function AuthForm({
             </InputOTP>
           )}
         </div>
+        <label className="flex items-start gap-2 text-sm text-foreground">
+          <Checkbox className="mt-0.5" checked={trustDevice} onCheckedChange={(v) => setTrustDevice(Boolean(v))} />
+          <span>
+            <span className="font-medium">Trust this device for 30 days</span>
+            <span className="block text-muted-foreground">No code on this browser until then. Leave it off on a shared computer.</span>
+          </span>
+        </label>
         {error && (
           <p role="alert" className="text-sm text-destructive">
             {error}

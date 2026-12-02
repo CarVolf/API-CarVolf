@@ -105,7 +105,7 @@ describe.skipIf(!url)("platform garages (integration)", () => {
       code: over.code ?? "",
       type: "multi_brand",
       gstin: validGstin(gstCode),
-      email: "",
+      email: "workshop@example.test",
       phone: "0141 2345678",
       addressLine1: "Plot 14, Tonk Road",
       stateId,

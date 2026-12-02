@@ -21,6 +21,8 @@ export const SECURITY_EVENTS = [
   "mfa_backup_code_used",
   /** New backup codes generated; the old ones stop working. */
   "mfa_backup_codes_regenerated",
+  /** "Trust this device" ticked with a code: that browser skips the code for 30 days. */
+  "mfa_device_trusted",
   /** A Super Admin opened a garage in support mode (Open Garage). */
   "support_opened",
   /** Support access ended: exited, replaced by a newer grant, or the admin was disabled. */

@@ -49,7 +49,7 @@ export const basicInfoSchema = z.object({
     .pipe(z.string().regex(GARAGE_CODE_PATTERN, "Use 3–16 capital letters, digits or hyphens.").optional()),
   type: z.enum(GARAGE_TYPES),
   gstin: optionalGstin,
-  email: optionalEmail,
+  email: z.string().trim().toLowerCase().pipe(z.email("Enter the garage's email.")),
   phone: indianPhone,
   addressLine1: requiredText("the street address", 200),
   addressLine2: optionalText(200),

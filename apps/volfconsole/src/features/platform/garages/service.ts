@@ -27,7 +27,7 @@ import {
 import type { Tx } from "@/server/db/types";
 import { logPlatformActivity } from "@/server/platform-audit";
 import type { PlatformContext } from "@/server/auth/session";
-import { garageLogins, revokeLostGarageAccess } from "@/server/auth/revoke";
+import { forgetTrustedDevices, garageLogins, revokeLostGarageAccess } from "@/server/auth/revoke";
 import { recordSecurityEvent } from "@/server/auth/security-events";
 import { garageStatusFor } from "@/features/subscription/rules";
 import { liveSubscription } from "@/features/subscription/usage";
@@ -334,6 +334,8 @@ export async function setOwnerTemporaryPassword(
   await tx.update(user).set({ mustChangePassword: true }).where(eq(user.id, u.id));
   const ended = await tx.delete(session).where(eq(session.userId, u.id)).returning({ id: session.id });
   // A credential change: every session ends, in both apps (G5, G6).
+  // A new password also ends "Trust this device": the next console sign-in asks for a code.
+  await forgetTrustedDevices(tx, [u.id]);
   await recordSecurityEvent(tx, { event: "password_changed", userId: u.id, actorId: ctx.user.id, detail: { temporary: true, sessionsEnded: ended.length } });
   await tx.delete(verification).where(eq(verification.identifier, inviteIdentifier(u.id)));
   // The garage sees who did this and when; the password itself is never stored or logged.
