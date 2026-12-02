@@ -112,25 +112,26 @@ Never set in production or preview: `DEV_LOGIN_AUTOFILL`, `SEED_DEMO_USERS`, `SE
 - **Point-in-time restore**: restore the `main` branch, or create a new branch, as of any second inside the retention window.
 - **Branches**: copy-on-write copies of the database at a point in time, created in seconds. Use them for restore drills, for testing a risky migration against real data, and for investigating an incident without touching production. Branches with production data hold PII: give them the same access controls and delete them when done.
 
-## Pre-production on Netlify
+## Development on Netlify
 
-Two branches, two hosts. `main` deploys to Vercel (production). `pre-production` deploys to Netlify for testing, with its own database, so nothing there touches production. Work is pushed to `pre-production`, tested on Netlify, then merged into `main` to release.
+Two environments, two hosts, never mixed. `main` is production and deploys to **Vercel** only. `development` is testing and staging and deploys to **Netlify** only, with its own database, so nothing there touches production. Work is committed and pushed to `development`, tested on Netlify, then merged into `main` to release.
 
 | Guard | Where |
 | --- | --- |
-| Vercel builds only `main` | `vercel.json` → `scripts/vercel-ignore-build.sh` |
-| Netlify builds only `pre-production` (no deploy previews, no `main`) | `netlify.toml` → `scripts/netlify-ignore-build.sh` |
-| The Netlify build refuses to run without `CARVOLF_DEPLOY=pre-production`, set only on the Netlify sites | `scripts/netlify-build.sh` |
-| Pre-production uses a separate Neon branch with demo data, never production data | Netlify environment variables |
+| Vercel builds only `main`, and never `development` | `vercel.json` → `git.deploymentEnabled` and `scripts/vercel-ignore-build.sh` |
+| Netlify builds only `development` (no deploy previews, no `main`) | `netlify.toml` → `scripts/netlify-ignore-build.sh` |
+| The Netlify build refuses to run without `CARVOLF_DEPLOY=development`, set only on the Netlify sites | `scripts/netlify-build.sh` |
+| Development uses a separate Neon branch with demo data, never production data | Netlify environment variables |
 
-**Database (once).** In the Neon project, create a branch `pre-production` from `main` with **schema only** (no data), so no customer records reach testing. From a terminal, apply migrations and seed demo data against its direct URL: `DATABASE_URL=<direct URL> npm run db:migrate`, then `npm run db:seed` and `npm run db:demo` with `SEED_DEMO_USERS=true` and a test `SEED_OWNER_EMAIL`/`SEED_OWNER_PASSWORD`. After that, the garage site's build applies new migrations on every push to `pre-production`.
+**Database (once, done 1 Dec 2026).** In the production Neon project (`carvolf-crm-db`), branch `pre-production` was created from `main` with **schema only**, so no customer records reach testing. The Neon branch keeps that name; it is the development database. A schema-only branch copies the tables but not Drizzle's migration journal, so its `neondb` can't be migrated; the sites use a separate empty database on that branch, `carvolf_preprod`, built from migration 0000. To rebuild it: create the database, then with its direct URL run `pnpm exec drizzle-kit migrate` and `pnpm db:seed` (in `apps/garage`) with `SEED_DEMO_USERS=true` and the test logins from `.env.preprod.local` (gitignored). `pnpm db:demo` refuses any non-local database, so development has the seed only. From India, set `NODE_OPTIONS=--network-family-autoselection-attempt-timeout=3000` to reach Neon in US East. After that, the garage site's build applies new migrations on every push to `development`.
 
-**Sites (once).** Netlify → Add new site → import from GitHub:
+**Sites.** Netlify team `carvolf`, one site per app, each linked to GitHub under Site configuration → Build & deploy → Link repository:
 
 | Setting | Garage site | Console site |
 | --- | --- | --- |
-| Repository | `CarVolf/CVBMS-Garage` | `CarVolf/CVBMS-Garage` while production's console builds from it; `CarVolf/CVBMS-VolfConsole` once production moves |
-| Production branch | `pre-production` | `pre-production` |
+| Repository | `CarVolf/BMS-CarVolf` | `CarVolf/BMS-CarVolf` |
+| Base directory | `apps/garage` | `apps/garage` while production's console builds the garage app with `APP_SURFACE=console`; `apps/volfconsole` after phase 4 |
+| Production branch | `development` | `development` |
 | Deploy previews / branch deploys | Off / none | Off / none |
 | Build settings | From `netlify.toml` | From `netlify.toml` |
 
@@ -138,16 +139,16 @@ Environment variables (both sites unless noted). Never copy a production value:
 
 | Variable | Value |
 | --- | --- |
-| `CARVOLF_DEPLOY` | `pre-production` |
+| `CARVOLF_DEPLOY` | `development` |
 | `APP_SURFACE` | `garage` / `console` |
-| `DATABASE_URL` | Pre-production branch, **pooled** URL |
-| `DATABASE_URL_UNPOOLED` | Pre-production branch, direct URL (garage site, for migrations) |
+| `DATABASE_URL` | Development database (Neon branch `pre-production`), **pooled** URL |
+| `DATABASE_URL_UNPOOLED` | Same database, direct URL (garage site, for migrations) |
 | `BETTER_AUTH_SECRET` | A new value (`openssl rand -base64 32`), not production's |
 | `BETTER_AUTH_URL` | The site's own `https://….netlify.app` address |
 | `GARAGE_APP_URL` | Console site only: the garage site's address |
-| `SENTRY_ENVIRONMENT` | `pre-production` (only if Sentry DSNs are set) |
+| `SENTRY_ENVIRONMENT` | `development` (only if Sentry DSNs are set) |
 
-Leave `RESEND_API_KEY` unset, so testing never emails real people. Without `BLOB_READ_WRITE_TOKEN`, uploads (logos, photos) don't work on Netlify; to test them, create a separate Blob store for pre-production and use its token. Vercel Cron jobs don't run on Netlify. Check each site at `/api/health`: it reports the deployed commit.
+Leave `RESEND_API_KEY` unset, so testing never emails real people. Without `BLOB_READ_WRITE_TOKEN`, uploads (logos, photos) don't work on Netlify; to test them, create a separate Blob store for development and use its token. Vercel Cron jobs don't run on Netlify. Check each site at `/api/health`: it reports the deployed commit.
 
 ## Deploying
 
