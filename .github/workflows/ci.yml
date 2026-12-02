@@ -30,10 +30,13 @@ jobs:
             package: cvbms-garage
             surface: garage
             test_surface: all
+            # Unset for the garage app: its links use BETTER_AUTH_URL, as its old CI did.
+            garage_app_url: ""
           - app: volfconsole
             package: cvbms-volfconsole
             surface: console
             test_surface: console
+            garage_app_url: http://localhost:3001
     services:
       postgres:
         image: postgres:17
@@ -52,7 +55,7 @@ jobs:
       TEST_DATABASE_URL: postgres://postgres:postgres@localhost:5432/cvbms_test
       BETTER_AUTH_SECRET: ci-only-secret-not-used-anywhere-else-000000
       BETTER_AUTH_URL: http://localhost:3000
-      GARAGE_APP_URL: http://localhost:3001
+      GARAGE_APP_URL: ${{ matrix.garage_app_url }}
       APP_SURFACE: ${{ matrix.test_surface }}
       NEXT_TELEMETRY_DISABLED: "1"
     defaults:
