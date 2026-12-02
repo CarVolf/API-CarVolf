@@ -1,11 +1,17 @@
 # BMS-CarVolf
 
-CarVolf Business Management System. One repository, two independently deployed apps, shared packages.
+CarVolf Business Management System: a subscription platform for car service garages in India. Garages run the whole service journey in it, from check-in to gate pass, plus customers, vehicles, inventory, billing and staff. CarVolf staff use a separate console to onboard garages, sell plans and maintain shared master data.
+
+One repository holds two independently deployed Next.js apps and the packages they share.
+
+**Status:** Release 1 is built. Next is a pilot with one garage. Before that, email (Resend) has to be switched on; the full list is under [Open items](#open-items).
+
+## What's in the repository
 
 | Path | Package | What | Production |
 |---|---|---|---|
-| `apps/garage` | `cvbms-garage` | CVBMS Garage, the garage ERP. Its production deploy applies database migrations. | garage.carvolf.com (Vercel) |
-| `apps/volfconsole` | `cvbms-volfconsole` | CVBMS VolfConsole, the platform console for CarVolf staff | volfconsole.carvolf.com (Vercel) |
+| `apps/garage` | `cvbms-garage` | CVBMS Garage, the garage ERP. Its deploy applies database migrations. | garage.carvolf.com |
+| `apps/volfconsole` | `cvbms-volfconsole` | CVBMS VolfConsole, the platform console for CarVolf staff | volfconsole.carvolf.com (see [Deployment](#deployment)) |
 | `packages/database` | `@bms-carvolf/database` | Schema, migrations, tenant scoping (see its README) | n/a |
 | `packages/config` | `@bms-carvolf/config` | Modules, rights, plan defaults, role templates, navigation, platform areas | n/a |
 | `packages/authorization` | `@bms-carvolf/authorization` | Pure access rules (`can`, role rights ∩ garage modules) and app-surface rules | n/a |
@@ -13,40 +19,172 @@ CarVolf Business Management System. One repository, two independently deployed a
 | `packages/design-tokens` | `@bms-carvolf/design-tokens` | Colours (brand #1C70D4 / #FF1619), component slot styles, data-* variants | n/a |
 | `packages/utils` | `@bms-carvolf/utils` | Framework-free helpers (formatting) | n/a |
 | `infrastructure/scripts` | n/a | Deploy helpers shared by both apps | n/a |
-| `docs/` | n/a | Monorepo-level architecture and security docs; app docs stay in `apps/*/docs` | n/a |
+| `docs/` | n/a | Monorepo-level architecture, security and deployment docs. App docs stay in `apps/*/docs`. | n/a |
 
-## Setup
+## Stack
 
-Node 24 (`.nvmrc`) and pnpm through Corepack. Turn on Corepack once per machine so `pnpm` (and Turborepo, which needs it) is on your PATH:
+| Concern | Choice |
+|---|---|
+| Framework | Next.js 16 (App Router, Turbopack, Cache Components), React 19, TypeScript |
+| Database | PostgreSQL (Neon in production) with Drizzle ORM. One schema and one migration history, in `packages/database` |
+| Identity | Better Auth: email and password, sessions in our database. Each app has its own sessions and secret. The console also requires an authenticator app (MFA). |
+| Authorization | Our own: role rights ∩ the garage's modules (below) |
+| UI | Ghost-UI (Base UI / Radix + Tailwind CSS v4), SJ Pro, lucide icons |
+| Forms and lists | React Hook Form + Zod, TanStack Table (server-driven) |
+| Files | Vercel Blob in production; `public/uploads` locally |
+| Tests | Vitest (unit and Postgres integration), Playwright (garage end-to-end and accessibility) |
+| Workspace | pnpm 9 workspaces, Turborepo, Node 24 |
 
-```bash
-corepack enable
-```
+## Access control
 
-```bash
-pnpm install
-```
+Effective access for a request is **the person's role rights ∩ the modules their garage has**.
 
-Run the apps. The garage app hosts the local database; see `apps/garage/README.md`:
+- **Garage modules** are the plan's modules, then CarVolf's per-garage overrides, plus the always-on ones (Overview, Garage Profile, Settings, Subscription).
+- **Role rights** (view, create, edit, delete, export, settings per module) come from the garage's roles. Eight templates are copied into each garage and can be edited.
+- **Branches**: Garage Admins see every branch; other staff see the ones they're assigned to.
+- **Platform admins** (Super Admin, Admin) use the console. Admins are limited to their areas.
 
-```bash
-pnpm dev:garage
-```
+Pages call `requireModule` / `requirePlatform` and server actions call `assertCan` / `assertPlatform`; those are the security boundary, and every query filters by `garageId`. The full roles, rights and scopes are in `docs/security/rbac-permission-matrix.md`.
 
-```bash
-pnpm dev:volfconsole
-```
+## Local development
 
-Check everything (typecheck, lint, tests, design rules) across both apps:
+You need Node 24 (`.nvmrc`) and pnpm through Corepack. Postgres doesn't need to be installed: the garage app runs PGlite (Postgres in WebAssembly) on port 5433.
 
-```bash
-pnpm check
-```
+1. Turn on Corepack once per machine, so `pnpm` and Turborepo are on your PATH (until then, prefix commands with `corepack`):
 
-Branches: `development` deploys to Netlify (testing and staging, its own database); `main` deploys to Vercel (production). Work goes to `development` first and reaches `main` by merge. Each app rebuilds only when its folder, a shared package or the workspace files change (`infrastructure/scripts/app-changed.sh`).
+   ```bash
+   corepack enable
+   ```
+
+2. Install:
+
+   ```bash
+   pnpm install
+   ```
+
+3. Create each app's env file and fill in `DATABASE_URL=postgres://postgres:postgres@127.0.0.1:5433/postgres`, `BETTER_AUTH_SECRET` (`openssl rand -base64 32`, a different one per app), and for the garage app `SEED_OWNER_EMAIL`, `SEED_OWNER_PASSWORD`, `SEED_DEMO_USERS=true` and `DEV_LOGIN_AUTOFILL=true`. The comments in `.env.example` explain every variable.
+
+   ```bash
+   cp apps/garage/.env.example apps/garage/.env.local
+   ```
+
+   ```bash
+   cp apps/volfconsole/.env.example apps/volfconsole/.env.local
+   ```
+
+4. Start the database in its own terminal:
+
+   ```bash
+   pnpm --filter cvbms-garage db:local
+   ```
+
+5. Migrate and seed it (master data, plans, the demo garage CVG001 and its logins):
+
+   ```bash
+   pnpm --filter cvbms-garage db:migrate && pnpm --filter cvbms-garage db:seed
+   ```
+
+6. Run the apps, each in its own terminal:
+
+   ```bash
+   pnpm dev:garage
+   ```
+
+   ```bash
+   pnpm --filter cvbms-volfconsole dev --port 3001
+   ```
+
+The garage app opens on http://localhost:3000 and the console on http://localhost:3001. With the demo seed, every login uses `SEED_OWNER_PASSWORD`, on the domain of `SEED_OWNER_EMAIL`:
+
+| Login | Role | App |
+|---|---|---|
+| `owner@…` (your `SEED_OWNER_EMAIL`) | Garage Admin | Garage |
+| `manager@…` | Garage Manager | Garage |
+| `advisor@…` | Service Advisor | Garage |
+| `technician@…` | Technician | Garage (lands on Job Cards) |
+| `qc@…` | QC Inspector | Garage |
+| `reception@…` | Receptionist | Garage |
+| `store@…` | Store Keeper | Garage |
+| `accounts@…` | Accountant | Garage |
+| `superadmin@…` | CarVolf Super Admin | Console (sets up an authenticator on first sign-in) |
+
+For six months of demo visits, invoices and purchase orders in CVG001, run `pnpm --filter cvbms-garage db:demo` once.
+
+## Scripts
+
+From the repository root:
+
+| Script | Purpose |
+|---|---|
+| `pnpm dev:garage` / `pnpm dev:volfconsole` | Run one app |
+| `pnpm build` | Build everything |
+| `pnpm check` | Typecheck, lint, tests and design rules across the workspace |
+| `pnpm typecheck` / `lint` / `test` / `check:design` | One check at a time |
+| `pnpm db:generate` | Create a migration after changing `packages/database/src/schema` |
+
+In `apps/garage` (or with `pnpm --filter cvbms-garage <script>`):
+
+| Script | Purpose |
+|---|---|
+| `db:local` | Local Postgres (PGlite) on :5433, data in `.data/` |
+| `db:migrate` / `db:seed` / `db:demo` | Apply migrations / master data and demo logins / demo history |
+| `db:studio` | Browse the database |
+| `test:e2e` | Playwright end-to-end, permission, responsive and accessibility tests on an isolated stack (PGlite :5434, app :3100) |
+
+Postgres integration tests run when `TEST_DATABASE_URL` is set. Point it at a throwaway database, never at your dev database. Garage tests run with `APP_SURFACE` unset; console tests with `APP_SURFACE=console`.
+
+## Branches and environments
+
+There are exactly two long-lived branches, one per environment:
+
+| Branch | Environment | Host | Database |
+|---|---|---|---|
+| `development` | Testing and staging | Netlify: `carvolf-dev-garage`, `carvolf-dev-console` | Neon `bms-carvolf`, branch `development` |
+| `main` | Production | Vercel (team `carvolf`): `cvbms-garage`, `cvbms-volfconsole` | Neon `bms-carvolf`, branch `main` |
+
+The workflow:
+
+1. Commit and push to `development`.
+2. Test on Netlify.
+3. Merge `development` into `main` with a pull request to release.
+
+Vercel never builds `development` and Netlify builds nothing else (guards in `apps/*/vercel.json` and `apps/*/scripts/*-ignore-build.sh`). Each app rebuilds only when its folder, a shared package or the workspace files change (`infrastructure/scripts/app-changed.sh`).
+
+## CI
+
+GitHub Actions (`.github/workflows/ci.yml`) runs on every pull request and on pushes to `main` and `development`:
+
+- **garage** and **volfconsole**, each against a throwaway Postgres 17: typecheck, lint, design rules, migrations, tests and a production build.
+- **shared packages**: package typecheck and tests, migration history check, and a check that the schema matches the committed migrations.
+- **dependency audit**: fails on high or critical advisories in production dependencies.
+
+Vercel also runs the Turborepo `ci`-tagged checks on its builds.
+
+## Deployment
+
+- **Production** deploys from `main` to Vercel's Mumbai region (`bom1`). The `cvbms-garage` build applies pending migrations before it builds. The console never migrates.
+- **The console in production** is still built from `apps/garage` with `APP_SURFACE=console`, because `apps/volfconsole` doesn't have Owner Emails, Console Settings or Open Garage yet (ADR 0001, phase 4).
+- **Secrets** are set by a person, never committed and never by an AI agent: `sh infrastructure/scripts/set-production-secrets.sh`. `DATABASE_URL` and `BLOB_READ_WRITE_TOKEN` come from the Vercel-connected Neon and Blob stores.
+- **First production setup**: after the first garage build has migrated the database, run `sh infrastructure/scripts/bootstrap-production-admin.sh` to load master data and create the first Super Admin.
+- **Operations**: `apps/garage/docs/operations/runbook.md` covers environment variables, backups and the restore drill, monitoring (`GET /api/health`, Sentry), incidents and DPDP notes.
+
+## Working rules
+
+- Shared code lives in `packages/`; import it as `@bms-carvolf/<package>/<entry>`. A new dependency goes into the app or package that imports it.
+- Schema and migrations change only in `packages/database`. Run `pnpm db:generate` and commit the SQL; never edit an applied migration.
+- Some code is still copied in both apps: `src/server/auth`, `src/app/globals.css`, `src/config/status.ts`, and the layout, forms and data-table components. Change it in `apps/garage`, then port it to `apps/volfconsole` in the same commit.
+- Authorization changes update `docs/security/rbac-permission-matrix.md` in the same change.
+- Use `pnpm` only; never add a `package-lock.json`.
 
 ## Read first
 
-- `docs/architecture/adr/0001-monorepo-and-modular-monolith.md` covers the current state, the decision and the phase plan.
-- `docs/security/rbac-permission-matrix.md` lists roles, rights and scopes, plus the open security gaps.
-- `apps/garage/CLAUDE.md` and `apps/volfconsole/CLAUDE.md` hold each app's non-negotiable rules.
+- `docs/architecture/adr/0001-monorepo-and-modular-monolith.md`: the monorepo decision and the phase plan.
+- `docs/security/rbac-permission-matrix.md`: roles, rights, scopes, security progress and open gaps.
+- `apps/garage/docs/README.md`: product, data model, design system and operations docs, with an index.
+- `apps/garage/CLAUDE.md` and `apps/volfconsole/CLAUDE.md`: each app's non-negotiable rules.
+
+## Open items
+
+- Email through Resend (invites, password reset, offer emails); needed before the pilot.
+- Console hand-over: move the remaining console screens into `apps/volfconsole` and build the console from there (ADR 0001, phase 4). Open Garage support mode needs a support-token hand-over between the two domains first.
+- Product decisions on the RBAC matrix: G7 (default branch for unassigned staff) and G9 (which console garage operations become Super-Admin-only).

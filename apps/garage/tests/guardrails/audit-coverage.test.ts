@@ -12,6 +12,8 @@ const NOT_AUDITED: Record<string, string> = {
   "src/features/notifications/actions.ts#markAllNotificationsReadAction": "marks the signed-in person's own notifications read; not business data",
   "src/features/ratings/public-actions.ts#submitRating": "public rating link, no signed-in person; the rating is kept with its time on job_rating",
   "src/features/platform/owner-emails/unsubscribe-actions.ts#unsubscribeGarage": "public link in an offer email, no signed-in person; the opt-out is kept with its time in garage_setting",
+  "src/features/account/two-factor-actions.ts#startMfaSetup":
+    "its only direct write is the rate-limit counter; Better Auth stores the set-up and the auth hooks record it in security_event (mfa_enrolled)",
 };
 
 describe("audit coverage guardrail", () => {
