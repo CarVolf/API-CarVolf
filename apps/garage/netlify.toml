@@ -11,3 +11,8 @@
 [build.environment]
   NODE_VERSION = "22"
   NEXT_TELEMETRY_DISABLED = "1"
+
+# Next.js runtime: turns server routes, server actions and middleware into Netlify Functions.
+# Declared here because sites created through the API do not get it attached automatically.
+[[plugins]]
+  package = "@netlify/plugin-nextjs"
