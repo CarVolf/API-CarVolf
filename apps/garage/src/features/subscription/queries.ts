@@ -1,7 +1,7 @@
 import "server-only";
 import { and, asc, desc, eq, gt, inArray, isNull, or } from "drizzle-orm";
 import { db } from "@/server/db";
-import { addon, garageAddon, garageChangeRequest, plan, planModule } from "@bms-carvolf/database/schema";
+import { addon, garageAddon, garageChangeRequest, plan, planAddon, planModule } from "@bms-carvolf/database/schema";
 import { requireModule } from "@/server/auth/session";
 import { ALWAYS_ON, CURRENT_RELEASE, MODULES, type ModuleKey } from "@bms-carvolf/config/modules";
 import { PLAN_REQUEST, type PlanRequestValue } from "@/features/platform/subscriptions";
@@ -11,7 +11,7 @@ import { garageUsage, liveSubscription } from "./usage";
 export async function getSubscriptionOverview() {
   const ctx = await requireModule("subscription");
   const g = ctx.garage.id;
-  const [live, usage, plans, modules, addons, mine, request] = await Promise.all([
+  const [live, usage, plans, modules, addons, planAddons, mine, request] = await Promise.all([
     liveSubscription(db, g),
     garageUsage(db, g),
     db
@@ -32,6 +32,7 @@ export async function getSubscriptionOverview() {
       .orderBy(asc(plan.sortOrder)),
     db.select({ planId: planModule.planId, key: planModule.moduleKey }).from(planModule),
     db.select({ id: addon.id, name: addon.name, unit: addon.unit, price: addon.price }).from(addon).where(eq(addon.isActive, true)).orderBy(asc(addon.name)),
+    db.select({ planId: planAddon.planId, addonId: planAddon.addonId }).from(planAddon),
     db
       .select({ addonId: garageAddon.addonId, quantity: garageAddon.quantity, endsAt: garageAddon.endsAt })
       .from(garageAddon)
@@ -61,7 +62,10 @@ export async function getSubscriptionOverview() {
     live,
     usage,
     plans: plans.map((p) => ({ ...p, modules: modulesFor(p.id) })),
-    addons: addons.map((a) => ({ ...a, active: mine.filter((m) => m.addonId === a.id).reduce((n, m) => n + m.quantity, 0) })),
+    // The garage's plan decides which add-ons it can buy; ones it already has stay listed.
+    addons: addons
+      .map((a) => ({ ...a, active: mine.filter((m) => m.addonId === a.id).reduce((n, m) => n + m.quantity, 0) }))
+      .filter((a) => a.active > 0 || planAddons.some((pa) => pa.planId === live?.planId && pa.addonId === a.id)),
     pendingRequest: request[0] ? { ...(request[0].requestedValue as PlanRequestValue), createdAt: request[0].createdAt } : null,
   };
 }

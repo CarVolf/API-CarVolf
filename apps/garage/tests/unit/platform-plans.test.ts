@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { ALWAYS_ON } from "@bms-carvolf/config/modules";
-import { addonSchema, discountedYearlyInput, matchingYearlyDiscount, normalisePlanModules, paiseToInput, parseSubscriptionFilters, planSchema, subscriptionMrr, type PlanInput } from "@/features/platform/plans/schemas";
+import { addonSchema, discountedYearlyInput, matchingYearlyDiscount, normalisePlanModules, paiseToInput, parseSubscriptionFilters, planFormSchema, planSchema, subscriptionMrr, type PlanInput } from "@/features/platform/plans/schemas";
 
 const form = (over: Partial<PlanInput> = {}): PlanInput => ({
   code: "Growth",
@@ -16,6 +16,7 @@ const form = (over: Partial<PlanInput> = {}): PlanInput => ({
   isPopular: false,
   isPublic: true,
   isActive: true,
+  addonIds: [],
   ...over,
 });
 
@@ -39,6 +40,13 @@ describe("plan form", () => {
     expect(issues({ priceMonthly: "29.999" })).toEqual(["priceMonthly"]);
     expect(issues({ maxStaff: "0" })).toEqual(["maxStaff"]);
     expect(issues({ trialDays: "120" })).toEqual(["trialDays"]);
+  });
+
+  it("keeps the ticked add-ons apart from the plan's own fields", () => {
+    const id = "0b7c4d1e-2f3a-4b5c-8d6e-7f8091a2b3c4";
+    expect(planFormSchema.parse(form({ addonIds: [id] })).addonIds).toEqual([id]);
+    expect(planSchema.parse(form({ addonIds: [id] }))).not.toHaveProperty("addonIds");
+    expect(planFormSchema.safeParse(form({ addonIds: ["not-an-id"] })).success).toBe(false);
   });
 
   it("requires an add-on price and a known unit", () => {

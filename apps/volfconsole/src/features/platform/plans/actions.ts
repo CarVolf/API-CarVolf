@@ -3,8 +3,8 @@
 import { db } from "@/server/db";
 import { assertPlatform, ForbiddenError } from "@/server/auth/session";
 import { fieldErrorsFrom, type ActionResult } from "@/lib/action";
-import { addonSchema, planAccessSchema, planSchema, type AddonInput, type PlanAccessInput, type PlanInput } from "./schemas";
-import { createPlan, deleteAddon, PlanAccessImpactError, PlanError, saveAddon, savePlanModules, updatePlan } from "./service";
+import { addonSchema, planAccessSchema, planFormSchema, type AddonInput, type PlanAccessInput, type PlanInput } from "./schemas";
+import { createPlan, deleteAddon, PlanAccessImpactError, PlanError, saveAddon, savePlanAddons, savePlanModules, updatePlan } from "./service";
 
 /*
  * Pricing, plan access and add-on edits are Super Admin only; Admins with the Plans area
@@ -22,10 +22,14 @@ function handled(err: unknown): ActionResult<never> {
 export async function savePlanAction(id: string | null, input: PlanInput): Promise<ActionResult<{ id: string }>> {
   try {
     const ctx = await assertPlatform("plans", { superAdmin: true });
-    const parsed = planSchema.safeParse(input);
+    const parsed = planFormSchema.safeParse(input);
     if (!parsed.success) return { ok: false, message: CHECK_FIELDS, fieldErrors: fieldErrorsFrom(parsed.error) };
-    const v = parsed.data;
-    const saved = await db.transaction(async (tx) => (id ? (await updatePlan(tx, ctx, id, v), id) : createPlan(tx, ctx, v)));
+    const { addonIds, ...v } = parsed.data;
+    const saved = await db.transaction(async (tx) => {
+      const planId = id ? (await updatePlan(tx, ctx, id, v), id) : await createPlan(tx, ctx, v);
+      if (addonIds) await savePlanAddons(tx, ctx, planId, addonIds);
+      return planId;
+    });
     return { ok: true, data: { id: saved }, message: id ? `${v.name} saved.` : `${v.name} created. Choose its modules in Plan Access.` };
   } catch (err) {
     return handled(err);

@@ -378,7 +378,7 @@ Feed of staff events (checked in, sent to QC, invoice raised, payment received, 
 - **Plan Access:** module × plan matrix.
 - **Subscriptions:** garage, plan, MRR, renewal, seats used, status.
 - **Add-ons:** catalogue.
-- **Data:** `plan`, `plan_module`, `addon`, `garage_subscription`.
+- **Data:** `plan`, `plan_module`, `addon`, `plan_addon`, `garage_subscription`.
 
 ### 8.4 Garage Features
 *`/admin/features`*

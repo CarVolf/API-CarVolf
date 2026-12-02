@@ -10,17 +10,21 @@ import { Checkbox } from "@bms-carvolf/ui/checkbox";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@bms-carvolf/ui/dialog";
 import { Input } from "@bms-carvolf/ui/input";
 import { Textarea } from "@bms-carvolf/ui/textarea";
+import { formatINR } from "@bms-carvolf/utils/format";
 import { FormField } from "@/components/forms/form-field";
 import { SelectInput } from "@/components/forms/fields";
 import { PresenceFor } from "@bms-carvolf/ui/presence-for";
 import { savePlanAction } from "./actions";
-import { discountedYearlyInput, matchingYearlyDiscount, paiseToInput, planSchema, YEARLY_DISCOUNTS, type PlanInput } from "./schemas";
+import { ADDON_UNIT_LABELS, discountedYearlyInput, matchingYearlyDiscount, paiseToInput, planFormSchema, YEARLY_DISCOUNTS, type PlanInput } from "./schemas";
 import type { PlanRow } from "./queries";
 
 export type EditablePlan = Pick<
   PlanRow,
-  "id" | "code" | "name" | "description" | "priceMonthly" | "priceYearly" | "maxBranches" | "maxStaff" | "maxVehiclesPerMonth" | "trialDays" | "sortOrder" | "isPopular" | "isPublic" | "isActive" | "everUsed"
+  "id" | "code" | "name" | "description" | "priceMonthly" | "priceYearly" | "maxBranches" | "maxStaff" | "maxVehiclesPerMonth" | "trialDays" | "sortOrder" | "isPopular" | "isPublic" | "isActive" | "everUsed" | "addonIds"
 >;
+
+/** An add-on a plan can offer, for the Add-ons checkboxes. */
+export type PlanAddonOption = { id: string; name: string; unit: string; price: number; isActive: boolean };
 
 const num = (v: number | null) => (v == null ? "" : String(v));
 
@@ -35,20 +39,20 @@ const DISCOUNT_OPTIONS = [
  * Mounts the plan dialog for ?edit=new|<id> (an unknown id opens nothing) and keeps it on
  * screen while it animates out after the param is cleared.
  */
-export function PlanDialogHost({ edit, plan, nextSortOrder }: { edit: string | null; plan: EditablePlan | null; nextSortOrder: number }) {
+export function PlanDialogHost({ edit, plan, nextSortOrder, addons }: { edit: string | null; plan: EditablePlan | null; nextSortOrder: number; addons: PlanAddonOption[] }) {
   const target = useMemo(() => (edit && (edit === "new" || plan) ? { key: edit, plan } : null), [edit, plan]);
-  return <PresenceFor value={target}>{(t, open) => <PlanDialog key={t.key} plan={t.plan} nextSortOrder={nextSortOrder} open={open} />}</PresenceFor>;
+  return <PresenceFor value={target}>{(t, open) => <PlanDialog key={t.key} plan={t.plan} nextSortOrder={nextSortOrder} addons={addons} open={open} />}</PresenceFor>;
 }
 
 /** Create (plan null) or edit a plan. Closing clears the param. */
-function PlanDialog({ plan, nextSortOrder, open }: { plan: EditablePlan | null; nextSortOrder: number; open: boolean }) {
+function PlanDialog({ plan, nextSortOrder, addons, open }: { plan: EditablePlan | null; nextSortOrder: number; addons: PlanAddonOption[]; open: boolean }) {
   const router = useRouter();
   const pathname = usePathname();
   const [pending, startTransition] = useTransition();
   // Close at once; the URL catches up when the navigation lands.
   const [closing, setClosing] = useState(false);
   const form = useForm<PlanInput>({
-    resolver: zodResolver(planSchema, undefined, { raw: true }) as never,
+    resolver: zodResolver(planFormSchema, undefined, { raw: true }) as never,
     defaultValues: plan
       ? {
           code: plan.code,
@@ -64,8 +68,9 @@ function PlanDialog({ plan, nextSortOrder, open }: { plan: EditablePlan | null; 
           isPopular: plan.isPopular,
           isPublic: plan.isPublic,
           isActive: plan.isActive,
+          addonIds: plan.addonIds,
         }
-      : { code: "", name: "", description: "", priceMonthly: "", priceYearly: "", maxBranches: "", maxStaff: "", maxVehiclesPerMonth: "", trialDays: "14", sortOrder: String(nextSortOrder), isPopular: false, isPublic: true, isActive: true },
+      : { code: "", name: "", description: "", priceMonthly: "", priceYearly: "", maxBranches: "", maxStaff: "", maxVehiclesPerMonth: "", trialDays: "30", sortOrder: String(nextSortOrder), isPopular: false, isPublic: true, isActive: true, addonIds: addons.filter((a) => a.isActive).map((a) => a.id) },
   });
   const { register, handleSubmit, setError, control, formState, getValues, setValue } = form;
   const errors = formState.errors;
@@ -198,6 +203,40 @@ function PlanDialog({ plan, nextSortOrder, open }: { plan: EditablePlan | null; 
             {flag("isPopular", "Popular", "Highlighted on the plan cards.")}
             {flag("isPublic", "Public", "Garages can pick it themselves.")}
             {flag("isActive", "Active", "Inactive plans can't be chosen; current garages keep them.")}
+          </div>
+          <div role="group" aria-labelledby="plan-addons-label" className="flex flex-col gap-3 border-t border-border pt-4">
+            <div>
+              <p id="plan-addons-label" className="text-sm font-medium text-foreground">Add-ons</p>
+              <p className="text-sm text-muted-foreground">Extras garages on this plan can buy. Garages keep add-ons they already have.</p>
+            </div>
+            {addons.length === 0 ? (
+              <p className="text-sm text-muted-foreground">No add-ons yet. Create them under Add-ons.</p>
+            ) : (
+              <Controller
+                control={control}
+                name="addonIds"
+                render={({ field }) => {
+                  const ticked = new Set(field.value ?? []);
+                  const toggle = (id: string, on: boolean) => field.onChange(on ? [...ticked, id] : [...ticked].filter((x) => x !== id));
+                  return (
+                    <div className="grid gap-3 sm:grid-cols-2">
+                      {addons.map((a) => (
+                        <label key={a.id} className="flex items-start gap-2 text-sm text-foreground">
+                          <Checkbox className="mt-0.5" checked={ticked.has(a.id)} onCheckedChange={(v) => toggle(a.id, Boolean(v))} />
+                          <span>
+                            <span className="text-sm font-medium">{a.name}</span>
+                            <span className="block text-muted-foreground tabular-nums">
+                              {formatINR(a.price / 100)} {(ADDON_UNIT_LABELS[a.unit] ?? a.unit).toLowerCase()}
+                              {a.isActive ? "" : " · Inactive"}
+                            </span>
+                          </span>
+                        </label>
+                      ))}
+                    </div>
+                  );
+                }}
+              />
+            )}
           </div>
         </form>
         <DialogFooter>

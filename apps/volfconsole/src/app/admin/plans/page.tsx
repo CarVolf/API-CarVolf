@@ -10,7 +10,7 @@ import { requirePlatform } from "@/server/auth/session";
 import { PlanDialogHost } from "@/features/platform/plans/plan-dialog";
 import { PlanRowMenu } from "@/features/platform/plans/plan-row-menu";
 import { PlansHeader } from "@/features/platform/plans/plans-nav";
-import { listPlans } from "@/features/platform/plans/queries";
+import { listAddons, listPlans } from "@/features/platform/plans/queries";
 import { activeState, planBadge, visibilityState } from "@/config/status";
 
 export const metadata: Metadata = { title: "Plans" };
@@ -22,7 +22,7 @@ export default async function PlansPage({ searchParams }: PageProps<"/admin/plan
   const ctx = await requirePlatform("plans");
   const canEdit = ctx.platform.role === "super_admin";
   const sp = await searchParams;
-  const plans = await listPlans();
+  const [plans, addons] = await Promise.all([listPlans(), canEdit ? listAddons() : Promise.resolve([])]);
   const edit = canEdit && typeof sp.edit === "string" ? sp.edit : null;
   const editing = edit && edit !== "new" ? (plans.find((p) => p.id === edit) ?? null) : null;
   const nextSortOrder = Math.min(99, plans.reduce((m, p) => Math.max(m, p.sortOrder + 1), 0));
@@ -105,7 +105,7 @@ export default async function PlansPage({ searchParams }: PageProps<"/admin/plan
           </Table>
         )}
       </div>
-      <PlanDialogHost edit={edit} plan={editing} nextSortOrder={nextSortOrder} />
+      <PlanDialogHost edit={edit} plan={editing} nextSortOrder={nextSortOrder} addons={addons.map(({ id, name, unit, price, isActive }) => ({ id, name, unit, price, isActive }))} />
     </>
   );
 }

@@ -38,6 +38,7 @@ describe.skipIf(!url)("platform plans and garage features (integration)", () => 
   const code = `t${stamp}`;
   let planId = "";
   let garageId = "";
+  let addonId = "";
 
   let plans: typeof import("@/features/platform/plans/actions");
   let planQueries: typeof import("@/features/platform/plans/queries");
@@ -81,8 +82,12 @@ describe.skipIf(!url)("platform plans and garage features (integration)", () => 
   afterAll(async () => {
     if (garageId) await db.delete(schema.garage).where(eq(schema.garage.id, garageId));
     if (oldPlanId) await db.delete(schema.plan).where(eq(schema.plan.id, oldPlanId));
+    if (addonId) {
+      await db.delete(schema.activityLog).where(and(eq(schema.activityLog.entityType, "addon"), eq(schema.activityLog.entityId, addonId)));
+      await db.delete(schema.addon).where(eq(schema.addon.id, addonId));
+    }
     if (planId) {
-      await db.delete(schema.activityLog).where(and(inArray(schema.activityLog.entityType, ["plan", "plan_module"]), eq(schema.activityLog.entityId, planId)));
+      await db.delete(schema.activityLog).where(and(inArray(schema.activityLog.entityType, ["plan", "plan_module", "plan_addon"]), eq(schema.activityLog.entityId, planId)));
       await db.delete(schema.plan).where(eq(schema.plan.id, planId));
     }
     await db.delete(schema.user).where(inArray(schema.user.id, [superId, adminId, staffUserId]));
@@ -106,6 +111,37 @@ describe.skipIf(!url)("platform plans and garage features (integration)", () => 
 
     auth.ctx = { user: { id: staffUserId, name: "Imran Khan", email: "x@example.test" }, platform: null };
     expect(await plans.savePlanAction(planId, planForm({ priceMonthly: "1" }))).toMatchObject({ ok: false });
+  });
+
+  it("offers a new add-on on every plan and lets each plan untick it", async () => {
+    asSuper();
+    const planAddons = async (id: string) => (await db.select({ a: schema.planAddon.addonId }).from(schema.planAddon).where(eq(schema.planAddon.planId, id))).map((r) => r.a);
+    const created = await plans.saveAddonAction(null, { code: `a${stamp}`, name: "Extra Branch", unit: "branch", price: "999", isActive: true });
+    expect(created).toMatchObject({ ok: true });
+    addonId = created.ok ? created.data.id : "";
+    expect(await planAddons(planId)).toContain(addonId);
+
+    // Saving without the add-on list keeps it; an empty list unticks it, and the log says so.
+    expect(await plans.savePlanAction(planId, planForm())).toMatchObject({ ok: true });
+    expect(await planAddons(planId)).toContain(addonId);
+    expect(await plans.savePlanAction(planId, planForm({ addonIds: [] }))).toMatchObject({ ok: true });
+    expect(await planAddons(planId)).not.toContain(addonId);
+    const [log] = await db.select().from(schema.activityLog).where(and(eq(schema.activityLog.entityType, "plan_addon"), eq(schema.activityLog.entityId, planId)));
+    expect(log?.summary).toContain("removed Extra Branch");
+    expect((await planQueries.listPlans()).find((p) => p.id === planId)?.addonIds).toEqual([]);
+
+    // A new plan starts with every active add-on.
+    const other = await plans.savePlanAction(null, planForm({ code: `n${stamp}`, name: `New Plan ${stamp}` }));
+    const otherId = other.ok ? other.data.id : "";
+    try {
+      expect(await planAddons(otherId)).toContain(addonId);
+    } finally {
+      await db.delete(schema.activityLog).where(and(eq(schema.activityLog.entityType, "plan"), eq(schema.activityLog.entityId, otherId)));
+      await db.delete(schema.plan).where(eq(schema.plan.id, otherId));
+    }
+
+    expect(await plans.savePlanAction(planId, planForm({ addonIds: [addonId] }))).toMatchObject({ ok: true });
+    expect(await planAddons(planId)).toEqual([addonId]);
   });
 
   it("rewrites plan_module on save and warns before taking a module away from garages", async () => {

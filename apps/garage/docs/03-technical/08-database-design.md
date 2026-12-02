@@ -58,7 +58,7 @@ The 69 tables fall into nine domains, one schema file each.
 | Domain (file) | Scope | Tables |
 | --- | --- | --- |
 | Identity (`auth.ts`) | Global | user, account, session, verification, rate_limit |
-| Platform and masters (`platform.ts`) | Global, CarVolf-owned | platform_admin, platform_setting, plan, plan_module, plan_service, addon, state, city, vehicle_make, vehicle_model, vehicle_variant, service_category, service_master, part_category_master, part_brand_master |
+| Platform and masters (`platform.ts`) | Global, CarVolf-owned | platform_admin, platform_setting, plan, plan_module, plan_service, addon, plan_addon, state, city, vehicle_make, vehicle_model, vehicle_variant, service_category, service_master, part_category_master, part_brand_master |
 | Tenancy (`tenancy.ts`) | Garage | garage, garage_subscription, garage_addon, garage_module_override, garage_setting, garage_change_request, branch, bay, role, staff, staff_branch, staff_attendance, garage_service, tax_rate |
 | CRM (`crm.ts`) | Garage | customer, vehicle, vehicle_ownership |
 | Service (`service.ts`) | Garage (+ branch via job) | job, job_event, inspection, inspection_item, estimate, estimate_line, work_order, work_order_task, work_order_line, work_order_recommendation, qc_check, qc_check_item, delivery, gate_pass, rwr_case |
@@ -101,6 +101,7 @@ erDiagram
   user ||--o| platform_admin : "may be"
   user ||--o{ staff : "works as (one per garage)"
   plan ||--o{ plan_module : includes
+  plan ||--o{ plan_addon : offers
   plan ||--o{ garage_subscription : "sold as"
   garage ||--o{ garage_subscription : has
   garage ||--o{ garage_module_override : has
@@ -184,6 +185,7 @@ Scope: **G** global, **T** tenant root (has `garage_id`), **TB** tenant and bran
 | DB-009 | plan_module | Platform | G | | Modules included in a plan |
 | DB-010 | plan_service | Platform | G | | Master services included in a plan |
 | DB-011 | addon | Platform | G | | Add-on catalogue |
+| DB-011a | plan_addon | Platform | G | | Add-ons garages on a plan can buy |
 | DB-012 | state | Master | G | | Indian states with GST codes |
 | DB-013 | city | Master | G | | Cities per state |
 | DB-014 | vehicle_make | Master | G | | Makes |
