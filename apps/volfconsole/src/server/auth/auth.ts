@@ -24,6 +24,9 @@ const hookHeaders = (ctx: { headers?: HeadersInit; request?: Request }) => new H
  * Identity only: users, sessions, passwords. Authorisation (garage roles, platform
  * areas, plan gating) lives in src/server/auth/session.ts.
  */
+/** How long "Trust this device" skips the code on one browser. */
+export const TRUSTED_DEVICE_DAYS = 30;
+
 function createAuth() {
   const production = env.NODE_ENV === "production";
   // This app's own cookie name, signing key and session lifetime (G1, docs/security/rbac-permission-matrix.md).
@@ -122,10 +125,9 @@ function createAuth() {
           return;
         }
         if (policy.mfa === "required") {
-          // Two-step sign-in is compulsory here (G11): it can't be switched off, and no device is
-          // trusted to skip it. The console's sessions end within 12 hours anyway.
+          // Two-step sign-in is compulsory here (G11): it can't be switched off. A device the person
+          // chose to trust skips the code for TRUSTED_DEVICE_DAYS (see the sign-in hook below).
           if (ctx.path === "/two-factor/disable") throw new APIError("FORBIDDEN", { message: MFA_CANT_DISABLE });
-          if (MFA_VERIFY_PATHS.has(ctx.path ?? "") && ctx.body?.trustDevice) throw new APIError("BAD_REQUEST", { message: "This app doesn't remember devices. Enter a code each time you sign in." });
         }
         if (ctx.path !== "/sign-in/email") return;
         /*
@@ -169,16 +171,23 @@ function createAuth() {
           // The code completes a sign-in: the app's access rule applies now, as after a password.
           if (path === "/two-factor/verify-backup-code") await recordSecurityEventSafely({ event: "mfa_backup_code_used", userId: created.user.id, headers: hookHeaders(ctx) });
           await admitOrRefuse(ctx, created, { mfa: path === "/two-factor/verify-backup-code" ? "backup_code" : "totp" });
+          if (ctx.body?.trustDevice === true) await recordSecurityEventSafely({ event: "mfa_device_trusted", userId: created.user.id, headers: hookHeaders(ctx), detail: { days: TRUSTED_DEVICE_DAYS } });
           return;
         }
 
         if (path !== "/sign-in/email") return;
         const created = ctx.context.newSession;
         if (created && policy.mfa === "required" && (created.user as { twoFactorEnabled?: boolean | null }).twoFactorEnabled) {
-          // Password right, and this account signs in with a code too. This hook runs before the
-          // two-factor plugin's, which deletes this session and asks for the code; access is
-          // checked, and the sign-in recorded, once the code is accepted.
-          await recordSecurityEventSafely({ event: "mfa_challenge", userId: created.user.id, headers: hookHeaders(ctx) });
+          if (await codeRequired(ctx)) {
+            // Password right, and this account signs in with a code too. This hook runs before the
+            // two-factor plugin's, which deletes this session and asks for the code; access is
+            // checked, and the sign-in recorded, once the code is accepted.
+            await recordSecurityEventSafely({ event: "mfa_challenge", userId: created.user.id, headers: hookHeaders(ctx) });
+            return;
+          }
+          // A device this person trusted with a code: the plugin keeps the session (and renews the
+          // trust), so the access rule applies here, exactly as after a code.
+          await admitOrRefuse(ctx, created, { mfa: "trusted_device" });
           return;
         }
         if (created) {
@@ -202,12 +211,25 @@ function createAuth() {
               backupCodeOptions: { amount: 10, length: 10 },
               // Five wrong codes lock the account's code check for 15 minutes.
               accountLockout: { enabled: true, maxFailedAttempts: 5, durationSeconds: 15 * 60 },
+              // "Trust this device": no code on this browser for 30 days, renewed at each sign-in.
+              // Disabling the admin, resetting their two-step sign-in or changing their password ends it.
+              trustDeviceMaxAge: TRUSTED_DEVICE_DAYS * 24 * 60 * 60,
             }),
           ]
         : []),
       nextCookies(), // must stay last
     ],
   });
+}
+
+/**
+ * Whether this password sign-in still needs a code, as the two-factor plugin decides it (false when
+ * the browser carries a valid trusted-device cookie for this account). Unknown means a code.
+ */
+async function codeRequired(ctx: HookCtx): Promise<boolean> {
+  const plugin = ctx.context.getPlugin?.("two-factor") as { shouldRequireTwoFactor?: (c: HookCtx) => Promise<boolean> } | null | undefined;
+  if (typeof plugin?.shouldRequireTwoFactor !== "function") return true;
+  return plugin.shouldRequireTwoFactor(ctx).catch(() => true);
 }
 
 /** Endpoints that complete two-step sign-in with a code. */

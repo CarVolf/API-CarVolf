@@ -12,6 +12,7 @@ import { recordSecurityEvent } from "@/server/auth/security-events";
 import { limitByUser, RATE_LIMITS, tooManyMessage } from "@/server/rate-limit";
 import { fieldErrorsFrom, type ActionResult } from "@/lib/action";
 import { changePasswordSchema, type ChangePasswordInput } from "./schemas";
+import { forgetTrustedDevices } from "@/server/auth/revoke";
 
 /**
  * Swap a temporary password for the person's own. The temporary one must be typed again, so
@@ -42,6 +43,8 @@ export async function changeTemporaryPassword(input: ChangePasswordInput): Promi
       .delete(session)
       .where(current ? and(eq(session.userId, ctx.user.id), ne(session.id, current.session.id)) : eq(session.userId, ctx.user.id))
       .returning({ id: session.id });
+    // A new password also ends "Trust this device": the next console sign-in asks for a code.
+    await forgetTrustedDevices(tx, [ctx.user.id]);
     await recordSecurityEvent(tx, { event: "password_changed", userId: ctx.user.id, detail: { replacedTemporary: true, otherSessionsEnded: ended.length } });
     await logActivity(tx, { user: ctx.user, garage: ctx.garage, staff: ctx.staff }, {
       action: "update",

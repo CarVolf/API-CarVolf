@@ -240,14 +240,14 @@ key, so the garage app could not check a console code anyway).
 | Sign-in, not set up | Password gives a session that opens only `/two-factor` (set-up); every other page redirects there and every action refuses, like the temporary-password gate. |
 | Set-up | Password again, scan the QR code (or type the key), confirm with a first code, then the 10 one-time backup codes are shown once (copy or download). |
 | Turning it off | Refused (`/two-factor/disable` returns 403 on the console). |
-| "Remember this device" | Refused; a code is asked at every sign-in (sessions last 12 hours at most). |
+| "Trust this device" | Optional checkbox on the code step (added 2026-12-02, user decision). Ticked, that browser skips the code for 30 days, renewed at each sign-in there; the password is still needed and the access rule (G3) still runs, so a disabled admin is refused. Disabling the admin, resetting their two-step sign-in, or any password change forgets all their trusted devices (`forgetTrustedDevices`, `src/server/auth/revoke.ts`). |
 | Wrong codes | 5 wrong codes lock the code check for 15 minutes. |
-| Audit (`security_event`) | `mfa_challenge`, `mfa_failed` (attributed to the account mid sign-in), `mfa_enrolled`, `mfa_backup_code_used`, `mfa_backup_codes_regenerated`, then `sign_in` with `{ mfa: "totp" | "backup_code" }`. |
+| Audit (`security_event`) | `mfa_challenge`, `mfa_failed` (attributed to the account mid sign-in), `mfa_enrolled`, `mfa_backup_code_used`, `mfa_backup_codes_regenerated`, `mfa_device_trusted`, then `sign_in` with `{ mfa: "totp" | "backup_code" | "trusted_device" }`. |
 
 - Schema: `user.two_factor_enabled`, table `two_factor` (migration 0027, additive). The TOTP secret
   and backup codes are stored encrypted (asserted in tests).
 - Tests: `apps/garage/tests/integration/security-mfa.test.ts` drives the real endpoints (enrol,
-  challenge, wrong code, backup code reuse, disable and trust-device refused);
+  challenge, wrong code, backup code reuse, disable refused, trusted device skip and its revocation);
   `security-app-boundary.test.ts` covers the set-up gate. Checked in the browser end to end on a
   throwaway console (set-up, gate, code step, wrong code, success), then removed.
 - **Rollout:** every existing console admin is sent to set-up at their first sign-in after release.

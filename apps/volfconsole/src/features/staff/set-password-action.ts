@@ -13,6 +13,7 @@ import { fieldErrorsFrom, type ActionResult } from "@/lib/action";
 import { hashInviteToken, inviteIdentifier } from "./invite-token";
 import { activatePlatformInvite } from "@/features/platform/admins/activation";
 import { setPasswordSchema, type SetPasswordInput } from "./schemas";
+import { forgetTrustedDevices } from "@/server/auth/revoke";
 
 const INVALID = "This link has expired or was already used. Ask whoever sent it for a new one.";
 
@@ -69,6 +70,8 @@ export async function setPasswordFromInvite(input: SetPasswordInput): Promise<Ac
     }
     // A new password signs out every existing session for this person, in both apps.
     const ended = await tx.delete(session).where(eq(session.userId, uid)).returning({ id: session.id });
+    // A new password also ends "Trust this device": the next console sign-in asks for a code.
+    await forgetTrustedDevices(tx, [uid]);
     await recordSecurityEvent(tx, { event: "password_changed", userId: uid, detail: { via: "invite_link", sessionsEnded: ended.length } });
     return true;
   });
