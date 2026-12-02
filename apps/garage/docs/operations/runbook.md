@@ -123,9 +123,9 @@ Two branches, two hosts. `main` deploys to Vercel (production). `pre-production`
 | The Netlify build refuses to run without `CARVOLF_DEPLOY=pre-production`, set only on the Netlify sites | `scripts/netlify-build.sh` |
 | Pre-production uses a separate Neon branch with demo data, never production data | Netlify environment variables |
 
-**Database (once).** In the Neon project, create a branch `pre-production` from `main` with **schema only** (no data), so no customer records reach testing. From a terminal, apply migrations and seed demo data against its direct URL: `DATABASE_URL=<direct URL> npm run db:migrate`, then `npm run db:seed` and `npm run db:demo` with `SEED_DEMO_USERS=true` and a test `SEED_OWNER_EMAIL`/`SEED_OWNER_PASSWORD`. After that, the garage site's build applies new migrations on every push to `pre-production`.
+**Database (once, done 1 Dec 2026).** In the production Neon project (`carvolf-crm-db`), branch `pre-production` was created from `main` with **schema only**, so no customer records reach testing. A schema-only branch copies the tables but not Drizzle's migration journal, so its `neondb` can't be migrated; the sites use a separate empty database on that branch, `carvolf_preprod`, built from migration 0000. To rebuild it: create the database, then with its direct URL run `npm run db:migrate` and `npm run db:seed` with `SEED_DEMO_USERS=true` and the test logins from `.env.preprod.local` (gitignored). `npm run db:demo` refuses any non-local database, so pre-production has the seed only. From India, set `NODE_OPTIONS=--network-family-autoselection-attempt-timeout=3000` to reach Neon in US East. After that, the garage site's build applies new migrations on every push to `pre-production`.
 
-**Sites (once).** Netlify → Add new site → import from GitHub:
+**Sites (once, done 1 Dec 2026).** Netlify team `carvolf`: `carvolf-preprod-garage` (https://carvolf-preprod-garage.netlify.app) and `carvolf-preprod-console` (https://carvolf-preprod-console.netlify.app). Each is linked to GitHub under Site configuration → Build & deploy → Link repository:
 
 | Setting | Garage site | Console site |
 | --- | --- | --- |
