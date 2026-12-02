@@ -8,6 +8,7 @@
     "vercel-build": "sh scripts/vercel-migrate.sh && next build",
     "start": "next start",
     "lint": "eslint",
+    "typegen": "next typegen",
     "typecheck": "tsc --noEmit",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
