@@ -1,6 +1,6 @@
 # Phase 6: moving deployments to BMS-CarVolf
 
-Status: plan, 2026-12-02. Nothing here has been done yet except where marked.
+Status: **superseded 2026-12-02.** On the owner's decision the old Vercel projects (`carvolf-bos`, `carvolf-console`, `bms-carvolf`) and Neon projects (`carvolf-crm-db`, `neon-apricot-island`) were deleted without a data migration, after a logical backup to the owner's machine (`~/CarVolf-backups/2026-12-02-before-delete`). Production now runs from `BMS-CarVolf` `main` on Vercel `cvbms-garage` / `cvbms-volfconsole` with a new, empty Neon project `bms-carvolf`; development runs on Netlify from `development`. The rest of this page is the original plan, kept for the record.
 
 Production (Vercel) and testing (Netlify, formerly pre-production, now the `development` branch) still build from the old repositories
 `CarVolf/CVBMS-Garage` and `CarVolf/CVBMS-VolfConsole`. This moves both to the monorepo

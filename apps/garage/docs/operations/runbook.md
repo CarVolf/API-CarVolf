@@ -123,7 +123,7 @@ Two environments, two hosts, never mixed. `main` is production and deploys to **
 | The Netlify build refuses to run without `CARVOLF_DEPLOY=development`, set only on the Netlify sites | `scripts/netlify-build.sh` |
 | Development uses a separate Neon branch with demo data, never production data | Netlify environment variables |
 
-**Database (once, done 1 Dec 2026).** In the production Neon project (`carvolf-crm-db`), branch `pre-production` was created from `main` with **schema only**, so no customer records reach testing. The Neon branch keeps that name; it is the development database. A schema-only branch copies the tables but not Drizzle's migration journal, so its `neondb` can't be migrated; the sites use a separate empty database on that branch, `carvolf_preprod`, built from migration 0000. To rebuild it: create the database, then with its direct URL run `pnpm exec drizzle-kit migrate` and `pnpm db:seed` (in `apps/garage`) with `SEED_DEMO_USERS=true` and the test logins from `.env.preprod.local` (gitignored). `pnpm db:demo` refuses any non-local database, so development has the seed only. From India, set `NODE_OPTIONS=--network-family-autoselection-attempt-timeout=3000` to reach Neon in US East. After that, the garage site's build applies new migrations on every push to `development`.
+**Database (done 2 Dec 2026).** Neon project `bms-carvolf` (Singapore, `aws-ap-southeast-1`, the nearest Neon region to Vercel's `bom1`). Branch `main` is production; branch `development` is this environment's database, with demo data only. It was migrated and seeded with `SEED_DEMO_USERS=true` and the test logins from `.env.preprod.local` (gitignored). To rebuild it, reset the `development` branch from `main` in Neon, then from `apps/garage` with its direct URL run `pnpm exec drizzle-kit migrate` and `pnpm db:seed` with `SEED_DEMO_USERS=true`. `pnpm db:demo` refuses any non-local database. After that, the garage site's build applies new migrations on every push to `development`.
 
 **Sites.** Netlify team `carvolf`, one site per app, each linked to GitHub under Site configuration → Build & deploy → Link repository:
 
@@ -141,7 +141,7 @@ Environment variables (both sites unless noted). Never copy a production value:
 | --- | --- |
 | `CARVOLF_DEPLOY` | `development` |
 | `APP_SURFACE` | `garage` / `console` |
-| `DATABASE_URL` | Development database (Neon branch `pre-production`), **pooled** URL |
+| `DATABASE_URL` | Neon project `bms-carvolf`, branch `development`, **pooled** URL |
 | `DATABASE_URL_UNPOOLED` | Same database, direct URL (garage site, for migrations) |
 | `BETTER_AUTH_SECRET` | A new value (`openssl rand -base64 32`), not production's |
 | `BETTER_AUTH_URL` | The site's own `https://….netlify.app` address |
