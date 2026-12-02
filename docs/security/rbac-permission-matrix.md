@@ -283,3 +283,23 @@ Support mode is now a row in `support_grant` (migration 0028), not a garage id i
   (`SUPPORT_HANDOVER_READY = false` in `apps/volfconsole`). Production support mode runs where the
   console and garage screens share one deployment. The grant table is the basis for the hand-over:
   the console would create the grant and pass a one-time token to the garage app.
+
+### G8: review of the public server actions (done, 2026-12-02)
+
+The three server actions anyone can call without signing in, reviewed for token strength, expiry,
+single use, rate limits, input checks and what their answers reveal.
+
+| Action | Token | Expiry | Single use | Rate limit | Finding | Action taken |
+|---|---|---|---|---|---|---|
+| `setPasswordFromInvite` (invite / reset link) | 256-bit random, only its SHA-256 stored | 72 h | atomic `DELETE … RETURNING` | 10 / 15 min per IP, 5 / 15 min per person | **Medium:** consumed the link, then saved the password and ended sessions in separate steps; a failure in between lost the link without setting a password. Not in the audit trail. No tests. | One transaction for all of it; `password_changed` in `security_event`; tests for wrong/expired/reused token, two simultaneous submissions, the per-person limit and the session sign-out (`security-set-password.test.ts`) |
+| `submitRating` (customer rating link) | 144-bit random | none | one rating per visit, under a row lock | 20 / 15 min per IP, 5 / 15 min per link | **Low:** links never expire; the last-4-digits check allows ~480 guesses a day per link (the 144-bit token must be known first) | Recorded, not changed (product decision: e.g. expire after 30 days, lock a link after 10 wrong answers) |
+| `unsubscribeGarage` (offer email link) | HMAC-SHA256 of the garage id, 192 bits, constant-time compare | none (normal for unsubscribe links) | idempotent | 20 / 15 min per IP | **Medium, operational:** made by the console, checked by the garage app, both keyed with `BETTER_AUTH_SECRET`; if the two deployments hold different values, every link fails | New optional `LINK_SIGNING_SECRET` (same value in both deployments); falls back to `BETTER_AUTH_SECRET`, so links already sent keep working (`unsubscribe-signing.test.ts`) |
+
+Also noted, not changed:
+
+- **Low:** deactivating or deleting a garage staff member doesn't cancel a pending invite link, so
+  they can still set a password within 72 hours. It gives no access: sign-in needs an active staff
+  record (G3). Cancelling it safely needs care, because one invite link per person is shared by
+  garage and console invites.
+- Public pages outside this review (vehicle QR `/v/…`, rating page `/r/…`) read by unguessable
+  token and show no money or full contact details; worth the same review when touched.

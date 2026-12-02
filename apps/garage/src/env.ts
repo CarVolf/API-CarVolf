@@ -24,6 +24,12 @@ export const envSchema = z
     /** Connections per server instance. Keep small on Vercel (each function instance has its own pool); Neon's pooler fans in. */
     DB_POOL_MAX: z.coerce.number().int().min(1).max(50).default(10),
     BETTER_AUTH_SECRET: z.string().min(32, "Generate with: openssl rand -base64 32"),
+    /**
+     * Signs links that one deployment makes and another checks (unsubscribe links in offer emails:
+     * made by the console, opened on the garage app). Must be the same value in both deployments.
+     * Optional: without it, BETTER_AUTH_SECRET signs them, which then must match across deployments.
+     */
+    LINK_SIGNING_SECRET: optional.pipe(z.string().min(32, "Generate with: openssl rand -base64 32").optional()),
     BETTER_AUTH_URL: z.url(),
     /** Comma-separated request headers that carry the client IP, set by your proxy (not the client). */
     TRUSTED_IP_HEADERS: optional,
@@ -95,6 +101,11 @@ export function parseEnv(source: Record<string, string | undefined>): Env {
 }
 
 export const env: Env = lazyObject(() => parseEnv(process.env));
+
+/** Key for links made in one app and checked in the other (see LINK_SIGNING_SECRET). */
+export function linkSigningSecret(): string {
+  return env.LINK_SIGNING_SECRET ?? env.BETTER_AUTH_SECRET;
+}
 
 /** The garage app's public address: links for garages must open there, even when the console creates them. */
 export function garageAppUrl(): string {

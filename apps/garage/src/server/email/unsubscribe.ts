@@ -1,12 +1,14 @@
 import "server-only";
 import { createHmac, timingSafeEqual } from "node:crypto";
-import { env, garageAppUrl } from "@/env";
+import { garageAppUrl, linkSigningSecret } from "@/env";
 
 /*
  * Unsubscribe links for CarVolf's offers to garages: /unsubscribe?g=<garage id>&s=<signature>.
- * The HMAC (keyed by the auth secret) stops anyone unsubscribing other garages by guessing ids.
+ * The HMAC stops anyone unsubscribing other garages by guessing ids. The console makes these links
+ * and the garage app checks them, so the key must be the same in both deployments
+ * (linkSigningSecret: LINK_SIGNING_SECRET, else BETTER_AUTH_SECRET, so existing links keep working).
  */
-const sign = (garageId: string) => createHmac("sha256", env.BETTER_AUTH_SECRET).update(`unsubscribe:${garageId}`).digest("base64url").slice(0, 32);
+const sign = (garageId: string) => createHmac("sha256", linkSigningSecret()).update(`unsubscribe:${garageId}`).digest("base64url").slice(0, 32);
 
 export function unsubscribeUrl(garageId: string): string {
   const u = new URL("/unsubscribe", garageAppUrl());
