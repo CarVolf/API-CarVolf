@@ -10,3 +10,4 @@
 - Authorization changes follow `docs/security/rbac-permission-matrix.md`; update it in the same change.
 - Every new dependency goes into the app that imports it (pnpm will not hoist an undeclared one). Exact parity pins live in root `package.json` → `pnpm.overrides`.
 - Two environments: `main` is production (Vercel only), `development` is testing and staging (Netlify only). Commit and push to `development` first, test on Netlify, then merge into `main` to release. Never push `main` without asking.
+- Neon: `neon.ts` declares Postgres only (Better Auth stays; Neon Auth is off). `.neon` (gitignored, run `neon link` once) pins the development database branch `pre-production`. Run Neon CLI commands with `--no-env-pull` so they never overwrite the apps' `.env.local`, and never `neon checkout main` or `neon env pull` from production.

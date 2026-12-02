@@ -30,3 +30,4 @@ backups/
 # Logs
 npm-debug.log*
 .pnpm-debug.log*
+.neon
