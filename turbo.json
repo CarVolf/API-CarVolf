@@ -10,19 +10,26 @@
       "outputs": [".next/**", "!.next/cache/**", "dist/**"],
       "passThroughEnv": ["*"]
     },
+    "typegen": {
+      "outputs": [".next/types/**", "next-env.d.ts"]
+    },
     "typecheck": {
-      "dependsOn": ["^typecheck"],
-      "outputs": []
+      "dependsOn": ["^typecheck", "typegen"],
+      "outputs": [],
+      "tags": ["ci"]
     },
     "lint": {
-      "outputs": []
+      "outputs": [],
+      "tags": ["ci"]
     },
     "test": {
       "outputs": [],
+      "tags": ["ci"],
       "passThroughEnv": ["TEST_DATABASE_URL", "DATABASE_URL", "BETTER_AUTH_SECRET", "BETTER_AUTH_URL", "APP_SURFACE", "GARAGE_APP_URL"]
     },
     "check:design": {
-      "outputs": []
+      "outputs": [],
+      "tags": ["ci"]
     },
     "dev": {
       "cache": false,
