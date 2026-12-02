@@ -1,0 +1,10 @@
+{
+  "$schema": "https://turborepo.com/schema.json",
+  "extends": ["//"],
+  "tasks": {
+    // App tests need a migrated Postgres, which Vercel CI does not provide. GitHub Actions runs them.
+    "test": {
+      "tags": ["!ci"]
+    }
+  }
+}

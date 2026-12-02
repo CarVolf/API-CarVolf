@@ -19,7 +19,7 @@
     "db:generate": "pnpm --filter @bms-carvolf/database db:generate"
   },
   "devDependencies": {
-    "turbo": "2.5.8"
+    "turbo": "2.11.7"
   },
   "pnpm": {
     "overrides": {
