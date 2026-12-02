@@ -1,13 +1,13 @@
 import "server-only";
 import { and, asc, count, desc, eq, ilike, inArray, isNull, or, sql, type SQL } from "drizzle-orm";
 import { db } from "@/server/db";
-import { addon, garage, garageAddon, garageModuleOverride, garageSubscription, plan, planModule, staff } from "@bms-carvolf/database/schema";
+import { addon, garage, garageAddon, garageModuleOverride, garageSubscription, plan, planAddon, planModule, staff } from "@bms-carvolf/database/schema";
 import type { DbOrTx } from "@/server/db/types";
 import { subscriptionMrr, type SubscriptionFilters, type SubscriptionStatus } from "./schemas";
 
 const LIVE_SUBSCRIPTION = ["trialing", "active", "past_due"] as const;
 
-export type PlanRow = typeof plan.$inferSelect & { liveGarages: number; everUsed: boolean };
+export type PlanRow = typeof plan.$inferSelect & { liveGarages: number; everUsed: boolean; addonIds: string[] };
 
 export async function listPlans(conn: DbOrTx = db): Promise<PlanRow[]> {
   // tenant-scope: console plan usage counts subscriptions across all garages
@@ -22,11 +22,12 @@ export async function listPlans(conn: DbOrTx = db): Promise<PlanRow[]> {
       plan,
       liveGarages: sql<number>`coalesce(${live.n}, 0)::int`,
       everUsed: sql<boolean>`exists (select 1 from ${garageSubscription} where ${garageSubscription.planId} = ${plan.id})`,
+      addonIds: sql<string[]>`coalesce((select array_agg(${planAddon.addonId}::text) from ${planAddon} where ${planAddon.planId} = "plan"."id"), '{}'::text[])`,
     })
     .from(plan)
     .leftJoin(live, eq(live.planId, plan.id))
     .orderBy(asc(plan.sortOrder), asc(plan.name));
-  return rows.map((r) => ({ ...r.plan, liveGarages: r.liveGarages, everUsed: r.everUsed }));
+  return rows.map((r) => ({ ...r.plan, liveGarages: r.liveGarages, everUsed: r.everUsed, addonIds: r.addonIds }));
 }
 
 export type PlanAccessData = {

@@ -89,6 +89,20 @@ export const addon = pgTable("addon", {
   ...timestamps,
 });
 
+/** Which add-ons garages on a plan can buy. A new plan starts with every active add-on; a new add-on is added to every plan. */
+export const planAddon = pgTable(
+  "plan_addon",
+  {
+    planId: uuid()
+      .notNull()
+      .references(() => plan.id, { onDelete: "cascade" }),
+    addonId: uuid()
+      .notNull()
+      .references(() => addon.id, { onDelete: "cascade" }),
+  },
+  (t) => [primaryKey({ columns: [t.planId, t.addonId] }), index("plan_addon_addon_idx").on(t.addonId)],
+);
+
 /** Platform branding (Powered-by seal etc.). Single row keyed by "default". */
 /** One email a Super Admin sent from Emails (to Garage Admins or typed addresses), for the history. */
 export const ownerEmail = pgTable("owner_email", {

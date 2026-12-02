@@ -70,8 +70,13 @@ export const planSchema = z.object({
   isPublic: z.boolean(),
   isActive: z.boolean(),
 });
-export type PlanInput = z.input<typeof planSchema>;
 export type PlanValues = z.output<typeof planSchema>;
+/**
+ * The plan form: the plan's own fields plus the add-ons its garages can buy (saved to plan_addon).
+ * Left out, an edit keeps the plan's add-ons and a new plan gets every active one.
+ */
+export const planFormSchema = planSchema.extend({ addonIds: z.array(z.uuid()).max(200).optional() });
+export type PlanInput = z.input<typeof planFormSchema>;
 
 export const ADDON_UNITS = [
   { value: "month", label: "Per Month" },

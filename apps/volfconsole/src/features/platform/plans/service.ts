@@ -1,6 +1,6 @@
 import "server-only";
-import { and, eq, inArray, ne, notInArray, sql } from "drizzle-orm";
-import { addon, garage, garageAddon, garageModuleOverride, garageSubscription, plan, planModule } from "@bms-carvolf/database/schema";
+import { and, eq, inArray, isNull, ne, notInArray, sql } from "drizzle-orm";
+import { addon, garage, garageAddon, garageModuleOverride, garageSubscription, plan, planAddon, planModule } from "@bms-carvolf/database/schema";
 import type { DbOrTx, Tx } from "@/server/db/types";
 import { logPlatformActivity } from "@/server/platform-audit";
 import type { PlatformContext } from "@/server/auth/session";
@@ -52,6 +52,9 @@ export async function createPlan(tx: Tx, actor: PlatformActor, v: PlanValues) {
   const [row] = await tx.insert(plan).values(v).returning({ id: plan.id });
   // Always-on modules are recorded so the matrix and the garage side agree from day one.
   await tx.insert(planModule).values(normalisePlanModules([]).map((moduleKey) => ({ planId: row!.id, moduleKey })));
+  // A new plan offers every active add-on until the form says otherwise.
+  const addons = await tx.select({ id: addon.id }).from(addon).where(eq(addon.isActive, true));
+  if (addons.length) await tx.insert(planAddon).values(addons.map((a) => ({ planId: row!.id, addonId: a.id })));
   await audit(tx, actor, { action: "create", entityType: "plan", entityId: row!.id, summary: `Created plan ${v.name} (${v.code})`, after: v });
   return row!.id;
 }
@@ -131,6 +134,34 @@ export async function savePlanModules(tx: Tx, actor: PlatformActor, planId: stri
   return { added, removed };
 }
 
+/**
+ * Rewrite plan_addon for one plan: which add-ons its garages can buy. Add-ons a garage already
+ * has are not touched; unticking only stops new purchases on this plan.
+ */
+export async function savePlanAddons(tx: Tx, actor: PlatformActor, planId: string, addonIds: readonly string[]) {
+  const [p] = await tx.select({ id: plan.id, name: plan.name }).from(plan).where(eq(plan.id, planId));
+  if (!p) throw new PlanError("This plan no longer exists.");
+  const all = await tx.select({ id: addon.id, name: addon.name }).from(addon);
+  const known = new Map(all.map((a) => [a.id, a.name]));
+  const next = [...new Set(addonIds)].filter((id) => known.has(id));
+  const current = (await tx.select({ id: planAddon.addonId }).from(planAddon).where(eq(planAddon.planId, planId))).map((r) => r.id);
+  const added = next.filter((id) => !current.includes(id));
+  const removed = current.filter((id) => !next.includes(id));
+  if (added.length === 0 && removed.length === 0) return { added, removed };
+  if (removed.length) await tx.delete(planAddon).where(and(eq(planAddon.planId, planId), inArray(planAddon.addonId, removed)));
+  if (added.length) await tx.insert(planAddon).values(added.map((addonId) => ({ planId, addonId }))).onConflictDoNothing();
+  const names = (ids: readonly string[]) => ids.map((id) => known.get(id)).join(", ");
+  await audit(tx, actor, {
+    action: "update",
+    entityType: "plan_addon",
+    entityId: planId,
+    summary: `Add-ons for ${p.name}: ${[added.length ? `added ${names(added)}` : "", removed.length ? `removed ${names(removed)}` : ""].filter(Boolean).join("; ")}`,
+    before: { addons: current },
+    after: { addons: next },
+  });
+  return { added, removed };
+}
+
 // ---------- Add-ons ----------
 
 export type AddonValues = { code: string; name: string; unit: string; price: number; isActive: boolean };
@@ -139,7 +170,10 @@ export async function saveAddon(tx: Tx, actor: PlatformActor, id: string | null,
   if (!id) {
     if (await codeTaken(tx, addon, v.code)) throw new PlanError("Another add-on uses this code.", "code");
     const [row] = await tx.insert(addon).values(v).returning({ id: addon.id });
-    await audit(tx, actor, { action: "create", entityType: "addon", entityId: row!.id, summary: `Created add-on ${v.name}`, after: v });
+    // A new add-on is offered on every current plan; untick it per plan in the plan form.
+    const plans = await tx.select({ id: plan.id }).from(plan).where(isNull(plan.archivedAt));
+    if (plans.length) await tx.insert(planAddon).values(plans.map((p) => ({ planId: p.id, addonId: row!.id }))).onConflictDoNothing();
+    await audit(tx, actor, { action: "create", entityType: "addon", entityId: row!.id, summary: `Created add-on ${v.name} (offered on ${plans.length} plan${plans.length === 1 ? "" : "s"})`, after: v });
     return row!.id;
   }
   const [before] = await tx.select().from(addon).where(eq(addon.id, id)).for("update");
