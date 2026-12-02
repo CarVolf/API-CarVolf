@@ -1,6 +1,6 @@
-# Netlify hosts pre-production (testing) only. Production is Vercel, built from main (vercel.json).
-# The site builds the pre-production branch and nothing else; its environment points at the
-# pre-production Neon branch, never the production database. The console never migrates: the
+# Netlify hosts development (testing) only. Production is Vercel, built from main (vercel.json).
+# The site builds the development branch and nothing else; its environment points at the
+# development database (Neon branch pre-production), never the production database. The console never migrates: the
 # garage repository (CVBMS-Garage) owns the schema and its Netlify site applies migrations.
 
 [build]

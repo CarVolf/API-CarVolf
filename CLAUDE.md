@@ -9,4 +9,4 @@
 - Schema and migrations live only in `packages/database` (`@bms-carvolf/database/schema`, `/scope`, `/id`). Edit `src/schema`, run `pnpm db:generate`, commit the SQL; never hand-edit an applied migration. CI fails if the schema and migrations disagree.
 - Authorization changes follow `docs/security/rbac-permission-matrix.md`; update it in the same change.
 - Every new dependency goes into the app that imports it (pnpm will not hoist an undeclared one). Exact parity pins live in root `package.json` → `pnpm.overrides`.
-- `main` is production (Vercel), `pre-production` is testing (Netlify). Never push without asking.
+- Two environments: `main` is production (Vercel only), `development` is testing and staging (Netlify only). Commit and push to `development` first, test on Netlify, then merge into `main` to release. Never push `main` without asking.

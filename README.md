@@ -43,7 +43,7 @@ Check everything (typecheck, lint, tests, design rules) across both apps:
 pnpm check
 ```
 
-Branches: `pre-production` deploys to Netlify (testing, pre-production Neon branch); `main` deploys to Vercel (production). Each app rebuilds only when its folder, a shared package or the workspace files change (`infrastructure/scripts/app-changed.sh`).
+Branches: `development` deploys to Netlify (testing and staging, its own database); `main` deploys to Vercel (production). Work goes to `development` first and reaches `main` by merge. Each app rebuilds only when its folder, a shared package or the workspace files change (`infrastructure/scripts/app-changed.sh`).
 
 ## Read first
 

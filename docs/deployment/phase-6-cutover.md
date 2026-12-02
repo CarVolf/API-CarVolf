@@ -2,7 +2,7 @@
 
 Status: plan, 2026-12-02. Nothing here has been done yet except where marked.
 
-Production (Vercel) and pre-production (Netlify) still build from the old repositories
+Production (Vercel) and testing (Netlify, formerly pre-production, now the `development` branch) still build from the old repositories
 `CarVolf/CVBMS-Garage` and `CarVolf/CVBMS-VolfConsole`. This moves both to the monorepo
 `CarVolf/BMS-CarVolf` without changing what users see, with a rollback at every step.
 
@@ -12,7 +12,7 @@ Production (Vercel) and pre-production (Netlify) still build from the old reposi
 |---|---|---|
 | garage.carvolf.com | Vercel `carvolf-bos`, from `CVBMS-Garage` `main`, root `/` | Vercel `cvbms-garage`, from `BMS-CarVolf` `main`, root `apps/garage` |
 | volfconsole.carvolf.com | Vercel `carvolf-console`, from `CVBMS-Garage` `main`, root `/`, `APP_SURFACE=console` | Vercel `cvbms-volfconsole`, from `BMS-CarVolf` `main`, **root `apps/garage`**, `APP_SURFACE=console` (see "Console source" below) |
-| Pre-production | Netlify `carvolf-preprod-garage` / `carvolf-preprod-console`, from `CVBMS-Garage`, not linked to GitHub | Netlify `cvbms-garage-preprod` / `cvbms-volfconsole-preprod`, from `BMS-CarVolf` `pre-production`, base `apps/garage` |
+| Development | Netlify `carvolf-preprod-garage` / `carvolf-preprod-console`, from `CVBMS-Garage`, not linked to GitHub | Netlify `carvolf-dev-garage` / `carvolf-dev-console`, from `BMS-CarVolf` `development`, base `apps/garage` |
 | `bms-carvolf` (Vercel, team `carvolf`) | Connected to `BMS-CarVolf` at the repo root; every push to `main` tries a production build and fails (no app at the root) | Reused as `cvbms-garage`, or deleted |
 
 Production currently serves commit `928f33b` from `CVBMS-Garage` (checked 2026-12-02 via `/api/health`).
@@ -51,30 +51,30 @@ Claude can't sign in to those dashboards from this machine.
    and create `cvbms-garage` fresh. Until then, merges to `main` keep triggering failed builds
    (harmless, they don't touch the domains).
 3. Netlify: install the Netlify GitHub app for the `CarVolf` account so Netlify can read
-   `BMS-CarVolf` (the current pre-production sites were deployed from this machine, not GitHub).
+   `BMS-CarVolf` (the current testing sites were deployed from this machine, not GitHub).
 4. Generate one `LINK_SIGNING_SECRET` (`openssl rand -base64 32`) to set in both production projects
    (G8). Optional, recommended.
 
-### 1. Pre-production on Netlify (you set up, then test together)
+### 1. Development on Netlify (you set up, then test together)
 
 Settings for both sites (new, or the existing ones relinked):
 
-| | `cvbms-garage-preprod` | `cvbms-volfconsole-preprod` |
+| | `carvolf-dev-garage` | `carvolf-dev-console` |
 |---|---|---|
-| Repository / branch | `CarVolf/BMS-CarVolf`, `pre-production` | same |
+| Repository / branch | `CarVolf/BMS-CarVolf`, `development` | same |
 | Base directory | `apps/garage` | `apps/garage` |
 | Build command / ignore / publish | from `apps/garage/netlify.toml` (no override) | same |
 | `APP_SURFACE` | `garage` | `console` |
-| `CARVOLF_DEPLOY` | `pre-production` | `pre-production` |
-| Database | the pre-production Neon branch (`DATABASE_URL`, `DATABASE_URL_UNPOOLED`), never production | same |
+| `CARVOLF_DEPLOY` | `development` | `development` |
+| Database | the development database, Neon branch `pre-production` (`DATABASE_URL`, `DATABASE_URL_UNPOOLED`), never production | same |
 | `BETTER_AUTH_URL` | this site's URL | this site's URL |
-| `GARAGE_APP_URL` | (unset) | the garage pre-production site's URL |
-| `BETTER_AUTH_SECRET` | own value (pre-production only) | own value |
+| `GARAGE_APP_URL` | (unset) | the garage development site's URL |
+| `BETTER_AUTH_SECRET` | own value (development only) | own value |
 
 Netlify detects pnpm from the root `pnpm-lock.yaml` and `packageManager`. The garage site's build
-migrates the pre-production database (0025–0028); the console site doesn't.
+migrates the development database (0025–0028); the console site doesn't.
 
-Then test on pre-production:
+Then test on development:
 garage sign-in, the demo garage's main flows, console sign-in with two-step set-up, Open Garage
 with a reason, Exit, Admin Users → Reset Two-Step Sign-In, a set-password invite link.
 
