@@ -10,6 +10,7 @@ test("console: create a garage through the wizard and see the one-time owner lin
   await test.step("basic info", async () => {
     await page.getByLabel("Garage Name").fill(name);
     await page.getByLabel("Phone").fill("0141 2345678");
+    await page.getByLabel("Email").fill(`workshop-${RUN.toLowerCase()}@example.test`);
     await page.getByRole("textbox", { name: "Address", exact: true }).fill("Plot 14, Tonk Road");
     await pickOption(page, page.getByRole("combobox", { name: "State" }), "Rajasthan", "Rajasthan");
     await page.getByRole("button", { name: "Continue" }).click();

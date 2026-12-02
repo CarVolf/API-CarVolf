@@ -97,7 +97,7 @@ const input = (over: Partial<ProvisionInput> = {}): ProvisionInput => ({
     code: "",
     type: "independent",
     gstin: validGstin("08"),
-    email: "",
+    email: "Workshop@Example.test",
     phone: "0141 2345678",
     addressLine1: "Plot 14, Tonk Road",
     stateId: "0190a1b2-0000-7000-8000-000000000001",
@@ -117,6 +117,15 @@ describe("provisionSchema", () => {
     expect(r.team.owner.phone).toBe("+919829012345");
     expect(r.basic.code).toBeUndefined();
     expect(r.basic.phone).toBe("+911412345678");
+  });
+
+  it("requires the garage's email and phone, and the owner's email and mobile", () => {
+    const bad = provisionSchema.safeParse(
+      input({ basic: { ...input().basic, email: "", phone: "" }, team: { owner: { name: "Mahesh Sharma", email: "", phone: "" }, members: [] } }),
+    );
+    const paths = bad.error!.issues.map((i) => i.path.join("."));
+    expect(paths).toEqual(expect.arrayContaining(["basic.email", "basic.phone", "team.owner.email", "team.owner.phone"]));
+    expect(provisionSchema.parse(input()).basic.email).toBe("workshop@example.test");
   });
 
   it("rejects a bad garage code, a bad GSTIN and repeated emails", () => {

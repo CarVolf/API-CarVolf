@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState, useTransition } from "react";
+import { useEffect, useMemo, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Controller, useFieldArray, useForm, useWatch, type FieldPath } from "react-hook-form";
@@ -63,6 +63,19 @@ export function GarageWizard({ plans, services, locations }: Props) {
   const unsaved = useUnsavedChanges(formState.isDirty && !created);
 
   const stateId = useWatch({ control, name: "basic.stateId" });
+  // "Same as garage": the owner's email and mobile follow the garage's while ticked.
+  const [ownerSameAsGarage, setOwnerSameAsGarage] = useState(false);
+  const garageEmail = useWatch({ control, name: "basic.email" });
+  const garagePhone = useWatch({ control, name: "basic.phone" });
+  const copyGarageContact = (email: string, phone: string) => {
+    const opts = { shouldDirty: true, shouldValidate: formState.isSubmitted || Boolean(formState.touchedFields.team?.owner) };
+    setValue("team.owner.email", email, opts);
+    setValue("team.owner.phone", phone, opts);
+  };
+  useEffect(() => {
+    if (ownerSameAsGarage) copyGarageContact(garageEmail ?? "", garagePhone ?? "");
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- copy only when the garage's contact or the tick changes
+  }, [ownerSameAsGarage, garageEmail, garagePhone]);
   const planId = useWatch({ control, name: "plan.planId" });
   const cycle = useWatch({ control, name: "plan.cycle" }) as BillingCycle;
   const serviceIds = useWatch({ control, name: "plan.serviceIds" });
@@ -223,7 +236,7 @@ export function GarageWizard({ plans, services, locations }: Props) {
                 <FormField label="Phone" required error={errors.basic?.phone?.message}>
                   {(p) => <Input {...p} {...register("basic.phone")} inputMode="tel" placeholder="0141 2345678" />}
                 </FormField>
-                <FormField label="Email" error={errors.basic?.email?.message}>
+                <FormField label="Email" required error={errors.basic?.email?.message}>
                   {(p) => <Input {...p} {...register("basic.email")} type="email" autoComplete="off" />}
                 </FormField>
               </div>
@@ -281,12 +294,27 @@ export function GarageWizard({ plans, services, locations }: Props) {
               <FormField label="Owner Name" required error={errors.team?.owner?.name?.message}>
                 {(p) => <Input {...p} {...register("team.owner.name")} autoComplete="off" />}
               </FormField>
+              <label className="flex items-start gap-2 text-sm text-foreground">
+                <Checkbox
+                  className="mt-0.5"
+                  checked={ownerSameAsGarage}
+                  onCheckedChange={(v) => {
+                    const on = Boolean(v);
+                    setOwnerSameAsGarage(on);
+                    if (!on) copyGarageContact("", "");
+                  }}
+                />
+                <span>
+                  <span className="font-medium">Same as garage</span>
+                  <span className="block text-muted-foreground">Use the garage&apos;s email and phone for the owner.</span>
+                </span>
+              </label>
               <div className="grid gap-4 sm:grid-cols-2">
                 <FormField label="Email" required error={errors.team?.owner?.email?.message}>
-                  {(p) => <Input {...p} {...register("team.owner.email")} type="email" autoComplete="off" />}
+                  {(p) => <Input {...p} {...register("team.owner.email")} type="email" autoComplete="off" readOnly={ownerSameAsGarage} />}
                 </FormField>
                 <FormField label="Mobile" required error={errors.team?.owner?.phone?.message}>
-                  {(p) => <Input {...p} {...register("team.owner.phone")} inputMode="tel" placeholder="98290 12345" />}
+                  {(p) => <Input {...p} {...register("team.owner.phone")} inputMode="tel" placeholder="98290 12345" readOnly={ownerSameAsGarage} />}
                 </FormField>
               </div>
 

@@ -79,7 +79,7 @@ describe.skipIf(!url)("subscriptions (integration)", () => {
       db,
       ctx,
       provisionSchema.parse({
-        basic: { name: "Balaji Auto Works", code: "", type: "independent", gstin: "", email: "", phone: "9829012345", addressLine1: "MI Road", stateId, cityId: "", pincode: "" },
+        basic: { name: "Balaji Auto Works", code: "", type: "independent", gstin: "", email: "workshop@example.test", phone: "9829012345", addressLine1: "MI Road", stateId, cityId: "", pincode: "" },
         team: {
           owner: { name: "Suresh Jain", email: `owner@${emailDomain}`, phone: "9829012345" },
           members: [
