@@ -1,0 +1,45 @@
+/**
+ * Authentication events worth an audit trail (G6, docs/security/rbac-permission-matrix.md), and
+ * the privacy rules for what is stored with them. Pure; the apps write the rows
+ * (src/server/auth/security-events.ts).
+ */
+export const SECURITY_EVENTS = [
+  "sign_in",
+  "sign_in_failed",
+  "sign_in_refused",
+  "sign_in_throttled",
+  "sign_out",
+  "session_revoked",
+  "password_changed",
+] as const;
+export type SecurityEventKind = (typeof SECURITY_EVENTS)[number];
+
+/**
+ * The network an IP belongs to, not the address: /24 for IPv4, /48 for IPv6. Enough to spot one
+ * network trying many accounts, without keeping a person's address. Null for anything unparseable.
+ */
+export function ipPrefix(ip: string | null | undefined): string | null {
+  const raw = ip?.trim();
+  if (!raw) return null;
+  const v4 = raw.replace(/^::ffff:/i, "").match(/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/);
+  if (v4) {
+    const parts = v4.slice(1, 4).map(Number);
+    if (parts.some((n) => n > 255) || Number(v4[4]) > 255) return null;
+    return `${parts.join(".")}.0/24`;
+  }
+  if (!raw.includes(":") || !/^[0-9a-f:]+$/i.test(raw)) return null;
+  const [head = "", tail = ""] = raw.toLowerCase().split("::");
+  const left = head ? head.split(":") : [];
+  const right = tail ? tail.split(":") : [];
+  const missing = 8 - left.length - right.length;
+  if (missing < 0 || (!raw.includes("::") && left.length !== 8)) return null;
+  const groups = [...left, ...Array(raw.includes("::") ? missing : 0).fill("0"), ...right];
+  if (groups.length !== 8 || groups.some((g) => g.length > 4)) return null;
+  return `${groups.slice(0, 3).map((g) => g.replace(/^0+(?=.)/, "")).join(":")}::/48`;
+}
+
+/** The browser string, cut to a length that identifies the client without storing a fingerprint. */
+export function shortUserAgent(ua: string | null | undefined): string | null {
+  const v = ua?.trim();
+  return v ? v.slice(0, 160) : null;
+}

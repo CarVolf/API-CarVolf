@@ -183,6 +183,13 @@
       "when": 1796126211184,
       "tag": "0025_session_app",
       "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1796126905988,
+      "tag": "0026_security_event",
+      "breakpoints": true
     }
   ]
 }

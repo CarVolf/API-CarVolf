@@ -101,3 +101,35 @@ export const notification = pgTable(
     index("notification_user_garage_created_idx").on(t.userId, t.garageId, t.createdAt, t.id),
   ],
 );
+
+/**
+ * Authentication and session events for both apps (G6, docs/security/rbac-permission-matrix.md):
+ * sign-in and its failures, sign-out, revoked sessions, password changes. Written by each app's
+ * src/server/auth/security-events.ts. Never holds passwords, tokens, cookies or raw email
+ * addresses: an attempt on an unknown address keeps only a hash, and the IP is cut to its network
+ * (/24 for IPv4, /48 for IPv6). Kept apart from activity_log, which is per garage and shown in-app.
+ */
+export const securityEvent = pgTable(
+  "security_event",
+  {
+    id: pk(),
+    /** sign_in, sign_in_failed, sign_in_refused, sign_in_throttled, sign_out, session_revoked, password_changed */
+    event: text().notNull(),
+    /** garage, console or local: the app it happened in. */
+    app: text().notNull(),
+    userId: text().references(() => user.id, { onDelete: "set null" }),
+    /** Who caused it when it wasn't the person themselves (an admin revoking sessions). */
+    actorId: text().references(() => user.id, { onDelete: "set null" }),
+    /** Hash of the email typed, for attempts that matched no account. */
+    emailHash: text(),
+    ipPrefix: text(),
+    userAgent: text(),
+    /** Small, non-secret facts: reason, sessions ended, refusal kind. */
+    detail: jsonb().$type<Record<string, unknown>>(),
+    createdAt: tstz().notNull().defaultNow(),
+  },
+  (t) => [
+    index("security_event_user_created_idx").on(t.userId, t.createdAt),
+    index("security_event_created_idx").on(t.createdAt),
+  ],
+);

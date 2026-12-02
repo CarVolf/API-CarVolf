@@ -202,3 +202,27 @@ Policy: `packages/authorization/src/session-policy.ts` (tested). Applied in each
 
 Tests: `apps/garage/tests/integration/security-revocation.test.ts` (mandatory cases 8 and 9); a
 mutation check (removing the staff revocation call) makes it fail.
+
+### G6: authentication audit trail (done, 2026-12-01)
+
+Table `security_event` (migration 0026), written by each app's `src/server/auth/security-events.ts`.
+Separate from `activity_log`, which is per garage and shown in the app.
+
+| Event | When | Stored with it |
+|---|---|---|
+| `sign_in` | Password accepted and the app allowed the account | user |
+| `sign_in_failed` | Wrong password or unknown address (recorded the same way) | user when the address has an account, otherwise a keyed hash of the address |
+| `sign_in_refused` | Password right, but no access to this app (G3) | user, app |
+| `sign_in_throttled` | Per-account sign-in limit hit | user or address hash |
+| `sign_out` | Signed out | user |
+| `session_revoked` | Access removed (G5), "sign out other devices" | user, actor, app, reason, sessions ended |
+| `password_changed` | Own change, temporary password replaced, or an admin set one | user, actor, sessions ended |
+
+- Every row has the app, the IP's network only (`/24` IPv4, `/48` IPv6) and a short browser string.
+  Never a password, token, cookie, session id or raw email (asserted in tests).
+- Sign-in and sign-out events never block the person if the write fails (logged as
+  `security_event.write_failed`); revocation and password events are written in the same
+  transaction as the change, so neither happens without the other.
+- Tests: `apps/garage/tests/integration/security-auth-events.test.ts` (real Better Auth sign-in)
+  and the event assertions in `security-revocation.test.ts`.
+- Not yet: a screen to read the trail, and a retention rule. Until then, query the table directly.

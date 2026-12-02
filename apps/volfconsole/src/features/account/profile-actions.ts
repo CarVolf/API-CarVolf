@@ -7,6 +7,7 @@ import { account, session, staff, user } from "@bms-carvolf/database/schema";
 import { auth } from "@/server/auth/auth";
 import { getContext, type AppContext } from "@/server/auth/session";
 import { logActivity } from "@/server/audit";
+import { recordSecurityEvent } from "@/server/auth/security-events";
 import { limitByUser, RATE_LIMITS, tooManyMessage } from "@/server/rate-limit";
 import { actingStaffId } from "@/lib/support";
 import { fieldErrorsFrom, type ActionResult } from "@/lib/action";
@@ -84,6 +85,7 @@ export async function changeMyPassword(input: PasswordChangeInput): Promise<Acti
       .where(keep ? and(eq(session.userId, ctx.user.id), ne(session.id, keep)) : eq(session.userId, ctx.user.id))
       .returning({ id: session.id });
     await logActivity(tx, actor(ctx), { action: "update", entityType: "user", entityId: ctx.user.id, summary: `${ctx.user.name} changed their password` });
+    await recordSecurityEvent(tx, { event: "password_changed", userId: ctx.user.id, detail: { otherSessionsEnded: gone.length } });
     return gone.length;
   });
   return { ok: true, data: undefined, message: signedOut ? `Password changed. Signed out ${signedOut} other ${signedOut === 1 ? "device" : "devices"}.` : "Password changed." };
@@ -98,6 +100,7 @@ export async function signOutOtherDevices(): Promise<ActionResult> {
   const n = await db.transaction(async (tx) => {
     const gone = await tx.delete(session).where(and(eq(session.userId, ctx.user.id), ne(session.id, keep))).returning({ id: session.id });
     if (gone.length) await logActivity(tx, actor(ctx), { action: "update", entityType: "user", entityId: ctx.user.id, summary: `${ctx.user.name} signed out ${gone.length} other ${gone.length === 1 ? "device" : "devices"}` });
+    if (gone.length) await recordSecurityEvent(tx, { event: "session_revoked", userId: ctx.user.id, detail: { reason: "signed_out_other_devices", sessions: gone.length } });
     return gone.length;
   });
   return { ok: true, data: undefined, message: n ? `Signed out ${n} other ${n === 1 ? "device" : "devices"}.` : "No other devices were signed in." };

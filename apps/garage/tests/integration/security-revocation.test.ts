@@ -91,6 +91,7 @@ describe.skipIf(!url)("session revocation (integration)", () => {
 
   afterAll(async () => {
     await db.delete(schema.session).where(inArray(schema.session.userId, userIds));
+    await db.delete(schema.securityEvent).where(inArray(schema.securityEvent.userId, userIds));
     await db.delete(schema.platformAdmin).where(inArray(schema.platformAdmin.userId, userIds));
     for (const t of [schema.activityLog, schema.staff, schema.role, schema.branch, schema.garageModuleOverride]) await db.delete(t).where(inArray(t.garageId, garageIds));
     // Console actions log with no garage (activity_log.garage_id is null); clear them by actor.
@@ -107,6 +108,11 @@ describe.skipIf(!url)("session revocation (integration)", () => {
     const { setStaffStatus } = await import("@/features/staff/actions");
     expect(await setStaffStatus(staffIds[`RVA${stamp}:${p.tech}`]!, "disabled")).toMatchObject({ ok: true });
     expect(await sessionsOf(p.tech)).toEqual(["console"]);
+    // The audit trail says whose sessions ended, in which app, why, and who did it (G6).
+    const events = await db.select().from(schema.securityEvent).where(eq(schema.securityEvent.userId, p.tech));
+    expect(events).toHaveLength(1);
+    expect(events[0]).toMatchObject({ event: "session_revoked", actorId: p.owner, detail: { app: "garage", reason: "staff_deactivated", sessions: 1 } });
+    expect(JSON.stringify(events[0])).not.toMatch(/rv-s-/); // never a session id or token
   });
 
   it("keeps the garage session of someone who still works at another garage", async () => {
@@ -144,6 +150,9 @@ describe.skipIf(!url)("session revocation (integration)", () => {
     const { setAdminStatus } = await import("@/features/platform/admins/actions");
     expect(await setAdminStatus(adminRowId, "disabled")).toMatchObject({ ok: true });
     expect(await sessionsOf(p.admin)).toEqual(["garage"]);
+    expect(await db.select({ event: schema.securityEvent.event, detail: schema.securityEvent.detail }).from(schema.securityEvent).where(eq(schema.securityEvent.userId, p.admin))).toEqual([
+      { event: "session_revoked", detail: { app: "console", reason: "console_admin_disabled", sessions: 1 } },
+    ]);
 
     // The revoked session id no longer opens anything.
     current.user = { id: p.admin, name: p.admin, email: `${p.admin}@example.test` };

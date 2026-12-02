@@ -243,7 +243,7 @@ export async function setAdminStatus(id: string, next: "active" | "disabled"): P
     if (blocked) return blocked;
     await tx.update(platformAdmin).set({ status }).where(eq(platformAdmin.id, id));
     // Disabled: signed out of the console at once; their garage session, if any, stays (G5).
-    if (status === "disabled") await revokeAppSessions(tx, [target.userId], "console");
+    if (status === "disabled") await revokeAppSessions(tx, [target.userId], "console", { reason: "console_admin_disabled", actorId: ctx.user.id });
     // A pending console link stops working once access is disabled.
     if (status === "disabled" && target.status === "invited") await tx.delete(verification).where(eq(verification.identifier, inviteIdentifier(target.userId)));
     await logPlatformActivity(tx, ctx, null, {

@@ -1,7 +1,7 @@
 import "server-only";
 import { createHash } from "node:crypto";
 import { betterAuth } from "better-auth";
-import { APIError, createAuthMiddleware } from "better-auth/api";
+import { APIError, createAuthMiddleware, getSessionFromCtx } from "better-auth/api";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { deleteSessionCookie } from "better-auth/cookies";
 import { nextCookies } from "better-auth/next-js";
@@ -14,6 +14,10 @@ import { authSecret } from "@bms-carvolf/authorization/auth-secret";
 import { db } from "@/server/db";
 import * as schema from "@bms-carvolf/database/schema";
 import { ipAddressHeaders, limit, RATE_LIMITS, tooManyMessage } from "@/server/rate-limit";
+import { recordSecurityEventSafely } from "./security-events";
+
+/** The request headers inside a Better Auth hook (for the audit trail's IP network and browser). */
+const hookHeaders = (ctx: { headers?: HeadersInit; request?: Request }) => new Headers(ctx.headers ?? ctx.request?.headers);
 
 /**
  * Identity only: users, sessions, passwords. Authorisation (garage roles, platform
@@ -115,12 +119,21 @@ function createAuth() {
        * who mistypes ten times in 15 minutes waits too; the message says how long.
        */
       before: createAuthMiddleware(async (ctx) => {
+        // Sign-out is audited here, while the session still exists to say whose it was (G6).
+        if (ctx.path === "/sign-out") {
+          const current = await getSessionFromCtx(ctx).catch(() => null);
+          if (current) await recordSecurityEventSafely({ event: "sign_out", userId: current.user.id, headers: hookHeaders(ctx) });
+          return;
+        }
         if (ctx.path !== "/sign-in/email") return;
         const email = typeof ctx.body?.email === "string" ? ctx.body.email.trim().toLowerCase() : "";
         if (!email) return;
         const key = createHash("sha256").update(email, "utf8").digest("hex").slice(0, 40);
         const result = await limit(`sign-in:account:${key}`, RATE_LIMITS.signInAccount);
-        if (!result.allowed) throw new APIError("TOO_MANY_REQUESTS", { message: tooManyMessage(result.retryAfter, "sign-in attempts for this account") });
+        if (!result.allowed) {
+          await recordSecurityEventSafely({ event: "sign_in_throttled", ...(await accountFor(email)), headers: hookHeaders(ctx) });
+          throw new APIError("TOO_MANY_REQUESTS", { message: tooManyMessage(result.retryAfter, "sign-in attempts for this account") });
+        }
       }),
       /*
        * Each app signs in only the people provisioned for it (signInRefusal, G3): active garage
@@ -132,9 +145,19 @@ function createAuth() {
       after: createAuthMiddleware(async (ctx) => {
         if (ctx.path !== "/sign-in/email") return;
         const created = ctx.context.newSession;
-        if (!created) return;
+        if (!created) {
+          // Wrong password or unknown address: Better Auth answers the same way to both, and so does the trail.
+          if (ctx.context.returned instanceof APIError) {
+            const email = typeof ctx.body?.email === "string" ? ctx.body.email : "";
+            await recordSecurityEventSafely({ event: "sign_in_failed", ...(await accountFor(email)), headers: hookHeaders(ctx), detail: { status: ctx.context.returned.status } });
+          }
+          return;
+        }
         const surface = appSurface();
-        if (surface === "all") return;
+        if (surface === "all") {
+          await recordSecurityEventSafely({ event: "sign_in", userId: created.user.id, headers: hookHeaders(ctx) });
+          return;
+        }
         const userId = created.user.id;
         const [[admin], [member]] = await Promise.all([
           db.select({ status: schema.platformAdmin.status }).from(schema.platformAdmin).where(eq(schema.platformAdmin.userId, userId)),
@@ -146,7 +169,11 @@ function createAuth() {
             .limit(1),
         ]);
         const refusal = signInRefusal(surface, { consoleAdmin: admin?.status ?? null, garageStaff: Boolean(member) });
-        if (!refusal) return;
+        if (!refusal) {
+          await recordSecurityEventSafely({ event: "sign_in", userId, headers: hookHeaders(ctx) });
+          return;
+        }
+        await recordSecurityEventSafely({ event: "sign_in_refused", userId, headers: hookHeaders(ctx), detail: { app: surface } });
         await ctx.context.internalAdapter.deleteSession(created.session.token);
         deleteSessionCookie(ctx);
         throw new APIError("FORBIDDEN", { message: refusal });
@@ -154,6 +181,17 @@ function createAuth() {
     },
     plugins: [nextCookies()], // must stay last
   });
+}
+
+/**
+ * The account an email belongs to, for the audit trail: its user id when there is one, otherwise the
+ * typed address (stored only as a keyed hash). Never returned to the person signing in.
+ */
+async function accountFor(email: string): Promise<{ userId: string | null; email: string }> {
+  const normalized = email.trim().toLowerCase();
+  if (!normalized) return { userId: null, email: "" };
+  const [u] = await db.select({ id: schema.user.id }).from(schema.user).where(eq(schema.user.email, normalized)).limit(1);
+  return { userId: u?.id ?? null, email: normalized };
 }
 
 /** Created on first use, not at import, so `next build` needs no auth secret (see src/lib/lazy.ts). */

@@ -7,7 +7,8 @@
     "./access": "./src/access.ts",
     "./surface": "./src/surface.ts",
     "./session-policy": "./src/session-policy.ts",
-    "./auth-secret": "./src/auth-secret.ts"
+    "./auth-secret": "./src/auth-secret.ts",
+    "./security-event": "./src/security-event.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",

@@ -2,6 +2,7 @@ import "server-only";
 import { and, eq, inArray, isNull, or } from "drizzle-orm";
 import { garage, session, staff } from "@bms-carvolf/database/schema";
 import type { DbOrTx } from "@/server/db/types";
+import { recordSecurityEvent } from "./security-events";
 
 /**
  * Session revocation when access is taken away (G5, docs/security/rbac-permission-matrix.md).
@@ -15,16 +16,25 @@ import type { DbOrTx } from "@/server/db/types";
 /** Garages whose staff can work: the same statuses the garage guards accept (session.ts). */
 const USABLE = ["trial", "active"] as const;
 
+/** Why sessions ended, for the audit trail, and who ended them. */
+export type RevokeAudit = { reason: string; actorId?: string | null };
+
 /**
  * Deletes these people's sessions for one app. Also deletes their local-development and untagged
- * sessions, which that app would refuse anyway. Returns how many sessions ended.
+ * sessions, which that app would refuse anyway. Each person who lost a session gets a
+ * session_revoked event (G6). Returns how many sessions ended.
  */
-export async function revokeAppSessions(tx: DbOrTx, userIds: readonly string[], app: "garage" | "console"): Promise<number> {
+export async function revokeAppSessions(tx: DbOrTx, userIds: readonly string[], app: "garage" | "console", audit: RevokeAudit): Promise<number> {
   if (userIds.length === 0) return 0;
   const gone = await tx
     .delete(session)
     .where(and(inArray(session.userId, [...userIds]), or(eq(session.app, app), eq(session.app, "local"), isNull(session.app))))
-    .returning({ id: session.id });
+    .returning({ userId: session.userId });
+  const perPerson = new Map<string, number>();
+  for (const g of gone) perPerson.set(g.userId, (perPerson.get(g.userId) ?? 0) + 1);
+  for (const [userId, count] of perPerson) {
+    await recordSecurityEvent(tx, { event: "session_revoked", userId, actorId: audit.actorId, detail: { app, reason: audit.reason, sessions: count } });
+  }
   return gone.length;
 }
 
@@ -46,9 +56,9 @@ export async function withoutGarageAccess(tx: DbOrTx, userIds: readonly string[]
 }
 
 /** Signs these people out of the garage app if they have no usable garage left. */
-export async function revokeLostGarageAccess(tx: DbOrTx, userIds: readonly (string | null | undefined)[]): Promise<number> {
+export async function revokeLostGarageAccess(tx: DbOrTx, userIds: readonly (string | null | undefined)[], audit: RevokeAudit): Promise<number> {
   const ids = [...new Set(userIds.filter((id): id is string => Boolean(id)))];
-  return revokeAppSessions(tx, await withoutGarageAccess(tx, ids), "garage");
+  return revokeAppSessions(tx, await withoutGarageAccess(tx, ids), "garage", audit);
 }
 
 /** Everyone with a login at this garage (active or not), for a garage-wide change. */

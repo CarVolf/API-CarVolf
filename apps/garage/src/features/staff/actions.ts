@@ -227,7 +227,7 @@ export async function setStaffStatus(id: string, status: "active" | "disabled"):
     }
     await tx.update(staff).set({ status }).where(and(eq(staff.id, id), eq(staff.garageId, g)));
     // Deactivated: signed out of the garage app unless they still work at another garage (G5).
-    if (status === "disabled") await revokeLostGarageAccess(tx, [row.userId]);
+    if (status === "disabled") await revokeLostGarageAccess(tx, [row.userId], { reason: "staff_deactivated", actorId: ctx.user.id });
     await logActivity(tx, ctx, {
       action: "status_change",
       entityType: "staff",
@@ -270,7 +270,7 @@ export async function deleteStaff(id: string): Promise<ActionResult> {
   const outcome = await db.transaction(async (tx) => {
     if (breaksLastAdmin(await adminCandidates(tx, g), id, { archived: true })) return LAST_ADMIN;
     await tx.update(staff).set({ deletedAt: new Date(), status: "disabled", userId: null }).where(and(eq(staff.id, id), eq(staff.garageId, g)));
-    await revokeLostGarageAccess(tx, [row.userId]);
+    await revokeLostGarageAccess(tx, [row.userId], { reason: "staff_deleted", actorId: ctx.user.id });
     await logActivity(tx, ctx, {
       action: "delete",
       entityType: "staff",
