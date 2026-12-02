@@ -54,7 +54,7 @@ export const plan = pgTable("plan", {
   maxBranches: integer(), // null = unlimited
   maxStaff: integer(),
   maxVehiclesPerMonth: integer(),
-  trialDays: smallint().notNull().default(14),
+  trialDays: smallint().notNull().default(30),
   isPopular: boolean().notNull().default(false),
   isPublic: boolean().notNull().default(true),
   isActive: boolean().notNull().default(true),

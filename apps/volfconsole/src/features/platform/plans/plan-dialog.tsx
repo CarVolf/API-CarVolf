@@ -65,7 +65,7 @@ function PlanDialog({ plan, nextSortOrder, open }: { plan: EditablePlan | null; 
           isPublic: plan.isPublic,
           isActive: plan.isActive,
         }
-      : { code: "", name: "", description: "", priceMonthly: "", priceYearly: "", maxBranches: "", maxStaff: "", maxVehiclesPerMonth: "", trialDays: "14", sortOrder: String(nextSortOrder), isPopular: false, isPublic: true, isActive: true },
+      : { code: "", name: "", description: "", priceMonthly: "", priceYearly: "", maxBranches: "", maxStaff: "", maxVehiclesPerMonth: "", trialDays: "30", sortOrder: String(nextSortOrder), isPopular: false, isPublic: true, isActive: true },
   });
   const { register, handleSubmit, setError, control, formState, getValues, setValue } = form;
   const errors = formState.errors;

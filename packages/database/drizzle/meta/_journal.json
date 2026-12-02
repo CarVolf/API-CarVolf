@@ -204,6 +204,13 @@
       "when": 1796185791721,
       "tag": "0028_support_grant",
       "breakpoints": true
+    },
+    {
+      "idx": 29,
+      "version": "7",
+      "when": 1796208060565,
+      "tag": "0029_plan_trial_30_days",
+      "breakpoints": true
     }
   ]
 }
