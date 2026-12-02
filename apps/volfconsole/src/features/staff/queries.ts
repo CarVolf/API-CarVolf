@@ -1,13 +1,13 @@
 import "server-only";
 import { and, asc, count, desc, eq, ilike, inArray, isNull, or, sql, type SQL } from "drizzle-orm";
 import { db } from "@/server/db";
-import { account, activityLog, branch, garageSubscription, plan, role, staff, staffBranch } from "@/server/db/schema";
-import { inGarage, liveInGarage } from "@/server/db/scope";
+import { account, activityLog, branch, garageSubscription, plan, role, staff, staffBranch } from "@bms-carvolf/database/schema";
+import { inGarage, liveInGarage } from "@bms-carvolf/database/scope";
 import type { DbOrTx } from "@/server/db/types";
 import { requireModule, type GarageContext } from "@/server/auth/session";
-import { sanitizePermissions } from "@/lib/access";
+import { sanitizePermissions } from "@bms-carvolf/authorization/access";
 import { offsetOf, type ListParams } from "@/lib/list-params";
-import type { Permissions } from "@/config/role-templates";
+import type { Permissions } from "@bms-carvolf/config/role-templates";
 import type { AdminCandidate } from "./rules";
 import type { LoginState } from "./schemas";
 

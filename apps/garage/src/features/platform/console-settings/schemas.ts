@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { PLATFORM_AREAS, type PlatformArea } from "@/config/modules";
+import { PLATFORM_AREAS, type PlatformArea } from "@bms-carvolf/config/modules";
 import { parseDepartments, taxRateSchema, TAX_RATE_OPTIONS } from "@/features/settings/settings-schemas";
 
 /*

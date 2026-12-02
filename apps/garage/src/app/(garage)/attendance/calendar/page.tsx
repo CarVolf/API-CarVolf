@@ -5,7 +5,7 @@ import { EmptyState } from "@/components/layout/empty-state";
 import { PageHeader } from "@/components/layout/page-header";
 import { PageTabs } from "@/components/layout/page-tabs";
 import { TabsRow } from "@/components/layout/tabs-row";
-import { Card, CardContent } from "@/components/ui/card";
+import { Card, CardContent } from "@bms-carvolf/ui/card";
 import { DayLegend } from "@/features/attendance/day-badge";
 import { MonthCalendar } from "@/features/attendance/month-calendar";
 import { MonthSwitcher } from "@/features/attendance/month-switcher";
@@ -15,7 +15,7 @@ import { dayIST, leaveDays, monthLabel, monthParam } from "@/features/attendance
 import { StaffPicker } from "@/features/attendance/staff-picker";
 import { attendanceTabs } from "@/features/attendance/tabs";
 import { personMonth } from "@/features/attendance/view";
-import { can } from "@/lib/access";
+import { can } from "@bms-carvolf/authorization/access";
 import { requireModule } from "@/server/auth/session";
 
 export const metadata: Metadata = { title: "Staff Calendar" };

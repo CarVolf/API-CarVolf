@@ -2,8 +2,8 @@
 
 import { useState } from "react";
 import { Menu } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
+import { Button } from "@bms-carvolf/ui/button";
+import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@bms-carvolf/ui/sheet";
 
 /** Phone/tablet navigation: the sidebar content in a sheet. */
 export function MobileNav({ children }: { children: React.ReactNode }) {

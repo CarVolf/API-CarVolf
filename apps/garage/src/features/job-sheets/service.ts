@@ -1,7 +1,7 @@
 import "server-only";
 import { requestPoints } from "./requests";
 import { and, asc, eq, inArray, isNull, notInArray, sql } from "drizzle-orm";
-import { bay, garageService, job, part, workOrder, workOrderLine, workOrderTask } from "@/server/db/schema";
+import { bay, garageService, job, part, workOrder, workOrderLine, workOrderTask } from "@bms-carvolf/database/schema";
 
 import { allocateNumber } from "@/server/db/sequence";
 import type { Tx } from "@/server/db/types";

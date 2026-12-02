@@ -4,13 +4,13 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { Archive, MessageCircle, Pencil, Plus } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Button } from "@bms-carvolf/ui/button";
+import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@bms-carvolf/ui/dialog";
 import type { LocationOptions } from "@/features/master/locations";
 import { archiveCustomer } from "./actions";
 import { CustomerForm } from "./customer-form";
 import type { CustomerInput } from "./schemas";
-import { Presence } from "@/components/ui/presence";
+import { Presence } from "@bms-carvolf/ui/presence";
 
 /** Profile header actions: WhatsApp, Edit, Add Vehicle, Archive — each shown only with the right. */
 export function CustomerProfileActions({

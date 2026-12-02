@@ -1,6 +1,6 @@
 import "server-only";
 import { and, eq, sql } from "drizzle-orm";
-import { documentSequence, garageSetting } from "./schema";
+import { documentSequence, garageSetting } from "@bms-carvolf/database/schema";
 import type { DbOrTx, Tx } from "./types";
 import { formatDocumentNumber, parsePrefixes, sequencePeriod, type SequenceKind } from "@/lib/numbering";
 

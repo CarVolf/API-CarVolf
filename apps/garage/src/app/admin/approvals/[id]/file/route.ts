@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import { db } from "@/server/db";
-import { changeRequestFile } from "@/server/db/schema";
+import { changeRequestFile } from "@bms-carvolf/database/schema";
 import { assertPlatform, ForbiddenError } from "@/server/auth/session";
 
 /**

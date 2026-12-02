@@ -28,7 +28,7 @@ async function main() {
   const { and, eq } = await import("drizzle-orm");
   const { db } = await import("@/server/db");
   const { env } = await import("@/env");
-  const s = await import("@/server/db/schema");
+  const s = await import("@bms-carvolf/database/schema");
   const { auth } = await import("@/server/auth/auth");
   const { loadMasters } = await import("./lib/masters");
   const { hashInviteToken, INVITE_TTL_MS, inviteIdentifier, newInviteToken, setPasswordUrl } = await import("@/features/staff/invite-token");

@@ -4,15 +4,15 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { Copy, KeyRound, Pencil, Plus, Power, PowerOff, Trash2 } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Presence } from "@/components/ui/presence";
-import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
+import { Button } from "@bms-carvolf/ui/button";
+import { Presence } from "@bms-carvolf/ui/presence";
+import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@bms-carvolf/ui/dialog";
+import { Input } from "@bms-carvolf/ui/input";
 import { deleteStaff, giveLoginAccess, setStaffStatus } from "./actions";
 import type { StaffFormOptions } from "./queries";
 import type { LoginLink, StaffInput } from "./schemas";
 import { StaffForm, type StaffFormRights } from "./staff-form";
-import { useKept } from "@/components/ui/presence-for";
+import { useKept } from "@bms-carvolf/ui/presence-for";
 
 /** Shows a one-time set-password link (or the "already has a password" note) once. */
 export function LoginLinkDialog({ name, link, onClose }: { name: string; link: LoginLink | null; onClose: () => void }) {

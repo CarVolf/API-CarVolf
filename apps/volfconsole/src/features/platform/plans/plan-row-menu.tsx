@@ -2,8 +2,8 @@
 
 import { useRouter } from "next/navigation";
 import { MoreHorizontal } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { Button } from "@bms-carvolf/ui/button";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@bms-carvolf/ui/dropdown-menu";
 
 /** Row actions on the plans table. Edit opens the plan dialog through ?edit=. */
 export function PlanRowMenu({ planId, planName }: { planId: string; planName: string }) {

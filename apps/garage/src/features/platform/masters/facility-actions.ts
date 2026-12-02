@@ -1,7 +1,7 @@
 "use server";
 
 import { and, ne, sql } from "drizzle-orm";
-import { facilityMaster } from "@/server/db/schema";
+import { facilityMaster } from "@bms-carvolf/database/schema";
 import type { Tx } from "@/server/db/types";
 import { assertPlatform } from "@/server/auth/session";
 import { fieldErrorsFrom, type ActionResult } from "@/lib/action";

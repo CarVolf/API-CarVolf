@@ -4,7 +4,7 @@ import { facilityNames } from "@/features/platform/masters/facility-queries";
 import { paymentMethods } from "@/features/platform/console-settings/store";
 import { and, eq, ne } from "drizzle-orm";
 import { db } from "@/server/db";
-import { bay, branch, workOrder } from "@/server/db/schema";
+import { bay, branch, workOrder } from "@bms-carvolf/database/schema";
 import { logActivity } from "@/server/audit";
 import { assertCan, ForbiddenError } from "@/server/auth/session";
 import { fieldErrorsFrom, type ActionResult } from "@/lib/action";

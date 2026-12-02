@@ -12,7 +12,7 @@ import {
   requiredText,
 } from "@/lib/validation";
 import { GARAGE_CODE_PATTERN } from "@/lib/numbering";
-import { ROLE_TEMPLATES } from "@/config/role-templates";
+import { ROLE_TEMPLATES } from "@bms-carvolf/config/role-templates";
 
 import { BILLING_CYCLES } from "@/features/subscription/rules";
 import { optionalWebsite } from "@/features/settings/settings-schemas";

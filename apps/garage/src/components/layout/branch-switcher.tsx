@@ -3,7 +3,7 @@
 import { useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { MapPin } from "lucide-react";
-import { Select, SelectContent, SelectItem, SelectTrigger } from "@/components/ui/select";
+import { Select, SelectContent, SelectItem, SelectTrigger } from "@bms-carvolf/ui/select";
 import { setActiveBranch } from "@/server/actions/context";
 
 /** Branch switcher (sidebar header, or a light surface). A single branch shows as a plain label. */

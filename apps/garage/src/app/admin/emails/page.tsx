@@ -9,7 +9,7 @@ import { startingEmail } from "@/features/platform/owner-emails/defaults";
 import { readSignatures } from "@/features/platform/owner-emails/signature";
 import { garageAppUrl } from "@/env";
 import { db } from "@/server/db";
-import { garage, plan } from "@/server/db/schema";
+import { garage, plan } from "@bms-carvolf/database/schema";
 import { requirePlatform } from "@/server/auth/session";
 import { blobStorageOn } from "@/server/storage";
 import { EMAIL_TABS } from "./tabs";

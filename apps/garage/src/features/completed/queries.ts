@@ -16,7 +16,7 @@ import {
   vehicle,
   workOrder,
   workOrderLine,
-} from "@/server/db/schema";
+} from "@bms-carvolf/database/schema";
 import type { DbOrTx } from "@/server/db/types";
 import { getJobSummary, getJobTimeline } from "@/features/jobs/queries";
 import { todayIST } from "@/features/invoices/billing";

@@ -2,10 +2,10 @@
 
 import { and, eq, inArray, isNull, ne, sql } from "drizzle-orm";
 import { db } from "@/server/db";
-import { purchaseOrder, stockMovement, supplier } from "@/server/db/schema";
+import { purchaseOrder, stockMovement, supplier } from "@bms-carvolf/database/schema";
 import { logActivity } from "@/server/audit";
 import { assertCan, ForbiddenError } from "@/server/auth/session";
-import { can } from "@/lib/access";
+import { can } from "@bms-carvolf/authorization/access";
 import { fieldErrorsFrom, type ActionResult } from "@/lib/action";
 import type { Tx } from "@/server/db/types";
 import { bankDetailsFrom, maskBankDetails, supplierSchema, type BankDetails, type SupplierInput, type SupplierValues } from "./schemas";

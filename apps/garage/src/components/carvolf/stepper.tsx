@@ -1,7 +1,7 @@
 import * as React from "react"
 import { Check } from "lucide-react"
 
-import { cn } from "@/lib/utils"
+import { cn } from "@bms-carvolf/ui/utils"
 
 export interface StepperProps extends Omit<React.ComponentProps<"ol">, "children"> {
   /** Step labels in order, e.g. `['Check-in', 'Inspection', 'Estimate', 'Delivery']`. */

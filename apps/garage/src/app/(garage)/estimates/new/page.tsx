@@ -11,7 +11,7 @@ import { currentEstimateForJob, estimateFormOptions, issuerGstin, openJobsForEst
 import { isInterState } from "@/features/estimates/schemas";
 import { getDocumentSettings } from "@/features/settings/settings-store";
 import { jobStage } from "@/config/status";
-import { can } from "@/lib/access";
+import { can } from "@bms-carvolf/authorization/access";
 import { requireModule } from "@/server/auth/session";
 
 export const metadata: Metadata = { title: "Create Estimate" };

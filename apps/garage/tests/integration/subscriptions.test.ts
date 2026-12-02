@@ -3,7 +3,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { drizzle } from "drizzle-orm/node-postgres";
 import { and, asc, eq, inArray, like } from "drizzle-orm";
 import { Pool } from "pg";
-import * as schema from "@/server/db/schema";
+import * as schema from "@bms-carvolf/database/schema";
 import type { Db } from "@/server/db";
 import type { GarageContext, PlatformContext } from "@/server/auth/session";
 import { provisionSchema } from "@/features/platform/garages/schemas";
@@ -52,7 +52,9 @@ describe.skipIf(!url)("subscriptions (integration)", () => {
     ctx = {
       user: { id: adminId, name: "CarVolf Admin", email: `${adminId}@example.test` },
       mustChangePassword: false,
+      mustSetUpMfa: false,
       support: false,
+      supportGrant: null,
       platform: { role: "super_admin", areas: ["garages"] },
       memberships: [],
       garage: null,

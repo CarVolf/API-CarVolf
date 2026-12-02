@@ -1,10 +1,10 @@
 import "server-only";
 import { and, eq, inArray, ne, notInArray, sql } from "drizzle-orm";
-import { addon, garage, garageAddon, garageModuleOverride, garageSubscription, plan, planModule } from "@/server/db/schema";
+import { addon, garage, garageAddon, garageModuleOverride, garageSubscription, plan, planModule } from "@bms-carvolf/database/schema";
 import type { DbOrTx, Tx } from "@/server/db/types";
 import { logPlatformActivity } from "@/server/platform-audit";
 import type { PlatformContext } from "@/server/auth/session";
-import { moduleDef, type ModuleKey } from "@/config/modules";
+import { moduleDef, type ModuleKey } from "@bms-carvolf/config/modules";
 import { normalisePlanModules, type PlanValues } from "./schemas";
 
 /*

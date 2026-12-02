@@ -2,8 +2,8 @@
 
 import * as React from "react"
 
-import { cn } from "@/lib/utils"
-import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
+import { cn } from "@bms-carvolf/ui/utils"
+import { ToggleGroup, ToggleGroupItem } from "@bms-carvolf/ui/toggle-group"
 
 export interface TimeSlotsProps
   extends Omit<React.ComponentProps<"div">, "onChange" | "defaultValue" | "dir"> {

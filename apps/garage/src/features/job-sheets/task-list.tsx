@@ -1,9 +1,9 @@
 "use client";
 
 import { Check, Circle, SkipForward, Undo2 } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { formatDuration } from "@/lib/format";
-import { cn } from "@/lib/utils";
+import { Button } from "@bms-carvolf/ui/button";
+import { formatDuration } from "@bms-carvolf/utils/format";
+import { cn } from "@bms-carvolf/ui/utils";
 import { updateTask } from "./actions";
 import { useSheetAction } from "./sheet-actions";
 

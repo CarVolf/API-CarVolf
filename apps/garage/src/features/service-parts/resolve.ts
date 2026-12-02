@@ -1,6 +1,6 @@
 import "server-only";
 import { and, asc, eq, inArray, isNull, sql } from "drizzle-orm";
-import { garageService, garageServicePart, part, partCategoryMaster, serviceMasterPart, stockLevel } from "@/server/db/schema";
+import { garageService, garageServicePart, part, partCategoryMaster, serviceMasterPart, stockLevel } from "@bms-carvolf/database/schema";
 import type { DbOrTx } from "@/server/db/types";
 import { toMilli } from "@/lib/quantity";
 

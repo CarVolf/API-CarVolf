@@ -1,9 +1,9 @@
 import "server-only";
 import { and, asc, eq, inArray, isNull, sql } from "drizzle-orm";
-import { bay, invoice, job, purchaseOrder, purchaseOrderLine, staff, workOrder, workOrderInspectionPoint, workOrderLine, workOrderRecommendation, workOrderTask } from "@/server/db/schema";
+import { bay, invoice, job, purchaseOrder, purchaseOrderLine, staff, workOrder, workOrderInspectionPoint, workOrderLine, workOrderRecommendation, workOrderTask } from "@bms-carvolf/database/schema";
 import type { Tx } from "@/server/db/types";
 import { logActivity } from "@/server/audit";
-import { can, type Access } from "@/lib/access";
+import { can, type Access } from "@bms-carvolf/authorization/access";
 import { fromMilli, toMilli } from "@/lib/quantity";
 import { workOrderStatus as WO_TAGS } from "@/config/status";
 import { addJobEvent, canMoveStage, lockJob, returnWithoutRepair, setJobStage, type JobRow, type RwrReason, type ServiceActor } from "@/features/jobs/service";

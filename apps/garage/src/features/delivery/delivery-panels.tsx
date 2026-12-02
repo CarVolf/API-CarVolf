@@ -7,12 +7,12 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "sonner";
 import { FormField } from "@/components/forms/form-field";
 import { FormSelect } from "@/components/forms/fields";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
+import { Button } from "@bms-carvolf/ui/button";
+import { Input } from "@bms-carvolf/ui/input";
+import { Textarea } from "@bms-carvolf/ui/textarea";
 import { FUEL_LEVELS } from "@/config/checklists";
 import type { ActionResult } from "@/lib/action";
-import { formatKm } from "@/lib/format";
+import { formatKm } from "@bms-carvolf/utils/format";
 import { issueGatePassAction } from "./actions";
 import { gatePassSchema, ID_PROOF_LABELS, ID_PROOF_OPTIONS, RELATION_LABELS, RELATION_OPTIONS, type GatePassFormInput } from "./schemas";
 

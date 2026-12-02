@@ -1,5 +1,5 @@
 import type { LucideIcon } from "lucide-react";
-import { cn } from "@/lib/utils";
+import { cn } from "@bms-carvolf/ui/utils";
 
 /**
  * Why it's empty, in one sentence, plus the one next action.

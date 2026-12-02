@@ -4,15 +4,15 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { Archive, Pencil, SlidersHorizontal } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Button } from "@bms-carvolf/ui/button";
+import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@bms-carvolf/ui/dialog";
 import { archivePart } from "./actions";
 import { AdjustStockDialog } from "./adjust-stock-dialog";
 import { PartForm } from "./part-form";
 import type { AdjustablePart, PartFormOptions } from "./queries";
 import type { PartInput } from "./schemas";
-import { Presence } from "@/components/ui/presence";
-import { PresenceFor } from "@/components/ui/presence-for";
+import { Presence } from "@bms-carvolf/ui/presence";
+import { PresenceFor } from "@bms-carvolf/ui/presence-for";
 
 /** Part page header: Archive, Edit, Adjust Stock — each only with its right. */
 export function PartDetailActions({

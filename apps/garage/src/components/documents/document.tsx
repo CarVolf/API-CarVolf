@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { getBrandAssets, getBrandingSettings } from "@/features/platform/branding/queries";
 import { Logo } from "@/components/brand/logo";
-import { formatINR } from "@/lib/format";
+import { formatINR } from "@bms-carvolf/utils/format";
 import { amountInWords } from "@/lib/money";
 import { formatMobile } from "@/lib/validation";
 

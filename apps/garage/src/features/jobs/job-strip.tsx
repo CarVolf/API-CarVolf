@@ -2,7 +2,7 @@ import Link from "next/link";
 import { StatusBadge } from "@/components/carvolf/status-badge";
 import { jobStage } from "@/config/status";
 import { FUEL_LEVELS } from "@/config/checklists";
-import { formatKm } from "@/lib/format";
+import { formatKm } from "@bms-carvolf/utils/format";
 import type { JobSummary } from "./queries";
 import { NEW_TAB } from "@/lib/new-tab";
 

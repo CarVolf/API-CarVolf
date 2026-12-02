@@ -3,7 +3,7 @@ import { cache } from "react";
 import { cacheLife } from "next/cache";
 import { cookies, headers } from "next/headers";
 import { notFound, redirect } from "next/navigation";
-import { and, asc, eq, inArray, isNull, sql } from "drizzle-orm";
+import { and, asc, eq, gt, inArray, isNull, sql } from "drizzle-orm";
 import { auth } from "./auth";
 import { db } from "@/server/db";
 import {
@@ -15,15 +15,18 @@ import {
   planModule,
   platformAdmin,
   role,
+  session as sessionRow,
   staff,
   staffBranch,
+  supportGrant,
   user,
-} from "@/server/db/schema";
-import { can, garageModules, landingPath, staffPermissions, type Access } from "@/lib/access";
+} from "@bms-carvolf/database/schema";
+import { can, garageModules, landingPath, staffPermissions, type Access } from "@bms-carvolf/authorization/access";
 import { parseWorkflowSettings } from "@/features/settings/settings-schemas";
 import { SUPPORT_STAFF_ID } from "@/lib/support";
-import { appSurface } from "@/lib/surface";
-import { isModuleKey, PLATFORM_AREAS, type ModuleKey, type PlatformArea, type Right } from "@/config/modules";
+import { appSurface } from "@bms-carvolf/authorization/surface";
+import { MFA_SETUP_PATH, sessionPolicy, sessionUsable } from "@bms-carvolf/authorization/session-policy";
+import { isModuleKey, PLATFORM_AREAS, type ModuleKey, type PlatformArea, type Right } from "@bms-carvolf/config/modules";
 
 /**
  * Data Access Layer for identity and access. This, not proxy.ts, is the security boundary:
@@ -32,13 +35,21 @@ import { isModuleKey, PLATFORM_AREAS, type ModuleKey, type PlatformArea, type Ri
 
 export const GARAGE_COOKIE = "cv_garage";
 export const BRANCH_COOKIE = "cv_branch";
-/** Support mode: the garage a CarVolf Super Admin has opened from the console (Open Garage). */
+/**
+ * Support mode (Open Garage): the id of the Super Admin's support_grant row, never a garage id.
+ * The row decides everything (G2): which garage, until when, and whether it has ended.
+ */
 export const SUPPORT_COOKIE = "cv_support";
 
 export type AppContext = {
   user: { id: string; name: string; email: string };
   /** Signed in with a temporary password from CarVolf: only /change-password is open until it's replaced. */
   mustChangePassword: boolean;
+  /**
+   * This app requires two-step sign-in and the account hasn't set it up: only the set-up page
+   * (MFA_SETUP_PATH) is open until it has (G11). Always false where two-step sign-in is off.
+   */
+  mustSetUpMfa: boolean;
   platform: { role: "super_admin" | "admin"; areas: PlatformArea[] } | null;
   memberships: { garageId: string; garageName: string; garageCode: string }[];
   garage: { id: string; name: string; code: string; status: string } | null;
@@ -48,6 +59,8 @@ export type AppContext = {
   access: Access | null;
   /** True while a CarVolf Super Admin works inside `garage` from the console (Open Garage). */
   support: boolean;
+  /** The support grant in use, while `support` is true: its id and when it ends (ISO time). */
+  supportGrant: { id: string; expiresAt: string } | null;
 };
 
 export type GarageContext = AppContext & {
@@ -74,28 +87,44 @@ async function loadContext(): Promise<AppContext | null> {
   if (!session) return null;
   const { id: userId, name, email } = session.user;
   const cookieStore = await cookies();
+  // Each app loads only its own authorization context (G3): the garage app never reads console
+  // roles, the console never reads garage memberships (it reaches a garage only in support mode).
+  // Local development (all) plays both apps and loads both.
+  const surface = appSurface();
 
   // Two parallel rounds instead of eight sequential queries: this runs on every request, and
   // each round trip to the database costs more than the queries themselves.
   // The flag is read from the table, not the session cookie cache, so it clears the moment
-  // the password is changed.
-  const [[admin], memberships, [flags]] = await Promise.all([
+  // the password is changed. The session row is read the same way: a revoked session (deleted
+  // row) stops working on its next request, and a session another app created is refused.
+  const [[admin], memberships, [flags], [live]] = await Promise.all([
+    surface === "garage"
+      ? Promise.resolve([])
+      : db
+          .select({ role: platformAdmin.role, areas: platformAdmin.areas })
+          .from(platformAdmin)
+          .where(and(eq(platformAdmin.userId, userId), eq(platformAdmin.status, "active"))),
+    surface === "console"
+      ? Promise.resolve([])
+      : db
+          .select({ garageId: garage.id, garageName: garage.name, garageCode: garage.code, garageStatus: garage.status })
+          .from(staff)
+          .innerJoin(garage, eq(staff.garageId, garage.id))
+          .where(and(eq(staff.userId, userId), eq(staff.status, "active"), isNull(staff.deletedAt), isNull(garage.deletedAt)))
+          .orderBy(asc(garage.name)),
+    db.select({ mustChangePassword: user.mustChangePassword, twoFactorEnabled: user.twoFactorEnabled }).from(user).where(eq(user.id, userId)),
     db
-      .select({ role: platformAdmin.role, areas: platformAdmin.areas })
-      .from(platformAdmin)
-      .where(and(eq(platformAdmin.userId, userId), eq(platformAdmin.status, "active"))),
-    db
-      .select({ garageId: garage.id, garageName: garage.name, garageCode: garage.code, garageStatus: garage.status })
-      .from(staff)
-      .innerJoin(garage, eq(staff.garageId, garage.id))
-      .where(and(eq(staff.userId, userId), eq(staff.status, "active"), isNull(staff.deletedAt), isNull(garage.deletedAt)))
-      .orderBy(asc(garage.name)),
-    db.select({ mustChangePassword: user.mustChangePassword }).from(user).where(eq(user.id, userId)),
+      .select({ app: sessionRow.app, createdAt: sessionRow.createdAt, expiresAt: sessionRow.expiresAt })
+      .from(sessionRow)
+      .where(eq(sessionRow.id, session.session.id)),
   ]);
+  if (!sessionUsable(sessionPolicy(surface), live)) return null;
 
   const base: AppContext = {
     user: { id: userId, name, email },
     mustChangePassword: flags?.mustChangePassword ?? false,
+    // Read from the table, like the password flag, so finishing set-up opens the app at once.
+    mustSetUpMfa: sessionPolicy(surface).mfa === "required" && !(flags?.twoFactorEnabled ?? false),
     platform: admin
       ? {
           role: admin.role,
@@ -109,17 +138,28 @@ async function loadContext(): Promise<AppContext | null> {
     branch: null,
     access: null,
     support: false,
+    supportGrant: null,
   };
 
-  // Support mode outranks the person's own garages, and only a Super Admin can be in it: the
-  // cookie is checked against the live admin row on every request, so demotion ends it.
-  const supportId = admin?.role === "super_admin" ? cookieStore.get(SUPPORT_COOKIE)?.value : undefined;
+  // Support mode outranks the person's own garages, and only a Super Admin can be in it. The
+  // cookie names a support grant; the grant must be this person's, still open and unexpired (by the
+  // database clock), and the admin row is re-read on every request, so demotion ends it too (G2).
+  const grantId = admin?.role === "super_admin" ? cookieStore.get(SUPPORT_COOKIE)?.value : undefined;
   const [supported] =
-    supportId && /^[0-9a-f-]{36}$/i.test(supportId)
+    grantId && /^[0-9a-f-]{36}$/i.test(grantId)
       ? await db
-          .select({ garageId: garage.id, garageName: garage.name, garageCode: garage.code, garageStatus: garage.status })
-          .from(garage)
-          .where(and(eq(garage.id, supportId), isNull(garage.deletedAt)))
+          .select({ garageId: garage.id, garageName: garage.name, garageCode: garage.code, garageStatus: garage.status, grantId: supportGrant.id, expiresAt: supportGrant.expiresAt })
+          .from(supportGrant)
+          .innerJoin(garage, eq(garage.id, supportGrant.garageId))
+          .where(
+            and(
+              eq(supportGrant.id, grantId),
+              eq(supportGrant.adminUserId, userId),
+              isNull(supportGrant.endedAt),
+              gt(supportGrant.expiresAt, sql`now()`),
+              isNull(garage.deletedAt),
+            ),
+          )
       : [];
   const preferred = cookieStore.get(GARAGE_COOKIE)?.value;
   const active = supported ?? memberships.find((m) => m.garageId === preferred) ?? memberships[0];
@@ -131,11 +171,11 @@ async function loadContext(): Promise<AppContext | null> {
     supported
       ? // Support mode acts with the garage's own Garage Admin role, without a staff record.
         db
-          .select({ id: sql<string>`${SUPPORT_STAFF_ID}`, name: sql<string>`${name}`, roleKey: role.key, roleName: sql<string>`'CarVolf Support'`, permissions: role.permissions, overrides: sql<unknown>`null` })
+          .select({ id: sql<string>`${SUPPORT_STAFF_ID}`, name: sql<string>`${name}`, roleKey: role.key, roleName: sql<string>`'CarVolf Support'`, permissions: role.permissions })
           .from(role)
           .where(and(eq(role.garageId, active.garageId), eq(role.key, "garage_admin")))
       : db
-          .select({ id: staff.id, name: staff.name, roleKey: role.key, roleName: role.name, permissions: role.permissions, overrides: staff.permissionOverrides })
+          .select({ id: staff.id, name: staff.name, roleKey: role.key, roleName: role.name, permissions: role.permissions })
           .from(staff)
           .leftJoin(role, eq(staff.roleId, role.id))
           .where(and(eq(staff.garageId, active.garageId), eq(staff.userId, userId))),
@@ -188,9 +228,10 @@ async function loadContext(): Promise<AppContext | null> {
     branch: activeBranch ? { id: activeBranch.id, name: activeBranch.name, code: activeBranch.code } : null,
     access: {
       modules: garageModules(planModules, overrides, parseWorkflowSettings(workflowRow?.value)),
-      permissions: staffPermissions(member.roleKey, member.permissions, member.overrides),
+      permissions: staffPermissions(member.permissions),
     },
     support: Boolean(supported),
+    supportGrant: supported ? { id: supported.grantId, expiresAt: supported.expiresAt.toISOString() } : null,
   };
 }
 
@@ -199,13 +240,13 @@ export const getContext = cache(loadContext);
 export const CHANGE_PASSWORD_PATH = "/change-password";
 
 /**
- * The page for someone signed in on the wrong app (see src/lib/surface.ts): console admins on the
- * garage app, garage staff on the console. Null when this app is theirs.
+ * The page for someone signed in to the console without an active console admin record (it was
+ * disabled after they signed in). Null when this app is theirs. The garage app needs no check
+ * here: its context never holds console roles, and without a garage the guards send people to
+ * /no-access.
  */
 function wrongSurface(ctx: AppContext): string | null {
-  const surface = appSurface();
-  if (surface === "garage" && ctx.platform) return "/no-access?reason=console-account";
-  if (surface === "console" && !ctx.platform) return "/no-access?reason=garage-account";
+  if (appSurface() === "console" && !ctx.platform) return "/no-access?reason=garage-account";
   return null;
 }
 
@@ -214,6 +255,7 @@ export function homeFor(ctx: AppContext): string {
   const wrong = wrongSurface(ctx);
   if (wrong) return wrong;
   if (ctx.mustChangePassword) return CHANGE_PASSWORD_PATH;
+  if (ctx.mustSetUpMfa) return MFA_SETUP_PATH;
   // The console opens on its overview; a garage opens there only in support mode.
   if (appSurface() === "console" && !ctx.support) return "/admin";
   if (ctx.garage) return landingPath(ctx.access) ?? (ctx.platform ? "/admin" : "/no-access?reason=setup");
@@ -228,6 +270,7 @@ export async function requireUser(): Promise<AppContext> {
   const wrong = wrongSurface(ctx);
   if (wrong) redirect(wrong);
   if (ctx.mustChangePassword) redirect(CHANGE_PASSWORD_PATH);
+  if (ctx.mustSetUpMfa) redirect(MFA_SETUP_PATH);
   return ctx;
 }
 
@@ -258,6 +301,7 @@ export class ForbiddenError extends Error {
 }
 
 const TEMPORARY_PASSWORD = "Choose your own password first. Your temporary password only opens Change Password.";
+const MFA_FIRST = "Set up two-step sign-in first. Until then, your account only opens that page.";
 
 /** Server actions and route handlers that need a usable garage but no particular module: throw instead of redirecting. */
 export async function assertGarage(): Promise<GarageContext> {
@@ -265,6 +309,7 @@ export async function assertGarage(): Promise<GarageContext> {
   if (ctx && wrongSurface(ctx)) throw new ForbiddenError();
   if (ctx && appSurface() === "console" && !ctx.support) throw new ForbiddenError();
   if (ctx?.mustChangePassword) throw new ForbiddenError(TEMPORARY_PASSWORD);
+  if (ctx?.mustSetUpMfa) throw new ForbiddenError(MFA_FIRST);
   if (!ctx?.garage || !ctx.staff || !ctx.branch || !ctx.access || (!ctx.support && !USABLE_GARAGE.includes(ctx.garage.status))) {
     throw new ForbiddenError();
   }
@@ -295,6 +340,7 @@ export async function assertPlatform(area?: PlatformArea, opts: { superAdmin?: b
   if (appSurface() === "garage") throw new ForbiddenError();
   const ctx = await getContext();
   if (ctx?.mustChangePassword) throw new ForbiddenError(TEMPORARY_PASSWORD);
+  if (ctx?.mustSetUpMfa) throw new ForbiddenError(MFA_FIRST);
   if (!ctx?.platform) throw new ForbiddenError();
   if (area && !ctx.platform.areas.includes(area)) throw new ForbiddenError();
   if (opts.superAdmin && ctx.platform.role !== "super_admin") throw new ForbiddenError("Only a Super Admin can do that.");

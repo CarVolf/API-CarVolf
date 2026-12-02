@@ -1,4 +1,4 @@
-import { cn } from "@/lib/utils";
+import { cn } from "@bms-carvolf/ui/utils";
 import { getBrandAssets } from "@/features/platform/branding/queries";
 import { Logo } from "./logo";
 

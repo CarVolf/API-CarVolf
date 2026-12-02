@@ -3,10 +3,10 @@
 import { useState, useTransition } from "react";
 import { toast } from "sonner";
 import { Copy, ExternalLink, Mail, MessageCircle, QrCode } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
-import { PresenceFor } from "@/components/ui/presence-for";
+import { Button } from "@bms-carvolf/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@bms-carvolf/ui/dialog";
+import { Input } from "@bms-carvolf/ui/input";
+import { PresenceFor } from "@bms-carvolf/ui/presence-for";
 import { NEW_TAB } from "@/lib/new-tab";
 import { emailRatingLink, getRatingShare, type RatingShare } from "./actions";
 

@@ -5,19 +5,19 @@ import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { ChevronRight, RotateCcw, Save, Trash2 } from "lucide-react";
 import { StatusBadge } from "@/components/carvolf/status-badge";
-import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
-import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Button } from "@bms-carvolf/ui/button";
+import { Checkbox } from "@bms-carvolf/ui/checkbox";
+import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@bms-carvolf/ui/dialog";
+import { Input } from "@bms-carvolf/ui/input";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@bms-carvolf/ui/table";
 import { FormField } from "@/components/forms/form-field";
 import { useUnsavedChanges } from "@/components/forms/use-unsaved-changes";
-import { CURRENT_RELEASE, MODULE_GROUPS, MODULES, SCREEN_MODULES, RIGHTS, type ModuleKey, type Right } from "@/config/modules";
-import type { Permissions } from "@/config/role-templates";
+import { CURRENT_RELEASE, MODULE_GROUPS, MODULES, SCREEN_MODULES, RIGHTS, type ModuleKey, type Right } from "@bms-carvolf/config/modules";
+import type { Permissions } from "@bms-carvolf/config/role-templates";
 import { deleteRole, resetRoleToTemplate, saveRole } from "./role-actions";
 import { normalizePermissions } from "./rules";
 import { markerColor } from "@/config/status";
-import { useKept } from "@/components/ui/presence-for";
+import { useKept } from "@bms-carvolf/ui/presence-for";
 
 const RIGHT_LABELS: Record<Right, string> = { view: "View", create: "Create", edit: "Edit", delete: "Delete", export: "Export", settings: "Settings" };
 

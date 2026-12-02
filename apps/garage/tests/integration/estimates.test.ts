@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { drizzle } from "drizzle-orm/node-postgres";
 import { and, asc, eq, sql } from "drizzle-orm";
 import { Pool } from "pg";
-import * as schema from "@/server/db/schema";
+import * as schema from "@bms-carvolf/database/schema";
 import { adjustStock, readLevel } from "@/server/inventory/stock";
 import { toMilli } from "@/lib/quantity";
 import { checkInVehicle, type ServiceActor } from "@/features/jobs/service";

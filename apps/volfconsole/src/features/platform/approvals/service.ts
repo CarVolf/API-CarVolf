@@ -1,6 +1,6 @@
 import "server-only";
 import { and, eq, inArray, isNull } from "drizzle-orm";
-import { branch, city, garage, garageChangeRequest, garageSubscription, plan, state } from "@/server/db/schema";
+import { branch, city, garage, garageChangeRequest, garageSubscription, plan, state } from "@bms-carvolf/database/schema";
 import type { DbOrTx, Tx } from "@/server/db/types";
 import { logPlatformActivity } from "@/server/platform-audit";
 import type { PlatformContext } from "@/server/auth/session";

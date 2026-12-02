@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { drizzle } from "drizzle-orm/node-postgres";
 import { and, eq } from "drizzle-orm";
 import { Pool } from "pg";
-import * as schema from "@/server/db/schema";
+import * as schema from "@bms-carvolf/database/schema";
 
 /* Inventory → Part In: recording parts received without a PO, and the stock-in log. */
 
@@ -40,6 +40,7 @@ describe.skipIf(!url)("part in (integration)", () => {
     branches: [],
     access: { modules: ["inventory"], permissions: { inventory: rights } },
     support: false,
+    supportGrant: null,
     platform: null,
   });
 

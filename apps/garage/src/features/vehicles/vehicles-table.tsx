@@ -7,13 +7,13 @@ import { Car } from "lucide-react";
 import { StatusBadge } from "@/components/carvolf/status-badge";
 import { columnHelper, DataTable, type Columns } from "@/components/data-table/data-table";
 import { EmptyState } from "@/components/layout/empty-state";
-import { formatRelativeDate } from "@/lib/format";
+import { formatRelativeDate } from "@bms-carvolf/utils/format";
 import { formatMobile } from "@/lib/validation";
 import { FUEL_LABELS, vehicleTitle } from "./schemas";
 import type { VehicleRow } from "./queries";
 import { vehicleStatus } from "@/config/status";
 import { ClearFiltersButton } from "@/components/data-table/clear-filters";
-import { Button } from "@/components/ui/button";
+import { Button } from "@bms-carvolf/ui/button";
 
 const col = columnHelper<VehicleRow>();
 

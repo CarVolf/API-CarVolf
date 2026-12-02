@@ -4,7 +4,7 @@ import { InvoiceForm } from "@/features/invoices/invoice-form";
 import { invoiceFormOptions } from "@/features/invoices/queries";
 import { blankLine } from "@/features/invoices/schemas";
 import { getDocumentSettings } from "@/features/settings/settings-store";
-import { can } from "@/lib/access";
+import { can } from "@bms-carvolf/authorization/access";
 import { requireModule } from "@/server/auth/session";
 
 export const metadata: Metadata = { title: "Create Counter Sale" };

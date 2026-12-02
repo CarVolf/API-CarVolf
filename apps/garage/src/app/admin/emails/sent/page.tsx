@@ -3,12 +3,12 @@ import { redirect } from "next/navigation";
 import { desc, eq } from "drizzle-orm";
 import { PageHeader } from "@/components/layout/page-header";
 import { PageTabs } from "@/components/layout/page-tabs";
-import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Card, CardDescription, CardHeader, CardTitle } from "@bms-carvolf/ui/card";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@bms-carvolf/ui/table";
 import { audienceLabel, OWNER_EMAIL_KIND_LABELS, type OwnerEmailKindKey } from "@/features/platform/owner-emails/schemas";
-import { formatDateTime, formatNumber } from "@/lib/format";
+import { formatDateTime, formatNumber } from "@bms-carvolf/utils/format";
 import { db } from "@/server/db";
-import { ownerEmail, user } from "@/server/db/schema";
+import { ownerEmail, user } from "@bms-carvolf/database/schema";
 import { requirePlatform } from "@/server/auth/session";
 import { EMAIL_TABS } from "../tabs";
 

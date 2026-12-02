@@ -18,7 +18,7 @@ async function main() {
   const { writeFileSync, mkdirSync } = await import("node:fs");
   const { and, eq } = await import("drizzle-orm");
   const { db } = await import("@/server/db");
-  const s = await import("@/server/db/schema");
+  const s = await import("@bms-carvolf/database/schema");
   const { registrationKey } = await import("@/lib/numbering");
   const { newQrToken } = await import("@/features/vehicles/qr-token");
 

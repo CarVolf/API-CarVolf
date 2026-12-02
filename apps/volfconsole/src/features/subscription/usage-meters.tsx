@@ -1,5 +1,5 @@
-import { formatNumber } from "@/lib/format";
-import { cn } from "@/lib/utils";
+import { formatNumber } from "@bms-carvolf/utils/format";
+import { cn } from "@bms-carvolf/ui/utils";
 import type { PlanLimits, Usage } from "./rules";
 
 type Row = { label: string; used: number; limit?: number | null; note?: string };

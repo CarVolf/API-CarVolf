@@ -6,7 +6,7 @@ import { Pagination } from "@/components/data-table/pagination";
 import { TableToolbar } from "@/components/data-table/table-toolbar";
 import { UrlSelectFilter } from "@/components/data-table/url-select-filter";
 import { PageHeader } from "@/components/layout/page-header";
-import { Card } from "@/components/ui/card";
+import { Card } from "@bms-carvolf/ui/card";
 import { FUEL_LABELS, FUELS, MASTER_STATUSES } from "@/features/platform/masters/schemas";
 import { UrlComboboxFilter } from "@/features/platform/masters/ui-kit";
 import { listVariants, VARIANT_SORT, vehicleMasterPickers, vehicleMasterStats } from "@/features/platform/masters/vehicle-queries";

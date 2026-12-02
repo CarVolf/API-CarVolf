@@ -4,10 +4,11 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { and, eq, ne } from "drizzle-orm";
 import { db } from "@/server/db";
-import { account, session, user } from "@/server/db/schema";
+import { account, session, user } from "@bms-carvolf/database/schema";
 import { auth } from "@/server/auth/auth";
 import { getContext, homeFor } from "@/server/auth/session";
 import { logActivity } from "@/server/audit";
+import { recordSecurityEvent } from "@/server/auth/security-events";
 import { limitByUser, RATE_LIMITS, tooManyMessage } from "@/server/rate-limit";
 import { fieldErrorsFrom, type ActionResult } from "@/lib/action";
 import { changePasswordSchema, type ChangePasswordInput } from "./schemas";
@@ -37,7 +38,11 @@ export async function changeTemporaryPassword(input: ChangePasswordInput): Promi
     await tx.update(account).set({ password: hashed, updatedAt: new Date() }).where(eq(account.id, credential.id));
     await tx.update(user).set({ mustChangePassword: false }).where(eq(user.id, ctx.user.id));
     // Anyone else who saw the temporary password and signed in with it is signed out.
-    await tx.delete(session).where(current ? and(eq(session.userId, ctx.user.id), ne(session.id, current.session.id)) : eq(session.userId, ctx.user.id));
+    const ended = await tx
+      .delete(session)
+      .where(current ? and(eq(session.userId, ctx.user.id), ne(session.id, current.session.id)) : eq(session.userId, ctx.user.id))
+      .returning({ id: session.id });
+    await recordSecurityEvent(tx, { event: "password_changed", userId: ctx.user.id, detail: { replacedTemporary: true, otherSessionsEnded: ended.length } });
     await logActivity(tx, { user: ctx.user, garage: ctx.garage, staff: ctx.staff }, {
       action: "update",
       entityType: "user",

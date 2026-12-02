@@ -5,7 +5,7 @@ import { Pool } from "pg";
 import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import * as schema from "@/server/db/schema";
+import * as schema from "@bms-carvolf/database/schema";
 import { archiveInspectionPhotos, backupFolder } from "@/features/job-sheets/photo-archive";
 
 /*

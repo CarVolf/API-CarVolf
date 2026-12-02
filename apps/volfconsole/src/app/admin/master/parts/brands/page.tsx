@@ -5,7 +5,7 @@ import { Pagination } from "@/components/data-table/pagination";
 import { TableToolbar } from "@/components/data-table/table-toolbar";
 import { UrlSelectFilter } from "@/components/data-table/url-select-filter";
 import { PageHeader } from "@/components/layout/page-header";
-import { Card } from "@/components/ui/card";
+import { Card } from "@bms-carvolf/ui/card";
 import { listPartBrands, PART_BRAND_SORT, partsMasterStats } from "@/features/platform/masters/parts-queries";
 import { AddPartsMasterButton, PartBrandsTable } from "@/features/platform/masters/parts-ui";
 import { parseListParams } from "@/lib/list-params";

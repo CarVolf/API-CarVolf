@@ -2,11 +2,11 @@
 
 import { useState, useTransition } from "react";
 import { Star } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Button } from "@bms-carvolf/ui/button";
 import { FormField } from "@/components/forms/form-field";
-import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
-import { cn } from "@/lib/utils";
+import { Input } from "@bms-carvolf/ui/input";
+import { Textarea } from "@bms-carvolf/ui/textarea";
+import { cn } from "@bms-carvolf/ui/utils";
 import { submitRating } from "./public-actions";
 
 const WORDS = ["", "Poor", "Fair", "Good", "Very good", "Excellent"];

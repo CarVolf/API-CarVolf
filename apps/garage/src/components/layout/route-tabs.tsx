@@ -2,9 +2,9 @@
 
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
-import { cn } from "@/lib/utils";
-import { segmentedGap, segmentedItem, segmentedItemActive, segmentedPill, segmentedTrack, underlineBar, underlineItem, underlineItemActive, underlineTrack } from "@/components/ui/segmented";
-import { useSegmentedTrack } from "@/components/ui/use-segmented-track";
+import { cn } from "@bms-carvolf/ui/utils";
+import { segmentedGap, segmentedItem, segmentedItemActive, segmentedPill, segmentedTrack, underlineBar, underlineItem, underlineItemActive, underlineTrack } from "@bms-carvolf/ui/segmented";
+import { useSegmentedTrack } from "@bms-carvolf/ui/use-segmented-track";
 
 /**
  * Tabs that are routes (shareable URLs, server-rendered panels). First tab matches exactly; the

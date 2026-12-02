@@ -5,12 +5,12 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { Pencil, Plus, Trash2 } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Button } from "@bms-carvolf/ui/button";
+import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@bms-carvolf/ui/dialog";
 import { deleteSupplier } from "./actions";
 import { SupplierForm } from "./supplier-form";
 import type { SupplierInput } from "./schemas";
-import { Presence } from "@/components/ui/presence";
+import { Presence } from "@bms-carvolf/ui/presence";
 
 export function AddSupplierButton({ canEditBank, variant = "default" }: { canEditBank: boolean; variant?: "default" | "outline" }) {
   const [open, setOpen] = useState(false);

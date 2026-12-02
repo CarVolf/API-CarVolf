@@ -1,5 +1,5 @@
 import "server-only";
-import { activityLog } from "@/server/db/schema";
+import { activityLog } from "@bms-carvolf/database/schema";
 import type { DbOrTx } from "@/server/db/types";
 import type { AppContext } from "@/server/auth/session";
 

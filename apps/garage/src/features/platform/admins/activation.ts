@@ -1,6 +1,6 @@
 import "server-only";
 import { and, eq } from "drizzle-orm";
-import { platformAdmin, user } from "@/server/db/schema";
+import { platformAdmin, user } from "@bms-carvolf/database/schema";
 import type { DbOrTx } from "@/server/db/types";
 import { logActivity } from "@/server/audit";
 

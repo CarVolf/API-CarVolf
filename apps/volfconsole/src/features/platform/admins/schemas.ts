@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { PLATFORM_AREAS, type PlatformArea } from "@/config/modules";
+import { PLATFORM_AREAS, type PlatformArea } from "@bms-carvolf/config/modules";
 import { optionalEmail, optionalIndianMobile } from "@/lib/validation";
 
 export const ADMIN_ROLES = ["super_admin", "admin"] as const;

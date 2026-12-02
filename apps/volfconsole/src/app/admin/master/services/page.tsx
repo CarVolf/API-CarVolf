@@ -5,7 +5,7 @@ import { Pagination } from "@/components/data-table/pagination";
 import { TableToolbar } from "@/components/data-table/table-toolbar";
 import { UrlSelectFilter } from "@/components/data-table/url-select-filter";
 import { PageHeader } from "@/components/layout/page-header";
-import { Card } from "@/components/ui/card";
+import { Card } from "@bms-carvolf/ui/card";
 import { MASTER_STATUSES } from "@/features/platform/masters/schemas";
 import { listServiceCategories, listServices, SERVICE_SORT } from "@/features/platform/masters/service-queries";
 import { AddServiceButton, CategoryPanel, ServicesTable } from "@/features/platform/masters/service-ui";

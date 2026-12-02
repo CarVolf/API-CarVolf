@@ -1,6 +1,6 @@
 import { StatusBadge, statusToneClass } from "@/components/carvolf/status-badge";
 import { attendanceDay, leaveStatus } from "@/config/status";
-import { cn } from "@/lib/utils";
+import { cn } from "@bms-carvolf/ui/utils";
 import { DAY_CODES, type DayKind } from "./rules";
 
 type Shown = Exclude<DayKind, "open" | "not_employed">;

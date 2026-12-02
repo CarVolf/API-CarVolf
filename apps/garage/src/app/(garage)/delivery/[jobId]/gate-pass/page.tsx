@@ -11,7 +11,7 @@ import { getGatePassForPrint } from "@/features/delivery/queries";
 import { ID_PROOF_LABELS, RELATION_LABELS } from "@/features/delivery/schemas";
 import { qrSvg } from "@/features/vehicles/qr";
 import { garageAppUrl } from "@/env";
-import { formatDateTime, formatKm } from "@/lib/format";
+import { formatDateTime, formatKm } from "@bms-carvolf/utils/format";
 import { formatMobile } from "@/lib/validation";
 import { requireModule } from "@/server/auth/session";
 

@@ -3,12 +3,12 @@ import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { DetailList } from "@/components/layout/detail-list";
 import { StatusBadge } from "@/components/carvolf/status-badge";
-import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@bms-carvolf/ui/card";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@bms-carvolf/ui/table";
 import { getGarageHeader, getGarageSubscription, plansForConsole } from "@/features/platform/garages/queries";
 import { SubscriptionActions } from "@/features/platform/garages/subscription-actions";
 import { CYCLE_LABELS, daysUntil } from "@/features/subscription/rules";
-import { formatDate, formatINR } from "@/lib/format";
+import { formatDate, formatINR } from "@bms-carvolf/utils/format";
 import { subscriptionStatus } from "@/config/status";
 
 export const metadata: Metadata = { title: "Garage Subscription" };

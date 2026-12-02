@@ -1,5 +1,5 @@
 import Image from "next/image";
-import { cn } from "@/lib/utils";
+import { cn } from "@bms-carvolf/ui/utils";
 
 // Official CarVolf Garage wordmark (public/brand). Do not recolour or redraw.
 const SOURCES = {

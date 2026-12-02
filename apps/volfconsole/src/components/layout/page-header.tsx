@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Button } from "@bms-carvolf/ui/button";
 
 /**
  * The top bar: page title (`text-2xl font-semibold`) and an optional short description, each on one line, in a bar across the top

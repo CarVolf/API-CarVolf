@@ -54,7 +54,7 @@ Follow-ups: email provider for invites and password reset; Playwright end-to-end
 | Work | Done when |
 | --- | --- |
 | **Auth refactor**: platform admins vs garage staff; per-garage roles from `role`; `staff` with optional login; drop the customer portal and `/register` | A Technician sees only their modules; a Super Admin sees the console; no route trusts the browser |
-| **Module registry** (`src/config/modules.ts`): keys, labels, nav groups, rights | Navigation, plan gating and the role matrix read one list |
+| **Module registry** (`packages/config/src/modules.ts`): keys, labels, nav groups, rights | Navigation, plan gating and the role matrix read one list |
 | **Gating**: plan modules ∩ garage overrides ∩ role rights, computed once per request | Turning a module off for a garage hides it and blocks its routes and actions |
 | **Tenant context**: active garage and branch, header branch switcher | Every query is scoped; switching branch filters lists |
 | **DAL kit**: tenant-scoped query helpers, `assertCan(module, right)`, audit writer, number allocator, transaction helper | Unit tests cover permissions, numbering under concurrency, GST maths |

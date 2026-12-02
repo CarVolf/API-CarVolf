@@ -5,8 +5,8 @@ import { CLOSED_STAGES } from "@/features/jobs/service";
 import { JobStrip } from "@/features/jobs/job-strip";
 import { InspectionChecklist } from "@/features/inspections/checklist";
 import { getInspection, partOptions } from "@/features/inspections/queries";
-import { can } from "@/lib/access";
-import { formatDateTime } from "@/lib/format";
+import { can } from "@bms-carvolf/authorization/access";
+import { formatDateTime } from "@bms-carvolf/utils/format";
 import { requireModule } from "@/server/auth/session";
 
 export const metadata: Metadata = { title: "Inspection" };

@@ -1,9 +1,9 @@
 import * as React from "react"
 
-import { cn } from "@/lib/utils"
+import { cn } from "@bms-carvolf/ui/utils"
 import { statusToneClass } from "@/components/carvolf/status-badge"
-import { Badge } from "@/components/ui/badge"
-import { Card } from "@/components/ui/card"
+import { Badge } from "@bms-carvolf/ui/badge"
+import { Card } from "@bms-carvolf/ui/card"
 
 type BayState = "free" | "occupied" | "blocked"
 

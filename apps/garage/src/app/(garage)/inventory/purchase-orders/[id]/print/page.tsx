@@ -9,7 +9,7 @@ import { getPurchaseOrder } from "@/features/inventory/purchase-orders/queries";
 import { isInterState, lineGross, poTotals } from "@/features/inventory/purchase-orders/schemas";
 import { paymentTermsLabel } from "@/features/inventory/suppliers/schemas";
 import { formatRateBp } from "@/features/settings/settings-schemas";
-import { formatDate, formatINR } from "@/lib/format";
+import { formatDate, formatINR } from "@bms-carvolf/utils/format";
 import { amountInWords } from "@/lib/money";
 import { formatQty } from "@/lib/quantity";
 import { formatMobile } from "@/lib/validation";

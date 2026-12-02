@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { drizzle } from "drizzle-orm/node-postgres";
 import { eq } from "drizzle-orm";
 import { Pool } from "pg";
-import * as schema from "@/server/db/schema";
+import * as schema from "@bms-carvolf/database/schema";
 
 /* Suppliers → Delete: removed outright without history, kept on record with history, refused with open POs. */
 
@@ -36,6 +36,7 @@ describe.skipIf(!url)("delete supplier (integration)", () => {
     branch: { id: ids.branch, name: "Main", code: "MAIN" },
     access: { modules: ["inventory"], permissions: { inventory: rights } },
     support: false,
+    supportGrant: null,
     platform: null,
   });
 

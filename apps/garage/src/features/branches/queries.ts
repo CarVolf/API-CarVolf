@@ -1,8 +1,8 @@
 import "server-only";
 import { and, asc, count, desc, eq, inArray, isNull } from "drizzle-orm";
 import { db } from "@/server/db";
-import { bay, branch, city, garageSubscription, plan, state } from "@/server/db/schema";
-import { inGarage, liveInGarage } from "@/server/db/scope";
+import { bay, branch, city, garageSubscription, plan, state } from "@bms-carvolf/database/schema";
+import { inGarage, liveInGarage } from "@bms-carvolf/database/scope";
 import { requireModule } from "@/server/auth/session";
 import { pendingChanges } from "@/features/settings/change-requests";
 import { parseBranchDetails } from "./schemas";

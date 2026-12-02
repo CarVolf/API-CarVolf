@@ -1,4 +1,4 @@
-import { formatNumber } from "@/lib/format";
+import { formatNumber } from "@bms-carvolf/utils/format";
 
 export const PARTS_TABS = [
   { href: "/admin/master/parts", label: "Categories" },

@@ -3,7 +3,7 @@
 import { randomUUID } from "node:crypto";
 import { and, eq, sql } from "drizzle-orm";
 import { db } from "@/server/db";
-import { account, staff, verification } from "@/server/db/schema";
+import { account, staff, verification } from "@bms-carvolf/database/schema";
 import type { Tx } from "@/server/db/types";
 import { assertPlatform, ForbiddenError, type PlatformContext } from "@/server/auth/session";
 import { logPlatformActivity } from "@/server/platform-audit";

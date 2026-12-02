@@ -7,18 +7,18 @@ The design system for CarVolf Garage is **[Ghost-UI](https://github.com/CarVolf/
 
 | Where | What |
 | --- | --- |
-| `src/styles/colors.css` | Ghost-UI palette, light and `[data-theme="dark"]`. Source of truth for colour |
-| `src/styles/ghost-ui-style.css` | Slot styles (`.cn-button`, `.cn-card`…) every component uses. Change component styling here |
-| `src/styles/variants.css` | `data-open:`, `data-checked:`… variants and the scroll-fade/shimmer utilities |
+| `packages/design-tokens/colors.css` | Ghost-UI palette, light and `[data-theme="dark"]`. Source of truth for colour |
+| `packages/design-tokens/ghost-ui-style.css` | Slot styles (`.cn-button`, `.cn-card`…) every component uses. Change component styling here |
+| `packages/design-tokens/variants.css` | `data-open:`, `data-checked:`… variants and the scroll-fade/shimmer utilities |
 | `src/app/globals.css` | Component variables, Tailwind theme (colours, radius, fonts), the CarVolf sidebar, motion, page transitions |
-| `src/components/ui/*` | The 54 Ghost-UI components (Radix), plus CarVolf's charts, `Presence`, `ScrollRegion` and segmented tab helpers |
+| `packages/ui/src/*` | The 54 Ghost-UI components (Radix), plus CarVolf's charts, `Presence`, `ScrollRegion` and segmented tab helpers |
 | `src/components/carvolf/*` | The 29 Ghost-UI domain components (`StatusBadge`, `PlateNumber`, `MetricCard`…) |
 | `scripts/check-design-rules.mjs` | `npm run check:design`: no pill shapes, 1px strokes (also run by `tests/guardrails/design-rules.test.ts`) |
 | `src/components/brand/logo.tsx` | The only way to render the wordmark |
 | `src/config/status.ts` | Domain status → `StatusBadge` tone |
-| `src/lib/format.ts` | ₹, number, date and km formatting |
+| `packages/utils/src/format.ts` | ₹, number, date and km formatting |
 
-Upstream licence notes for the Radix-based files are in `src/components/ui/LICENSE.upstream.md`. To take a newer Ghost-UI component, copy it from the Ghost-UI repo into `src/components/ui`, add `"use client"` if it uses hooks or Radix parts, and run `npm run check:design`.
+Upstream licence notes for the Radix-based files are in `packages/ui/src/LICENSE.upstream.md`. To take a newer Ghost-UI component, copy it from the Ghost-UI repo into `src/components/ui`, add `"use client"` if it uses hooks or Radix parts, and run `npm run check:design`.
 
 ---
 
@@ -51,7 +51,7 @@ Minimum logo width 112px; keep clear space of at least the height of the "GARAGE
 
 ## Colour
 
-Ghost-UI tokens (`src/styles/colors.css`), exposed as Tailwind colours by `globals.css`.
+Ghost-UI tokens (`packages/design-tokens/colors.css`), exposed as Tailwind colours by `globals.css`.
 
 | Utility | Light | Dark | Use |
 | --- | --- | --- | --- |
@@ -148,7 +148,7 @@ Borders first. `shadow-md` for menus, popovers and comboboxes; `shadow-lg` for d
 
 Ghost-UI overlays animate with `tw-animate-css` on Radix's `data-state` (`data-open:animate-in`, `fade-in-0`, `zoom-in-95`, side slides), 100–200ms ease-out. CarVolf adds, in `globals.css`: `--motion-fast` 120ms (hover and press colour), `--motion-medium` 180ms (tab content), `--motion-slow` 200ms, `--motion-chart` 900ms (charts growing in).
 
-**Mounting overlays.** Never write `{open && <Form open />}`; wrap it: `<Presence open={open}>{(o) => <Form open={o} />}</Presence>` (`src/components/ui/presence.tsx`) mounts it closed, opens it next frame and unmounts after the exit.
+**Mounting overlays.** Never write `{open && <Form open />}`; wrap it: `<Presence open={open}>{(o) => <Form open={o} />}</Presence>` (`packages/ui/src/presence.tsx`) mounts it closed, opens it next frame and unmounts after the exit.
 
 **Page changes.** `PageTransition` wraps every page body in React's `<ViewTransition>`: the old page fades out over 120ms, the new one fades in rising 6px. The sidebar never moves.
 
@@ -217,7 +217,7 @@ Ghost-UI `Sheet`: docked to the right edge, full height, sliding in over a light
 
 ### Tabs
 
-Two tab looks. **Primary tabs** (a page's main sections: `RouteTabs`, `SectionTabs`, the console masters) are underline tabs: plain `text-sm font-medium` labels in `text-muted-foreground`, the active one in primary blue with a 2px blue bar under it that slides from tab to tab, on a hairline that runs the width of the tabs row (`underline*` in `src/components/ui/segmented.ts`). Primary tabs are always drawn with **`PageTabs`** (`src/components/layout/page-tabs.tsx`): `<PageTabs section="service_order" access={ctx.access} label="Job Cards" actions={…} />`, or `tabs={[…]}` for given tabs (one "Customers" tab is fine). It comes straight after `PageHeader` and joins the top bar with no gap: the same white, edge to edge, a 56px tab line with the buttons vertically centred on it, the hairline moving from under the title to under the tabs (`globals.css`, `[data-page-bar] + [data-tabs-row="primary"]`). Stat cards come after it. A page's first tabs are always `PageTabs`, also for views of one page (`/overview?tab=engineers`, record pages' Overview / History / … tabs as `?tab=`; the first tab is the default) and for a page with only status tabs or filter chips (one primary tab carries its buttons, as on RWR). Never draw `RouteTabs`/`SectionTabs` in a page or put buttons in `PageHeader` `actions` on a page with tabs; `tests/guardrails/tabs-row.test.ts` enforces it. **Secondary tabs** (status views under them: `QueryTabs`, in-page `<Tabs>`, QC Queue/History) keep Ghost-UI's segmented look: a 40px `bg-muted` track (`rounded-lg`, 3px inset) holding `rounded-md` items in `text-sm font-medium`; the active item sits on white with a soft shadow. They always open on their first tab when the URL names none (In Progress, Ready for Delivery, Awaiting Handover), and exports follow the same default. `<Tabs>` is the Ghost-UI component; URL tab bars draw the same with `src/components/ui/segmented.ts`, where the white highlight slides from tab to tab (`segmentedPill`, see Motion). `<Tabs>` (in-page panels), `RouteTabs` (sections with their own URLs) and `QueryTabs` (`?tab=` views) all use it. Tabs sit under the page title with 16px to what follows (`segmentedGap`, applied by `RouteTabs` and `QueryTabs` themselves, so pages don't add their own margin); optional counts follow the label in `text-muted-foreground`. When a track is wider than its column it scrolls: the active tab is scrolled into view and the edge with more tabs behind it fades (`useSegmentedTrack`, used by all three). Filters are chips, not tabs.
+Two tab looks. **Primary tabs** (a page's main sections: `RouteTabs`, `SectionTabs`, the console masters) are underline tabs: plain `text-sm font-medium` labels in `text-muted-foreground`, the active one in primary blue with a 2px blue bar under it that slides from tab to tab, on a hairline that runs the width of the tabs row (`underline*` in `packages/ui/src/segmented.ts`). Primary tabs are always drawn with **`PageTabs`** (`src/components/layout/page-tabs.tsx`): `<PageTabs section="service_order" access={ctx.access} label="Job Cards" actions={…} />`, or `tabs={[…]}` for given tabs (one "Customers" tab is fine). It comes straight after `PageHeader` and joins the top bar with no gap: the same white, edge to edge, a 56px tab line with the buttons vertically centred on it, the hairline moving from under the title to under the tabs (`globals.css`, `[data-page-bar] + [data-tabs-row="primary"]`). Stat cards come after it. A page's first tabs are always `PageTabs`, also for views of one page (`/overview?tab=engineers`, record pages' Overview / History / … tabs as `?tab=`; the first tab is the default) and for a page with only status tabs or filter chips (one primary tab carries its buttons, as on RWR). Never draw `RouteTabs`/`SectionTabs` in a page or put buttons in `PageHeader` `actions` on a page with tabs; `tests/guardrails/tabs-row.test.ts` enforces it. **Secondary tabs** (status views under them: `QueryTabs`, in-page `<Tabs>`, QC Queue/History) keep Ghost-UI's segmented look: a 40px `bg-muted` track (`rounded-lg`, 3px inset) holding `rounded-md` items in `text-sm font-medium`; the active item sits on white with a soft shadow. They always open on their first tab when the URL names none (In Progress, Ready for Delivery, Awaiting Handover), and exports follow the same default. `<Tabs>` is the Ghost-UI component; URL tab bars draw the same with `packages/ui/src/segmented.ts`, where the white highlight slides from tab to tab (`segmentedPill`, see Motion). `<Tabs>` (in-page panels), `RouteTabs` (sections with their own URLs) and `QueryTabs` (`?tab=` views) all use it. Tabs sit under the page title with 16px to what follows (`segmentedGap`, applied by `RouteTabs` and `QueryTabs` themselves, so pages don't add their own margin); optional counts follow the label in `text-muted-foreground`. When a track is wider than its column it scrolls: the active tab is scrolled into view and the edge with more tabs behind it fades (`useSegmentedTrack`, used by all three). Filters are chips, not tabs.
 
 ### Filter chips
 
@@ -255,7 +255,7 @@ Long forms warn before work is lost: `useUnsavedChanges(dirty)` (`src/components
 - Customer and vehicle share a cell: name on top, then vehicle and registration in `text-xs text-muted-foreground`.
 - Row actions at the end of the row (`ghost` icon buttons or one menu).
 - Every table has loading (skeleton rows), empty, no-results-for-filter and error states; lists over about 50 rows paginate on the server with a sticky header.
-- `DataTable` for URL-driven lists; the `Table*` primitives (`src/components/ui/table.tsx`) for small fixed tables. Both carry the same density, so don't hand-roll `<table>` markup.
+- `DataTable` for URL-driven lists; the `Table*` primitives (`packages/ui/src/table.tsx`) for small fixed tables. Both carry the same density, so don't hand-roll `<table>` markup.
 - Wide tables scroll inside `ScrollRegion`: while the table overflows it is a named region (`aria-label`, from the caption or `label`) that takes keyboard focus. When the table fits, the scroll box is dropped so the `DataTable` header sticks to the top of the page. Cards clip with `overflow: clip` (not `hidden`) so sticky headers work inside them.
 - The empty and no-results message renders below the table, outside the scroll box, so it stays on screen at 375px.
 - Opening a row: render the primary cell (Job ID, invoice number, name) as a `<Link>` so it has link semantics and opens in a new tab, and pass `onRowClick` for the rest of the row. `DataTable` ignores clicks that start on links, buttons, fields or menus inside the row, so cells don't need `stopPropagation()`.
@@ -312,7 +312,7 @@ Use `NEW_TAB` from `src/lib/new-tab.ts` on the link (`<Link href={…} {...NEW_T
 
 ## Open design decisions
 
-1. **Input boundaries vs WCAG 1.4.11.** Ghost-UI field strokes (`#E0E2E7`) are about 1.3:1; strict AA wants 3:1 for a control's boundary. Fields stay identifiable by label and position. For strict compliance, darken `--border-strong` in `src/styles/colors.css`.
+1. **Input boundaries vs WCAG 1.4.11.** Ghost-UI field strokes (`#E0E2E7`) are about 1.3:1; strict AA wants 3:1 for a control's boundary. Fields stay identifiable by label and position. For strict compliance, darken `--border-strong` in `packages/design-tokens/colors.css`.
 2. **Favicon.** The app icon is the full wordmark, which is unreadable at 16–32px. A simplified wolf-head mark would work better as a favicon.
 3. **Login banner.** The artwork's headline reads "Batter Hands" (likely "Better") and its corner credit says "Powered by Tota Mistri". Supply a corrected export if either is unintended.
 4. **White-label garages.** Plan: garage logo on documents and in the sidebar header, with the "Powered by CarVolf" seal below; the app theme stays CarVolf's. Confirm.

@@ -1,7 +1,7 @@
 import "server-only";
 import { and, eq, inArray, isNotNull, lt, notLike, sql } from "drizzle-orm";
 import { db } from "@/server/db";
-import { garage, workOrder, workOrderInspectionPoint } from "@/server/db/schema";
+import { garage, workOrder, workOrderInspectionPoint } from "@bms-carvolf/database/schema";
 import { copyPublicImage, deletePublicImage } from "@/server/storage";
 
 /*

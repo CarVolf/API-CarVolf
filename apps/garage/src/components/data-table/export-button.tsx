@@ -1,7 +1,7 @@
 import { Download } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { can, type Access } from "@/lib/access";
-import type { ModuleKey } from "@/config/modules";
+import { Button } from "@bms-carvolf/ui/button";
+import { can, type Access } from "@bms-carvolf/authorization/access";
+import type { ModuleKey } from "@bms-carvolf/config/modules";
 
 type Params = URLSearchParams | Record<string, string | string[] | undefined>;
 

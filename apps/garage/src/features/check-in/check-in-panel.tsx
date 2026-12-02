@@ -1,12 +1,12 @@
 import Link from "next/link";
 import { ArrowRight, History } from "lucide-react";
 import { StatusBadge } from "@/components/carvolf/status-badge";
-import { Button } from "@/components/ui/button";
+import { Button } from "@bms-carvolf/ui/button";
 import { DetailList } from "@/components/layout/detail-list";
 import { FUEL_LEVELS, JOB_SOURCES, RWR_REASONS } from "@/config/checklists";
 import { inspectionStatus, jobStage } from "@/config/status";
 import { JobTimeline } from "@/features/jobs/job-timeline";
-import { formatAgo, formatDateTime, formatKm } from "@/lib/format";
+import { formatAgo, formatDateTime, formatKm } from "@bms-carvolf/utils/format";
 import { formatMobile } from "@/lib/validation";
 import { DecisionActions } from "./decision-actions";
 import type { getCheckInPanel } from "./queries";

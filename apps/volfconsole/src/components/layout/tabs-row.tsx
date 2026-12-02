@@ -1,4 +1,4 @@
-import { cn } from "@/lib/utils";
+import { cn } from "@bms-carvolf/ui/utils";
 
 /**
  * A row of tabs with the page's actions and filters. Pages use it through `PageTabs` (primary

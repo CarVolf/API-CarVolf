@@ -24,10 +24,12 @@ import {
   vehicle,
   vehicleOwnership,
   verification,
-} from "@/server/db/schema";
+} from "@bms-carvolf/database/schema";
 import type { Tx } from "@/server/db/types";
 import { logPlatformActivity } from "@/server/platform-audit";
 import type { PlatformContext } from "@/server/auth/session";
+import { garageLogins, revokeLostGarageAccess } from "@/server/auth/revoke";
+import { recordSecurityEvent } from "@/server/auth/security-events";
 import { garageStatusFor } from "@/features/subscription/rules";
 import { liveSubscription } from "@/features/subscription/usage";
 import { garageStatus } from "@/config/status";
@@ -93,6 +95,8 @@ export async function changeGarageStatus(
   if (already) throw new GarageStatusError(`${g.name} is already ${garageStatus[g.status].label.toLowerCase()}.`);
   const next = status === "active" ? garageStatusFor(await liveSubscription(tx, id)) : status;
   await tx.update(garage).set({ status: next }).where(eq(garage.id, id));
+  // Deactivated or suspended: its people are signed out of the garage app unless they work elsewhere (G5).
+  if (next === "inactive" || next === "suspended") await revokeLostGarageAccess(tx, await garageLogins(tx, id), { reason: `garage_${next}`, actorId: ctx.user.id });
   await logPlatformActivity(tx, ctx, id, {
     action: "status_change",
     entityType: "garage",
@@ -207,6 +211,7 @@ export async function archiveGarage(tx: Tx, ctx: PlatformContext, id: string, co
   const g = await lock(tx, id);
   confirmMatches(confirmCode, g.code, g.name);
   await tx.update(garage).set({ deletedAt: new Date() }).where(eq(garage.id, id));
+  await revokeLostGarageAccess(tx, await garageLogins(tx, id), { reason: "garage_archived", actorId: ctx.user.id });
   await logPlatformActivity(tx, ctx, id, {
     action: "archive",
     entityType: "garage",
@@ -328,7 +333,9 @@ export async function setOwnerTemporaryPassword(
   if (credential) await tx.update(account).set({ password: hashed, updatedAt: new Date() }).where(eq(account.id, credential.id));
   else await tx.insert(account).values({ id: randomUUID(), accountId: u.id, providerId: "credential", userId: u.id, password: hashed });
   await tx.update(user).set({ mustChangePassword: true }).where(eq(user.id, u.id));
-  await tx.delete(session).where(eq(session.userId, u.id));
+  const ended = await tx.delete(session).where(eq(session.userId, u.id)).returning({ id: session.id });
+  // A credential change: every session ends, in both apps (G5, G6).
+  await recordSecurityEvent(tx, { event: "password_changed", userId: u.id, actorId: ctx.user.id, detail: { temporary: true, sessionsEnded: ended.length } });
   await tx.delete(verification).where(eq(verification.identifier, inviteIdentifier(u.id)));
   // The garage sees who did this and when; the password itself is never stored or logged.
   await logPlatformActivity(tx, ctx, garageId, {
@@ -405,7 +412,8 @@ export async function updateGarageMember(tx: Tx, ctx: PlatformContext, garageId:
   }
   if (before.userId && v.name !== before.name) await tx.update(user).set({ name: v.name, updatedAt: new Date() }).where(eq(user.id, before.userId));
   // A deactivated person loses access at once rather than when their session expires.
-  if (before.userId && v.status === "disabled" && before.status !== "disabled") await tx.delete(session).where(eq(session.userId, before.userId));
+  // Disabled: signed out of the garage app unless they work at another garage; their console session, if any, stays (G5).
+  if (before.userId && v.status === "disabled" && before.status !== "disabled") await revokeLostGarageAccess(tx, [before.userId], { reason: "garage_member_disabled", actorId: ctx.user.id });
 
   const prev = Object.fromEntries(Object.keys(changed).map((k) => [k, before[k as keyof typeof before] ?? null]));
   await logPlatformActivity(tx, ctx, garageId, {

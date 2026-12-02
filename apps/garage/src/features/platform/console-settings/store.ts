@@ -1,7 +1,7 @@
 import "server-only";
 import { eq, inArray } from "drizzle-orm";
 import { db } from "@/server/db";
-import { platformSetting } from "@/server/db/schema";
+import { platformSetting } from "@bms-carvolf/database/schema";
 import type { DbOrTx } from "@/server/db/types";
 import { parseAlertSettings, parseDocumentSettings, type AlertSettings, type DocumentSettings } from "@/features/settings/settings-schemas";
 import { CONSOLE_KEYS, DEFAULT_ADMIN_DEPARTMENTS, DEFAULT_PAYMENT_METHODS, parseNameList, parseTaxDefaults, type TaxDefault } from "./schemas";

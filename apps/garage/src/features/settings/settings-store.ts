@@ -1,8 +1,8 @@
 import "server-only";
 import { and, eq, inArray } from "drizzle-orm";
 import { db } from "@/server/db";
-import { garageModuleOverride, garageSetting, garageSubscription, planModule } from "@/server/db/schema";
-import { enabledModules, WORKFLOW_MODULES, type WorkflowModule } from "@/lib/access";
+import { garageModuleOverride, garageSetting, garageSubscription, planModule } from "@bms-carvolf/database/schema";
+import { enabledModules, WORKFLOW_MODULES, type WorkflowModule } from "@bms-carvolf/authorization/access";
 import { LIVE_SUBSCRIPTION_STATUSES } from "@/features/subscription/rules";
 import type { DbOrTx } from "@/server/db/types";
 import { alertDefaults, documentDefaults } from "@/features/platform/console-settings/store";

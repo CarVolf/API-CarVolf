@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Button } from "@bms-carvolf/ui/button";
 import { monthLabel, shiftMonth } from "./rules";
 
 /** Previous / next month links that keep the page's other query params. */

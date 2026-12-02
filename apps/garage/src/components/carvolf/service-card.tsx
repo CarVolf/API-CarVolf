@@ -1,9 +1,9 @@
 import * as React from "react"
 import { Wrench } from "lucide-react"
 
-import { cn } from "@/lib/utils"
-import { Card } from "@/components/ui/card"
-import { Progress } from "@/components/ui/progress"
+import { cn } from "@bms-carvolf/ui/utils"
+import { Card } from "@bms-carvolf/ui/card"
+import { Progress } from "@bms-carvolf/ui/progress"
 
 export interface ServiceCardProps extends Omit<React.ComponentProps<"div">, "title" | "children"> {
   /** Job name, e.g. `Brake overhaul`. */

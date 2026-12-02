@@ -2,7 +2,7 @@ import "server-only";
 import { and, count, desc, eq, gt, ilike, or, sql, type SQL } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { db } from "@/server/db";
-import { part, purchaseOrder, purchaseOrderLine, stockMovement, supplier, user } from "@/server/db/schema";
+import { part, purchaseOrder, purchaseOrderLine, stockMovement, supplier, user } from "@bms-carvolf/database/schema";
 import { requireModule } from "@/server/auth/session";
 import { offsetOf, type ListParams } from "@/lib/list-params";
 import { toMilli } from "@/lib/quantity";

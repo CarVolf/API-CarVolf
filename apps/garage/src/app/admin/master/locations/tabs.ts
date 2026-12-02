@@ -1,5 +1,5 @@
 import type { LocationStats } from "@/features/platform/masters/location-queries";
-import { formatNumber } from "@/lib/format";
+import { formatNumber } from "@bms-carvolf/utils/format";
 
 export const LOCATION_TABS = [
   { href: "/admin/master/locations", label: "States" },

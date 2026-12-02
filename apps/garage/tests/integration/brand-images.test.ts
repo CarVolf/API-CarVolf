@@ -5,7 +5,7 @@ import path from "node:path";
 import { drizzle } from "drizzle-orm/node-postgres";
 import { eq } from "drizzle-orm";
 import { Pool } from "pg";
-import * as schema from "@/server/db/schema";
+import * as schema from "@bms-carvolf/database/schema";
 
 /* Garage icon and cover uploads, and Super Admin brand assets (local storage driver). */
 
@@ -49,6 +49,7 @@ describe.skipIf(!url)("brand and garage images (integration)", () => {
     branch: null,
     access: { modules: ["garage_profile"], permissions: { garage_profile: rights } },
     support: false,
+    supportGrant: null,
     platform: null,
   });
   const platformCtx = (role: "super_admin" | "admin") => ({ user: { id: userId, name: "CarVolf", email: `${userId}@example.test` }, platform: { role, areas: ["branding"] } });

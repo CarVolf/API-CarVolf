@@ -8,7 +8,7 @@ import { estimateToInput } from "@/features/estimates/form-defaults";
 import { estimateFormOptions, getEstimate, issuerGstin } from "@/features/estimates/queries";
 import { editCreatesVersion, estimateLabel, isInterState } from "@/features/estimates/schemas";
 import { getDocumentSettings } from "@/features/settings/settings-store";
-import { can } from "@/lib/access";
+import { can } from "@bms-carvolf/authorization/access";
 import { requireModule } from "@/server/auth/session";
 
 export const metadata: Metadata = { title: "Edit Estimate" };

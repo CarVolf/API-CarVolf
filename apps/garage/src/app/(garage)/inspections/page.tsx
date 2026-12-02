@@ -6,7 +6,7 @@ import { TableToolbar } from "@/components/data-table/table-toolbar";
 import { UrlSelectFilter } from "@/components/data-table/url-select-filter";
 import { PageHeader } from "@/components/layout/page-header";
 import { StatCard } from "@/components/layout/stat-card";
-import { Card } from "@/components/ui/card";
+import { Card } from "@bms-carvolf/ui/card";
 import { inspectionStatus } from "@/config/status";
 import { InspectionsTable } from "@/features/inspections/inspections-table";
 import { INSPECTION_SORT, INSPECTION_STATUSES, inspectionStats, listInspections } from "@/features/inspections/queries";

@@ -1,6 +1,6 @@
 import "server-only";
 import { and, asc, eq, inArray, sql } from "drizzle-orm";
-import { branch, customer, garage, invoice, invoiceLine, job, state, workOrder, workOrderLine } from "@/server/db/schema";
+import { branch, customer, garage, invoice, invoiceLine, job, state, workOrder, workOrderLine } from "@bms-carvolf/database/schema";
 import type { Tx } from "@/server/db/types";
 import { logActivity } from "@/server/audit";
 import type { GarageContext } from "@/server/auth/session";

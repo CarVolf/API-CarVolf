@@ -2,13 +2,13 @@
 
 import { and, count, eq, isNull } from "drizzle-orm";
 import { db } from "@/server/db";
-import { role, staff } from "@/server/db/schema";
+import { role, staff } from "@bms-carvolf/database/schema";
 import { logActivity } from "@/server/audit";
 import { assertCan, ForbiddenError } from "@/server/auth/session";
-import { sanitizePermissions } from "@/lib/access";
+import { sanitizePermissions } from "@bms-carvolf/authorization/access";
 import { fieldErrorsFrom, type ActionResult } from "@/lib/action";
-import { moduleDef } from "@/config/modules";
-import { roleTemplate } from "@/config/role-templates";
+import { moduleDef } from "@bms-carvolf/config/modules";
+import { roleTemplate } from "@bms-carvolf/config/role-templates";
 import { ADMIN_ROLE_KEY, normalizePermissions, removedRights, roleEditRefusal, roleKeyFrom } from "./rules";
 import { roleCreateSchema, rolePermissionsSchema, type RoleCreateInput, type RolePermissionsInput } from "./schemas";
 

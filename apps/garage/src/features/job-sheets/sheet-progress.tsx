@@ -1,5 +1,5 @@
 import { Check } from "lucide-react";
-import { cn } from "@/lib/utils";
+import { cn } from "@bms-carvolf/ui/utils";
 import type { WoStatus } from "./schemas";
 
 type Step = "received" | "in_progress" | "quality_check" | "ready" | "delivered";

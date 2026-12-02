@@ -1,5 +1,5 @@
 import "server-only";
-import type { ModuleKey, PlatformArea } from "@/config/modules";
+import type { ModuleKey, PlatformArea } from "@bms-carvolf/config/modules";
 import { toCsv } from "@/lib/csv";
 import { parseListParams, type ListParams } from "@/lib/list-params";
 import { db } from "@/server/db";

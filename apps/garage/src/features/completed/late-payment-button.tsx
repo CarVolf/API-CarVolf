@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { IndianRupee } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Button } from "@bms-carvolf/ui/button";
 import { RecordPaymentDialog } from "@/features/payments/record-payment-dialog";
 import type { PayableInvoice } from "@/features/payments/schemas";
 

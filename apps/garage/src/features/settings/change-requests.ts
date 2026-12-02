@@ -1,7 +1,7 @@
 import "server-only";
 import { and, desc, eq, inArray } from "drizzle-orm";
 import { db } from "@/server/db";
-import { garageChangeRequest } from "@/server/db/schema";
+import { garageChangeRequest } from "@bms-carvolf/database/schema";
 import { logActivity } from "@/server/audit";
 import type { DbOrTx } from "@/server/db/types";
 import type { GarageContext } from "@/server/auth/session";

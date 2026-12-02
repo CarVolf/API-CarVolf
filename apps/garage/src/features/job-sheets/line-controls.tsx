@@ -3,8 +3,8 @@
 import { useState } from "react";
 import Link from "next/link";
 import { ClipboardList, Trash2 } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Button } from "@bms-carvolf/ui/button";
+import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@bms-carvolf/ui/dialog";
 import { createPoForShortages, removeLine } from "./actions";
 import { useSheetAction } from "./sheet-actions";
 import { NEW_TAB } from "@/lib/new-tab";

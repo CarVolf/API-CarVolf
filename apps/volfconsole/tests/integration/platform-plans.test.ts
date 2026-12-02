@@ -2,8 +2,8 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { drizzle } from "drizzle-orm/node-postgres";
 import { and, eq, inArray } from "drizzle-orm";
 import { Pool } from "pg";
-import * as schema from "@/server/db/schema";
-import { ALWAYS_ON } from "@/config/modules";
+import * as schema from "@bms-carvolf/database/schema";
+import { ALWAYS_ON } from "@bms-carvolf/config/modules";
 
 const url = process.env.TEST_DATABASE_URL;
 

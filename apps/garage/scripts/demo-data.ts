@@ -208,7 +208,7 @@ async function main() {
   assertSafeTarget();
   const { and, asc, eq, inArray, isNull, sql } = await import("drizzle-orm");
   const { db } = await import("@/server/db");
-  const s = await import("@/server/db/schema");
+  const s = await import("@bms-carvolf/database/schema");
   const jobs = await import("@/features/jobs/service");
   const est = await import("@/features/estimates/service");
   const insp = await import("@/features/inspections/service");
@@ -227,7 +227,7 @@ async function main() {
   const { gstinChecksumValid } = await import("@/lib/validation");
   const { INSPECTION_SECTIONS, INSPECTION_CONDITIONS, QC_SECTIONS } = await import("@/config/checklists");
   const { MANUAL_CHECK_KEYS } = await import("@/features/delivery/schemas");
-  const { formatINR } = await import("@/lib/format");
+  const { formatINR } = await import("@bms-carvolf/utils/format");
 
   // ---------- Garage, guard, actors ----------
   const [g] = await db.select().from(s.garage).where(eq(s.garage.code, "CVG001"));

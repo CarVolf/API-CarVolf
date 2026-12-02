@@ -2,7 +2,7 @@ import "server-only";
 import { randomBytes } from "node:crypto";
 import { and, avg, count, eq, gte, isNotNull, sql } from "drizzle-orm";
 import { db } from "@/server/db";
-import { customer, garage, job, jobRating, vehicle } from "@/server/db/schema";
+import { customer, garage, job, jobRating, vehicle } from "@bms-carvolf/database/schema";
 import { garageAppUrl } from "@/env";
 import { getBrandAssets } from "@/features/platform/branding/queries";
 import { maskRegistration } from "./schemas";

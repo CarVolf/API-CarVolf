@@ -1,7 +1,7 @@
 import "server-only";
 import { and, count, desc, eq, gte, inArray, isNull, sql } from "drizzle-orm";
 import { db } from "@/server/db";
-import { branch, garage, garageSubscription, job, plan, state, vehicle } from "@/server/db/schema";
+import { branch, garage, garageSubscription, job, plan, state, vehicle } from "@bms-carvolf/database/schema";
 import { LIVE_SUBSCRIPTION_STATUSES } from "@/features/subscription/rules";
 import type { GarageStatus } from "@/features/platform/garages/schemas";
 

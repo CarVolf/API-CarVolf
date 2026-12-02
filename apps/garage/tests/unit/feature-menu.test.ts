@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { CURRENT_RELEASE, MODULES } from "@/config/modules";
-import { NAV_ENTRIES } from "@/config/navigation";
+import { CURRENT_RELEASE, MODULES } from "@bms-carvolf/config/modules";
+import { NAV_ENTRIES } from "@bms-carvolf/config/navigation";
 import { featureMenu } from "@/features/platform/features/menu-tree";
 
 const entries = () => featureMenu().flatMap((g) => g.entries);

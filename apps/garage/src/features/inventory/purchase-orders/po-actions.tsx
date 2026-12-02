@@ -7,14 +7,14 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "sonner";
 import { Ban, PackageCheck, Pencil, Printer, Send } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
-import { formatINR } from "@/lib/format";
+import { Button } from "@bms-carvolf/ui/button";
+import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@bms-carvolf/ui/dialog";
+import { Input } from "@bms-carvolf/ui/input";
+import { formatINR } from "@bms-carvolf/utils/format";
 import { formatQty, toMilli } from "@/lib/quantity";
 import { cancelOrder, placeOrder, receiveItems } from "./actions";
 import { receiveSchema, type PoStatus, type ReceiveInput } from "./schemas";
-import { Presence } from "@/components/ui/presence";
+import { Presence } from "@bms-carvolf/ui/presence";
 import { NEW_TAB } from "@/lib/new-tab";
 
 export type ReceivableLine = {

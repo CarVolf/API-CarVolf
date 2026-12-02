@@ -3,10 +3,10 @@
 import { useState } from "react";
 import { toast } from "sonner";
 import { Copy, ExternalLink, Smartphone } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
-import { Presence } from "@/components/ui/presence";
+import { Button } from "@bms-carvolf/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@bms-carvolf/ui/dialog";
+import { Input } from "@bms-carvolf/ui/input";
+import { Presence } from "@bms-carvolf/ui/presence";
 import { NEW_TAB } from "@/lib/new-tab";
 
 /** Part In → Use Phone: a QR that opens Stock In on a phone, to receive parts there and scan them. */

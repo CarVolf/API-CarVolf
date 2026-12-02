@@ -1,8 +1,8 @@
 import "server-only";
 import { and, count, eq, gte, inArray, sql } from "drizzle-orm";
 import { notGarageAdmin } from "@/features/staff/plan-count";
-import { branch, customer, garageSubscription, job, plan, staff, vehicle, workOrder } from "@/server/db/schema";
-import { liveInGarage, inGarage } from "@/server/db/scope";
+import { branch, customer, garageSubscription, job, plan, staff, vehicle, workOrder } from "@bms-carvolf/database/schema";
+import { liveInGarage, inGarage } from "@bms-carvolf/database/scope";
 import type { DbOrTx } from "@/server/db/types";
 import { LIVE_SUBSCRIPTION_STATUSES, type BillingCycle, type Usage } from "./rules";
 

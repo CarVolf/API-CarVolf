@@ -1,13 +1,13 @@
 import "server-only";
 import { and, eq, inArray, sql } from "drizzle-orm";
-import { branch, customer, invoice, payment, paymentAllocation } from "@/server/db/schema";
+import { branch, customer, invoice, payment, paymentAllocation } from "@bms-carvolf/database/schema";
 import { allocateNumber } from "@/server/db/sequence";
 import type { Tx } from "@/server/db/types";
 import { logActivity } from "@/server/audit";
 import type { GarageContext } from "@/server/auth/session";
 import { addJobEvent } from "@/features/jobs/events";
 import { balanceOf, paymentStatusFor } from "@/features/invoices/billing";
-import { formatINR } from "@/lib/format";
+import { formatINR } from "@bms-carvolf/utils/format";
 import { notify } from "@/features/notifications/notify";
 import { referenceError } from "./schemas";
 

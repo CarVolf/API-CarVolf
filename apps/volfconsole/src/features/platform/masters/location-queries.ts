@@ -1,7 +1,7 @@
 import "server-only";
 import { and, asc, count, desc, eq, ilike, or, sql } from "drizzle-orm";
 import { db } from "@/server/db";
-import { city, state } from "@/server/db/schema";
+import { city, state } from "@bms-carvolf/database/schema";
 import { requirePlatform } from "@/server/auth/session";
 import { offsetOf, type ListParams } from "@/lib/list-params";
 import { likePattern, uuidOrUndefined } from "./server";

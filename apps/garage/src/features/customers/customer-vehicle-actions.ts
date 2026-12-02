@@ -2,11 +2,11 @@
 
 import { and, eq } from "drizzle-orm";
 import { db } from "@/server/db";
-import { city, customer, vehicle, vehicleOwnership, vehicleVariant } from "@/server/db/schema";
+import { city, customer, vehicle, vehicleOwnership, vehicleVariant } from "@bms-carvolf/database/schema";
 import { allocateNumber } from "@/server/db/sequence";
 import { logActivity } from "@/server/audit";
 import { assertCan, ForbiddenError } from "@/server/auth/session";
-import { liveInGarage } from "@/server/db/scope";
+import { liveInGarage } from "@bms-carvolf/database/scope";
 import { fieldErrorsFrom, type ActionResult } from "@/lib/action";
 import { registrationKey } from "@/lib/numbering";
 import { getVehicleMaster, type VehicleMasterOptions } from "@/features/master/vehicle-master";

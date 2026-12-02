@@ -1,5 +1,5 @@
-import { can, garageModules, sanitizePermissions, type ModuleOverride, type WorkflowSwitches } from "@/lib/access";
-import type { ModuleKey } from "@/config/modules";
+import { can, garageModules, sanitizePermissions, type ModuleOverride, type WorkflowSwitches } from "@bms-carvolf/authorization/access";
+import type { ModuleKey } from "@bms-carvolf/config/modules";
 
 import { ALERT_EVENTS, type AlertEvent, type AlertSettings } from "@/features/settings/settings-schemas";
 

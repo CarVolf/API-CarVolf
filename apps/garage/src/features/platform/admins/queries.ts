@@ -2,10 +2,10 @@ import "server-only";
 import { adminDepartments } from "@/features/platform/console-settings/store";
 import { and, asc, count, desc, eq, ilike, or, sql } from "drizzle-orm";
 import { db } from "@/server/db";
-import { platformAdmin, platformRole, user } from "@/server/db/schema";
+import { platformAdmin, platformRole, user } from "@bms-carvolf/database/schema";
 import { requirePlatform } from "@/server/auth/session";
 import { offsetOf, type ListParams } from "@/lib/list-params";
-import type { PlatformArea } from "@/config/modules";
+import type { PlatformArea } from "@bms-carvolf/config/modules";
 import { ADMIN_ROLES, ADMIN_STATUSES, type AdminRole, type AdminStatus } from "./schemas";
 
 export const ADMIN_SORT = ["name", "role", "status", "added"] as const;
@@ -31,6 +31,8 @@ export type AdminRow = {
   platformRoleId: string | null;
   status: AdminStatus;
   hasPassword: boolean;
+  /** Two-step sign-in set up (G11); a Super Admin can reset it for someone who lost their phone. */
+  twoFactorEnabled: boolean;
   invitedByName: string | null;
   createdAt: Date;
 };
@@ -79,6 +81,7 @@ export async function listAdmins(params: ListParams, filters: { role?: string; s
         platformRoleId: platformAdmin.platformRoleId,
         status: platformAdmin.status,
         hasPassword,
+        twoFactorEnabled: user.twoFactorEnabled,
         invitedByName: sql<string | null>`(select u2.name from "user" u2 where u2.id = "platform_admin"."invited_by")`,
         createdAt: platformAdmin.createdAt,
       })

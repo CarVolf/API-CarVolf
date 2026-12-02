@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { ALWAYS_ON, isModuleKey, MODULE_GROUPS, MODULES, type ModuleKey } from "@/config/modules";
+import { ALWAYS_ON, isModuleKey, MODULE_GROUPS, MODULES, type ModuleKey } from "@bms-carvolf/config/modules";
 
 /*
  * Garage Features: CarVolf can switch a module on or off for one garage regardless of its plan

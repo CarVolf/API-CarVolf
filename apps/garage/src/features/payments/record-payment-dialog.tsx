@@ -5,8 +5,8 @@ import { useRouter } from "next/navigation";
 import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "sonner";
-import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
+import { Button } from "@bms-carvolf/ui/button";
+import { Checkbox } from "@bms-carvolf/ui/checkbox";
 import {
   Dialog,
   DialogClose,
@@ -15,12 +15,12 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
+} from "@bms-carvolf/ui/dialog";
+import { Input } from "@bms-carvolf/ui/input";
+import { Textarea } from "@bms-carvolf/ui/textarea";
 import { FormField } from "@/components/forms/form-field";
 import { FormDatePicker, FormSelect } from "@/components/forms/fields";
-import { formatDate, formatINR } from "@/lib/format";
+import { formatDate, formatINR } from "@bms-carvolf/utils/format";
 import { recordPaymentAction } from "./actions";
 import {
   allocateOldestFirst,

@@ -3,9 +3,9 @@
 import { useRouter } from "next/navigation";
 import { Layers } from "lucide-react";
 import { CatalogPicker } from "@/components/forms/catalog-picker";
-import { Button } from "@/components/ui/button";
-import { formatNumber } from "@/lib/format";
-import { cn } from "@/lib/utils";
+import { Button } from "@bms-carvolf/ui/button";
+import { formatNumber } from "@bms-carvolf/utils/format";
+import { cn } from "@bms-carvolf/ui/utils";
 import type { MatrixGarage } from "./queries";
 
 const STATUS_LABEL: Record<string, string> = { pending: "Pending", trial: "Trial", active: "Active", inactive: "Inactive", suspended: "Suspended" };

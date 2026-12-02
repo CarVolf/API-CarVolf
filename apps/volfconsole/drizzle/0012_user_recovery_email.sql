@@ -1,1 +1,0 @@
-ALTER TABLE "user" ADD COLUMN "recovery_email" text;

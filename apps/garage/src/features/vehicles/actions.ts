@@ -2,10 +2,10 @@
 
 import { and, eq, inArray, isNull } from "drizzle-orm";
 import { db } from "@/server/db";
-import { customer, job, vehicle, vehicleOwnership, vehicleVariant } from "@/server/db/schema";
+import { customer, job, vehicle, vehicleOwnership, vehicleVariant } from "@bms-carvolf/database/schema";
 import { logActivity } from "@/server/audit";
 import { assertCan, ForbiddenError } from "@/server/auth/session";
-import { liveInGarage } from "@/server/db/scope";
+import { liveInGarage } from "@bms-carvolf/database/scope";
 import { fieldErrorsFrom, type ActionResult } from "@/lib/action";
 import { registrationKey } from "@/lib/numbering";
 import { isValidRegistration } from "@/lib/validation";

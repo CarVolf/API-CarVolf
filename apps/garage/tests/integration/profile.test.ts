@@ -2,7 +2,9 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { drizzle } from "drizzle-orm/node-postgres";
 import { and, eq } from "drizzle-orm";
 import { Pool } from "pg";
-import * as schema from "@/server/db/schema";
+import * as schema from "@bms-carvolf/database/schema";
+import { sessionPolicy } from "@bms-carvolf/authorization/session-policy";
+import { appSurface } from "@bms-carvolf/authorization/surface";
 
 /*
  * My Profile actions through the real session lookup (getContext). Only the edges are faked:
@@ -13,7 +15,7 @@ vi.mock("next/headers", () => ({ headers: async () => new Headers(), cookies: as
 vi.mock("next/cache", () => ({ cacheLife: () => undefined, cacheTag: () => undefined }));
 vi.mock("@/server/auth/auth", async () => {
   const { db } = await import("@/server/db");
-  const s = await import("@/server/db/schema");
+  const s = await import("@bms-carvolf/database/schema");
   const { eq: same } = await import("drizzle-orm");
   return {
     auth: {
@@ -27,6 +29,8 @@ vi.mock("@/server/auth/auth", async () => {
 });
 
 const url = process.env.TEST_DATABASE_URL;
+/** Sessions here are this app's own: each app refuses the other's (session-policy.ts). */
+const APP = sessionPolicy(appSurface()).app;
 
 describe.skipIf(!url)("my profile (integration)", () => {
   const pool = new Pool({ connectionString: url, max: 1 });
@@ -47,9 +51,9 @@ describe.skipIf(!url)("my profile (integration)", () => {
     staffId = st!.id;
     const exp = new Date(Date.now() + 86_400_000);
     await db.insert(schema.session).values([
-      { id: `s1-${stamp}`, token: `t1-${stamp}`, userId, expiresAt: exp },
-      { id: `s2-${stamp}`, token: `t2-${stamp}`, userId, expiresAt: exp },
-      { id: `s3-${stamp}`, token: `t3-${stamp}`, userId, expiresAt: exp },
+      { id: `s1-${stamp}`, token: `t1-${stamp}`, userId, expiresAt: exp, app: APP },
+      { id: `s2-${stamp}`, token: `t2-${stamp}`, userId, expiresAt: exp, app: APP },
+      { id: `s3-${stamp}`, token: `t3-${stamp}`, userId, expiresAt: exp, app: APP },
     ]);
     auth.user = { id: userId, name: "Ravi Kumar", email: `${userId}@example.test` };
     auth.sessionId = `s1-${stamp}`;
@@ -110,7 +114,7 @@ describe.skipIf(!url)("my profile (integration)", () => {
 
   it("signs out other devices and says when there are none", async () => {
     const exp = new Date(Date.now() + 86_400_000);
-    await db.insert(schema.session).values({ id: `s4-${stamp}`, token: `t4-${stamp}`, userId, expiresAt: exp });
+    await db.insert(schema.session).values({ id: `s4-${stamp}`, token: `t4-${stamp}`, userId, expiresAt: exp, app: APP });
     const { signOutOtherDevices } = await import("@/features/account/profile-actions");
     expect(await signOutOtherDevices()).toMatchObject({ ok: true, message: "Signed out 1 other device." });
     expect(await signOutOtherDevices()).toMatchObject({ ok: true, message: "No other devices were signed in." });

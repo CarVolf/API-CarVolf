@@ -2,12 +2,12 @@ import type { Metadata } from "next";
 import { Building2, Layers, List, SlidersHorizontal } from "lucide-react";
 import { PageHeader } from "@/components/layout/page-header";
 import { StatCard } from "@/components/layout/stat-card";
-import { Card } from "@/components/ui/card";
+import { Card } from "@bms-carvolf/ui/card";
 import { MasterTabs } from "@/features/platform/masters/master-tabs";
 import { listCatalogue, listServiceCategories, partTypeOptions, serviceScopeSummary } from "@/features/platform/masters/service-queries";
 import { CatalogueTable, CategoryList, ScopeFilters, type ScopeKind } from "@/features/platform/masters/service-master-ui";
 import { AddServiceButton } from "@/features/platform/masters/service-ui";
-import { formatNumber } from "@/lib/format";
+import { formatNumber } from "@bms-carvolf/utils/format";
 import { requirePlatform } from "@/server/auth/session";
 
 export const metadata: Metadata = { title: "Service Master" };

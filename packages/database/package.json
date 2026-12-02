@@ -1,0 +1,32 @@
+{
+  "name": "@bms-carvolf/database",
+  "version": "0.0.0",
+  "private": true,
+  "description": "The CVBMS Postgres schema (Drizzle), its migrations, and tenant-scoping helpers. Server-only.",
+  "exports": {
+    "./schema": "./src/schema/index.ts",
+    "./scope": "./src/scope.ts",
+    "./id": "./src/id.ts",
+    "./drizzle-config": "./drizzle.config.ts"
+  },
+  "scripts": {
+    "db:generate": "drizzle-kit generate",
+    "db:check": "drizzle-kit check",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "server-only": "^0.0.1"
+  },
+  "peerDependencies": {
+    "drizzle-orm": "^0.45.4"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.2",
+    "dotenv": "^18.0.10",
+    "drizzle-kit": "^0.31.11",
+    "drizzle-orm": "^0.45.4",
+    "typescript": "^5.9.3",
+    "vitest": "^5.1.0"
+  }
+}

@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { drizzle } from "drizzle-orm/node-postgres";
 import { and, eq, inArray } from "drizzle-orm";
 import { Pool } from "pg";
-import * as schema from "@/server/db/schema";
+import * as schema from "@bms-carvolf/database/schema";
 import type { CustomerVehicleInput } from "@/features/customers/customer-vehicle-schema";
 
 /* Add Customer & Vehicle: one save creates both, or adds a vehicle to an existing customer. */

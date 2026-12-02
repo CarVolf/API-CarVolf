@@ -11,8 +11,8 @@ import {
   DropdownMenuRadioGroup,
   DropdownMenuRadioItem,
   DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-import { cn } from "@/lib/utils";
+} from "@bms-carvolf/ui/dropdown-menu";
+import { cn } from "@bms-carvolf/ui/utils";
 import { setActiveBranch } from "@/server/actions/context";
 
 type Branch = { id: string; name: string };

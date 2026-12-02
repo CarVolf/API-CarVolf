@@ -2,7 +2,7 @@ import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
 import { asc } from "drizzle-orm";
 import { db } from "@/server/db";
-import { city, state } from "@/server/db/schema";
+import { city, state } from "@bms-carvolf/database/schema";
 
 export type LocationOptions = {
   states: { id: string; name: string; code: string; gstCode: string }[];

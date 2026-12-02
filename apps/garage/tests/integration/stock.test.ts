@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { drizzle } from "drizzle-orm/node-postgres";
 import { and, eq, sum } from "drizzle-orm";
 import { Pool } from "pg";
-import * as schema from "@/server/db/schema";
+import * as schema from "@bms-carvolf/database/schema";
 import { adjustStock, issueReservedStock, readLevel, releaseStock, reserveStock, StockError } from "@/server/inventory/stock";
 
 const url = process.env.TEST_DATABASE_URL;

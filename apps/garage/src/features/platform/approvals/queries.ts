@@ -2,7 +2,7 @@ import "server-only";
 import { and, count, desc, eq, inArray } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { db } from "@/server/db";
-import { branch, changeRequestFile, city, garage, garageChangeRequest, plan, state, user } from "@/server/db/schema";
+import { branch, changeRequestFile, city, garage, garageChangeRequest, plan, state, user } from "@bms-carvolf/database/schema";
 import { gstinChecksumValid } from "@/lib/validation";
 import { CHANGE_STATUSES, fieldDef, validateRequestedValue, type ChangeStatus, type ValueKind } from "./schemas";
 import { currentMatchesFiled, readCurrentValue } from "./service";

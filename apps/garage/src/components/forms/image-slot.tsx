@@ -4,8 +4,8 @@ import { useRef, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { ImageIcon, RotateCcw, Upload } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { cn } from "@/lib/utils";
+import { Button } from "@bms-carvolf/ui/button";
+import { cn } from "@bms-carvolf/ui/utils";
 import { imageProblem } from "@/lib/images";
 import type { ActionResult } from "@/lib/action";
 

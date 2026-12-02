@@ -1,13 +1,13 @@
 import Link from "next/link";
 import { BadgeCheck, BarChart3, Building2, Crown, Globe, IndianRupee, Landmark, Mail, MapPin, Phone, Star, Store, User, Users, Wrench } from "lucide-react";
 import { StatusBadge } from "@/components/carvolf/status-badge";
-import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@bms-carvolf/ui/card";
 import { garageStatus } from "@/config/status";
 import { GARAGE_TYPE_LABELS } from "@/features/platform/garages/schemas";
-import type { garage } from "@/server/db/schema";
-import { formatDate, formatNumber } from "@/lib/format";
+import type { garage } from "@bms-carvolf/database/schema";
+import { formatDate, formatNumber } from "@bms-carvolf/utils/format";
 import { NEW_TAB } from "@/lib/new-tab";
-import { cn } from "@/lib/utils";
+import { cn } from "@bms-carvolf/ui/utils";
 import { formatMobile } from "@/lib/validation";
 import { CopyButton } from "./copy-button";
 import { PREFERENCES, SOCIAL_LINKS, type GarageProfileJson } from "./schemas";

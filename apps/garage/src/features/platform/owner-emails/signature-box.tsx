@@ -4,10 +4,10 @@ import { useRef, useState, useTransition } from "react";
 import { toast } from "sonner";
 import { ImageUp, Plus, Save, Trash2, X } from "lucide-react";
 import { FormField } from "@/components/forms/form-field";
-import { Button } from "@/components/ui/button";
-import { Textarea } from "@/components/ui/textarea";
+import { Button } from "@bms-carvolf/ui/button";
+import { Textarea } from "@bms-carvolf/ui/textarea";
 import { UPLOAD_MAX_BYTES } from "@/lib/images";
-import { cn } from "@/lib/utils";
+import { cn } from "@bms-carvolf/ui/utils";
 import { shownSize } from "./schemas";
 import { deleteSignature, removeSignatureImage, saveSignature, uploadSignatureImage } from "./signature-actions";
 

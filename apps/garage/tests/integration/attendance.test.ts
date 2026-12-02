@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { drizzle } from "drizzle-orm/node-postgres";
 import { and, eq } from "drizzle-orm";
 import { Pool } from "pg";
-import * as schema from "@/server/db/schema";
+import * as schema from "@bms-carvolf/database/schema";
 import { addDays, dayIST, weekday } from "@/features/attendance/rules";
 
 /* Attendance actions: rights, self-service, the garage QR check, leave from request to register. */
@@ -50,6 +50,7 @@ describe.skipIf(!url)("attendance (integration)", () => {
     branch: { id: "x", name: "Main", code: "M" },
     access: { modules: opts.modules ?? ["attendance", "job_sheets"], permissions: who === "owner" ? { attendance: ALL } : { job_sheets: ["view", "edit"] } },
     support: false,
+    supportGrant: null,
     platform: null,
   });
   const dayRow = async (staffId: string, day: string) =>

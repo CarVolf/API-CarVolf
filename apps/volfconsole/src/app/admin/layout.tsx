@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import { Building2, CircleGauge, ClipboardCheck, Cog, Layers, MapPinned, Palette, ToggleRight, UserCog, Car, Wrench } from "lucide-react";
 import { AppShell, type NavGroup } from "@/components/layout/app-shell";
 import { ShellFallback } from "@/components/layout/shell-fallback";
-import { PLATFORM_AREAS, type PlatformArea } from "@/config/modules";
+import { PLATFORM_AREAS, type PlatformArea } from "@bms-carvolf/config/modules";
 import { requirePlatform } from "@/server/auth/session";
 
 const ICONS: Record<PlatformArea, React.ReactNode> = {

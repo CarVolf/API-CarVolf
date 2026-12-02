@@ -9,8 +9,8 @@ import { columnHelper, DataTable, type Columns } from "@/components/data-table/d
 import { EmptyState } from "@/components/layout/empty-state";
 import { JOB_SOURCES } from "@/config/checklists";
 import { jobStage } from "@/config/status";
-import { formatAgo } from "@/lib/format";
-import { cn } from "@/lib/utils";
+import { formatAgo } from "@bms-carvolf/utils/format";
+import { cn } from "@bms-carvolf/ui/utils";
 import type { CheckInRow } from "./queries";
 import { ClearFiltersButton } from "@/components/data-table/clear-filters";
 

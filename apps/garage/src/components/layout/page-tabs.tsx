@@ -1,5 +1,5 @@
-import { sectionTabs, type NavEntryKey } from "@/config/navigation";
-import { visibleModules, type Access } from "@/lib/access";
+import { sectionTabs, type NavEntryKey } from "@bms-carvolf/config/navigation";
+import { visibleModules, type Access } from "@bms-carvolf/authorization/access";
 import { RouteTabs } from "./route-tabs";
 import { TabsRow } from "./tabs-row";
 

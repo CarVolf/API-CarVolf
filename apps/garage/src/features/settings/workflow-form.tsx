@@ -6,11 +6,11 @@ import { Controller, useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "sonner";
 import { StatusBadge } from "@/components/carvolf/status-badge";
-import { Button } from "@/components/ui/button";
-import { Switch } from "@/components/ui/switch";
+import { Button } from "@bms-carvolf/ui/button";
+import { Switch } from "@bms-carvolf/ui/switch";
 import { useUnsavedChanges } from "@/components/forms/use-unsaved-changes";
 import { markerColor } from "@/config/status";
-import type { WorkflowModule } from "@/lib/access";
+import type { WorkflowModule } from "@bms-carvolf/authorization/access";
 import { saveWorkflowSettings } from "./actions";
 import { workflowSettingsSchema, type WorkflowSettings } from "./settings-schemas";
 

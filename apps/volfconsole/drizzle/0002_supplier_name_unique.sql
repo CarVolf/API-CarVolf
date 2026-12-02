@@ -1,1 +1,0 @@
-CREATE UNIQUE INDEX "supplier_garage_name_lower_uq" ON "supplier" USING btree ("garage_id",lower("name")) WHERE "supplier"."deleted_at" is null;

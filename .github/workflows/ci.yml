@@ -1,0 +1,123 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main, pre-production]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  # One job per application, each with its own throwaway Postgres, so a garage failure never hides
+  # a console one and either can be re-run alone. Secrets here are CI-only placeholders; real
+  # secrets live in the Vercel and Netlify environments and never in this repository.
+  app:
+    name: ${{ matrix.app }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # test_surface matches each app's old CI: garage tests cover console paths too ("all"),
+          # console tests run as the console. Builds always use the production surface.
+          - app: garage
+            package: cvbms-garage
+            surface: garage
+            test_surface: all
+          - app: volfconsole
+            package: cvbms-volfconsole
+            surface: console
+            test_surface: console
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: cvbms_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgres://postgres:postgres@localhost:5432/cvbms_test
+      TEST_DATABASE_URL: postgres://postgres:postgres@localhost:5432/cvbms_test
+      BETTER_AUTH_SECRET: ci-only-secret-not-used-anywhere-else-000000
+      BETTER_AUTH_URL: http://localhost:3000
+      GARAGE_APP_URL: http://localhost:3001
+      APP_SURFACE: ${{ matrix.test_surface }}
+      NEXT_TELEMETRY_DISABLED: "1"
+    defaults:
+      run:
+        working-directory: apps/${{ matrix.app }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+        working-directory: .
+      - run: pnpm exec next typegen
+      - run: pnpm typecheck
+      - run: pnpm lint
+      - run: pnpm check:design
+      - name: Migrate test database
+        run: pnpm exec drizzle-kit migrate
+      - run: pnpm test
+      - run: pnpm build
+        env:
+          APP_SURFACE: ${{ matrix.surface }}
+
+  packages:
+    name: shared packages
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter "./packages/*" --if-present run typecheck
+      - run: pnpm --filter "./packages/*" --if-present run test
+      # Migration history is consistent (no collisions, valid snapshots).
+      - run: pnpm db:check
+        working-directory: packages/database
+      # Every schema change ships with its migration: generating now must produce nothing.
+      - name: Schema matches migrations
+        working-directory: packages/database
+        run: |
+          pnpm db:generate
+          if [ -n "$(git status --porcelain -- drizzle)" ]; then
+            echo "::error::src/schema changed without a migration. Run 'pnpm db:generate' and commit packages/database/drizzle."
+            git status --porcelain -- drizzle
+            exit 1
+          fi
+
+  audit:
+    name: dependency audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      # Fails on high or critical advisories in production dependencies only; dev-tool advisories
+      # are reviewed by hand rather than blocking every merge.
+      - run: pnpm audit --prod --audit-level high

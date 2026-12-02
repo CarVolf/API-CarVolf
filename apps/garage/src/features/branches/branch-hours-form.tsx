@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "sonner";
-import { Button } from "@/components/ui/button";
+import { Button } from "@bms-carvolf/ui/button";
 import { useUnsavedChanges } from "@/components/forms/use-unsaved-changes";
 import { BusinessHoursGrid } from "@/features/settings/business-hours-grid";
 import type { BusinessHours } from "@/features/settings/settings-schemas";

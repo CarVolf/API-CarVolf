@@ -6,14 +6,14 @@ import { useNextStep } from "@/features/jobs/use-next-step";
 import { Check, CheckCheck, X } from "lucide-react";
 import { FormField } from "@/components/forms/form-field";
 import { SelectInput } from "@/components/forms/fields";
-import { Button } from "@/components/ui/button";
+import { Button } from "@bms-carvolf/ui/button";
 import {
   Card,
   CardAction,
   CardContent,
   CardHeader,
   CardTitle,
-} from "@/components/ui/card";
+} from "@bms-carvolf/ui/card";
 import {
   Dialog,
   DialogClose,
@@ -22,11 +22,11 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
+} from "@bms-carvolf/ui/dialog";
+import { Input } from "@bms-carvolf/ui/input";
+import { Textarea } from "@bms-carvolf/ui/textarea";
 import type { QcSection } from "@/config/checklists";
-import { cn } from "@/lib/utils";
+import { cn } from "@bms-carvolf/ui/utils";
 import { submitQc } from "./actions";
 
 type Answer = { passed: boolean | null; remarks: string };

@@ -2,8 +2,8 @@
 
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { formatNumber } from "@/lib/format";
+import { Button } from "@bms-carvolf/ui/button";
+import { formatNumber } from "@bms-carvolf/utils/format";
 
 /** "1–25 of 312" with previous/next, bound to ?page=. */
 export function Pagination({ total, page, size }: { total: number; page: number; size: number }) {

@@ -1,4 +1,4 @@
-import { formatDateTime } from "@/lib/format";
+import { formatDateTime } from "@bms-carvolf/utils/format";
 import type { JobEventRow } from "./queries";
 
 /** The visit timeline (job_event), newest first. */

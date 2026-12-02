@@ -3,13 +3,15 @@
 import { randomUUID } from "node:crypto";
 import { and, eq, isNull } from "drizzle-orm";
 import { db } from "@/server/db";
-import { platformAdmin, platformRole, staff, user, verification } from "@/server/db/schema";
-import type { PlatformArea } from "@/config/modules";
+import { platformAdmin, platformRole, staff, supportGrant, twoFactor, user, verification } from "@bms-carvolf/database/schema";
+import type { PlatformArea } from "@bms-carvolf/config/modules";
 import { adminDepartments } from "@/features/platform/console-settings/store";
 import { emailInvite, linkNote } from "@/server/email/accounts";
 import type { Tx } from "@/server/db/types";
 import { auth } from "@/server/auth/auth";
 import { assertPlatform, ForbiddenError, type PlatformContext } from "@/server/auth/session";
+import { revokeAppSessions } from "@/server/auth/revoke";
+import { recordSecurityEvent } from "@/server/auth/security-events";
 import { logPlatformActivity } from "@/server/platform-audit";
 import { fieldErrorsFrom, type ActionResult } from "@/lib/action";
 import { env } from "@/env";
@@ -241,6 +243,18 @@ export async function setAdminStatus(id: string, next: "active" | "disabled"): P
     const blocked = adminChangeBlocked(ctx.user.id, target, { status }, supers);
     if (blocked) return blocked;
     await tx.update(platformAdmin).set({ status }).where(eq(platformAdmin.id, id));
+    // Disabled: signed out of the console at once; their garage session, if any, stays (G5).
+    if (status === "disabled") await revokeAppSessions(tx, [target.userId], "console", { reason: "console_admin_disabled", actorId: ctx.user.id });
+    // Any garage they had open in support mode closes too (G2).
+    if (status === "disabled") {
+      // tenant-scope: a disabled admin's open support grants, whichever garage they are for (platform-level, G2)
+      const closed = await tx
+        .update(supportGrant)
+        .set({ endedAt: new Date(), endReason: "admin_disabled" })
+        .where(and(eq(supportGrant.adminUserId, target.userId), isNull(supportGrant.endedAt)))
+        .returning({ id: supportGrant.id, garageId: supportGrant.garageId });
+      for (const c of closed) await recordSecurityEvent(tx, { event: "support_closed", userId: target.userId, actorId: ctx.user.id, detail: { grantId: c.id, garageId: c.garageId, reason: "admin_disabled" } });
+    }
     // A pending console link stops working once access is disabled.
     if (status === "disabled" && target.status === "invited") await tx.delete(verification).where(eq(verification.identifier, inviteIdentifier(target.userId)));
     await logPlatformActivity(tx, ctx, null, {
@@ -293,4 +307,49 @@ export async function resendAdminInvite(id: string): Promise<ActionResult<Invite
   const [adm] = await db.select({ role: platformAdmin.role, platformRoleId: platformAdmin.platformRoleId }).from(platformAdmin).where(eq(platformAdmin.id, id));
   const emailed = who ? await emailInvite({ to: who.email, name: who.name, garageName: null, roleName: await consoleRoleName(adm?.role ?? "admin", adm?.platformRoleId ?? null), url }) : false;
   return { ok: true, data: { url, message: `${linkNote(emailed ? who!.email : null)} Earlier links no longer work.` } };
+}
+
+/**
+ * Reset someone's two-step sign-in, e.g. after a lost phone with no backup codes left (G11). Clears
+ * their authenticator and backup codes, signs them out of the console, and at their next sign-in
+ * the password opens only the set-up page. Super Admins only, never on their own account (use a
+ * backup code, or ask another Super Admin), and a reason is required.
+ */
+export async function resetAdminMfa(id: string, input: { reason: string }): Promise<ActionResult> {
+  let ctx: PlatformContext;
+  try {
+    ctx = await assertPlatform("admins", { superAdmin: true });
+  } catch (err) {
+    return refused(err);
+  }
+  if (!UUID.test(id)) return { ok: false, message: "This admin no longer exists." };
+  const reason = (input.reason ?? "").trim();
+  if (reason.length < 5 || reason.length > 500) {
+    return { ok: false, message: "Check the highlighted fields.", fieldErrors: { reason: ["Say why, e.g. \"Lost phone, confirmed on a call\" (5 to 500 characters)."] } };
+  }
+  const [target] = await db
+    .select({ userId: platformAdmin.userId, name: user.name, enabled: user.twoFactorEnabled })
+    .from(platformAdmin)
+    .innerJoin(user, eq(user.id, platformAdmin.userId))
+    .where(eq(platformAdmin.id, id));
+  if (!target) return { ok: false, message: "This admin no longer exists." };
+  if (target.userId === ctx.user.id) return { ok: false, message: "You can't reset your own two-step sign-in. Sign in with a backup code, or ask another Super Admin." };
+  if (!target.enabled) return { ok: false, message: `${target.name} hasn't set up two-step sign-in yet.` };
+
+  await db.transaction(async (tx) => {
+    await tx.delete(twoFactor).where(eq(twoFactor.userId, target.userId));
+    await tx.update(user).set({ twoFactorEnabled: false, updatedAt: new Date() }).where(eq(user.id, target.userId));
+    // Signed out of the console at once; a garage session, if any, stays (the garage app has no two-step sign-in).
+    await revokeAppSessions(tx, [target.userId], "console", { reason: "mfa_reset", actorId: ctx.user.id });
+    await logPlatformActivity(tx, ctx, null, {
+      action: "update",
+      entityType: "platform_admin",
+      entityId: id,
+      summary: `Reset two-step sign-in for ${target.name}: ${reason}`,
+      before: { twoFactorEnabled: true },
+      after: { twoFactorEnabled: false, reason },
+    });
+    await recordSecurityEvent(tx, { event: "mfa_reset", userId: target.userId, actorId: ctx.user.id, detail: { reason } });
+  });
+  return { ok: true, data: undefined, message: `Two-step sign-in reset for ${target.name}. They set it up again at their next sign-in.` };
 }

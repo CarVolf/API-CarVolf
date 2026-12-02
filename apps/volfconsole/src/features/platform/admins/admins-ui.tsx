@@ -11,16 +11,17 @@ import { FormSelect } from "@/components/forms/fields";
 import { FormField } from "@/components/forms/form-field";
 import { EmptyState } from "@/components/layout/empty-state";
 import { StatusBadge } from "@/components/carvolf/status-badge";
-import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
-import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import {PresenceFor, useKept } from "@/components/ui/presence-for";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
-import { Input } from "@/components/ui/input";
-import { PLATFORM_AREAS, type PlatformArea } from "@/config/modules";
-import { formatDate } from "@/lib/format";
+import { Button } from "@bms-carvolf/ui/button";
+import { Checkbox } from "@bms-carvolf/ui/checkbox";
+import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@bms-carvolf/ui/dialog";
+import {PresenceFor, useKept } from "@bms-carvolf/ui/presence-for";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@bms-carvolf/ui/dropdown-menu";
+import { Input } from "@bms-carvolf/ui/input";
+import { PLATFORM_AREAS, type PlatformArea } from "@bms-carvolf/config/modules";
+import { formatDate } from "@bms-carvolf/utils/format";
 import { formatMobile } from "@/lib/validation";
 import { inviteAdmin, resendAdminInvite, setAdminStatus, updateAdmin } from "./actions";
+import { ResetMfaDialog } from "./reset-mfa-dialog";
 import type { AdminRow } from "./queries";
 import { ADMIN_ROLE_LABELS, ADMIN_ROLES, AREA_LABELS, inviteAdminSchema, updateAdminSchema, type InviteAdminInput, type InviteLink, type UpdateAdminInput } from "./schemas";
 import { recordStatus, markerColor } from "@/config/status";
@@ -303,6 +304,7 @@ export function AdminsTable({ rows, filtered, canManage, selfUserId }: { rows: A
   const router = useRouter();
   const [editing, setEditing] = useState<AdminRow | null>(null);
   const [statusFor, setStatusFor] = useState<AdminRow | null>(null);
+  const [mfaFor, setMfaFor] = useState<AdminRow | null>(null);
   const [link, setLink] = useState<{ name: string; link: InviteLink } | null>(null);
   const [, startTransition] = useTransition();
 
@@ -361,6 +363,9 @@ export function AdminsTable({ rows, filtered, canManage, selfUserId }: { rows: A
           <div>
             <StatusBadge tone={recordStatus[row.original.status].color}>{recordStatus[row.original.status].label}</StatusBadge>
             {row.original.status === "invited" && row.original.hasPassword && <div className="mt-1 text-xs text-muted-foreground">Password set</div>}
+            {row.original.status === "active" && (
+              <div className="mt-1 text-xs text-muted-foreground">{row.original.twoFactorEnabled ? "Two-step sign-in on" : "Two-step sign-in not set up"}</div>
+            )}
           </div>
         ),
       }),
@@ -391,6 +396,7 @@ export function AdminsTable({ rows, filtered, canManage, selfUserId }: { rows: A
                 <DropdownMenuContent align="end">
                   <DropdownMenuItem onClick={() => setEditing(r)}>Edit</DropdownMenuItem>
                   {r.status === "invited" && <DropdownMenuItem onClick={() => resend(r)}>{r.hasPassword ? "Activate Access" : "Resend Invite"}</DropdownMenuItem>}
+                  {r.twoFactorEnabled && r.userId !== selfUserId && <DropdownMenuItem onClick={() => setMfaFor(r)}>Reset Two-Step Sign-In</DropdownMenuItem>}
                   <DropdownMenuSeparator />
                   {r.status === "disabled" ? (
                     <DropdownMenuItem onClick={() => setStatusFor(r)}>Enable Access</DropdownMenuItem>
@@ -426,6 +432,7 @@ export function AdminsTable({ rows, filtered, canManage, selfUserId }: { rows: A
       />
       <PresenceFor value={editing}>{(row, o) => <EditAccessDialog row={row} open={o} onClose={() => setEditing(null)} />}</PresenceFor>
       <PresenceFor value={statusFor}>{(row, o) => <StatusDialog row={row} open={o} onClose={() => setStatusFor(null)} />}</PresenceFor>
+      <PresenceFor value={mfaFor}>{(row, o) => <ResetMfaDialog row={row} open={o} onClose={() => setMfaFor(null)} />}</PresenceFor>
       <InviteLinkDialog name={link?.name ?? ""} link={link?.link ?? null} onClose={() => setLink(null)} />
     </>
   );

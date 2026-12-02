@@ -3,8 +3,8 @@
 import { useState, useTransition } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { Button } from "@bms-carvolf/ui/button";
+import { Input } from "@bms-carvolf/ui/input";
 import { FormField } from "@/components/forms/form-field";
 import { setPasswordFromInvite } from "./set-password-action";
 import { setPasswordSchema, type SetPasswordInput } from "./schemas";

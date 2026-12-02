@@ -1,0 +1,305 @@
+# RBAC permission matrix
+
+Status: **approved 2026-12-01; being implemented (section 6).** Describes what the code does today (`apps/garage`,
+which is the newest copy of the shared access code), and lists the gaps against the
+Authentication & RBAC requirements. No authorization behaviour has been changed yet; the
+implementation waits on approval of this matrix.
+
+Sources of truth: `apps/garage/src/config/modules.ts` (modules, rights, platform areas),
+`src/config/role-templates.ts` (garage roles), `src/lib/access.ts` (rules),
+`src/server/auth/session.ts` (server guards), `src/server/auth/auth.ts` (sign-in policy).
+The garage table below is generated from those files, not typed by hand.
+
+## 1. Two authorization contexts
+
+| | Garage context | Platform (VolfConsole) context |
+|---|---|---|
+| Who | Staff of a garage (`staff` row with a `role`) | CarVolf staff (`platform_admin` row) |
+| Roles | Garage Admin, Garage Manager, Service Advisor, Technician, QC Inspector, Receptionist, Store Keeper, Accountant (plus roles a garage adds itself) | Super Admin, Admin |
+| Unit of permission | module × right | platform area (+ Super-Admin-only operations) |
+| Resource scope | One garage (`garageId` from the membership, never the request) and its branches | Platform-wide, limited to assigned areas |
+| Page guard | `requireModule(module, right)` | `requirePlatform(area)` |
+| Action guard | `assertCan(module, right)` | `assertPlatform(area, { superAdmin? })` |
+| Audit | `logActivity` in the business transaction | `logPlatformActivity` |
+
+There is no "Service" role, and none is proposed.
+
+## 2. Garage roles
+
+Effective access = **role rights ∩ modules the garage has** (plan modules, then per-garage
+overrides, plus always-on modules; workflow steps Check-In / Inspections / QC only when the
+garage switched them on). Anything not granted is denied (`can()` returns false; unknown
+modules or rights in stored role JSON are dropped by `sanitizePermissions`).
+
+Rights: **V** view · **C** create · **E** edit · **D** delete · **X** export · **S** settings · **—** none.
+Release-1 screens only. Later-release modules (notifications, pick & drop, appointments,
+workshop, leads, reports, documents, campaigns, feedback, membership, AI, activity logs) carry
+the same template rights but have no screens yet.
+
+| Module | Garage Admin | Garage Manager | Service Advisor | Technician | QC Inspector | Receptionist | Store Keeper | Accountant |
+|---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|
+| Overview (`dashboard`) | VCEDXS | VCEX | V | — | — | V | — | V |
+| Check-In (`check_in`) | VCEDXS | VCEX | VCE | — | — | VCE | — | — |
+| Inspections (`inspections`) | VCEDXS | VCEX | VCE | VE | V | — | — | — |
+| Estimates (`estimates`) | VCEDXS | VCEX | VCE | — | — | V | — | — |
+| Job Cards (`job_sheets`) | VCEDXS | VCEX | VC | VE | V | — | V | — |
+| Quality Control (`qc`) | VCEDXS | VCEX | — | — | VCE | — | — | — |
+| Ready to Deliver (`delivery`) | VCEDXS | VCEX | VCE | — | — | V | — | — |
+| RWR (`rwr`) | VCEDXS | VCEX | VCE | — | — | — | — | — |
+| Completed Jobs (`completed`) | VCEDXS | VCEX | V | — | — | — | — | V |
+| Vehicles (`vehicles`) | VCEDXS | VCEX | VCE | V | V | VCE | — | — |
+| Customers (`customers`) | VCEDXS | VCEX | VCE | — | — | VCE | — | V |
+| Invoices (`invoices`) | VCEDXS | VCEX | V | — | — | — | — | VCEDX |
+| Payments (`payments`) | VCEDXS | VCEX | VC | — | — | — | — | VCEDX |
+| Inventory (`inventory`) | VCEDXS | VCEX | V | V | — | — | VCEDX | V |
+| Garage Profile (`garage_profile`) | VCEDXS | V | — | — | — | — | — | — |
+| Staff (`staff`) | VCEDXS | VCEX | — | — | — | — | — | — |
+| Attendance (`attendance`) | VCEDXS | VCEX | — | — | — | — | — | VX |
+| Branches (`branches`) | VCEDXS | V | — | — | — | — | — | — |
+| Settings (`settings`) | VCEDXS | V | — | — | — | — | — | V |
+| Plan Details (`subscription`) | VCEDXS | V | — | — | — | — | — | — |
+
+Feature switch `job_services` (Job Card Services) carries no role rights: it is on or off per
+garage, set by a Super Admin.
+
+### Restricted actions (enforced in code beyond the table)
+
+| Rule | Where |
+|---|---|
+| Changing someone's role needs **Staff S**; you can only assign a role whose rights are within your own; nobody changes their own role | `features/staff/actions.ts` |
+| Giving a staff member a login needs **Staff S** | `createStaff`, `giveLoginAccess` |
+| Every garage keeps at least one Garage Admin | role template + staff actions |
+| Creating, editing or deleting roles (Settings → Roles) needs **Staff S** | `features/staff/role-actions.ts` |
+| Stock moves only through `server/inventory/stock.ts` inside the business transaction | inventory, job cards, purchase orders |
+| Self-service attendance (own check-in/out, leave) for anyone in a garage with the Attendance module, whatever the role; anyone else's attendance needs Attendance rights | `lib/access.ts → hasSelfAttendance` |
+| Exports need **X** on the module and are logged | `server/export.ts` |
+| Plan changes from the garage side need **Plan Details S** | `features/subscription` |
+
+### Resource scope
+
+- **Garage:** resolved from the signed-in user's `staff` membership; the `cv_garage` cookie only
+  picks *which* of the user's memberships is active and is re-checked against them. Every query
+  filters by that `garageId` (`inGarage` / `liveInGarage`).
+- **Branch:** staff with branch assignments see only those branches; **Garage Admins and staff
+  with no assignments see every branch** (see gap G7).
+
+## 3. Platform roles (VolfConsole)
+
+| Area (`PLATFORM_AREAS`) | Super Admin | Admin (area assigned) | Super Admin only within the area |
+|---|:-:|:-:|---|
+| Garages | ✓ | ✓ | edit locked garage details, set owner temporary password, add/edit garage members, archive / restore / erase a garage |
+| Pending Approvals | ✓ | ✓ | — |
+| Plans | ✓ | view | every change: save/delete plan, add-ons, plan access |
+| Garage Features | ✓ | ✓ | — |
+| Vehicle Master | ✓ | ✓ | delete make/model/variant (force delete) |
+| Service Master | ✓ | ✓ | delete service, offer services on plans |
+| Locations | ✓ | ✓ | delete state/city |
+| Parts Master | ✓ | ✓ | delete brand/category |
+| Admin Users | ✓ | view | invite, resend invite, update, enable/disable admins |
+| Branding | ✓ | ✓ (text) | upload/remove brand assets |
+| Console settings (departments, payment methods, tax/document/alert defaults, console roles, test email) | ✓ | ✗ | all |
+| "Open Garage" (support mode) | ✓ | ✗ | all |
+
+An Admin with no areas assigned can open nothing (deny by default). Super Admins get every area
+automatically.
+
+**Admins with the Garages area can today, without Super Admin:** approve a garage, change its
+status (including **suspend**), change its plan, extend a trial, cancel a subscription, resend
+the owner invite and edit branches. See gap G9.
+
+## 4. Requirements check
+
+| # | Requirement | Today | Status |
+|---|---|---|---|
+| 1 | Separate login routes, auth policies, cookies, contexts | One Better Auth config and one `/login` route in both apps; separation is by host (`APP_SURFACE`) and a post-password refusal hook. Same cookie name, same `user`/`session` tables; one `AppContext` type carries both `garage` and `platform` | **Gap G1** |
+| 2 | Garage user never gets Console access | Console refuses sign-in without an active `platform_admin` row; console guards re-check every request | Met in production (`APP_SURFACE=console`); local `all` mode mixes both |
+| 3 | Console admin never gets Garage access automatically | Garage app refuses platform accounts. Super Admins can enter a garage through "Open Garage" support mode | **Gap G2**: support mode needs short-lived, single-garage, audited grants |
+| 4 | Same person in both apps only by explicit provisioning in each | Impossible today: one `user` row; a `platform_admin` row makes the garage app refuse that account | **Gap G3** |
+| 5 | Many users per garage with own credentials and roles | `staff` + `role` per garage, one login each | Met |
+| 6 | Invitations, activation, recovery, suspension, revocation | Staff and admin invites with set-password links; staff/admin disable; garage suspend. Self-service password reset routes disabled and `requireEmailVerification: false` until an email provider is live. Session revocation on password change and garage lifecycle; on staff/admin disable not yet verified | **Gap G4, G5** |
+| 7 | Role and resource checks on every protected server operation | 49 of 52 server-action files call a guard; the other 3 are public token flows (unsubscribe, public rating, set-password) | Met; the 3 public flows to re-review (G8) |
+| 8 | Garage permissions scoped to garage and branch memberships | Garage: yes. Branch: unassigned staff see all branches | **Gap G7** |
+| 9 | Console permissions scoped to assigned responsibilities | Areas per Admin; Super-Admin-only operations | Met, with G9 |
+| 10 | Deny by default | `can()`, `sanitizePermissions`, empty areas = nothing | Met, except G7 |
+| 11 | No elevation through modified requests | Garage and role resolved server-side; role assignment bounded by actor's rights; no self role change | Met (add tests, G10) |
+| 12 | Audit sensitive auth, permission and admin changes | `logActivity` / `logPlatformActivity` on staff, roles, garages, plans, admins | Partial: sign-in, sign-out, failed sign-in and session revocation are not audited (**G6**) |
+| — | MFA for Super Admins and Admins (CarVolf.md §4) | Not implemented | **Gap G11** |
+
+## 5. Proposed changes (for approval)
+
+| Gap | Proposal | Risk |
+|---|---|---|
+| G1 | Two auth instances from one shared factory in `@bms-carvolf/auth`: different `basePath`, cookie prefix (`cvg` / `cvc`), secret (`GARAGE_AUTH_SECRET` / `CONSOLE_AUTH_SECRET`), session lifetime (console: 12 h absolute, 30 min idle; garage: unchanged 7 days). Split `AppContext` into `GarageContext` and `PlatformContext` packages so neither app can import the other's guards | Signs everyone out once at release; needs new env vars in Vercel and Netlify (the user sets them) |
+| G2 | Replace the `cv_support` cookie with a `support_grant` row: one garage, reason required, 60-minute expiry, revocable, logged on open and close; garage app reads it with the garage role "CarVolf Support" (existing) | Changes the "Open Garage" flow; ties in with `SUPPORT_HANDOVER_READY` |
+| G3 | Keep one `user` table, but make access per context explicit: a garage sign-in needs an active `staff` membership, a console sign-in an active `platform_admin` row; drop the rule that a platform row blocks garage sign-in. Separate sessions (G1) mean holding both never merges them | Schema unchanged; behaviour change for anyone who is both |
+| G4 | Password recovery and email verification on, once Resend is configured (user task) | Depends on `RESEND_API_KEY` |
+| G5 | Disabling a staff member or admin, suspending a garage and changing a role revoke that user's sessions in that context, in the same transaction | Low |
+| G6 | Audit sign-in success/failure, sign-out, revocation, MFA events (no passwords, tokens or full IPs) | Low; table growth |
+| G7 | Decide: should staff with no branch assignment see **no** branch (deny by default) or **every** branch (today)? | Product decision; changing it hides data from existing users |
+| G8 | Re-review the three public server actions for token expiry, single use and rate limits | Low |
+| G9 | Decide: should suspending a garage, changing its plan and cancelling a subscription become Super-Admin-only? | Product decision |
+| G10 | Tests for the 12 mandatory security cases in CarVolf.md §13 that are not yet covered | None |
+| G11 | MFA (TOTP via Better Auth `twoFactor` plugin, already part of the installed library) required for every console account, enforced at sign-in and by `requirePlatform` | Every admin enrols once |
+
+## 6. Implementation log
+
+G7 (branch default) and G9 (which console garage operations are Super-Admin-only) await a product
+decision; both keep today's behaviour.
+
+### G1: separate sessions (done, 2026-12-01)
+
+Policy: `packages/authorization/src/session-policy.ts` (tested). Applied in each app's
+`src/server/auth/auth.ts`, `session.ts` and `proxy.ts`.
+
+| | Garage | VolfConsole | Local development (`APP_SURFACE=all`) |
+|---|---|---|---|
+| Session cookie | `__Secure-cvbms-garage.session_token` | `__Secure-cvbms-console.session_token` | `cvbms-local.session_token` |
+| Signing key | HMAC of `BETTER_AUTH_SECRET` for `garage` | HMAC of `BETTER_AUTH_SECRET` for `console` | for `local` |
+| Lifetime | 7 days, refreshed daily | 30 minutes idle, 12 hours at most | as garage |
+| Cookie cache | 5 minutes (Better Auth only) | off | 5 minutes |
+| Accepts sessions made by | garage only | console only | any (one server plays both apps) |
+
+- Every session row records the app that made it (`session.app`, migration 0025). `getContext`
+  reads the row on every request, in the same database round trip as the rest of the context, so a
+  revoked session (deleted row) stops working on its next request, whatever the cookie cache says.
+- Cookies stay host-only (no parent-domain sharing), HttpOnly, SameSite=Lax, and Secure with the
+  `__Secure-` prefix in production.
+- **At release, everyone is signed out once:** the cookie names and signing keys change, and
+  sessions from before the change carry no app tag, so they are refused.
+- Gate-pass OTP hashes and unsubscribe links keep signing with the raw `BETTER_AUTH_SECRET`
+  (made in one app, checked in the other); invite tokens are unkeyed SHA-256 and unaffected.
+
+### G3: access to each app is provisioned separately (done, 2026-12-01)
+
+| | Garage app | VolfConsole |
+|---|---|---|
+| Sign-in needs | an active staff record in a garage that isn't deleted | an active console admin record |
+| Context loads | garage memberships, role, branches; **never** console roles | console role and areas; **never** garage memberships (a garage only through support mode) |
+| Refusal text | "This account has no garage access. Ask your Garage Admin to add you as staff." (same for a console admin, so it reveals nothing) | "This page is for CarVolf staff. Sign in at your garage's CarVolf Garage page." |
+
+- The old rule "a console admin can't sign in to the garage app" is gone: someone provisioned in
+  both signs in to each app separately, with separate sessions, and neither grants the other.
+- Rule: `signInRefusal` in `packages/authorization/src/surface.ts` (unit tests). Enforcement:
+  the sign-in hook in `auth.ts` and `getContext` in `session.ts`.
+- Integration test `apps/garage/tests/integration/security-app-boundary.test.ts` covers mandatory
+  cases 1, 2, 9, 10 and 11 against a real database. A mutation check (removing the session app-tag
+  check) makes two of its tests fail.
+- On the console, My Profile treats the person as a console account: the mobile is optional there,
+  and clearing it leaves the number on their garage staff record.
+
+### G5: sessions end when access is taken away (done, 2026-12-01)
+
+`src/server/auth/revoke.ts` (both apps), run inside the same transaction as the change:
+
+| Change | Sessions ended |
+|---|---|
+| Garage app: deactivate or delete a staff member | Their garage-app sessions, unless they still work at another usable garage |
+| Console: disable a garage member | Same as above (before: every session, console included) |
+| Console: deactivate, suspend or archive a garage | Garage-app sessions of everyone there with no other usable garage |
+| Console: disable a console admin | Their console sessions; a garage session stays |
+| Console: set an owner's temporary password | Every session, both apps (unchanged: a credential change) |
+| Role or permission change | None needed: `getContext` re-reads role, areas and statuses on every request |
+
+Tests: `apps/garage/tests/integration/security-revocation.test.ts` (mandatory cases 8 and 9); a
+mutation check (removing the staff revocation call) makes it fail.
+
+### G6: authentication audit trail (done, 2026-12-01)
+
+Table `security_event` (migration 0026), written by each app's `src/server/auth/security-events.ts`.
+Separate from `activity_log`, which is per garage and shown in the app.
+
+| Event | When | Stored with it |
+|---|---|---|
+| `sign_in` | Password accepted and the app allowed the account | user |
+| `sign_in_failed` | Wrong password or unknown address (recorded the same way) | user when the address has an account, otherwise a keyed hash of the address |
+| `sign_in_refused` | Password right, but no access to this app (G3) | user, app |
+| `sign_in_throttled` | Per-account sign-in limit hit | user or address hash |
+| `sign_out` | Signed out | user |
+| `session_revoked` | Access removed (G5), "sign out other devices" | user, actor, app, reason, sessions ended |
+| `password_changed` | Own change, temporary password replaced, or an admin set one | user, actor, sessions ended |
+
+- Every row has the app, the IP's network only (`/24` IPv4, `/48` IPv6) and a short browser string.
+  Never a password, token, cookie, session id or raw email (asserted in tests).
+- Sign-in and sign-out events never block the person if the write fails (logged as
+  `security_event.write_failed`); revocation and password events are written in the same
+  transaction as the change, so neither happens without the other.
+- Tests: `apps/garage/tests/integration/security-auth-events.test.ts` (real Better Auth sign-in)
+  and the event assertions in `security-revocation.test.ts`.
+- Not yet: a screen to read the trail, and a retention rule. Until then, query the table directly.
+
+### G11: two-step sign-in for console accounts (done, 2026-12-02)
+
+Better Auth's `twoFactor` plugin (TOTP + backup codes), enabled only where the session policy says
+`mfa: "required"`: VolfConsole. The garage app does not load the plugin and stays password-only,
+even for someone who also has a console account (each app encrypts the TOTP secret with its own
+key, so the garage app could not check a console code anyway).
+
+| | Behaviour |
+|---|---|
+| Sign-in, set up | Password, then a 6-digit authenticator code or a backup code. No session exists until the code is accepted; the console's access rule (G3) is checked then. |
+| Sign-in, not set up | Password gives a session that opens only `/two-factor` (set-up); every other page redirects there and every action refuses, like the temporary-password gate. |
+| Set-up | Password again, scan the QR code (or type the key), confirm with a first code, then the 10 one-time backup codes are shown once (copy or download). |
+| Turning it off | Refused (`/two-factor/disable` returns 403 on the console). |
+| "Remember this device" | Refused; a code is asked at every sign-in (sessions last 12 hours at most). |
+| Wrong codes | 5 wrong codes lock the code check for 15 minutes. |
+| Audit (`security_event`) | `mfa_challenge`, `mfa_failed` (attributed to the account mid sign-in), `mfa_enrolled`, `mfa_backup_code_used`, `mfa_backup_codes_regenerated`, then `sign_in` with `{ mfa: "totp" | "backup_code" }`. |
+
+- Schema: `user.two_factor_enabled`, table `two_factor` (migration 0027, additive). The TOTP secret
+  and backup codes are stored encrypted (asserted in tests).
+- Tests: `apps/garage/tests/integration/security-mfa.test.ts` drives the real endpoints (enrol,
+  challenge, wrong code, backup code reuse, disable and trust-device refused);
+  `security-app-boundary.test.ts` covers the set-up gate. Checked in the browser end to end on a
+  throwaway console (set-up, gate, code step, wrong code, success), then removed.
+- **Rollout:** every existing console admin is sent to set-up at their first sign-in after release.
+- **Lost phone, no backup codes:** Admin Users → row menu → Reset Two-Step Sign-In (added
+  2026-12-02). Super Admins only, never on their own account, reason required. Clears the
+  authenticator and backup codes, signs them out of the console (a garage session stays), and their
+  next sign-in opens only set-up. Logged in the console activity log and as `mfa_reset` in
+  `security_event`. Admin Users shows whether each active admin has two-step sign-in on. Tested in
+  `security-revocation.test.ts` and checked in the browser.
+
+### G2: audited support grants for "Open Garage" (done, 2026-12-02)
+
+Support mode is now a row in `support_grant` (migration 0028), not a garage id in a cookie.
+
+| | Before | Now |
+|---|---|---|
+| Cookie `cv_support` holds | the garage id | the grant id only |
+| Checked on each request | admin is a Super Admin | grant belongs to this signed-in Super Admin, has not ended, `expires_at > now()` (database clock), garage not archived; admin still a Super Admin |
+| Reason | none | required (5–500 characters), kept on the grant and in the garage's activity log |
+| Lasts | until the browser closes | 60 minutes (`SUPPORT_GRANT_MINUTES`); the banner shows the end time |
+| Ends on | Exit | Exit (`exited`), opening another garage (`replaced`), the admin being disabled (`admin_disabled`), or expiry |
+| Audit | activity log on open and exit | activity log with reason and grant id, plus `support_opened` / `support_closed` in `security_event` |
+
+- Unchanged: only Super Admins can open a garage; inside it they act with that garage's Garage Admin
+  role as "CarVolf Support", and every change is logged with that actor.
+- Tests: `platform-garages.test.ts` (old-style cookie, other admin's grant, expired, ended, reason
+  required, replaced, exit). A mutation check (dropping the grant-owner condition) makes it fail.
+  Checked in the browser on a throwaway garage app: reason dialog, banner end time, Exit, and access
+  ending at expiry with the cookie still present.
+- Expiry is not written back to the row (`end_reason` stays empty and `expires_at` is in the past);
+  it is enforced on every request.
+- **Still not built:** the hand-over from the standalone VolfConsole to the garage app
+  (`SUPPORT_HANDOVER_READY = false` in `apps/volfconsole`). Production support mode runs where the
+  console and garage screens share one deployment. The grant table is the basis for the hand-over:
+  the console would create the grant and pass a one-time token to the garage app.
+
+### G8: review of the public server actions (done, 2026-12-02)
+
+The three server actions anyone can call without signing in, reviewed for token strength, expiry,
+single use, rate limits, input checks and what their answers reveal.
+
+| Action | Token | Expiry | Single use | Rate limit | Finding | Action taken |
+|---|---|---|---|---|---|---|
+| `setPasswordFromInvite` (invite / reset link) | 256-bit random, only its SHA-256 stored | 72 h | atomic `DELETE … RETURNING` | 10 / 15 min per IP, 5 / 15 min per person | **Medium:** consumed the link, then saved the password and ended sessions in separate steps; a failure in between lost the link without setting a password. Not in the audit trail. No tests. | One transaction for all of it; `password_changed` in `security_event`; tests for wrong/expired/reused token, two simultaneous submissions, the per-person limit and the session sign-out (`security-set-password.test.ts`) |
+| `submitRating` (customer rating link) | 144-bit random | none | one rating per visit, under a row lock | 20 / 15 min per IP, 5 / 15 min per link | **Low:** links never expire; the last-4-digits check allows ~480 guesses a day per link (the 144-bit token must be known first) | Recorded, not changed (product decision: e.g. expire after 30 days, lock a link after 10 wrong answers) |
+| `unsubscribeGarage` (offer email link) | HMAC-SHA256 of the garage id, 192 bits, constant-time compare | none (normal for unsubscribe links) | idempotent | 20 / 15 min per IP | **Medium, operational:** made by the console, checked by the garage app, both keyed with `BETTER_AUTH_SECRET`; if the two deployments hold different values, every link fails | New optional `LINK_SIGNING_SECRET` (same value in both deployments); falls back to `BETTER_AUTH_SECRET`, so links already sent keep working (`unsubscribe-signing.test.ts`) |
+
+Also noted, not changed:
+
+- **Low:** deactivating or deleting a garage staff member doesn't cancel a pending invite link, so
+  they can still set a password within 72 hours. It gives no access: sign-in needs an active staff
+  record (G3). Cancelling it safely needs care, because one invite link per person is shared by
+  garage and console invites.
+- Public pages outside this review (vehicle QR `/v/…`, rating page `/r/…`) read by unguessable
+  token and show no money or full contact details; worth the same review when touched.

@@ -3,7 +3,7 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { getTableColumns, is } from "drizzle-orm";
 import { PgTable } from "drizzle-orm/pg-core";
-import * as schema from "@/server/db/schema";
+import * as schema from "@bms-carvolf/database/schema";
 import { ROOT, sourceFiles } from "./files";
 import { scanSource } from "./tenant-scan";
 
@@ -21,8 +21,8 @@ describe("tenant scoping guardrail", () => {
 
   it("flags an unscoped query and accepts the scoped forms", () => {
     const src = `
-      import { job, vehicle, plan, invoice, customer } from "@/server/db/schema";
-      import { inGarage } from "@/server/db/scope";
+      import { job, vehicle, plan, invoice, customer } from "@bms-carvolf/database/schema";
+      import { inGarage } from "@bms-carvolf/database/scope";
       async function a(g: string, id: string) {
         await db.select().from(job).where(eq(job.id, id));
         await db.select().from(job).where(and(eq(job.garageId, g), eq(job.id, id)));

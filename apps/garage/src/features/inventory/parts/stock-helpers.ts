@@ -72,4 +72,4 @@ export function suggestPartNumber(prefix: string, existing: string[]): string {
 export { toCsv } from "@/lib/csv";
 
 // Shared date formatting now lives in src/lib/format.ts.
-export { formatAgo, formatDateTime } from "@/lib/format";
+export { formatAgo, formatDateTime } from "@bms-carvolf/utils/format";

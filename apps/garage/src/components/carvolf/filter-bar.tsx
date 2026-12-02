@@ -3,9 +3,9 @@
 import * as React from "react"
 import { ListFilter, SlidersHorizontal } from "lucide-react"
 
-import { cn } from "@/lib/utils"
-import { Button } from "@/components/ui/button"
-import { Toggle } from "@/components/ui/toggle"
+import { cn } from "@bms-carvolf/ui/utils"
+import { Button } from "@bms-carvolf/ui/button"
+import { Toggle } from "@bms-carvolf/ui/toggle"
 
 export interface FilterBarProps extends Omit<React.ComponentProps<"div">, "children" | "onToggle"> {
   /** Quick-filter chip labels. */

@@ -1,5 +1,5 @@
 import { PageTabs } from "@/components/layout/page-tabs";
-import type { PlatformArea } from "@/config/modules";
+import type { PlatformArea } from "@bms-carvolf/config/modules";
 import { requirePlatform } from "@/server/auth/session";
 
 /** Master DB: one sidebar entry, one tab per master (src/app/admin/layout.tsx). */

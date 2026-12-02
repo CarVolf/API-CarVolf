@@ -3,13 +3,13 @@
 import * as React from "react"
 import { Send } from "lucide-react"
 
-import { cn } from "@/lib/utils"
+import { cn } from "@bms-carvolf/ui/utils"
 import {
   InputGroup,
   InputGroupAddon,
   InputGroupButton,
   InputGroupInput,
-} from "@/components/ui/input-group"
+} from "@bms-carvolf/ui/input-group"
 
 export interface ChatMessage {
   /** Stable key; falls back to the list index. */

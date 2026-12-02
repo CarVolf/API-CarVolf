@@ -1,9 +1,9 @@
 import * as React from "react"
 import { TrendingDown, TrendingUp, type LucideIcon } from "lucide-react"
 
-import { cn } from "@/lib/utils"
+import { cn } from "@bms-carvolf/ui/utils"
 import { statusToneText, type StatusTone } from "@/components/carvolf/status-badge"
-import { Card } from "@/components/ui/card"
+import { Card } from "@bms-carvolf/ui/card"
 
 
 export interface MetricCardProps extends Omit<React.ComponentProps<"div">, "children"> {

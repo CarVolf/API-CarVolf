@@ -3,10 +3,10 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { ChevronDown, MoreHorizontal } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Presence } from "@/components/ui/presence";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
-import { PresenceFor } from "@/components/ui/presence-for";
+import { Button } from "@bms-carvolf/ui/button";
+import { Presence } from "@bms-carvolf/ui/presence";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@bms-carvolf/ui/dropdown-menu";
+import { PresenceFor } from "@bms-carvolf/ui/presence-for";
 import type { BillingCycle } from "@/features/subscription/rules";
 import { ApproveDialog, ChangePlanDialog, GarageLifecycleDialog, StatusDialog, type LifecycleMode } from "./garage-dialogs";
 import type { ConsolePlan } from "./queries";

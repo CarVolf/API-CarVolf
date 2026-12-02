@@ -1,6 +1,6 @@
 import { timingSafeEqual } from "node:crypto";
 import { archiveInspectionPhotos } from "@/features/job-sheets/photo-archive";
-import { appSurface } from "@/lib/surface";
+import { appSurface } from "@bms-carvolf/authorization/surface";
 
 /*
  * Daily job (vercel.json → crons): moves inspection photos of job cards completed more than

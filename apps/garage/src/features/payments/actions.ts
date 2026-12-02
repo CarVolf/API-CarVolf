@@ -4,7 +4,7 @@ import { emailAfterResponse } from "@/server/email/later";
 import { emailReceipt } from "@/server/email/customer";
 import { and, eq, inArray } from "drizzle-orm";
 import { db } from "@/server/db";
-import { invoice } from "@/server/db/schema";
+import { invoice } from "@bms-carvolf/database/schema";
 import { assertCan, ForbiddenError } from "@/server/auth/session";
 import { fieldErrorsFrom, type ActionResult } from "@/lib/action";
 import { InvoiceError } from "@/features/invoices/service";

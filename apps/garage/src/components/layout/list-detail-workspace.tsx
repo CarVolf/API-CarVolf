@@ -3,8 +3,8 @@
 import { useCallback, useSyncExternalStore } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { X } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
+import { Button } from "@bms-carvolf/ui/button";
+import { Sheet, SheetContent, SheetTitle } from "@bms-carvolf/ui/sheet";
 
 const DESKTOP = "(min-width: 1280px)";
 

@@ -1,8 +1,8 @@
 import "server-only";
 import { and, asc, count, desc, eq, gt, ilike, inArray, isNull, max, ne, or, sql, type SQL } from "drizzle-orm";
 import { db } from "@/server/db";
-import { activityLog, customer, garage, job, vehicle, vehicleOwnership } from "@/server/db/schema";
-import { liveInGarage } from "@/server/db/scope";
+import { activityLog, customer, garage, job, vehicle, vehicleOwnership } from "@bms-carvolf/database/schema";
+import { liveInGarage } from "@bms-carvolf/database/scope";
 import { requireModule, type GarageContext } from "@/server/auth/session";
 import { registrationKey } from "@/lib/numbering";
 import { offsetOf, type ListParams } from "@/lib/list-params";

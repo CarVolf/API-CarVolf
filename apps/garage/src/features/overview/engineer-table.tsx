@@ -7,9 +7,9 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from "@/components/ui/table";
-import { formatDuration, formatNumber } from "@/lib/format";
-import { cn } from "@/lib/utils";
+} from "@bms-carvolf/ui/table";
+import { formatDuration, formatNumber } from "@bms-carvolf/utils/format";
+import { cn } from "@bms-carvolf/ui/utils";
 import {
   reworkRate,
   sortEngineers,

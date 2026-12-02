@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { connection } from "next/server";
-import { Card } from "@/components/ui/card";
+import { Card } from "@bms-carvolf/ui/card";
 import { QcOverview } from "@/features/qc/qc-overview";
 import { QcQueueTable } from "@/features/qc/qc-tables";
 import { qcQueue } from "@/features/qc/queries";

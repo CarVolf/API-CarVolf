@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { PageHeader } from "@/components/layout/page-header";
-import { Card } from "@/components/ui/card";
+import { Card } from "@bms-carvolf/ui/card";
 import { MasterTabs } from "@/features/platform/masters/master-tabs";
 import { listFacilities } from "@/features/platform/masters/facility-queries";
 import { AddFacilityButton, FacilitiesTable } from "@/features/platform/masters/facility-ui";

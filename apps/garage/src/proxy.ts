@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { getSessionCookie } from "better-auth/cookies";
-import { appSurface, routeFor } from "@/lib/surface";
+import { appSurface, routeFor } from "@bms-carvolf/authorization/surface";
+import { sessionPolicy } from "@bms-carvolf/authorization/session-policy";
 
 /** CarVolf support mode's cookie (SUPPORT_COOKIE in src/server/auth/session.ts, which the proxy can't import). */
 const SUPPORT_COOKIE = "cv_support";
@@ -15,7 +16,8 @@ export function proxy(request: NextRequest) {
   const route = routeFor(appSurface(), request.nextUrl.pathname, request.cookies.has(SUPPORT_COOKIE));
   if (route.kind === "not-found") return NextResponse.rewrite(new URL("/__not-found", request.url));
   if (route.kind === "redirect") return NextResponse.redirect(new URL(route.to, request.url));
-  if (!getSessionCookie(request)) {
+  // Each app has its own session cookie name (packages/authorization/src/session-policy.ts).
+  if (!getSessionCookie(request, { cookiePrefix: sessionPolicy(appSurface()).cookiePrefix })) {
     const url = new URL("/login", request.url);
     // Keep the query too, so a scanned link (e.g. the gate pass QR) resumes after sign-in.
     if (request.nextUrl.pathname !== "/") url.searchParams.set("next", request.nextUrl.pathname + request.nextUrl.search);

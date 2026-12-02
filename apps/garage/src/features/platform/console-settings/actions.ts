@@ -2,7 +2,7 @@
 
 import { and, eq, ne, sql } from "drizzle-orm";
 import { db } from "@/server/db";
-import { platformAdmin, platformRole } from "@/server/db/schema";
+import { platformAdmin, platformRole } from "@bms-carvolf/database/schema";
 import { assertPlatform, ForbiddenError, type PlatformContext } from "@/server/auth/session";
 import { logPlatformActivity } from "@/server/platform-audit";
 import { fieldErrorsFrom, type ActionResult } from "@/lib/action";

@@ -1,8 +1,8 @@
 import * as React from "react"
 import { Car } from "lucide-react"
 
-import { cn } from "@/lib/utils"
-import { Avatar, AvatarFallback } from "@/components/ui/avatar"
+import { cn } from "@bms-carvolf/ui/utils"
+import { Avatar, AvatarFallback } from "@bms-carvolf/ui/avatar"
 import { StatusBadge, type StatusTone } from "@/components/carvolf/status-badge"
 
 export type LeadCardTone = StatusTone

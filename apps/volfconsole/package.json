@@ -15,6 +15,12 @@
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",
+    "@bms-carvolf/authorization": "workspace:*",
+    "@bms-carvolf/config": "workspace:*",
+    "@bms-carvolf/database": "workspace:*",
+    "@bms-carvolf/design-tokens": "workspace:*",
+    "@bms-carvolf/ui": "workspace:*",
+    "@bms-carvolf/utils": "workspace:*",
     "@hookform/resolvers": "^7.0.6",
     "@sentry/nextjs": "^11.12.0",
     "@tanstack/react-table": "^9.3.1",

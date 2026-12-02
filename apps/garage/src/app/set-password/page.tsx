@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { BrandLogo } from "@/components/brand/brand-logo";
-import { buttonVariants } from "@/components/ui/button";
+import { buttonVariants } from "@bms-carvolf/ui/button";
 import { SetPasswordForm } from "@/features/staff/set-password-form";
 
 export const metadata: Metadata = { title: "Set Password", robots: { index: false, follow: false }, referrer: "no-referrer" };

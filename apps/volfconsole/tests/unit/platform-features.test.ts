@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { enabledModules } from "@/lib/access";
+import { enabledModules } from "@bms-carvolf/authorization/access";
 import { groupedModules, overrideSchema, resetSchema } from "@/features/platform/features/schemas";
-import { MODULES } from "@/config/modules";
+import { MODULES } from "@bms-carvolf/config/modules";
 
 const GARAGE = "0190a3b4-0000-7000-8000-000000000010";
 

@@ -2,7 +2,7 @@
 
 import { and, eq, inArray, isNull } from "drizzle-orm";
 import { db } from "@/server/db";
-import { customer, job } from "@/server/db/schema";
+import { customer, job } from "@bms-carvolf/database/schema";
 import { allocateNumber } from "@/server/db/sequence";
 import { logActivity } from "@/server/audit";
 import { assertCan, ForbiddenError } from "@/server/auth/session";

@@ -7,12 +7,12 @@ import { Pagination } from "@/components/data-table/pagination";
 import { TableToolbar } from "@/components/data-table/table-toolbar";
 import { PageHeader } from "@/components/layout/page-header";
 import { StatCard } from "@/components/layout/stat-card";
-import { Card } from "@/components/ui/card";
+import { Card } from "@bms-carvolf/ui/card";
 import { CompletedFilters } from "@/features/completed/completed-filters";
 import { CompletedTable } from "@/features/completed/completed-table";
 import { completedFilterOptions, completedStats, listCompleted } from "@/features/completed/queries";
 import { completedFilterQuery, currentYearIST, parseCompletedFilters } from "@/features/completed/schemas";
-import { formatINR, formatNumber } from "@/lib/format";
+import { formatINR, formatNumber } from "@bms-carvolf/utils/format";
 import { parseListParams } from "@/lib/list-params";
 import { requireModule } from "@/server/auth/session";
 

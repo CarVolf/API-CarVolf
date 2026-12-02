@@ -1,5 +1,5 @@
 import { addDays, addMonths, addYears } from "date-fns";
-import { formatNumber } from "@/lib/format";
+import { formatNumber } from "@bms-carvolf/utils/format";
 
 /**
  * Pure subscription rules shared by the console, the garage-side /subscription screen,

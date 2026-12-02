@@ -28,7 +28,7 @@ Sentry (optional) <── errors from server and browser
 
 ## Garage app and console
 
-The garage app (`garage.carvolf.com`) and the CarVolf console are separate Vercel projects built from the same repository, branch and database. `APP_SURFACE` tells each deployment which app it is (`src/lib/surface.ts`):
+The garage app (`garage.carvolf.com`) and the CarVolf console are separate Vercel projects built from the same repository, branch and database. `APP_SURFACE` tells each deployment which app it is (`packages/authorization/src/surface.ts`):
 
 | | Garage app (`APP_SURFACE=garage`) | Console (`APP_SURFACE=console`) |
 | --- | --- | --- |
