@@ -251,9 +251,12 @@ key, so the garage app could not check a console code anyway).
   `security-app-boundary.test.ts` covers the set-up gate. Checked in the browser end to end on a
   throwaway console (set-up, gate, code step, wrong code, success), then removed.
 - **Rollout:** every existing console admin is sent to set-up at their first sign-in after release.
-  Recovery for a lost phone with no backup codes is not built yet: until it is, a Super Admin
-  clears the person's `two_factor` row and `two_factor_enabled` flag in the database, which sends
-  them back to set-up. Needs a console action with audit (follow-up).
+- **Lost phone, no backup codes:** Admin Users → row menu → Reset Two-Step Sign-In (added
+  2026-12-02). Super Admins only, never on their own account, reason required. Clears the
+  authenticator and backup codes, signs them out of the console (a garage session stays), and their
+  next sign-in opens only set-up. Logged in the console activity log and as `mfa_reset` in
+  `security_event`. Admin Users shows whether each active admin has two-step sign-in on. Tested in
+  `security-revocation.test.ts` and checked in the browser.
 
 ### G2: audited support grants for "Open Garage" (done, 2026-12-02)
 

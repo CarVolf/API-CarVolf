@@ -141,6 +141,39 @@ describe.skipIf(!url)("session revocation (integration)", () => {
     await expect(assertCan("staff", "view")).rejects.toBeInstanceOf(ForbiddenError);
   });
 
+  it("a Super Admin can reset another admin's two-step sign-in, with a reason, never their own", async () => {
+    await db.insert(schema.twoFactor).values({ id: `rv-2fa-${stamp}`, secret: "encrypted", backupCodes: "encrypted", userId: p.admin });
+    await session(p.admin, "console");
+    await session(p.admin, "garage");
+    const { resetAdminMfa } = await import("@/features/platform/admins/actions");
+    const superRow = (await db.select({ id: schema.platformAdmin.id }).from(schema.platformAdmin).where(eq(schema.platformAdmin.userId, p.superAdmin)))[0]!.id;
+
+    await actAs(p.superAdmin, "console");
+    expect(await resetAdminMfa(superRow, { reason: "Testing my own account" })).toMatchObject({ ok: false, message: expect.stringMatching(/own two-step/) });
+    expect(await resetAdminMfa(adminRowId, { reason: "" })).toMatchObject({ ok: false, fieldErrors: { reason: [expect.any(String)] } });
+
+    // An Admin (not Super Admin) can't do it at all.
+    await actAs(p.admin, "console");
+    expect(await resetAdminMfa(superRow, { reason: "Trying to reset a Super Admin" })).toMatchObject({ ok: false });
+
+    await actAs(p.superAdmin, "console");
+    expect(await resetAdminMfa(adminRowId, { reason: "Lost phone, confirmed on a video call" })).toMatchObject({ ok: true });
+    expect(await db.select().from(schema.twoFactor).where(eq(schema.twoFactor.userId, p.admin))).toHaveLength(0);
+    expect((await db.select({ on: schema.user.twoFactorEnabled }).from(schema.user).where(eq(schema.user.id, p.admin)))[0]!.on).toBe(false);
+    expect(await sessionsOf(p.admin)).toEqual(["garage"]);
+    const [event] = await db.select().from(schema.securityEvent).where(and(eq(schema.securityEvent.userId, p.admin), eq(schema.securityEvent.event, "mfa_reset")));
+    expect(event).toMatchObject({ actorId: p.superAdmin, detail: { reason: "Lost phone, confirmed on a video call" } });
+
+    // Signing in again, their password opens only set-up.
+    await actAs(p.admin, "console");
+    const { getContext, homeFor } = await import("@/server/auth/session");
+    const ctx = await getContext();
+    expect(ctx?.mustSetUpMfa).toBe(true);
+    expect(homeFor(ctx!)).toBe("/two-factor");
+    await db.update(schema.user).set({ twoFactorEnabled: true }).where(eq(schema.user.id, p.admin));
+    await db.delete(schema.session).where(and(eq(schema.session.userId, p.admin), eq(schema.session.app, "console")));
+  });
+
   it("disabling a console admin ends their console session at once and keeps their garage one (case 9)", async () => {
     await session(p.admin, "garage");
     await actAs(p.admin, "console");
@@ -151,7 +184,8 @@ describe.skipIf(!url)("session revocation (integration)", () => {
     const { setAdminStatus } = await import("@/features/platform/admins/actions");
     expect(await setAdminStatus(adminRowId, "disabled")).toMatchObject({ ok: true });
     expect(await sessionsOf(p.admin)).toEqual(["garage"]);
-    expect(await db.select({ event: schema.securityEvent.event, detail: schema.securityEvent.detail }).from(schema.securityEvent).where(eq(schema.securityEvent.userId, p.admin))).toEqual([
+    const revoked = await db.select({ event: schema.securityEvent.event, detail: schema.securityEvent.detail }).from(schema.securityEvent).where(eq(schema.securityEvent.userId, p.admin));
+    expect(revoked.filter((e) => (e.detail as { reason?: string } | null)?.reason === "console_admin_disabled")).toEqual([
       { event: "session_revoked", detail: { app: "console", reason: "console_admin_disabled", sessions: 1 } },
     ]);
 

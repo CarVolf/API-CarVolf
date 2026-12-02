@@ -3,7 +3,7 @@
 import { randomUUID } from "node:crypto";
 import { and, eq, isNull } from "drizzle-orm";
 import { db } from "@/server/db";
-import { platformAdmin, supportGrant, user, verification } from "@bms-carvolf/database/schema";
+import { platformAdmin, supportGrant, twoFactor, user, verification } from "@bms-carvolf/database/schema";
 import type { Tx } from "@/server/db/types";
 import { auth } from "@/server/auth/auth";
 import { assertPlatform, ForbiddenError, type PlatformContext } from "@/server/auth/session";
@@ -260,4 +260,49 @@ export async function resendAdminInvite(id: string): Promise<ActionResult<Invite
   if (typeof outcome === "string") return { ok: false, message: outcome };
   if (!outcome.token) return { ok: true, data: { url: null, message: "They have already set a password, so their console access is now active." } };
   return { ok: true, data: { url: setPasswordUrl(env.BETTER_AUTH_URL, outcome.token, row.userId), message: `${LINK_NOTE} Earlier links no longer work.` } };
+}
+
+/**
+ * Reset someone's two-step sign-in, e.g. after a lost phone with no backup codes left (G11). Clears
+ * their authenticator and backup codes, signs them out of the console, and at their next sign-in
+ * the password opens only the set-up page. Super Admins only, never on their own account (use a
+ * backup code, or ask another Super Admin), and a reason is required.
+ */
+export async function resetAdminMfa(id: string, input: { reason: string }): Promise<ActionResult> {
+  let ctx: PlatformContext;
+  try {
+    ctx = await assertPlatform("admins", { superAdmin: true });
+  } catch (err) {
+    return refused(err);
+  }
+  if (!UUID.test(id)) return { ok: false, message: "This admin no longer exists." };
+  const reason = (input.reason ?? "").trim();
+  if (reason.length < 5 || reason.length > 500) {
+    return { ok: false, message: "Check the highlighted fields.", fieldErrors: { reason: ["Say why, e.g. \"Lost phone, confirmed on a call\" (5 to 500 characters)."] } };
+  }
+  const [target] = await db
+    .select({ userId: platformAdmin.userId, name: user.name, enabled: user.twoFactorEnabled })
+    .from(platformAdmin)
+    .innerJoin(user, eq(user.id, platformAdmin.userId))
+    .where(eq(platformAdmin.id, id));
+  if (!target) return { ok: false, message: "This admin no longer exists." };
+  if (target.userId === ctx.user.id) return { ok: false, message: "You can't reset your own two-step sign-in. Sign in with a backup code, or ask another Super Admin." };
+  if (!target.enabled) return { ok: false, message: `${target.name} hasn't set up two-step sign-in yet.` };
+
+  await db.transaction(async (tx) => {
+    await tx.delete(twoFactor).where(eq(twoFactor.userId, target.userId));
+    await tx.update(user).set({ twoFactorEnabled: false, updatedAt: new Date() }).where(eq(user.id, target.userId));
+    // Signed out of the console at once; a garage session, if any, stays (the garage app has no two-step sign-in).
+    await revokeAppSessions(tx, [target.userId], "console", { reason: "mfa_reset", actorId: ctx.user.id });
+    await logPlatformActivity(tx, ctx, null, {
+      action: "update",
+      entityType: "platform_admin",
+      entityId: id,
+      summary: `Reset two-step sign-in for ${target.name}: ${reason}`,
+      before: { twoFactorEnabled: true },
+      after: { twoFactorEnabled: false, reason },
+    });
+    await recordSecurityEvent(tx, { event: "mfa_reset", userId: target.userId, actorId: ctx.user.id, detail: { reason } });
+  });
+  return { ok: true, data: undefined, message: `Two-step sign-in reset for ${target.name}. They set it up again at their next sign-in.` };
 }

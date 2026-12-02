@@ -24,6 +24,8 @@ export type AdminRow = {
   areas: PlatformArea[];
   status: AdminStatus;
   hasPassword: boolean;
+  /** Two-step sign-in set up (G11); a Super Admin can reset it for someone who lost their phone. */
+  twoFactorEnabled: boolean;
   invitedByName: string | null;
   createdAt: Date;
 };
@@ -66,6 +68,7 @@ export async function listAdmins(params: ListParams, filters: { role?: string; s
         areas: platformAdmin.areas,
         status: platformAdmin.status,
         hasPassword,
+        twoFactorEnabled: user.twoFactorEnabled,
         invitedByName: sql<string | null>`(select u2.name from "user" u2 where u2.id = "platform_admin"."invited_by")`,
         createdAt: platformAdmin.createdAt,
       })

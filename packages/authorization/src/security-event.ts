@@ -25,6 +25,8 @@ export const SECURITY_EVENTS = [
   "support_opened",
   /** Support access ended: exited, replaced by a newer grant, or the admin was disabled. */
   "support_closed",
+  /** A Super Admin cleared someone's two-step sign-in (lost phone); they set it up again at next sign-in. */
+  "mfa_reset",
 ] as const;
 export type SecurityEventKind = (typeof SECURITY_EVENTS)[number];
 
