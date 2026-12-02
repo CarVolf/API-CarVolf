@@ -25,6 +25,8 @@ url=$(grep -E '^DATABASE_URL_UNPOOLED=' "$tmp/.env.production" | head -1 | cut -
 
 cd "$root/apps/garage"
 # BETTER_AUTH_SECRET only has to pass validation here: the invite token is a plain SHA-256 hash.
+# APP_SURFACE and GARAGE_APP_URL satisfy the production checks in src/env.ts; the link opens on the console.
+APP_SURFACE=console GARAGE_APP_URL=https://garage.carvolf.com \
 DATABASE_URL="$url" BETTER_AUTH_SECRET="$(openssl rand -base64 32)" BETTER_AUTH_URL=https://volfconsole.carvolf.com \
 NODE_ENV=production NODE_OPTIONS=--network-family-autoselection-attempt-timeout=3000 \
   node_modules/.bin/tsx --conditions=react-server scripts/bootstrap-production.ts --email "$email" --name "$name" 2>&1 \
