@@ -3,7 +3,7 @@
 import { randomUUID } from "node:crypto";
 import { and, eq, isNull } from "drizzle-orm";
 import { db } from "@/server/db";
-import { platformAdmin, platformRole, staff, user, verification } from "@bms-carvolf/database/schema";
+import { platformAdmin, platformRole, staff, supportGrant, user, verification } from "@bms-carvolf/database/schema";
 import type { PlatformArea } from "@bms-carvolf/config/modules";
 import { adminDepartments } from "@/features/platform/console-settings/store";
 import { emailInvite, linkNote } from "@/server/email/accounts";
@@ -11,6 +11,7 @@ import type { Tx } from "@/server/db/types";
 import { auth } from "@/server/auth/auth";
 import { assertPlatform, ForbiddenError, type PlatformContext } from "@/server/auth/session";
 import { revokeAppSessions } from "@/server/auth/revoke";
+import { recordSecurityEvent } from "@/server/auth/security-events";
 import { logPlatformActivity } from "@/server/platform-audit";
 import { fieldErrorsFrom, type ActionResult } from "@/lib/action";
 import { env } from "@/env";
@@ -244,6 +245,16 @@ export async function setAdminStatus(id: string, next: "active" | "disabled"): P
     await tx.update(platformAdmin).set({ status }).where(eq(platformAdmin.id, id));
     // Disabled: signed out of the console at once; their garage session, if any, stays (G5).
     if (status === "disabled") await revokeAppSessions(tx, [target.userId], "console", { reason: "console_admin_disabled", actorId: ctx.user.id });
+    // Any garage they had open in support mode closes too (G2).
+    if (status === "disabled") {
+      // tenant-scope: a disabled admin's open support grants, whichever garage they are for (platform-level, G2)
+      const closed = await tx
+        .update(supportGrant)
+        .set({ endedAt: new Date(), endReason: "admin_disabled" })
+        .where(and(eq(supportGrant.adminUserId, target.userId), isNull(supportGrant.endedAt)))
+        .returning({ id: supportGrant.id, garageId: supportGrant.garageId });
+      for (const c of closed) await recordSecurityEvent(tx, { event: "support_closed", userId: target.userId, actorId: ctx.user.id, detail: { grantId: c.id, garageId: c.garageId, reason: "admin_disabled" } });
+    }
     // A pending console link stops working once access is disabled.
     if (status === "disabled" && target.status === "invited") await tx.delete(verification).where(eq(verification.identifier, inviteIdentifier(target.userId)));
     await logPlatformActivity(tx, ctx, null, {

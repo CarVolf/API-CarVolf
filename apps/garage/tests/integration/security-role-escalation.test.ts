@@ -45,6 +45,7 @@ describe.skipIf(!url)("privilege escalation (integration)", () => {
     branch: { id: ids.branch, name: "Main", code: "MAIN" },
     access: { modules: ["staff", "invoices"], permissions: LEAD_RIGHTS },
     support: false,
+    supportGrant: null,
     platform: null,
   });
   const asOwner = () => ({

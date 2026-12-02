@@ -43,7 +43,7 @@ export default async function GarageDetailLayout({ children, params }: LayoutPro
               superAdmin={ctx.platform.role === "super_admin"}
               variant="header"
             />
-            {ctx.platform.role === "super_admin" && <OpenGarageButton garageId={g.id} />}
+            {ctx.platform.role === "super_admin" && <OpenGarageButton garageId={g.id} garageName={g.name} />}
           </>
         }
       />

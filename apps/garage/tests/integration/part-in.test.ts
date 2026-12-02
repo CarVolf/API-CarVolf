@@ -40,6 +40,7 @@ describe.skipIf(!url)("part in (integration)", () => {
     branches: [],
     access: { modules: ["inventory"], permissions: { inventory: rights } },
     support: false,
+    supportGrant: null,
     platform: null,
   });
 

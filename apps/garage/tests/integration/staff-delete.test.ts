@@ -38,6 +38,7 @@ describe.skipIf(!url)("delete staff (integration)", () => {
     branch: null,
     access: { modules: ["staff"], permissions: { staff: staffRights } },
     support: false,
+    supportGrant: null,
     platform: null,
   });
 

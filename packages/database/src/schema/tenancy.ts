@@ -461,3 +461,27 @@ export const garageService = pgTable(
       .where(sql`${t.serviceMasterId} is not null and ${t.branchId} is not null`),
   ],
 );
+
+/**
+ * Support access: a Super Admin working inside one garage from the console ("Open Garage"), G2 in
+ * docs/security/rbac-permission-matrix.md. One row per opening: one garage, a reason, and a fixed
+ * expiry. The support cookie carries only this row's id; every request re-checks the row, so ending
+ * it (Exit, a newer grant, the admin being disabled) or reaching expires_at ends access at once.
+ */
+export const supportGrant = pgTable(
+  "support_grant",
+  {
+    id: pk(),
+    garageId: uuid()
+      .notNull()
+      .references(() => garage.id, { onDelete: "cascade" }),
+    adminUserId: text().references(() => user.id, { onDelete: "set null" }),
+    reason: text().notNull(),
+    createdAt: tstz().notNull().defaultNow(),
+    expiresAt: tstz().notNull(),
+    endedAt: tstz(),
+    /** exited, replaced (a newer grant), admin_disabled */
+    endReason: text(),
+  },
+  (t) => [index("support_grant_admin_open_idx").on(t.adminUserId, t.endedAt), index("support_grant_garage_created_idx").on(t.garageId, t.createdAt)],
+);

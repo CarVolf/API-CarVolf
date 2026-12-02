@@ -22,7 +22,11 @@ const session = vi.hoisted(() => ({ user: null as null | { id: string; name: str
 const jar = vi.hoisted(() => new Map<string, string>());
 vi.mock("next/headers", () => ({
   headers: async () => new Headers(),
-  cookies: async () => ({ get: (k: string) => (jar.has(k) ? { name: k, value: jar.get(k)! } : undefined) }),
+  cookies: async () => ({
+    get: (k: string) => (jar.has(k) ? { name: k, value: jar.get(k)! } : undefined),
+    set: (k: string, v: string) => void jar.set(k, v),
+    delete: (k: string) => void jar.delete(k),
+  }),
 }));
 vi.mock("next/cache", () => ({ cacheLife: () => undefined, cacheTag: () => undefined }));
 /*
@@ -135,6 +139,7 @@ describe.skipIf(!url)("platform garages (integration)", () => {
       mustChangePassword: false,
       mustSetUpMfa: false,
       support: false,
+      supportGrant: null,
       platform: { role: "super_admin", areas: ["garages"] },
       memberships: [],
       garage: null,
@@ -180,6 +185,7 @@ describe.skipIf(!url)("platform garages (integration)", () => {
     await db.delete(schema.serviceCategory).where(eq(schema.serviceCategory.id, categoryId));
     await db.delete(schema.user).where(like(schema.user.email, `%@${emailDomain}`));
     await db.delete(schema.activityLog).where(eq(schema.activityLog.actorId, adminId));
+    await db.delete(schema.securityEvent).where(inArray(schema.securityEvent.userId, [adminId, outsiderId]));
     await db.delete(schema.user).where(inArray(schema.user.id, [adminId, outsiderId]));
     await pool.end();
     const real = await import("@/server/db");
@@ -521,11 +527,20 @@ describe.skipIf(!url)("platform garages (integration)", () => {
     const id = garageIds[0]!;
     const { getContext, assertCan, SUPPORT_COOKIE } = await import("@/server/auth/session");
     const { SUPPORT_STAFF_ID, actingStaffId } = await import("@/lib/support");
-    jar.set(SUPPORT_COOKIE, id);
-
     session.user = { id: adminId, name: "CarVolf Admin", email: `${adminId}@example.test` };
+
+    // The old cookie (a bare garage id) opens nothing: only a support grant does (G2).
+    jar.set(SUPPORT_COOKIE, id);
+    expect((await getContext())?.support).toBe(false);
+
+    const [grant] = await db
+      .insert(schema.supportGrant)
+      .values({ garageId: id, adminUserId: adminId, reason: "Owner asked for help with job cards", expiresAt: new Date(Date.now() + 3_600_000) })
+      .returning();
+    jar.set(SUPPORT_COOKIE, grant!.id);
     const seen = await getContext();
     expect(seen).toMatchObject({ support: true, garage: { id }, staff: { id: SUPPORT_STAFF_ID, roleKey: "garage_admin", roleName: "CarVolf Support" } });
+    expect(seen?.supportGrant).toEqual({ id: grant!.id, expiresAt: grant!.expiresAt.toISOString() });
     expect(seen?.branches.length).toBeGreaterThan(0);
     expect(actingStaffId(seen!)).toBeNull();
     await expect(assertCan("staff", "edit")).resolves.toMatchObject({ support: true });
@@ -534,6 +549,54 @@ describe.skipIf(!url)("platform garages (integration)", () => {
     await db.update(schema.platformAdmin).set({ role: "admin", areas: ["garages"] }).where(eq(schema.platformAdmin.userId, adminId));
     expect((await getContext())?.garage).toBeNull();
     await db.update(schema.platformAdmin).set({ role: "super_admin", areas: [] }).where(eq(schema.platformAdmin.userId, adminId));
+
+    // Expired or ended grants open nothing, whatever the cookie says.
+    await db.update(schema.supportGrant).set({ expiresAt: new Date(Date.now() - 1000) }).where(eq(schema.supportGrant.id, grant!.id));
+    expect((await getContext())?.support).toBe(false);
+    await db.update(schema.supportGrant).set({ expiresAt: new Date(Date.now() + 3_600_000), endedAt: new Date(), endReason: "exited" }).where(eq(schema.supportGrant.id, grant!.id));
+    expect((await getContext())?.support).toBe(false);
+
+    // Someone else's grant id in the cookie opens nothing either.
+    const [other] = await db
+      .insert(schema.supportGrant)
+      .values({ garageId: id, adminUserId: outsiderId, reason: "Not this admin's grant", expiresAt: new Date(Date.now() + 3_600_000) })
+      .returning();
+    jar.set(SUPPORT_COOKIE, other!.id);
+    expect((await getContext())?.support).toBe(false);
+    session.user = null;
+    jar.clear();
+  });
+
+  it("Open Garage needs a reason, keeps one garage at a time, and Exit ends the grant on record", async () => {
+    const [first, second] = [garageIds[0]!, garageIds[1] ?? garageIds[0]!];
+    const { getContext, SUPPORT_COOKIE } = await import("@/server/auth/session");
+    const { openGarageAsSupport, exitGarageSupport } = await import("@/features/platform/support/actions");
+    session.user = { id: adminId, name: "CarVolf Admin", email: `${adminId}@example.test` };
+
+    expect(await openGarageAsSupport(first, { reason: "" })).toMatchObject({ ok: false, fieldErrors: { reason: [expect.stringMatching(/Say why/)] } });
+    expect(jar.has(SUPPORT_COOKIE)).toBe(false);
+
+    expect(await openGarageAsSupport(first, { reason: "Owner can't close job card JC-0142" })).toMatchObject({ ok: true });
+    const firstGrant = jar.get(SUPPORT_COOKIE)!;
+    expect((await getContext())?.supportGrant?.id).toBe(firstGrant);
+
+    expect(await openGarageAsSupport(second, { reason: "Checking the other branch's invoices" })).toMatchObject({ ok: true });
+    const [replaced] = await db.select().from(schema.supportGrant).where(eq(schema.supportGrant.id, firstGrant));
+    expect(replaced).toMatchObject({ endReason: "replaced" });
+    expect(replaced!.endedAt).not.toBeNull();
+
+    const secondGrant = jar.get(SUPPORT_COOKIE)!;
+    expect(await exitGarageSupport()).toMatchObject({ ok: true });
+    expect(jar.has(SUPPORT_COOKIE)).toBe(false);
+    const [exited] = await db.select().from(schema.supportGrant).where(eq(schema.supportGrant.id, secondGrant));
+    expect(exited).toMatchObject({ endReason: "exited", reason: "Checking the other branch's invoices" });
+    const trail = await db.select({ event: schema.securityEvent.event, detail: schema.securityEvent.detail }).from(schema.securityEvent).where(eq(schema.securityEvent.userId, adminId));
+    expect(trail.filter((e) => e.event === "support_opened")).toHaveLength(2);
+    expect(trail.filter((e) => e.event === "support_closed").map((e) => (e.detail as { reason: string }).reason).sort()).toEqual(["exited", "replaced"]);
+
+    // The cookie alone no longer works once the grant has ended.
+    jar.set(SUPPORT_COOKIE, secondGrant);
+    expect((await getContext())?.support).toBe(false);
     session.user = null;
     jar.clear();
   });

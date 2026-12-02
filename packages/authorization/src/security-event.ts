@@ -21,6 +21,10 @@ export const SECURITY_EVENTS = [
   "mfa_backup_code_used",
   /** New backup codes generated; the old ones stop working. */
   "mfa_backup_codes_regenerated",
+  /** A Super Admin opened a garage in support mode (Open Garage). */
+  "support_opened",
+  /** Support access ended: exited, replaced by a newer grant, or the admin was disabled. */
+  "support_closed",
 ] as const;
 export type SecurityEventKind = (typeof SECURITY_EVENTS)[number];
 

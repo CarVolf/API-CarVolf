@@ -49,6 +49,7 @@ describe.skipIf(!url)("brand and garage images (integration)", () => {
     branch: null,
     access: { modules: ["garage_profile"], permissions: { garage_profile: rights } },
     support: false,
+    supportGrant: null,
     platform: null,
   });
   const platformCtx = (role: "super_admin" | "admin") => ({ user: { id: userId, name: "CarVolf", email: `${userId}@example.test` }, platform: { role, areas: ["branding"] } });

@@ -254,3 +254,29 @@ key, so the garage app could not check a console code anyway).
   Recovery for a lost phone with no backup codes is not built yet: until it is, a Super Admin
   clears the person's `two_factor` row and `two_factor_enabled` flag in the database, which sends
   them back to set-up. Needs a console action with audit (follow-up).
+
+### G2: audited support grants for "Open Garage" (done, 2026-12-02)
+
+Support mode is now a row in `support_grant` (migration 0028), not a garage id in a cookie.
+
+| | Before | Now |
+|---|---|---|
+| Cookie `cv_support` holds | the garage id | the grant id only |
+| Checked on each request | admin is a Super Admin | grant belongs to this signed-in Super Admin, has not ended, `expires_at > now()` (database clock), garage not archived; admin still a Super Admin |
+| Reason | none | required (5–500 characters), kept on the grant and in the garage's activity log |
+| Lasts | until the browser closes | 60 minutes (`SUPPORT_GRANT_MINUTES`); the banner shows the end time |
+| Ends on | Exit | Exit (`exited`), opening another garage (`replaced`), the admin being disabled (`admin_disabled`), or expiry |
+| Audit | activity log on open and exit | activity log with reason and grant id, plus `support_opened` / `support_closed` in `security_event` |
+
+- Unchanged: only Super Admins can open a garage; inside it they act with that garage's Garage Admin
+  role as "CarVolf Support", and every change is logged with that actor.
+- Tests: `platform-garages.test.ts` (old-style cookie, other admin's grant, expired, ended, reason
+  required, replaced, exit). A mutation check (dropping the grant-owner condition) makes it fail.
+  Checked in the browser on a throwaway garage app: reason dialog, banner end time, Exit, and access
+  ending at expiry with the cookie still present.
+- Expiry is not written back to the row (`end_reason` stays empty and `expires_at` is in the past);
+  it is enforced on every request.
+- **Still not built:** the hand-over from the standalone VolfConsole to the garage app
+  (`SUPPORT_HANDOVER_READY = false` in `apps/volfconsole`). Production support mode runs where the
+  console and garage screens share one deployment. The grant table is the basis for the hand-over:
+  the console would create the grant and pass a one-time token to the garage app.

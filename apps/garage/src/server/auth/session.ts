@@ -3,7 +3,7 @@ import { cache } from "react";
 import { cacheLife } from "next/cache";
 import { cookies, headers } from "next/headers";
 import { notFound, redirect } from "next/navigation";
-import { and, asc, eq, inArray, isNull, sql } from "drizzle-orm";
+import { and, asc, eq, gt, inArray, isNull, sql } from "drizzle-orm";
 import { auth } from "./auth";
 import { db } from "@/server/db";
 import {
@@ -18,6 +18,7 @@ import {
   session as sessionRow,
   staff,
   staffBranch,
+  supportGrant,
   user,
 } from "@bms-carvolf/database/schema";
 import { can, garageModules, landingPath, staffPermissions, type Access } from "@bms-carvolf/authorization/access";
@@ -34,7 +35,10 @@ import { isModuleKey, PLATFORM_AREAS, type ModuleKey, type PlatformArea, type Ri
 
 export const GARAGE_COOKIE = "cv_garage";
 export const BRANCH_COOKIE = "cv_branch";
-/** Support mode: the garage a CarVolf Super Admin has opened from the console (Open Garage). */
+/**
+ * Support mode (Open Garage): the id of the Super Admin's support_grant row, never a garage id.
+ * The row decides everything (G2): which garage, until when, and whether it has ended.
+ */
 export const SUPPORT_COOKIE = "cv_support";
 
 export type AppContext = {
@@ -55,6 +59,8 @@ export type AppContext = {
   access: Access | null;
   /** True while a CarVolf Super Admin works inside `garage` from the console (Open Garage). */
   support: boolean;
+  /** The support grant in use, while `support` is true: its id and when it ends (ISO time). */
+  supportGrant: { id: string; expiresAt: string } | null;
 };
 
 export type GarageContext = AppContext & {
@@ -132,17 +138,28 @@ async function loadContext(): Promise<AppContext | null> {
     branch: null,
     access: null,
     support: false,
+    supportGrant: null,
   };
 
-  // Support mode outranks the person's own garages, and only a Super Admin can be in it: the
-  // cookie is checked against the live admin row on every request, so demotion ends it.
-  const supportId = admin?.role === "super_admin" ? cookieStore.get(SUPPORT_COOKIE)?.value : undefined;
+  // Support mode outranks the person's own garages, and only a Super Admin can be in it. The
+  // cookie names a support grant; the grant must be this person's, still open and unexpired (by the
+  // database clock), and the admin row is re-read on every request, so demotion ends it too (G2).
+  const grantId = admin?.role === "super_admin" ? cookieStore.get(SUPPORT_COOKIE)?.value : undefined;
   const [supported] =
-    supportId && /^[0-9a-f-]{36}$/i.test(supportId)
+    grantId && /^[0-9a-f-]{36}$/i.test(grantId)
       ? await db
-          .select({ garageId: garage.id, garageName: garage.name, garageCode: garage.code, garageStatus: garage.status })
-          .from(garage)
-          .where(and(eq(garage.id, supportId), isNull(garage.deletedAt)))
+          .select({ garageId: garage.id, garageName: garage.name, garageCode: garage.code, garageStatus: garage.status, grantId: supportGrant.id, expiresAt: supportGrant.expiresAt })
+          .from(supportGrant)
+          .innerJoin(garage, eq(garage.id, supportGrant.garageId))
+          .where(
+            and(
+              eq(supportGrant.id, grantId),
+              eq(supportGrant.adminUserId, userId),
+              isNull(supportGrant.endedAt),
+              gt(supportGrant.expiresAt, sql`now()`),
+              isNull(garage.deletedAt),
+            ),
+          )
       : [];
   const preferred = cookieStore.get(GARAGE_COOKIE)?.value;
   const active = supported ?? memberships.find((m) => m.garageId === preferred) ?? memberships[0];
@@ -214,6 +231,7 @@ async function loadContext(): Promise<AppContext | null> {
       permissions: staffPermissions(member.permissions),
     },
     support: Boolean(supported),
+    supportGrant: supported ? { id: supported.grantId, expiresAt: supported.expiresAt.toISOString() } : null,
   };
 }
 

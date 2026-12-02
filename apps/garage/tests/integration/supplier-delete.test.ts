@@ -36,6 +36,7 @@ describe.skipIf(!url)("delete supplier (integration)", () => {
     branch: { id: ids.branch, name: "Main", code: "MAIN" },
     access: { modules: ["inventory"], permissions: { inventory: rights } },
     support: false,
+    supportGrant: null,
     platform: null,
   });
 
