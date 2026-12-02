@@ -24,7 +24,7 @@ import { can, garageModules, landingPath, staffPermissions, type Access } from "
 import { parseWorkflowSettings } from "@/features/settings/settings-schemas";
 import { SUPPORT_STAFF_ID } from "@/lib/support";
 import { appSurface } from "@bms-carvolf/authorization/surface";
-import { sessionPolicy, sessionUsable } from "@bms-carvolf/authorization/session-policy";
+import { MFA_SETUP_PATH, sessionPolicy, sessionUsable } from "@bms-carvolf/authorization/session-policy";
 import { isModuleKey, PLATFORM_AREAS, type ModuleKey, type PlatformArea, type Right } from "@bms-carvolf/config/modules";
 
 /**
@@ -41,6 +41,11 @@ export type AppContext = {
   user: { id: string; name: string; email: string };
   /** Signed in with a temporary password from CarVolf: only /change-password is open until it's replaced. */
   mustChangePassword: boolean;
+  /**
+   * This app requires two-step sign-in and the account hasn't set it up: only the set-up page
+   * (MFA_SETUP_PATH) is open until it has (G11). Always false where two-step sign-in is off.
+   */
+  mustSetUpMfa: boolean;
   platform: { role: "super_admin" | "admin"; areas: PlatformArea[] } | null;
   memberships: { garageId: string; garageName: string; garageCode: string }[];
   garage: { id: string; name: string; code: string; status: string } | null;
@@ -101,7 +106,7 @@ async function loadContext(): Promise<AppContext | null> {
           .innerJoin(garage, eq(staff.garageId, garage.id))
           .where(and(eq(staff.userId, userId), eq(staff.status, "active"), isNull(staff.deletedAt), isNull(garage.deletedAt)))
           .orderBy(asc(garage.name)),
-    db.select({ mustChangePassword: user.mustChangePassword }).from(user).where(eq(user.id, userId)),
+    db.select({ mustChangePassword: user.mustChangePassword, twoFactorEnabled: user.twoFactorEnabled }).from(user).where(eq(user.id, userId)),
     db
       .select({ app: sessionRow.app, createdAt: sessionRow.createdAt, expiresAt: sessionRow.expiresAt })
       .from(sessionRow)
@@ -112,6 +117,8 @@ async function loadContext(): Promise<AppContext | null> {
   const base: AppContext = {
     user: { id: userId, name, email },
     mustChangePassword: flags?.mustChangePassword ?? false,
+    // Read from the table, like the password flag, so finishing set-up opens the app at once.
+    mustSetUpMfa: sessionPolicy(surface).mfa === "required" && !(flags?.twoFactorEnabled ?? false),
     platform: admin
       ? {
           role: admin.role,
@@ -230,6 +237,7 @@ export function homeFor(ctx: AppContext): string {
   const wrong = wrongSurface(ctx);
   if (wrong) return wrong;
   if (ctx.mustChangePassword) return CHANGE_PASSWORD_PATH;
+  if (ctx.mustSetUpMfa) return MFA_SETUP_PATH;
   // The console opens on its overview; a garage opens there only in support mode.
   if (appSurface() === "console" && !ctx.support) return "/admin";
   if (ctx.garage) return landingPath(ctx.access) ?? (ctx.platform ? "/admin" : "/no-access?reason=setup");
@@ -244,6 +252,7 @@ export async function requireUser(): Promise<AppContext> {
   const wrong = wrongSurface(ctx);
   if (wrong) redirect(wrong);
   if (ctx.mustChangePassword) redirect(CHANGE_PASSWORD_PATH);
+  if (ctx.mustSetUpMfa) redirect(MFA_SETUP_PATH);
   return ctx;
 }
 
@@ -274,6 +283,7 @@ export class ForbiddenError extends Error {
 }
 
 const TEMPORARY_PASSWORD = "Choose your own password first. Your temporary password only opens Change Password.";
+const MFA_FIRST = "Set up two-step sign-in first. Until then, your account only opens that page.";
 
 /** Server actions and route handlers that need a usable garage but no particular module: throw instead of redirecting. */
 export async function assertGarage(): Promise<GarageContext> {
@@ -281,6 +291,7 @@ export async function assertGarage(): Promise<GarageContext> {
   if (ctx && wrongSurface(ctx)) throw new ForbiddenError();
   if (ctx && appSurface() === "console" && !ctx.support) throw new ForbiddenError();
   if (ctx?.mustChangePassword) throw new ForbiddenError(TEMPORARY_PASSWORD);
+  if (ctx?.mustSetUpMfa) throw new ForbiddenError(MFA_FIRST);
   if (!ctx?.garage || !ctx.staff || !ctx.branch || !ctx.access || (!ctx.support && !USABLE_GARAGE.includes(ctx.garage.status))) {
     throw new ForbiddenError();
   }
@@ -311,6 +322,7 @@ export async function assertPlatform(area?: PlatformArea, opts: { superAdmin?: b
   if (appSurface() === "garage") throw new ForbiddenError();
   const ctx = await getContext();
   if (ctx?.mustChangePassword) throw new ForbiddenError(TEMPORARY_PASSWORD);
+  if (ctx?.mustSetUpMfa) throw new ForbiddenError(MFA_FIRST);
   if (!ctx?.platform) throw new ForbiddenError();
   if (area && !ctx.platform.areas.includes(area)) throw new ForbiddenError();
   if (opts.superAdmin && ctx.platform.role !== "super_admin") throw new ForbiddenError("Only a Super Admin can do that.");

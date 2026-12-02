@@ -7,7 +7,10 @@ import { ROOT, sourceFiles } from "./files";
  * Server actions that write without an activity_log entry, each with the reason. Keep this
  * list short: anything that changes business data belongs in the trail.
  */
-const NOT_AUDITED: Record<string, string> = {};
+const NOT_AUDITED: Record<string, string> = {
+  "src/features/account/two-factor-actions.ts#startMfaSetup":
+    "its only direct write is the rate-limit counter; Better Auth stores the set-up and the auth hooks record it in security_event (mfa_enrolled)",
+};
 
 describe("audit coverage guardrail", () => {
   const actionFiles = sourceFiles().filter((f) => /^\s*["']use server["'];?/.test(readFileSync(f, "utf8")));

@@ -73,7 +73,8 @@ describe.skipIf(!url)("session revocation (integration)", () => {
   }
 
   beforeAll(async () => {
-    await db.insert(schema.user).values(userIds.map((id) => ({ id, name: id, email: `${id}@example.test` })));
+    // Console accounts need two-step sign-in set up (G11); everyone here has it.
+    await db.insert(schema.user).values(userIds.map((id) => ({ id, name: id, email: `${id}@example.test`, twoFactorEnabled: true })));
     await makeGarage(`RVA${stamp}`, [[p.owner, "admin"], [p.tech, "tech"], [p.twoGarages, "tech"]]);
     await makeGarage(`RVB${stamp}`, [[p.twoGarages, "admin"]]);
     await db.insert(schema.platformAdmin).values([

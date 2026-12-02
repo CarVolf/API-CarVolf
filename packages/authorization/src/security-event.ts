@@ -11,6 +11,16 @@ export const SECURITY_EVENTS = [
   "sign_out",
   "session_revoked",
   "password_changed",
+  /** Password accepted; a one-time code is now required (console). */
+  "mfa_challenge",
+  /** A wrong one-time or backup code. */
+  "mfa_failed",
+  /** Two-step sign-in set up and confirmed with a first code. */
+  "mfa_enrolled",
+  /** Signed in with a backup code (one fewer left). */
+  "mfa_backup_code_used",
+  /** New backup codes generated; the old ones stop working. */
+  "mfa_backup_codes_regenerated",
 ] as const;
 export type SecurityEventKind = (typeof SECURITY_EVENTS)[number];
 

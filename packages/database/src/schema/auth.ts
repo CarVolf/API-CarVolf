@@ -17,6 +17,8 @@ export const user = pgTable("user", {
   recoveryEmail: text("recovery_email"),
   /** Set when CarVolf gives a temporary password; every guard sends the person to /change-password until they pick their own. */
   mustChangePassword: boolean("must_change_password").notNull().default(false),
+  /** Set by Better Auth's two-factor plugin once a code has been confirmed (console only; G11). */
+  twoFactorEnabled: boolean("two_factor_enabled").notNull().default(false),
   /** Personal details on My Profile (and Admin Users for console admins). `image` is the profile photo. */
   dateOfBirth: date("date_of_birth", { mode: "string" }),
   gender: text("gender"),
@@ -101,6 +103,28 @@ export const verification = pgTable(
  * and other auth endpoints (model "rateLimit"); src/server/rate-limit.ts uses it for app
  * actions with keys prefixed "app:". last_request is epoch milliseconds.
  */
+/**
+ * Better Auth's two-factor plugin (TOTP + backup codes), used by VolfConsole (G11,
+ * docs/security/rbac-permission-matrix.md). The secret and backup codes are encrypted by Better Auth
+ * with the console's own key; the garage app never reads them.
+ */
+export const twoFactor = pgTable(
+  "two_factor",
+  {
+    id: text("id").primaryKey(),
+    secret: text("secret").notNull(),
+    backupCodes: text("backup_codes").notNull(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    /** False while enrolment is waiting for the first code. */
+    verified: boolean("verified").default(true),
+    failedVerificationCount: integer("failed_verification_count").default(0),
+    lockedUntil: timestamp("locked_until", { withTimezone: true }),
+  },
+  (t) => [index("two_factor_user_id_idx").on(t.userId), index("two_factor_secret_idx").on(t.secret)],
+);
+
 export const rateLimit = pgTable("rate_limit", {
   id: text("id").primaryKey(),
   key: text("key").notNull().unique(),

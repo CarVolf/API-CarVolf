@@ -5,7 +5,8 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Button } from "@bms-carvolf/ui/button";
 import { Input } from "@bms-carvolf/ui/input";
 import { Label } from "@bms-carvolf/ui/label";
-import { signIn } from "@/lib/auth-client";
+import { InputOTP, InputOTPGroup, InputOTPSlot } from "@bms-carvolf/ui/input-otp";
+import { authClient, signIn } from "@/lib/auth-client";
 
 /** Only allow same-origin relative redirects to avoid open-redirect abuse. */
 function safeNext(value: string | null) {
@@ -23,6 +24,16 @@ export function AuthForm({
   const params = useSearchParams();
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
+  // Two-step sign-in (console): after the password, a code from the authenticator or a backup code.
+  const [step, setStep] = useState<"password" | "code">("password");
+  const [useBackup, setUseBackup] = useState(false);
+  const [code, setCode] = useState("");
+
+  function finish() {
+    // "/" routes each person to their home; an explicit ?next= wins.
+    router.replace(safeNext(params.get("next")));
+    router.refresh();
+  }
 
   async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -33,7 +44,7 @@ export function AuthForm({
     const email = String(form.get("email"));
     const password = String(form.get("password"));
 
-    const { error } = await signIn.email({ email, password });
+    const { data, error } = await signIn.email({ email, password });
 
     setPending(false);
     if (error) {
@@ -43,12 +54,78 @@ export function AuthForm({
       setError(error.status === 429 ? tooMany : (error.message ?? "Couldn't sign in. Check the email and password."));
       return;
     }
-    // "/" routes each person to their home; an explicit ?next= wins.
     // Clear typed credentials: Next keeps visited pages alive in the background, and on a
     // shared counter PC the next person must not find the previous user's details here.
     formEl.reset();
-    router.replace(safeNext(params.get("next")));
-    router.refresh();
+    if (data && "twoFactorRedirect" in data && data.twoFactorRedirect) {
+      setStep("code");
+      return;
+    }
+    finish();
+  }
+
+  async function onCode(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setError(null);
+    setPending(true);
+    const value = code.trim();
+    const { error } = useBackup ? await authClient.twoFactor.verifyBackupCode({ code: value }) : await authClient.twoFactor.verifyTotp({ code: value });
+    setPending(false);
+    setCode("");
+    if (error) {
+      if (error.status === 401 && /expired|invalid two factor cookie|not found/i.test(error.message ?? "")) {
+        setStep("password");
+        setError("That sign-in took too long. Enter your password again.");
+        return;
+      }
+      const locked = error.status === 429 || /lock/i.test(error.message ?? "");
+      setError(locked ? "Too many wrong codes. Wait 15 minutes, then try again." : useBackup ? "That backup code didn't work. Each one works once." : "That code didn't match. Codes change every 30 seconds; enter the one showing now.");
+      return;
+    }
+    finish();
+  }
+
+  if (step === "code") {
+    return (
+      <form method="post" onSubmit={onCode} className="flex flex-col gap-4">
+        <p className="text-sm text-muted-foreground">
+          {useBackup ? "Enter one of the backup codes you saved when you set up two-step sign-in." : "Enter the 6-digit code from your authenticator app."}
+        </p>
+        <div className="flex flex-col gap-2">
+          <Label htmlFor="code">{useBackup ? "Backup Code" : "Code"}</Label>
+          {useBackup ? (
+            <Input id="code" name="code" required autoComplete="off" autoCapitalize="none" className="font-mono" value={code} onChange={(e) => setCode(e.target.value)} />
+          ) : (
+            <InputOTP id="code" maxLength={6} inputMode="numeric" pattern="^[0-9]*$" autoComplete="one-time-code" autoFocus value={code} onChange={setCode}>
+              <InputOTPGroup>
+                {Array.from({ length: 6 }, (_, i) => (
+                  <InputOTPSlot key={i} index={i} />
+                ))}
+              </InputOTPGroup>
+            </InputOTP>
+          )}
+        </div>
+        {error && (
+          <p role="alert" className="text-sm text-destructive">
+            {error}
+          </p>
+        )}
+        <Button type="submit" size="lg" disabled={pending || (!useBackup && code.length !== 6) || (useBackup && !code.trim())}>
+          {pending ? "Checking…" : "Verify"}
+        </Button>
+        <Button
+          type="button"
+          variant="ghost"
+          onClick={() => {
+            setUseBackup(!useBackup);
+            setCode("");
+            setError(null);
+          }}
+        >
+          {useBackup ? "Use Authenticator Code" : "Use a Backup Code"}
+        </Button>
+      </form>
+    );
   }
 
   return (

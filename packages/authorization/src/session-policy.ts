@@ -28,7 +28,15 @@ export type SessionPolicy = {
    * either way, so a revoked session stops working at once.
    */
   cookieCacheMaxAge: number | null;
+  /**
+   * "required": every account signs in with a one-time code after the password, and an account
+   * without one set up can open nothing but the set-up page (G11). "off": password only.
+   */
+  mfa: "required" | "off";
 };
+
+/** Where a console account without two-step sign-in set up is sent until it is. */
+export const MFA_SETUP_PATH = "/two-factor";
 
 const MINUTE = 60;
 const HOUR = 60 * MINUTE;
@@ -41,6 +49,7 @@ const GARAGE: SessionPolicy = {
   updateAge: DAY,
   absoluteMaxAge: null,
   cookieCacheMaxAge: 5 * MINUTE,
+  mfa: "off",
 };
 
 /** Privileged staff: signed out after 30 minutes idle and after 12 hours in any case. */
@@ -51,6 +60,7 @@ const CONSOLE: SessionPolicy = {
   updateAge: 5 * MINUTE,
   absoluteMaxAge: 12 * HOUR,
   cookieCacheMaxAge: null,
+  mfa: "required",
 };
 
 const LOCAL: SessionPolicy = { ...GARAGE, app: "local", cookiePrefix: "cvbms-local" };

@@ -5,6 +5,7 @@ import { APIError, createAuthMiddleware, getSessionFromCtx } from "better-auth/a
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { deleteSessionCookie } from "better-auth/cookies";
 import { nextCookies } from "better-auth/next-js";
+import { twoFactor } from "better-auth/plugins";
 import { and, eq, isNull } from "drizzle-orm";
 import { env } from "@/env";
 import { lazyObject } from "@/lib/lazy";
@@ -113,11 +114,6 @@ function createAuth() {
       "/verify-email",
     ],
     hooks: {
-      /*
-       * Per-account sign-in limit (the rate limits above are per IP). The key is a hash of the
-       * email, so the rate_limit table never holds addresses. Counts every attempt, so a person
-       * who mistypes ten times in 15 minutes waits too; the message says how long.
-       */
       before: createAuthMiddleware(async (ctx) => {
         // Sign-out is audited here, while the session still exists to say whose it was (G6).
         if (ctx.path === "/sign-out") {
@@ -125,7 +121,18 @@ function createAuth() {
           if (current) await recordSecurityEventSafely({ event: "sign_out", userId: current.user.id, headers: hookHeaders(ctx) });
           return;
         }
+        if (policy.mfa === "required") {
+          // Two-step sign-in is compulsory here (G11): it can't be switched off, and no device is
+          // trusted to skip it. The console's sessions end within 12 hours anyway.
+          if (ctx.path === "/two-factor/disable") throw new APIError("FORBIDDEN", { message: MFA_CANT_DISABLE });
+          if (MFA_VERIFY_PATHS.has(ctx.path ?? "") && ctx.body?.trustDevice) throw new APIError("BAD_REQUEST", { message: "This app doesn't remember devices. Enter a code each time you sign in." });
+        }
         if (ctx.path !== "/sign-in/email") return;
+        /*
+         * Per-account sign-in limit (the rate limits above are per IP). The key is a hash of the
+         * email, so the rate_limit table never holds addresses. Counts every attempt, so a person
+         * who mistypes ten times in 15 minutes waits too; the message says how long.
+         */
         const email = typeof ctx.body?.email === "string" ? ctx.body.email.trim().toLowerCase() : "";
         if (!email) return;
         const key = createHash("sha256").update(email, "utf8").digest("hex").slice(0, 40);
@@ -135,52 +142,131 @@ function createAuth() {
           throw new APIError("TOO_MANY_REQUESTS", { message: tooManyMessage(result.retryAfter, "sign-in attempts for this account") });
         }
       }),
-      /*
-       * Each app signs in only the people provisioned for it (signInRefusal, G3): active garage
-       * staff on the garage app, active console admins on the console. Access to one never implies
-       * the other. Checked after the password, so the refusal never tells a stranger which emails
-       * have accounts. The new session is deleted and its cookies cleared; the guards in
-       * session.ts enforce the same rule on every request.
-       */
       after: createAuthMiddleware(async (ctx) => {
-        if (ctx.path !== "/sign-in/email") return;
-        const created = ctx.context.newSession;
-        if (!created) {
-          // Wrong password or unknown address: Better Auth answers the same way to both, and so does the trail.
-          if (ctx.context.returned instanceof APIError) {
-            const email = typeof ctx.body?.email === "string" ? ctx.body.email : "";
-            await recordSecurityEventSafely({ event: "sign_in_failed", ...(await accountFor(email)), headers: hookHeaders(ctx), detail: { status: ctx.context.returned.status } });
+        const path = ctx.path ?? "";
+        const returned = ctx.context.returned;
+        const failed = returned instanceof APIError;
+
+        if (path === "/two-factor/generate-backup-codes" && !failed) {
+          const current = ctx.context.session;
+          if (current) await recordSecurityEventSafely({ event: "mfa_backup_codes_regenerated", userId: current.user.id, headers: hookHeaders(ctx) });
+          return;
+        }
+
+        if (MFA_VERIFY_PATHS.has(path)) {
+          // Enrolment confirms a code while already signed in; sign-in confirms one without a session.
+          const enrolling = Boolean(ctx.context.session);
+          const created = ctx.context.newSession;
+          if (failed || !created) {
+            const userId = ctx.context.session?.user.id ?? (await pendingMfaUser(ctx));
+            await recordSecurityEventSafely({ event: "mfa_failed", userId, headers: hookHeaders(ctx), detail: { stage: enrolling ? "enrolment" : "sign_in" } });
+            return;
           }
+          if (enrolling) {
+            await recordSecurityEventSafely({ event: "mfa_enrolled", userId: created.user.id, headers: hookHeaders(ctx) });
+            return;
+          }
+          // The code completes a sign-in: the app's access rule applies now, as after a password.
+          if (path === "/two-factor/verify-backup-code") await recordSecurityEventSafely({ event: "mfa_backup_code_used", userId: created.user.id, headers: hookHeaders(ctx) });
+          await admitOrRefuse(ctx, created, { mfa: path === "/two-factor/verify-backup-code" ? "backup_code" : "totp" });
           return;
         }
-        const surface = appSurface();
-        if (surface === "all") {
-          await recordSecurityEventSafely({ event: "sign_in", userId: created.user.id, headers: hookHeaders(ctx) });
+
+        if (path !== "/sign-in/email") return;
+        const created = ctx.context.newSession;
+        if (created && policy.mfa === "required" && (created.user as { twoFactorEnabled?: boolean | null }).twoFactorEnabled) {
+          // Password right, and this account signs in with a code too. This hook runs before the
+          // two-factor plugin's, which deletes this session and asks for the code; access is
+          // checked, and the sign-in recorded, once the code is accepted.
+          await recordSecurityEventSafely({ event: "mfa_challenge", userId: created.user.id, headers: hookHeaders(ctx) });
           return;
         }
-        const userId = created.user.id;
-        const [[admin], [member]] = await Promise.all([
-          db.select({ status: schema.platformAdmin.status }).from(schema.platformAdmin).where(eq(schema.platformAdmin.userId, userId)),
-          db
-            .select({ id: schema.staff.id })
-            .from(schema.staff)
-            .innerJoin(schema.garage, eq(schema.staff.garageId, schema.garage.id))
-            .where(and(eq(schema.staff.userId, userId), eq(schema.staff.status, "active"), isNull(schema.staff.deletedAt), isNull(schema.garage.deletedAt)))
-            .limit(1),
-        ]);
-        const refusal = signInRefusal(surface, { consoleAdmin: admin?.status ?? null, garageStaff: Boolean(member) });
-        if (!refusal) {
-          await recordSecurityEventSafely({ event: "sign_in", userId, headers: hookHeaders(ctx) });
+        if (created) {
+          await admitOrRefuse(ctx, created, {});
           return;
         }
-        await recordSecurityEventSafely({ event: "sign_in_refused", userId, headers: hookHeaders(ctx), detail: { app: surface } });
-        await ctx.context.internalAdapter.deleteSession(created.session.token);
-        deleteSessionCookie(ctx);
-        throw new APIError("FORBIDDEN", { message: refusal });
+        if (failed) {
+          // Wrong password or unknown address: Better Auth answers the same way to both, and so does the trail.
+          const email = typeof ctx.body?.email === "string" ? ctx.body.email : "";
+          await recordSecurityEventSafely({ event: "sign_in_failed", ...(await accountFor(email)), headers: hookHeaders(ctx), detail: { status: returned.status } });
+        }
       }),
     },
-    plugins: [nextCookies()], // must stay last
+    plugins: [
+      ...(policy.mfa === "required"
+        ? [
+            twoFactor({
+              issuer: "CarVolf Console",
+              // The first code confirms the authenticator before two-step sign-in turns on.
+              skipVerificationOnEnable: false,
+              backupCodeOptions: { amount: 10, length: 10 },
+              // Five wrong codes lock the account's code check for 15 minutes.
+              accountLockout: { enabled: true, maxFailedAttempts: 5, durationSeconds: 15 * 60 },
+            }),
+          ]
+        : []),
+      nextCookies(), // must stay last
+    ],
   });
+}
+
+/** Endpoints that complete two-step sign-in with a code. */
+const MFA_VERIFY_PATHS = new Set(["/two-factor/verify-totp", "/two-factor/verify-backup-code"]);
+const MFA_CANT_DISABLE = "Two-step sign-in can't be turned off for CarVolf Console accounts.";
+
+type NewSession = { user: { id: string }; session: { token: string } };
+type HookCtx = Parameters<Parameters<typeof createAuthMiddleware>[0]>[0];
+
+/**
+ * Each app signs in only the people provisioned for it (signInRefusal, G3): active garage staff on
+ * the garage app, active console admins on the console. Access to one never implies the other.
+ * Runs once the person is fully signed in (after the password, or after the code where two-step
+ * sign-in applies), so a refusal never tells a stranger which emails have accounts. A refused
+ * session is deleted and its cookies cleared; the guards in session.ts apply the same rule on every
+ * request.
+ */
+async function admitOrRefuse(ctx: HookCtx, created: NewSession, detail: Record<string, unknown>): Promise<void> {
+  const surface = appSurface();
+  const userId = created.user.id;
+  if (surface === "all") {
+    await recordSecurityEventSafely({ event: "sign_in", userId, headers: hookHeaders(ctx), detail });
+    return;
+  }
+  const [[admin], [member]] = await Promise.all([
+    db.select({ status: schema.platformAdmin.status }).from(schema.platformAdmin).where(eq(schema.platformAdmin.userId, userId)),
+    db
+      .select({ id: schema.staff.id })
+      .from(schema.staff)
+      .innerJoin(schema.garage, eq(schema.staff.garageId, schema.garage.id))
+      .where(and(eq(schema.staff.userId, userId), eq(schema.staff.status, "active"), isNull(schema.staff.deletedAt), isNull(schema.garage.deletedAt)))
+      .limit(1),
+  ]);
+  const refusal = signInRefusal(surface, { consoleAdmin: admin?.status ?? null, garageStaff: Boolean(member) });
+  if (!refusal) {
+    await recordSecurityEventSafely({ event: "sign_in", userId, headers: hookHeaders(ctx), detail });
+    return;
+  }
+  await recordSecurityEventSafely({ event: "sign_in_refused", userId, headers: hookHeaders(ctx), detail: { ...detail, app: surface } });
+  await ctx.context.internalAdapter.deleteSession(created.session.token);
+  deleteSessionCookie(ctx);
+  throw new APIError("FORBIDDEN", { message: refusal });
+}
+
+/**
+ * Whose code this is, mid sign-in: the two-factor plugin's signed challenge cookie names a
+ * verification row holding the user id (the same lookup the plugin makes). Null when there is no
+ * pending challenge or it has expired.
+ */
+async function pendingMfaUser(ctx: HookCtx): Promise<string | null> {
+  try {
+    const cookie = ctx.context.createAuthCookie("two_factor");
+    const identifier = await ctx.getSignedCookie(cookie.name, ctx.context.secret);
+    if (!identifier) return null;
+    const pending = await ctx.context.internalAdapter.findVerificationValue(identifier);
+    return pending?.value ?? null;
+  } catch {
+    return null;
+  }
 }
 
 /**

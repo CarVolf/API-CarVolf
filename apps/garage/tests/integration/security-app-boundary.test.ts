@@ -52,7 +52,8 @@ describe.skipIf(!url)("app boundary: Garage and VolfConsole (integration)", () =
   }
 
   beforeAll(async () => {
-    await db.insert(schema.user).values(userIds.map((id) => ({ id, name: id, email: `${id}@example.test` })));
+    // Console accounts here have two-step sign-in set up; the gate for those who haven't is tested below.
+    await db.insert(schema.user).values(userIds.map((id) => ({ id, name: id, email: `${id}@example.test`, twoFactorEnabled: true })));
     const [g] = await db.insert(schema.garage).values({ code: `AB${stamp}`, name: "Boundary Test Garage", status: "active" }).returning();
     garageId = g!.id;
     await db.insert(schema.branch).values({ garageId, code: "MAIN", name: "Main", isPrimary: true });
@@ -148,6 +149,26 @@ describe.skipIf(!url)("app boundary: Garage and VolfConsole (integration)", () =
     current.user = { id: people.garageAdmin, name: "x", email: "x@example.test" };
     current.sessionId = legacy;
     expect(await garageApp.getContext()).toBeNull();
+  });
+
+  it("a console account without two-step sign-in opens only the set-up page; the garage app doesn't ask", async () => {
+    await db.update(schema.user).set({ twoFactorEnabled: false }).where(eq(schema.user.id, people.both));
+    try {
+      await signIn(people.both, "console");
+      const consoleApp = await as("console");
+      const ctx = await consoleApp.getContext();
+      expect(ctx?.mustSetUpMfa).toBe(true);
+      expect(consoleApp.homeFor(ctx!)).toBe("/two-factor");
+      await expect(consoleApp.assertPlatform()).rejects.toThrow(/two-step sign-in/);
+
+      await signIn(people.both, "garage");
+      const garageApp = await as("garage");
+      const inGarage = await garageApp.getContext();
+      expect(inGarage?.mustSetUpMfa).toBe(false);
+      expect((await garageApp.assertGarage()).garage.id).toBe(garageId);
+    } finally {
+      await db.update(schema.user).set({ twoFactorEnabled: true }).where(eq(schema.user.id, people.both));
+    }
   });
 
   it("an Admin's console areas come from the database, not the request", async () => {

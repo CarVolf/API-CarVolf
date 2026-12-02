@@ -133,6 +133,7 @@ describe.skipIf(!url)("platform garages (integration)", () => {
     ctx = {
       user: { id: adminId, name: "CarVolf Admin", email: `${adminId}@example.test` },
       mustChangePassword: false,
+      mustSetUpMfa: false,
       support: false,
       platform: { role: "super_admin", areas: ["garages"] },
       memberships: [],

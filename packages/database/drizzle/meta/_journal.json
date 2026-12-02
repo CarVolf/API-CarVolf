@@ -190,6 +190,13 @@
       "when": 1796126905988,
       "tag": "0026_security_event",
       "breakpoints": true
+    },
+    {
+      "idx": 27,
+      "version": "7",
+      "when": 1796184959904,
+      "tag": "0027_two_factor",
+      "breakpoints": true
     }
   ]
 }
