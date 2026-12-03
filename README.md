@@ -135,20 +135,18 @@ Postgres integration tests run when `TEST_DATABASE_URL` is set. Point it at a th
 
 ## Branches and environments
 
-There are exactly two long-lived branches. `staging` is for the garage app only; the Super Admin console (VolfConsole) has no staging and uses `main` (production) only.
+There are exactly two long-lived branches, one per environment:
 
 | Branch | Environment | Host | Database |
 |---|---|---|---|
-| `staging` | Garage testing (garage app only) | Your machine (`npm run dev`); not hosted | Local database, or Neon `bms-carvolf` branch `staging` |
-| `main` | Production (garage and Super Admin console) | Vercel (team `carvolf`): `cvbms-garage`, `cvbms-volfconsole` | Neon `bms-carvolf`, branch `main` |
+| `staging` | Testing | Your machine (`npm run dev`); not hosted | Local database, or Neon `bms-carvolf` branch `staging` |
+| `main` | Production | Vercel (team `carvolf`): `cvbms-garage`, `cvbms-volfconsole` | Neon `bms-carvolf`, branch `main` |
 
-The workflow for the garage app:
+The workflow:
 
 1. Commit and push to `staging`.
-2. Test the garage app locally.
+2. Test locally (garage and console).
 3. Merge `staging` into `main` with a pull request to release.
-
-The Super Admin console has no staging step: its changes go to `main`, which is production. Both Vercel projects build `apps/garage` (the console with `APP_SURFACE=console`), so a garage release also rebuilds the console; check the console pages before merging.
 
 Vercel builds production from `main` only; `staging`, other branches and pull requests are skipped (guard in `apps/garage/scripts/vercel-ignore-build.sh`). Each app rebuilds only when its folder, a shared package or the workspace files change (`infrastructure/scripts/app-changed.sh`).
 
