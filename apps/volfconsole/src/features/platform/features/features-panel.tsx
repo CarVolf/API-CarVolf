@@ -43,6 +43,10 @@ type Change = { keys: ModuleKey[]; target: Target; label: string; affected: stri
 
 const MENU = featureMenu();
 
+/** Not built yet: saved, but garages don't see it until its release ships (ModuleDef.release). */
+const unbuilt = (i: { release: number }) => i.release > CURRENT_RELEASE;
+const NOT_BUILT = "Not built yet. Garages won't see it until it is released, even when it is on.";
+
 /** "A", "A and B", "A, B and C". */
 const names = (xs: string[]) => (xs.length <= 1 ? (xs[0] ?? "") : `${xs.slice(0, -1).join(", ")} and ${xs.at(-1)}`);
 
@@ -88,7 +92,12 @@ export function FeaturesPanel({ scope, items }: { scope: FeatureScope; items: Fe
       : next
         ? `Staff at ${where} see it within a minute, if their role allows it.`
         : `It disappears for everyone at ${where} within a minute. Their data is kept.`;
-    setChange({ keys: [item.key], target: next ? "on" : "off", label: `Turn ${item.label} ${next ? "on" : "off"} for ${where}?`, affected });
+    setChange({
+      keys: [item.key],
+      target: next ? "on" : "off",
+      label: `Turn ${item.label} ${next ? "on" : "off"} for ${where}?`,
+      affected: unbuilt(item) && next ? `The setting is saved, but ${item.label} is not built yet: no one sees it until Release ${item.release}.` : affected,
+    });
   }
 
   function resetOne(item: FeatureItem) {
@@ -111,7 +120,7 @@ export function FeaturesPanel({ scope, items }: { scope: FeatureScope; items: Fe
       affected:
         target === "plan"
           ? `${plural(overrides, "override")} ${overrides === 1 ? "is" : "are"} removed; each garage gets what its plan includes.`
-          : `All ${switchable.length} switchable features. Overview, Garage Profile, Settings and Plan Details are always on.${target === "off" ? " Data is kept." : ""}`,
+          : `All ${switchable.length} switchable features. Overview, Garage Profile, Settings and Plan Details are always on.${target === "off" ? " Data is kept." : switchable.some(unbuilt) ? " Features under Later Releases are not built yet and stay hidden until released." : ""}`,
     });
   }
 
@@ -126,6 +135,14 @@ export function FeaturesPanel({ scope, items }: { scope: FeatureScope; items: Fe
     return all && (item.count ?? 0) > 0 && (item.count ?? 0) < n;
   }
 
+  /** What staff see after turning pages on: built ones appear, unbuilt ones wait for their release. */
+  function entryOnNote(screens: FeatureItem[]) {
+    const later = screens.filter(unbuilt);
+    if (later.length === 0) return "Staff see them within a minute, if their role allows it.";
+    if (later.length === screens.length) return "They are not built yet: no one sees them until they are released.";
+    return `${names(later.map((i) => i.label))} ${later.length === 1 ? "is" : "are"} not built yet and stay hidden until released.`;
+  }
+
   /** Turn every page of one sidebar item on or off; feature switches inside it keep their own setting. */
   function toggleEntry(label: string, screens: FeatureItem[], next: boolean) {
     const pages = names(screens.map((i) => i.label));
@@ -133,7 +150,7 @@ export function FeaturesPanel({ scope, items }: { scope: FeatureScope; items: Fe
       keys: screens.map((i) => i.key),
       target: next ? "on" : "off",
       label: `Turn ${label} ${next ? "on" : "off"} for ${where}?`,
-      affected: next ? `${pages} turn on. Staff see them within a minute, if their role allows it.` : `${pages} turn off. Their data is kept.`,
+      affected: next ? `${pages} turn on. ${entryOnNote(screens)}` : `${pages} turn off. Their data is kept.`,
     });
   }
 
@@ -145,7 +162,7 @@ export function FeaturesPanel({ scope, items }: { scope: FeatureScope; items: Fe
         <div className="min-w-0 flex-1">
           <p className="flex flex-wrap items-center gap-2 text-sm font-medium">
             {label}
-            {item.release > CURRENT_RELEASE && <StatusBadge>Release {item.release}</StatusBadge>}
+            {unbuilt(item) && <StatusBadge>Release {item.release}</StatusBadge>}
             {FEATURE_KEYS.includes(item.key) && <StatusBadge>Page Option</StatusBadge>}
           </p>
           <p className="text-sm text-muted-foreground">
@@ -154,6 +171,7 @@ export function FeaturesPanel({ scope, items }: { scope: FeatureScope; items: Fe
             {item.alwaysOn ? "Every garage has it" : all ? `On for ${formatNumber(item.count ?? 0)} of ${formatNumber(n)}` : sourceLine(item, scope.kind === "garage" ? scope.planName : null)}
             {note ? ` · ${note}` : ""}
           </p>
+          {unbuilt(item) && <p className="mt-0.5 text-xs text-muted-foreground">{NOT_BUILT}</p>}
           {all && (item.overridden ?? 0) > 0 && <p className="mt-0.5 text-xs text-muted-foreground">{plural(item.overridden ?? 0, "garage")} set apart from their plan</p>}
           {!all && item.override?.reason && <p className="mt-0.5 text-xs text-muted-foreground">Reason: {item.override.reason}</p>}
         </div>

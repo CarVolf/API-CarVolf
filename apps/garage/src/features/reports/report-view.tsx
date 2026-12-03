@@ -1,0 +1,283 @@
+import Link from "next/link";
+import { Boxes, Clock, IndianRupee, ReceiptText, type LucideIcon } from "lucide-react";
+import { EmptyState } from "@/components/layout/empty-state";
+import { StatCard } from "@/components/layout/stat-card";
+import { Card, CardHeader, CardTitle } from "@bms-carvolf/ui/card";
+import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from "@bms-carvolf/ui/table";
+import { cn } from "@bms-carvolf/ui/utils";
+import { formatDate, formatDateTime, formatDuration, formatINR, formatNumber } from "@bms-carvolf/utils/format";
+import { PAYMENT_METHOD_OPTIONS } from "@/features/payments/schemas";
+import { formatRateBp } from "@/features/settings/settings-schemas";
+import { formatQty } from "@/lib/quantity";
+import { NEW_TAB } from "@/lib/new-tab";
+import type { LoadedReport } from "./load";
+import { TURNAROUND_BUCKETS } from "./reports";
+
+/*
+ * On-screen reports: stat cards, then plain tables (rows already aggregated in SQL).
+ * Money right-aligned in tabular figures; the print view renders the same data as a document.
+ */
+
+const inr = (paise: number) => formatINR(paise / 100);
+const plural = (n: number, word: string) => `${formatNumber(n)} ${word}${n === 1 ? "" : "s"}`;
+export const methodLabel = (m: string) => PAYMENT_METHOD_OPTIONS.find((o) => o.value === m)?.label ?? m;
+const durationOrDash = (min: number | null) => (min === null ? "—" : formatDuration(min));
+
+type Cell = React.ReactNode;
+type Column = { label: string; numeric?: boolean; mono?: boolean };
+
+function ReportTable({ title, label, columns, rows, footer, note }: { title: string; label: string; columns: Column[]; rows: Cell[][]; footer?: Cell[]; note?: string }) {
+  const cls = (c: Column) => cn(c.numeric && "text-right tabular-nums whitespace-nowrap", c.mono && "font-mono whitespace-nowrap");
+  return (
+    <Card className="gap-0 pb-0">
+      <CardHeader className="pb-3">
+        <CardTitle>{title}</CardTitle>
+      </CardHeader>
+      <Table label={label}>
+        <TableHeader>
+          <TableRow>
+            {columns.map((c) => (
+              <TableHead key={c.label} className={c.numeric ? "text-right" : undefined}>
+                {c.label}
+              </TableHead>
+            ))}
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {rows.map((r, i) => (
+            <TableRow key={i}>
+              {r.map((cell, j) => (
+                <TableCell key={j} className={cls(columns[j]!)}>
+                  {cell}
+                </TableCell>
+              ))}
+            </TableRow>
+          ))}
+        </TableBody>
+        {footer && (
+          <TableFooter>
+            <TableRow>
+              {footer.map((cell, j) => (
+                <TableCell key={j} className={cn(cls(columns[j]!), "font-medium")}>
+                  {cell}
+                </TableCell>
+              ))}
+            </TableRow>
+          </TableFooter>
+        )}
+      </Table>
+      {note && <p className="border-t border-border px-4 py-3 text-xs text-muted-foreground">{note}</p>}
+    </Card>
+  );
+}
+
+function Stats({ children }: { children: React.ReactNode }) {
+  return <div className="mb-4 grid grid-cols-2 gap-4 lg:grid-cols-4">{children}</div>;
+}
+
+function Empty({ icon, title, description }: { icon: LucideIcon; title: string; description: string }) {
+  return (
+    <Card>
+      <EmptyState icon={icon} title={title} description={description} />
+    </Card>
+  );
+}
+
+export function ReportView({ report, links }: { report: LoadedReport; links: { jobs: boolean; parts: boolean } }) {
+  switch (report.key) {
+    case "sales": {
+      const { totals: t, days } = report.data;
+      return (
+        <>
+          <Stats>
+            <StatCard label="Total Sales" value={inr(t.total)} hint={`${plural(t.invoices, "document")} issued`} />
+            <StatCard label="Taxable Value" value={inr(t.taxable)} hint={`After ${inr(t.discount)} discount`} />
+            <StatCard label="GST Charged" value={inr(t.tax)} hint={`${plural(t.taxInvoices, "tax invoice")}`} />
+            <StatCard label="Services / Parts" value={`${inr(t.services)} / ${inr(t.parts)}`} hint={t.other ? `${inr(t.other)} other` : "Taxable value"} />
+          </Stats>
+          {days.length === 0 ? (
+            <Empty icon={ReceiptText} title="No invoices issued in this period" description="Sales count tax invoices and payment memos by the date they were issued. Drafts and voided invoices are left out." />
+          ) : (
+            <ReportTable
+              title="Sales by Day"
+              label="Sales by day"
+              columns={[{ label: "Date" }, { label: "Documents", numeric: true }, { label: "Services", numeric: true }, { label: "Parts", numeric: true }, { label: "Other", numeric: true }, { label: "Discount", numeric: true }, { label: "Taxable Value", numeric: true }, { label: "GST", numeric: true }, { label: "Total", numeric: true }]}
+              rows={days.map((d) => [formatDate(d.date), formatNumber(d.invoices), inr(d.services), inr(d.parts), inr(d.other), inr(d.discount), inr(d.taxable), inr(d.tax), inr(d.total)])}
+              footer={["Total", formatNumber(t.invoices), inr(t.services), inr(t.parts), inr(t.other), inr(t.discount), inr(t.taxable), inr(t.tax), inr(t.total)]}
+              note={`Issued invoices by issue date: ${plural(t.taxInvoices, "tax invoice")} and ${plural(t.memos, "payment memo")}. Services include labour. Drafts and voided invoices are left out.`}
+            />
+          )}
+        </>
+      );
+    }
+    case "collections": {
+      const { totals: t, byMethod, days } = report.data;
+      const top = byMethod[0];
+      return (
+        <>
+          <Stats>
+            <StatCard label="Total Collected" value={inr(t.amount)} hint={plural(t.payments, "payment")} />
+            <StatCard label="Average Payment" value={t.payments ? inr(Math.round(t.amount / t.payments)) : "—"} />
+            <StatCard label="Top Method" value={top ? methodLabel(top.method) : "—"} hint={top ? inr(top.amount) : undefined} />
+            <StatCard label="Days with Payments" value={formatNumber(days.length)} />
+          </Stats>
+          {byMethod.length === 0 ? (
+            <Empty icon={IndianRupee} title="No payments received in this period" description="Collections count payments received. Bounced and refunded payments are left out." />
+          ) : (
+            <div className="grid gap-4 xl:grid-cols-2">
+              <ReportTable
+                title="By Payment Method"
+                label="Collections by payment method"
+                columns={[{ label: "Method" }, { label: "Payments", numeric: true }, { label: "Amount", numeric: true }]}
+                rows={byMethod.map((m) => [methodLabel(m.method), formatNumber(m.payments), inr(m.amount)])}
+                footer={["Total", formatNumber(t.payments), inr(t.amount)]}
+              />
+              <ReportTable
+                title="By Day"
+                label="Collections by day"
+                columns={[{ label: "Date" }, { label: "Payments", numeric: true }, { label: "Amount", numeric: true }]}
+                rows={days.map((d) => [formatDate(d.date), formatNumber(d.payments), inr(d.amount)])}
+                note="Payments received, by the date received. Bounced and refunded payments are left out."
+              />
+            </div>
+          )}
+        </>
+      );
+    }
+    case "gst": {
+      const { totals: t, byRate, bySupply, byHsn } = report.data;
+      const tax = (x: { cgst: number; sgst: number; igst: number }) => x.cgst + x.sgst + x.igst;
+      const taxCols: Column[] = [{ label: "Taxable Value", numeric: true }, { label: "CGST", numeric: true }, { label: "SGST", numeric: true }, { label: "IGST", numeric: true }, { label: "Total Tax", numeric: true }];
+      const taxCells = (x: { taxable: number; cgst: number; sgst: number; igst: number }) => [inr(x.taxable), inr(x.cgst), inr(x.sgst), inr(x.igst), inr(tax(x))];
+      return (
+        <>
+          <Stats>
+            <StatCard label="Taxable Value" value={inr(t.taxable)} hint={plural(t.invoices, "tax invoice")} />
+            <StatCard label="CGST + SGST" value={inr(t.cgst + t.sgst)} hint="Within the state" />
+            <StatCard label="IGST" value={inr(t.igst)} hint="Outside the state" />
+            <StatCard label="Total Tax" value={inr(tax(t))} />
+          </Stats>
+          {t.invoices === 0 ? (
+            <Empty icon={ReceiptText} title="No tax invoices issued in this period" description="The GST summary counts issued tax invoices by issue date. Payment memos carry no GST." />
+          ) : (
+            <div className="flex flex-col gap-4">
+              <div className="grid gap-4 xl:grid-cols-2">
+                <ReportTable title="By GST Rate" label="GST by rate" columns={[{ label: "Rate" }, ...taxCols]} rows={byRate.map((x) => [formatRateBp(x.rate), ...taxCells(x)])} footer={["Total", ...taxCells(t)]} />
+                <ReportTable
+                  title="B2B and B2C"
+                  label="GST by supply type"
+                  columns={[{ label: "Supply" }, { label: "Invoices", numeric: true }, { label: "Taxable Value", numeric: true }, { label: "Total Tax", numeric: true }, { label: "Invoice Value", numeric: true }]}
+                  rows={bySupply.map((x) => [x.type === "b2b" ? "B2B (buyer GSTIN)" : "B2C", formatNumber(x.invoices), inr(x.taxable), inr(tax(x)), inr(x.total)])}
+                  footer={["Total", formatNumber(t.invoices), inr(t.taxable), inr(tax(t)), inr(t.total)]}
+                />
+              </div>
+              <ReportTable
+                title="HSN/SAC Summary"
+                label="GST by HSN or SAC code"
+                columns={[{ label: "HSN/SAC", mono: true }, { label: "Rate", numeric: true }, { label: "Quantity", numeric: true }, ...taxCols]}
+                rows={byHsn.map((x) => [x.hsn || <span className="font-sans text-muted-foreground">Not set</span>, formatRateBp(x.rate), formatQty(x.quantity), ...taxCells(x)])}
+                note="Issued tax invoices by issue date. Lines without an HSN or SAC code are listed as Not set; add the code on the part or service so the next invoice carries it."
+              />
+            </div>
+          )}
+        </>
+      );
+    }
+    case "stock": {
+      const { totals: t, byCategory, rows, more } = report.data;
+      return (
+        <>
+          <Stats>
+            <StatCard label="Stock Value" value={inr(t.value)} hint="At purchase price" />
+            <StatCard label="Parts in Stock" value={formatNumber(t.parts)} />
+            <StatCard label="Categories" value={formatNumber(byCategory.length)} />
+            <StatCard label="Without Purchase Price" value={formatNumber(t.uncosted)} hint={t.uncosted ? "Not in the stock value" : "Every part is costed"} />
+          </Stats>
+          {t.parts === 0 ? (
+            <Empty icon={Boxes} title="No parts in stock" description="Stock value appears once parts are received through Part In or a stock entry." />
+          ) : (
+            <div className="flex flex-col gap-4">
+              <ReportTable
+                title="By Category"
+                label="Stock value by category"
+                columns={[{ label: "Category" }, { label: "Parts", numeric: true }, { label: "Without Price", numeric: true }, { label: "Value", numeric: true }]}
+                rows={byCategory.map((c) => [c.category, formatNumber(c.parts), formatNumber(c.uncosted), inr(c.value)])}
+                footer={["Total", formatNumber(t.parts), formatNumber(t.uncosted), inr(t.value)]}
+              />
+              <ReportTable
+                title="Parts by Value"
+                label="Parts in stock by value"
+                columns={[{ label: "Part Number", mono: true }, { label: "Part" }, { label: "Category" }, { label: "On Hand", numeric: true }, { label: "Purchase Price", numeric: true }, { label: "Value", numeric: true }]}
+                rows={rows.map((p) => [
+                  links.parts ? (
+                    <Link key="pn" href={`/inventory/parts/${p.partId}`} {...NEW_TAB} className="text-primary hover:underline">
+                      {p.partNumber}
+                    </Link>
+                  ) : (
+                    p.partNumber
+                  ),
+                  p.name,
+                  p.category,
+                  formatQty(p.onHand, p.unit),
+                  p.unitCost === null ? <span className="text-muted-foreground">Not set</span> : inr(p.unitCost),
+                  p.value === null ? <span className="text-muted-foreground">—</span> : inr(p.value),
+                ])}
+                note={`On hand today × the part's purchase price.${more ? ` Showing the ${formatNumber(rows.length)} most valuable parts; Export CSV lists all ${formatNumber(t.parts)}.` : ""}`}
+              />
+            </div>
+          )}
+        </>
+      );
+    }
+    case "turnaround": {
+      const { totals: t, buckets, rows } = report.data;
+      return (
+        <>
+          <Stats>
+            <StatCard label="Vehicles Delivered" value={formatNumber(t.jobs)} />
+            <StatCard label="Average Turnaround" value={durationOrDash(t.avgMinutes)} hint="Check-in to delivery" />
+            <StatCard label="Median Turnaround" value={durationOrDash(t.medianMinutes)} hint="Half were faster" />
+            <StatCard label="Over 7 Days" value={formatNumber(buckets.more)} hint={t.jobs ? `of ${formatNumber(t.jobs)} delivered` : undefined} />
+          </Stats>
+          {t.jobs === 0 ? (
+            <Empty icon={Clock} title="No vehicles delivered in this period" description="Turnaround counts visits delivered in the period, from check-in to delivery." />
+          ) : (
+            <div className="grid gap-4 xl:grid-cols-3">
+              <ReportTable
+                title="By Time Taken"
+                label="Deliveries by time taken"
+                columns={[{ label: "Time Taken" }, { label: "Vehicles", numeric: true }]}
+                rows={TURNAROUND_BUCKETS.map((b) => [b.label, formatNumber(buckets[b.key])])}
+                footer={["Total", formatNumber(t.jobs)]}
+              />
+              <div className="xl:col-span-2">
+                <ReportTable
+                  title="Slowest Deliveries"
+                  label="Slowest deliveries"
+                  columns={[{ label: "Job ID", mono: true }, { label: "Vehicle" }, { label: "Customer" }, { label: "Checked In" }, { label: "Delivered" }, { label: "Time Taken", numeric: true }]}
+                  rows={rows.map((j) => [
+                    links.jobs ? (
+                      <Link key="job" href={`/job-sheets?q=${encodeURIComponent(j.jobNumber)}`} {...NEW_TAB} className="text-primary hover:underline">
+                        {j.jobNumber}
+                      </Link>
+                    ) : (
+                      j.jobNumber
+                    ),
+                    <span key="v">
+                      {j.vehicle} · <span className="font-mono">{j.registrationNo}</span>
+                    </span>,
+                    j.customer,
+                    formatDateTime(j.checkedInAt),
+                    formatDateTime(j.deliveredAt),
+                    formatDuration(j.minutes),
+                  ])}
+                  note={rows.length < t.jobs ? `Showing the ${formatNumber(rows.length)} slowest of ${formatNumber(t.jobs)}; Export CSV lists all of them.` : undefined}
+                />
+              </div>
+            </div>
+          )}
+        </>
+      );
+    }
+  }
+}

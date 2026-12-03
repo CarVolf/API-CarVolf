@@ -48,7 +48,7 @@ Pages call `requireModule` / `requirePlatform` and server actions call `assertCa
 
 ## Local development
 
-You need Node 24 (`.nvmrc`) and pnpm through Corepack. Postgres doesn't need to be installed: the garage app runs PGlite (Postgres in WebAssembly) on port 5433.
+You need Node 24 (`.nvmrc`) and pnpm through Corepack. Postgres doesn't need to be installed: the garage app runs PGlite (Postgres in WebAssembly) on port 6006.
 
 1. Turn on Corepack once per machine, so `pnpm` and Turborepo are on your PATH (until then, prefix commands with `corepack`):
 
@@ -62,7 +62,7 @@ You need Node 24 (`.nvmrc`) and pnpm through Corepack. Postgres doesn't need to 
    pnpm install
    ```
 
-3. Create each app's env file and fill in `DATABASE_URL=postgres://postgres:postgres@127.0.0.1:5433/postgres`, `BETTER_AUTH_SECRET` (`openssl rand -base64 32`, a different one per app), and for the garage app `SEED_OWNER_EMAIL`, `SEED_OWNER_PASSWORD`, `SEED_DEMO_USERS=true` and `DEV_LOGIN_AUTOFILL=true`. The comments in `.env.example` explain every variable.
+3. Create each app's env file and fill in `DATABASE_URL=postgres://postgres:postgres@127.0.0.1:6006/postgres`, `BETTER_AUTH_SECRET` (`openssl rand -base64 32`, a different one per app), and for the garage app `SEED_OWNER_EMAIL`, `SEED_OWNER_PASSWORD`, `SEED_DEMO_USERS=true` and `DEV_LOGIN_AUTOFILL=true`. The comments in `.env.example` explain every variable.
 
    ```bash
    cp apps/garage/.env.example apps/garage/.env.local
@@ -91,10 +91,10 @@ You need Node 24 (`.nvmrc`) and pnpm through Corepack. Postgres doesn't need to 
    ```
 
    ```bash
-   pnpm --filter cvbms-volfconsole dev --port 3001
+   pnpm --filter cvbms-volfconsole dev
    ```
 
-The garage app opens on http://localhost:3000 and the console on http://localhost:3001. With the demo seed, every login uses `SEED_OWNER_PASSWORD`, on the domain of `SEED_OWNER_EMAIL`:
+The garage app opens on http://localhost:6002 and the console on http://localhost:6001 (set in each app's `dev` script). With the demo seed, every login uses `SEED_OWNER_PASSWORD`, on the domain of `SEED_OWNER_EMAIL`:
 
 | Login | Role | App |
 |---|---|---|
@@ -126,7 +126,7 @@ In `apps/garage` (or with `pnpm --filter cvbms-garage <script>`):
 
 | Script | Purpose |
 |---|---|
-| `db:local` | Local Postgres (PGlite) on :5433, data in `.data/` |
+| `db:local` | Local Postgres (PGlite) on :6006, data in `.data/` |
 | `db:migrate` / `db:seed` / `db:demo` | Apply migrations / master data and demo logins / demo history |
 | `db:studio` | Browse the database |
 | `test:e2e` | Playwright end-to-end, permission, responsive and accessibility tests on an isolated stack (PGlite :5434, app :3100) |

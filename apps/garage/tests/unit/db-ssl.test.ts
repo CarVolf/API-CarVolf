@@ -12,6 +12,6 @@ describe("database connection SSL", () => {
 
   it("leaves local URLs without sslmode alone", async () => {
     const { strictSsl } = await import("@/server/db");
-    expect(strictSsl("postgres://postgres:postgres@127.0.0.1:5433/postgres")).toBe("postgres://postgres:postgres@127.0.0.1:5433/postgres");
+    expect(strictSsl("postgres://postgres:postgres@127.0.0.1:6006/postgres")).toBe("postgres://postgres:postgres@127.0.0.1:6006/postgres");
   });
 });

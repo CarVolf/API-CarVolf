@@ -6,7 +6,7 @@
  * (one current estimate per job, paid <= total, gap-free looking numbers, sequences past the max).
  *
  * Never point this at a database you care about. It refuses to run unless PERF_DATABASE_URL is
- * set, and refuses the dev database port (5433) and the URL in DATABASE_URL.
+ * set, and refuses the dev database port (6006) and the URL in DATABASE_URL.
  *
  *   PERF_DATABASE_URL=postgres://postgres:postgres@127.0.0.1:5435/postgres \
  *     npx tsx scripts/perf-seed.ts            # after db:migrate + db:seed (masters, plans) on that URL
@@ -19,7 +19,7 @@ import { ROLE_TEMPLATES } from "@bms-carvolf/config/role-templates";
 
 const url = process.env.PERF_DATABASE_URL;
 if (!url) throw new Error("Set PERF_DATABASE_URL to a scratch database.");
-if (new URL(url).port === "5433" || url === process.env.DATABASE_URL) {
+if (new URL(url).port === "6006" || url === process.env.DATABASE_URL) {
   throw new Error("Refusing to seed the development database. Point PERF_DATABASE_URL at a scratch database.");
 }
 const SCALE = Number(process.env.PERF_SCALE ?? "1");

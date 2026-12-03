@@ -71,7 +71,7 @@ describe.skipIf(!url)("performance: heaviest queries (perf DB only)", () => {
 
   beforeAll(async () => {
     if (process.env.DATABASE_URL !== url) throw new Error("Set DATABASE_URL to PERF_DATABASE_URL so the app pool measures the perf database.");
-    if (new URL(url!).port === "5433") throw new Error("Refusing to profile the development database.");
+    if (new URL(url!).port === "6006") throw new Error("Refusing to profile the development database.");
     await raw.connect();
     // Record what the app's pool sends; the raw client used for EXPLAIN is excluded.
     pg.Client.prototype.query = function (this: pg.Client, config: unknown, values?: unknown, cb?: unknown) {

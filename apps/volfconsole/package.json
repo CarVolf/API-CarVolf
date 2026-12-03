@@ -6,7 +6,7 @@
     "build": "next build",
     "check:design": "node scripts/check-design-rules.mjs",
     "db:migrate:test": "drizzle-kit migrate",
-    "dev": "next dev",
+    "dev": "next dev --port 6001",
     "lint": "eslint",
     "start": "next start",
     "test": "vitest run",

@@ -153,7 +153,7 @@ async function main() {
   const target = args.target;
   if (!target) throw new Error("--target <empty scratch database url> is required");
   if (args.source && new URL(args.source).toString() === new URL(target).toString()) throw new Error("Source and target are the same database.");
-  if (new URL(target).port === "5433") throw new Error("Refusing to restore into the development database (port 5433).");
+  if (new URL(target).port === "6006") throw new Error("Refusing to restore into the development database (port 6006).");
 
   const started = Date.now();
   let file = args.from;

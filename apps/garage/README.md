@@ -85,13 +85,13 @@ Enforcement:
 
 ## Getting started
 
-Requires Node 20+. No Postgres install is needed: `npm run db:local` runs PGlite (Postgres in WebAssembly) on port 5433 with data in `.data/` (gitignored). Production uses any Postgres.
+Requires Node 20+. No Postgres install is needed: `npm run db:local` runs PGlite (Postgres in WebAssembly) on port 6006 with data in `.data/` (gitignored). Production uses any Postgres.
 
 ```bash
 cp .env.example .env.local
 ```
 
-Set `BETTER_AUTH_SECRET` (`openssl rand -base64 32`), `DATABASE_URL=postgres://postgres:postgres@127.0.0.1:5433/postgres`, `SEED_OWNER_EMAIL`, `SEED_OWNER_PASSWORD`, and for local testing `SEED_DEMO_USERS=true` and `DEV_LOGIN_AUTOFILL=true`. Start the database in its own terminal:
+Set `BETTER_AUTH_SECRET` (`openssl rand -base64 32`), `DATABASE_URL=postgres://postgres:postgres@127.0.0.1:6006/postgres`, `SEED_OWNER_EMAIL`, `SEED_OWNER_PASSWORD`, and for local testing `SEED_DEMO_USERS=true` and `DEV_LOGIN_AUTOFILL=true`. Start the database in its own terminal:
 
 ```bash
 npm run db:local
@@ -103,7 +103,7 @@ Then:
 npm run db:migrate && npm run db:seed && npm run dev
 ```
 
-Open http://localhost:3000. With the demo seed, every login below uses `SEED_OWNER_PASSWORD` (the domain follows `SEED_OWNER_EMAIL`):
+Open http://localhost:6002. With the demo seed, every login below uses `SEED_OWNER_PASSWORD` (the domain follows `SEED_OWNER_EMAIL`):
 
 | Login | Role | Lands on |
 | --- | --- | --- |
@@ -122,7 +122,7 @@ Open http://localhost:3000. With the demo seed, every login below uses `SEED_OWN
 | `npm run dev` / `build` / `start` | Next.js |
 | `npm run typecheck` / `lint` | Checks |
 | `npm test` | Unit tests; set `TEST_DATABASE_URL` to also run Postgres integration tests |
-| `npm run db:local` | Local Postgres (PGlite) on :5433 |
+| `npm run db:local` | Local Postgres (PGlite) on :6006 |
 | `npm run db:generate` / `db:migrate` | Create / apply migrations (schema and SQL live in `packages/database`) |
 | `npm run db:seed` | Master data, plans, and (dev) the demo garage and logins |
 | `npm run db:demo` | Six months of demo visits, invoices, payments, RWR and POs in the demo garage CVG001 (dev, runs once) |

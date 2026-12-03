@@ -3,7 +3,7 @@ import { APP_PORT, BASE_URL, DB_PORT } from "./e2e/support/config";
 
 /*
  * End-to-end tests against an isolated stack: PGlite on :5434 and `next dev` on :3100, both
- * started by scripts/e2e-server.mjs (see that file for why). Never the developer's :5433 / :3000.
+ * started by scripts/e2e-server.mjs (see that file for why). Never the developer's :6006 / :6002.
  *
  *   npm run test:e2e              full run (desktop flows, permissions, a11y, 375/768 smoke)
  *   npm run test:e2e:ui           Playwright UI mode

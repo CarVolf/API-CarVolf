@@ -19,4 +19,4 @@
 - Schema changes: edit `packages/database/src/schema/*` (import as `@bms-carvolf/database/schema`), then `corepack pnpm db:generate` at the repo root and commit the SQL in `packages/database/drizzle/`. Both apps use this schema: run both apps' tests. Run `npm test` (with `TEST_DATABASE_URL` for integration tests) before finishing.
 
 - The original HTML prototype lives at `/Users/Sufiyan/Documents/iSufiyan/CarVolf Garage` (read-only reference for screens and flows). Legacy docs and seed data copied from it are in `docs/reference/`.
-- Local dev: `npm run db:local` (PGlite on :5433), `npm run db:migrate`, `npm run db:seed`, `npm run dev`. Demo logins (one per role + superadmin) are listed in README; the password is in `.env.local`.
+- Local dev: `npm run db:local` (PGlite on :6006), `npm run db:migrate`, `npm run db:seed`, `npm run dev`. Demo logins (one per role + superadmin) are listed in README; the password is in `.env.local`.

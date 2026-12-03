@@ -29,11 +29,11 @@ describe("Garage Features menu", () => {
     const current = groups.filter((g) => g.key !== "later");
     // Attendance only where that module exists (the console copy gets it later).
     const sidebar = ["Dashboard", "Vehicles & Customers", "Job Cards", "Estimates", "RWR", "Payments & Invoices", "Purchase Orders",
-      "Inventory", "Staff Management", "Attendance", "Branches", "Settings"];
+      "Inventory", "Reports", "Staff Management", "Attendance", "Branches", "Settings"];
     expect(current.flatMap((g) => g.entries.map((e) => e.label))).toEqual(sidebar.filter((l) => NAV_ENTRIES.some((e) => e.label === l)));
     for (const k of current.flatMap((g) => g.entries.flatMap((e) => e.options))) expect(MODULES.find((m) => m.key === k)!.release).toBe(CURRENT_RELEASE);
     const later = groups.at(-1)!;
     expect(later.label).toBe("Later Releases");
-    expect(later.entries.map((e) => e.key)).toEqual(expect.arrayContaining(["reports", "engagement", "ai", "workshop", "documents", "audit"]));
+    expect(later.entries.map((e) => e.key)).toEqual(expect.arrayContaining(["engagement", "ai", "workshop", "documents", "audit"]));
   });
 });

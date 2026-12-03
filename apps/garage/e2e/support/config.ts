@@ -2,7 +2,7 @@ import path from "node:path";
 
 /*
  * Shared constants for the isolated E2E environment. Nothing here points at the developer's
- * database (:5433) or dev server (:3000).
+ * database (:6006) or dev server (:6002).
  */
 
 export const ROOT = path.resolve(__dirname, "../..");

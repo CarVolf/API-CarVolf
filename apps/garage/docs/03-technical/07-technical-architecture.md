@@ -526,9 +526,9 @@ flowchart TD
 
 | Item | Existing |
 | --- | --- |
-| Database | `npm run db:local` starts PGlite on port 5433 (data in `.data/pglite`); tests use an isolated PGlite on 5434; performance runs on 5435 |
+| Database | `npm run db:local` starts PGlite on port 6006 (data in `.data/pglite`); tests use an isolated PGlite on 5434; performance runs on 5435 |
 | Setup | `npm run db:migrate`, `npm run db:seed` (master data, plans, demo garage, one login per role), optional `npm run db:demo` |
-| Server | `npm run dev` (Turbopack) on port 3000 |
+| Server | `npm run dev` (Turbopack) on port 6002 |
 | Configuration | `.env.local` (not committed): local `DATABASE_URL`, `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`, seed variables, `DEV_LOGIN_AUTOFILL` |
 | Files | Uploads to `public/uploads` without a Blob token |
 | Quality gates | `npm run typecheck`, `lint`, `test` (Vitest: unit, integration with `TEST_DATABASE_URL`, guardrails), `test:e2e` (Playwright with axe), `check:design` |
