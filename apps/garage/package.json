@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "next dev",
+    "dev": "next dev --port 6000",
     "build": "next build",
     "vercel-build": "sh scripts/vercel-migrate.sh && next build",
     "start": "next start",

@@ -91,10 +91,10 @@ You need Node 24 (`.nvmrc`) and pnpm through Corepack. Postgres doesn't need to 
    ```
 
    ```bash
-   pnpm --filter cvbms-volfconsole dev --port 3001
+   pnpm --filter cvbms-volfconsole dev
    ```
 
-The garage app opens on http://localhost:3000 and the console on http://localhost:3001. With the demo seed, every login uses `SEED_OWNER_PASSWORD`, on the domain of `SEED_OWNER_EMAIL`:
+The garage app opens on http://localhost:6000 and the console on http://localhost:6001 (set in each app's `dev` script). Chrome and Safari block port 6000 as unsafe; start Chrome with `--explicitly-allowed-ports=6000` to open the garage app. With the demo seed, every login uses `SEED_OWNER_PASSWORD`, on the domain of `SEED_OWNER_EMAIL`:
 
 | Login | Role | App |
 |---|---|---|
