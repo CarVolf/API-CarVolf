@@ -15,7 +15,6 @@ import { DetailList } from "@/components/layout/detail-list";
 import { FormField } from "@/components/forms/form-field";
 import { useUnsavedChanges } from "@/components/forms/use-unsaved-changes";
 import { ComboboxInput, FormSelect } from "@/components/forms/fields";
-import { formatINR } from "@bms-carvolf/utils/format";
 import { gstinChecksumValid } from "@/lib/validation";
 import { cn } from "@bms-carvolf/ui/utils";
 import type { LocationOptions } from "@/features/master/locations";
@@ -88,6 +87,7 @@ export function GarageWizard({ plans, services, locations }: Props) {
     for (const s of services.services) if (offered.has(s.id)) out.set(s.category, [...(out.get(s.category) ?? []), s]);
     return [...out.entries()];
   }, [services.services, offered]);
+  const selectedCategories = categories.filter(([, list]) => list.every((s) => serviceIds.includes(s.id))).length;
 
   /** Client-side checks the schema can't do alone (GSTIN state prefix needs the state list). */
   function extraChecks(key: StepKey): boolean {
@@ -414,7 +414,7 @@ export function GarageWizard({ plans, services, locations }: Props) {
                 <div>
                   <h2 className="text-sm font-medium text-foreground">Services Offered</h2>
                   <p className="text-sm text-muted-foreground">
-                    {serviceIds.length} of {offered.size} master services. Copied into the garage&apos;s catalogue with default prices.
+                    {selectedCategories} of {categories.length} categories ({serviceIds.length} master services). Every service in a selected category is copied into the garage&apos;s catalogue with default prices.
                   </p>
                   {errors.plan?.serviceIds?.message && <p className="text-sm text-destructive">{errors.plan.serviceIds.message}</p>}
                 </div>
@@ -430,29 +430,18 @@ export function GarageWizard({ plans, services, locations }: Props) {
               {categories.length === 0 ? (
                 <p className="text-sm text-muted-foreground">No active master services for this plan. Add them in Service Master.</p>
               ) : (
-                <div className="flex max-h-96 flex-col gap-4 overflow-y-auto rounded-md border border-border p-4">
+                <div className="grid max-h-96 gap-2 overflow-y-auto rounded-md border border-border p-4 sm:grid-cols-2">
                   {categories.map(([category, list]) => {
-                    const on = list.filter((s) => serviceIds.includes(s.id)).length;
+                    const ids = list.map((s) => s.id);
+                    const checked = ids.every((id) => serviceIds.includes(id));
                     return (
-                      <fieldset key={category} className="flex flex-col gap-2">
-                        <legend className="flex w-full items-center justify-between text-sm font-medium text-foreground">
-                          <span>
-                            {category} <span className="text-muted-foreground">· {on}/{list.length}</span>
-                          </span>
-                          <Button type="button" size="sm" variant="link" onClick={() => toggleServices(list.map((s) => s.id), on < list.length)}>
-                            {on < list.length ? "Select All" : "Clear"}
-                          </Button>
-                        </legend>
-                        <div className="grid gap-1 sm:grid-cols-2">
-                          {list.map((s) => (
-                            <label key={s.id} className="flex items-center gap-2 text-sm text-foreground">
-                              <Checkbox checked={serviceIds.includes(s.id)} onCheckedChange={(c) => toggleServices([s.id], Boolean(c))} />
-                              <span className="min-w-0 truncate">{s.name}</span>
-                              <span className="ml-auto tabular-nums text-muted-foreground">{formatINR(s.price / 100)}</span>
-                            </label>
-                          ))}
-                        </div>
-                      </fieldset>
+                      <label key={category} className="flex items-center gap-2 text-sm text-foreground">
+                        <Checkbox checked={checked} onCheckedChange={(c) => toggleServices(ids, Boolean(c))} />
+                        <span className="min-w-0 truncate">{category}</span>
+                        <span className="ml-auto tabular-nums text-muted-foreground">
+                          {list.length} {list.length === 1 ? "service" : "services"}
+                        </span>
+                      </label>
                     );
                   })}
                 </div>
