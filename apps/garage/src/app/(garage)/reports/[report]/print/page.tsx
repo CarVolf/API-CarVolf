@@ -7,6 +7,7 @@ import { PrintButton } from "@/components/layout/print-button";
 import { formatDate, formatDateTime, formatDuration, formatINR, formatNumber } from "@bms-carvolf/utils/format";
 import { loadReport, REPORT_SCREEN_ROWS, reportSetup, type LoadedReport } from "@/features/reports/load";
 import { methodLabel } from "@/features/reports/report-view";
+import { GSTR1_SECTIONS, sectionRows, type GstReport, type InvoiceRow, type TaxFigures } from "@/features/reports/gstr1";
 import { canReport, isReportKey, reportDef, TURNAROUND_BUCKETS } from "@/features/reports/reports";
 import { formatRateBp } from "@/features/settings/settings-schemas";
 import { formatQty } from "@/lib/quantity";
@@ -116,16 +117,31 @@ function Body({ report }: { report: LoadedReport }) {
       );
     }
     case "gst": {
-      const { totals: t, byRate, bySupply, byHsn } = report.data;
-      const tax = (x: { cgst: number; sgst: number; igst: number }) => x.cgst + x.sgst + x.igst;
-      const cells = (x: { taxable: number; cgst: number; sgst: number; igst: number }) => [inr(x.taxable), inr(x.cgst), inr(x.sgst), inr(x.igst), inr(tax(x))];
-      const cols = ["Taxable", "CGST", "SGST", "IGST", "Total Tax"];
+      const r = report.data;
+      const t = r.totals;
+      const cells = (x: TaxFigures) => [inr(x.taxable), inr(x.igst), inr(x.cgst), inr(x.sgst)];
+      const cols = ["Taxable", "IGST", "CGST", "SGST"];
+      const inv = (rows: InvoiceRow[], b2b: boolean) => rows.map((x) => [x.number, formatDate(x.date), ...(b2b ? [x.gstin ?? "", x.customerName] : []), x.pos, inr(x.invoiceValue), formatRateBp(x.rate), ...cells(x)]);
+      const hsn = (rows: GstReport["hsnB2b"]) => rows.map((x) => [x.hsn || "Not set", x.uqc, x.uqc === "NA" ? "—" : formatQty(x.quantity), formatRateBp(x.rate), ...cells(x)]);
       return (
         <>
-          <Summary items={[["Taxable Value", inr(t.taxable)], ["CGST + SGST", inr(t.cgst + t.sgst)], ["IGST", inr(t.igst)], ["Tax Invoices", formatNumber(t.invoices)]]} />
-          <Block title="By GST Rate" head={["Rate", ...cols]} numeric={[1, 2, 3, 4, 5]} rows={byRate.map((x) => [formatRateBp(x.rate), ...cells(x)])} foot={["Total", ...cells(t)]} />
-          <Block title="B2B and B2C" head={["Supply", "Invoices", "Taxable", "Total Tax", "Invoice Value"]} numeric={[1, 2, 3, 4]} rows={bySupply.map((x) => [x.type === "b2b" ? "B2B (buyer GSTIN)" : "B2C", formatNumber(x.invoices), inr(x.taxable), inr(tax(x)), inr(x.total)])} />
-          <Block title="HSN/SAC Summary" head={["HSN/SAC", "Rate", "Quantity", ...cols]} numeric={[1, 2, 3, 4, 5, 6, 7]} rows={byHsn.map((x) => [x.hsn || "Not set", formatRateBp(x.rate), formatQty(x.quantity), ...cells(x)])} note="Issued tax invoices by issue date. Payment memos carry no GST." />
+          <Summary items={[["Seller GSTIN", r.sellerGstins.join(", ") || "Not set"], ["Taxable Value", inr(t.taxable)], ["IGST", inr(t.igst)], ["CGST + SGST", inr(t.cgst + t.sgst)]]} />
+          {r.issues.length > 0 && <Block title="Check Before Filing" head={["Invoice", "Problem"]} numeric={[]} rows={r.issues.map((x) => [x.number ?? "", x.problem])} />}
+          <Block title="GSTR-1 Tables" head={["Table", "Section", "Rows"]} numeric={[2]} rows={GSTR1_SECTIONS.map((s) => [s.table, s.label, formatNumber(sectionRows(r, s.key))])} />
+          <Block title="4A · B2B Invoices" head={["Invoice", "Date", "GSTIN", "Buyer", "Place of Supply", "Value", "Rate", ...cols]} numeric={[5, 6, 7, 8, 9, 10]} rows={inv(r.b2b, true)} />
+          <Block title="5 · B2C Large Invoices" head={["Invoice", "Date", "Place of Supply", "Value", "Rate", ...cols]} numeric={[3, 4, 5, 6, 7, 8]} rows={inv(r.b2cl, false)} />
+          <Block title="7 · B2C Small" head={["Place of Supply", "Rate", ...cols]} numeric={[1, 2, 3, 4, 5]} rows={r.b2cs.map((x) => [x.pos || "Not set", formatRateBp(x.rate), ...cells(x)])} />
+          <Block title="By GST Rate" head={["Rate", ...cols]} numeric={[1, 2, 3, 4]} rows={r.byRate.map((x) => [formatRateBp(x.rate), ...cells(x)])} foot={["Total", ...cells(t)]} />
+          <Block title="8 · Nil Rated" head={["Supply", "Amount"]} numeric={[1]} rows={r.nil.map((x) => [x.label, inr(x.amount)])} />
+          <Block title="12 · HSN Summary (B2B)" head={["HSN/SAC", "UQC", "Quantity", "Rate", ...cols]} numeric={[2, 3, 4, 5, 6, 7]} rows={hsn(r.hsnB2b)} />
+          <Block title="12 · HSN Summary (B2C)" head={["HSN/SAC", "UQC", "Quantity", "Rate", ...cols]} numeric={[2, 3, 4, 5, 6, 7]} rows={hsn(r.hsnB2c)} />
+          <Block
+            title="13 · Documents Issued"
+            head={["Series", "From", "To", "Total", "Cancelled"]}
+            numeric={[3, 4]}
+            rows={r.docs.map((x) => [x.prefix, x.from, x.to, formatNumber(x.total), formatNumber(x.cancelled)])}
+            note="Issued tax invoices by issue date. Payment memos carry no GST. Credit and debit notes (9B) are not built yet."
+          />
         </>
       );
     }

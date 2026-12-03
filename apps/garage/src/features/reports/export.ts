@@ -1,7 +1,8 @@
 import { paiseToCsv, toCsv } from "@/lib/csv";
 import { PAYMENT_METHOD_OPTIONS } from "@/features/payments/schemas";
 import { formatRateBp } from "@/features/settings/settings-schemas";
-import type { CollectionsReport, GstReport, SalesReport, StockReport, TurnaroundReport } from "./queries";
+import { GSTR1_SECTIONS, sectionRows, type Gstr1Section, type GstReport, type TaxFigures } from "./gstr1";
+import type { CollectionsReport, SalesReport, StockReport, TurnaroundReport } from "./queries";
 import { TURNAROUND_BUCKETS } from "./reports";
 
 /*
@@ -53,14 +54,77 @@ export function collectionsCsv(h: CsvHeader, r: CollectionsReport): string {
   );
 }
 
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+/** "2026-11-10" → "10-Nov-2026", the date form the GST offline tool reads. */
+export const gstDate = (d: string) => `${d.slice(8, 10)}-${MONTHS[Number(d.slice(5, 7)) - 1]}-${d.slice(0, 4)}`;
+/** Basis points → the rate as a plain number: 1800 → "18", 250 → "2.5". */
+const gstRate = (bp: number) => String(bp / 100);
+const tax = (x: TaxFigures) => [rupees(x.taxable), rupees(x.cgst), rupees(x.sgst), rupees(x.igst), rupees(x.cgst + x.sgst + x.igst)];
+const taxCols = ["Taxable Value", "CGST", "SGST", "IGST", "Total Tax"];
+
+/**
+ * One GSTR-1 table as a CSV with the GST offline tool's own column names, so it imports as is
+ * (no header block). Cess and e-commerce columns are empty: garages charge no cess and don't
+ * sell through an e-commerce operator.
+ */
+export function gstr1SectionCsv(r: GstReport, section: Gstr1Section): string {
+  const hsn = (rows: GstReport["hsnB2b"]) =>
+    toCsv(
+      ["HSN", "Description", "UQC", "Total Quantity", "Total Value", "Rate", "Taxable Value", "Integrated Tax Amount", "Central Tax Amount", "State/UT Tax Amount", "Cess Amount"],
+      rows.map((x) => [x.hsn, "", x.uqc, x.quantity, rupees(x.total), gstRate(x.rate), rupees(x.taxable), rupees(x.igst), rupees(x.cgst), rupees(x.sgst), ""]),
+    );
+  switch (section) {
+    case "b2b":
+      return toCsv(
+        ["GSTIN/UIN of Recipient", "Receiver Name", "Invoice Number", "Invoice date", "Invoice Value", "Place Of Supply", "Reverse Charge", "Applicable % of Tax Rate", "Invoice Type", "E-Commerce GSTIN", "Rate", "Taxable Value", "Cess Amount"],
+        r.b2b.map((x) => [x.gstin, x.customerName, x.number, gstDate(x.date), rupees(x.invoiceValue), x.pos, x.reverseCharge ? "Y" : "N", "", "Regular B2B", "", gstRate(x.rate), rupees(x.taxable), ""]),
+      );
+    case "b2cl":
+      return toCsv(
+        ["Invoice Number", "Invoice date", "Invoice Value", "Place Of Supply", "Applicable % of Tax Rate", "Rate", "Taxable Value", "Cess Amount", "E-Commerce GSTIN"],
+        r.b2cl.map((x) => [x.number, gstDate(x.date), rupees(x.invoiceValue), x.pos, "", gstRate(x.rate), rupees(x.taxable), "", ""]),
+      );
+    case "b2cs":
+      return toCsv(
+        ["Type", "Place Of Supply", "Applicable % of Tax Rate", "Rate", "Taxable Value", "Cess Amount", "E-Commerce GSTIN"],
+        r.b2cs.map((x) => ["OE", x.pos, "", gstRate(x.rate), rupees(x.taxable), "", ""]),
+      );
+    case "exemp":
+      return toCsv(
+        ["Description", "Nil Rated Supplies", "Exempted(other than nil rated/non GST supply)", "Non-GST Supplies"],
+        r.nil.map((x) => [x.label, rupees(x.amount), rupees(0), rupees(0)]),
+      );
+    case "hsnb2b":
+      return hsn(r.hsnB2b);
+    case "hsnb2c":
+      return hsn(r.hsnB2c);
+    case "docs":
+      return toCsv(
+        ["Nature of Document", "Sr. No. From", "Sr. No. To", "Total Number", "Cancelled"],
+        r.docs.map((x) => ["Invoices for outward supply", x.from, x.to, x.total, x.cancelled]),
+      );
+  }
+}
+
+/** The whole GSTR-1 working in one file for the accountant: header block, then every table. */
 export function gstCsv(h: CsvHeader, r: GstReport): string {
-  const tax = (x: { taxable: number; cgst: number; sgst: number; igst: number }) => [rupees(x.taxable), rupees(x.cgst), rupees(x.sgst), rupees(x.igst), rupees(x.cgst + x.sgst + x.igst)];
-  const cols = ["Taxable Value", "CGST", "SGST", "IGST", "Total Tax"];
+  const inv = (rows: GstReport["b2b"]) => rows.map((x) => [x.number, x.date, x.customerName, x.gstin ?? "", x.pos, x.reverseCharge ? "Y" : "N", rupees(x.invoiceValue), formatRateBp(x.rate), ...tax(x)]);
+  const invCols = ["Invoice Number", "Invoice Date", "Customer", "GSTIN", "Place of Supply", "Reverse Charge", "Invoice Value", "GST Rate", ...taxCols];
+  const hsnRows = (rows: GstReport["hsnB2b"]) => rows.map((x) => [x.hsn || "Not set", x.uqc, x.quantity, formatRateBp(x.rate), ...tax(x), rupees(x.total)]);
+  const hsnCols = ["HSN/SAC", "UQC", "Quantity", "GST Rate", ...taxCols, "Total Value"];
   return join(
     head(h),
-    toCsv(["GST Rate", ...cols], [...r.byRate.map((x) => [formatRateBp(x.rate), ...tax(x)]), ["Total", ...tax(r.totals)]]),
-    toCsv(["Supply Type", "Invoices", ...cols, "Invoice Value"], r.bySupply.map((x) => [x.type === "b2b" ? "B2B (buyer GSTIN)" : "B2C", x.invoices, ...tax(x), rupees(x.total)])),
-    toCsv(["HSN/SAC", "GST Rate", "Quantity", ...cols], r.byHsn.map((x) => [x.hsn || "Not set", formatRateBp(x.rate), x.quantity, ...tax(x)])),
+    toCsv(["Seller GSTIN", r.sellerGstins.join(" ") || "Not set"], []),
+    toCsv(["GST Rate", ...taxCols], [...r.byRate.map((x) => [formatRateBp(x.rate), ...tax(x)]), ["Total", ...tax(r.totals)]]),
+    toCsv(["Table", "Section", "Rows"], GSTR1_SECTIONS.map((s) => [s.table, s.label, sectionRows(r, s.key)])),
+    toCsv(["4A B2B Invoices", ...invCols.slice(1)], inv(r.b2b)),
+    toCsv(["5 B2C Large Invoices", ...invCols.slice(1)], inv(r.b2cl)),
+    toCsv(["7 B2C Small: Place of Supply", "GST Rate", ...taxCols], r.b2cs.map((x) => [x.pos || "Not set", formatRateBp(x.rate), ...tax(x)])),
+    toCsv(["8 Nil Rated", "Amount"], r.nil.map((x) => [x.label, rupees(x.amount)])),
+    toCsv(["12 HSN Summary B2B", ...hsnCols.slice(1)], hsnRows(r.hsnB2b)),
+    toCsv(["12 HSN Summary B2C", ...hsnCols.slice(1)], hsnRows(r.hsnB2c)),
+    toCsv(["13 Documents: Series", "From", "To", "Total", "Cancelled"], r.docs.map((x) => [x.prefix, x.from, x.to, x.total, x.cancelled])),
+    ...(r.issues.length ? [toCsv(["Needs Attention: Invoice", "Problem"], r.issues.map((x) => [x.number ?? "", x.problem]))] : []),
   );
 }
 

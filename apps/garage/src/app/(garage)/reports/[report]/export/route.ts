@@ -1,6 +1,7 @@
 import { formatDateTime } from "@bms-carvolf/utils/format";
 import { addDays } from "@/features/overview/periods";
-import { collectionsCsv, gstCsv, salesCsv, stockCsv, turnaroundCsv, type CsvHeader } from "@/features/reports/export";
+import { collectionsCsv, gstCsv, gstr1SectionCsv, salesCsv, stockCsv, turnaroundCsv, type CsvHeader } from "@/features/reports/export";
+import { GSTR1_SECTIONS, isGstr1Section } from "@/features/reports/gstr1";
 import { EXPORT_ROW_LIMIT, loadReport, reportSetup } from "@/features/reports/load";
 import { isReportKey, reportDef } from "@/features/reports/reports";
 import { assertCan, ForbiddenError } from "@/server/auth/session";
@@ -9,7 +10,9 @@ import { exportCsv } from "@/server/export";
 type Props = { params: Promise<{ report: string }> };
 
 /**
- * GET /reports/<report>/export?period=&branch=: the report as CSV. Needs Reports · Export and
+ * GET /reports/<report>/export?period=&branch=: the report as CSV. The GST report also takes
+ * `section` (b2b, b2cl, b2cs, exemp, hsnb2b, hsnb2c, docs): one GSTR-1 table in the GST offline
+ * tool's columns, ready to import. Needs Reports · Export and
  * View on the report's source module (PERM-127); exportCsv checks the first, rate-limits and
  * logs the export.
  */
@@ -24,13 +27,22 @@ export async function GET(request: Request, { params }: Props) {
     throw err;
   }
   const sp = new URL(request.url).searchParams;
+  const raw = sp.get("section");
+  if (raw !== null && (report !== "gst" || !isGstr1Section(raw))) return new Response("Not found", { status: 404 });
+  const section = GSTR1_SECTIONS.find((x) => x.key === raw);
   return exportCsv({
     module: "reports",
     request,
-    filename: (ctx) => `${report}-report-${reportSetup(sp, ctx, report).branchCode}`,
+    filename: (ctx) => (section ? `gstr1-${section.file}-${reportSetup(sp, ctx, report).branchCode}` : `${report}-report-${reportSetup(sp, ctx, report).branchCode}`),
     build: async (ctx) => {
       const s = reportSetup(sp, ctx, report);
       const loaded = await loadReport(report, s.scope, s.range, EXPORT_ROW_LIMIT);
+      if (section && loaded.key === "gst") {
+        return {
+          csv: gstr1SectionCsv(loaded.data, section.key),
+          audit: { entityType: "report", summary: `Exported GSTR-1 table ${section.table} ${section.label} (${s.branchName}, ${s.periodLabel.toLowerCase()})` },
+        };
+      }
       const head: CsvHeader = {
         report: def.label,
         garage: ctx.garage.name,

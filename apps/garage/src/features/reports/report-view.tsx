@@ -1,5 +1,7 @@
 import Link from "next/link";
-import { Boxes, Clock, IndianRupee, ReceiptText, type LucideIcon } from "lucide-react";
+import { Boxes, Clock, Download, IndianRupee, ReceiptText, TriangleAlert, type LucideIcon } from "lucide-react";
+import { Alert, AlertDescription, AlertTitle } from "@bms-carvolf/ui/alert";
+import { Button } from "@bms-carvolf/ui/button";
 import { EmptyState } from "@/components/layout/empty-state";
 import { StatCard } from "@/components/layout/stat-card";
 import { Card, CardHeader, CardTitle } from "@bms-carvolf/ui/card";
@@ -10,6 +12,7 @@ import { PAYMENT_METHOD_OPTIONS } from "@/features/payments/schemas";
 import { formatRateBp } from "@/features/settings/settings-schemas";
 import { formatQty } from "@/lib/quantity";
 import { NEW_TAB } from "@/lib/new-tab";
+import { GSTR1_SECTIONS, sectionRows, type GstReport, type InvoiceRow, type TaxFigures } from "./gstr1";
 import type { LoadedReport } from "./load";
 import { TURNAROUND_BUCKETS } from "./reports";
 
@@ -21,6 +24,8 @@ import { TURNAROUND_BUCKETS } from "./reports";
 const inr = (paise: number) => formatINR(paise / 100);
 const plural = (n: number, word: string) => `${formatNumber(n)} ${word}${n === 1 ? "" : "s"}`;
 export const methodLabel = (m: string) => PAYMENT_METHOD_OPTIONS.find((o) => o.value === m)?.label ?? m;
+/** Invoice rows the GST tables show on screen; the CSV has all of them. */
+const REPORT_ROWS = 100;
 const durationOrDash = (min: number | null) => (min === null ? "—" : formatDuration(min));
 
 type Cell = React.ReactNode;
@@ -83,7 +88,10 @@ function Empty({ icon, title, description }: { icon: LucideIcon; title: string; 
   );
 }
 
-export function ReportView({ report, links }: { report: LoadedReport; links: { jobs: boolean; parts: boolean } }) {
+/** Query string for a GSTR-1 table download, or null without Reports · Export. */
+type Downloads = { href: string; qs: string } | null;
+
+export function ReportView({ report, links, downloads = null }: { report: LoadedReport; links: { jobs: boolean; parts: boolean }; downloads?: Downloads }) {
   switch (report.key) {
     case "sales": {
       const { totals: t, days } = report.data;
@@ -144,45 +152,8 @@ export function ReportView({ report, links }: { report: LoadedReport; links: { j
         </>
       );
     }
-    case "gst": {
-      const { totals: t, byRate, bySupply, byHsn } = report.data;
-      const tax = (x: { cgst: number; sgst: number; igst: number }) => x.cgst + x.sgst + x.igst;
-      const taxCols: Column[] = [{ label: "Taxable Value", numeric: true }, { label: "CGST", numeric: true }, { label: "SGST", numeric: true }, { label: "IGST", numeric: true }, { label: "Total Tax", numeric: true }];
-      const taxCells = (x: { taxable: number; cgst: number; sgst: number; igst: number }) => [inr(x.taxable), inr(x.cgst), inr(x.sgst), inr(x.igst), inr(tax(x))];
-      return (
-        <>
-          <Stats>
-            <StatCard label="Taxable Value" value={inr(t.taxable)} hint={plural(t.invoices, "tax invoice")} />
-            <StatCard label="CGST + SGST" value={inr(t.cgst + t.sgst)} hint="Within the state" />
-            <StatCard label="IGST" value={inr(t.igst)} hint="Outside the state" />
-            <StatCard label="Total Tax" value={inr(tax(t))} />
-          </Stats>
-          {t.invoices === 0 ? (
-            <Empty icon={ReceiptText} title="No tax invoices issued in this period" description="The GST summary counts issued tax invoices by issue date. Payment memos carry no GST." />
-          ) : (
-            <div className="flex flex-col gap-4">
-              <div className="grid gap-4 xl:grid-cols-2">
-                <ReportTable title="By GST Rate" label="GST by rate" columns={[{ label: "Rate" }, ...taxCols]} rows={byRate.map((x) => [formatRateBp(x.rate), ...taxCells(x)])} footer={["Total", ...taxCells(t)]} />
-                <ReportTable
-                  title="B2B and B2C"
-                  label="GST by supply type"
-                  columns={[{ label: "Supply" }, { label: "Invoices", numeric: true }, { label: "Taxable Value", numeric: true }, { label: "Total Tax", numeric: true }, { label: "Invoice Value", numeric: true }]}
-                  rows={bySupply.map((x) => [x.type === "b2b" ? "B2B (buyer GSTIN)" : "B2C", formatNumber(x.invoices), inr(x.taxable), inr(tax(x)), inr(x.total)])}
-                  footer={["Total", formatNumber(t.invoices), inr(t.taxable), inr(tax(t)), inr(t.total)]}
-                />
-              </div>
-              <ReportTable
-                title="HSN/SAC Summary"
-                label="GST by HSN or SAC code"
-                columns={[{ label: "HSN/SAC", mono: true }, { label: "Rate", numeric: true }, { label: "Quantity", numeric: true }, ...taxCols]}
-                rows={byHsn.map((x) => [x.hsn || <span className="font-sans text-muted-foreground">Not set</span>, formatRateBp(x.rate), formatQty(x.quantity), ...taxCells(x)])}
-                note="Issued tax invoices by issue date. Lines without an HSN or SAC code are listed as Not set; add the code on the part or service so the next invoice carries it."
-              />
-            </div>
-          )}
-        </>
-      );
-    }
+    case "gst":
+      return <GstView report={report.data} downloads={downloads} />;
     case "stock": {
       const { totals: t, byCategory, rows, more } = report.data;
       return (
@@ -280,4 +251,172 @@ export function ReportView({ report, links }: { report: LoadedReport; links: { j
       );
     }
   }
+}
+
+// ---------- GST (GSTR-1) ----------
+
+const gstTax = (x: { cgst: number; sgst: number; igst: number }) => x.cgst + x.sgst + x.igst;
+const taxCols: Column[] = [{ label: "Taxable Value", numeric: true }, { label: "IGST", numeric: true }, { label: "CGST", numeric: true }, { label: "SGST", numeric: true }];
+const taxCells = (x: TaxFigures) => [inr(x.taxable), inr(x.igst), inr(x.cgst), inr(x.sgst)];
+const sumTax = (rows: TaxFigures[]) => rows.reduce<TaxFigures>((t, x) => ({ taxable: t.taxable + x.taxable, cgst: t.cgst + x.cgst, sgst: t.sgst + x.sgst, igst: t.igst + x.igst }), { taxable: 0, cgst: 0, sgst: 0, igst: 0 });
+const invoiceCount = (rows: InvoiceRow[]) => new Set(rows.map((x) => x.invoiceId)).size;
+const notSet = <span className="text-muted-foreground">Not set</span>;
+
+function InvoiceLink({ row }: { row: { invoiceId: string; number: string } }) {
+  return (
+    <Link href={`/invoices/${row.invoiceId}`} {...NEW_TAB} className="font-mono text-primary hover:underline">
+      {row.number}
+    </Link>
+  );
+}
+
+function GstView({ report: r, downloads }: { report: GstReport; downloads: Downloads }) {
+  const t = r.totals;
+  const invoiceRows = (rows: InvoiceRow[], b2b: boolean) =>
+    rows
+      .slice(0, REPORT_ROWS)
+      .map((x) => [
+        <InvoiceLink key="n" row={x} />,
+        formatDate(x.date),
+        ...(b2b ? [<span key="g" className="font-mono">{x.gstin}</span>, x.customerName] : []),
+        x.pos || notSet,
+        ...(b2b ? [x.reverseCharge ? "Yes" : "No"] : []),
+        inr(x.invoiceValue),
+        formatRateBp(x.rate),
+        ...taxCells(x),
+      ]);
+  const more = (rows: unknown[]) => (rows.length > REPORT_ROWS ? ` Showing the first ${formatNumber(REPORT_ROWS)} of ${formatNumber(rows.length)} rows; the CSV has all of them.` : "");
+  const hsnTable = (title: string, rows: GstReport["hsnB2b"]) =>
+    rows.length > 0 && (
+      <ReportTable
+        title={title}
+        label={title}
+        columns={[{ label: "HSN/SAC", mono: true }, { label: "UQC" }, { label: "Quantity", numeric: true }, { label: "Rate", numeric: true }, ...taxCols, { label: "Total Value", numeric: true }]}
+        rows={rows.map((x) => [x.hsn || <span className="font-sans text-muted-foreground">Not set</span>, x.uqc, x.uqc === "NA" ? "—" : formatQty(x.quantity), formatRateBp(x.rate), ...taxCells(x), inr(x.total)])}
+        footer={["Total", "", "", "", ...taxCells(sumTax(rows)), inr(rows.reduce((s, x) => s + x.total, 0))]}
+      />
+    );
+
+  return (
+    <>
+      <Stats>
+        <StatCard label="Taxable Value" value={inr(t.taxable)} hint={plural(t.invoices, "tax invoice")} />
+        <StatCard label="IGST" value={inr(t.igst)} hint="Inter-state" />
+        <StatCard label="CGST + SGST" value={inr(t.cgst + t.sgst)} hint="Intra-state" />
+        <StatCard label="Total Tax" value={inr(gstTax(t))} hint={r.sellerGstins.length === 1 ? `GSTIN ${r.sellerGstins[0]}` : undefined} />
+      </Stats>
+      {t.invoices === 0 && r.docs.length === 0 ? (
+        <Empty icon={ReceiptText} title="No tax invoices issued in this period" description="GSTR-1 counts issued tax invoices by issue date. Payment memos carry no GST." />
+      ) : (
+        <div className="flex flex-col gap-4">
+          {r.issues.length > 0 && (
+            <Alert>
+              <TriangleAlert />
+              <AlertTitle>Check before filing</AlertTitle>
+              <AlertDescription>
+                <ul className="mt-1 flex flex-col gap-1">
+                  {r.issues.slice(0, 20).map((x, i) => (
+                    <li key={i}>
+                      {x.invoiceId && x.number && (
+                        <>
+                          <InvoiceLink row={{ invoiceId: x.invoiceId, number: x.number }} />:{" "}
+                        </>
+                      )}
+                      {x.problem}
+                    </li>
+                  ))}
+                  {r.issues.length > 20 && <li>{formatNumber(r.issues.length - 20)} more in the CSV.</li>}
+                </ul>
+              </AlertDescription>
+            </Alert>
+          )}
+          <ReportTable
+            title="GSTR-1 Tables"
+            label="GSTR-1 tables"
+            columns={[{ label: "Table" }, { label: "Section" }, { label: "Rows", numeric: true }, ...(downloads ? [{ label: "CSV", numeric: true }] : [])]}
+            rows={GSTR1_SECTIONS.map((s) => {
+              const n = sectionRows(r, s.key);
+              return [
+                s.table,
+                s.label,
+                formatNumber(n),
+                ...(downloads
+                  ? [
+                      n > 0 ? (
+                        <Button key="d" variant="ghost" size="sm" asChild>
+                          <a href={`${downloads.href}?${new URLSearchParams([...new URLSearchParams(downloads.qs), ["section", s.key]])}`} download aria-label={`Download table ${s.table} ${s.label} CSV`}>
+                            <Download />
+                            Download
+                          </a>
+                        </Button>
+                      ) : (
+                        <span key="d" className="text-muted-foreground">—</span>
+                      ),
+                    ]
+                  : []),
+              ];
+            })}
+            note="Each CSV uses the GST offline tool's columns, so it imports into that table as is. Credit and debit notes (9B) stay empty until credit notes are built."
+          />
+          {r.b2b.length > 0 && (
+            <ReportTable
+              title="4A · B2B Invoices"
+              label="B2B invoices"
+              columns={[{ label: "Invoice", mono: true }, { label: "Date" }, { label: "Buyer GSTIN", mono: true }, { label: "Buyer" }, { label: "Place of Supply" }, { label: "Reverse Charge" }, { label: "Invoice Value", numeric: true }, { label: "Rate", numeric: true }, ...taxCols]}
+              rows={invoiceRows(r.b2b, true)}
+              footer={[`${plural(invoiceCount(r.b2b), "invoice")}`, "", "", "", "", "", "", "", ...taxCells(sumTax(r.b2b))]}
+              note={`Buyers who gave a GSTIN, one row per invoice and rate.${more(r.b2b)}`}
+            />
+          )}
+          {r.b2cl.length > 0 && (
+            <ReportTable
+              title="5 · B2C Large Invoices"
+              label="B2C large invoices"
+              columns={[{ label: "Invoice", mono: true }, { label: "Date" }, { label: "Place of Supply" }, { label: "Invoice Value", numeric: true }, { label: "Rate", numeric: true }, ...taxCols]}
+              rows={invoiceRows(r.b2cl, false)}
+              footer={[`${plural(invoiceCount(r.b2cl), "invoice")}`, "", "", "", "", ...taxCells(sumTax(r.b2cl))]}
+              note={`Inter-state invoices to buyers without a GSTIN, over ₹1,00,000.${more(r.b2cl)}`}
+            />
+          )}
+          {r.b2cs.length > 0 && (
+            <ReportTable
+              title="7 · B2C Small"
+              label="B2C small supplies by place of supply and rate"
+              columns={[{ label: "Place of Supply" }, { label: "Rate", numeric: true }, ...taxCols]}
+              rows={r.b2cs.map((x) => [x.pos || notSet, formatRateBp(x.rate), ...taxCells(x)])}
+              footer={["Total", "", ...taxCells(sumTax(r.b2cs))]}
+              note="All other sales to buyers without a GSTIN, added up by place of supply and rate."
+            />
+          )}
+          <div className="grid gap-4 xl:grid-cols-2">
+            <ReportTable
+              title="By GST Rate"
+              label="GST by rate"
+              columns={[{ label: "Rate" }, ...taxCols]}
+              rows={r.byRate.map((x) => [formatRateBp(x.rate), ...taxCells(x)])}
+              footer={["Total", ...taxCells(t)]}
+            />
+            <ReportTable
+              title="8 · Nil Rated"
+              label="Nil rated supplies"
+              columns={[{ label: "Supply" }, { label: "Amount", numeric: true }]}
+              rows={r.nil.map((x) => [x.label, inr(x.amount)])}
+              note="Invoice lines at 0% GST."
+            />
+          </div>
+          {hsnTable("12 · HSN Summary (B2B)", r.hsnB2b)}
+          {hsnTable("12 · HSN Summary (B2C)", r.hsnB2c)}
+          {r.docs.length > 0 && (
+            <ReportTable
+              title="13 · Documents Issued"
+              label="Documents issued"
+              columns={[{ label: "Series", mono: true }, { label: "From", mono: true }, { label: "To", mono: true }, { label: "Total", numeric: true }, { label: "Cancelled", numeric: true }, { label: "Net Issued", numeric: true }]}
+              rows={r.docs.map((x) => [x.prefix, x.from, x.to, formatNumber(x.total), formatNumber(x.cancelled), formatNumber(x.total - x.cancelled)])}
+              note="Tax invoices numbered in the period. Voided invoices count as cancelled."
+            />
+          )}
+        </div>
+      )}
+    </>
+  );
 }

@@ -1,10 +1,12 @@
 import "server-only";
-import { and, asc, count, desc, eq, gt, inArray, isNull, sql, type SQLWrapper } from "drizzle-orm";
-import { customer, invoice, invoiceLine, job, part, payment, stockLevel, vehicle } from "@bms-carvolf/database/schema";
+import { and, count, desc, eq, gt, inArray, isNotNull, isNull, sql, type SQLWrapper } from "drizzle-orm";
+import { alias } from "drizzle-orm/pg-core";
+import { branch, customer, invoice, invoiceLine, job, part, payment, state, stockLevel, vehicle } from "@bms-carvolf/database/schema";
 import { db } from "@/server/db";
 import type { DbOrTx } from "@/server/db/types";
 import type { Range, Scope } from "@/features/overview/queries";
 import type { PaymentMethodKey } from "@/features/payments/schemas";
+import { buildGstr1, type GstLine, type GstReport, type TaxFigures } from "./gstr1";
 import type { TurnaroundBucket } from "./reports";
 
 /*
@@ -13,7 +15,8 @@ import type { TurnaroundBucket } from "./reports";
  * ctx.branches. Aggregates run in SQL; money is paise; dates are India time.
  *
  * Sales and GST count issued documents by issue date (drafts and voided documents are left
- * out); GST covers tax invoices only, since payment memos carry no tax. Collections count
+ * out; GST lists voided tax invoices only as cancelled in table 13); GST covers tax invoices
+ * only, since payment memos carry no tax. Collections count
  * payments received (bounced and refunded ones are left out). Turnaround covers visits
  * delivered in the period, from check-in to delivery.
  */
@@ -123,67 +126,85 @@ export async function collectionsReport(s: Scope, r: Range, q: DbOrTx = db): Pro
   };
 }
 
-// ---------- GST summary ----------
+// ---------- GST (GSTR-1) ----------
 
-export type TaxFigures = { taxable: number; cgst: number; sgst: number; igst: number };
-export type GstReport = {
-  totals: TaxFigures & { invoices: number; total: number };
-  /** Rate in basis points (1800 = 18%). */
-  byRate: (TaxFigures & { rate: number })[];
-  /** B2B: the buyer gave a GSTIN; B2C: everyone else. */
-  bySupply: (TaxFigures & { type: "b2b" | "b2c"; invoices: number; total: number })[];
-  /** HSN/SAC summary; an empty code means the line had none. Quantity is a numeric string. */
-  byHsn: (TaxFigures & { hsn: string; rate: number; quantity: string })[];
-};
+export type { GstReport, TaxFigures };
 
+/**
+ * GSTR-1 for the period: one row per line of an issued tax invoice, plus every numbered tax
+ * invoice issued in the period (voided ones count as cancelled in table 13). Place of supply
+ * falls back to the branch's state when the invoice has none. buildGstr1 sorts them into tables.
+ */
 export async function gstReport(s: Scope, r: Range, q: DbOrTx = db): Promise<GstReport> {
-  const where = and(issuedIn(s, r), eq(invoice.kind, "tax_invoice"));
-  const lineTax = {
-    taxable: sumPaise(invoiceLine.taxableAmount),
-    cgst: sumPaise(invoiceLine.cgst),
-    sgst: sumPaise(invoiceLine.sgst),
-    igst: sumPaise(invoiceLine.igst),
-  };
-  const b2b = sql<boolean>`coalesce(nullif(trim(${invoice.customerGstin}), ''), '') <> ''`;
-  const hsn = sql<string>`coalesce(nullif(trim(${invoiceLine.hsnSac}), ''), '')`;
-  const [rates, supply, codes] = await Promise.all([
-    q.select({ rate: invoiceLine.taxRate, ...lineTax }).from(invoiceLine).innerJoin(invoice, eq(invoice.id, invoiceLine.invoiceId)).where(where).groupBy(invoiceLine.taxRate).orderBy(asc(invoiceLine.taxRate)),
+  const posState = alias(state, "pos_state");
+  const branchState = alias(state, "branch_state");
+  const scoped = and(eq(invoice.garageId, s.garageId), inArray(invoice.branchId, s.branchIds), eq(invoice.kind, "tax_invoice"), inRange(invoice.issuedAt, r));
+  const [rows, documents] = await Promise.all([
     q
       .select({
-        b2b,
-        invoices: count(),
-        taxable: sumPaise(invoice.taxableAmount),
-        cgst: sumPaise(invoice.cgst),
-        sgst: sumPaise(invoice.sgst),
-        igst: sumPaise(invoice.igst),
-        total: sumPaise(invoice.total),
+        invoiceId: invoice.id,
+        number: invoice.number,
+        date: istDay(invoice.issuedAt),
+        customerName: invoice.customerName,
+        gstin: sql<string | null>`nullif(upper(trim(${invoice.customerGstin})), '')`,
+        sellerGstin: sql<string | null>`nullif(upper(trim(coalesce(${invoice.sellerGstin}, ${branch.gstin}))), '')`,
+        posCode: posState.gstCode,
+        posName: posState.name,
+        branchCode: branchState.gstCode,
+        branchName: branchState.name,
+        interState: invoice.isInterState,
+        reverseCharge: invoice.reverseCharge,
+        invoiceValue: invoice.total,
+        invoiceIgst: invoice.igst,
+        kind: invoiceLine.kind,
+        hsn: invoiceLine.hsnSac,
+        quantity: sql<string>`${invoiceLine.quantity}::text`,
+        unit: invoiceLine.unit,
+        rate: invoiceLine.taxRate,
+        taxable: invoiceLine.taxableAmount,
+        cgst: invoiceLine.cgst,
+        sgst: invoiceLine.sgst,
+        igst: invoiceLine.igst,
       })
-      .from(invoice)
-      .where(where)
-      .groupBy(b2b),
-    q
-      .select({ hsn, rate: invoiceLine.taxRate, quantity: sql<string>`coalesce(sum(${invoiceLine.quantity}), 0)::text`, ...lineTax })
       .from(invoiceLine)
       .innerJoin(invoice, eq(invoice.id, invoiceLine.invoiceId))
-      .where(where)
-      .groupBy(hsn, invoiceLine.taxRate)
-      .orderBy(desc(sql`sum(${invoiceLine.taxableAmount})`), hsn),
+      .innerJoin(branch, eq(branch.id, invoice.branchId))
+      .leftJoin(posState, eq(posState.id, invoice.placeOfSupplyStateId))
+      .leftJoin(branchState, eq(branchState.id, branch.stateId))
+      .where(and(scoped, eq(invoice.status, "issued")))
+      .orderBy(invoice.issuedAt, invoiceLine.sortOrder),
+    q
+      .select({ number: invoice.number, status: invoice.status })
+      .from(invoice)
+      .where(and(scoped, inArray(invoice.status, ["issued", "void"]), isNotNull(invoice.number))),
   ]);
-  const tax = (x: { taxable: string; cgst: string; sgst: string; igst: string }): TaxFigures => ({ taxable: n(x.taxable), cgst: n(x.cgst), sgst: n(x.sgst), igst: n(x.igst) });
-  const bySupply = (["b2b", "b2c"] as const).map((type) => {
-    const row = supply.find((x) => x.b2b === (type === "b2b"));
-    return { type, invoices: row?.invoices ?? 0, total: n(row?.total), ...(row ? tax(row) : { taxable: 0, cgst: 0, sgst: 0, igst: 0 }) };
-  });
-  const totals = bySupply.reduce(
-    (t, x) => ({ invoices: t.invoices + x.invoices, total: t.total + x.total, taxable: t.taxable + x.taxable, cgst: t.cgst + x.cgst, sgst: t.sgst + x.sgst, igst: t.igst + x.igst }),
-    { invoices: 0, total: 0, taxable: 0, cgst: 0, sgst: 0, igst: 0 },
+  const lines: GstLine[] = rows.map((x) => ({
+    invoiceId: x.invoiceId,
+    number: x.number ?? "",
+    date: x.date,
+    customerName: x.customerName,
+    gstin: x.gstin,
+    sellerGstin: x.sellerGstin,
+    pos: x.posCode ? { code: x.posCode, name: x.posName! } : x.branchCode ? { code: x.branchCode, name: x.branchName! } : null,
+    posFromBranch: !x.posCode && !!x.branchCode,
+    // The stored flag, or IGST charged (older invoices may not have set the flag).
+    interState: x.interState || n(x.invoiceIgst) > 0,
+    reverseCharge: x.reverseCharge,
+    invoiceValue: n(x.invoiceValue),
+    kind: x.kind,
+    hsn: x.hsn,
+    quantity: x.quantity,
+    unit: x.unit,
+    rate: n(x.rate),
+    taxable: n(x.taxable),
+    cgst: n(x.cgst),
+    sgst: n(x.sgst),
+    igst: n(x.igst),
+  }));
+  return buildGstr1(
+    lines,
+    documents.map((d) => ({ number: d.number!, voided: d.status === "void" })),
   );
-  return {
-    totals,
-    byRate: rates.map((x) => ({ rate: n(x.rate), ...tax(x) })),
-    bySupply,
-    byHsn: codes.map((x) => ({ hsn: x.hsn, rate: n(x.rate), quantity: x.quantity, ...tax(x) })),
-  };
 }
 
 // ---------- Stock valuation ----------

@@ -208,7 +208,7 @@ describe.skipIf(!url)("reports (integration)", () => {
     ]);
   });
 
-  it("summarises GST for tax invoices by rate, supply type and HSN/SAC", async () => {
+  it("builds the GSTR-1 tables from issued tax invoices", async () => {
     const r = await q.gstReport(baner(), month, db);
     // Payment memos carry no GST and are left out.
     expect(r.totals).toEqual({ invoices: 3, taxable: 4800_00, cgst: 342_00, sgst: 342_00, igst: 280_00, total: 5764_00 });
@@ -216,16 +216,27 @@ describe.skipIf(!url)("reports (integration)", () => {
       { rate: 1800, taxable: 3800_00, cgst: 342_00, sgst: 342_00, igst: 0 },
       { rate: 2800, taxable: 1000_00, cgst: 0, sgst: 0, igst: 280_00 },
     ]);
-    expect(r.bySupply).toEqual([
-      { type: "b2b", invoices: 1, taxable: 1500_00, cgst: 45_00, sgst: 45_00, igst: 280_00, total: 1870_00 },
-      { type: "b2c", invoices: 2, taxable: 3300_00, cgst: 297_00, sgst: 297_00, igst: 0, total: 3894_00 },
+    // GSTR-1: the GSTIN buyer goes to 4A per rate; everyone else is intra-state B2C small.
+    expect(r.b2b.map((x) => [x.gstin, x.rate, x.taxable, x.cgst, x.igst, x.invoiceValue])).toEqual([
+      ["08ABCDE1234F1Z0", 1800, 500_00, 45_00, 0, 1870_00],
+      ["08ABCDE1234F1Z0", 2800, 1000_00, 0, 280_00, 1870_00],
     ]);
-    expect(r.byHsn.map((x) => [x.hsn, x.rate, Number(x.quantity), x.taxable])).toEqual([
-      ["8708", 1800, 2, 2000_00],
-      ["9987", 1800, 2, 1500_00],
-      ["8708", 2800, 1.5, 1000_00],
-      ["", 1800, 1, 300_00],
+    expect(r.b2cl).toEqual([]);
+    expect(r.b2cs).toEqual([{ pos: "", rate: 1800, taxable: 3300_00, cgst: 297_00, sgst: 297_00, igst: 0 }]);
+    expect(r.hsnB2b.map((x) => [x.hsn, x.uqc, x.rate, x.quantity, x.taxable])).toEqual([
+      ["8708", "NOS-NUMBERS", 2800, "1.5", 1000_00],
+      ["9987", "NA", 1800, "0", 500_00],
     ]);
+    expect(r.hsnB2c.map((x) => [x.hsn, x.uqc, x.rate, x.quantity, x.taxable])).toEqual([
+      ["", "NOS-NUMBERS", 1800, "1", 300_00],
+      ["8708", "NOS-NUMBERS", 1800, "2", 2000_00],
+      ["9987", "NA", 1800, "0", 1000_00],
+    ]);
+    // Table 13 counts the voided November invoice as cancelled; the memo and October stay out.
+    expect(r.docs).toEqual([{ prefix: `RPT/${stamp}/`, from: `RPT/${stamp}/1`, to: `RPT/${stamp}/5`, total: 4, cancelled: 1 }]);
+    // Test branches have no state or GSTIN, and one line has no HSN.
+    expect(r.issues.some((x) => x.problem.startsWith("No place of supply"))).toBe(true);
+    expect(r.issues.some((x) => x.problem.includes("no HSN or SAC code"))).toBe(true);
   });
 
   it("values stock on hand at purchase price, leaving out empty and deleted parts", async () => {
