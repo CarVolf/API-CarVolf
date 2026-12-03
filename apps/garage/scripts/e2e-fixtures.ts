@@ -22,7 +22,7 @@ async function main() {
   const { registrationKey } = await import("@/lib/numbering");
   const { newQrToken } = await import("@/features/vehicles/qr-token");
 
-  if (!/:(\d+)\//.test(process.env.DATABASE_URL ?? "") || process.env.DATABASE_URL!.includes(":5433/")) {
+  if (!/:(\d+)\//.test(process.env.DATABASE_URL ?? "") || process.env.DATABASE_URL!.includes(":6006/")) {
     throw new Error("e2e-fixtures only runs against the E2E database.");
   }
 

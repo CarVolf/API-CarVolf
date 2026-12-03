@@ -84,7 +84,7 @@ Raw output of the last run: `.data/perf/before.json`, `.data/perf/after2.json` a
 ## Measuring again
 
 ```bash
-# 1. Isolated database (never 5433)
+# 1. Isolated database (never 6006)
 npx pglite-server --db=.data/perf/db --port=5435 --max-connections=20 &
 export PERF_DATABASE_URL=postgres://postgres:postgres@127.0.0.1:5435/postgres
 DATABASE_URL=$PERF_DATABASE_URL npm run db:migrate
