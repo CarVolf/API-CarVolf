@@ -16,7 +16,7 @@
  * Server output goes to .data/e2e/server.log for debugging failed runs.
  *
  * Secrets come from .env.local at runtime and are passed to children through the environment
- * only; nothing here prints or writes them. The developer's :5433 database and :6000 server
+ * only; nothing here prints or writes them. The developer's :5433 database and :6002 server
  * are never touched.
  */
 import { spawn } from "node:child_process";

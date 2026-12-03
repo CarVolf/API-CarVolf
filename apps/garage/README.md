@@ -103,7 +103,7 @@ Then:
 npm run db:migrate && npm run db:seed && npm run dev
 ```
 
-Open http://localhost:6000 (Chrome needs `--explicitly-allowed-ports=6000`). With the demo seed, every login below uses `SEED_OWNER_PASSWORD` (the domain follows `SEED_OWNER_EMAIL`):
+Open http://localhost:6002. With the demo seed, every login below uses `SEED_OWNER_PASSWORD` (the domain follows `SEED_OWNER_EMAIL`):
 
 | Login | Role | Lands on |
 | --- | --- | --- |
