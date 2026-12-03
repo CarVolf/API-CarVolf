@@ -1,18 +1,27 @@
 #!/bin/sh
 # Vercel "Ignored Build Step" (vercel.json → ignoreCommand). Exit 1 builds, exit 0 skips.
-# Only production (the main branch) builds: the Neon integration gives Preview the live
-# DATABASE_URL, so a preview would read and write real garage data (docs/operations/runbook.md).
-# Production then builds only when apps/garage, a shared package or the workspace files changed
+# Two things build, and nothing else:
+# - production: the main branch (VERCEL_ENV=production), on both projects;
+# - staging: Preview builds of the staging branch, only on a project whose Preview
+#   environment for that branch sets CARVOLF_DEPLOY=staging (cvbms-garage). That
+#   environment points at the staging database (Neon branch staging), never production.
+#   The console project has no such variable, so its staging pushes are skipped.
+# Any other preview (pull requests, other branches) is skipped: it would get no database.
+# A build then happens only when apps/garage, a shared package or the workspace files changed
 # (infrastructure/scripts/app-changed.sh).
-echo "ignore-build: VERCEL_ENV=${VERCEL_ENV:-unset} VERCEL_GIT_COMMIT_REF=${VERCEL_GIT_COMMIT_REF:-unset}"
-if [ "$VERCEL_ENV" != "production" ] && [ "$VERCEL_GIT_COMMIT_REF" != "main" ]; then
-  echo "ignore-build: not production, skipping"
+echo "ignore-build: VERCEL_ENV=${VERCEL_ENV:-unset} VERCEL_GIT_COMMIT_REF=${VERCEL_GIT_COMMIT_REF:-unset} CARVOLF_DEPLOY=${CARVOLF_DEPLOY:-unset}"
+if [ "${VERCEL_ENV:-}" = "production" ]; then
+  kind=production
+elif [ "${VERCEL_ENV:-}" = "preview" ] && [ "${VERCEL_GIT_COMMIT_REF:-}" = "staging" ] && [ "${CARVOLF_DEPLOY:-}" = "staging" ]; then
+  kind=staging
+else
+  echo "ignore-build: neither production nor the staging branch on a staging-enabled project, skipping"
   exit 0
 fi
 root=$(git rev-parse --show-toplevel)
 if sh "$root/infrastructure/scripts/app-changed.sh" apps/garage "${VERCEL_GIT_PREVIOUS_SHA:-}"; then
-  echo "ignore-build: production, building"
+  echo "ignore-build: $kind, building"
   exit 1
 fi
-echo "ignore-build: production, but nothing this app uses changed; skipping"
+echo "ignore-build: $kind, but nothing this app uses changed; skipping"
 exit 0

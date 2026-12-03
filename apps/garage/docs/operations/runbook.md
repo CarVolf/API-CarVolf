@@ -112,43 +112,41 @@ Never set in production or preview: `DEV_LOGIN_AUTOFILL`, `SEED_DEMO_USERS`, `SE
 - **Point-in-time restore**: restore the `main` branch, or create a new branch, as of any second inside the retention window.
 - **Branches**: copy-on-write copies of the database at a point in time, created in seconds. Use them for restore drills, for testing a risky migration against real data, and for investigating an incident without touching production. Branches with production data hold PII: give them the same access controls and delete them when done.
 
-## Development on Netlify
+## Staging
 
-Two environments, two hosts, never mixed. `main` is production and deploys to **Vercel** only. `development` is testing and staging and deploys to **Netlify** only, with its own database, so nothing there touches production. Work is committed and pushed to `development`, tested on Netlify, then merged into `main` to release.
+The `staging` branch was named `staging` until 3 Dec 2026 (renamed on GitHub, Neon and Vercel).
+
+**Local only since 3 Dec 2026.** Staging is tested on your machine (`npm run dev`); nothing hosts it, so `staging` pushes don't use Vercel's allowance. The hosted Preview described below is switched off by leaving `CARVOLF_DEPLOY` out of `cvbms-garage`'s Preview variables (the other variables are still there). To switch it back on, add `CARVOLF_DEPLOY=staging` for Preview, branch `staging`, and push.
+
+### Hosted Preview (switched off)
+
+Two environments, never mixed. `main` is production. `staging` is testing: until 3 Dec 2026 it deployed as a Vercel **Preview** of the garage project only, with its own database, so nothing there touches production. Work is committed and pushed to `staging`, tested there, then merged into `main` to release. (Before that it ran on Netlify; those sites are paused and the Netlify files were removed.)
 
 | Guard | Where |
 | --- | --- |
-| Vercel builds only `main`, and never `development` | `vercel.json` → `git.deploymentEnabled` and `scripts/vercel-ignore-build.sh` |
-| Netlify builds only `development` (no deploy previews, no `main`) | `netlify.toml` → `scripts/netlify-ignore-build.sh` |
-| The Netlify build refuses to run without `CARVOLF_DEPLOY=development`, set only on the Netlify sites | `scripts/netlify-build.sh` |
-| Development uses a separate Neon branch with demo data, never production data | Netlify environment variables |
+| Vercel builds production from `main` and a Preview from `staging`; other branches and pull requests are skipped | `scripts/vercel-ignore-build.sh` |
+| Only a project whose Preview environment for `staging` sets `CARVOLF_DEPLOY=staging` builds that branch, so the console project skips it | `scripts/vercel-ignore-build.sh` |
+| Staging migrations run only on that Preview build, against the staging database | `scripts/vercel-migrate.sh` |
+| Staging uses a separate Neon branch with demo data, never production data | Preview variables scoped to the `staging` branch |
+| Only members of the Vercel team can open the Preview | Vercel Authentication (Deployment Protection) |
 
-**Database (done 2 Dec 2026).** Neon project `bms-carvolf` (Singapore, `aws-ap-southeast-1`, the nearest Neon region to Vercel's `bom1`). Branch `main` is production; branch `development` is this environment's database, with demo data only. It was migrated and seeded with `SEED_DEMO_USERS=true` and the test logins from `.env.preprod.local` (gitignored). To rebuild it, reset the `development` branch from `main` in Neon, then from `apps/garage` with its direct URL run `pnpm exec drizzle-kit migrate` and `pnpm db:seed` with `SEED_DEMO_USERS=true`. `pnpm db:demo` refuses any non-local database. After that, the garage site's build applies new migrations on every push to `development`.
+**Address.** https://cvbms-garage.vercel.app, assigned to the `staging` branch under the project's Domains. Each deployment also gets its own URL, but sign-in works only on this one because `BETTER_AUTH_URL` names it. Production uses only garage.carvolf.com. The console is not deployed for staging; run it locally against the staging database.
 
-**Sites.** Netlify team `carvolf`, one site per app, each linked to GitHub under Site configuration → Build & deploy → Link repository:
+**Database (done 2 Dec 2026).** Neon project `bms-carvolf` (Singapore, `aws-ap-southeast-1`, the nearest Neon region to Vercel's `bom1`). Branch `main` is production; branch `staging` is this environment's database, with demo data only. It was migrated and seeded with `SEED_DEMO_USERS=true` and the test logins from `.env.preprod.local` (gitignored). To rebuild it, reset the `staging` branch from `main` in Neon, then from `apps/garage` with its direct URL run `pnpm exec drizzle-kit migrate` and `pnpm db:seed` with `SEED_DEMO_USERS=true`. `pnpm db:demo` refuses any non-local database. After that, the Preview build applies new migrations on every push to `staging`.
 
-| Setting | Garage site | Console site |
-| --- | --- | --- |
-| Repository | `CarVolf/BMS-CarVolf` | `CarVolf/BMS-CarVolf` |
-| Base directory | `apps/garage` | `apps/garage` while production's console builds the garage app with `APP_SURFACE=console`; `apps/volfconsole` after phase 4 |
-| Production branch | `development` | `development` |
-| Deploy previews / branch deploys | Off / none | Off / none |
-| Build settings | From `netlify.toml` | From `netlify.toml` |
-
-Environment variables (both sites unless noted). Never copy a production value:
+**Variables.** Project `cvbms-garage` → Settings → Environment Variables, environment **Preview**, branch **`staging`**. Never copy a production value:
 
 | Variable | Value |
 | --- | --- |
-| `CARVOLF_DEPLOY` | `development` |
-| `APP_SURFACE` | `garage` / `console` |
-| `DATABASE_URL` | Neon project `bms-carvolf`, branch `development`, **pooled** URL |
-| `DATABASE_URL_UNPOOLED` | Same database, direct URL (garage site, for migrations) |
+| `CARVOLF_DEPLOY` | `staging` |
+| `APP_SURFACE` | `garage` |
+| `DATABASE_URL` | Neon project `bms-carvolf`, branch `staging`, **pooled** URL |
+| `DATABASE_URL_UNPOOLED` | Same database, direct URL (for migrations) |
 | `BETTER_AUTH_SECRET` | A new value (`openssl rand -base64 32`), not production's |
-| `BETTER_AUTH_URL` | The site's own `https://….netlify.app` address |
-| `GARAGE_APP_URL` | Console site only: the garage site's address |
-| `SENTRY_ENVIRONMENT` | `development` (only if Sentry DSNs are set) |
+| `BETTER_AUTH_URL` | `https://cvbms-garage.vercel.app` |
+| `SENTRY_ENVIRONMENT` | `staging` (only if Sentry DSNs are set) |
 
-Leave `RESEND_API_KEY` unset, so testing never emails real people. Without `BLOB_READ_WRITE_TOKEN`, uploads (logos, photos) don't work on Netlify; to test them, create a separate Blob store for development and use its token. Vercel Cron jobs don't run on Netlify. Check each site at `/api/health`: it reports the deployed commit.
+Leave `RESEND_API_KEY` unset, so testing never emails real people. Without `BLOB_READ_WRITE_TOKEN`, uploads (logos, photos) don't work on the Preview; to test them, create a separate Blob store for staging and connect it to Preview only. Vercel Cron jobs run only on production. The team is on the Hobby plan, so staging and production share one usage allowance: push `staging` in batches. Check the Preview at `/api/health`: it reports the deployed commit.
 
 ## Deploying
 
