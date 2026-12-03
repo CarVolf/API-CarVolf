@@ -156,4 +156,8 @@ export const RATE_LIMITS = {
   attendanceSelfUser: { max: 10, windowSec: 10 * 60 },
   /** Notification bell polling; generous. */
   notificationsUser: { max: 120, windowSec: 60 },
+  /** Mobile app sign-in per IP (POST /api/v1/auth/sign-in); matches Better Auth's limit on the web form. */
+  mobileSignInIp: { max: 5, windowSec: 60 },
+  /** Every other mobile API request, per person. */
+  mobileApiUser: { max: 300, windowSec: 60 },
 } satisfies Record<string, LimitRule>;

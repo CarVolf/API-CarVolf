@@ -327,3 +327,23 @@ seen failing with its fix removed.
 
 Waiting on a decision: F-05 for the other modules (with G7), F-06 owner invite link for Admins (with
 G9), F-14 rating links under a view right, F-15 linking an existing account, F-21 MFA for Garage Admins.
+
+### Mobile API sign-in (spike, 3 Dec 2026, not released)
+
+The garage app accepts the Better Auth session token as `Authorization: Bearer` for the planned
+mobile app (`docs/architecture/mobile-api-v1.md`). No role, right or module changes: a bearer request
+runs the same DAL and `assertCan` checks as the browser.
+
+| Rule | Where |
+|---|---|
+| Garage app only; the console never accepts bearer tokens, and `/api/v1` answers 404 there | `bearer()` gated on `appSurface()` in `auth.ts`; `src/server/api/handler.ts` |
+| Signed tokens only (`requireSignature`) | `auth.ts` |
+| Tokens are issued only by `POST /api/v1/auth/sign-in`, which runs Better Auth's sign-in (per-account limit, audit, G3 garage-staff rule) plus its own per-IP limit; the browser auth route strips `set-auth-token`, so page scripts never see a token | `api/v1/auth/sign-in/route.ts`, `api/auth/[...all]/route.ts` |
+| A bearer request is identified by its token alone: cookies are removed before the session read | `loadContext` in `session.ts`, `bearer.ts` |
+| Garage and branch come from `X-CarVolf-Garage` / `X-CarVolf-Branch`, checked against the person's own memberships and branches; garage cookies are ignored | `loadContext` |
+| Support mode (G2) is browser-only: a bearer request never reads `cv_support` | `loadContext` |
+| `/api/v1` accepts bearer requests only (no cookies, so no CSRF), refuses temporary-password accounts, and rate-limits per person; a guardrail test fails for a route that skips the wrapper | `handler.ts`, `tests/guardrails/api-v1-routes.test.ts` |
+| Revocation (G5) and sign-out apply to tokens: they are ordinary session rows | — |
+| Off unless `MOBILE_API_ENABLED=true` | `env.ts` |
+
+Tests: `tests/integration/mobile-api-context.test.ts`, `tests/unit/mobile-api-bearer.test.ts`.

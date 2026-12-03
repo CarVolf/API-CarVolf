@@ -67,6 +67,11 @@ export const envSchema = z
      * vehicle QR, gate pass). Required on the console deployment; defaults to BETTER_AUTH_URL elsewhere.
      */
     GARAGE_APP_URL: optional.pipe(z.url().optional()),
+    /**
+     * Turns on the mobile app's API (/api/v1, docs/architecture/mobile-api-v1.md). Off unless "true":
+     * every /api/v1 route answers 404, which is also the rollback.
+     */
+    MOBILE_API_ENABLED: optional.pipe(z.enum(["true", "false"], { message: 'Use "true" or "false".' }).optional()),
     // Development helpers, read here only so production can refuse them.
     DEV_LOGIN_AUTOFILL: optional,
     SEED_DEMO_USERS: optional,
@@ -108,6 +113,11 @@ export function parseEnv(source: Record<string, string | undefined>): Env {
 }
 
 export const env: Env = lazyObject(() => parseEnv(process.env));
+
+/** Whether /api/v1 (the mobile app's API) answers at all. */
+export function mobileApiEnabled(): boolean {
+  return env.MOBILE_API_ENABLED === "true";
+}
 
 /** Key for links made in one app and checked in the other (see LINK_SIGNING_SECRET). */
 export function linkSigningSecret(): string {
