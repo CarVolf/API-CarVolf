@@ -124,7 +124,7 @@ Two environments, never mixed. `main` is production. `development` is testing an
 | Development uses a separate Neon branch with demo data, never production data | Preview variables scoped to the `development` branch |
 | Only members of the Vercel team can open the Preview | Vercel Authentication (Deployment Protection) |
 
-**Address.** https://cvbms-garage-git-development-carvolf.vercel.app (the branch URL; each deployment also gets its own URL, but sign-in works only on the branch URL because `BETTER_AUTH_URL` names it). The console is not deployed for development; run it locally against the development database.
+**Address.** https://cvbms-garage.vercel.app, assigned to the `development` branch under the project's Domains. Each deployment also gets its own URL, but sign-in works only on this one because `BETTER_AUTH_URL` names it. Production uses only garage.carvolf.com. The console is not deployed for development; run it locally against the development database.
 
 **Database (done 2 Dec 2026).** Neon project `bms-carvolf` (Singapore, `aws-ap-southeast-1`, the nearest Neon region to Vercel's `bom1`). Branch `main` is production; branch `development` is this environment's database, with demo data only. It was migrated and seeded with `SEED_DEMO_USERS=true` and the test logins from `.env.preprod.local` (gitignored). To rebuild it, reset the `development` branch from `main` in Neon, then from `apps/garage` with its direct URL run `pnpm exec drizzle-kit migrate` and `pnpm db:seed` with `SEED_DEMO_USERS=true`. `pnpm db:demo` refuses any non-local database. After that, the Preview build applies new migrations on every push to `development`.
 
@@ -137,7 +137,7 @@ Two environments, never mixed. `main` is production. `development` is testing an
 | `DATABASE_URL` | Neon project `bms-carvolf`, branch `development`, **pooled** URL |
 | `DATABASE_URL_UNPOOLED` | Same database, direct URL (for migrations) |
 | `BETTER_AUTH_SECRET` | A new value (`openssl rand -base64 32`), not production's |
-| `BETTER_AUTH_URL` | `https://cvbms-garage-git-development-carvolf.vercel.app` |
+| `BETTER_AUTH_URL` | `https://cvbms-garage.vercel.app` |
 | `SENTRY_ENVIRONMENT` | `development` (only if Sentry DSNs are set) |
 
 Leave `RESEND_API_KEY` unset, so testing never emails real people. Without `BLOB_READ_WRITE_TOKEN`, uploads (logos, photos) don't work on the Preview; to test them, create a separate Blob store for development and connect it to Preview only. Vercel Cron jobs run only on production. The team is on the Hobby plan, so development and production share one usage allowance: push `development` in batches. Check the Preview at `/api/health`: it reports the deployed commit.

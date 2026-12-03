@@ -145,7 +145,7 @@ There are exactly two long-lived branches, one per environment:
 The workflow:
 
 1. Commit and push to `development`.
-2. Test at https://cvbms-garage-git-development-carvolf.vercel.app (sign in to Vercel first). Test the console locally.
+2. Test at https://cvbms-garage.vercel.app (sign in to Vercel first). Test the console locally.
 3. Merge `development` into `main` with a pull request to release.
 
 Vercel builds production from `main` on both projects and a Preview from `development` on `cvbms-garage` only; every other branch and pull request is skipped (guard in `apps/garage/scripts/vercel-ignore-build.sh`). Each app rebuilds only when its folder, a shared package or the workspace files change (`infrastructure/scripts/app-changed.sh`).
