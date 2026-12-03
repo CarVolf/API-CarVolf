@@ -33,7 +33,7 @@ modules or rights in stored role JSON are dropped by `sanitizePermissions`).
 
 Rights: **V** view · **C** create · **E** edit · **D** delete · **X** export · **S** settings · **—** none.
 Release-1 screens only. Later-release modules (notifications, pick & drop, appointments,
-workshop, leads, reports, documents, campaigns, feedback, membership, AI, activity logs) carry
+workshop, leads, documents, campaigns, feedback, membership, AI, activity logs) carry
 the same template rights but have no screens yet.
 
 | Module | Garage Admin | Garage Manager | Service Advisor | Technician | QC Inspector | Receptionist | Store Keeper | Accountant |
@@ -52,6 +52,7 @@ the same template rights but have no screens yet.
 | Invoices (`invoices`) | VCEDXS | VCEX | V | — | — | — | — | VCEDX |
 | Payments (`payments`) | VCEDXS | VCEX | VC | — | — | — | — | VCEDX |
 | Inventory (`inventory`) | VCEDXS | VCEX | V | V | — | — | VCEDX | V |
+| Reports (`reports`) | VCEDXS | VCEX | V | — | — | — | — | VX |
 | Garage Profile (`garage_profile`) | VCEDXS | V | — | — | — | — | — | — |
 | Staff (`staff`) | VCEDXS | VCEX | — | — | — | — | — | — |
 | Attendance (`attendance`) | VCEDXS | VCEX | — | — | — | — | — | VX |
@@ -73,6 +74,7 @@ garage, set by a Super Admin.
 | Stock moves only through `server/inventory/stock.ts` inside the business transaction | inventory, job cards, purchase orders |
 | Self-service attendance (own check-in/out, leave) for anyone in a garage with the Attendance module, whatever the role; anyone else's attendance needs Attendance rights | `lib/access.ts → hasSelfAttendance` |
 | Exports need **X** on the module and are logged | `server/export.ts` |
+| A report also needs **V** on the module it adds up: Sales and GST Summary need Invoices V, Collections Payments V, Stock Valuation Inventory V, Job Turnaround Job Cards V. Opening needs Reports V; CSV and print need Reports X (PERM-127) | `features/reports/reports.ts → canReport`, `/reports/[report]` page, export and print |
 | Plan changes from the garage side need **Plan Details S** | `features/subscription` |
 
 ### Resource scope
