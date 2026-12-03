@@ -12,7 +12,7 @@ import { EmptyState } from "@/components/layout/empty-state";
 import { markerColor } from "@/config/status";
 import { formatINR, formatNumber } from "@bms-carvolf/utils/format";
 import { formatMobile } from "@/lib/validation";
-import { FUEL_LABELS, vehicleTitle } from "@/features/vehicles/schemas";
+import { vehicleTitle } from "@/features/vehicles/schemas";
 import { CUSTOMER_TYPE_LABELS } from "./schemas";
 import type { CustomerRow, OwnedVehicle } from "./queries";
 
@@ -43,7 +43,7 @@ const plural = (n: number, word: string) => `${formatNumber(n)} ${word}${n === 1
 
 /** Year and fuel, shown after the registration ("· 2021 · Diesel"). */
 function vehicleFacts(v: OwnedVehicle) {
-  return [v.year, v.fuel ? FUEL_LABELS[v.fuel as keyof typeof FUEL_LABELS] : null]
+  return [v.year, v.fuel]
     .filter(Boolean)
     .map((fact) => ` · ${fact}`)
     .join("");

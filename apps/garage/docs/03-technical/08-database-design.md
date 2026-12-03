@@ -191,6 +191,9 @@ Scope: **G** global, **T** tenant root (has `garage_id`), **TB** tenant and bran
 | DB-014 | vehicle_make | Master | G | | Makes |
 | DB-015 | vehicle_model | Master | G | | Models per make |
 | DB-016 | vehicle_variant | Master | G | | Variants per model (fuel, transmission) |
+| DB-016a | fuel_master | Master | G | | Fuel types (code, name, order, status); `vehicle.fuel` and `vehicle_variant.fuel` reference `code` |
+| DB-016b | transmission_master | Master | G | | Transmissions; `vehicle.transmission` and `vehicle_variant.transmission` reference `code` |
+| DB-016c | vehicle_segment_master | Master | G | | Make segments; `vehicle_make.segment` references `code` |
 | DB-017 | service_category | Master | G | | Service categories |
 | DB-018 | service_master | Master | G | | CarVolf service catalogue |
 | DB-019 | part_category_master | Master | G | | Shared part categories |
@@ -555,7 +558,7 @@ Indexes: unique `(garage_id, code)`; `(garage_id, phone)`, `(garage_id, name)`, 
 | registration_no | text | no | | Display form `RJ-14-CB-7781` |
 | registration_key | text | no | | `RJ14CB7781`; unique per garage among live vehicles |
 | year | smallint | yes | | |
-| fuel, transmission | enum | yes | | |
+| fuel, transmission | text → fuel_master.code, transmission_master.code | yes | | `RESTRICT` on delete; were enums until migration 0032 |
 | odometer_km, next_service_km | integer | yes | | |
 | insurance_expiry, puc_expiry, rc_expiry, warranty_expiry, next_service_due | date | yes | | Reminders |
 | qr_token | text | no | | **Globally unique** random token for `/v/<token>` |

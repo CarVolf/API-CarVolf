@@ -6,6 +6,7 @@ import { assertPlatform } from "@/server/auth/session";
 import { fieldErrorsFrom, type ActionResult } from "@/lib/action";
 import { countOf, deleteMaster, MASTER_TAGS, plural, refused, saveMaster, UUID_RE } from "./server";
 import { makeSchema, modelSchema, variantSchema, type MakeInput, type ModelInput, type VariantInput } from "./schemas";
+import { optionProblem } from "./vehicle-option-tables";
 
 const notSelf = (col: Parameters<typeof ne>[0], id: string | null) => (id && UUID_RE.test(id) ? ne(col, id) : undefined);
 
@@ -28,6 +29,9 @@ export async function saveMake(id: string | null, input: MakeInput): Promise<Act
     label: v.name,
     tag: MASTER_TAGS.vehicles,
     conflict: async (tx) => {
+      const [current] = id && UUID_RE.test(id) ? await tx.select({ segment: vehicleMake.segment }).from(vehicleMake).where(eq(vehicleMake.id, id)) : [];
+      const segmentProblem = await optionProblem(tx, "segment", v.segment, current?.segment);
+      if (segmentProblem) return { segment: [segmentProblem] };
       const [dup] = await tx
         .select({ id: vehicleMake.id })
         .from(vehicleMake)
@@ -155,6 +159,10 @@ export async function saveVariant(id: string | null, input: VariantInput): Promi
     conflict: async (tx) => {
       const [model] = await tx.select({ id: vehicleModel.id }).from(vehicleModel).where(eq(vehicleModel.id, v.modelId));
       if (!model) return { modelId: ["This model no longer exists."] };
+      const [current] = id && UUID_RE.test(id) ? await tx.select({ fuel: vehicleVariant.fuel, transmission: vehicleVariant.transmission }).from(vehicleVariant).where(eq(vehicleVariant.id, id)) : [];
+      const fuelProblem = await optionProblem(tx, "fuel", v.fuel, current?.fuel);
+      const txProblem = await optionProblem(tx, "transmission", v.transmission, current?.transmission);
+      if (fuelProblem || txProblem) return { fuel: fuelProblem ? [fuelProblem] : undefined, transmission: txProblem ? [txProblem] : undefined };
       const [dup] = await tx
         .select({ id: vehicleVariant.id })
         .from(vehicleVariant)

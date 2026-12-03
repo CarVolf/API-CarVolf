@@ -17,7 +17,8 @@ import { ComboboxInput, FormDatePicker, SelectInput } from "@/components/forms/f
 import type { VehicleMasterOptions } from "@/features/master/vehicle-master";
 import type { LocationOptions } from "@/features/master/locations";
 import { checkRegistration, searchOwners } from "@/features/vehicles/actions";
-import { FUEL_LABELS, FUELS, TRANSMISSION_LABELS, TRANSMISSIONS, type OwnerOption } from "@/features/vehicles/schemas";
+import { type OwnerOption } from "@/features/vehicles/schemas";
+import { fuelAndTransmission, optionChoices } from "@/features/vehicles/options";
 import { ScanVinButton } from "@/features/vehicles/vin-scanner";
 import { registrationKey } from "@/lib/numbering";
 import { decodeVin } from "@/lib/vin";
@@ -29,8 +30,6 @@ import { customerVehicleSchema, type CustomerVehicleInput, type CustomerVehicleR
 
 const CUSTOM = "__custom__";
 const OTHER = { value: CUSTOM, label: "Other (not listed)" };
-const FUEL_OPTIONS = FUELS.map((f) => ({ value: f, label: FUEL_LABELS[f] }));
-const TRANSMISSION_OPTIONS = TRANSMISSIONS.map((t) => ({ value: t, label: TRANSMISSION_LABELS[t] }));
 const GENDER_OPTIONS = GENDERS.map((g) => ({ value: g, label: GENDER_LABELS[g] }));
 const CHANNEL_OPTIONS = CHANNELS.map((c) => ({ value: c, label: CHANNEL_LABELS[c] }));
 
@@ -159,16 +158,18 @@ export function CustomerVehicleForm({ master, locations, initialCustomer = null,
   const makeOptions = useMemo(() => [...master.makes.map((m) => ({ value: m.id, label: m.name })), OTHER], [master.makes]);
   const modelOptions = useMemo(() => (makeChoice ? [...models.map((m) => ({ value: m.id, label: m.name })), OTHER] : []), [models, makeChoice]);
   const variantOptions = useMemo(
-    () => (modelChoice && modelChoice !== CUSTOM ? variants.map((v) => ({ value: v.id, label: `${v.name} (${FUEL_LABELS[v.fuel]}, ${TRANSMISSION_LABELS[v.transmission]})` })) : []),
-    [variants, modelChoice],
+    () => (modelChoice && modelChoice !== CUSTOM ? variants.map((v) => ({ value: v.id, label: `${v.name} (${fuelAndTransmission(master, v)})` })) : []),
+    [variants, modelChoice, master],
   );
+  const fuelOptions = useMemo(() => optionChoices(master.fuels), [master.fuels]);
+  const transmissionOptions = useMemo(() => optionChoices(master.transmissions), [master.transmissions]);
   /** "Select vehicle": every master variant as "Hyundai Creta SX (Petrol, Manual)". */
   const quickOptions = useMemo(() => {
     const makeName = new Map(master.makes.map((m) => [m.id, m.name]));
     const model = new Map(master.models.map((m) => [m.id, m]));
     return master.variants.map((v) => {
       const mo = model.get(v.modelId);
-      return { value: v.id, label: `${mo ? `${makeName.get(mo.makeId) ?? ""} ${mo.name}` : ""} ${v.name} (${FUEL_LABELS[v.fuel]}, ${TRANSMISSION_LABELS[v.transmission]})`.trim() };
+      return { value: v.id, label: `${mo ? `${makeName.get(mo.makeId) ?? ""} ${mo.name}` : ""} ${v.name} (${fuelAndTransmission(master, v)})`.trim() };
     });
   }, [master]);
   const [quick, setQuick] = useState("");
@@ -556,14 +557,14 @@ export function CustomerVehicleForm({ master, locations, initialCustomer = null,
               </FormField>
             )}
             <FormField label="Fuel Type" required error={ve.fuel?.message}>
-              {(p) => <Controller control={control} name="vehicle.fuel" render={({ field }) => <SelectInput {...p} value={field.value ?? ""} onChange={field.onChange} options={FUEL_OPTIONS} placeholder="Select fuel" />} />}
+              {(p) => <Controller control={control} name="vehicle.fuel" render={({ field }) => <SelectInput {...p} value={field.value ?? ""} onChange={field.onChange} options={fuelOptions} placeholder="Select fuel" />} />}
             </FormField>
             <FormField label="Engine Number" error={ve.engineNo?.message}>
               {(p) => <Input {...p} {...register("vehicle.engineNo")} className="font-mono uppercase placeholder:normal-case placeholder:font-sans" maxLength={30} autoComplete="off" placeholder="Enter engine number" />}
             </FormField>
             <FormField label="Transmission" error={ve.transmission?.message}>
               {(p) => (
-                <Controller control={control} name="vehicle.transmission" render={({ field }) => <SelectInput {...p} value={field.value ?? ""} onChange={field.onChange} options={TRANSMISSION_OPTIONS} placeholder="Select transmission" />} />
+                <Controller control={control} name="vehicle.transmission" render={({ field }) => <SelectInput {...p} value={field.value ?? ""} onChange={field.onChange} options={transmissionOptions} placeholder="Select transmission" />} />
               )}
             </FormField>
             <FormField label="Colour" error={ve.colour?.message}>

@@ -144,7 +144,7 @@ async function ownedVehiclesOf(garageId: string, customerIds: string[]) {
       model: vehicle.model,
       variant: vehicle.variant,
       year: vehicle.year,
-      fuel: vehicle.fuel,
+      fuel: sql<string | null>`coalesce((select f.name from fuel_master f where f.code = "vehicle"."fuel"), "vehicle"."fuel")`, // fuel_master name
     })
     .from(vehicle)
     .where(and(eq(vehicle.garageId, garageId), inArray(vehicle.customerId, customerIds), isNull(vehicle.deletedAt)))
@@ -205,7 +205,7 @@ export async function getCustomer(id: string) {
         make: vehicle.make,
         model: vehicle.model,
         variant: vehicle.variant,
-        fuel: vehicle.fuel,
+        fuel: sql<string | null>`coalesce((select f.name from fuel_master f where f.code = "vehicle"."fuel"), "vehicle"."fuel")`, // fuel_master name
         year: vehicle.year,
         status: vehicle.status,
         insuranceExpiry: vehicle.insuranceExpiry,

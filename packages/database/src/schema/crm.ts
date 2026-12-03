@@ -1,9 +1,9 @@
 import { sql } from "drizzle-orm";
 import { date, index, integer, pgTable, smallint, text, uniqueIndex, uuid } from "drizzle-orm/pg-core";
-import { contactChannel, customerType, fuelType, transmission, vehicleStatus } from "./enums";
+import { contactChannel, customerType, vehicleStatus } from "./enums";
 import { pk, softDelete, timestamps, tstz } from "./_columns";
 import { user } from "./auth";
-import { city, state, vehicleVariant } from "./platform";
+import { city, fuelMaster, state, transmissionMaster, vehicleVariant } from "./platform";
 import { garage } from "./tenancy";
 
 /*
@@ -72,8 +72,8 @@ export const vehicle = pgTable(
     vin: text(),
     engineNo: text(),
     year: smallint(),
-    fuel: fuelType(),
-    transmission: transmission(),
+    fuel: text().references(() => fuelMaster.code, { onDelete: "restrict", onUpdate: "cascade" }),
+    transmission: text().references(() => transmissionMaster.code, { onDelete: "restrict", onUpdate: "cascade" }),
     colour: text(),
     odometerKm: integer(),
     insuranceProvider: text(),

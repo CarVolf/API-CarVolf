@@ -9,7 +9,7 @@ import { columnHelper, DataTable, type Columns } from "@/components/data-table/d
 import { EmptyState } from "@/components/layout/empty-state";
 import { formatRelativeDate } from "@bms-carvolf/utils/format";
 import { formatMobile } from "@/lib/validation";
-import { FUEL_LABELS, vehicleTitle } from "./schemas";
+import { vehicleTitle } from "./schemas";
 import type { VehicleRow } from "./queries";
 import { vehicleStatus } from "@/config/status";
 import { ClearFiltersButton } from "@/components/data-table/clear-filters";
@@ -24,7 +24,7 @@ const buildColumns = (linkOwner: boolean): Columns<VehicleRow> => [
   }),
   col.accessor("model", { header: "Vehicle", cell: ({ row }) => vehicleTitle(row.original) }),
   col.accessor("year", { header: "Year", cell: ({ row }) => row.original.year ?? "—" }),
-  col.accessor("fuel", { header: "Fuel", cell: ({ row }) => (row.original.fuel ? FUEL_LABELS[row.original.fuel] : "—") }),
+  col.accessor("fuel", { header: "Fuel", cell: ({ row }) => row.original.fuelName ?? row.original.fuel ?? "—" }),
   col.accessor("ownerName", {
     header: "Owner",
     cell: ({ row }) => (

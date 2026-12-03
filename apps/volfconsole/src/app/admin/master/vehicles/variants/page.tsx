@@ -6,7 +6,8 @@ import { TableToolbar } from "@/components/data-table/table-toolbar";
 import { UrlSelectFilter } from "@/components/data-table/url-select-filter";
 import { PageHeader } from "@/components/layout/page-header";
 import { Card } from "@bms-carvolf/ui/card";
-import { FUEL_LABELS, FUELS, MASTER_STATUSES } from "@/features/platform/masters/schemas";
+import { MASTER_STATUSES } from "@/features/platform/masters/schemas";
+import { optionChoices } from "@/features/vehicles/options";
 import { UrlComboboxFilter } from "@/features/platform/masters/ui-kit";
 import { listVariants, VARIANT_SORT, vehicleMasterPickers, vehicleMasterStats } from "@/features/platform/masters/vehicle-queries";
 import { AddVehicleMasterButton, VariantsTable } from "@/features/platform/masters/vehicle-ui";
@@ -42,7 +43,7 @@ actions={<AddVehicleMasterButton kind="variant" pickers={pickers} defaultParentI
               label="Model"
               options={models.map((m) => ({ value: m.id, label: filters.makeId ? m.name : `${m.makeName} ${m.name}` }))}
             />
-            <UrlSelectFilter param="fuel" label="Fuel" options={FUELS.map((f) => ({ value: f, label: FUEL_LABELS[f] }))} />
+            <UrlSelectFilter param="fuel" label="Fuel" options={optionChoices(pickers.fuels, filters.fuel)} />
             <UrlSelectFilter param="status" label="Status" options={MASTER_STATUSES.map((s) => ({ value: s, label: masterStatus[s].label }))} />
           </TableToolbar>
         }

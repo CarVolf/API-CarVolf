@@ -11,6 +11,7 @@ import { registrationKey } from "@/lib/numbering";
 import { isValidRegistration } from "@/lib/validation";
 import { findVehicleByRegistration, isUuid, OPEN_STAGES, searchOwnerOptions } from "./queries";
 import { newQrToken } from "./qr-token";
+import { vehicleOptionErrors } from "@/features/master/vehicle-option-check";
 import {
   changeOwnerSchema,
   createVehicleSchema,
@@ -109,6 +110,8 @@ export async function createVehicle(input: CreateVehicleInput): Promise<ActionRe
   const v = parsed.data;
   const g = ctx.garage.id;
 
+  const optionErrors = await vehicleOptionErrors({ fuel: v.fuel, transmission: v.transmission });
+  if (optionErrors) return { ok: false, message: "Check the highlighted fields.", fieldErrors: optionErrors };
   const [owner] = await db.select({ id: customer.id, name: customer.name }).from(customer).where(liveInGarage(customer, g, eq(customer.id, v.customerId)));
   if (!owner) return { ok: false, message: "Choose the owner again; that customer is no longer available.", fieldErrors: { customerId: ["Choose the owner."] } };
 
@@ -154,6 +157,8 @@ export async function updateVehicle(id: string, input: VehicleInput): Promise<Ac
   const [before] = await db.select().from(vehicle).where(liveInGarage(vehicle, g, eq(vehicle.id, id)));
   if (!before) return { ok: false, message: "This vehicle no longer exists." };
 
+  const optionErrors = await vehicleOptionErrors({ fuel: v.fuel, transmission: v.transmission }, { fuel: before.fuel, transmission: before.transmission });
+  if (optionErrors) return { ok: false, message: "Check the highlighted fields.", fieldErrors: optionErrors };
   const next = { ...toRow(v), variantId: await verifiedVariantId(v.variantId) };
   if (next.registrationKey !== before.registrationKey) {
     const existing = await findVehicleByRegistration(g, v.registrationNo, id);

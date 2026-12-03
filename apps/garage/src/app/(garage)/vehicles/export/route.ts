@@ -1,6 +1,5 @@
 import { vehicleStatus } from "@/config/status";
 import { listVehicles, VEHICLE_SORT } from "@/features/vehicles/queries";
-import { FUEL_LABELS } from "@/features/vehicles/schemas";
 import { formatMobile } from "@/lib/validation";
 import { exportCsv, exportedCount, exportListParams, isoDateIST, param } from "@/server/export";
 
@@ -24,7 +23,7 @@ export function GET(request: Request) {
           r.model,
           r.variant,
           r.year,
-          r.fuel ? FUEL_LABELS[r.fuel] : "",
+          r.fuelName ?? r.fuel ?? "",
           r.ownerName,
           formatMobile(r.ownerPhone),
           isoDateIST(r.lastService),

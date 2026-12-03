@@ -1,30 +1,10 @@
 import { z } from "zod";
 import { optionalDate, optionalText, registrationNumber, requiredText } from "@/lib/validation";
+import { optionCode } from "./options";
 
-export const FUELS = ["petrol", "diesel", "cng", "lpg", "electric", "hybrid"] as const;
-export const TRANSMISSIONS = ["manual", "automatic", "amt", "cvt", "dct", "imt"] as const;
 export const VEHICLE_STATUSES = ["in_workshop", "active", "inactive"] as const;
 
-export type Fuel = (typeof FUELS)[number];
-export type Transmission = (typeof TRANSMISSIONS)[number];
 export type VehicleDisplayStatus = (typeof VEHICLE_STATUSES)[number];
-
-export const FUEL_LABELS: Record<Fuel, string> = {
-  petrol: "Petrol",
-  diesel: "Diesel",
-  cng: "CNG",
-  lpg: "LPG",
-  electric: "Electric",
-  hybrid: "Hybrid",
-};
-export const TRANSMISSION_LABELS: Record<Transmission, string> = {
-  manual: "Manual",
-  automatic: "Automatic",
-  amt: "AMT",
-  cvt: "CVT",
-  dct: "DCT",
-  imt: "iMT",
-};
 
 /** Optional whole number from a text/number input; "" → undefined. */
 const optionalInt = (min: number, max: number, message: string) =>
@@ -55,8 +35,8 @@ export const vehicleSchema = z.object({
   /** Set only when the variant was picked from the Vehicle Master. */
   variantId: optionalUuid,
   year: optionalInt(1950, thisYear + 1, `Enter a year between 1950 and ${thisYear + 1}.`),
-  fuel: z.enum(FUELS).optional(),
-  transmission: z.enum(TRANSMISSIONS).optional(),
+  fuel: optionCode("Choose a fuel type from the list.").optional(),
+  transmission: optionCode("Choose a transmission from the list.").optional(),
   colour: optionalText(40),
   vin: z
     .string()

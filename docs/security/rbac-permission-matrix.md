@@ -96,7 +96,7 @@ garage, set by a Super Admin.
 | Pending Approvals | ✓ | ✓ | — |
 | Plans | ✓ | view | every change: save/delete plan, add-ons, plan access |
 | Garage Features | ✓ | ✓ | — |
-| Vehicle Master | ✓ | ✓ | delete make/model/variant (force delete) |
+| Vehicle Master | ✓ | ✓ | delete make/model/variant (force delete); add, edit and delete fuel types, transmissions and segments (Options tabs, since 3 Dec 2026; an option in use can't be deleted by anyone) |
 | Service Master | ✓ | ✓ | delete service, offer services on plans |
 | Locations | ✓ | ✓ | delete state/city |
 | Parts Master | ✓ | ✓ | delete brand/category |

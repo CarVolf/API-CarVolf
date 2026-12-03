@@ -6,7 +6,8 @@ import { TableToolbar } from "@/components/data-table/table-toolbar";
 import { UrlSelectFilter } from "@/components/data-table/url-select-filter";
 import { PageHeader } from "@/components/layout/page-header";
 import { Card } from "@bms-carvolf/ui/card";
-import { MASTER_STATUSES, SEGMENT_LABELS, SEGMENTS } from "@/features/platform/masters/schemas";
+import { MASTER_STATUSES } from "@/features/platform/masters/schemas";
+import { optionChoices } from "@/features/vehicles/options";
 import { listMakes, MAKE_SORT, vehicleMasterPickers, vehicleMasterStats } from "@/features/platform/masters/vehicle-queries";
 import { AddVehicleMasterButton, MakesTable } from "@/features/platform/masters/vehicle-ui";
 import { parseListParams } from "@/lib/list-params";
@@ -33,13 +34,13 @@ actions={<AddVehicleMasterButton kind="make" pickers={pickers} />} tabs={VEHICLE
       <TabsRow
         filters={
           <TableToolbar inline placeholder="Manufacturer or country">
-            <UrlSelectFilter param="segment" label="Segment" options={SEGMENTS.map((s) => ({ value: s, label: SEGMENT_LABELS[s] }))} />
+            <UrlSelectFilter param="segment" label="Segment" options={optionChoices(pickers.segments, filters.segment)} />
             <UrlSelectFilter param="status" label="Status" options={MASTER_STATUSES.map((s) => ({ value: s, label: masterStatus[s].label }))} />
           </TableToolbar>
         }
       />
       <Card className="gap-0 py-0">
-        <MakesTable rows={rows} filtered={Boolean(params.q || filters.segment || filters.status)} />
+        <MakesTable rows={rows} pickers={pickers} filtered={Boolean(params.q || filters.segment || filters.status)} />
         <Pagination total={total} page={params.page} size={params.size} />
       </Card>
     </>

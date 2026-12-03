@@ -15,7 +15,8 @@ import { Tabs, TabsContent } from "@bms-carvolf/ui/tabs";
 import { getVehicleMaster } from "@/features/master/vehicle-master";
 import { getVehicle } from "@/features/vehicles/queries";
 import { reminderTag, todayInIndia } from "@/features/vehicles/reminders";
-import { FUEL_LABELS, TRANSMISSION_LABELS, vehicleTitle } from "@/features/vehicles/schemas";
+import { vehicleTitle } from "@/features/vehicles/schemas";
+import { optionLabel } from "@/features/vehicles/options";
 import { VehicleProfileActions } from "@/features/vehicles/vehicle-actions-bar";
 import { jobStage, type TagColor, vehicleStatus } from "@/config/status";
 import { can } from "@bms-carvolf/authorization/access";
@@ -138,8 +139,8 @@ export default async function VehicleProfilePage({ params, searchParams }: PageP
                     ["Registration", <span key="r" className="font-mono">{v.registrationNo}</span>],
                     ["Vehicle", vehicleTitle(v)],
                     ["Year", v.year],
-                    ["Fuel", v.fuel ? FUEL_LABELS[v.fuel] : null],
-                    ["Transmission", v.transmission ? TRANSMISSION_LABELS[v.transmission] : null],
+                    ["Fuel", optionLabel(master.fuels, v.fuel)],
+                    ["Transmission", optionLabel(master.transmissions, v.transmission)],
                     ["Colour", v.colour],
                     ["VIN", v.vin ? <span key="vin" className="font-mono">{v.vin}</span> : null],
                     ["Engine No.", v.engineNo ? <span key="en" className="font-mono">{v.engineNo}</span> : null],

@@ -13,6 +13,7 @@ import { getVehicleMaster, type VehicleMasterOptions } from "@/features/master/v
 import { getLocationOptions, type LocationOptions } from "@/features/master/locations";
 import { findVehicleByRegistration } from "@/features/vehicles/queries";
 import { newQrToken } from "@/features/vehicles/qr-token";
+import { vehicleOptionErrors } from "@/features/master/vehicle-option-check";
 import { findCustomersByPhone } from "./queries";
 import { customerVehicleSchema, newCustomerSchema, type CustomerVehicleInput, type CustomerVehicleResult } from "./customer-vehicle-schema";
 
@@ -78,6 +79,11 @@ export async function createCustomerWithVehicle(input: CustomerVehicleInput): Pr
     }
   }
 
+  const optionErrors = await vehicleOptionErrors({ fuel: v.fuel, transmission: v.transmission });
+  if (optionErrors) {
+    const fieldErrors = Object.fromEntries(Object.entries(optionErrors).map(([k, m]) => [`vehicle.${k}`, m]));
+    return { ok: false, message: "Check the highlighted fields.", fieldErrors };
+  }
   const existing = await findVehicleByRegistration(g, v.registrationNo);
   if (existing) return { ok: true, data: { existing } };
   const [variant] = v.variantId ? await db.select({ id: vehicleVariant.id }).from(vehicleVariant).where(eq(vehicleVariant.id, v.variantId)) : [];

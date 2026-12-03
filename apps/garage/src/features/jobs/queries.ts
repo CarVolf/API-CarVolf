@@ -1,5 +1,5 @@
 import "server-only";
-import { and, desc, eq } from "drizzle-orm";
+import { and, desc, eq, sql } from "drizzle-orm";
 import { db } from "@/server/db";
 import { city, customer, job, jobEvent, staff, user, vehicle } from "@bms-carvolf/database/schema";
 
@@ -77,9 +77,10 @@ export async function getJobSummary(garageId: string, jobId: string): Promise<Jo
       make: vehicle.make,
       model: vehicle.model,
       variant: vehicle.variant,
-      fuelType: vehicle.fuel,
+      // Names from the Vehicle Master (fuel_master, transmission_master); outer columns fully qualified.
+      fuelType: sql<string | null>`coalesce((select f.name from fuel_master f where f.code = "vehicle"."fuel"), "vehicle"."fuel")`,
       vin: vehicle.vin,
-      transmission: vehicle.transmission,
+      transmission: sql<string | null>`coalesce((select t.name from transmission_master t where t.code = "vehicle"."transmission"), "vehicle"."transmission")`,
       colour: vehicle.colour,
       year: vehicle.year,
       advisorId: staff.id,
