@@ -67,7 +67,7 @@ garage, set by a Super Admin.
 
 | Rule | Where |
 |---|---|
-| Changing someone's role needs **Staff S**; you can only assign a role whose rights are within your own; nobody changes their own role | `features/staff/actions.ts` |
+| Changing someone's role needs **Staff S**; anyone but a Garage Admin can only assign (on add or edit), manage, or issue a login link for, a role whose rights are within their own (Staff S alone doesn't lift this, since 3 Dec 2026); nobody changes their own role or deactivates themselves | `features/staff/rules.ts → canManageRole`, `features/staff/actions.ts` |
 | Giving a staff member a login needs **Staff S** | `createStaff`, `giveLoginAccess` |
 | Every garage keeps at least one Garage Admin | role template + staff actions |
 | Creating, editing or deleting roles (Settings → Roles) needs **Staff S** | `features/staff/role-actions.ts` |
@@ -76,6 +76,7 @@ garage, set by a Super Admin.
 | Exports need **X** on the module and are logged | `server/export.ts` |
 | A report also needs **V** on the module it adds up: Sales and GST Summary need Invoices V, Collections Payments V, Stock Valuation Inventory V, Job Turnaround Job Cards V. Opening needs Reports V; CSV and print need Reports X (PERM-127) | `features/reports/reports.ts → canReport`, `/reports/[report]` page, export and print |
 | Plan changes from the garage side need **Plan Details S** | `features/subscription` |
+| A purchase order can only be raised for one of the person's own branches | `features/inventory/purchase-orders/actions.ts` |
 
 ### Resource scope
 
@@ -84,12 +85,14 @@ garage, set by a Super Admin.
   filters by that `garageId` (`inGarage` / `liveInGarage`).
 - **Branch:** staff with branch assignments see only those branches; **Garage Admins and staff
   with no assignments see every branch** (see gap G7).
+  Branch assignments limit what staff see; changes are not yet limited by branch, except purchase
+  orders (finding F-05 in `security-audit-report.md`).
 
 ## 3. Platform roles (VolfConsole)
 
 | Area (`PLATFORM_AREAS`) | Super Admin | Admin (area assigned) | Super Admin only within the area |
 |---|:-:|:-:|---|
-| Garages | ✓ | ✓ | edit locked garage details, set owner temporary password, add/edit garage members, archive / restore / erase a garage |
+| Garages | ✓ | ✓ | edit garage details (profile, legal name, GSTIN, PAN, primary address; enforced since 3 Dec 2026), set owner temporary password, add/edit garage members, archive / restore / erase a garage |
 | Pending Approvals | ✓ | ✓ | — |
 | Plans | ✓ | view | every change: save/delete plan, add-ons, plan access |
 | Garage Features | ✓ | ✓ | — |
@@ -107,7 +110,7 @@ automatically.
 
 **Admins with the Garages area can today, without Super Admin:** approve a garage, change its
 status (including **suspend**), change its plan, extend a trial, cancel a subscription, resend
-the owner invite and edit branches. See gap G9.
+the owner invite (and see the set-password link it makes: finding F-06) and edit branches. See gap G9.
 
 ## 4. Requirements check
 
@@ -305,3 +308,22 @@ Also noted, not changed:
   garage and console invites.
 - Public pages outside this review (vehicle QR `/v/…`, rating page `/r/…`) read by unguessable
   token and show no money or full contact details; worth the same review when touched.
+
+### Security audit fixes (3 Dec 2026)
+
+Full audit: `security-audit-report.md`; changes and tests: `security-remediation-report.md`.
+
+| Finding | Change |
+|---|---|
+| F-01 | `canManageRole`: only a Garage Admin skips "role within your own rights"; the staff settings right no longer does. Applies to add, edit, deactivate, delete and Give Login Access |
+| F-02 | Editing someone's role checks the new role against your rights (it checked only their current one) |
+| F-10 | Deactivating through the edit form refuses yourself and ends the person's sessions, like Deactivate |
+| F-04 | Edit garage details on the console: Super Admin only, as §3 already stated |
+| F-05 (part) | Purchase orders only for your own branches |
+
+Built-in roles behave as before (only Garage Admin holds Staff S in the templates). Tests:
+`security-role-escalation.test.ts`, `platform-garages.test.ts`, `security-cross-tenant.test.ts`, each
+seen failing with its fix removed.
+
+Waiting on a decision: F-05 for the other modules (with G7), F-06 owner invite link for Admins (with
+G9), F-14 rating links under a view right, F-15 linking an existing account, F-21 MFA for Garage Admins.

@@ -21,6 +21,13 @@ export const envSchema = z
   .object({
     NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
     DATABASE_URL: z.url(),
+    /**
+     * Optional least-privilege connection for the running app (role `carvolf_app`: read and write
+     * rows, no DDL, audit tables append-only; docs/security/database-security.md). When set, the app
+     * uses it instead of DATABASE_URL, which the Neon integration owns and which migrations
+     * (DATABASE_URL_UNPOOLED) keep using as the owner.
+     */
+    DATABASE_APP_URL: optional.pipe(z.url().optional()),
     /** Connections per server instance. Keep small on Vercel (each function instance has its own pool); Neon's pooler fans in. */
     DB_POOL_MAX: z.coerce.number().int().min(1).max(50).default(10),
     BETTER_AUTH_SECRET: z.string().min(32, "Generate with: openssl rand -base64 32"),

@@ -17,7 +17,7 @@ import { fieldErrorsFrom, type ActionResult } from "@/lib/action";
 import { garageAppUrl } from "@/env";
 import { hashInviteToken, INVITE_TTL_MS, inviteIdentifier, newInviteToken, setPasswordUrl } from "./invite-token";
 import { adminCandidates, staffHeadcount } from "./queries";
-import { adminChangeRefusal, atStaffLimit, breaksLastAdmin, canManageRole } from "./rules";
+import { ADMIN_ROLE_KEY, adminChangeRefusal, atStaffLimit, breaksLastAdmin, canManageRole } from "./rules";
 import { staffSchema, type LoginLink, type StaffInput, type StaffValues } from "./schemas";
 import { limitByUser, RATE_LIMITS, tooManyMessage } from "@/server/rate-limit";
 
@@ -29,7 +29,11 @@ function forbidden(err: unknown): ActionResult<never> {
 const LAST_ADMIN = "At least one active Garage Admin with a login must remain. Give another person that role first.";
 
 function actorOf(ctx: GarageContext) {
-  return { permissions: ctx.access.permissions, hasStaffSettings: can(ctx.access, "staff", "settings") };
+  return {
+    permissions: ctx.access.permissions,
+    hasStaffSettings: can(ctx.access, "staff", "settings"),
+    isGarageAdmin: ctx.staff?.roleKey === ADMIN_ROLE_KEY,
+  };
 }
 
 /** Start the employee series after the highest code already in use (the seed wrote EMP-0001.. directly; new codes are CVG001_0001). */
@@ -165,7 +169,11 @@ export async function updateStaff(id: string, input: StaffInput): Promise<Action
 
   const { errors, role: r } = await checkReferences(g, v, id);
   if (v.roleId !== prevRow.roleId && !actor.hasStaffSettings) errors.roleId = ["Changing a role needs the staff settings right."];
+  // The new role is bounded like the current one: nobody hands out rights they don't have.
+  if (v.roleId !== prevRow.roleId && r && !canManageRole(actor, r.permissions)) errors.roleId = ["Choose a role within your own rights."];
   if (v.roleId !== prevRow.roleId && id === ctx.staff?.id) errors.roleId = ["You can't change your own role. Ask another Garage Admin."];
+  const deactivating = v.status === "disabled" && prevRow.status !== "disabled";
+  if (deactivating && id === ctx.staff?.id) errors.status = ["You can't deactivate yourself."];
   const adminOnly = adminChangeRefusal(ctx.staff?.roleKey, before.roleKey, r?.key);
   if (adminOnly) return { ok: false, message: adminOnly };
   if (prevRow.userId && (v.email ?? null) !== prevRow.email) errors.email = ["This email is their sign-in ID and can't be changed here."];
@@ -183,6 +191,8 @@ export async function updateStaff(id: string, input: StaffInput): Promise<Action
     }
     await tx.update(staff).set(next).where(and(eq(staff.id, id), eq(staff.garageId, g)));
     await writeBranches(tx, id, v);
+    // Deactivated from the edit form: signed out exactly as through setStaffStatus (G5).
+    if (deactivating) await revokeLostGarageAccess(tx, [prevRow.userId], { reason: "staff_deactivated", actorId: ctx.user.id });
     const changed = Object.fromEntries(
       Object.entries(next).filter(([k, val]) => JSON.stringify(val) !== JSON.stringify(prevRow[k as keyof typeof prevRow])),
     );
@@ -301,7 +311,7 @@ async function issueLogin(ctx: GarageContext, staffId: string): Promise<ActionRe
   if (!limited.allowed) return { ok: false, message: tooManyMessage(limited.retryAfter, "invite links") };
   const g = ctx.garage.id;
   const [member] = await db
-    .select({ id: staff.id, name: staff.name, email: staff.email, userId: staff.userId, status: staff.status, roleKey: role.key, roleName: role.name })
+    .select({ id: staff.id, name: staff.name, email: staff.email, userId: staff.userId, status: staff.status, roleKey: role.key, roleName: role.name, rolePermissions: role.permissions })
     .from(staff)
     .leftJoin(role, eq(staff.roleId, role.id))
     .where(and(eq(staff.id, staffId), eq(staff.garageId, g), isNull(staff.deletedAt)));
@@ -309,6 +319,8 @@ async function issueLogin(ctx: GarageContext, staffId: string): Promise<ActionRe
   // Resetting an admin's login would hand over their account: Garage Admins only.
   const adminOnly = adminChangeRefusal(ctx.staff?.roleKey, member.roleKey);
   if (adminOnly) return { ok: false, message: adminOnly };
+  // The link signs in as this person: only for someone whose rights are within the caller's own.
+  if (!canManageRole(actorOf(ctx), staffPermissions(member.rolePermissions))) return { ok: false, message: "This person's role has rights you don't have." };
   if (member.status !== "active") return { ok: false, message: "Activate this staff member before giving login access." };
 
   const c = await auth.$context;

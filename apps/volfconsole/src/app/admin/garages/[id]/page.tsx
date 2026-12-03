@@ -12,13 +12,14 @@ import { getGarageOverview } from "@/features/platform/garages/queries";
 import { GARAGE_TYPE_LABELS } from "@/features/platform/garages/schemas";
 import { formatDate, formatDateTime } from "@bms-carvolf/utils/format";
 import { formatMobile } from "@/lib/validation";
+import { requirePlatform } from "@/server/auth/session";
 import { markerColor, recordStatus } from "@/config/status";
 
 export const metadata: Metadata = { title: "Garage" };
 
 export default async function GarageOverviewPage({ params }: PageProps<"/admin/garages/[id]">) {
   const { id } = await params;
-  const [data, locations] = await Promise.all([getGarageOverview(id), getLocationOptions()]);
+  const [ctx, data, locations] = await Promise.all([requirePlatform("garages"), getGarageOverview(id), getLocationOptions()]);
   if (!data) notFound();
   const { garage: g, branches, owner, history } = data;
   const main = branches.find((b) => b.isPrimary);
@@ -29,6 +30,8 @@ export default async function GarageOverviewPage({ params }: PageProps<"/admin/g
         <Card>
           <CardHeader>
             <CardTitle>Profile</CardTitle>
+            {/* Locked details (legal name, GSTIN, PAN): Super Admin only (rbac-permission-matrix §3). */}
+            {ctx.platform.role === "super_admin" && (
             <CardAction>
               <EditGarageDetailsButton
                 garageId={g.id}
@@ -51,6 +54,7 @@ export default async function GarageOverviewPage({ params }: PageProps<"/admin/g
                 }}
               />
             </CardAction>
+            )}
           </CardHeader>
           <CardContent>
             <DetailList

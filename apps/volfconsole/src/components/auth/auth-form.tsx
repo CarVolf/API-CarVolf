@@ -8,12 +8,8 @@ import { Checkbox } from "@bms-carvolf/ui/checkbox";
 import { Label } from "@bms-carvolf/ui/label";
 import { InputOTP, InputOTPGroup, InputOTPSlot } from "@bms-carvolf/ui/input-otp";
 import { authClient, signIn } from "@/lib/auth-client";
+import { safeRedirectPath } from "@bms-carvolf/authorization/safe-redirect";
 
-/** Only allow same-origin relative redirects to avoid open-redirect abuse. */
-function safeNext(value: string | null) {
-  // Same-origin paths only: "//host" and "/\\host" are treated as other sites by browsers.
-  return value && value.startsWith("/") && !value.startsWith("//") && !value.includes("\\") ? value : "/";
-}
 
 export function AuthForm({
   defaults,
@@ -34,7 +30,8 @@ export function AuthForm({
 
   function finish() {
     // "/" routes each person to their home; an explicit ?next= wins.
-    router.replace(safeNext(params.get("next")));
+    // Same-site paths only (open-redirect guard, tested in packages/authorization).
+    router.replace(safeRedirectPath(params.get("next"), window.location.origin));
     router.refresh();
   }
 

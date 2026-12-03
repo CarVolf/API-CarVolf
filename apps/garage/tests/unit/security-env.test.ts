@@ -34,6 +34,14 @@ describe("environment hardening", () => {
     expect(() => parse({ DATABASE_URL: undefined })).toThrow(/DATABASE_URL/);
   });
 
+  it("takes an optional least-privilege runtime database URL, and refuses a malformed one", async () => {
+    const parse = await load({});
+    expect(parse().DATABASE_APP_URL).toBeUndefined();
+    expect(parse({ DATABASE_APP_URL: "  " }).DATABASE_APP_URL).toBeUndefined();
+    expect(parse({ DATABASE_APP_URL: "postgres://carvolf_app:p@db.example.in:5432/cv" }).DATABASE_APP_URL).toBe("postgres://carvolf_app:p@db.example.in:5432/cv");
+    expect(() => parse({ DATABASE_APP_URL: "not a url" })).toThrow(/DATABASE_APP_URL/);
+  });
+
   it("requires production to say which app it is, and the console to know the garage app's address", async () => {
     const parse = await load({});
     expect(() => parse({ APP_SURFACE: undefined })).toThrow(/APP_SURFACE/);

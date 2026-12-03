@@ -62,7 +62,7 @@ export function securityHeaders(opts: { dev: boolean; prod: boolean; https: bool
     { key: "Permissions-Policy", value: "camera=(self), microphone=(), geolocation=(), payment=(), usb=(), browsing-topics=()" },
     { key: "Cross-Origin-Opener-Policy", value: "same-origin" },
     // HSTS only from a production HTTPS origin; a local `next start` on http must stay reachable.
-    ...(opts.prod && opts.https ? [{ key: "Strict-Transport-Security", value: "max-age=31536000" }] : []),
+    ...(opts.prod && opts.https ? [{ key: "Strict-Transport-Security", value: "max-age=31536000; includeSubDomains" }] : []),
   ];
 }
 

@@ -146,9 +146,13 @@ export async function setGarageStatus(id: string, input: GarageStatusInput): Pro
   return { ok: true, data: undefined, message: status === "active" ? "Garage activated." : status === "inactive" ? "Garage deactivated." : "Garage suspended." };
 }
 
-/** Profile and primary-branch address, saved directly by CarVolf and logged in the garage's history. */
+/**
+ * Profile and primary-branch address, saved directly by CarVolf and logged in the garage's history.
+ * Super Admin only: it changes the locked details (legal name, GSTIN, PAN) that print on tax
+ * invoices, with no approval step (rbac-permission-matrix §3).
+ */
 export async function saveGarageDetails(id: string, input: GarageDetailsInput): Promise<ActionResult> {
-  const ctx = await guard();
+  const ctx = await guard({ superAdmin: true });
   if (denied(ctx)) return ctx;
   if (!UUID.test(id)) return { ok: false, message: "This garage no longer exists." };
   const parsed = garageDetailsSchema.safeParse(input);

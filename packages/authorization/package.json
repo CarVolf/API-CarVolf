@@ -8,7 +8,8 @@
     "./surface": "./src/surface.ts",
     "./session-policy": "./src/session-policy.ts",
     "./auth-secret": "./src/auth-secret.ts",
-    "./security-event": "./src/security-event.ts"
+    "./security-event": "./src/security-event.ts",
+    "./safe-redirect": "./src/safe-redirect.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",

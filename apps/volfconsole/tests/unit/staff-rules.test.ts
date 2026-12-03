@@ -64,13 +64,13 @@ describe("permissions", () => {
     expect(removed.every((r) => r.module === "staff")).toBe(true);
   });
 
-  it("lets settings holders assign any role, others only roles within their rights", () => {
+  it("lets Garage Admins assign any role, everyone else (staff settings or not) only roles within their rights", () => {
     const manager = roleTemplate("manager")!.permissions;
     const adminPerms = roleTemplate("garage_admin")!.permissions;
     const technician = roleTemplate("technician")!.permissions;
-    expect(canManageRole({ permissions: manager, hasStaffSettings: false }, adminPerms)).toBe(false);
-    expect(canManageRole({ permissions: manager, hasStaffSettings: false }, technician)).toBe(true);
-    expect(canManageRole({ permissions: manager, hasStaffSettings: true }, adminPerms)).toBe(true);
+    expect(canManageRole({ permissions: manager, isGarageAdmin: false }, adminPerms)).toBe(false);
+    expect(canManageRole({ permissions: manager, isGarageAdmin: false }, technician)).toBe(true);
+    expect(canManageRole({ permissions: manager, isGarageAdmin: true }, adminPerms)).toBe(true);
   });
 });
 

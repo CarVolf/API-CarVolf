@@ -137,7 +137,7 @@ export async function setGarageStatus(id: string, input: GarageStatusInput): Pro
 
 /** Profile and primary-branch address, saved directly by CarVolf and logged in the garage's history. */
 export async function saveGarageDetails(id: string, input: GarageDetailsInput): Promise<ActionResult> {
-  const ctx = await guard();
+  const ctx = await guard({ superAdmin: true });
   if (denied(ctx)) return ctx;
   if (!UUID.test(id)) return { ok: false, message: "This garage no longer exists." };
   const parsed = garageDetailsSchema.safeParse(input);

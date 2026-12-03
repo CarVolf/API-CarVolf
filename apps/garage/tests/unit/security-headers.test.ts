@@ -32,6 +32,7 @@ describe("security headers", () => {
   it("sends HSTS only from a production https origin", () => {
     const keys = (o: Parameters<typeof securityHeaders>[0]) => securityHeaders(o).map((h) => h.key);
     expect(keys({ dev: false, prod: true, https: true })).toContain("Strict-Transport-Security");
+    expect(securityHeaders({ dev: false, prod: true, https: true }).find((h) => h.key === "Strict-Transport-Security")?.value).toBe("max-age=31536000; includeSubDomains");
     expect(keys({ dev: false, prod: true, https: false })).not.toContain("Strict-Transport-Security");
     expect(keys({ dev: true, prod: false, https: false })).not.toContain("Strict-Transport-Security");
     const h = Object.fromEntries(securityHeaders({ dev: false, prod: true, https: true }).map((x) => [x.key, x.value]));

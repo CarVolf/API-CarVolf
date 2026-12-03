@@ -6,7 +6,7 @@ import { PageHeader } from "@/components/layout/page-header";
 import { StatusBadge } from "@/components/carvolf/status-badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@bms-carvolf/ui/card";
 import { getStaff, staffFormOptions } from "@/features/staff/queries";
-import { canManageRole } from "@/features/staff/rules";
+import { ADMIN_ROLE_KEY, canManageRole } from "@/features/staff/rules";
 import { EMPLOYMENT_TYPE_LABELS } from "@/features/staff/schemas";
 import { StaffProfileActions } from "@/features/staff/staff-actions";
 import { can } from "@bms-carvolf/authorization/access";
@@ -25,7 +25,7 @@ export default async function StaffProfilePage({ params, searchParams }: PagePro
   if (!data) notFound();
   const s = data.staff;
   const settings = can(ctx.access, "staff", "settings");
-  const actor = { permissions: ctx.access.permissions, hasStaffSettings: settings };
+  const actor = { permissions: ctx.access.permissions, isGarageAdmin: ctx.staff?.roleKey === ADMIN_ROLE_KEY };
   const rights = { settings, assignableRoleIds: options.roles.filter((r) => canManageRole(actor, r.permissions)).map((r) => r.id) };
   const home = data.branches.find((b) => b.isHome) ?? data.branches[0];
   const ec = s.emergencyContact;

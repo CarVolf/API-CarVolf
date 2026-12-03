@@ -36,7 +36,7 @@ describe.skipIf(!url)("privilege escalation (integration)", () => {
   const stamp = Date.now().toString().slice(-8);
   const ownerUser = `esc-owner-${stamp}`;
   const leadUser = `esc-lead-${stamp}`;
-  const ids = { garage: "", branch: "", adminRole: "", leadRole: "", techRole: "", owner: "", lead: "", tech: "" };
+  const ids = { garage: "", branch: "", adminRole: "", leadRole: "", techRole: "", acctRole: "", owner: "", lead: "", tech: "", acct: "" };
 
   const asLead = () => ({
     user: { id: leadUser, name: "Lead", email: `${leadUser}@example.test` },
@@ -87,6 +87,9 @@ describe.skipIf(!url)("privilege escalation (integration)", () => {
     const [admin] = await db.insert(schema.role).values({ garageId: ids.garage, key: "garage_admin", name: "Garage Admin", isSystem: true, permissions: { staff: ALL_STAFF, invoices: ["view", "create", "edit", "delete", "export", "settings"] } }).returning();
     const [lead] = await db.insert(schema.role).values({ garageId: ids.garage, key: "people_lead", name: "People Lead", permissions: LEAD_RIGHTS }).returning();
     const [tech] = await db.insert(schema.role).values({ garageId: ids.garage, key: "technician", name: "Technician", isSystem: true, permissions: { invoices: ["view"] } }).returning();
+    // Wider than the lead's own rights (invoices create/edit), but not Garage Admin.
+    const [acct] = await db.insert(schema.role).values({ garageId: ids.garage, key: "accountant", name: "Accountant", isSystem: true, permissions: { invoices: ["view", "create", "edit"] } }).returning();
+    ids.acctRole = acct!.id;
     ids.adminRole = admin!.id;
     ids.leadRole = lead!.id;
     ids.techRole = tech!.id;
@@ -96,9 +99,10 @@ describe.skipIf(!url)("privilege escalation (integration)", () => {
         { garageId: ids.garage, employeeCode: "EMP-0001", name: "Owner", phone: "+919829012345", roleId: ids.adminRole, userId: ownerUser },
         { garageId: ids.garage, employeeCode: "EMP-0002", name: "Lead", phone: "+919829012346", roleId: ids.leadRole, userId: leadUser },
         { garageId: ids.garage, employeeCode: "EMP-0003", name: "Tech", phone: "+919829012347", roleId: ids.techRole },
+        { garageId: ids.garage, employeeCode: "EMP-0004", name: "Acct", phone: "+919829012349", email: `esc-acct-${stamp}@example.test`, roleId: ids.acctRole },
       ])
       .returning();
-    [ids.owner, ids.lead, ids.tech] = rows.map((r) => r.id) as [string, string, string];
+    [ids.owner, ids.lead, ids.tech, ids.acct] = rows.map((r) => r.id) as [string, string, string, string];
     await db.insert(schema.staffBranch).values(rows.map((r) => ({ staffId: r.id, branchId: ids.branch, isHome: true })));
   });
 
@@ -128,12 +132,12 @@ describe.skipIf(!url)("privilege escalation (integration)", () => {
     expect(sideways).toMatchObject({ ok: false, fieldErrors: { roleId: [expect.stringMatching(/your own role/)] } });
     // Give someone else the Garage Admin role, or add a new Garage Admin.
     expect((await staff.updateStaff(ids.tech, form("Tech", ids.adminRole, "9829012347"))).message).toMatch(/Only a Garage Admin/);
-    expect((await staff.createStaff(form("New Admin", ids.adminRole, "9829012348"))).message).toMatch(/Only a Garage Admin/);
+    expect((await staff.createStaff(form("New Admin", ids.adminRole, "9829012348"))).message).toMatch(/Only a Garage Admin|rights you don't have/);
     // Change, deactivate, delete or reset the login of the Garage Admin.
-    expect((await staff.updateStaff(ids.owner, form("Owner", ids.techRole, "9829012345"))).message).toMatch(/Only a Garage Admin/);
-    expect((await staff.setStaffStatus(ids.owner, "disabled")).message).toMatch(/Only a Garage Admin/);
-    expect((await staff.deleteStaff(ids.owner)).message).toMatch(/Only a Garage Admin/);
-    expect((await staff.giveLoginAccess(ids.owner)).message).toMatch(/Only a Garage Admin/);
+    expect((await staff.updateStaff(ids.owner, form("Owner", ids.techRole, "9829012345"))).message).toMatch(/Only a Garage Admin|rights you don't have/);
+    expect((await staff.setStaffStatus(ids.owner, "disabled")).message).toMatch(/Only a Garage Admin|rights you don't have/);
+    expect((await staff.deleteStaff(ids.owner)).message).toMatch(/Only a Garage Admin|rights you don't have/);
+    expect((await staff.giveLoginAccess(ids.owner)).message).toMatch(/Only a Garage Admin|rights you don't have/);
     // Widen their own role, edit the admin role, or create roles beyond their own rights.
     expect((await roles.saveRole(ids.leadRole, { permissions: { ...LEAD_RIGHTS, invoices: ["view", "create", "edit", "delete"] } })).message).toMatch(/your own role/);
     expect((await roles.saveRole(ids.adminRole, { permissions: { staff: ALL_STAFF } })).message).toMatch(/Only a Garage Admin/);
@@ -142,6 +146,28 @@ describe.skipIf(!url)("privilege escalation (integration)", () => {
     expect((await roles.duplicateRole(ids.adminRole)).message).toMatch(/rights you don't have/);
 
     expect(await snapshot()).toEqual(before);
+  });
+
+  it("refuses a non-admin with the staff settings right any role or login wider than their own rights", async () => {
+    auth.ctx = asLead();
+    const staff = await import("@/features/staff/actions");
+    const before = await snapshot();
+    const users = async () => (await db.select({ id: schema.user.id }).from(schema.user)).length;
+    const userCount = await users();
+
+    // Hand someone a role with rights the lead lacks (invoices create/edit): new staff, or an edit.
+    expect(await staff.createStaff(form("Second Me", ids.acctRole, "9829012350"))).toMatchObject({ ok: false, fieldErrors: { roleId: [expect.stringMatching(/within your own rights/)] } });
+    expect(await staff.updateStaff(ids.tech, form("Tech", ids.acctRole, "9829012347"))).toMatchObject({ ok: false, fieldErrors: { roleId: [expect.stringMatching(/within your own rights/)] } });
+    // Get a set-password link for, and so the account of, someone with wider rights.
+    expect((await staff.giveLoginAccess(ids.acct)).message).toMatch(/rights you don't have/);
+    // Deactivate themselves through the edit form (setStaffStatus refuses it too).
+    expect(await staff.updateStaff(ids.lead, { ...form("Lead", ids.leadRole, "9829012346"), status: "disabled" as const })).toMatchObject({
+      ok: false,
+      fieldErrors: { status: [expect.stringMatching(/deactivate yourself/)] },
+    });
+
+    expect(await snapshot()).toEqual(before);
+    expect(await users()).toBe(userCount);
   });
 
   it("still lets the non-admin manage roles and people within their own rights", async () => {

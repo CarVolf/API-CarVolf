@@ -55,11 +55,15 @@ export async function savePurchaseOrder(id: string | null, input: PurchaseOrderI
   const g = await guard(id ? "edit" : "create");
   if (g.error) return g.error;
   const { ctx } = g;
-  if (input.intent === "place" && !can(ctx.access, "inventory", "edit")) return { ok: false, message: "You don't have permission to place orders. Save it as a draft." };
+  if (input?.intent === "place" && !can(ctx.access, "inventory", "edit")) return { ok: false, message: "You don't have permission to place orders. Save it as a draft." };
   if (id && !isUuid(id)) return { ok: false, message: "This purchase order no longer exists." };
   const parsed = purchaseOrderSchema.safeParse(input);
   if (!parsed.success) return { ok: false, message: "Check the highlighted fields.", fieldErrors: fieldErrorsFrom(parsed.error) };
   const v = parsed.data;
+  // Only a branch this person works at (a list scoped to their branches; the id comes from the form).
+  if (!ctx.branches.some((b) => b.id === v.branchId)) {
+    return { ok: false, message: "Check the highlighted fields.", fieldErrors: { branchId: ["Choose one of your branches."] } };
+  }
   const place = v.intent === "place";
   try {
     const po = await db.transaction((tx) =>

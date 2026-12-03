@@ -226,6 +226,33 @@ describe.skipIf(!url)("cross-tenant isolation (integration)", () => {
     expect(await snapshot()).toEqual(before);
   });
 
+  it("refuses a purchase order for a branch the person doesn't work at", async () => {
+    const saved = auth.ctx;
+    auth.ctx = { ...ctxB, access: { modules: ["inventory"], permissions: { inventory: ["view", "create", "edit"] } }, branches: [{ ...ctxB.branch, isPrimary: true }], memberships: [], platform: null };
+    try {
+      const poActions = await import("@/features/inventory/purchase-orders/actions");
+      const draft = (branchId: string) => ({
+        intent: "draft" as const,
+        supplierId: crypto.randomUUID(),
+        branchId,
+        lines: [{ partId: crypto.randomUUID(), quantity: "1", unitCost: "100", taxRate: "18" }],
+      });
+      const count = async () => (await db.select({ n: schema.purchaseOrder.id }).from(schema.purchaseOrder)).length;
+      const before = await count();
+      // Garage A's branch, and any branch id not among this person's branches.
+      for (const other of [a.branch, crypto.randomUUID()]) {
+        expect(await poActions.savePurchaseOrder(null, draft(other) as never)).toMatchObject({ ok: false, fieldErrors: { branchId: [expect.stringMatching(/your branches/)] } });
+      }
+      // Their own branch passes this check (and stops later, at the made-up supplier).
+      const own = await poActions.savePurchaseOrder(null, draft(ctxB.branch.id) as never);
+      expect(own.ok).toBe(false);
+      expect(own).not.toMatchObject({ fieldErrors: { branchId: expect.anything() } });
+      expect(await count()).toBe(before);
+    } finally {
+      auth.ctx = saved;
+    }
+  });
+
   it("refuses garage A's records in garage B's server actions", async () => {
     const before = await snapshot();
     expect(await customerActions.archiveCustomer(a.customer)).toMatchObject({ ok: false });

@@ -110,6 +110,9 @@ describe("CSV", () => {
   it("quotes commas and quotes, and defuses spreadsheet formulas", () => {
     expect(csvCell('Sharma, "Ravi"')).toBe('"Sharma, ""Ravi"""');
     expect(csvCell("=HYPERLINK(1)")).toBe("'=HYPERLINK(1)");
+    expect(csvCell("  =cmd|' /C calc'!A0")).toBe("'  =cmd|' /C calc'!A0");
+    expect(csvCell(" @SUM(A1)")).toBe("' @SUM(A1)");
+    expect(csvCell("Ravi = owner")).toBe("Ravi = owner");
     expect(csvCell(-5)).toBe("-5");
     expect(toCsv(["A", "B"], [[1, null]])).toBe("A,B\r\n1,\r\n");
     expect(paiseToCsv(1475_50)).toBe("1475.50");
