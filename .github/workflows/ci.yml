@@ -15,7 +15,7 @@ permissions:
 jobs:
   # One job per application, each with its own throwaway Postgres, so a garage failure never hides
   # a console one and either can be re-run alone. Secrets here are CI-only placeholders; real
-  # secrets live in the Vercel and Netlify environments and never in this repository.
+  # secrets live in the Vercel environments and never in this repository.
   app:
     name: ${{ matrix.app }}
     runs-on: ubuntu-latest

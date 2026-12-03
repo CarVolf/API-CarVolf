@@ -139,16 +139,16 @@ There are exactly two long-lived branches, one per environment:
 
 | Branch | Environment | Host | Database |
 |---|---|---|---|
-| `development` | Testing and staging | Netlify: `carvolf-dev-garage`, `carvolf-dev-console` | Neon `bms-carvolf`, branch `development` |
+| `development` | Testing and staging | Vercel Preview of `cvbms-garage` (garage app only) | Neon `bms-carvolf`, branch `development` |
 | `main` | Production | Vercel (team `carvolf`): `cvbms-garage`, `cvbms-volfconsole` | Neon `bms-carvolf`, branch `main` |
 
 The workflow:
 
 1. Commit and push to `development`.
-2. Test on Netlify.
+2. Test at https://cvbms-garage-git-development-carvolf.vercel.app (sign in to Vercel first). Test the console locally.
 3. Merge `development` into `main` with a pull request to release.
 
-Vercel never builds `development` and Netlify builds nothing else (guards in `apps/*/vercel.json` and `apps/*/scripts/*-ignore-build.sh`). Each app rebuilds only when its folder, a shared package or the workspace files change (`infrastructure/scripts/app-changed.sh`).
+Vercel builds production from `main` on both projects and a Preview from `development` on `cvbms-garage` only; every other branch and pull request is skipped (guard in `apps/garage/scripts/vercel-ignore-build.sh`). Each app rebuilds only when its folder, a shared package or the workspace files change (`infrastructure/scripts/app-changed.sh`).
 
 ## CI
 
