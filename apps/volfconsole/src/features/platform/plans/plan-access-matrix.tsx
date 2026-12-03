@@ -142,6 +142,9 @@ export function PlanAccessMatrix({ data, canEdit }: { data: PlanAccessData; canE
           ))}
         </table>
       </div>
+      {groups.some((g) => g.modules.some((m) => m.release > CURRENT_RELEASE)) && (
+        <p className="text-sm text-muted-foreground">Modules marked Release 2 or 3 are not built yet. A plan can include them now; garages see them only once they are released.</p>
+      )}
 
       {canEdit && dirty.length > 0 && (
         <div className="sticky bottom-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card p-3 shadow-md">
