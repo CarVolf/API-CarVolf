@@ -41,14 +41,22 @@ export const POST = publicApiRoute(async (request) => {
     throw err;
   }
 
+  const authContext = await auth.$context;
+  const jar = await cookies();
+  if ("twoFactorRedirect" in result.response && result.response.twoFactorRedirect) {
+    // Password right, and the account signs in with a code too. The app can't send the code yet, so
+    // no session exists; drop the plugin's challenge cookie, which only a browser could use.
+    jar.delete(authContext.createAuthCookie("two_factor").name);
+    throw new ApiError(403, "two_factor_required", "This account uses two-step sign-in, which the app doesn't support yet. Sign in on the web.");
+  }
+
   // The signed token from the bearer plugin; the unsigned one in the body isn't accepted (requireSignature).
   const token = result.headers.get(SESSION_TOKEN_HEADER);
   if (!token) throw new Error("Sign-in succeeded without a session token: is the bearer plugin installed?");
   const [row] = await db.select({ expiresAt: session.expiresAt }).from(session).where(eq(session.token, result.response.token));
 
   // nextCookies() also set the browser session cookie on this response; the app uses the token only.
-  const names = (await auth.$context).authCookies;
-  const jar = await cookies();
+  const names = authContext.authCookies;
   for (const name of [names.sessionToken.name, names.sessionData.name, names.dontRememberToken.name]) jar.delete(name);
 
   const { user } = result.response;

@@ -23,6 +23,7 @@ export type ApiErrorCode =
   | "forbidden"
   | "password_change_required"
   | "mfa_setup_required"
+  | "two_factor_required"
   | "not_found"
   | "rejected"
   | "validation_failed"
