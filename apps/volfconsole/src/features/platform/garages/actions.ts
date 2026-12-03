@@ -58,6 +58,15 @@ import { limitByUser, RATE_LIMITS, tooManyMessage } from "@/server/rate-limit";
 export type InviteLink = { name: string; email: string; roleName: string; url: string | null; message: string };
 
 const INVITE_NOTE = "Share this link on WhatsApp. It works once and expires in 72 hours.";
+
+/**
+ * A set-password link signs in as that person until they use it, so only Super Admins see it
+ * (finding F-06, user decision 3 Dec 2026; ported from apps/garage, which also emails it).
+ */
+function inviteLinkFor(role: string, url: string): { url: string | null; message: string } {
+  if (role === "super_admin") return { url, message: INVITE_NOTE };
+  return { url: null, message: "Login created. Only a Super Admin can see set-password links: ask one to resend the invite and pass the link on." };
+}
 const EXISTING_NOTE = "Already has a CarVolf password and signs in with it.";
 
 async function guard(opts: { superAdmin?: boolean } = {}): Promise<PlatformContext | ActionResult<never>> {
@@ -96,8 +105,7 @@ export async function createGarageAction(
         name: i.name,
         email: i.email,
         roleName: i.roleName,
-        url: i.token ? setPasswordUrl(garageAppUrl(), i.token, i.userId) : null,
-        message: i.token ? INVITE_NOTE : EXISTING_NOTE,
+        ...(i.token ? inviteLinkFor(ctx.platform.role, setPasswordUrl(garageAppUrl(), i.token, i.userId)) : { url: null, message: EXISTING_NOTE }),
       })),
     },
     message: `${r.name} created as ${r.code}.`,
@@ -280,7 +288,7 @@ export async function resendOwnerInvite(id: string): Promise<ActionResult<Invite
   }
   return {
     ok: true,
-    data: { name: owner.name, email: owner.email ?? "", roleName: "Garage Admin", url: setPasswordUrl(garageAppUrl(), token, linkedUserId), message: INVITE_NOTE },
+    data: { name: owner.name, email: owner.email ?? "", roleName: "Garage Admin", ...inviteLinkFor(ctx.platform.role, setPasswordUrl(garageAppUrl(), token, linkedUserId)) },
   };
 }
 

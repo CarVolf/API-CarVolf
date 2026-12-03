@@ -11,6 +11,7 @@ import { moduleDef } from "@bms-carvolf/config/modules";
 import { roleTemplate } from "@bms-carvolf/config/role-templates";
 import { ADMIN_ROLE_KEY, normalizePermissions, removedRights, roleEditRefusal, roleKeyFrom } from "./rules";
 import { roleCreateSchema, rolePermissionsSchema, type RoleCreateInput, type RolePermissionsInput } from "./schemas";
+import { isUuid, GONE_RESULT } from "@/lib/validation";
 
 function forbidden(err: unknown): ActionResult<never> {
   if (err instanceof ForbiddenError) return { ok: false, message: err.message };
@@ -85,6 +86,7 @@ export async function duplicateRole(id: string): Promise<ActionResult<{ id: stri
 }
 
 export async function saveRole(id: string, input: RolePermissionsInput): Promise<ActionResult> {
+  if (!isUuid(id)) return GONE_RESULT;
   let ctx;
   try {
     ctx = await assertCan("staff", "settings");
@@ -156,6 +158,7 @@ export async function resetRoleToTemplate(id: string): Promise<ActionResult> {
 }
 
 export async function deleteRole(id: string): Promise<ActionResult> {
+  if (!isUuid(id)) return GONE_RESULT;
   let ctx;
   try {
     ctx = await assertCan("staff", "settings");

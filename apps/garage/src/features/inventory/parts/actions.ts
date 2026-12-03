@@ -14,6 +14,7 @@ import { formatQty, fromMilli, toMilli } from "@/lib/quantity";
 import { adjustStockSchema, CUSTOM_BRAND, partSchema, partToInput, STOCK_REASON_LABELS, type AdjustStockInput, type PartInput, type PartValues } from "./schemas";
 import { partNumberPrefix, suggestPartNumber } from "./stock-helpers";
 import { partNumbersWithPrefix } from "./queries";
+import { isUuid, GONE_RESULT } from "@/lib/validation";
 
 function forbidden(err: unknown): ActionResult<never> {
   if (err instanceof ForbiddenError) return { ok: false, message: err.message };
@@ -148,6 +149,7 @@ export async function createPart(input: PartInput): Promise<ActionResult<{ id: s
 }
 
 export async function updatePart(id: string, input: PartInput): Promise<ActionResult<{ id: string }>> {
+  if (!isUuid(id)) return GONE_RESULT;
   let ctx;
   try {
     ctx = await assertCan("inventory", "edit");
@@ -186,6 +188,7 @@ export async function updatePart(id: string, input: PartInput): Promise<ActionRe
 
 /** Archive (soft delete). Blocked while any branch holds stock reserved for a job card. */
 export async function archivePart(id: string): Promise<ActionResult> {
+  if (!isUuid(id)) return GONE_RESULT;
   let ctx;
   try {
     ctx = await assertCan("inventory", "delete");

@@ -145,3 +145,16 @@ export const optionalDate = z
   .optional()
   .transform((v) => (v ? v : undefined))
   .pipe(z.iso.date("Enter a valid date.").optional());
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/**
+ * Whether a record id sent by the browser is a UUID. Check before querying: a malformed id would
+ * otherwise reach Postgres as a cast error (a 500) instead of a clean "no longer exists".
+ */
+export function isUuid(value: unknown): value is string {
+  return typeof value === "string" && UUID.test(value);
+}
+
+/** The answer for an id that isn't a UUID: the same as for a record that doesn't exist. */
+export const GONE_RESULT = { ok: false as const, message: "This record no longer exists. Refresh the page." };

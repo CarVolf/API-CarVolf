@@ -80,7 +80,7 @@ async function ensureDeliveryLocked(tx: Tx, ctx: ServiceActor, jobRow: JobRow): 
 
 /** Create the delivery row for a ready_for_delivery job if it's missing. */
 export async function ensureDelivery(tx: Tx, ctx: ServiceActor, jobId: string): Promise<DeliveryRow> {
-  const jobRow = await lockJob(tx, ctx.garage.id, jobId);
+  const jobRow = await lockJob(tx, ctx, jobId);
   return ensureDeliveryLocked(tx, ctx, jobRow);
 }
 
@@ -97,7 +97,7 @@ async function revokeActivePasses(tx: Tx, garageId: string, deliveryId: string):
 /** Tick or clear one manual handover item. Locked once a gate pass is issued. */
 export async function setChecklistItem(tx: Tx, ctx: ServiceActor, jobId: string, key: ManualCheckKey, value: boolean) {
   if (!MANUAL_CHECK_KEYS.includes(key)) throw new DeliveryError("That isn't a handover check.");
-  const jobRow = await lockJob(tx, ctx.garage.id, jobId);
+  const jobRow = await lockJob(tx, ctx, jobId);
   if (jobRow.stage !== "ready_for_delivery") throw new DeliveryError(`${jobRow.jobNumber} isn't ready for delivery.`);
   const d = await ensureDeliveryLocked(tx, ctx, jobRow);
   if (d.status !== "ready") throw new DeliveryError("The checklist is locked once the gate pass is issued.");
@@ -133,7 +133,7 @@ export type IssuedGatePass = {
  */
 export async function issueGatePass(tx: Tx, ctx: ServiceActor, jobId: string, input: GatePassInput): Promise<IssuedGatePass> {
   const g = ctx.garage.id;
-  const jobRow = await lockJob(tx, g, jobId);
+  const jobRow = await lockJob(tx, ctx, jobId);
   if (jobRow.stage !== "ready_for_delivery") throw new DeliveryError(`${jobRow.jobNumber} isn't ready for delivery.`);
   const d = await ensureDeliveryLocked(tx, ctx, jobRow);
   if (d.status === "delivered") throw new DeliveryError(`${jobRow.jobNumber} has already left the garage.`);
@@ -210,7 +210,7 @@ export async function verifyAtGate(tx: Tx, ctx: ServiceActor, input: { token: st
     .where(and(eq(gatePass.garageId, g), byToken ? eq(gatePass.scanToken, input.token) : eq(gatePass.id, input.gatePassId)));
   if (!ref) return refuse("not_found", byToken ? "This QR code doesn't match a gate pass at this garage." : "Gate pass not found.");
 
-  const jobRow = await lockJob(tx, g, ref.jobId);
+  const jobRow = await lockJob(tx, ctx, ref.jobId);
   const d = await findDeliveryForUpdate(tx, g, jobRow.id);
   const [pass] = await tx
     .select()
@@ -277,7 +277,7 @@ export async function verifyAtGate(tx: Tx, ctx: ServiceActor, input: { token: st
 /** RWR from the delivery screen, allowed until the gate pass is issued. */
 export async function returnWithoutRepairAtDelivery(tx: Tx, ctx: ServiceActor, jobId: string, input: { reason: RwrReason; note?: string | null }) {
   const g = ctx.garage.id;
-  const jobRow = await lockJob(tx, g, jobId);
+  const jobRow = await lockJob(tx, ctx, jobId);
   if (jobRow.stage !== "ready_for_delivery") throw new DeliveryError(`${jobRow.jobNumber} isn't waiting for delivery; it can't be returned from here.`);
   const d = await findDeliveryForUpdate(tx, g, jobId);
   if (d?.status === "gate_pass_issued") throw new DeliveryError(`A gate pass is issued for ${jobRow.jobNumber}. It can't be returned without repair now.`);
@@ -301,7 +301,7 @@ export async function returnWithoutRepairAtDelivery(tx: Tx, ctx: ServiceActor, j
  */
 export async function reopenFromDelivery(tx: Tx, ctx: ServiceActor & { access: Access }, jobId: string, reason: string) {
   const g = ctx.garage.id;
-  const jobRow = await lockJob(tx, g, jobId);
+  const jobRow = await lockJob(tx, ctx, jobId);
   if (jobRow.stage !== "ready_for_delivery") throw new DeliveryError(`${jobRow.jobNumber} isn't waiting for delivery.`);
   const d = await findDeliveryForUpdate(tx, g, jobId);
   if (d?.status === "gate_pass_issued") throw new DeliveryError(`A gate pass is issued for ${jobRow.jobNumber}. Its job card can't be reopened now.`);

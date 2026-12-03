@@ -11,6 +11,7 @@ import { issueReservedStock, releaseStock, reserveStock } from "@/server/invento
 import { documentTotals, lineAmounts } from "@/lib/money";
 import { fromMilli, toMilli } from "@/lib/quantity";
 import type { GarageContext } from "@/server/auth/session";
+import { inBranches, scopeOf, type RecordScope } from "@/server/db/record-scope";
 
 /*
  * Job card (work_order) core: creation, priced lines with stock reservation, and syncing a
@@ -75,11 +76,22 @@ function lineKey(l: { kind: string; partId?: string | null; garageServiceId?: st
   return `${l.kind}:${l.description.trim().toLowerCase()}`;
 }
 
-export async function lockWorkOrder(tx: Tx, garageId: string, id: string): Promise<WorkOrderRow> {
+/** Locks the record for this change. `scope`: the caller's context (garage and branches) or a garage id (record-scope.ts). */
+export async function lockWorkOrder(tx: Tx, scope: RecordScope, id: string): Promise<WorkOrderRow> {
+  const { garageId, branchIds } = scopeOf(scope);
   const [row] = await tx
     .select()
     .from(workOrder)
-    .where(and(eq(workOrder.id, id), eq(workOrder.garageId, garageId)))
+    .where(
+      and(
+        eq(workOrder.id, id),
+        eq(workOrder.garageId, garageId),
+        // A job card's branch is its visit's branch.
+        branchIds === null
+          ? undefined
+          : inArray(workOrder.jobId, tx.select({ id: job.id }).from(job).where(and(eq(job.garageId, garageId), inBranches(job.branchId, branchIds)))),
+      ),
+    )
     .for("update");
   if (!row) throw new WorkOrderError("This job card no longer exists.");
   return row;
@@ -293,7 +305,7 @@ function assertEditable(wo: WorkOrderRow) {
 /** Add lines to an open sheet (reserving stock for parts) and optional tasks. */
 export async function addWorkOrderLines(tx: Tx, ctx: Actor, woId: string, input: { lines: PricedLineDraft[]; tasks?: TaskDraft[] }) {
   const g = ctx.garage.id;
-  const wo = await lockWorkOrder(tx, g, woId);
+  const wo = await lockWorkOrder(tx, ctx, woId);
   assertEditable(wo);
   const j = await jobBranch(tx, g, wo.jobId);
   const lines = await resolveCatalogue(tx, g, input.lines);
@@ -317,7 +329,7 @@ export async function addWorkOrderLines(tx: Tx, ctx: Actor, woId: string, input:
 /** Remove an un-issued line, giving back its reservation. */
 export async function removeWorkOrderLine(tx: Tx, ctx: Actor, woId: string, lineId: string) {
   const g = ctx.garage.id;
-  const wo = await lockWorkOrder(tx, g, woId);
+  const wo = await lockWorkOrder(tx, ctx, woId);
   assertEditable(wo);
   const [line] = await tx.select().from(workOrderLine).where(and(eq(workOrderLine.id, lineId), eq(workOrderLine.workOrderId, woId)));
   if (!line) throw new WorkOrderError("That line is no longer on the job card.");
@@ -338,7 +350,7 @@ export async function removeWorkOrderLine(tx: Tx, ctx: Actor, woId: string, line
  */
 export async function syncWorkOrderLines(tx: Tx, ctx: Actor, woId: string, desired: PricedLineDraft[]) {
   const g = ctx.garage.id;
-  const wo = await lockWorkOrder(tx, g, woId);
+  const wo = await lockWorkOrder(tx, ctx, woId);
   assertEditable(wo);
   const j = await jobBranch(tx, g, wo.jobId);
   const want = await resolveCatalogue(tx, g, desired);
@@ -403,7 +415,7 @@ export async function syncWorkOrderLines(tx: Tx, ctx: Actor, woId: string, desir
 /** Try again to reserve pending part lines (e.g. after a PO receipt). Returns lines now fully held. */
 export async function retryPendingParts(tx: Tx, ctx: Actor, woId: string): Promise<number> {
   const g = ctx.garage.id;
-  const wo = await lockWorkOrder(tx, g, woId);
+  const wo = await lockWorkOrder(tx, ctx, woId);
   if (CLOSED_WO_STATUSES.includes(wo.status)) return 0;
   const j = await jobBranch(tx, g, wo.jobId);
   const pending = await tx
@@ -423,7 +435,7 @@ export async function retryPendingParts(tx: Tx, ctx: Actor, woId: string): Promi
 /** Fit every fully reserved part line: stock leaves the store (ledger: used_in_service). */
 export async function issueReservedParts(tx: Tx, ctx: Actor, woId: string): Promise<number> {
   const g = ctx.garage.id;
-  const wo = await lockWorkOrder(tx, g, woId);
+  const wo = await lockWorkOrder(tx, ctx, woId);
   const j = await jobBranch(tx, g, wo.jobId);
   const lines = await tx
     .select()

@@ -19,7 +19,7 @@ Better Auth 1.7 (`apps/garage/src/server/auth/auth.ts`), one instance per deploy
 | Refresh tokens | Not used (server sessions) | n/a |
 | Inactive accounts | Sign-in needs an active staff record (garage) or active admin record (console); re-checked on every request | Met |
 | Suspension invalidates sessions | Same transaction as the status change (G5) | Met |
-| MFA for privileged admins | TOTP + backup codes, mandatory for every console account; cannot be turned off; reset only by another Super Admin | Met for the console. Garage Admins: password only (F-21) |
+| MFA for privileged admins | TOTP + backup codes, mandatory for every console account; cannot be turned off; reset only by another Super Admin | Met for the console. Garage app: optional since 3 Dec (F-21): anyone can turn it on in My Profile; console admins' set-up stays the console's |
 
 ## Console-specific policies
 
@@ -34,7 +34,7 @@ Better Auth 1.7 (`apps/garage/src/server/auth/auth.ts`), one instance per deploy
 ## Open items
 
 - F-19: switch on self-service reset and email verification once Resend is configured.
-- F-21: decide whether Garage Admins get optional or required MFA.
+- F-21: decided (optional). Revisit making it required for Garage Admins once most have it on.
 - F-22: add a breached-password check (k-anonymity; sends a 5-character hash prefix to an external
   service, so it needs the owner's agreement).
 - Consider step-up (password or code within the last 5 minutes) for erase garage, plan deletion and

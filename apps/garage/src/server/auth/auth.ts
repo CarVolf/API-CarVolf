@@ -129,6 +129,11 @@ function createAuth() {
           // chose to trust skips the code for TRUSTED_DEVICE_DAYS (see the sign-in hook below).
           if (ctx.path === "/two-factor/disable") throw new APIError("FORBIDDEN", { message: MFA_CANT_DISABLE });
         }
+        if (policy.app === "garage" && ctx.path?.startsWith("/two-factor/")) {
+          // A CarVolf console admin's two-step sign-in belongs to the console (see consoleOwnsMfa).
+          const current = await getSessionFromCtx(ctx).catch(() => null);
+          if (current && (await consoleOwnsMfa(current.user.id))) throw new APIError("FORBIDDEN", { message: MFA_IN_CONSOLE });
+        }
         if (ctx.path !== "/sign-in/email") return;
         /*
          * Per-account sign-in limit (the rate limits above are per IP). The key is a hash of the
@@ -148,6 +153,13 @@ function createAuth() {
         const path = ctx.path ?? "";
         const returned = ctx.context.returned;
         const failed = returned instanceof APIError;
+
+        if (path === "/two-factor/disable" && !failed) {
+          // Only reachable where two-step sign-in is optional (the before hook refuses it otherwise).
+          const current = ctx.context.session;
+          if (current) await recordSecurityEventSafely({ event: "mfa_disabled", userId: current.user.id, headers: hookHeaders(ctx) });
+          return;
+        }
 
         if (path === "/two-factor/generate-backup-codes" && !failed) {
           const current = ctx.context.session;
@@ -177,7 +189,13 @@ function createAuth() {
 
         if (path !== "/sign-in/email") return;
         const created = ctx.context.newSession;
-        if (created && policy.mfa === "required" && (created.user as { twoFactorEnabled?: boolean | null }).twoFactorEnabled) {
+        if (created && policy.app === "garage" && (created.user as { twoFactorEnabled?: boolean | null }).twoFactorEnabled && (await consoleOwnsMfa(created.user.id))) {
+          // The console's code can't be checked here (see consoleOwnsMfa): this sign-in stays
+          // password-only, as before two-step sign-in came to the garage app. This hook runs before
+          // the two-factor plugin's, which reads this flag to decide whether to ask for a code.
+          (created.user as { twoFactorEnabled?: boolean | null }).twoFactorEnabled = false;
+        }
+        if (created && policy.mfa !== "off" && (created.user as { twoFactorEnabled?: boolean | null }).twoFactorEnabled) {
           if (await codeRequired(ctx)) {
             // Password right, and this account signs in with a code too. This hook runs before the
             // two-factor plugin's, which deletes this session and asks for the code; access is
@@ -202,10 +220,11 @@ function createAuth() {
       }),
     },
     plugins: [
-      ...(policy.mfa === "required"
+      ...(policy.mfa !== "off"
         ? [
             twoFactor({
-              issuer: "CarVolf Console",
+              // The name the authenticator app shows next to the code.
+              issuer: policy.app === "console" ? "CarVolf Console" : "CarVolf Garage",
               // The first code confirms the authenticator before two-step sign-in turns on.
               skipVerificationOnEnable: false,
               backupCodeOptions: { amount: 10, length: 10 },
@@ -243,6 +262,19 @@ async function codeRequired(ctx: HookCtx): Promise<boolean> {
 /** Endpoints that complete two-step sign-in with a code. */
 const MFA_VERIFY_PATHS = new Set(["/two-factor/verify-totp", "/two-factor/verify-backup-code"]);
 const MFA_CANT_DISABLE = "Two-step sign-in can't be turned off for CarVolf Console accounts.";
+const MFA_IN_CONSOLE = "Your two-step sign-in is managed in the CarVolf Console.";
+
+/**
+ * Whether this account is a CarVolf console admin (any status), whose two-step sign-in is the
+ * console's. Each app encrypts authenticator secrets with its own derived key (auth-secret.ts), so
+ * the garage app can't check a code the console set up, and setting one up here would overwrite
+ * the console's. The garage app therefore never asks such an account for a code, nor lets it change
+ * two-step sign-in; inviteAdmin clears any garage-made set-up when someone becomes a console admin.
+ */
+async function consoleOwnsMfa(userId: string): Promise<boolean> {
+  const [row] = await db.select({ id: schema.platformAdmin.id }).from(schema.platformAdmin).where(eq(schema.platformAdmin.userId, userId)).limit(1);
+  return Boolean(row);
+}
 
 type NewSession = { user: { id: string }; session: { token: string } };
 type HookCtx = Parameters<Parameters<typeof createAuthMiddleware>[0]>[0];

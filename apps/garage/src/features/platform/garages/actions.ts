@@ -63,6 +63,21 @@ export type InviteLink = { name: string; email: string; roleName: string; url: s
 
 const EXISTING_NOTE = "Already has a CarVolf password and signs in with it.";
 
+/**
+ * A set-password link signs in as that person until they use it, so only Super Admins see it
+ * (finding F-06, user decision 3 Dec 2026). Admins get where it was emailed, or, while email is off,
+ * a pointer to a Super Admin, who can resend the invite and pass the new link on.
+ */
+function inviteLinkFor(role: string, url: string, emailedTo: string | null): { url: string | null; message: string } {
+  if (role === "super_admin") return { url, message: linkNote(emailedTo) };
+  return {
+    url: null,
+    message: emailedTo
+      ? `Emailed to ${emailedTo}. The link works once and expires in 72 hours.`
+      : "Login created. Only a Super Admin can see set-password links: ask one to resend the invite and pass the link on.",
+  };
+}
+
 async function guard(opts: { superAdmin?: boolean } = {}): Promise<PlatformContext | ActionResult<never>> {
   try {
     return await assertPlatform("garages", opts);
@@ -93,7 +108,7 @@ export async function createGarageAction(
       if (!i.token) return { name: i.name, email: i.email, roleName: i.roleName, url: null, message: EXISTING_NOTE };
       const url = setPasswordUrl(garageAppUrl(), i.token, i.userId);
       const emailed = await emailInvite({ to: i.email, name: i.name, garageName: r.name, roleName: i.roleName, url });
-      return { name: i.name, email: i.email, roleName: i.roleName, url, message: linkNote(emailed ? i.email : null) };
+      return { name: i.name, email: i.email, roleName: i.roleName, ...inviteLinkFor(ctx.platform.role, url, emailed ? i.email : null) };
     }),
   );
   return {
@@ -298,7 +313,7 @@ export async function resendOwnerInvite(id: string): Promise<ActionResult<Invite
   const emailed = await emailInvite({ to: owner.email, name: owner.name, garageName: g?.name ?? null, roleName: "Garage Admin", url });
   return {
     ok: true,
-    data: { name: owner.name, email: owner.email ?? "", roleName: "Garage Admin", url, message: linkNote(emailed ? owner.email : null) },
+    data: { name: owner.name, email: owner.email ?? "", roleName: "Garage Admin", ...inviteLinkFor(ctx.platform.role, url, emailed ? owner.email : null) },
   };
 }
 

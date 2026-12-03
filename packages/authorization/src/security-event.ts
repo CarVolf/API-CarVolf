@@ -21,6 +21,8 @@ export const SECURITY_EVENTS = [
   "mfa_backup_code_used",
   /** New backup codes generated; the old ones stop working. */
   "mfa_backup_codes_regenerated",
+  /** Two-step sign-in turned off by the person themself, with their password (garage app, where it's optional). */
+  "mfa_disabled",
   /** "Trust this device" ticked with a code: that browser skips the code for 30 days. */
   "mfa_device_trusted",
   /** A Super Admin opened a garage in support mode (Open Garage). */

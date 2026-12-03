@@ -75,29 +75,79 @@ person's garage sessions in the same transaction (`revokeLostGarageAccess`, as `
 
 Not done by Claude: these change production infrastructure or handle credentials.
 
+## Fixed in the second pass (3 Dec 2026, after the owner's decisions)
+
+### F-05: branch scope on changes
+
+`apps/garage/src/server/db/record-scope.ts` adds `RecordScope`: a person's context (garage plus
+`ctx.branches`) or a bare garage id for system code. `lockJob` (jobs/service.ts), `lockWorkOrder`
+(job-sheets/service.ts) and `lockInvoice` (invoices/billing.ts) take it and add
+`branchId IN (their branches)` (work orders through their job). All 37 call sites in check-in,
+job cards, estimates, inspections, QC, delivery, RWR and invoices now pass the context. Garage Admins
+and staff without assignments carry every branch in `ctx.branches`, so nothing changes for them.
+Payments are per customer, not per branch, and stay garage-scoped. Not done: the guardrail that
+would flag a new lock helper without a branch filter.
+Test: `tests/integration/security-branch-scope.test.ts`.
+
+### F-06: owner set-password links for Super Admins only
+
+`createGarageAction` and `resendOwnerInvite` return the link to Super Admins only. An Admin sees
+where it was emailed, or, without email, that a Super Admin must resend it. Both apps.
+Test: `platform-garages.test.ts` → "shows the owner's set-password link to Super Admins only".
+
+### F-13: Blob URLs pinned to this project's store
+
+`inOurBlobStore` (storage.ts, both apps) accepts only `https://<storeId>.public.blob.vercel-storage.com`,
+the store id read from `BLOB_READ_WRITE_TOKEN` the way `@vercel/blob` reads it; no credentials or port.
+Test: `tests/unit/security-blob-host.test.ts`.
+
+### F-16: malformed ids
+
+`isUuid` and `GONE_RESULT` in `src/lib/validation.ts`; the 18 actions found, plus the two rating share
+actions, refuse a malformed id before any query with "This record no longer exists".
+Test: `tests/unit/security-id-checks.test.ts`. Debt: about ten older files still carry their own
+copy of the UUID regex.
+
+### F-18: rating links (decision: 1 day, lock, keep without login)
+
+Migration `0031_rating_link_expiry` adds `job_rating.expires_at` and `wrong_attempts` (additive,
+safe to apply on deploy). A link takes a rating for 24 hours, by the database clock; 10 wrong
+mobile-number answers lock it (counted under the row lock, so parallel guesses can't skip the
+limit). Sharing an expired or locked link again gives a new token and a new day; the old token stops
+working. Links made before this change have no expiry and count as expired: re-share to get a new
+one. Archived garages' links stop working. The page says when a link has expired. Review of the rest:
+token format checked, per-IP and per-link rate limits, one rating per visit. F-14 (share under the
+view right) and F-15 unchanged, as decided.
+Test: `ratings-owner-emails.test.ts` → "closes a rating link after a day or 10 wrong mobile numbers".
+
+### F-21: optional two-step sign-in on the garage app
+
+`sessionPolicy("garage").mfa` is now `"optional"`. The two-factor plugin runs on the garage app
+(issuer "CarVolf Garage"). Anyone in a garage can turn it on in My Profile and off again with their
+password (`mfa_disabled` in `security_event`). The sign-in form already handled the code step.
+CarVolf console admins are the exception: each app encrypts authenticator secrets with its own
+derived key, so the garage app can't check a code the console set up. The garage app therefore
+signs them in with the password as before, refuses `/two-factor/*` for them, and shows "Set in the
+CarVolf Console" in My Profile. `inviteAdmin` clears any garage-made set-up when someone becomes a
+console admin, so the console's required set-up takes over. Recovery for garage staff: backup codes;
+otherwise see `security-operations-guide.md`.
+Test: `tests/integration/security-mfa-garage.test.ts`. The mobile sign-in route
+(`/api/v1/auth/sign-in`, separate change) answers `two_factor_required` for such accounts.
+
 ## Not changed, and why
 
 | Finding | Reason |
 |---|---|
-| F-05 (rest): branch scope on writes | About 50 call sites across jobs, job cards, invoices, estimates, inspections, QC and delivery; ties in with the open G7 decision. Proposed design below |
-| F-06 owner invite link to Admins | Today the link is the only delivery channel (no email provider), and Admins onboard garages with the same links from the wizard. Restricting it changes onboarding: owner's decision (with G9) |
-| F-13, F-16, F-17 | Low impact; listed for a later pass |
-| F-14, F-15, F-18, F-21 | Product decisions |
+| F-14, F-15 | Kept by decision (3 Dec 2026) |
+| F-17 | `esbuild` via `drizzle-kit` tooling only; waits on a `drizzle-kit` release |
 | F-19 | Needs Resend (`RESEND_API_KEY`, `EMAIL_FROM`, verified domain) |
 | F-20 | scrypt is acceptable; switching needs a rehash migration |
 | F-24 RLS | See `database-security.md` |
 
-### Proposed design for F-05 (not implemented)
-
-Give the record loaders the context instead of a bare `garageId`: `lockJob(tx, ctx, id)` and the
-same for work orders, invoices, estimates, inspections, QC and gate passes, filtering
-`branchId IN ctx.branches` along with `garageId`. Garage Admins and (until G7 is decided) staff with
-no assignments keep every branch, so nothing changes for them. Extend the tenant-scope guardrail
-(`tests/guardrails/tenant-scan.ts`) to flag a lock helper without a branch filter, and add a
-branch-isolation integration test alongside `security-cross-tenant.test.ts`.
-
 ## Console copy (`apps/volfconsole`)
 
 Ported in the same change: `staff/rules.ts`, `lib/csv.ts`, `auth-form.tsx`, `next.config.ts`,
-`saveGarageDetails` guard, garage overview page, staff-rules unit test. Not deployed yet (production
+`saveGarageDetails` guard, garage overview page, staff-rules unit test; in the second pass,
+`server/auth/auth.ts` (two-step hooks), `storage.ts` (F-13), the F-06 link rule and the `inviteAdmin`
+reset. The console copy has no rating, customer or inventory code. Not deployed yet (production
 builds `apps/garage` for both hosts).

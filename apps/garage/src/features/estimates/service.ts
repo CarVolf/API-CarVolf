@@ -192,7 +192,7 @@ async function markSent(tx: Tx, ctx: ServiceActor, e: Pick<EstimateRow, "id" | "
  */
 export async function createEstimate(tx: Tx, ctx: ServiceActor, jobId: string, input: EstimateDraftInput, send = false) {
   const g = ctx.garage.id;
-  const j = await lockJob(tx, g, jobId);
+  const j = await lockJob(tx, ctx, jobId);
   assertJobOpen(j);
   const existing = await findCurrentEstimate(tx, g, jobId);
   if (existing) throw new EstimateError(`${j.jobNumber} already has estimate ${existing.number}. Open it to make changes.`);
@@ -218,7 +218,7 @@ export async function updateEstimate(tx: Tx, ctx: ServiceActor, estimateId: stri
   const g = ctx.garage.id;
   const e = await lockEstimate(tx, g, estimateId);
   assertCurrent(e);
-  const j = await lockJob(tx, g, e.jobId);
+  const j = await lockJob(tx, ctx, e.jobId);
   assertJobOpen(j);
 
   if (!editCreatesVersion(e.status)) {
@@ -256,7 +256,7 @@ export async function sendEstimate(tx: Tx, ctx: ServiceActor, estimateId: string
   const e = await lockEstimate(tx, g, estimateId);
   assertCurrent(e);
   if (e.status !== "draft") throw new EstimateError(`${estimateLabel(e.number, e.version)} has already been sent.`);
-  const j = await lockJob(tx, g, e.jobId);
+  const j = await lockJob(tx, ctx, e.jobId);
   assertJobOpen(j);
   const [{ n } = { n: 0 }] = await tx.select({ n: sql<number>`count(*)::int` }).from(estimateLine).where(eq(estimateLine.estimateId, e.id));
   if (!n) throw new EstimateError("Add at least one service, part or charge before sending.");
@@ -282,7 +282,7 @@ export async function approveEstimate(tx: Tx, ctx: ServiceActor, estimateId: str
   if (displayStatus(e, new Date()) === "expired") {
     throw new EstimateError(`${label} expired on ${formatDate(e.validUntil!)}. Revise it to confirm prices, then send it again.`);
   }
-  let j = await lockJob(tx, g, e.jobId);
+  let j = await lockJob(tx, ctx, e.jobId);
   assertJobOpen(j);
 
   const lines = await tx.select().from(estimateLine).where(eq(estimateLine.estimateId, e.id)).orderBy(asc(estimateLine.sortOrder));
@@ -357,7 +357,7 @@ export async function rejectEstimate(tx: Tx, ctx: ServiceActor, estimateId: stri
   const note = input.note?.trim() || null;
   if (input.reason === "other" && !note) throw new EstimateError("Add a note for the reason.");
   const label = estimateLabel(e.number, e.version);
-  const j = await lockJob(tx, g, e.jobId);
+  const j = await lockJob(tx, ctx, e.jobId);
   assertJobOpen(j);
 
   await tx.update(estimate).set({ status: "rejected", rejectionReason: input.reason, decidedAt: sql`now()`, updatedAt: sql`now()` }).where(eq(estimate.id, e.id));

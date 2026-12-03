@@ -20,6 +20,7 @@ import { adminCandidates, staffHeadcount } from "./queries";
 import { ADMIN_ROLE_KEY, adminChangeRefusal, atStaffLimit, breaksLastAdmin, canManageRole } from "./rules";
 import { staffSchema, type LoginLink, type StaffInput, type StaffValues } from "./schemas";
 import { limitByUser, RATE_LIMITS, tooManyMessage } from "@/server/rate-limit";
+import { isUuid, GONE_RESULT } from "@/lib/validation";
 
 function forbidden(err: unknown): ActionResult<never> {
   if (err instanceof ForbiddenError) return { ok: false, message: err.message };
@@ -208,6 +209,7 @@ export async function updateStaff(id: string, input: StaffInput): Promise<Action
 
 /** Deactivate (keeps history and assignments) or activate again. */
 export async function setStaffStatus(id: string, status: "active" | "disabled"): Promise<ActionResult> {
+  if (!isUuid(id)) return GONE_RESULT;
   let ctx;
   try {
     ctx = await assertCan("staff", "edit");
@@ -259,6 +261,7 @@ export async function setStaffStatus(id: string, status: "active" | "disabled"):
  * added again later.
  */
 export async function deleteStaff(id: string): Promise<ActionResult> {
+  if (!isUuid(id)) return GONE_RESULT;
   let ctx;
   try {
     ctx = await assertCan("staff", "delete");

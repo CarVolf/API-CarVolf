@@ -421,6 +421,24 @@ describe.skipIf(!url)("platform garages (integration)", () => {
     session.user = null;
   });
 
+  it("shows the owner's set-password link to Super Admins only (F-06)", async () => {
+    const r = await create(input({ owner: "link" }));
+    if (!r.ok) throw new Error(JSON.stringify(r));
+    const id = r.result.garageId;
+    const actions = await import("@/features/platform/garages/actions");
+    session.user = { id: adminId, name: "CarVolf Admin", email: `${adminId}@example.test` };
+    await db.update(schema.platformAdmin).set({ role: "admin", areas: ["garages"] }).where(eq(schema.platformAdmin.userId, adminId));
+    try {
+      const asAdmin = await actions.resendOwnerInvite(id);
+      expect(asAdmin).toMatchObject({ ok: true, data: { url: null, message: expect.stringMatching(/Super Admin/) } });
+    } finally {
+      await db.update(schema.platformAdmin).set({ role: "super_admin", areas: [] }).where(eq(schema.platformAdmin.userId, adminId));
+    }
+    const asSuper = await actions.resendOwnerInvite(id);
+    expect(asSuper).toMatchObject({ ok: true, data: { url: expect.stringContaining("token=") } });
+    session.user = null;
+  });
+
   it("archives a garage so nobody at it can sign in, then restores it unchanged", async () => {
     const r = await create(input({ owner: "archive" }));
     if (!r.ok) throw new Error(JSON.stringify(r));

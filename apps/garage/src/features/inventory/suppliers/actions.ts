@@ -9,6 +9,7 @@ import { can } from "@bms-carvolf/authorization/access";
 import { fieldErrorsFrom, type ActionResult } from "@/lib/action";
 import type { Tx } from "@/server/db/types";
 import { bankDetailsFrom, maskBankDetails, supplierSchema, type BankDetails, type SupplierInput, type SupplierValues } from "./schemas";
+import { isUuid, GONE_RESULT } from "@/lib/validation";
 
 const OPEN_PO_STATUSES = ["draft", "pending", "partially_received"] as const;
 
@@ -108,6 +109,7 @@ export async function createSupplier(input: SupplierInput): Promise<ActionResult
 }
 
 export async function updateSupplier(id: string, input: SupplierInput): Promise<ActionResult<{ id: string }>> {
+  if (!isUuid(id)) return GONE_RESULT;
   let ctx;
   try {
     ctx = await assertCan("inventory", "edit");
@@ -161,6 +163,7 @@ export async function updateSupplier(id: string, input: SupplierInput): Promise<
  * picker but stays on record, so those documents still name it.
  */
 export async function deleteSupplier(id: string): Promise<ActionResult> {
+  if (!isUuid(id)) return GONE_RESULT;
   let ctx;
   try {
     ctx = await assertCan("inventory", "delete");

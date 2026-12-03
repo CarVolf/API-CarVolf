@@ -325,8 +325,16 @@ Built-in roles behave as before (only Garage Admin holds Staff S in the template
 `security-role-escalation.test.ts`, `platform-garages.test.ts`, `security-cross-tenant.test.ts`, each
 seen failing with its fix removed.
 
-Waiting on a decision: F-05 for the other modules (with G7), F-06 owner invite link for Admins (with
-G9), F-14 rating links under a view right, F-15 linking an existing account, F-21 MFA for Garage Admins.
+Second pass, after the owner's decisions (3 Dec 2026):
+
+| Finding | Change |
+|---|---|
+| F-05 | Changes to job cards, work orders and invoices (and everything that loads them: check-in, estimates, inspections, QC, delivery, RWR) only in your own branches. Garage Admins and staff without assignments keep every branch (G7 unchanged) |
+| F-06 | Owner set-password links from the console: Super Admins only. Admins see where it was emailed |
+| F-18 | Rating links work for 1 day and lock after 10 wrong mobile numbers; sharing again gives a new link. Still no login (F-14, F-15 kept as they are) |
+| F-21 | Two-step sign-in is optional on the garage app: anyone turns it on or off (with their password) in My Profile. CarVolf console admins' two-step sign-in stays the console's, and becoming a console admin clears a garage-made one |
+
+Tests: `security-branch-scope`, `platform-garages`, `ratings-owner-emails`, `security-mfa-garage`.
 
 ### Mobile API sign-in (spike, 3 Dec 2026, not released)
 

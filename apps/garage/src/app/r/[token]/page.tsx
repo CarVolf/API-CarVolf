@@ -59,6 +59,11 @@ async function Rate({ params }: { params: Promise<{ token: string }> }) {
             You rated the service {p.submitted.service} of 5 and the garage {p.submitted.garage} of 5.
           </p>
         </section>
+      ) : p.closed ? (
+        <section role="status" className="rounded-xl border border-border bg-card p-5">
+          <h2 className="text-base font-semibold">This Link Has Expired</h2>
+          <p className="mt-1 text-sm text-muted-foreground">Rating links work for one day. Ask {p.garageName} to send a new one.</p>
+        </section>
       ) : (
         <RatingForm token={token} firstName={p.firstName} />
       )}

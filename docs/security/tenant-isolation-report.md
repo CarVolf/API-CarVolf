@@ -35,8 +35,10 @@ platform (CarVolf console staff). Reviewed 3 Dec 2026.
 
 - Reads: staff assigned to specific branches see only those branches' job cards, deliveries, QC and
   purchase orders. Garage Admins and staff with no assignments see every branch (G7, undecided).
-- Writes: **not enforced** except purchase orders (fixed 3 Dec). See F-05 and the proposed design in
-  `security-remediation-report.md`. This is within one garage; it never crosses tenants.
+- Writes: enforced (F-05, 3 Dec). Purchase orders check the branch, and `lockJob`, `lockWorkOrder`
+  and `lockInvoice` filter by the person's branches, so every change that loads a job, job card or
+  invoice through them (37 call sites) is limited the same way as reads. Payments belong to a customer,
+  not a branch, and are garage-scoped. Test: `security-branch-scope.test.ts`.
 
 ## Database layer
 

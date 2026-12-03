@@ -59,8 +59,8 @@ export async function submitQcCheck(tx: Tx, ctx: ServiceActor, input: QcSubmissi
   const items = normalise(input.items);
   const [ref] = await tx.select({ jobId: workOrder.jobId }).from(workOrder).where(and(eq(workOrder.id, input.workOrderId), eq(workOrder.garageId, g)));
   if (!ref) throw new WorkOrderError("This job card no longer exists.");
-  const jobRow = await lockJob(tx, g, ref.jobId);
-  const wo = await lockWorkOrder(tx, g, input.workOrderId);
+  const jobRow = await lockJob(tx, ctx, ref.jobId);
+  const wo = await lockWorkOrder(tx, ctx, input.workOrderId);
   if (wo.status !== "awaiting_qc") throw new QcError(`${wo.number} is ${WO_TAGS[wo.status].label.toLowerCase()}; only job cards awaiting QC can be checked.`);
   if (input.inspectorStaffId) {
     const [s] = await tx

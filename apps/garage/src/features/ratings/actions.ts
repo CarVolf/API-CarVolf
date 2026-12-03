@@ -8,6 +8,7 @@ import { qrSvg } from "@/features/vehicles/qr";
 import { ratingLinkFor } from "./service";
 import { emailRatingRequest } from "@/server/email/customer";
 import { limit, RATE_LIMITS, tooManyMessage } from "@/server/rate-limit";
+import { isUuid, GONE_RESULT } from "@/lib/validation";
 
 export type RatingShare = { url: string; qrSvg: string; whatsappUrl: string | null; submitted: boolean; customer: string; jobNumber: string };
 
@@ -21,6 +22,7 @@ function waNumber(phone: string | null | undefined): string | null {
 
 /** Completed Jobs → WhatsApp / Rating QR: the visit's rating link, its QR and a WhatsApp message. */
 export async function getRatingShare(jobId: string): Promise<ActionResult<RatingShare>> {
+  if (!isUuid(jobId)) return GONE_RESULT;
   let ctx;
   try {
     ctx = await assertCan("completed", "view");
@@ -57,6 +59,7 @@ export async function getRatingShare(jobId: string): Promise<ActionResult<Rating
 
 /** Completed Jobs → Email: send the customer the thank-you with the rating link. */
 export async function emailRatingLink(jobId: string): Promise<ActionResult<{ to: string }>> {
+  if (!isUuid(jobId)) return GONE_RESULT;
   let ctx;
   try {
     ctx = await assertCan("completed", "view");

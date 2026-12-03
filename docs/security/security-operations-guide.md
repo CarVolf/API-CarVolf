@@ -28,6 +28,7 @@ Column names follow `packages/database/src/schema/system.ts`; check there if a q
 | `sign_in_failed` from one network | > 50 in 15 min | scheduled query, or Sentry cron monitor |
 | `sign_in_throttled` for one account | any | same |
 | `mfa_failed` on a console account | 3 in 15 min | same |
+| `mfa_disabled` | every one (garage staff turning two-step off) | same |
 | `support_opened` | every one (low volume) | email to the owner |
 | `rate_limit.unavailable` log line | any | Vercel log drain / Sentry |
 | `security_event.write_failed` log line | any | same |
@@ -41,6 +42,8 @@ Sentry is wired in but off until `SENTRY_DSN` / `NEXT_PUBLIC_SENTRY_DSN` are set
 | A staff member leaves | Garage app → Staff → Deactivate (ends their garage sessions at once) |
 | A console admin leaves or a laptop is lost | Console → Admin Users → Disable (ends console sessions, forgets trusted devices) |
 | Admin lost their authenticator | Another Super Admin: Admin Users → Reset Two-Step Sign-In (reason required) |
+| Garage staff lost their authenticator and backup codes | No screen yet. In the Neon SQL Editor on `main`, after confirming who is asking: `delete from two_factor where user_id = '<id>'; update "user" set two_factor_enabled = false where id = '<id>';` They sign in with the password and can turn it on again. Note it in the ticket |
+| A customer's rating link expired or locked | Share it again from the completed job: a new link, valid for a day |
 | A garage stops paying / abuse | Console → Garage → Suspend (garage-app sessions of its staff end) |
 | `BETTER_AUTH_SECRET` may have leaked | Run `infrastructure/scripts/set-production-secrets.sh`, redeploy both projects. Everyone is signed out; TOTP secrets are encrypted with keys derived from it, so console admins must set up two-step sign-in again |
 | Database credential may have leaked | Neon Console → Roles → reset password of `neondb_owner` (and `carvolf_app` once it exists), update Vercel variables, redeploy. Output of `neonctl roles reset-password` prints the password: send it to `/dev/null` |

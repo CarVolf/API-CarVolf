@@ -27,7 +27,7 @@ are SameSite=Lax. "DAL" = `src/server/auth/session.ts`.
 | Garage settings | settings, numbering, branches, garage-profile (2), subscription | `assertCan(module, "settings" / …)` | Locked profile fields go to Pending Approvals |
 | Own account | change-password, profile, two-factor | signed-in session; password re-entry for MFA set-up | Rate-limited; audited in `security_event` |
 | Console | 18 files under `platform/**` | `assertPlatform(area, { superAdmin? })` | Super-Admin-only operations per `rbac-permission-matrix.md` §3, incl. locked garage details (fixed 3 Dec) |
-| Public | `staff/set-password-action`, `ratings/public-actions`, `platform/owner-emails/unsubscribe-actions` | token (hashed / HMAC), no session | Reviewed in G8: single use, expiry, per-IP and per-token limits |
+| Public | `staff/set-password-action`, `ratings/public-actions`, `platform/owner-emails/unsubscribe-actions` | token (hashed / HMAC), no session | Reviewed in G8: single use, expiry, per-IP and per-token limits. Rating links since F-18: 1-day expiry, lock after 10 wrong answers, archived garages refused |
 
 ## Threat checklist
 

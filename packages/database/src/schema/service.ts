@@ -357,6 +357,13 @@ export const jobRating = pgTable(
     garageRating: smallint(),
     comment: text(),
     submittedAt: tstz(),
+    /**
+     * When the shared link stops taking a rating: 1 day after it was shared (re-sharing an expired or
+     * locked link issues a new token). Null on links made before 3 Dec 2026, which count as expired.
+     */
+    expiresAt: tstz(),
+    /** Wrong mobile-number answers on this link; it locks at 10 (src/features/ratings/service.ts). */
+    wrongAttempts: smallint().notNull().default(0),
     ...timestamps,
   },
   (t) => [
