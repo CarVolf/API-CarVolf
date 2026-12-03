@@ -112,7 +112,11 @@ Never set in production or preview: `DEV_LOGIN_AUTOFILL`, `SEED_DEMO_USERS`, `SE
 - **Point-in-time restore**: restore the `main` branch, or create a new branch, as of any second inside the retention window.
 - **Branches**: copy-on-write copies of the database at a point in time, created in seconds. Use them for restore drills, for testing a risky migration against real data, and for investigating an incident without touching production. Branches with production data hold PII: give them the same access controls and delete them when done.
 
-## Development on Vercel Preview
+## Development
+
+**Local only since 3 Dec 2026.** Development is tested on your machine (`npm run dev`); nothing hosts it, so `development` pushes don't use Vercel's allowance. The hosted Preview described below is switched off by leaving `CARVOLF_DEPLOY` out of `cvbms-garage`'s Preview variables (the other variables are still there). To switch it back on, add `CARVOLF_DEPLOY=development` for Preview, branch `development`, and push.
+
+### Hosted Preview (switched off)
 
 Two environments, never mixed. `main` is production. `development` is testing and staging: since 3 Dec 2026 it deploys as a Vercel **Preview** of the garage project only, with its own database, so nothing there touches production. Work is committed and pushed to `development`, tested there, then merged into `main` to release. (Until 3 Dec 2026 development ran on Netlify; those sites are paused and the Netlify files were removed.)
 
