@@ -857,7 +857,7 @@ GST tax invoices and payment memos for jobs and counter sales (`/invoices`, modu
 | FR-118 | Print the invoice with a UPI Scan to Pay QR when the branch has a UPI ID | Invoices · V | Available (PR-076) |
 | FR-119 | Export invoices as CSV | Invoices · X | Available |
 | FR-120 | Credit notes and refunds | Invoices · D | Planned (PR-080) |
-| FR-121 | GSTR-1 export | Reports · X | Planned (PR-082) |
+| FR-121 | GSTR-1 export | Reports · X | Available (Reports → GST: tables 4A, 5, 7, 8, 12, 13 as offline-tool CSVs; 9B waits for credit notes) |
 | FR-122 | Tax summary by GST rate on the printed invoice | Invoices · V | Proposed (calculation exists, not printed) |
 | FR-123 | Invoice numbering by financial year | Settings | Proposed [Confirm] (BR-108) |
 
@@ -1416,7 +1416,7 @@ Today reporting is the Dashboard (section 1), stat cards on each list, RWR repor
 | FR-187 | Stat cards on list pages for the current period | Module · V | Available (PR-142) |
 | FR-188 | Printable RWR report for a period | RWR · V | Available |
 | FR-189 | Standard reports: sales, collections, GST summary, stock valuation, job turnaround | Reports · V / X | Planned (PR-143) |
-| FR-190 | GSTR-1 ready export | Reports · X | Planned (PR-082) |
+| FR-190 | GSTR-1 ready export | Reports · X | Available |
 | FR-191 | Document library of issued documents | Documents · V | Planned (PR-144) |
 | FR-192 | Activity log viewer | Activity Logs · V | Planned (PR-145) |
 | FR-193 | Scheduled email of reports | Reports · S | Proposed |

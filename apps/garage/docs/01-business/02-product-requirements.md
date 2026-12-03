@@ -330,7 +330,7 @@ Columns: **ID**, requirement, **Phase**, **Priority** (MoSCoW within its phase),
 | PR-079 | Issue document numbers with a prefix and running number, gap-free, per series | MVP | Must | Available |
 | PR-080 | Refunds and credit notes | Post-MVP | Should | Planned |
 | PR-081 | Collect customer payments online through a payment gateway | Future | Could | Proposed |
-| PR-082 | Export GST filing data (GSTR-1 ready) | Post-MVP | Should | Planned |
+| PR-082 | Export GST filing data (GSTR-1 ready) | Post-MVP | Should | Available |
 
 ### 9.9 Staff management (M9)
 

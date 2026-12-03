@@ -60,7 +60,11 @@ export default async function ReportPage({ params, searchParams }: Props) {
       <TabsRow
         filters={<ReportFilters period={s.filters.period} branch={s.filters.branch} activeBranchId={ctx.branch.id} branches={ctx.branches} periodic={def.periodic} />}
       />
-      <ReportView report={loaded} links={{ jobs: can(ctx.access, "job_sheets", "view"), parts: can(ctx.access, "inventory", "view") }} />
+      <ReportView
+        report={loaded}
+        links={{ jobs: can(ctx.access, "job_sheets", "view"), parts: can(ctx.access, "inventory", "view") }}
+        downloads={canReport(ctx.access, report, "export") ? { href: `/reports/${report}/export`, qs: s.qs } : null}
+      />
     </>
   );
 }
