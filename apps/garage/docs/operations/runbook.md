@@ -116,11 +116,11 @@ Never set in production or preview: `DEV_LOGIN_AUTOFILL`, `SEED_DEMO_USERS`, `SE
 
 The `staging` branch was named `staging` until 3 Dec 2026 (renamed on GitHub, Neon and Vercel).
 
-**Local only since 3 Dec 2026.** Staging is tested on your machine (`npm run dev`); nothing hosts it, so `staging` pushes don't use Vercel's allowance. The hosted Preview described below is switched off by leaving `CARVOLF_DEPLOY` out of `cvbms-garage`'s Preview variables (the other variables are still there). To switch it back on, add `CARVOLF_DEPLOY=staging` for Preview, branch `staging`, and push.
+**Hosted again since 3 Dec 2026.** Every push to `staging` that changes the garage app deploys a Preview at https://cvbms-garage.vercel.app against the staging database (after a few hours as local only). The switch is `CARVOLF_DEPLOY=staging` in `cvbms-garage`'s Preview variables for branch `staging`; delete that variable to go back to local only (the other variables can stay). The console is still tested locally.
 
-### Hosted Preview (switched off)
+### Hosted Preview
 
-Two environments, never mixed. `main` is production. `staging` is testing: until 3 Dec 2026 it deployed as a Vercel **Preview** of the garage project only, with its own database, so nothing there touches production. Work is committed and pushed to `staging`, tested there, then merged into `main` to release. (Before that it ran on Netlify; those sites are paused and the Netlify files were removed.)
+Two environments, never mixed. `main` is production. `staging` is testing: it deploys as a Vercel **Preview** of the garage project only, with its own database, so nothing there touches production. Work is committed and pushed to `staging`, tested there, then merged into `main` to release. (Before that it ran on Netlify; those sites are paused and the Netlify files were removed.)
 
 | Guard | Where |
 | --- | --- |
