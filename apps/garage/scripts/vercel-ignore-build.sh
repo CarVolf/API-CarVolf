@@ -2,20 +2,20 @@
 # Vercel "Ignored Build Step" (vercel.json → ignoreCommand). Exit 1 builds, exit 0 skips.
 # Two things build, and nothing else:
 # - production: the main branch (VERCEL_ENV=production), on both projects;
-# - development: Preview builds of the development branch, only on a project whose Preview
-#   environment for that branch sets CARVOLF_DEPLOY=development (cvbms-garage). That
-#   environment points at the development database (Neon branch development), never production.
-#   The console project has no such variable, so its development pushes are skipped.
+# - staging: Preview builds of the staging branch, only on a project whose Preview
+#   environment for that branch sets CARVOLF_DEPLOY=staging (cvbms-garage). That
+#   environment points at the staging database (Neon branch staging), never production.
+#   The console project has no such variable, so its staging pushes are skipped.
 # Any other preview (pull requests, other branches) is skipped: it would get no database.
 # A build then happens only when apps/garage, a shared package or the workspace files changed
 # (infrastructure/scripts/app-changed.sh).
 echo "ignore-build: VERCEL_ENV=${VERCEL_ENV:-unset} VERCEL_GIT_COMMIT_REF=${VERCEL_GIT_COMMIT_REF:-unset} CARVOLF_DEPLOY=${CARVOLF_DEPLOY:-unset}"
 if [ "${VERCEL_ENV:-}" = "production" ]; then
   kind=production
-elif [ "${VERCEL_ENV:-}" = "preview" ] && [ "${VERCEL_GIT_COMMIT_REF:-}" = "development" ] && [ "${CARVOLF_DEPLOY:-}" = "development" ]; then
-  kind=development
+elif [ "${VERCEL_ENV:-}" = "preview" ] && [ "${VERCEL_GIT_COMMIT_REF:-}" = "staging" ] && [ "${CARVOLF_DEPLOY:-}" = "staging" ]; then
+  kind=staging
 else
-  echo "ignore-build: neither production nor the development branch on a development-enabled project, skipping"
+  echo "ignore-build: neither production nor the staging branch on a staging-enabled project, skipping"
   exit 0
 fi
 root=$(git rev-parse --show-toplevel)

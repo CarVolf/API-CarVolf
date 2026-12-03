@@ -139,20 +139,20 @@ There are exactly two long-lived branches, one per environment:
 
 | Branch | Environment | Host | Database |
 |---|---|---|---|
-| `development` | Testing | Your machine (`npm run dev`); not hosted | Local database, or Neon `bms-carvolf` branch `development` |
+| `staging` | Testing | Your machine (`npm run dev`); not hosted | Local database, or Neon `bms-carvolf` branch `staging` |
 | `main` | Production | Vercel (team `carvolf`): `cvbms-garage`, `cvbms-volfconsole` | Neon `bms-carvolf`, branch `main` |
 
 The workflow:
 
-1. Commit and push to `development`.
+1. Commit and push to `staging`.
 2. Test locally (garage and console).
-3. Merge `development` into `main` with a pull request to release.
+3. Merge `staging` into `main` with a pull request to release.
 
-Vercel builds production from `main` only; `development`, other branches and pull requests are skipped (guard in `apps/garage/scripts/vercel-ignore-build.sh`). Each app rebuilds only when its folder, a shared package or the workspace files change (`infrastructure/scripts/app-changed.sh`).
+Vercel builds production from `main` only; `staging`, other branches and pull requests are skipped (guard in `apps/garage/scripts/vercel-ignore-build.sh`). Each app rebuilds only when its folder, a shared package or the workspace files change (`infrastructure/scripts/app-changed.sh`).
 
 ## CI
 
-GitHub Actions (`.github/workflows/ci.yml`) runs on every pull request and on pushes to `main` and `development`:
+GitHub Actions (`.github/workflows/ci.yml`) runs on every pull request and on pushes to `main` and `staging`:
 
 - **garage** and **volfconsole**, each against a throwaway Postgres 17: typecheck, lint, design rules, migrations, tests and a production build.
 - **shared packages**: package typecheck and tests, migration history check, and a check that the schema matches the committed migrations.

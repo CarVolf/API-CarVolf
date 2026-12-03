@@ -59,7 +59,7 @@
 | 3b | Still per-app: DB connection, `types.ts`, `sequence.ts` (need shared `env` and `@/lib/numbering`); `src/server/auth` (rewritten in phase 5); `globals.css`; `config/status.ts` (imports an app component); layout, forms and data-table components (import feature code); validators (Zod schemas live with each feature) | Later, as each is touched |
 | 4 | Console reconciliation: bring the garage repo's newer console code into `apps/volfconsole`, then remove `/admin` and `features/platform` from `apps/garage` (after the console Vercel project builds from `apps/volfconsole`) | Planned; changes what production serves |
 | 5 | Security domain split per the approved RBAC matrix (G1–G11): separate auth, MFA, support grants, session revocation, audit of auth events, tenant-isolation and authorization tests | Waiting on matrix approval |
-| 6 | Deployment cut-over to `BMS-CarVolf`: Netlify `development` first, then Vercel `cvbms-garage` / `cvbms-volfconsole` (console still built from `apps/garage` with `APP_SURFACE=console` until phase 4), backup, domain move, old projects kept as rollback. Runbook: `docs/deployment/phase-6-cutover.md` | Planned; needs you (dashboards) |
+| 6 | Deployment cut-over to `BMS-CarVolf`: Netlify `development` (now `staging`) first, then Vercel `cvbms-garage` / `cvbms-volfconsole` (console still built from `apps/garage` with `APP_SURFACE=console` until phase 4), backup, domain move, old projects kept as rollback. Runbook: `docs/deployment/phase-6-cutover.md` | Planned; needs you (dashboards) |
 | later | Postgres RLS on `garageId` tables as defence in depth; `apps/api` when a client needs it | Evaluate after phase 5 |
 
 ## Phase 2 notes

@@ -2,8 +2,8 @@
 # Runs before `next build` on Vercel (package.json "vercel-build"). It applies pending migrations
 # (drizzle/) so the database is ready before the new code goes live, on two kinds of build only:
 # - production (VERCEL_ENV=production): the production database;
-# - development: a Preview build of the development branch whose environment sets
-#   CARVOLF_DEPLOY=development, which points DATABASE_URL at the development database.
+# - staging: a Preview build of the staging branch whose environment sets
+#   CARVOLF_DEPLOY=staging, which points DATABASE_URL at the staging database.
 # Every other build skips. A failed migration fails the build, so the previous deployment keeps serving.
 #
 # Connection: Neon's direct (unpooled) URL. The Neon integration sets DATABASE_URL_UNPOOLED; a
@@ -13,10 +13,10 @@ set -eu
 
 if [ "${VERCEL_ENV:-}" = "production" ]; then
   target=production
-elif [ "${VERCEL_ENV:-}" = "preview" ] && [ "${VERCEL_GIT_COMMIT_REF:-}" = "development" ] && [ "${CARVOLF_DEPLOY:-}" = "development" ]; then
-  target=development
+elif [ "${VERCEL_ENV:-}" = "preview" ] && [ "${VERCEL_GIT_COMMIT_REF:-}" = "staging" ] && [ "${CARVOLF_DEPLOY:-}" = "staging" ]; then
+  target=staging
 else
-  echo "migrate: not production or the development branch (VERCEL_ENV=${VERCEL_ENV:-unset}), skipping"
+  echo "migrate: not production or the staging branch (VERCEL_ENV=${VERCEL_ENV:-unset}), skipping"
   exit 0
 fi
 # Both Vercel projects (garage app and console) build this repo and share one database. Only the
