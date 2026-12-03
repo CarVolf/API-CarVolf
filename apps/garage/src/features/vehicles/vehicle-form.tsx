@@ -20,15 +20,8 @@ import { registrationKey } from "@/lib/numbering";
 import { formatRegistration, isValidRegistration } from "@/lib/validation";
 import { checkRegistration, createVehicle, updateVehicle } from "./actions";
 import { OwnerPicker } from "./owner-picker";
-import {
-  FUEL_LABELS,
-  FUELS,
-  TRANSMISSION_LABELS,
-  TRANSMISSIONS,
-  vehicleSchema,
-  type OwnerOption,
-  type VehicleInput,
-} from "./schemas";
+import { fuelAndTransmission, optionChoices } from "./options";
+import { vehicleSchema, type OwnerOption, type VehicleInput } from "./schemas";
 import { NEW_TAB } from "@/lib/new-tab";
 
 const CUSTOM = "__custom__";
@@ -51,8 +44,7 @@ type BodyProps = {
 };
 
 const OTHER = { value: CUSTOM, label: "Other (not listed)" };
-const FUEL_OPTIONS = [{ value: "", label: "Not specified" }, ...FUELS.map((f) => ({ value: f, label: FUEL_LABELS[f] }))];
-const TRANSMISSION_OPTIONS = [{ value: "", label: "Not specified" }, ...TRANSMISSIONS.map((t) => ({ value: t, label: TRANSMISSION_LABELS[t] }))];
+const NOT_SPECIFIED = { value: "", label: "Not specified" };
 
 const eq = (a: string, b: string | undefined) => a.trim().toLowerCase() === (b ?? "").trim().toLowerCase();
 
@@ -113,9 +105,14 @@ function VehicleFormBody({ master, vehicleId, defaults, owner, onSaved, footer, 
   const variantOptions = useMemo(
     () =>
       modelChoice
-        ? [...variants.map((v) => ({ value: v.id, label: `${v.name} (${FUEL_LABELS[v.fuel]}, ${TRANSMISSION_LABELS[v.transmission]})` })), OTHER]
+        ? [...variants.map((v) => ({ value: v.id, label: `${v.name} (${fuelAndTransmission(master, v)})` })), OTHER]
         : [],
-    [variants, modelChoice],
+    [variants, modelChoice, master],
+  );
+  const fuelOptions = useMemo(() => [NOT_SPECIFIED, ...optionChoices(master.fuels, defaults?.fuel)], [master.fuels, defaults?.fuel]);
+  const transmissionOptions = useMemo(
+    () => [NOT_SPECIFIED, ...optionChoices(master.transmissions, defaults?.transmission)],
+    [master.transmissions, defaults?.transmission],
   );
 
   // Live duplicate check on the registration number.
@@ -291,7 +288,7 @@ function VehicleFormBody({ master, vehicleId, defaults, owner, onSaved, footer, 
                     value={field.value ?? ""}
                     onChange={(v) => field.onChange(v || undefined)}
                     onBlur={field.onBlur}
-                    options={FUEL_OPTIONS}
+                    options={fuelOptions}
                     placeholder="Not specified"
                   />
                 )}
@@ -309,7 +306,7 @@ function VehicleFormBody({ master, vehicleId, defaults, owner, onSaved, footer, 
                     value={field.value ?? ""}
                     onChange={(v) => field.onChange(v || undefined)}
                     onBlur={field.onBlur}
-                    options={TRANSMISSION_OPTIONS}
+                    options={transmissionOptions}
                     placeholder="Not specified"
                   />
                 )}

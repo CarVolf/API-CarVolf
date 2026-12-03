@@ -403,6 +403,40 @@ describe.skipIf(!url)("platform garages (integration)", () => {
     await expect(db.transaction((tx) => service.updateGarageDetails(tx, ctx, id, details({ gstin: validGstin(otherState) })))).rejects.toMatchObject({
       fieldErrors: { gstin: [expect.stringMatching(/registered in another state/)] },
     });
+
+    // Locked details print on tax invoices: an Admin with the Garages area can't change them.
+    const actions = await import("@/features/platform/garages/actions");
+    session.user = { id: adminId, name: "CarVolf Admin", email: `${adminId}@example.test` };
+    await db.update(schema.platformAdmin).set({ role: "admin", areas: ["garages"] }).where(eq(schema.platformAdmin.userId, adminId));
+    try {
+      const [unchanged] = await db.select().from(schema.garage).where(eq(schema.garage.id, id));
+      expect(await actions.saveGarageDetails(id, details({ legalName: "Someone Else Pvt Ltd" }))).toMatchObject({ ok: false, message: expect.stringMatching(/Only a Super Admin/) });
+      const [after] = await db.select().from(schema.garage).where(eq(schema.garage.id, id));
+      expect(after!.legalName).toBe(unchanged!.legalName);
+    } finally {
+      await db.update(schema.platformAdmin).set({ role: "super_admin", areas: [] }).where(eq(schema.platformAdmin.userId, adminId));
+    }
+    // A Super Admin still can.
+    expect(await actions.saveGarageDetails(id, details({ legalName: "Shree Ganesh Motors LLP" }))).toMatchObject({ ok: true });
+    session.user = null;
+  });
+
+  it("shows the owner's set-password link to Super Admins only (F-06)", async () => {
+    const r = await create(input({ owner: "link" }));
+    if (!r.ok) throw new Error(JSON.stringify(r));
+    const id = r.result.garageId;
+    const actions = await import("@/features/platform/garages/actions");
+    session.user = { id: adminId, name: "CarVolf Admin", email: `${adminId}@example.test` };
+    await db.update(schema.platformAdmin).set({ role: "admin", areas: ["garages"] }).where(eq(schema.platformAdmin.userId, adminId));
+    try {
+      const asAdmin = await actions.resendOwnerInvite(id);
+      expect(asAdmin).toMatchObject({ ok: true, data: { url: null, message: expect.stringMatching(/Super Admin/) } });
+    } finally {
+      await db.update(schema.platformAdmin).set({ role: "super_admin", areas: [] }).where(eq(schema.platformAdmin.userId, adminId));
+    }
+    const asSuper = await actions.resendOwnerInvite(id);
+    expect(asSuper).toMatchObject({ ok: true, data: { url: expect.stringContaining("token=") } });
+    session.user = null;
   });
 
   it("archives a garage so nobody at it can sign in, then restores it unchanged", async () => {

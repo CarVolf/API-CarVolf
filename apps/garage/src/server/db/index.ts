@@ -21,7 +21,7 @@ function createDb() {
   // Idle connections close after 10 s so serverless instances don't hold Neon connections open.
   const pool =
     globalForDb.pool ??
-    new Pool({ connectionString: strictSsl(env.DATABASE_URL), max: env.DB_POOL_MAX, idleTimeoutMillis: 10_000, connectionTimeoutMillis: 10_000 });
+    new Pool({ connectionString: strictSsl(env.DATABASE_APP_URL ?? env.DATABASE_URL), max: env.DB_POOL_MAX, idleTimeoutMillis: 10_000, connectionTimeoutMillis: 10_000 });
   if (env.NODE_ENV !== "production") globalForDb.pool = pool;
   return drizzle(pool, { schema, casing: "snake_case" });
 }

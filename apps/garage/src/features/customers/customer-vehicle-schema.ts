@@ -10,7 +10,7 @@ import {
   registrationNumber,
   requiredText,
 } from "@/lib/validation";
-import { FUELS, TRANSMISSIONS } from "@/features/vehicles/schemas";
+import { optionCode } from "@/features/vehicles/options";
 import { CHANNELS, GENDERS } from "./schemas";
 
 /*
@@ -72,14 +72,14 @@ export const newVehicleSchema = z.object({
   variant: optionalText(120),
   /** Set only when the variant was picked from the Vehicle Master. */
   variantId: optionalUuid,
-  fuel: z.enum(FUELS, { error: "Choose the fuel type." }),
+  fuel: optionCode("Choose the fuel type."),
   engineNo: z
     .string()
     .trim()
     .max(30)
     .optional()
     .transform((v) => (v ? v.toUpperCase() : undefined)),
-  transmission: z.enum(TRANSMISSIONS).optional().or(z.literal("").transform(() => undefined)),
+  transmission: optionCode("Choose a transmission from the list.").optional().or(z.literal("").transform(() => undefined)),
   colour: optionalText(40),
   year: z
     .string()

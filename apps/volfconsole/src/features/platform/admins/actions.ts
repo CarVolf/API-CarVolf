@@ -96,6 +96,12 @@ export async function inviteAdmin(input: InviteAdminInput): Promise<ActionResult
         ? `${v.email} already has a console account that is disabled. Enable it from the list instead.`
         : `${v.email} already has console access.`;
     }
+    if (found) {
+      // A garage-app set-up of two-step sign-in can't be checked by the console (each app has its own
+      // key), so it's cleared: the console then has them set it up at their first console sign-in.
+      const cleared = await tx.delete(twoFactor).where(eq(twoFactor.userId, userId)).returning({ id: twoFactor.id });
+      if (cleared.length) await tx.update(user).set({ twoFactorEnabled: false, updatedAt: new Date() }).where(eq(user.id, userId));
+    }
     // Contact details: a new login takes them; an existing login keeps what its owner set and only fills gaps.
     if (v.phone) await tx.update(user).set({ phone: v.phone }).where(found ? and(eq(user.id, userId), isNull(user.phone)) : eq(user.id, userId));
     if (v.recoveryEmail) await tx.update(user).set({ recoveryEmail: v.recoveryEmail }).where(found ? and(eq(user.id, userId), isNull(user.recoveryEmail)) : eq(user.id, userId));

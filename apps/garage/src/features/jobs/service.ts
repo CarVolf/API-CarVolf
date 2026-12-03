@@ -10,6 +10,7 @@ import { RWR_REASONS } from "@/config/checklists";
 import { releaseWorkOrderReservations } from "@/features/job-sheets/service";
 import { notify } from "@/features/notifications/notify";
 import { addJobEvent } from "./events";
+import { inBranches, scopeOf, type RecordScope } from "@/server/db/record-scope";
 
 /*
  * The visit. One job = one Job ID (CVG001_0142) from arrival to exit. Every function runs in
@@ -56,11 +57,13 @@ export function canMoveStage(from: JobStage, to: JobStage): boolean {
   return NEXT[from].includes(to);
 }
 
-export async function lockJob(tx: Tx, garageId: string, id: string): Promise<JobRow> {
+/** Locks the record for this change. `scope`: the caller's context (garage and branches) or a garage id (record-scope.ts). */
+export async function lockJob(tx: Tx, scope: RecordScope, id: string): Promise<JobRow> {
+  const { garageId, branchIds } = scopeOf(scope);
   const [row] = await tx
     .select()
     .from(job)
-    .where(and(eq(job.id, id), eq(job.garageId, garageId)))
+    .where(and(eq(job.id, id), eq(job.garageId, garageId), inBranches(job.branchId, branchIds)))
     .for("update");
   if (!row) throw new JobError("This job no longer exists.");
   return row;
@@ -213,7 +216,7 @@ const RWR_STAGE_OF: Partial<Record<JobStage, RwrStage>> = {
  * stock reservation on the job's sheets, marks open sheets RWR and moves the visit to RWR.
  */
 export async function returnWithoutRepair(tx: Tx, ctx: ServiceActor, jobId: string, input: { reason: RwrReason; note?: string | null }) {
-  const current = await lockJob(tx, ctx.garage.id, jobId);
+  const current = await lockJob(tx, ctx, jobId);
   const stage = RWR_STAGE_OF[current.stage];
   if (!stage) throw new JobError(`${current.jobNumber} is ${JOB_STAGE_TAGS[current.stage].label.toLowerCase()}; it can't be returned without repair.`);
   // Once the gate pass is out, the vehicle is on its way: no RWR from any screen.

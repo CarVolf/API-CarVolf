@@ -30,9 +30,11 @@ export type SessionPolicy = {
   cookieCacheMaxAge: number | null;
   /**
    * "required": every account signs in with a one-time code after the password, and an account
-   * without one set up can open nothing but the set-up page (G11). "off": password only.
+   * without one set up can open nothing but the set-up page (G11). "optional": each person may turn
+   * it on (and off again, with their password) in My Profile; accounts that have it on are asked
+   * for a code (finding F-21). "off": password only.
    */
-  mfa: "required" | "off";
+  mfa: "required" | "optional" | "off";
 };
 
 /** Where a console account without two-step sign-in set up is sent until it is. */
@@ -49,7 +51,8 @@ const GARAGE: SessionPolicy = {
   updateAge: DAY,
   absoluteMaxAge: null,
   cookieCacheMaxAge: 5 * MINUTE,
-  mfa: "off",
+  // Optional for now (owner decision, 3 Dec 2026): Garage Admins are encouraged, nobody is forced.
+  mfa: "optional",
 };
 
 /** Privileged staff: signed out after 30 minutes idle and after 12 hours in any case. */

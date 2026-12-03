@@ -10,7 +10,7 @@ import { TabsRow } from "@/components/layout/tabs-row";
 import { staffTabs } from "@/features/staff/staff-tabs";
 import { Card } from "@bms-carvolf/ui/card";
 import { getStaffHeadcount, listStaff, STAFF_SORT, staffFormOptions } from "@/features/staff/queries";
-import { atStaffLimit, canManageRole } from "@/features/staff/rules";
+import { ADMIN_ROLE_KEY, atStaffLimit, canManageRole } from "@/features/staff/rules";
 import { LOGIN_STATE_LABELS, LOGIN_STATES, STAFF_STATUS_LABELS, STAFF_STATUSES } from "@/features/staff/schemas";
 import { AddStaffButton } from "@/features/staff/staff-actions";
 import { StaffTable } from "@/features/staff/staff-table";
@@ -32,7 +32,7 @@ export default async function StaffPage({ searchParams }: PageProps<"/staff">) {
   const canCreate = can(ctx.access, "staff", "create");
   const settings = can(ctx.access, "staff", "settings");
   const atLimit = atStaffLimit(head.active, head.maxStaff);
-  const actor = { permissions: ctx.access.permissions, hasStaffSettings: settings };
+  const actor = { permissions: ctx.access.permissions, isGarageAdmin: ctx.staff?.roleKey === ADMIN_ROLE_KEY };
   const rights = { settings, assignableRoleIds: options.roles.filter((r) => canManageRole(actor, r.permissions)).map((r) => r.id) };
   const headline = [
     head.maxStaff != null ? `${head.active} / ${head.maxStaff} staff` : `${head.active} active staff`,

@@ -12,6 +12,7 @@ import { myProfile } from "./queries";
 import { adminDepartments } from "@/features/platform/console-settings/store";
 import { ChangePasswordForm, PersonalDetailsForm, ProfilePhoto, SignOutOthersButton } from "./profile-forms";
 import { GENDERS } from "./schemas";
+import { TwoFactorCard } from "./two-factor-card";
 
 /**
  * My Profile, for anyone signed in: garage staff in the garage app, CarVolf admins in the
@@ -119,6 +120,20 @@ export async function ProfileView({ ctx, place }: { ctx: AppContext; place: "gar
               />
             </CardContent>
           </Card>
+          {place === "garage" && !ctx.support && (
+            <Card>
+              <CardHeader>
+                <CardTitle>Two-Step Sign-In</CardTitle>
+              </CardHeader>
+              <CardContent>
+                {p.consoleAdmin ? (
+                  <p className="text-sm text-muted-foreground">Set in the CarVolf Console, with your console account.</p>
+                ) : (
+                  <TwoFactorCard email={p.email} enabled={p.twoFactorEnabled} />
+                )}
+              </CardContent>
+            </Card>
+          )}
           <Card>
             <CardHeader>
               <CardTitle>Devices</CardTitle>

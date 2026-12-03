@@ -1,26 +1,13 @@
 import { z } from "zod";
-import { FUELS, TRANSMISSIONS } from "@/features/vehicles/schemas";
+import { optionCode } from "@/features/vehicles/options";
 
 /*
  * Shared master data (platform console). Schemas run in the dialog (React Hook Form) and
  * again in the server action, so client and server validate the same way.
  */
 
-export { FUEL_LABELS, TRANSMISSION_LABELS, FUELS, TRANSMISSIONS } from "@/features/vehicles/schemas";
-
 export const MASTER_STATUSES = ["active", "inactive", "upcoming"] as const;
 export type MasterStatus = (typeof MASTER_STATUSES)[number];
-
-export const SEGMENTS = ["mass_market", "premium", "luxury", "performance", "ev", "other"] as const;
-export type Segment = (typeof SEGMENTS)[number];
-export const SEGMENT_LABELS: Record<Segment, string> = {
-  mass_market: "Mass Market",
-  premium: "Premium",
-  luxury: "Luxury",
-  performance: "Performance",
-  ev: "EV",
-  other: "Other",
-};
 
 /** Body types seen in the master (stored lower-case; the column is an open list). */
 export const BODY_TYPES = ["hatchback", "sedan", "crossover", "suv", "luxury suv", "muv", "pickup", "van", "coupe", "convertible", "sports car"] as const;
@@ -53,7 +40,7 @@ const gstRate = z.coerce.number().refine((v) => (GST_RATES as readonly number[])
 
 export const makeSchema = z.object({
   name: name("manufacturer name", 60),
-  segment: z.enum(SEGMENTS, { message: "Choose a segment." }),
+  segment: optionCode("Choose a segment."),
   country: optionalText(60, "Keep the country under 60 characters."),
   status,
 });
@@ -80,8 +67,8 @@ export type ModelInput = z.input<typeof modelSchema>;
 export const variantSchema = z.object({
   modelId: uuid("Choose the model."),
   name: name("variant name", 80),
-  fuel: z.enum(FUELS, { message: "Choose the fuel." }),
-  transmission: z.enum(TRANSMISSIONS, { message: "Choose the transmission." }),
+  fuel: optionCode("Choose the fuel."),
+  transmission: optionCode("Choose the transmission."),
   engineCc: z
     .string()
     .trim()
@@ -91,6 +78,25 @@ export const variantSchema = z.object({
   status,
 });
 export type VariantInput = z.input<typeof variantSchema>;
+
+// ---------- Vehicle options (fuel types, transmissions, segments) ----------
+
+export const VEHICLE_OPTION_KINDS = ["fuel", "transmission", "segment"] as const;
+export type VehicleOptionKind = (typeof VEHICLE_OPTION_KINDS)[number];
+
+export const vehicleOptionSchema = z.object({
+  name: name("name", 40),
+  status: z.enum(["active", "inactive"], { message: "Choose a status." }),
+});
+export type VehicleOptionInput = z.input<typeof vehicleOptionSchema>;
+
+/** "Plug-in Hybrid" → "plug_in_hybrid": the code stored on records, fixed once created. */
+export const optionCodeFrom = (name: string) =>
+  name
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "_")
+    .replace(/^_+|_+$/g, "")
+    .slice(0, 40);
 
 // ---------- Services ----------
 

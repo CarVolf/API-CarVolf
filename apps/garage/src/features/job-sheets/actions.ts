@@ -160,7 +160,7 @@ export async function createServiceOrder(input: CreateServiceOrderInput): Promis
           taxRate: l.chargedRate,
         })),
       });
-      await setJobStage(tx, ctx, await lockJob(tx, ctx.garage.id, visit.id), "in_service", "Moved to In Service");
+      await setJobStage(tx, ctx, await lockJob(tx, ctx, visit.id), "in_service", "Moved to In Service");
       await addJobEvent(tx, ctx, visit.id, "work_order_created", `Job Card ${wo.number} created`, { workOrderId: wo.id, source: "manual" });
       await logActivity(tx, ctx, { action: "create", entityType: "work_order", entityId: wo.id, summary: `Created Job Card ${wo.number} for ${veh.registrationNo} (${visit.jobNumber})` });
       return { id: wo.id, number: wo.number, jobNumber: visit.jobNumber, jobId: visit.id };

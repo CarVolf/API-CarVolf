@@ -41,8 +41,8 @@ async function lockSheet(tx: Tx, ctx: ServiceActor, woId: string): Promise<{ wo:
   const g = ctx.garage.id;
   const [ref] = await tx.select({ jobId: workOrder.jobId }).from(workOrder).where(and(eq(workOrder.id, woId), eq(workOrder.garageId, g)));
   if (!ref) throw new WorkOrderError("This job card no longer exists.");
-  const jobRow = await lockJob(tx, g, ref.jobId);
-  const wo = await lockWorkOrder(tx, g, woId);
+  const jobRow = await lockJob(tx, ctx, ref.jobId);
+  const wo = await lockWorkOrder(tx, ctx, woId);
   return { wo, job: jobRow };
 }
 

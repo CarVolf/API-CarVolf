@@ -107,7 +107,7 @@ export async function saveInvoiceDraft(tx: Tx, ctx: Actor, target: { invoiceId: 
   let existing: Awaited<ReturnType<typeof lockInvoice>> | null = null;
   let branchId: string;
   if ("invoiceId" in target) {
-    existing = await lockInvoice(tx, g, target.invoiceId);
+    existing = await lockInvoice(tx, ctx, target.invoiceId);
     if (existing.status !== "draft") throw new InvoiceError(`${existing.number ?? "This invoice"} is ${existing.status}; it can't change. Void it and reissue to correct it.`);
     branchId = existing.branchId;
   } else {
@@ -223,7 +223,7 @@ async function counterSaleParts(tx: Tx, invoiceId: string) {
  */
 export async function issueDraftInvoice(tx: Tx, ctx: Actor, id: string, opts: { dueDate?: string | null } = {}): Promise<{ number: string }> {
   const g = ctx.garage.id;
-  const inv = await lockInvoice(tx, g, id);
+  const inv = await lockInvoice(tx, ctx, id);
   const r = await issueInvoice(tx, ctx, id, opts);
   if (!inv.jobId) {
     for (const l of await counterSaleParts(tx, id)) {
@@ -246,7 +246,7 @@ export async function issueDraftInvoice(tx: Tx, ctx: Actor, id: string, opts: { 
 /** Void (billing.voidInvoice) and, for a counter sale, put its parts back in the branch store. */
 export async function voidAndRestock(tx: Tx, ctx: Actor, id: string, reason: string): Promise<{ number: string; restocked: number }> {
   const g = ctx.garage.id;
-  const inv = await lockInvoice(tx, g, id);
+  const inv = await lockInvoice(tx, ctx, id);
   await voidInvoice(tx, ctx, id, reason);
   let restocked = 0;
   if (!inv.jobId) {
@@ -269,7 +269,7 @@ export async function voidAndRestock(tx: Tx, ctx: Actor, id: string, reason: str
  */
 export async function reissueInvoice(tx: Tx, ctx: Actor, voidedId: string): Promise<{ id: string }> {
   const g = ctx.garage.id;
-  const old = await lockInvoice(tx, g, voidedId);
+  const old = await lockInvoice(tx, ctx, voidedId);
   if (old.status !== "void") throw new InvoiceError("Only a voided invoice can be reissued.");
   if (!old.jobId) throw new InvoiceError("Counter sales aren't reissued. Create a new counter sale instead.");
   await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`invoice:${old.jobId}`}))`);

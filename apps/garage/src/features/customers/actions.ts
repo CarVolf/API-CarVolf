@@ -9,6 +9,7 @@ import { assertCan, ForbiddenError } from "@/server/auth/session";
 import { fieldErrorsFrom, type ActionResult } from "@/lib/action";
 import { customerSchema, type CustomerInput } from "./schemas";
 import { findCustomersByPhone } from "./queries";
+import { isUuid, GONE_RESULT } from "@/lib/validation";
 
 /**
  * Reference pattern for module actions:
@@ -78,6 +79,7 @@ export async function createCustomer(input: CustomerInput): Promise<ActionResult
 }
 
 export async function updateCustomer(id: string, input: CustomerInput): Promise<ActionResult<{ id: string } | Duplicate>> {
+  if (!isUuid(id)) return GONE_RESULT;
   let ctx;
   try {
     ctx = await assertCan("customers", "edit");
@@ -113,6 +115,7 @@ export async function updateCustomer(id: string, input: CustomerInput): Promise<
 
 /** Archive (soft delete). Blocked while the customer has a vehicle in the workshop. */
 export async function archiveCustomer(id: string): Promise<ActionResult> {
+  if (!isUuid(id)) return GONE_RESULT;
   let ctx;
   try {
     ctx = await assertCan("customers", "delete");

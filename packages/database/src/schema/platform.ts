@@ -1,5 +1,5 @@
 import { boolean, index, integer, jsonb, pgTable, primaryKey, smallint, text, uniqueIndex, uuid, type AnyPgColumn } from "drizzle-orm/pg-core";
-import { masterStatus, platformAdminRole, recordStatus, vehicleSegment, fuelType, transmission } from "./enums";
+import { masterStatus, platformAdminRole, recordStatus } from "./enums";
 import { money, pk, qty, rateBp, timestamps, tstz } from "./_columns";
 import { user } from "./auth";
 
@@ -150,10 +150,31 @@ export const city = pgTable(
 
 // ---------- Vehicle master ----------
 
+/*
+ * Option lists for vehicles (Master DB → Vehicle Master → Options). Records store the `code`
+ * (petrol, amt, mass_market), which never changes once created; Super Admins edit the name,
+ * order and status. A code in use can't be deleted (ON DELETE RESTRICT); set it Inactive.
+ */
+const vehicleOptionColumns = () => ({
+  id: pk(),
+  code: text().notNull().unique(),
+  name: text().notNull().unique(),
+  sortOrder: smallint().notNull().default(0),
+  status: masterStatus().notNull().default("active"),
+  ...timestamps,
+});
+
+export const fuelMaster = pgTable("fuel_master", vehicleOptionColumns());
+export const transmissionMaster = pgTable("transmission_master", vehicleOptionColumns());
+export const vehicleSegmentMaster = pgTable("vehicle_segment_master", vehicleOptionColumns());
+
 export const vehicleMake = pgTable("vehicle_make", {
   id: pk(),
   name: text().notNull().unique(),
-  segment: vehicleSegment().notNull().default("mass_market"),
+  segment: text()
+    .notNull()
+    .default("mass_market")
+    .references(() => vehicleSegmentMaster.code, { onDelete: "restrict", onUpdate: "cascade" }),
   country: text(),
   logoKey: text(),
   status: masterStatus().notNull().default("active"),
@@ -184,8 +205,12 @@ export const vehicleVariant = pgTable(
       .notNull()
       .references(() => vehicleModel.id, { onDelete: "restrict" }),
     name: text().notNull(), // trim, e.g. "SX(O) Diesel AT"
-    fuel: fuelType().notNull(),
-    transmission: transmission().notNull(),
+    fuel: text()
+      .notNull()
+      .references(() => fuelMaster.code, { onDelete: "restrict", onUpdate: "cascade" }),
+    transmission: text()
+      .notNull()
+      .references(() => transmissionMaster.code, { onDelete: "restrict", onUpdate: "cascade" }),
     engineCc: integer(),
     batteryKwh: integer(),
     status: masterStatus().notNull().default("active"),

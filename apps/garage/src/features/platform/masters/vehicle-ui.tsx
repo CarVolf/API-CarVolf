@@ -15,7 +15,8 @@ import { Input } from "@bms-carvolf/ui/input";
 import { formatNumber } from "@bms-carvolf/utils/format";
 import { deleteMake, deleteModel, deleteVariant, saveMake, saveModel, saveVariant } from "./vehicle-actions";
 import type { MakeRow, ModelRow, VariantRow, VehicleMasterPickers } from "./vehicle-queries";
-import { BODY_TYPES, bodyTypeLabel, FUEL_LABELS, FUELS, makeSchema, MASTER_STATUSES, modelSchema, SEGMENT_LABELS, SEGMENTS, TRANSMISSION_LABELS, TRANSMISSIONS, variantSchema, type MakeInput, type ModelInput, type VariantInput } from "./schemas";
+import { optionChoices } from "@/features/vehicles/options";
+import { BODY_TYPES, bodyTypeLabel, makeSchema, MASTER_STATUSES, modelSchema, variantSchema, type MakeInput, type ModelInput, type VariantInput } from "./schemas";
 import { Presence } from "@bms-carvolf/ui/presence";
 import { PresenceFor } from "@bms-carvolf/ui/presence-for";
 import { DeleteDialog, FormDialog, RowActions, useEditing, useSave, type RemoveTarget } from "./ui-kit";
@@ -23,10 +24,7 @@ import { masterStatus } from "@/config/status";
 import { ClearFiltersButton } from "@/components/data-table/clear-filters";
 
 const STATUS_OPTIONS = MASTER_STATUSES.map((s) => ({ value: s, label: masterStatus[s].label }));
-const SEGMENT_OPTIONS = SEGMENTS.map((s) => ({ value: s, label: SEGMENT_LABELS[s] }));
 const BODY_OPTIONS = [{ value: "", label: "Not specified" }, ...BODY_TYPES.map((b) => ({ value: b, label: bodyTypeLabel(b) }))];
-const FUEL_OPTIONS = FUELS.map((f) => ({ value: f, label: FUEL_LABELS[f] }));
-const TX_OPTIONS = TRANSMISSIONS.map((t) => ({ value: t, label: TRANSMISSION_LABELS[t] }));
 
 const StatusTag = ({ status }: { status: keyof typeof masterStatus }) => <StatusBadge tone={masterStatus[status].color}>{masterStatus[status].label}</StatusBadge>;
 const Count = ({ n, href }: { n: number; href?: string }) =>
@@ -40,10 +38,11 @@ const Count = ({ n, href }: { n: number; href?: string }) =>
 
 // ---------- Dialogs ----------
 
-function MakeDialog({ row, open, onClose }: { row: MakeRow | null; open: boolean; onClose: () => void }) {
+function MakeDialog({ row, pickers, open, onClose }: { row: MakeRow | null; pickers: VehicleMasterPickers; open: boolean; onClose: () => void }) {
+  const segmentOptions = useMemo(() => optionChoices(pickers.segments, row?.segment), [pickers.segments, row?.segment]);
   const form = useForm<MakeInput>({
     resolver: zodResolver(makeSchema, undefined, { raw: true }) as never,
-    defaultValues: row ? { name: row.name, segment: row.segment, country: row.country ?? "", status: row.status } : { name: "", segment: "mass_market", country: "", status: "active" },
+    defaultValues: row ? { name: row.name, segment: row.segment, country: row.country ?? "", status: row.status } : { name: "", segment: pickers.segments.find((o) => o.active)?.code ?? "", country: "", status: "active" },
   });
   const { register, handleSubmit, control, formState, setError } = form;
   const e = formState.errors;
@@ -63,7 +62,7 @@ function MakeDialog({ row, open, onClose }: { row: MakeRow | null; open: boolean
       </FormField>
       <div className="grid gap-4 sm:grid-cols-2">
         <FormField label="Segment" required error={e.segment?.message}>
-          {(p) => <FormSelect {...p} control={control} name="segment" options={SEGMENT_OPTIONS} />}
+          {(p) => <FormSelect {...p} control={control} name="segment" options={segmentOptions} />}
         </FormField>
         <FormField label="Country" error={e.country?.message}>
           {(p) => <Input {...p} {...register("country")} placeholder="India" autoComplete="off" />}
@@ -120,11 +119,13 @@ function ModelDialog({ row, pickers, defaultMakeId, open, onClose }: { row: Mode
 
 function VariantDialog({ row, pickers, defaultModelId, open, onClose }: { row: VariantRow | null; pickers: VehicleMasterPickers; defaultModelId?: string; open: boolean; onClose: () => void }) {
   const modelOptions = useMemo(() => pickers.models.map((m) => ({ value: m.id, label: `${m.makeName} ${m.name}` })), [pickers.models]);
+  const fuelOptions = useMemo(() => optionChoices(pickers.fuels, row?.fuel), [pickers.fuels, row?.fuel]);
+  const txOptions = useMemo(() => optionChoices(pickers.transmissions, row?.transmission), [pickers.transmissions, row?.transmission]);
   const form = useForm<VariantInput>({
     resolver: zodResolver(variantSchema, undefined, { raw: true }) as never,
     defaultValues: row
       ? { modelId: row.modelId, name: row.name, fuel: row.fuel, transmission: row.transmission, engineCc: row.engineCc ? String(row.engineCc) : "", status: row.status }
-      : { modelId: defaultModelId ?? "", name: "", fuel: "petrol", transmission: "manual", engineCc: "", status: "active" },
+      : { modelId: defaultModelId ?? "", name: "", fuel: pickers.fuels.find((o) => o.active)?.code ?? "", transmission: pickers.transmissions.find((o) => o.active)?.code ?? "", engineCc: "", status: "active" },
   });
   const { register, handleSubmit, control, formState, setError } = form;
   const e = formState.errors;
@@ -147,10 +148,10 @@ function VariantDialog({ row, pickers, defaultModelId, open, onClose }: { row: V
       </FormField>
       <div className="grid gap-4 sm:grid-cols-2">
         <FormField label="Fuel" required error={e.fuel?.message}>
-          {(p) => <FormSelect {...p} control={control} name="fuel" options={FUEL_OPTIONS} />}
+          {(p) => <FormSelect {...p} control={control} name="fuel" options={fuelOptions} />}
         </FormField>
         <FormField label="Transmission" required error={e.transmission?.message}>
-          {(p) => <FormSelect {...p} control={control} name="transmission" options={TX_OPTIONS} />}
+          {(p) => <FormSelect {...p} control={control} name="transmission" options={txOptions} />}
         </FormField>
         <FormField label="Engine (cc)" error={e.engineCc?.message}>
           {(p) => <Input {...p} {...register("engineCc")} inputMode="numeric" maxLength={5} placeholder="1197" className="tabular-nums" />}
@@ -182,7 +183,7 @@ export function AddVehicleMasterButton({
         <Plus />
         {label}
       </Button>
-      {kind === "make" && <Presence open={open}>{(o) => <MakeDialog row={null} open={o} onClose={() => setOpen(false)} />}</Presence>}
+      {kind === "make" && <Presence open={open}>{(o) => <MakeDialog row={null} pickers={pickers} open={o} onClose={() => setOpen(false)} />}</Presence>}
       {kind === "model" && <Presence open={open}>{(o) => <ModelDialog row={null} pickers={pickers} defaultMakeId={defaultParentId} open={o} onClose={() => setOpen(false)} />}</Presence>}
       {kind === "variant" && <Presence open={open}>{(o) => <VariantDialog row={null} pickers={pickers} defaultModelId={defaultParentId} open={o} onClose={() => setOpen(false)} />}</Presence>}
     </>
@@ -210,12 +211,12 @@ function modelRemoval(r: ModelRow): RemoveTarget {
   return { id: r.id, label, description: r.variants ? `Its ${counted(r.variants, "variant")} are deleted with it. No garage vehicle uses them. This can't be undone.` : "It has no variants and no part fits, so nothing else changes. This can't be undone." };
 }
 
-export function MakesTable({ rows, filtered }: { rows: MakeRow[]; filtered: boolean }) {
+export function MakesTable({ rows, filtered, pickers }: { rows: MakeRow[]; filtered: boolean; pickers: VehicleMasterPickers }) {
   const { editing, setEditing, removing, setRemoving } = useEditing<MakeRow>();
   const columns = useMemo<Columns<MakeRow>>(
     () => [
       makeCol.accessor("name", { header: "Manufacturer", cell: ({ row }) => <span className="text-sm font-medium">{row.original.name}</span> }),
-      makeCol.accessor("segment", { header: "Segment", cell: ({ row }) => SEGMENT_LABELS[row.original.segment] }),
+      makeCol.accessor("segment", { header: "Segment", cell: ({ row }) => row.original.segmentName }),
       makeCol.accessor("country", { header: "Country", cell: ({ row }) => row.original.country ?? "—" }),
       makeCol.accessor("models", { header: "Models", cell: ({ row }) => <Count n={row.original.models} href={`/admin/master/vehicles/models?make=${row.original.id}`} /> }),
       makeCol.accessor("variants", { header: "Variants", cell: ({ row }) => <Count n={row.original.variants} href={`/admin/master/vehicles/variants?make=${row.original.id}`} /> }),
@@ -258,7 +259,7 @@ export function MakesTable({ rows, filtered }: { rows: MakeRow[]; filtered: bool
           )
         }
       />
-      <PresenceFor value={editing}>{(row, o) => <MakeDialog row={row === "new" ? null : row} open={o} onClose={() => setEditing(null)} />}</PresenceFor>
+      <PresenceFor value={editing}>{(row, o) => <MakeDialog row={row === "new" ? null : row} pickers={pickers} open={o} onClose={() => setEditing(null)} />}</PresenceFor>
       <DeleteDialog
         target={removing}
         noun="manufacturer"
@@ -353,8 +354,8 @@ export function VariantsTable({ rows, filtered, pickers }: { rows: VariantRow[];
           </div>
         ),
       }),
-      variantCol.accessor("fuel", { header: "Fuel", cell: ({ row }) => FUEL_LABELS[row.original.fuel] }),
-      variantCol.accessor("transmission", { header: "Transmission", cell: ({ row }) => TRANSMISSION_LABELS[row.original.transmission] }),
+      variantCol.accessor("fuel", { header: "Fuel", cell: ({ row }) => row.original.fuelName }),
+      variantCol.accessor("transmission", { header: "Transmission", cell: ({ row }) => row.original.transmissionName }),
       variantCol.accessor("engineCc", { header: "Engine", cell: ({ row }) => (row.original.engineCc ? `${formatNumber(row.original.engineCc)} cc` : "—") }),
       variantCol.accessor("vehicles", { header: "Vehicles", cell: ({ row }) => <Count n={row.original.vehicles} /> }),
       variantCol.accessor("status", { header: "Status", cell: ({ row }) => <StatusTag status={row.original.status} /> }),

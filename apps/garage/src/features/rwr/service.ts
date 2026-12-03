@@ -70,7 +70,7 @@ export async function updateFollowUp(tx: Tx, ctx: ServiceActor, caseId: string, 
 export async function markHandedBack(tx: Tx, ctx: ServiceActor, caseId: string) {
   const c = await lockCase(tx, ctx.garage.id, caseId);
   if (c.handedBackAt) throw new RwrError(`${c.jobNumber} was already handed back.`);
-  const current = await lockJob(tx, ctx.garage.id, c.jobId);
+  const current = await lockJob(tx, ctx, c.jobId);
   await tx.update(rwrCase).set({ handedBackAt: sql`now()`, updatedAt: sql`now()` }).where(eq(rwrCase.id, c.id));
   if (!current.closedAt) {
     await tx

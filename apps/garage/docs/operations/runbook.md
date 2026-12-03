@@ -116,21 +116,21 @@ Never set in production or preview: `DEV_LOGIN_AUTOFILL`, `SEED_DEMO_USERS`, `SE
 
 The `staging` branch was named `staging` until 3 Dec 2026 (renamed on GitHub, Neon and Vercel).
 
-**Local only since 3 Dec 2026.** Staging is tested on your machine (`npm run dev`); nothing hosts it, so `staging` pushes don't use Vercel's allowance. The hosted Preview described below is switched off by leaving `CARVOLF_DEPLOY` out of `cvbms-garage`'s Preview variables (the other variables are still there). To switch it back on, add `CARVOLF_DEPLOY=staging` for Preview, branch `staging`, and push.
+**Hosted again since 3 Dec 2026.** Every push to `staging` that changes the garage app deploys a Preview at https://cvbms-garage.vercel.app against the staging database (after a few hours as local only). The console has its own staging Preview at https://cvbms-volfconsole.vercel.app (since 3 Dec 2026), on the same staging database. The switch on each project is `CARVOLF_DEPLOY=staging` in its Preview variables for branch `staging`; delete it to stop hosting that app's staging (the other variables can stay).
 
-### Hosted Preview (switched off)
+### Hosted Preview
 
-Two environments, never mixed. `main` is production. `staging` is testing: until 3 Dec 2026 it deployed as a Vercel **Preview** of the garage project only, with its own database, so nothing there touches production. Work is committed and pushed to `staging`, tested there, then merged into `main` to release. (Before that it ran on Netlify; those sites are paused and the Netlify files were removed.)
+Two environments, never mixed. `main` is production. `staging` is testing: it deploys as a Vercel **Preview** of the garage project only, with its own database, so nothing there touches production. Work is committed and pushed to `staging`, tested there, then merged into `main` to release. (Before that it ran on Netlify; those sites are paused and the Netlify files were removed.)
 
 | Guard | Where |
 | --- | --- |
 | Vercel builds production from `main` and a Preview from `staging`; other branches and pull requests are skipped | `scripts/vercel-ignore-build.sh` |
-| Only a project whose Preview environment for `staging` sets `CARVOLF_DEPLOY=staging` builds that branch, so the console project skips it | `scripts/vercel-ignore-build.sh` |
-| Staging migrations run only on that Preview build, against the staging database | `scripts/vercel-migrate.sh` |
+| Only a project whose Preview environment for `staging` sets `CARVOLF_DEPLOY=staging` builds that branch (both projects do) | `scripts/vercel-ignore-build.sh` |
+| Staging migrations run only on the garage project's Preview build, against the staging database; the console build skips them so the two never race | `scripts/vercel-migrate.sh` |
 | Staging uses a separate Neon branch with demo data, never production data | Preview variables scoped to the `staging` branch |
 | Only members of the Vercel team can open the Preview | Vercel Authentication (Deployment Protection) |
 
-**Address.** https://cvbms-garage.vercel.app, assigned to the `staging` branch under the project's Domains. Each deployment also gets its own URL, but sign-in works only on this one because `BETTER_AUTH_URL` names it. Production uses only garage.carvolf.com. The console is not deployed for staging; run it locally against the staging database.
+**Address.** https://cvbms-garage.vercel.app, assigned to the `staging` branch under the project's Domains. Each deployment also gets its own URL, but sign-in works only on this one because `BETTER_AUTH_URL` names it. Production uses only garage.carvolf.com. The console's staging address is https://cvbms-volfconsole.vercel.app (assigned to `staging` on project `cvbms-volfconsole`); production uses only volfconsole.carvolf.com.
 
 **Database (done 2 Dec 2026).** Neon project `bms-carvolf` (Singapore, `aws-ap-southeast-1`, the nearest Neon region to Vercel's `bom1`). Branch `main` is production; branch `staging` is this environment's database, with demo data only. It was migrated and seeded with `SEED_DEMO_USERS=true` and the test logins from `.env.preprod.local` (gitignored). To rebuild it, reset the `staging` branch from `main` in Neon, then from `apps/garage` with its direct URL run `pnpm exec drizzle-kit migrate` and `pnpm db:seed` with `SEED_DEMO_USERS=true`. `pnpm db:demo` refuses any non-local database. After that, the Preview build applies new migrations on every push to `staging`.
 
@@ -147,6 +147,8 @@ Two environments, never mixed. `main` is production. `staging` is testing: until
 | `SENTRY_ENVIRONMENT` | `staging` (only if Sentry DSNs are set) |
 
 Leave `RESEND_API_KEY` unset, so testing never emails real people. Without `BLOB_READ_WRITE_TOKEN`, uploads (logos, photos) don't work on the Preview; to test them, create a separate Blob store for staging and connect it to Preview only. Vercel Cron jobs run only on production. The team is on the Hobby plan, so staging and production share one usage allowance: push `staging` in batches. Check the Preview at `/api/health`: it reports the deployed commit.
+
+**Console variables.** Project `cvbms-volfconsole`, environment **Preview**, branch **`staging`**: `CARVOLF_DEPLOY=staging`, `APP_SURFACE=console`, the same staging `DATABASE_URL` and `DATABASE_URL_UNPOOLED` as the garage Preview, its own new `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL=https://cvbms-volfconsole.vercel.app` and `GARAGE_APP_URL=https://cvbms-garage.vercel.app`. Console sign-in asks for an authenticator code, so each staging admin sets up MFA on first sign-in.
 
 ## Deploying
 

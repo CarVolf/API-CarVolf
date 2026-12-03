@@ -67,7 +67,7 @@ garage, set by a Super Admin.
 
 | Rule | Where |
 |---|---|
-| Changing someone's role needs **Staff S**; you can only assign a role whose rights are within your own; nobody changes their own role | `features/staff/actions.ts` |
+| Changing someone's role needs **Staff S**; anyone but a Garage Admin can only assign (on add or edit), manage, or issue a login link for, a role whose rights are within their own (Staff S alone doesn't lift this, since 3 Dec 2026); nobody changes their own role or deactivates themselves | `features/staff/rules.ts → canManageRole`, `features/staff/actions.ts` |
 | Giving a staff member a login needs **Staff S** | `createStaff`, `giveLoginAccess` |
 | Every garage keeps at least one Garage Admin | role template + staff actions |
 | Creating, editing or deleting roles (Settings → Roles) needs **Staff S** | `features/staff/role-actions.ts` |
@@ -76,6 +76,7 @@ garage, set by a Super Admin.
 | Exports need **X** on the module and are logged | `server/export.ts` |
 | A report also needs **V** on the module it adds up: Sales and GST Summary need Invoices V, Collections Payments V, Stock Valuation Inventory V, Job Turnaround Job Cards V. Opening needs Reports V; CSV and print need Reports X (PERM-127) | `features/reports/reports.ts → canReport`, `/reports/[report]` page, export and print |
 | Plan changes from the garage side need **Plan Details S** | `features/subscription` |
+| A purchase order can only be raised for one of the person's own branches | `features/inventory/purchase-orders/actions.ts` |
 
 ### Resource scope
 
@@ -84,16 +85,18 @@ garage, set by a Super Admin.
   filters by that `garageId` (`inGarage` / `liveInGarage`).
 - **Branch:** staff with branch assignments see only those branches; **Garage Admins and staff
   with no assignments see every branch** (see gap G7).
+  Branch assignments limit what staff see; changes are not yet limited by branch, except purchase
+  orders (finding F-05 in `security-audit-report.md`).
 
 ## 3. Platform roles (VolfConsole)
 
 | Area (`PLATFORM_AREAS`) | Super Admin | Admin (area assigned) | Super Admin only within the area |
 |---|:-:|:-:|---|
-| Garages | ✓ | ✓ | edit locked garage details, set owner temporary password, add/edit garage members, archive / restore / erase a garage |
+| Garages | ✓ | ✓ | edit garage details (profile, legal name, GSTIN, PAN, primary address; enforced since 3 Dec 2026), set owner temporary password, add/edit garage members, archive / restore / erase a garage |
 | Pending Approvals | ✓ | ✓ | — |
 | Plans | ✓ | view | every change: save/delete plan, add-ons, plan access |
 | Garage Features | ✓ | ✓ | — |
-| Vehicle Master | ✓ | ✓ | delete make/model/variant (force delete) |
+| Vehicle Master | ✓ | ✓ | delete make/model/variant (force delete); add, edit and delete fuel types, transmissions and segments (Options tabs, since 3 Dec 2026; an option in use can't be deleted by anyone) |
 | Service Master | ✓ | ✓ | delete service, offer services on plans |
 | Locations | ✓ | ✓ | delete state/city |
 | Parts Master | ✓ | ✓ | delete brand/category |
@@ -107,7 +110,7 @@ automatically.
 
 **Admins with the Garages area can today, without Super Admin:** approve a garage, change its
 status (including **suspend**), change its plan, extend a trial, cancel a subscription, resend
-the owner invite and edit branches. See gap G9.
+the owner invite (and see the set-password link it makes: finding F-06) and edit branches. See gap G9.
 
 ## 4. Requirements check
 
@@ -305,3 +308,50 @@ Also noted, not changed:
   garage and console invites.
 - Public pages outside this review (vehicle QR `/v/…`, rating page `/r/…`) read by unguessable
   token and show no money or full contact details; worth the same review when touched.
+
+### Security audit fixes (3 Dec 2026)
+
+Full audit: `security-audit-report.md`; changes and tests: `security-remediation-report.md`.
+
+| Finding | Change |
+|---|---|
+| F-01 | `canManageRole`: only a Garage Admin skips "role within your own rights"; the staff settings right no longer does. Applies to add, edit, deactivate, delete and Give Login Access |
+| F-02 | Editing someone's role checks the new role against your rights (it checked only their current one) |
+| F-10 | Deactivating through the edit form refuses yourself and ends the person's sessions, like Deactivate |
+| F-04 | Edit garage details on the console: Super Admin only, as §3 already stated |
+| F-05 (part) | Purchase orders only for your own branches |
+
+Built-in roles behave as before (only Garage Admin holds Staff S in the templates). Tests:
+`security-role-escalation.test.ts`, `platform-garages.test.ts`, `security-cross-tenant.test.ts`, each
+seen failing with its fix removed.
+
+Second pass, after the owner's decisions (3 Dec 2026):
+
+| Finding | Change |
+|---|---|
+| F-05 | Changes to job cards, work orders and invoices (and everything that loads them: check-in, estimates, inspections, QC, delivery, RWR) only in your own branches. Garage Admins and staff without assignments keep every branch (G7 unchanged) |
+| F-06 | Owner set-password links from the console: Super Admins only. Admins see where it was emailed |
+| F-18 | Rating links work for 1 day and lock after 10 wrong mobile numbers; sharing again gives a new link. Still no login (F-14, F-15 kept as they are) |
+| F-21 | Two-step sign-in is optional on the garage app: anyone turns it on or off (with their password) in My Profile. CarVolf console admins' two-step sign-in stays the console's, and becoming a console admin clears a garage-made one |
+
+Tests: `security-branch-scope`, `platform-garages`, `ratings-owner-emails`, `security-mfa-garage`.
+
+### Mobile API sign-in (spike, 3 Dec 2026, not released)
+
+The garage app accepts the Better Auth session token as `Authorization: Bearer` for the planned
+mobile app (`docs/architecture/mobile-api-v1.md`). No role, right or module changes: a bearer request
+runs the same DAL and `assertCan` checks as the browser.
+
+| Rule | Where |
+|---|---|
+| Garage app only; the console never accepts bearer tokens, and `/api/v1` answers 404 there | `bearer()` gated on `appSurface()` in `auth.ts`; `src/server/api/handler.ts` |
+| Signed tokens only (`requireSignature`) | `auth.ts` |
+| Tokens are issued only by `POST /api/v1/auth/sign-in`, which runs Better Auth's sign-in (per-account limit, audit, G3 garage-staff rule) plus its own per-IP limit; the browser auth route strips `set-auth-token`, so page scripts never see a token | `api/v1/auth/sign-in/route.ts`, `api/auth/[...all]/route.ts` |
+| A bearer request is identified by its token alone: cookies are removed before the session read | `loadContext` in `session.ts`, `bearer.ts` |
+| Garage and branch come from `X-CarVolf-Garage` / `X-CarVolf-Branch`, checked against the person's own memberships and branches; garage cookies are ignored | `loadContext` |
+| Support mode (G2) is browser-only: a bearer request never reads `cv_support` | `loadContext` |
+| `/api/v1` accepts bearer requests only (no cookies, so no CSRF), refuses temporary-password accounts, and rate-limits per person; a guardrail test fails for a route that skips the wrapper | `handler.ts`, `tests/guardrails/api-v1-routes.test.ts` |
+| Revocation (G5) and sign-out apply to tokens: they are ordinary session rows | — |
+| Off unless `MOBILE_API_ENABLED=true` | `env.ts` |
+
+Tests: `tests/integration/mobile-api-context.test.ts`, `tests/unit/mobile-api-bearer.test.ts`.

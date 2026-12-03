@@ -61,7 +61,7 @@ export async function startInspection(
   input: { type: InspectionType; priority: Priority; inspectorStaffId?: string | null },
 ): Promise<{ id: string; number: string }> {
   const g = ctx.garage.id;
-  const current = await lockJob(tx, g, jobId);
+  const current = await lockJob(tx, ctx, jobId);
   if (!canMoveStage(current.stage, "inspection") || current.stage === "inspection") {
     throw new InspectionError(`${current.jobNumber} is ${JOB_STAGE_TAGS[current.stage].label.toLowerCase()}; it can't be sent to inspection.`);
   }
@@ -134,7 +134,7 @@ export async function saveInspectionDraft(tx: Tx, ctx: ServiceActor, id: string,
   const g = ctx.garage.id;
   const [head] = await tx.select({ jobId: inspection.jobId }).from(inspection).where(and(eq(inspection.id, id), eq(inspection.garageId, g)));
   if (!head) throw new InspectionError("This inspection no longer exists.");
-  const job = await lockJob(tx, g, head.jobId);
+  const job = await lockJob(tx, ctx, head.jobId);
   const ins = await lockInspection(tx, g, id);
   assertEditable(ins, job.stage, job.jobNumber);
   const { rows } = await replaceItems(tx, g, id, items);
@@ -157,7 +157,7 @@ export async function completeInspection(tx: Tx, ctx: ServiceActor, id: string, 
   const g = ctx.garage.id;
   const [head] = await tx.select({ jobId: inspection.jobId }).from(inspection).where(and(eq(inspection.id, id), eq(inspection.garageId, g)));
   if (!head) throw new InspectionError("This inspection no longer exists.");
-  const job = await lockJob(tx, g, head.jobId);
+  const job = await lockJob(tx, ctx, head.jobId);
   const ins = await lockInspection(tx, g, id);
   assertEditable(ins, job.stage, job.jobNumber);
 

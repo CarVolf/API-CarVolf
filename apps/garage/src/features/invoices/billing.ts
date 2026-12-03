@@ -10,6 +10,7 @@ import { financialYear } from "@/lib/numbering";
 import { formatINR } from "@bms-carvolf/utils/format";
 import { notify } from "@/features/notifications/notify";
 import { InvoiceError } from "./service";
+import { inBranches, scopeOf, type RecordScope } from "@/server/db/record-scope";
 
 /*
  * Issuing and voiding. An issued invoice is immutable: its number comes from the gap-free
@@ -47,11 +48,13 @@ export function isSettled(inv: Pick<InvoiceRow, "status" | "paymentStatus" | "pa
   return !!inv && inv.status === "issued" && (inv.paymentStatus === "paid" || inv.payLater);
 }
 
-export async function lockInvoice(tx: Tx, garageId: string, id: string): Promise<InvoiceRow> {
+/** Locks the record for this change. `scope`: the caller's context (garage and branches) or a garage id (record-scope.ts). */
+export async function lockInvoice(tx: Tx, scope: RecordScope, id: string): Promise<InvoiceRow> {
+  const { garageId, branchIds } = scopeOf(scope);
   const [row] = await tx
     .select()
     .from(invoice)
-    .where(and(eq(invoice.id, id), eq(invoice.garageId, garageId)))
+    .where(and(eq(invoice.id, id), eq(invoice.garageId, garageId), inBranches(invoice.branchId, branchIds)))
     .for("update");
   if (!row) throw new InvoiceError("This invoice no longer exists.");
   return row;
@@ -64,7 +67,7 @@ export async function lockInvoice(tx: Tx, garageId: string, id: string): Promise
  */
 export async function issueInvoice(tx: Tx, ctx: Actor, id: string, opts: { dueDate?: string | null } = {}): Promise<{ number: string }> {
   const g = ctx.garage.id;
-  const inv = await lockInvoice(tx, g, id);
+  const inv = await lockInvoice(tx, ctx, id);
   if (inv.status !== "draft") throw new InvoiceError(inv.number ? `${inv.number} is already issued.` : "Only drafts can be issued.");
   const [{ n } = { n: 0 }] = await tx.select({ n: sql<number>`count(*)::int` }).from(invoiceLine).where(eq(invoiceLine.invoiceId, id));
   if (n === 0) throw new InvoiceError("Add at least one line before issuing.");
@@ -116,7 +119,7 @@ export async function voidInvoice(tx: Tx, ctx: Actor, id: string, reason: string
   // gate and a void can't deadlock or interleave.
   const [peek] = await tx.select({ jobId: invoice.jobId }).from(invoice).where(and(eq(invoice.id, id), eq(invoice.garageId, g)));
   if (peek?.jobId) await tx.select({ id: job.id }).from(job).where(and(eq(job.id, peek.jobId), eq(job.garageId, g))).for("update");
-  const inv = await lockInvoice(tx, g, id);
+  const inv = await lockInvoice(tx, ctx, id);
   if (inv.status !== "issued") throw new InvoiceError("Only issued invoices can be voided.");
   if (inv.amountPaid > 0) throw new InvoiceError(`${inv.number} has ${formatINR(inv.amountPaid / 100)} paid against it; it can't be voided.`);
   const why = reason.trim();
@@ -150,8 +153,7 @@ export async function voidInvoice(tx: Tx, ctx: Actor, id: string, reason: string
 
 /** Let the vehicle go with the balance kept in Outstanding until the due date. */
 export async function setPayLater(tx: Tx, ctx: Actor, id: string, dueDate: string) {
-  const g = ctx.garage.id;
-  const inv = await lockInvoice(tx, g, id);
+  const inv = await lockInvoice(tx, ctx, id);
   if (inv.status !== "issued") throw new InvoiceError("Issue the invoice before allowing Pay Later.");
   if (balanceOf(inv) <= 0) throw new InvoiceError(`${inv.number} is already paid.`);
   if (!/^\d{4}-\d{2}-\d{2}$/.test(dueDate) || dueDate < todayIST()) throw new InvoiceError("Choose a due date from today onwards.");

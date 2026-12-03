@@ -63,7 +63,7 @@ export async function deletePublicImage(url: string | null | undefined): Promise
   if (!url) return;
   try {
     const token = process.env.BLOB_READ_WRITE_TOKEN;
-    if (token && /^https:\/\/[a-z0-9-]+\.public\.blob\.vercel-storage\.com\//i.test(url)) {
+    if (token && inOurBlobStore(url, token)) {
       await del(url, { token });
       return;
     }
@@ -71,4 +71,16 @@ export async function deletePublicImage(url: string | null | undefined): Promise
   } catch {
     // The old file staying behind costs a few KB; never fail the user's change for it.
   }
+}
+
+/**
+ * Whether `url` is a file in this project's own Blob store, not just any Vercel Blob store
+ * (finding F-13). The store id is the fourth `_` part of the token, as @vercel/blob reads it;
+ * the store's public host is `<storeId>.public.blob.vercel-storage.com`.
+ */
+export function inOurBlobStore(url: string, token: string | undefined = process.env.BLOB_READ_WRITE_TOKEN): boolean {
+  const storeId = token?.split("_")[3];
+  if (!storeId || !/^[a-z0-9]+$/i.test(storeId) || !URL.canParse(url)) return false;
+  const u = new URL(url);
+  return u.protocol === "https:" && u.hostname === `${storeId.toLowerCase()}.public.blob.vercel-storage.com` && !u.username && !u.password && !u.port;
 }

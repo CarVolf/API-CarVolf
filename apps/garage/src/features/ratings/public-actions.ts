@@ -20,6 +20,7 @@ export async function submitRating(token: string, input: RatingInput): Promise<A
   const r = await saveRating(token, parsed.data);
   if (r === "not_found") return { ok: false, message: "This rating link isn't valid." };
   if (r === "already") return { ok: false, message: "This visit has already been rated. Thank you." };
+  if (r === "closed") return { ok: false, message: "This rating link has expired. Ask the garage to send a new one." };
   if (r === "wrong_phone") return { ok: false, message: "That doesn't match the mobile number on this visit.", fieldErrors: { phoneLast4: ["That doesn't match the mobile number on this visit."] } };
   return { ok: true, data: undefined, message: "Thank you for your rating." };
 }

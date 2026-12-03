@@ -64,12 +64,13 @@ export function isWithin(inner: Permissions, outer: Permissions): boolean {
 }
 
 /**
- * Who may assign or manage a staff member holding `rolePermissions`: anyone with the staff
- * settings right, otherwise only when that role grants nothing the actor doesn't have.
- * Stops a manager from creating a Garage Admin or editing the owner.
+ * Who may assign or manage a staff member holding `rolePermissions`: a Garage Admin always;
+ * anyone else only when that role grants nothing the actor doesn't have. The staff settings right
+ * alone (a custom role can carry it) is not enough: it would let its holder give someone, or a
+ * second account of their own, rights they lack (docs/security/rbac-permission-matrix.md §2).
  */
-export function canManageRole(actor: { permissions: Permissions; hasStaffSettings: boolean }, rolePermissions: Permissions): boolean {
-  return actor.hasStaffSettings || isWithin(rolePermissions, actor.permissions);
+export function canManageRole(actor: { permissions: Permissions; isGarageAdmin: boolean }, rolePermissions: Permissions): boolean {
+  return actor.isGarageAdmin || isWithin(rolePermissions, actor.permissions);
 }
 
 export const ADMIN_ONLY = "Only a Garage Admin can give the Garage Admin role or change a Garage Admin.";

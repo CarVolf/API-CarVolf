@@ -16,7 +16,9 @@ import { CUSTOMER_TYPE_LABELS, CUSTOMER_TYPES } from "@/features/customers/schem
 import { AddVehicleButton } from "@/features/vehicles/vehicle-actions-bar";
 import { VehiclesTable } from "@/features/vehicles/vehicles-table";
 import { listVehicles, VEHICLE_SORT, vehicleStats } from "@/features/vehicles/queries";
-import { FUEL_LABELS, FUELS, VEHICLE_STATUSES } from "@/features/vehicles/schemas";
+import { VEHICLE_STATUSES } from "@/features/vehicles/schemas";
+import { getVehicleMaster } from "@/features/master/vehicle-master";
+import { optionChoices } from "@/features/vehicles/options";
 import { can } from "@bms-carvolf/authorization/access";
 import { parseListParams } from "@/lib/list-params";
 import { requireGarage, type GarageContext } from "@/server/auth/session";
@@ -89,7 +91,7 @@ async function VehicleList({ ctx, sp }: { ctx: GarageContext; sp: SP }) {
   const params = parseListParams(sp, VEHICLE_SORT);
   const fuel = typeof sp.fuel === "string" ? sp.fuel : undefined;
   const status = typeof sp.status === "string" ? sp.status : undefined;
-  const [{ rows, total }, stats] = await Promise.all([listVehicles(params, { fuel, status }), vehicleStats()]);
+  const [{ rows, total }, stats, master] = await Promise.all([listVehicles(params, { fuel, status }), vehicleStats(), getVehicleMaster()]);
   const canCreate = can(ctx.access, "vehicles", "create");
 
   return (
@@ -111,7 +113,7 @@ async function VehicleList({ ctx, sp }: { ctx: GarageContext; sp: SP }) {
       <TabsRow
         filters={
           <TableToolbar inline placeholder="Registration, make, model, owner or mobile">
-            <UrlSelectFilter param="fuel" label="Fuel" options={FUELS.map((f) => ({ value: f, label: FUEL_LABELS[f] }))} />
+            <UrlSelectFilter param="fuel" label="Fuel" options={optionChoices(master.fuels, fuel)} />
             <UrlSelectFilter param="status" label="Status" options={VEHICLE_STATUSES.map((s) => ({ value: s, label: vehicleStatus[s].label }))} />
           </TableToolbar>
         }

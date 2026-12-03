@@ -16,6 +16,7 @@ import { attendancePerson, calendarFor, getAttendanceSettings, leaveBalances, ov
 import { assess, atIST, dayIST, distanceLabel, distanceM, leaveDays, parseShift, timeIST, workingDays, type DayStatus } from "./rules";
 import { holidaySchema, leaveSchema, markSchema, selfCheckSchema, type HolidayInput, type LeaveInput, type MarkInput, type SelfCheckInput } from "./schemas";
 import { attendanceSettingsSchema, LEAVE_TYPE_LABELS, newQrToken, type AttendanceSettings, type AttendanceSettingsInput } from "./settings";
+import { isUuid, GONE_RESULT } from "@/lib/validation";
 
 const NOT_ON = "Attendance isn't switched on for this garage.";
 
@@ -352,6 +353,7 @@ async function lockLeave(tx: Tx, garageId: string, id: string) {
 }
 
 export async function decideLeave(id: string, decision: "approved" | "rejected"): Promise<ActionResult> {
+  if (!isUuid(id)) return GONE_RESULT;
   let ctx;
   try {
     ctx = await assertCan("attendance", "edit");
@@ -409,6 +411,7 @@ export async function decideLeave(id: string, decision: "approved" | "rejected")
  * approved request are taken off the register.
  */
 export async function cancelLeave(id: string): Promise<ActionResult> {
+  if (!isUuid(id)) return GONE_RESULT;
   let ctx;
   try {
     ctx = await assertSelf();
@@ -498,6 +501,7 @@ export async function addHoliday(input: HolidayInput): Promise<ActionResult> {
 }
 
 export async function removeHoliday(id: string): Promise<ActionResult> {
+  if (!isUuid(id)) return GONE_RESULT;
   let ctx;
   try {
     ctx = await assertCan("attendance", "settings");

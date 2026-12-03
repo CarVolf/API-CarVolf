@@ -222,8 +222,9 @@ export async function getInvoice(id: string) {
       customerGender: customer.gender,
       vehicleRegistration: vehicle.registrationNo,
       vehicleVin: vehicle.vin,
-      vehicleFuel: vehicle.fuel,
-      vehicleTransmission: vehicle.transmission,
+      // Names from the Vehicle Master (fuel_master, transmission_master); outer columns fully qualified.
+      vehicleFuel: sql<string | null>`coalesce((select f.name from fuel_master f where f.code = "vehicle"."fuel"), "vehicle"."fuel")`,
+      vehicleTransmission: sql<string | null>`coalesce((select t.name from transmission_master t where t.code = "vehicle"."transmission"), "vehicle"."transmission")`,
       vehicleColour: vehicle.colour,
       vehicleYear: vehicle.year,
       vehicleMake: vehicle.make,

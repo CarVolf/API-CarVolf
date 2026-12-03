@@ -35,7 +35,8 @@ export function RowActions({ label, onEdit, onDelete }: { label: string; onEdit?
  * What a row's Delete opens: `description` overrides the dialog's text (say what goes with it);
  * `blocked` says why it can't be deleted, and the dialog then offers no delete button.
  */
-export type RemoveTarget = { id: string; label: string; description?: string; blocked?: string };
+/** `final`: the block can't be overridden, even by a Super Admin (the database refuses it). */
+export type RemoveTarget = { id: string; label: string; description?: string; blocked?: string; final?: boolean };
 
 const OVERRIDE_NOTE = "As Super Admin you can delete it anyway. Garage records keep their own copy of the name but lose the link to it. This can't be undone.";
 
@@ -58,7 +59,7 @@ export function DeleteDialog({
   // Keep the name on screen while the dialog fades out after `target` is cleared.
   const shown = useKept(target);
   // In use: Admins can only close; a Super Admin may override (the server re-checks the role).
-  const force = Boolean(shown?.blocked) && superAdmin;
+  const force = Boolean(shown?.blocked) && superAdmin && !shown?.final;
   return (
     <Dialog open={Boolean(target)} onOpenChange={(o) => !o && onClose()}>
       <DialogContent>

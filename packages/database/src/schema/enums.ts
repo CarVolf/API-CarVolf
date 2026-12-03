@@ -21,10 +21,7 @@ export const subscriptionStatus = pgEnum("subscription_status", ["trialing", "ac
 export const changeRequestStatus = pgEnum("change_request_status", ["pending", "approved", "rejected"]);
 export const masterStatus = pgEnum("master_status", ["active", "inactive", "upcoming"]);
 
-// Master data
-export const vehicleSegment = pgEnum("vehicle_segment", ["mass_market", "premium", "luxury", "performance", "ev", "other"]);
-export const fuelType = pgEnum("fuel_type", ["petrol", "diesel", "cng", "lpg", "electric", "hybrid"]);
-export const transmission = pgEnum("transmission", ["manual", "automatic", "amt", "cvt", "dct", "imt"]);
+// Fuel, transmission and vehicle segment are master tables (fuel_master etc. in platform.ts).
 
 // Staff
 export const employmentType = pgEnum("employment_type", ["full_time", "part_time", "contract", "intern"]);

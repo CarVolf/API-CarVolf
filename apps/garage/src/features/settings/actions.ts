@@ -21,6 +21,7 @@ import {
   type TaxRateInput,
   type WorkflowSettings,
 } from "./settings-schemas";
+import { isUuid, GONE_RESULT } from "@/lib/validation";
 
 function forbidden(err: unknown): ActionResult<never> {
   if (err instanceof ForbiddenError) return { ok: false, message: err.message };
@@ -80,6 +81,7 @@ export async function updateCompany(input: CompanyInput): Promise<ActionResult<{
 
 /** Create (no id) or update a tax rate. Marking one default clears the others. */
 export async function saveTaxRate(id: string | null, input: TaxRateInput): Promise<ActionResult<{ id: string }>> {
+  if ((id !== null && !isUuid(id))) return GONE_RESULT;
   let ctx;
   try {
     ctx = await assertCan("settings", "settings");
@@ -125,6 +127,7 @@ export async function saveTaxRate(id: string | null, input: TaxRateInput): Promi
 }
 
 export async function deleteTaxRate(id: string): Promise<ActionResult> {
+  if (!isUuid(id)) return GONE_RESULT;
   let ctx;
   try {
     ctx = await assertCan("settings", "settings");

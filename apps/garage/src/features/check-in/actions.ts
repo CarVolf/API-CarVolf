@@ -112,7 +112,7 @@ export async function sendToEstimate(jobId: string): Promise<ActionResult> {
     const ctx = await assertCan("check_in", "edit");
     if (!isUuid(jobId)) return { ok: false, message: GONE };
     const number = await db.transaction(async (tx) => {
-      const current = await lockJob(tx, ctx.garage.id, jobId);
+      const current = await lockJob(tx, ctx, jobId);
       if (current.stage !== "checked_in") throw new JobError(`${current.jobNumber} has already moved on from check-in.`);
       await setJobStage(tx, ctx, current, "estimate", "Sent to estimate");
       await logActivity(tx, ctx, { action: "status_change", entityType: "job", entityId: jobId, summary: `Sent ${current.jobNumber} to estimate` });

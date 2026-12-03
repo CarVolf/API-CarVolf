@@ -1,10 +1,13 @@
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { drizzle } from "drizzle-orm/node-postgres";
 import { eq } from "drizzle-orm";
 import { Pool } from "pg";
 import * as schema from "@bms-carvolf/database/schema";
 
 const url = process.env.TEST_DATABASE_URL;
+
+// The rating page reads CarVolf's brand assets through "use cache", which needs a Next.js server.
+vi.mock("@/features/platform/branding/queries", () => ({ getBrandAssets: async () => ({}) }));
 
 /*
  * Customer ratings (link, mobile check, one rating per visit) and who CarVolf's owner emails
@@ -17,6 +20,7 @@ describe.skipIf(!url)("ratings and owner emails (integration)", () => {
   let garageId = "";
   let jobId = "";
   let openJobId = "";
+  let lateJobId = "";
 
   beforeAll(async () => {
     const [g] = await db.insert(schema.garage).values({ code: `RT${stamp.toUpperCase()}`, name: `ZZ Rating Garage ${stamp}`, status: "active" }).returning();
@@ -28,6 +32,8 @@ describe.skipIf(!url)("ratings and owner emails (integration)", () => {
     const [open] = await db.insert(schema.job).values({ garageId, branchId: b!.id, jobNumber: `RT_${stamp}_2`, customerId: c!.id, vehicleId: v!.id, stage: "in_service" }).returning();
     jobId = done!.id;
     openJobId = open!.id;
+    const [late] = await db.insert(schema.job).values({ garageId, branchId: b!.id, jobNumber: `RT_${stamp}_3`, customerId: c!.id, vehicleId: v!.id, stage: "delivered" }).returning();
+    lateJobId = late!.id;
 
     const [admin, tech] = await db
       .insert(schema.role)
@@ -67,6 +73,50 @@ describe.skipIf(!url)("ratings and owner emails (integration)", () => {
     expect(await saveRating("x".repeat(24), { phoneLast4: "2582", serviceRating: 5, garageRating: 5, comment: null })).toBe("not_found");
 
     expect(await garageRatingStats(garageId, null)).toEqual({ average: 4, count: 1 });
+  });
+
+  it("closes a rating link after a day or 10 wrong mobile numbers; sharing again gives a new link (F-18)", async () => {
+    const { ratingLinkFor, ratingPage, saveRating, RATING_MAX_WRONG } = await import("@/features/ratings/service");
+    const tokenOf = (url: string) => new URL(url).pathname.split("/").pop()!;
+    const rating = (phoneLast4: string) => ({ phoneLast4, serviceRating: 4, garageRating: 4, comment: null });
+    const row = async () => (await db.select().from(schema.jobRating).where(eq(schema.jobRating.jobId, lateJobId)))[0]!;
+
+    const first = tokenOf((await ratingLinkFor(garageId, lateJobId))!.url);
+    const made = await row();
+    const hours = (made.expiresAt!.getTime() - made.createdAt.getTime()) / 3_600_000;
+    expect(hours).toBeGreaterThan(23.9);
+    expect(hours).toBeLessThan(24.1);
+
+    // Ten wrong answers lock it; the right one is then refused too.
+    for (let i = 0; i < RATING_MAX_WRONG; i++) expect(await saveRating(first, rating("0000"))).toBe("wrong_phone");
+    expect(await saveRating(first, rating("2582"))).toBe("closed");
+    expect((await ratingPage(first))?.closed).toBe(true);
+
+    // Sharing again: a new token, a fresh day, the count reset; the old token is gone.
+    const second = tokenOf((await ratingLinkFor(garageId, lateJobId))!.url);
+    expect(second).not.toBe(first);
+    expect(await saveRating(first, rating("2582"))).toBe("not_found");
+    expect((await row()).wrongAttempts).toBe(0);
+    expect((await ratingPage(second))?.closed).toBe(false);
+    // An open link is shared as it is.
+    expect(tokenOf((await ratingLinkFor(garageId, lateJobId))!.url)).toBe(second);
+
+    // Past its day (and a link from before expiry existed): closed.
+    await db.update(schema.jobRating).set({ expiresAt: new Date(Date.now() - 60_000) }).where(eq(schema.jobRating.jobId, lateJobId));
+    expect(await saveRating(second, rating("2582"))).toBe("closed");
+    await db.update(schema.jobRating).set({ expiresAt: null }).where(eq(schema.jobRating.jobId, lateJobId));
+    expect(await saveRating(second, rating("2582"))).toBe("closed");
+
+    // An archived garage's links stop working.
+    const third = tokenOf((await ratingLinkFor(garageId, lateJobId))!.url);
+    await db.update(schema.garage).set({ deletedAt: new Date() }).where(eq(schema.garage.id, garageId));
+    try {
+      expect(await ratingPage(third)).toBeNull();
+      expect(await saveRating(third, rating("2582"))).toBe("not_found");
+    } finally {
+      await db.update(schema.garage).set({ deletedAt: null }).where(eq(schema.garage.id, garageId));
+    }
+    expect(await saveRating(third, rating("2582"))).toBe("saved");
   });
 
   it("owner emails reach Garage Admins only; offers skip garages that unsubscribed", async () => {

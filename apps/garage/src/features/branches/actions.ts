@@ -26,6 +26,7 @@ import {
   type HoursInput,
   type NewBranchInput,
 } from "./schemas";
+import { isUuid, GONE_RESULT } from "@/lib/validation";
 
 function forbidden(err: unknown): ActionResult<never> {
   if (err instanceof ForbiddenError) return { ok: false, message: err.message };
@@ -238,6 +239,7 @@ export async function saveBranchFacilities(id: string, input: FacilitiesInput): 
 // ---------- Bays ----------
 
 export async function saveBay(branchId: string, bayId: string | null, input: BayInput): Promise<ActionResult<{ id: string }>> {
+  if (!isUuid(branchId) || (bayId !== null && !isUuid(bayId))) return GONE_RESULT;
   let ctx;
   try {
     ctx = await assertCan("branches", "edit");
@@ -284,6 +286,7 @@ export async function saveBay(branchId: string, bayId: string | null, input: Bay
 
 /** Delete a bay that was never used; a bay on work orders is marked inactive instead. */
 export async function deleteBay(bayId: string): Promise<ActionResult> {
+  if (!isUuid(bayId)) return GONE_RESULT;
   let ctx;
   try {
     ctx = await assertCan("branches", "edit");

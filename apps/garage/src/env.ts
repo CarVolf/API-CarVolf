@@ -21,6 +21,13 @@ export const envSchema = z
   .object({
     NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
     DATABASE_URL: z.url(),
+    /**
+     * Optional least-privilege connection for the running app (role `carvolf_app`: read and write
+     * rows, no DDL, audit tables append-only; docs/security/database-security.md). When set, the app
+     * uses it instead of DATABASE_URL, which the Neon integration owns and which migrations
+     * (DATABASE_URL_UNPOOLED) keep using as the owner.
+     */
+    DATABASE_APP_URL: optional.pipe(z.url().optional()),
     /** Connections per server instance. Keep small on Vercel (each function instance has its own pool); Neon's pooler fans in. */
     DB_POOL_MAX: z.coerce.number().int().min(1).max(50).default(10),
     BETTER_AUTH_SECRET: z.string().min(32, "Generate with: openssl rand -base64 32"),
@@ -60,6 +67,11 @@ export const envSchema = z
      * vehicle QR, gate pass). Required on the console deployment; defaults to BETTER_AUTH_URL elsewhere.
      */
     GARAGE_APP_URL: optional.pipe(z.url().optional()),
+    /**
+     * Turns on the mobile app's API (/api/v1, docs/architecture/mobile-api-v1.md). Off unless "true":
+     * every /api/v1 route answers 404, which is also the rollback.
+     */
+    MOBILE_API_ENABLED: optional.pipe(z.enum(["true", "false"], { message: 'Use "true" or "false".' }).optional()),
     // Development helpers, read here only so production can refuse them.
     DEV_LOGIN_AUTOFILL: optional,
     SEED_DEMO_USERS: optional,
@@ -101,6 +113,11 @@ export function parseEnv(source: Record<string, string | undefined>): Env {
 }
 
 export const env: Env = lazyObject(() => parseEnv(process.env));
+
+/** Whether /api/v1 (the mobile app's API) answers at all. */
+export function mobileApiEnabled(): boolean {
+  return env.MOBILE_API_ENABLED === "true";
+}
 
 /** Key for links made in one app and checked in the other (see LINK_SIGNING_SECRET). */
 export function linkSigningSecret(): string {

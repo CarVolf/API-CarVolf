@@ -8,7 +8,7 @@ import { registrationKey } from "@/lib/numbering";
 import { offsetOf, type ListParams } from "@/lib/list-params";
 import { DUE_SOON_DAYS } from "./reminders";
 import { isQrToken } from "./qr-token";
-import { displayStatus, FUELS, type Fuel, type OwnerOption, type VehicleDisplayStatus } from "./schemas";
+import { displayStatus, type OwnerOption, type VehicleDisplayStatus } from "./schemas";
 
 export const VEHICLE_SORT = ["registration", "year", "service", "created"] as const;
 export const OPEN_STAGES = ["checked_in", "inspection", "estimate", "in_service", "quality_check", "ready_for_delivery"] as const;
@@ -23,7 +23,9 @@ export type VehicleRow = {
   model: string;
   variant: string | null;
   year: number | null;
-  fuel: Fuel | null;
+  fuel: string | null;
+  /** The fuel's name from the Vehicle Master (fuel_master). */
+  fuelName: string | null;
   ownerId: string;
   ownerName: string;
   ownerPhone: string;
@@ -67,7 +69,7 @@ export async function listVehicles(params: ListParams, filters: VehicleListFilte
     .groupBy(job.vehicleId)
     .as("lj");
 
-  const fuelFilter = filters.fuel && (FUELS as readonly string[]).includes(filters.fuel) ? eq(vehicle.fuel, filters.fuel as Fuel) : undefined;
+  const fuelFilter = filters.fuel && /^[a-z0-9_]{1,40}$/.test(filters.fuel) ? eq(vehicle.fuel, filters.fuel) : undefined;
   const statusFilter =
     filters.status === "in_workshop"
       ? gt(sql`coalesce(${openSq.n}, 0)`, 0)
@@ -104,6 +106,8 @@ export async function listVehicles(params: ListParams, filters: VehicleListFilte
       variant: vehicle.variant,
       year: vehicle.year,
       fuel: vehicle.fuel,
+      // Outer column fully qualified (see CLAUDE.md: correlated subqueries).
+      fuelName: sql<string | null>`(select f.name from fuel_master f where f.code = "vehicle"."fuel")`,
       vehicleStatus: vehicle.status,
       ownerId: customer.id,
       ownerName: customer.name,

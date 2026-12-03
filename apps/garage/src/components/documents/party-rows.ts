@@ -1,4 +1,3 @@
-import { FUEL_LABELS } from "@/features/vehicles/schemas";
 import { GENDER_LABELS } from "@/features/customers/schemas";
 import { formatKm } from "@bms-carvolf/utils/format";
 import { formatMobile } from "@/lib/validation";
@@ -37,7 +36,7 @@ export function vehicleRows(v: {
   year?: number | null;
   odometerKm?: number | null;
 }): Row[] {
-  const fuel = v.fuel ? (FUEL_LABELS[v.fuel as keyof typeof FUEL_LABELS] ?? v.fuel) : null;
+  const fuel = v.fuel || null;
   return [
     { label: "Reg. No.", value: v.registrationNo },
     { label: "Mfg. & Model", value: [v.title, fuel].filter(Boolean).join(" - ") || "—" },

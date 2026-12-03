@@ -5,6 +5,7 @@ import { cookies, headers } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 import { and, asc, eq, gt, inArray, isNull, sql } from "drizzle-orm";
 import { auth } from "./auth";
+import { BRANCH_HEADER, GARAGE_HEADER, isBearerRequest, withoutCookies } from "./bearer";
 import { db } from "@/server/db";
 import {
   branch,
@@ -77,16 +78,23 @@ const USABLE_GARAGE = ["trial", "active"];
  * Validates the session and resolves garage, branch and access on every request.
  * `use cache: private` lets the browser reuse the result for prefetching (stale 60s;
  * sign-out and switching garage/branch refresh it). Never stored in a server cache in
- * production. Returns plain data only, never the session token.
+ * production; in development it is keyed by the request's cookies and headers, so two bearer
+ * tokens never share a result. Returns plain data only, never the session token.
  */
 async function loadContext(): Promise<AppContext | null> {
   "use cache: private";
   cacheLife({ stale: 60 });
 
-  const session = await auth.api.getSession({ headers: await headers() });
+  const requestHeaders = await headers();
+  // The mobile app (bearer token) is identified by its token alone, and names its garage and branch
+  // in headers instead of cookies (src/server/auth/bearer.ts). Either way they are only preferences,
+  // checked below against the person's own memberships and branches.
+  const bearer = isBearerRequest(requestHeaders);
+  const session = await auth.api.getSession({ headers: bearer ? withoutCookies(requestHeaders) : requestHeaders });
   if (!session) return null;
   const { id: userId, name, email } = session.user;
   const cookieStore = await cookies();
+  const preference = (cookie: string, header: string) => (bearer ? requestHeaders.get(header) : cookieStore.get(cookie)?.value) ?? undefined;
   // Each app loads only its own authorization context (G3): the garage app never reads console
   // roles, the console never reads garage memberships (it reaches a garage only in support mode).
   // Local development (all) plays both apps and loads both.
@@ -144,7 +152,8 @@ async function loadContext(): Promise<AppContext | null> {
   // Support mode outranks the person's own garages, and only a Super Admin can be in it. The
   // cookie names a support grant; the grant must be this person's, still open and unexpired (by the
   // database clock), and the admin row is re-read on every request, so demotion ends it too (G2).
-  const grantId = admin?.role === "super_admin" ? cookieStore.get(SUPPORT_COOKIE)?.value : undefined;
+  // Browser only: a bearer request never enters support mode.
+  const grantId = admin?.role === "super_admin" && !bearer ? cookieStore.get(SUPPORT_COOKIE)?.value : undefined;
   const [supported] =
     grantId && /^[0-9a-f-]{36}$/i.test(grantId)
       ? await db
@@ -161,7 +170,7 @@ async function loadContext(): Promise<AppContext | null> {
             ),
           )
       : [];
-  const preferred = cookieStore.get(GARAGE_COOKIE)?.value;
+  const preferred = preference(GARAGE_COOKIE, GARAGE_HEADER);
   const active = supported ?? memberships.find((m) => m.garageId === preferred) ?? memberships[0];
   if (!active) return base;
 
@@ -210,7 +219,7 @@ async function loadContext(): Promise<AppContext | null> {
     member.roleKey === "garage_admin" || assigned.length === 0
       ? allBranches
       : allBranches.filter((b) => assigned.some((a) => a.branchId === b.id));
-  const preferredBranch = cookieStore.get(BRANCH_COOKIE)?.value;
+  const preferredBranch = preference(BRANCH_COOKIE, BRANCH_HEADER);
   const home = assigned.find((a) => a.isHome)?.branchId;
   const activeBranch =
     branches.find((b) => b.id === preferredBranch) ??

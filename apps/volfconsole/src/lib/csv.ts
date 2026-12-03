@@ -1,12 +1,14 @@
 type Cell = string | number | null | undefined;
 
 /**
- * One RFC 4180 cell. Text that a spreadsheet would run as a formula is prefixed with ',
+ * One RFC 4180 cell. Text that a spreadsheet would run as a formula (even after leading spaces)
+ * is prefixed with ',
  * but numbers stay numbers, including negative ones passed as strings ("-12.50").
  */
 export function csvCell(v: Cell): string {
   let s = v == null ? "" : String(v);
-  if (/^[=+\-@\t\r]/.test(s) && !/^-?\d+(\.\d+)?$/.test(s)) s = `'${s}`;
+  // Leading spaces don't stop some spreadsheet apps from running " =cmd|…" as a formula.
+  if (/^[\t\r]|^\s*[=+\-@]/.test(s) && !/^-?\d+(\.\d+)?$/.test(s)) s = `'${s}`;
   return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
 }
 

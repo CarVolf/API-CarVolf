@@ -22,8 +22,8 @@ describe("session policy per app", () => {
 
   it("requires two-step sign-in on the console only", () => {
     expect(sessionPolicy("console").mfa).toBe("required");
-    expect(sessionPolicy("garage").mfa).toBe("off");
-    expect(sessionPolicy("all").mfa).toBe("off");
+    expect(sessionPolicy("garage").mfa).toBe("optional");
+    expect(sessionPolicy("all").mfa).toBe("optional");
   });
 });
 
