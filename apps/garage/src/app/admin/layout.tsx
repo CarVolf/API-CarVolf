@@ -1,10 +1,10 @@
 import { Suspense } from "react";
-import { Building2, CircleGauge, ClipboardCheck, Database, Layers, Mail, Settings, ToggleRight, UserCog } from "lucide-react";
+import { Boxes, Building2, CircleGauge, ClipboardCheck, Database, Layers, Mail, Settings, ToggleRight, UserCog } from "lucide-react";
 import { AppShell, type NavGroup } from "@/components/layout/app-shell";
 import { ShellFallback } from "@/components/layout/shell-fallback";
 import { PLATFORM_AREAS, type PlatformArea } from "@bms-carvolf/config/modules";
 import { requirePlatform } from "@/server/auth/session";
-import { MASTER_TABS } from "@/features/platform/masters/master-tabs";
+import { MASTER_TABS, PART_INVENTORY_TABS } from "@/features/platform/masters/master-tabs";
 import { SuperAdminProvider } from "@/features/platform/console-role";
 
 const ICONS: Partial<Record<PlatformArea, React.ReactNode>> = {
@@ -42,13 +42,24 @@ async function ConsoleShell({ children }: { children: React.ReactNode }) {
     })),
   ];
   // Master DB: one entry for the masters and branding, which open as tabs (MasterTabs).
+  // Part & Inventory Master sits below it; its pages live under /admin/master/parts, and the
+  // longer match wins over Master DB's "/admin/master".
   const masters = MASTER_TABS.filter((t) => ctx.platform.areas.includes(t.area));
+  const partInventory = PART_INVENTORY_TABS.filter((t) => ctx.platform.areas.includes(t.area));
+  const masterItems: NavGroup["items"] = [];
   if (masters.length) {
-    groups.splice(2, 0, {
-      label: "Master Data",
-      items: [{ key: "master_db", label: "Master DB", href: masters[0]!.href, icon: <Database />, match: ["/admin/master", "/admin/branding"] }],
+    masterItems.push({ key: "master_db", label: "Master DB", href: masters[0]!.href, icon: <Database />, match: ["/admin/master", "/admin/branding"] });
+  }
+  if (partInventory.length) {
+    masterItems.push({
+      key: "part_inventory_master",
+      label: "Part & Inventory Master",
+      href: partInventory[0]!.href,
+      icon: <Boxes />,
+      match: ["/admin/master/parts"],
     });
   }
+  if (masterItems.length) groups.splice(2, 0, { label: "Master Data", items: masterItems });
   // Console Settings: Super Admins only.
   if (ctx.platform.role === "super_admin") {
     const platform = groups.find((g) => g.label === "Platform");
