@@ -2,7 +2,7 @@
 
 Status: proposal, 3 Dec 2026. The spike (section 13, step 1) is built; see section 15.
 
-The Kotlin Android app (`apps/android`, planned) needs an HTTP API. The garage app has none today: screens run on server actions, which only a browser with a session cookie can call. This document defines `/api/v1` in `apps/garage`, scoped to the three areas in app v1: the job workflow, attendance, and customers, vehicles and estimates.
+The Kotlin Multiplatform app (`apps/mobile`: Android first, iOS later) needs an HTTP API. The garage app has none today: screens run on server actions, which only a browser with a session cookie can call. This document defines `/api/v1` in `apps/garage`, scoped to the three areas in app v1: the job workflow, attendance, and customers, vehicles and estimates.
 
 Out of scope for v1: invoices, payments, inventory, reports, staff and roles, branches, settings, subscription, and the console. Those stay on the web.
 
@@ -263,7 +263,7 @@ This needs a new `api_idempotency` table (`garage_id`, `user_id`, `key`, `respon
 The zod schemas the actions already use are the source of truth. The plan:
 
 1. Register each endpoint's request and response schemas with `@asteasolutions/zod-to-openapi` and serve the document at `GET /api/v1/openapi.json` (on staging only, or behind a flag).
-2. Generate the Kotlin Retrofit interfaces and data classes from it with `openapi-generator` (`kotlin` with the `jvm-retrofit2` library and kotlinx.serialization).
+2. Generate the Kotlin data classes and a Ktor client for `apps/mobile/shared` from it with `openapi-generator` (`kotlin` with the `multiplatform` library and kotlinx.serialization). Retrofit is JVM-only, so it would not run on iOS. Until then the client in `shared/src/commonMain/.../api` is written by hand.
 3. CI checks that the committed `openapi.json` matches the schemas, so a field change can't silently break the app.
 
 ## 11. Testing

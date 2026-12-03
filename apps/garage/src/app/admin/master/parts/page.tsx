@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { RouteTabs } from "@/components/layout/route-tabs";
-import { MasterTabs } from "@/features/platform/masters/master-tabs";
+import { PartInventoryTabs } from "@/features/platform/masters/master-tabs";
 import { TabsRow } from "@/components/layout/tabs-row";
 import { Pagination } from "@/components/data-table/pagination";
 import { TableToolbar } from "@/components/data-table/table-toolbar";
@@ -21,7 +21,7 @@ export default async function PartCategoriesPage({ searchParams }: PageProps<"/a
   return (
     <>
       <PageHeader title="Parts Master" description={partsSummary(stats)} />
-      <MasterTabs actions={<AddPartsMasterButton kind="category" />} />
+      <PartInventoryTabs actions={<AddPartsMasterButton kind="category" />} />
       <TabsRow
         filters={
           <TableToolbar inline placeholder="Category name or HSN" />
