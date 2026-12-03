@@ -114,6 +114,8 @@ Never set in production or preview: `DEV_LOGIN_AUTOFILL`, `SEED_DEMO_USERS`, `SE
 
 ## Staging
 
+Staging is for the **garage app only**. The Super Admin console (VolfConsole) has no staging: its branch is `main`, production only.
+
 The `staging` branch was named `staging` until 3 Dec 2026 (renamed on GitHub, Neon and Vercel).
 
 **Local only since 3 Dec 2026.** Staging is tested on your machine (`npm run dev`); nothing hosts it, so `staging` pushes don't use Vercel's allowance. The hosted Preview described below is switched off by leaving `CARVOLF_DEPLOY` out of `cvbms-garage`'s Preview variables (the other variables are still there). To switch it back on, add `CARVOLF_DEPLOY=staging` for Preview, branch `staging`, and push.
@@ -130,7 +132,7 @@ Two environments, never mixed. `main` is production. `staging` is testing: until
 | Staging uses a separate Neon branch with demo data, never production data | Preview variables scoped to the `staging` branch |
 | Only members of the Vercel team can open the Preview | Vercel Authentication (Deployment Protection) |
 
-**Address.** https://cvbms-garage.vercel.app, assigned to the `staging` branch under the project's Domains. Each deployment also gets its own URL, but sign-in works only on this one because `BETTER_AUTH_URL` names it. Production uses only garage.carvolf.com. The console is not deployed for staging; run it locally against the staging database.
+**Address.** https://cvbms-garage.vercel.app, assigned to the `staging` branch under the project's Domains. Each deployment also gets its own URL, but sign-in works only on this one because `BETTER_AUTH_URL` names it. Production uses only garage.carvolf.com. The Super Admin console has no staging environment; it is released from `main` only.
 
 **Database (done 2 Dec 2026).** Neon project `bms-carvolf` (Singapore, `aws-ap-southeast-1`, the nearest Neon region to Vercel's `bom1`). Branch `main` is production; branch `staging` is this environment's database, with demo data only. It was migrated and seeded with `SEED_DEMO_USERS=true` and the test logins from `.env.preprod.local` (gitignored). To rebuild it, reset the `staging` branch from `main` in Neon, then from `apps/garage` with its direct URL run `pnpm exec drizzle-kit migrate` and `pnpm db:seed` with `SEED_DEMO_USERS=true`. `pnpm db:demo` refuses any non-local database. After that, the Preview build applies new migrations on every push to `staging`.
 
