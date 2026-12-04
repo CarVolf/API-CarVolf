@@ -355,3 +355,16 @@ runs the same DAL and `assertCan` checks as the browser.
 | Off unless `MOBILE_API_ENABLED=true` | `env.ts` |
 
 Tests: `tests/integration/mobile-api-context.test.ts`, `tests/unit/mobile-api-bearer.test.ts`.
+
+#### Job card endpoints (4 Dec 2026, not released)
+
+Same rights as the web's Job Cards pages; no role, right or module changes.
+
+| Endpoint | Check | Notes |
+|---|---|---|
+| `GET /api/v1/job-cards` | `job_sheets/view` | Active branch only, as the web list. `assigned=me` filters to the person's own staff record. |
+| `GET /api/v1/job-cards/{id}` | `job_sheets/view` | `getJobSheet`'s garage and visible-branch check; 404 otherwise. Prices, totals, GSTIN, email and VIN are left out of the response. |
+| `POST /api/v1/job-cards/{id}/start`, `/pause`, `/resume`, `/complete` | `job_sheets/edit` (403 before the action runs), then the web's server action | The workflow's status rules answer 409 with their reason. |
+| `PATCH /api/v1/job-cards/{id}/tasks/{taskId}` | `job_sheets/edit`, then `updateTask` | |
+
+The response's `actions` (which buttons the app shows) mirror `sheet-actions.tsx`; they never grant anything. Tests: `tests/unit/mobile-api-job-cards.test.ts`.

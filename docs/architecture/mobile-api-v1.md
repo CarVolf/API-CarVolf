@@ -2,7 +2,7 @@
 
 Status: proposal, 3 Dec 2026. The spike (section 13, step 1) is built; see section 15.
 
-The Kotlin Multiplatform app (`apps/mobile`: Android first, iOS later) needs an HTTP API. The garage app has none today: screens run on server actions, which only a browser with a session cookie can call. This document defines `/api/v1` in `apps/garage`, scoped to the three areas in app v1: the job workflow, attendance, and customers, vehicles and estimates.
+The Kotlin Multiplatform app (repository `CarVolf/CarVolf-Garage`: Android first, iOS later) needs an HTTP API. The garage app has none today: screens run on server actions, which only a browser with a session cookie can call. This document defines `/api/v1` in `apps/garage`, scoped to the three areas in app v1: the job workflow, attendance, and customers, vehicles and estimates.
 
 Out of scope for v1: invoices, payments, inventory, reports, staff and roles, branches, settings, subscription, and the console. Those stay on the web.
 
@@ -263,7 +263,7 @@ This needs a new `api_idempotency` table (`garage_id`, `user_id`, `key`, `respon
 The zod schemas the actions already use are the source of truth. The plan:
 
 1. Register each endpoint's request and response schemas with `@asteasolutions/zod-to-openapi` and serve the document at `GET /api/v1/openapi.json` (on staging only, or behind a flag).
-2. Generate the Kotlin data classes and a Ktor client for `apps/mobile/shared` from it with `openapi-generator` (`kotlin` with the `multiplatform` library and kotlinx.serialization). Retrofit is JVM-only, so it would not run on iOS. Until then the client in `shared/src/commonMain/.../api` is written by hand.
+2. Generate the Kotlin data classes and a Ktor client for the app's `shared` module (`CarVolf/CarVolf-Garage`) from it with `openapi-generator` (`kotlin` with the `multiplatform` library and kotlinx.serialization). Retrofit is JVM-only, so it would not run on iOS. Until then the client in `shared/src/commonMain/.../api` is written by hand.
 3. CI checks that the committed `openapi.json` matches the schemas, so a field change can't silently break the app.
 
 ## 11. Testing
@@ -316,3 +316,15 @@ Findings:
 - **The console deployment builds `apps/garage`** (with `APP_SURFACE=console`) until the phase 6 cut-over, so `/api/v1` routes exist there. The wrapper answers 404 there, and the bearer plugin is off.
 
 Not checked yet: a production build (`next build && next start`) of the same flow. Run it on the `staging` Preview with `MOBILE_API_ENABLED=true` before the app uses the API.
+
+## 16. Built so far
+
+The app's code moved out of this repository on 4 Dec 2026, into the private repository `CarVolf/CarVolf-Garage`. The API stays here; change it here first, then the client there.
+
+| Date | Endpoints | App |
+|---|---|---|
+| 3 Dec 2026 | `auth/sign-in`, `auth/sign-out`, `me` | Sign-in, Account tab (garage and branch switch, sign-out) |
+| 4 Dec 2026 | `GET /job-cards`, `GET /job-cards/{id}`, `POST /job-cards/{id}/start`, `/pause`, `/resume`, `/complete`, `PATCH /job-cards/{id}/tasks/{taskId}` | Jobs tab (My Jobs, All Open), job card screen with requested service, parts, inspection points and the workflow buttons |
+
+The job card response is the workshop view: no prices or totals, and only the customer's name and phone. It carries `actions` (the buttons that apply, mirroring the web) and `qc` (whether completing sends the job card to QC).
+

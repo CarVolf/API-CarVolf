@@ -1,8 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<!-- Placeholder mark until the brand team supplies the store icon (public/brand has the web assets). -->
-<vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="108dp" android:height="108dp"
-    android:viewportWidth="108" android:viewportHeight="108">
-    <path android:fillColor="#FFFFFF"
-        android:pathData="M64,38 A20,20 0 1,0 64,70 L60,64 A13,13 0 1,1 60,44 Z" />
-</vector>
