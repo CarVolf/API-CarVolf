@@ -128,7 +128,12 @@ export default async function JobSheetPage({ params }: PageProps<"/job-sheets/[i
                   {opts.parts && (
                     <TableCell>
                       <div className="flex flex-wrap items-center gap-1.5">
-                        {av ? <StatusBadge tone={av.color}>{av.label}</StatusBadge> : <span className="text-muted-foreground">Released</span>}
+                        {av ? (
+                          <StatusBadge tone={av.color}>{av.label}</StatusBadge>
+                        ) : (
+                          // No stock held: an outside part (billed, never from stock) or an inventory part whose hold was let go.
+                          <span className="text-muted-foreground">{l.partId ? "Released" : "Outside Part"}</span>
+                        )}
                         {pos.map((p) =>
                           canSeePo ? (
                             <StatusBadge key={p.id} tone={purchaseOrderStatus[p.status].color} asChild><Link href={`/inventory/purchase-orders/${p.id}`} {...NEW_TAB}>{p.number}</Link></StatusBadge>

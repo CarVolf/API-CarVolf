@@ -321,6 +321,9 @@ export async function addLine(id: string, input: AddLineInput): Promise<ActionRe
           .where(and(eq(garageService.id, v.garageServiceId), eq(garageService.garageId, garageId), eq(garageService.isActive, true)));
         if (!s) throw new WorkOrderError("That service isn't in the catalogue.");
         line = { kind: "service", garageServiceId: s.id, description: s.name, quantity: v.quantity, unitPrice: v.unitPrice, discount: v.discount, taxRate: s.taxRate };
+      } else if (v.kind === "part" && !v.partId) {
+        // Outside part: billed on the job card, not reserved or taken from stock.
+        line = { kind: "part", partId: null, description: v.description!, quantity: v.quantity, unitPrice: v.unitPrice, discount: v.discount, taxRate: v.taxRate! };
       } else if (v.kind === "part") {
         const [p] = await tx
           .select({ id: part.id, name: part.name, taxRate: part.taxRate })

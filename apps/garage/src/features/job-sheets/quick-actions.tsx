@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import { Hammer, Package, Wrench } from "lucide-react";
 import { FormField } from "@/components/forms/form-field";
 import { ComboboxInput, SelectInput } from "@/components/forms/fields";
+import { CatalogPicker, type CatalogGroup } from "@/components/forms/catalog-picker";
 import { Button } from "@bms-carvolf/ui/button";
 import { Checkbox } from "@bms-carvolf/ui/checkbox";
 import { Input } from "@bms-carvolf/ui/input";
@@ -83,10 +84,20 @@ function AddLineForm({ mode, woId, services, parts, onDone }: { mode: Mode; woId
     () => services.map((s) => ({ value: s.id, label: s.name, group: s.category || "Other Services", sub: [formatPricePaise(s.price), s.minutes ? formatDuration(s.minutes) : null].filter(Boolean).join(" · ") })),
     [services],
   );
-  const partOptions = useMemo(
-    () => parts.map((p) => ({ value: p.id, label: p.name, group: p.category || "Other Parts", sub: [p.partNumber, p.brand, formatPricePaise(p.sellingPrice), `${formatQty(p.available, p.unit)} available`].filter(Boolean).join(" · ") })),
-    [parts],
-  );
+  // Same picker as Create Job Card: search inventory, or type a name to add an outside part.
+  const partGroups = useMemo(() => {
+    const map = new Map<string, CatalogGroup>();
+    for (const p of parts) {
+      const k = p.category || "Other Parts";
+      if (!map.has(k)) map.set(k, { label: k, items: [] });
+      map.get(k)!.items.push({
+        value: p.id,
+        label: p.name,
+        sub: [p.partNumber, p.brand, formatPricePaise(p.sellingPrice), (safeMilli(p.available) ?? 0) > 0 ? `${formatQty(p.available, p.unit)} available` : "Out of stock"].filter(Boolean).join(" · "),
+      });
+    }
+    return [...map.values()];
+  }, [parts]);
   const selectedPart = mode === "part" ? parts.find((p) => p.id === itemId) : undefined;
   const wanted = safeMilli(quantity);
   const shortBy = selectedPart && wanted != null ? wanted - Math.max(safeMilli(selectedPart.available) ?? 0, 0) : 0;
@@ -109,7 +120,9 @@ function AddLineForm({ mode, woId, services, parts, onDone }: { mode: Mode; woId
       mode === "service"
         ? { kind: "service" as const, garageServiceId: itemId, quantity, unitPrice, discount, parts: withParts.filter((p) => p.checked).map((p) => ({ partId: p.partId, quantity: p.qty })) }
         : mode === "part"
-          ? { kind: "part" as const, partId: itemId, quantity, unitPrice, discount }
+          ? itemId
+            ? { kind: "part" as const, partId: itemId, quantity, unitPrice, discount }
+            : { kind: "part" as const, partId: "", description, quantity, unitPrice, discount, taxRate }
           : { kind: "labour" as const, description, unitPrice, discount, taxRate };
     const parsed = addLineSchema.safeParse(input);
     if (!parsed.success) {
@@ -130,7 +143,7 @@ function AddLineForm({ mode, woId, services, parts, onDone }: { mode: Mode; woId
       <SheetHeader className="p-0 pb-6">
         <SheetTitle>{TITLES[mode]}</SheetTitle>
         <SheetDescription>
-          {mode === "part" ? "Stock is reserved for this job card now and issued at Work Complete." : mode === "service" ? "Adds the service to Requested Service, with the parts it uses." : "Adds a labour charge. Labour is one price for the whole job."}
+          {mode === "part" ? "Inventory parts are reserved now and issued at Work Complete. A typed name is an outside part, billed but not taken from stock." : mode === "service" ? "Adds the service to Requested Service, with the parts it uses." : "Adds a labour charge. Labour is one price for the whole job."}
         </SheetDescription>
       </SheetHeader>
       <form id="add-line-form" method="post" noValidate onSubmit={submit} className="flex flex-1 flex-col gap-5 overflow-y-auto">
@@ -141,9 +154,27 @@ function AddLineForm({ mode, woId, services, parts, onDone }: { mode: Mode; woId
         )}
         {mode === "part" && (
           <FormField label="Part" required error={err("partId")}>
-            {(p) => <ComboboxInput {...p} value={itemId} onChange={pick} options={partOptions} placeholder="Search by part name or number" emptyText="No part with that name or number." />}
+            {(p) => (
+              <CatalogPicker
+                {...p}
+                value={itemId}
+                display={selectedPart?.name ?? description}
+                groups={partGroups}
+                onChange={(id) => {
+                  setDescription("");
+                  pick(id);
+                }}
+                onCreate={(text) => {
+                  setItemId("");
+                  setDescription(text.charAt(0).toUpperCase() + text.slice(1));
+                }}
+                placeholder="Select or type a part"
+                searchPlaceholder="Search part no., name or brand"
+              />
+            )}
           </FormField>
         )}
+        {mode === "part" && !itemId && description && <p className="-mt-3 text-xs text-muted-foreground">Outside part: billed, not taken from stock</p>}
         {mode === "labour" && (
           <FormField label="Description" required error={err("description")}>
             {(p) => <Input {...p} value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Suspension bush replacement" />}
@@ -161,7 +192,7 @@ function AddLineForm({ mode, woId, services, parts, onDone }: { mode: Mode; woId
           <FormField label="Discount (₹)" error={err("discount")} help="On the whole line">
             {(p) => <Input {...p} value={discount} onChange={(e) => setDiscount(e.target.value)} inputMode="decimal" className="tabular-nums" placeholder="0" />}
           </FormField>
-          {mode === "labour" && (
+          {(mode === "labour" || (mode === "part" && !itemId && description)) && (
             <FormField label="GST" required error={err("taxRate")}>
               {(p) => <SelectInput {...p} value={taxRate} onChange={setTaxRate} options={GST_OPTIONS} />}
             </FormField>
