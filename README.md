@@ -10,8 +10,8 @@ One repository holds two independently deployed Next.js apps and the packages th
 
 | Path | Package | What | Production |
 |---|---|---|---|
-| `apps/garage` | `cvbms-garage` | CVBMS Garage, the garage ERP. Its deploy applies database migrations. | garage.carvolf.com |
-| `apps/volfconsole` | `cvbms-volfconsole` | CVBMS VolfConsole, the platform console for CarVolf staff | volfconsole.carvolf.com (see [Deployment](#deployment)) |
+| `apps/garage` | `garage-carvolf` | CVBMS Garage, the garage ERP. Its deploy applies database migrations. | garage.carvolf.com |
+| `apps/volfconsole` | `volfconsole-carvolf` | CVBMS VolfConsole, the platform console for CarVolf staff | volfconsole.carvolf.com (see [Deployment](#deployment)) |
 | `packages/database` | `@bms-carvolf/database` | Schema, migrations, tenant scoping (see its README) | n/a |
 | `packages/config` | `@bms-carvolf/config` | Modules, rights, plan defaults, role templates, navigation, platform areas | n/a |
 | `packages/authorization` | `@bms-carvolf/authorization` | Pure access rules (`can`, role rights ∩ garage modules) and app-surface rules | n/a |
@@ -75,13 +75,13 @@ You need Node 24 (`.nvmrc`) and pnpm through Corepack. Postgres doesn't need to 
 4. Start the database in its own terminal:
 
    ```bash
-   pnpm --filter cvbms-garage db:local
+   pnpm --filter garage-carvolf db:local
    ```
 
 5. Migrate and seed it (master data, plans, the demo garage CVG001 and its logins):
 
    ```bash
-   pnpm --filter cvbms-garage db:migrate && pnpm --filter cvbms-garage db:seed
+   pnpm --filter garage-carvolf db:migrate && pnpm --filter garage-carvolf db:seed
    ```
 
 6. Run the apps, each in its own terminal:
@@ -91,7 +91,7 @@ You need Node 24 (`.nvmrc`) and pnpm through Corepack. Postgres doesn't need to 
    ```
 
    ```bash
-   pnpm --filter cvbms-volfconsole dev
+   pnpm --filter volfconsole-carvolf dev
    ```
 
 The garage app opens on http://localhost:6002 and the console on http://localhost:6001 (set in each app's `dev` script). With the demo seed, every login uses `SEED_OWNER_PASSWORD`, on the domain of `SEED_OWNER_EMAIL`:
@@ -108,7 +108,7 @@ The garage app opens on http://localhost:6002 and the console on http://localhos
 | `accounts@…` | Accountant | Garage |
 | `superadmin@…` | CarVolf Super Admin | Console (sets up an authenticator on first sign-in) |
 
-For six months of demo visits, invoices and purchase orders in CVG001, run `pnpm --filter cvbms-garage db:demo` once.
+For six months of demo visits, invoices and purchase orders in CVG001, run `pnpm --filter garage-carvolf db:demo` once.
 
 ## Scripts
 
@@ -122,7 +122,7 @@ From the repository root:
 | `pnpm typecheck` / `lint` / `test` / `check:design` | One check at a time |
 | `pnpm db:generate` | Create a migration after changing `packages/database/src/schema` |
 
-In `apps/garage` (or with `pnpm --filter cvbms-garage <script>`):
+In `apps/garage` (or with `pnpm --filter garage-carvolf <script>`):
 
 | Script | Purpose |
 |---|---|

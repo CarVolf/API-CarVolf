@@ -8,8 +8,8 @@
   },
   "scripts": {
     "dev": "turbo run dev",
-    "dev:garage": "turbo run dev --filter=cvbms-garage",
-    "dev:volfconsole": "turbo run dev --filter=cvbms-volfconsole",
+    "dev:garage": "turbo run dev --filter=garage-carvolf",
+    "dev:volfconsole": "turbo run dev --filter=volfconsole-carvolf",
     "build": "turbo run build",
     "typecheck": "turbo run typecheck",
     "lint": "turbo run lint",
