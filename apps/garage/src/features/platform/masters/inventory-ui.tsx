@@ -115,8 +115,21 @@ function ItemDialog({ row, options, open, onClose }: { row: InventoryItemRow | n
           noValidate
         >
       <div className="grid gap-4 sm:grid-cols-2">
-        <FormField label="Part Number" required error={e.partNumber?.message}>
-          {(p) => <Input {...p} {...register("partNumber")} placeholder="BOS-0986AF0134" autoComplete="off" className="font-mono uppercase" />}
+        <FormField
+          label="Part Number"
+          required={Boolean(row)}
+          error={e.partNumber?.message}
+          help={row ? undefined : "Enter the OEM number if you have one. Left empty, it's numbered from the category, like CV-FIL-001."}
+        >
+          {(p) => (
+            <Input
+              {...p}
+              {...register("partNumber")}
+              placeholder={row ? "BOS-0986AF0134" : "Numbered automatically"}
+              autoComplete="off"
+              className="font-mono uppercase placeholder:font-sans placeholder:normal-case"
+            />
+          )}
         </FormField>
         <FormField label="Type" required error={e.type?.message}>
           {(p) => <FormSelect {...p} control={control} name="type" options={TYPE_OPTIONS} />}

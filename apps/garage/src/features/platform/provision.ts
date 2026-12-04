@@ -25,6 +25,7 @@ import { taxDefaults } from "@/features/platform/console-settings/store";
 import type { DbOrTx, Tx } from "@/server/db/types";
 import { allocateNumber } from "@/server/db/sequence";
 import { logPlatformActivity } from "@/server/platform-audit";
+import { copyMasterItems } from "@/server/inventory/master-import";
 import type { PlatformContext } from "@/server/auth/session";
 import { defaultGarageCode } from "@/lib/numbering";
 import { ROLE_TEMPLATES } from "@bms-carvolf/config/role-templates";
@@ -317,13 +318,15 @@ export async function provisionGarage(tx: Tx, ctx: PlatformContext, input: Provi
   }
   // Console Settings → Default Tax Rates.
   await tx.insert(taxRate).values((await taxDefaults(tx)).map((t) => ({ garageId, ...t })));
+  // Every active CarVolf Inventory Master item, as the garage's own parts (stock 0, MRP as price).
+  const starter = await copyMasterItems(tx, garageId, null);
 
   await logPlatformActivity(tx, ctx, garageId, {
     action: "create",
     entityType: "garage",
     entityId: garageId,
     summary: `Created ${basic.name} (${code}) on ${p!.name}, ${status === "pending" ? "waiting for approval" : status}`,
-    after: { code, status, planId: p!.id, plan: p!.name, cycle: planStep.cycle, trial, staff: headcount, services: services.length },
+    after: { code, status, planId: p!.id, plan: p!.name, cycle: planStep.cycle, trial, staff: headcount, services: services.length, parts: starter.added.length },
   });
 
   return { garageId, code: code!, name: basic.name, status, invites };

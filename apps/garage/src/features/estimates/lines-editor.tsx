@@ -153,11 +153,15 @@ export function LineCards({
   const values = useWatch({ control }) as Partial<LinesValues>;
   const withGst = values.withGst ?? true;
   const [partsNote, setPartsNote] = useState<string | null>(null);
+  // The line just added with Add Service / Add Part opens its picker, cursor in the search box.
+  // The picker reads this only when it mounts; parts a service adds reset it, so they stay closed.
+  const [justAdded, setJustAdded] = useState<"services" | "parts" | null>(null);
 
   /** Add the parts a service uses that aren't on the document yet, and say what was added. */
   function addServiceParts(service: EstimateFormOptions["services"][number]) {
     const onDoc = new Set((form.getValues("parts") ?? []).map((p) => p?.partId).filter(Boolean));
     const added: string[] = [];
+    setJustAdded(null);
     for (const p of service.parts) {
       if (onDoc.has(p.partId)) continue;
       parts.append({ partId: p.partId, description: p.name, quantity: fromMilli(toMilli(p.quantity)), unitPrice: paiseToInput(p.unitPrice), taxRate: String(p.taxRate) });
@@ -227,6 +231,7 @@ export function LineCards({
                       return (
                         <CatalogPicker
                           aria-label={`Service, line ${i + 1}`}
+                          autoOpen={justAdded === "services" && i === services.fields.length - 1}
                           aria-invalid={e?.garageServiceId || e?.description ? true : undefined}
                           value={custom ? "" : field.value}
                           display={name}
@@ -285,7 +290,11 @@ export function LineCards({
           })}
         </ul>
         <div className="flex flex-wrap items-center gap-2 border-t border-border px-4 pt-3">
-          <Button type="button" variant="outline" size="sm" onClick={() => services.append({ custom: false, garageServiceId: "", description: "", minutes: "", unitPrice: "", taxRate: "1800" })}>
+          <Button type="button" variant="outline" size="sm" onClick={() => {
+              // shouldFocus would put the cursor in Time (the picker holds no input ref); the picker opens instead.
+              services.append({ custom: false, garageServiceId: "", description: "", minutes: "", unitPrice: "", taxRate: "1800" }, { shouldFocus: false });
+              setJustAdded("services");
+            }}>
             <Plus />
             Add Service
           </Button>
@@ -320,6 +329,7 @@ export function LineCards({
                       return (
                         <CatalogPicker
                           aria-label={`Part, line ${i + 1}`}
+                          autoOpen={justAdded === "parts" && i === parts.fields.length - 1}
                           aria-invalid={e?.partId || e?.description ? true : undefined}
                           value={field.value}
                           display={name}
@@ -385,7 +395,11 @@ export function LineCards({
           })}
         </ul>
         <div className="flex flex-wrap items-center gap-2 border-t border-border px-4 pt-3">
-          <Button type="button" variant="outline" size="sm" onClick={() => parts.append({ partId: "", description: "", quantity: "1", unitPrice: "", taxRate: "1800" })}>
+          <Button type="button" variant="outline" size="sm" onClick={() => {
+              // shouldFocus would put the cursor in Quantity (the picker holds no input ref); the picker opens instead.
+              parts.append({ partId: "", description: "", quantity: "1", unitPrice: "", taxRate: "1800" }, { shouldFocus: false });
+              setJustAdded("parts");
+            }}>
             <Plus />
             Add Part
           </Button>

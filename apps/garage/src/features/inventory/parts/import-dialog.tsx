@@ -12,7 +12,7 @@ import { StatusBadge } from "@/components/carvolf/status-badge";
 import { markerColor } from "@/config/status";
 import { formatPricePaise } from "@bms-carvolf/utils/format";
 import { unitName } from "@/lib/quantity";
-import { importInventoryItems, searchInventoryMaster, type MasterItemOption } from "./import-actions";
+import { importAllInventoryItems, importInventoryItems, searchInventoryMaster, type MasterItemOption } from "./import-actions";
 
 const STATE_LABEL: Record<Exclude<MasterItemOption["state"], "available">, string> = {
   imported: "In Catalogue",
@@ -25,6 +25,7 @@ export function ImportFromMasterDialog({ open, onOpenChange, branchName }: { ope
   const [q, setQ] = useState("");
   const [items, setItems] = useState<MasterItemOption[] | null>(null);
   const [more, setMore] = useState(false);
+  const [importable, setImportable] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [picked, setPicked] = useState<Set<string>>(new Set());
   const [searching, startSearch] = useTransition();
@@ -42,6 +43,7 @@ export function ImportFromMasterDialog({ open, onOpenChange, branchName }: { ope
           setError(null);
           setItems(r.data.items);
           setMore(r.data.more);
+          setImportable(r.data.importable);
         }),
       q ? 250 : 0,
     );
@@ -56,9 +58,9 @@ export function ImportFromMasterDialog({ open, onOpenChange, branchName }: { ope
       return next;
     });
 
-  const submit = () =>
+  const submit = (all = false) =>
     startImport(async () => {
-      const r = await importInventoryItems([...picked]);
+      const r = all ? await importAllInventoryItems() : await importInventoryItems([...picked]);
       if (!r.ok) {
         toast.error(r.message);
         return;
@@ -139,7 +141,15 @@ export function ImportFromMasterDialog({ open, onOpenChange, branchName }: { ope
             )}
           </div>
           {more && <p className="text-sm text-muted-foreground">Showing the first 50 matches. Search to narrow the list.</p>}
-          <DialogFooter>
+          <DialogFooter className="sm:justify-between">
+            {importable > 0 ? (
+              <Button type="button" variant="outline" disabled={importing} onClick={() => submit(true)}>
+                Import All {importable.toLocaleString("en-IN")} {importable === 1 ? "Part" : "Parts"}
+              </Button>
+            ) : (
+              <span />
+            )}
+            <div className="flex flex-col-reverse gap-2 sm:flex-row">
             <DialogClose asChild>
               <Button type="button" variant="ghost">
                 Cancel
@@ -148,6 +158,7 @@ export function ImportFromMasterDialog({ open, onOpenChange, branchName }: { ope
             <Button type="submit" disabled={!picked.size || importing}>
               {importing ? "Importing…" : picked.size ? `Import ${picked.size} ${picked.size === 1 ? "Part" : "Parts"}` : "Import Parts"}
             </Button>
+            </div>
           </DialogFooter>
         </form>
       </DialogContent>

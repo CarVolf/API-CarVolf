@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ChevronDown, Plus } from "lucide-react";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@bms-carvolf/ui/command";
 import { Popover, PopoverContent, PopoverTrigger } from "@bms-carvolf/ui/popover";
@@ -26,6 +26,7 @@ export function CatalogPicker({
   emptyText = "Nothing matches.",
   className,
   onBlur,
+  autoOpen = false,
   ...a11y
 }: {
   /** Selected item value; "" for none. */
@@ -40,6 +41,11 @@ export function CatalogPicker({
   emptyText?: string;
   className?: string;
   onBlur?: () => void;
+  /**
+   * Open the list, cursor in its search box, as soon as the picker appears: for a line just added
+   * with Add Part / Add Service, so the next tap types the name (on a phone, the keyboard opens).
+   */
+  autoOpen?: boolean;
   id?: string;
   "aria-label"?: string;
   "aria-invalid"?: true;
@@ -47,7 +53,17 @@ export function CatalogPicker({
 }) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
+  const searchRef = useRef<HTMLInputElement>(null);
   const text = query.trim();
+
+  // Mount only: a later change of the flag never reopens it. The timeout lets a sheet opening
+  // around the picker place its own focus first, so the search box keeps the cursor.
+  const autoOpenOnMount = useRef(autoOpen);
+  useEffect(() => {
+    if (!autoOpenOnMount.current) return;
+    const t = setTimeout(() => setOpen(true), 0);
+    return () => clearTimeout(t);
+  }, []);
   const exact = groups.some((g) => g.items.some((i) => i.label.toLowerCase() === text.toLowerCase()));
   const canCreate = Boolean(onCreate) && text.length > 0 && !exact;
 
@@ -77,9 +93,17 @@ export function CatalogPicker({
           <ChevronDown className={cn("size-4 shrink-0 text-muted-foreground transition-transform", open && "rotate-180")} aria-hidden />
         </button>
       </PopoverTrigger>
-      <PopoverContent align="start" className="w-(--radix-popover-trigger-width) min-w-72 p-0">
+      <PopoverContent
+        align="start"
+        className="w-(--radix-popover-trigger-width) min-w-72 p-0"
+        // The search box, not the list, takes the cursor when the picker opens.
+        onOpenAutoFocus={(e) => {
+          e.preventDefault();
+          searchRef.current?.focus();
+        }}
+      >
         <Command loop>
-          <CommandInput placeholder={searchPlaceholder} value={query} onValueChange={setQuery} />
+          <CommandInput ref={searchRef} placeholder={searchPlaceholder} value={query} onValueChange={setQuery} enterKeyHint="search" />
           <CommandList className="max-h-80">
             {!canCreate && <CommandEmpty>{onCreate ? "Type a name to add it." : emptyText}</CommandEmpty>}
             {groups.map((g) =>

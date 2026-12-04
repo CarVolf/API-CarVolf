@@ -1,0 +1,3188 @@
+{
+ "_note": "CarVolf starter Inventory Master. MRPs are typical Indian market prices in rupees, a starting point for garages, not supplier quotes. Edit the list, then add a new migration with scripts/starter-inventory-sql.mjs; never edit an applied one.",
+ "items": [
+  {
+   "partNumber": "CV-OF-ALTOK10",
+   "name": "Oil Filter (Alto K10)",
+   "category": "Filters",
+   "unit": "nos",
+   "hsn": "8421",
+   "mrp": 180,
+   "fits": [
+    {
+     "make": "Maruti Suzuki",
+     "model": "Alto K10"
+    }
+   ],
+   "description": "Typical fit for the Maruti Suzuki Alto K10. Check the engine and variant before fitting.",
+   "type": "part",
+   "universal": false,
+   "taxRate": 1800
+  },
+  {
+   "partNumber": "CV-AF-ALTOK10",
+   "name": "Air Filter (Alto K10)",
+   "category": "Filters",
+   "unit": "nos",
+   "hsn": "8421",
+   "mrp": 280,
+   "fits": [
+    {
+     "make": "Maruti Suzuki",
+     "model": "Alto K10"
+    }
+   ],
+   "description": "Typical fit for the Maruti Suzuki Alto K10. Check the engine and variant before fitting.",
+   "type": "part",
+   "universal": false,
+   "taxRate": 1800
+  },
+  {
+   "partNumber": "CV-CF-ALTOK10",
+   "name": "Cabin AC Filter (Alto K10)",
+   "category": "Filters",
+   "unit": "nos",
+   "hsn": "8421",
+   "mrp": 300,
+   "fits": [
+    {
+     "make": "Maruti Suzuki",
+     "model": "Alto K10"
+    }
+   ],
+   "description": "Typical fit for the Maruti Suzuki Alto K10. Check the engine and variant before fitting.",
+   "type": "part",
+   "universal": false,
+   "taxRate": 1800
+  },
+  {
+   "partNumber": "CV-BPF-ALTOK10",
+   "name": "Brake Pads, Front (Alto K10)",
+   "category": "Brakes",
+   "unit": "set",
+   "hsn": "8708",
+   "mrp": 950,
+   "fits": [
+    {
+     "make": "Maruti Suzuki",
+     "model": "Alto K10"
+    }
+   ],
+   "description": "Typical fit for the Maruti Suzuki Alto K10. Check the engine and variant before fitting.",
+   "type": "part",
+   "universal": false,
+   "taxRate": 1800
+  },
+  {
+   "partNumber": "CV-WB-ALTOK10",
+   "name": "Wiper Blade Set (Alto K10)",
+   "category": "Body & Wipers",
+   "unit": "set",
+   "hsn": "8512",
+   "mrp": 450,
+   "fits": [
+    {
+     "make": "Maruti Suzuki",
+     "model": "Alto K10"
+    }
+   ],
+   "description": "Typical fit for the Maruti Suzuki Alto K10. Check the engine and variant before fitting.",
+   "type": "part",
+   "universal": false,
+   "taxRate": 1800
+  },
+  {
+   "partNumber": "CV-SP-ALTOK10",
+   "name": "Spark Plug (Alto K10)",
+   "category": "Electrical",
+   "unit": "nos",
+   "hsn": "8511",
+   "mrp": 180,
+   "fits": [
+    {
+     "make": "Maruti Suzuki",
+     "model": "Alto K10"
+    }
+   ],
+   "description": "Typical fit for the Maruti Suzuki Alto K10. Check the engine and variant before fitting. Sold per plug.",
+   "type": "part",
+   "universal": false,
+   "taxRate": 1800
+  },
+  {
+   "partNumber": "CV-OF-WAGONR",
+   "name": "Oil Filter (Wagon R)",
+   "category": "Filters",
+   "unit": "nos",
+   "hsn": "8421",
+   "mrp": 180,
+   "fits": [
+    {
+     "make": "Maruti Suzuki",
+     "model": "Wagon R"
+    }
+   ],
+   "description": "Typical fit for the Maruti Suzuki Wagon R. Check the engine and variant before fitting.",
+   "type": "part",
+   "universal": false,
+   "taxRate": 1800
+  },
+  {
+   "partNumber": "CV-AF-WAGONR",
+   "name": "Air Filter (Wagon R)",
+   "category": "Filters",
+   "unit": "nos",
+   "hsn": "8421",
+   "mrp": 280,
+   "fits": [
+    {
+     "make": "Maruti Suzuki",
+     "model": "Wagon R"
+    }
+   ],
+   "description": "Typical fit for the Maruti Suzuki Wagon R. Check the engine and variant before fitting.",
+   "type": "part",
+   "universal": false,
+   "taxRate": 1800
+  },
+  {
+   "partNumber": "CV-CF-WAGONR",
+   "name": "Cabin AC Filter (Wagon R)",
+   "category": "Filters",
+   "unit": "nos",
+   "hsn": "8421",
+   "mrp": 300,
+   "fits": [
+    {
+     "make": "Maruti Suzuki",
+     "model": "Wagon R"
+    }
+   ],
+   "description": "Typical fit for the Maruti Suzuki Wagon R. Check the engine and variant before fitting.",
+   "type": "part",
+   "universal": false,
+   "taxRate": 1800
+  },
+  {
+   "partNumber": "CV-BPF-WAGONR",
+   "name": "Brake Pads, Front (Wagon R)",
+   "category": "Brakes",
+   "unit": "set",
+   "hsn": "8708",
+   "mrp": 950,
+   "fits": [
+    {
+     "make": "Maruti Suzuki",
+     "model": "Wagon R"
+    }
+   ],
+   "description": "Typical fit for the Maruti Suzuki Wagon R. Check the engine and variant before fitting.",
+   "type": "part",
+   "universal": false,
+   "taxRate": 1800
+  },
+  {
+   "partNumber": "CV-WB-WAGONR",
+   "name": "Wiper Blade Set (Wagon R)",
+   "category": "Body & Wipers",
+   "unit": "set",
+   "hsn": "8512",
+   "mrp": 450,
+   "fits": [
+    {
+     "make": "Maruti Suzuki",
+     "model": "Wagon R"
+    }
+   ],
+   "description": "Typical fit for the Maruti Suzuki Wagon R. Check the engine and variant before fitting.",
+   "type": "part",
+   "universal": false,
+   "taxRate": 1800
+  },
+  {
+   "partNumber": "CV-SP-WAGONR",
+   "name": "Spark Plug (Wagon R)",
+   "category": "Electrical",
+   "unit": "nos",
+   "hsn": "8511",
+   "mrp": 180,
+   "fits": [
+    {
+     "make": "Maruti Suzuki",
+     "model": "Wagon R"
+    }
+   ],
+   "description": "Typical fit for the Maruti Suzuki Wagon R. Check the engine and variant before fitting. Sold per plug.",
+   "type": "part",
+   "universal": false,
+   "taxRate": 1800
+  },
+  {
+   "partNumber": "CV-OF-SWIFT",
+   "name": "Oil Filter (Swift)",
+   "category": "Filters",
+   "unit": "nos",
+   "hsn": "8421",
+   "mrp": 220,
+   "fits": [
+    {
+     "make": "Maruti Suzuki",
+     "model": "Swift"
+    }
+   ],
+   "description": "Typical fit for the Maruti Suzuki Swift. Check the engine and variant before fitting.",
+   "type": "part",
+   "universal": false,
+   "taxRate": 1800
+  },
+  {
+   "partNumber": "CV-AF-SWIFT",
+   "name": "Air Filter (Swift)",
+   "category": "Filters",
+   "unit": "nos",
+   "hsn": "8421",
+   "mrp": 350,
+   "fits": [
+    {
+     "make": "Maruti Suzuki",
+     "model": "Swift"
+    }
+   ],
+   "description": "Typical fit for the Maruti Suzuki Swift. Check the engine and variant before fitting.",
+   "type": "part",
+   "universal": false,
+   "taxRate": 1800
+  },
+  {
+   "partNumber": "CV-CF-SWIFT",
+   "name": "Cabin AC Filter (Swift)",
+   "category": "Filters",
+   "unit": "nos",
+   "hsn": "8421",
+   "mrp": 350,
+   "fits": [
+    {
+     "make": "Maruti Suzuki",
+     "model": "Swift"
+    }
+   ],
+   "description": "Typical fit for the Maruti Suzuki Swift. Check the engine and variant before fitting.",
+   "type": "part",
+   "universal": false,
+   "taxRate": 1800
+  },
+  {
+   "partNumber": "CV-BPF-SWIFT",
+   "name": "Brake Pads, Front (Swift)",
+   "category": "Brakes",
+   "unit": "set",
+   "hsn": "8708",
+   "mrp": 1250,
+   "fits": [
+    {
+     "make": "Maruti Suzuki",
+     "model": "Swift"
+    }
+   ],
+   "description": "Typical fit for the Maruti Suzuki Swift. Check the engine and variant before fitting.",
+   "type": "part",
+   "universal": false,
+   "taxRate": 1800
+  },
+  {
+   "partNumber": "CV-WB-SWIFT",
+   "name": "Wiper Blade Set (Swift)",
+   "category": "Body & Wipers",
+   "unit": "set",
+   "hsn": "8512",
+   "mrp": 550,
+   "fits": [
+    {
+     "make": "Maruti Suzuki",
+     "model": "Swift"
+    }
+   ],
+   "description": "Typical fit for the Maruti Suzuki Swift. Check the engine and variant before fitting.",
+   "type": "part",
+   "universal": false,
+   "taxRate": 1800
+  },
+  {
+   "partNumber": "CV-SP-SWIFT",
+   "name": "Spark Plug (Swift)",
+   "category": "Electrical",
+   "unit": "nos",
+   "hsn": "8511",
+   "mrp": 220,
+   "fits": [
+    {
+     "make": "Maruti Suzuki",
+     "model": "Swift"
+    }
+   ],
+   "description": "Typical fit for the Maruti Suzuki Swift. Check the engine and variant before fitting. Sold per plug.",
+   "type": "part",
+   "universal": false,
+   "taxRate": 1800
+  },
+  {
+   "partNumber": "CV-OF-BALENO",
+   "name": "Oil Filter (Baleno)",
+   "category": "Filters",
+   "unit": "nos",
+   "hsn": "8421",
+   "mrp": 220,
+   "fits": [
+    {
+     "make": "Maruti Suzuki",
+     "model": "Baleno"
+    }
+   ],
+   "description": "Typical fit for the Maruti Suzuki Baleno. Check the engine and variant before fitting.",
+   "type": "part",
+   "universal": false,
+   "taxRate": 1800
+  },
+  {
+   "partNumber": "CV-AF-BALENO",
+   "name": "Air Filter (Baleno)",
+   "category": "Filters",
+   "unit": "nos",
+   "hsn": "8421",
+   "mrp": 350,
+   "fits": [
+    {
+     "make": "Maruti Suzuki",
+     "model": "Baleno"
+    }
+   ],
+   "description": "Typical fit for the Maruti Suzuki Baleno. Check the engine and variant before fitting.",
+   "type": "part",
+   "universal": false,
+   "taxRate": 1800
+  },
+  {
+   "partNumber": "CV-CF-BALENO",
+   "name": "Cabin AC Filter (Baleno)",
+   "category": "Filters",
+   "unit": "nos",
+   "hsn": "8421",
+   "mrp": 350,
+   "fits": [
+    {
+     "make": "Maruti Suzuki",
+     "model": "Baleno"
+    }
+   ],
+   "description": "Typical fit for the Maruti Suzuki Baleno. Check the engine and variant before fitting.",
+   "type": "part",
+   "universal": false,
+   "taxRate": 1800
+  },
+  {
+   "partNumber": "CV-BPF-BALENO",
+   "name": "Brake Pads, Front (Baleno)",
+   "category": "Brakes",
+   "unit": "set",
+   "hsn": "8708",
+   "mrp": 1250,
+   "fits": [
+    {
+     "make": "Maruti Suzuki",
+     "model": "Baleno"
+    }
+   ],
+   "description": "Typical fit for the Maruti Suzuki Baleno. Check the engine and variant before fitting.",
+   "type": "part",
+   "universal": false,
+   "taxRate": 1800
+  },
+  {
+   "partNumber": "CV-WB-BALENO",
+   "name": "Wiper Blade Set (Baleno)",
+   "category": "Body & Wipers",
+   "unit": "set",
+   "hsn": "8512",
+   "mrp": 550,
+   "fits": [
+    {
+     "make": "Maruti Suzuki",
+     "model": "Baleno"
+    }
+   ],
+   "description": "Typical fit for the Maruti Suzuki Baleno. Check the engine and variant before fitting.",
+   "type": "part",
+   "universal": false,
+   "taxRate": 1800
+  },
+  {
+   "partNumber": "CV-SP-BALENO",
+   "name": "Spark Plug (Baleno)",
+   "category": "Electrical",
+   "unit": "nos",
+   "hsn": "8511",
+   "mrp": 220,
+   "fits": [
+    {
+     "make": "Maruti Suzuki",
+     "model": "Baleno"
+    }
+   ],
+   "description": "Typical fit for the Maruti Suzuki Baleno. Check the engine and variant before fitting. Sold per plug.",
+   "type": "part",
+   "universal": false,
+   "taxRate": 1800
+  },
+  {
+   "partNumber": "CV-OF-DZIRE",
+   "name": "Oil Filter (Dzire)",
+   "category": "Filters",
+   "unit": "nos",
+   "hsn": "8421",
+   "mrp": 250,
+   "fits": [
+    {
+     "make": "Maruti Suzuki",
+     "model": "Dzire"
+    }
+   ],
+   "description": "Typical fit for the Maruti Suzuki Dzire. Check the engine and variant before fitting.",
+   "type": "part",
+   "universal": false,
+   "taxRate": 1800
+  },
+  {
+   "partNumber": "CV-AF-DZIRE",
+   "name": "Air Filter (Dzire)",
+   "category": "Filters",
+   "unit": "nos",
+   "hsn": "8421",
+   "mrp": 420,
+   "fits": [
+    {
+     "make": "Maruti Suzuki",
+     "model": "Dzire"
+    }
+   ],
+   "description": "Typical fit for the Maruti Suzuki Dzire. Check the engine and variant before fitting.",
+   "type": "part",
+   "universal": false,
+   "taxRate": 1800
+  },
+  {
+   "partNumber": "CV-CF-DZIRE",
+   "name": "Cabin AC Filter (Dzire)",
+   "category": "Filters",
+   "unit": "nos",
+   "hsn": "8421",
+   "mrp": 400,
+   "fits": [
+    {
+     "make": "Maruti Suzuki",
+     "model": "Dzire"
+    }
+   ],
+   "description": "Typical fit for the Maruti Suzuki Dzire. Check the engine and variant before fitting.",
+   "type": "part",
+   "universal": false,
+   "taxRate": 1800
+  },
+  {
+   "partNumber": "CV-BPF-DZIRE",
+   "name": "Brake Pads, Front (Dzire)",
+   "category": "Brakes",
+   "unit": "set",
+   "hsn": "8708",
+   "mrp": 1550,
+   "fits": [
+    {
+     "make": "Maruti Suzuki",
+     "model": "Dzire"
+    }
+   ],
+   "description": "Typical fit for the Maruti Suzuki Dzire. Check the engine and variant before fitting.",
+   "type": "part",
+   "universal": false,
+   "taxRate": 1800
+  },
+  {
+   "partNumber": "CV-WB-DZIRE",
+   "name": "Wiper Blade Set (Dzire)",
+   "category": "Body & Wipers",
+   "unit": "set",
+   "hsn": "8512",
+   "mrp": 600,
+   "fits": [
+    {
+     "make": "Maruti Suzuki",
+     "model": "Dzire"
+    }
+   ],
+   "description": "Typical fit for the Maruti Suzuki Dzire. Check the engine and variant before fitting.",
+   "type": "part",
+   "universal": false,
+   "taxRate": 1800
+  },
+  {
+   "partNumber": "CV-SP-DZIRE",
+   "name": "Spark Plug (Dzire)",
+   "category": "Electrical",
+   "unit": "nos",
+   "hsn": "8511",
+   "mrp": 250,
+   "fits": [
+    {
+     "make": "Maruti Suzuki",
+     "model": "Dzire"
+    }
+   ],
+   "description": "Typical fit for the Maruti Suzuki Dzire. Check the engine and variant before fitting. Sold per plug.",
+   "type": "part",
+   "universal": false,
+   "taxRate": 1800
+  },
+  {
+   "partNumber": "CV-OF-BREZZA",
+   "name": "Oil Filter (Brezza)",
+   "category": "Filters",
+   "unit": "nos",
+   "hsn": "8421",
+   "mrp": 260,
+   "fits": [
+    {
+     "make": "Maruti Suzuki",
+     "model": "Brezza"
+    }
+   ],
+   "description": "Typical fit for the Maruti Suzuki Brezza. Check the engine and variant before fitting.",
+   "type": "part",
+   "universal": false,
+   "taxRate": 1800
+  },
+  {
+   "partNumber": "CV-AF-BREZZA",
+   "name": "Air Filter (Brezza)",
+   "category": "Filters",
+   "unit": "nos",
+   "hsn": "8421",
+   "mrp": 450,
+   "fits": [
+    {
+     "make": "Maruti Suzuki",
+     "model": "Brezza"
+    }
+   ],
+   "description": "Typical fit for the Maruti Suzuki Brezza. Check the engine and variant before fitting.",
+   "type": "part",
+   "universal": false,
+   "taxRate": 1800
+  },
+  {
+   "partNumber": "CV-CF-BREZZA",
+   "name": "Cabin AC Filter (Brezza)",
+   "category": "Filters",
+   "unit": "nos",
+   "hsn": "8421",
+   "mrp": 420,
+   "fits": [
+    {
+     "make": "Maruti Suzuki",
+     "model": "Brezza"
+    }
+   ],
+   "description": "Typical fit for the Maruti Suzuki Brezza. Check the engine and variant before fitting.",
+   "type": "part",
+   "universal": false,
+   "taxRate": 1800
+  },
+  {
+   "partNumber": "CV-BPF-BREZZA",
+   "name": "Brake Pads, Front (Brezza)",
+   "category": "Brakes",
+   "unit": "set",
+   "hsn": "8708",
+   "mrp": 1750,
+   "fits": [
+    {
+     "make": "Maruti Suzuki",
+     "model": "Brezza"
+    }
+   ],
+   "description": "Typical fit for the Maruti Suzuki Brezza. Check the engine and variant before fitting.",
+   "type": "part",
+   "universal": false,
+   "taxRate": 1800
+  },
+  {
+   "partNumber": "CV-WB-BREZZA",
+   "name": "Wiper Blade Set (Brezza)",
+   "category": "Body & Wipers",
+   "unit": "set",
+   "hsn": "8512",
+   "mrp": 650,
+   "fits": [
+    {
+     "make": "Maruti Suzuki",
+     "model": "Brezza"
+    }
+   ],
+   "description": "Typical fit for the Maruti Suzuki Brezza. Check the engine and variant before fitting.",
+   "type": "part",
+   "universal": false,
+   "taxRate": 1800
+  },
+  {
+   "partNumber": "CV-SP-BREZZA",
+   "name": "Spark Plug (Brezza)",
+   "category": "Electrical",
+   "unit": "nos",
+   "hsn": "8511",
+   "mrp": 260,
+   "fits": [
+    {
+     "make": "Maruti Suzuki",
+     "model": "Brezza"
+    }
+   ],
+   "description": "Typical fit for the Maruti Suzuki Brezza. Check the engine and variant before fitting. Sold per plug.",
+   "type": "part",
+   "universal": false,
+   "taxRate": 1800
+  },
+  {
+   "partNumber": "CV-OF-ERTIGA",
+   "name": "Oil Filter (Ertiga)",
+   "category": "Filters",
+   "unit": "nos",
+   "hsn": "8421",
+   "mrp": 300,
+   "fits": [
+    {
+     "make": "Maruti Suzuki",
+     "model": "Ertiga"
+    }
+   ],
+   "description": "Typical fit for the Maruti Suzuki Ertiga. Check the engine and variant before fitting.",
+   "type": "part",
+   "universal": false,
+   "taxRate": 1800
+  },
+  {
+   "partNumber": "CV-AF-ERTIGA",
+   "name": "Air Filter (Ertiga)",
+   "category": "Filters",
+   "unit": "nos",
+   "hsn": "8421",
+   "mrp": 550,
+   "fits": [
+    {
+     "make": "Maruti Suzuki",
+     "model": "Ertiga"
+    }
+   ],
+   "description": "Typical fit for the Maruti Suzuki Ertiga. Check the engine and variant before fitting.",
+   "type": "part",
+   "universal": false,
+   "taxRate": 1800
+  },
+  {
+   "partNumber": "CV-CF-ERTIGA",
+   "name": "Cabin AC Filter (Ertiga)",
+   "category": "Filters",
+   "unit": "nos",
+   "hsn": "8421",
+   "mrp": 480,
+   "fits": [
+    {
+     "make": "Maruti Suzuki",
+     "model": "Ertiga"
+    }
+   ],
+   "description": "Typical fit for the Maruti Suzuki Ertiga. Check the engine and variant before fitting.",
+   "type": "part",
+   "universal": false,
+   "taxRate": 1800
+  },
+  {
+   "partNumber": "CV-BPF-ERTIGA",
+   "name": "Brake Pads, Front (Ertiga)",
+   "category": "Brakes",
+   "unit": "set",
+   "hsn": "8708",
+   "mrp": 2100,
+   "fits": [
+    {
+     "make": "Maruti Suzuki",
+     "model": "Ertiga"
+    }
+   ],
+   "description": "Typical fit for the Maruti Suzuki Ertiga. Check the engine and variant before fitting.",
+   "type": "part",
+   "universal": false,
+   "taxRate": 1800
+  },
+  {
+   "partNumber": "CV-WB-ERTIGA",
+   "name": "Wiper Blade Set (Ertiga)",
+   "category": "Body & Wipers",
+   "unit": "set",
+   "hsn": "8512",
+   "mrp": 700,
+   "fits": [
+    {
+     "make": "Maruti Suzuki",
+     "model": "Ertiga"
+    }
+   ],
+   "description": "Typical fit for the Maruti Suzuki Ertiga. Check the engine and variant before fitting.",
+   "type": "part",
+   "universal": false,
+   "taxRate": 1800
+  },
+  {
+   "partNumber": "CV-SP-ERTIGA",
+   "name": "Spark Plug (Ertiga)",
+   "category": "Electrical",
+   "unit": "nos",
+   "hsn": "8511",
+   "mrp": 300,
+   "fits": [
+    {
+     "make": "Maruti Suzuki",
+     "model": "Ertiga"
+    }
+   ],
+   "description": "Typical fit for the Maruti Suzuki Ertiga. Check the engine and variant before fitting. Sold per plug.",
+   "type": "part",
+   "universal": false,
+   "taxRate": 1800
+  },
+  {
+   "partNumber": "CV-OF-I10NIOS",
+   "name": "Oil Filter (Grand i10 Nios)",
+   "category": "Filters",
+   "unit": "nos",
+   "hsn": "8421",
+   "mrp": 220,
+   "fits": [
+    {
+     "make": "Hyundai",
+     "model": "Grand i10 Nios"
+    }
+   ],
+   "description": "Typical fit for the Hyundai Grand i10 Nios. Check the engine and variant before fitting.",
+   "type": "part",
+   "universal": false,
+   "taxRate": 1800
+  },
+  {
+   "partNumber": "CV-AF-I10NIOS",
+   "name": "Air Filter (Grand i10 Nios)",
+   "category": "Filters",
+   "unit": "nos",
+   "hsn": "8421",
+   "mrp": 350,
+   "fits": [
+    {
+     "make": "Hyundai",
+     "model": "Grand i10 Nios"
+    }
+   ],
+   "description": "Typical fit for the Hyundai Grand i10 Nios. Check the engine and variant before fitting.",
+   "type": "part",
+   "universal": false,
+   "taxRate": 1800
+  },
+  {
+   "partNumber": "CV-CF-I10NIOS",
+   "name": "Cabin AC Filter (Grand i10 Nios)",
+   "category": "Filters",
+   "unit": "nos",
+   "hsn": "8421",
+   "mrp": 350,
+   "fits": [
+    {
+     "make": "Hyundai",
+     "model": "Grand i10 Nios"
+    }
+   ],
+   "description": "Typical fit for the Hyundai Grand i10 Nios. Check the engine and variant before fitting.",
+   "type": "part",
+   "universal": false,
+   "taxRate": 1800
+  },
+  {
+   "partNumber": "CV-BPF-I10NIOS",
+   "name": "Brake Pads, Front (Grand i10 Nios)",
+   "category": "Brakes",
+   "unit": "set",
+   "hsn": "8708",
+   "mrp": 1250,
+   "fits": [
+    {
+     "make": "Hyundai",
+     "model": "Grand i10 Nios"
+    }
+   ],
+   "description": "Typical fit for the Hyundai Grand i10 Nios. Check the engine and variant before fitting.",
+   "type": "part",
+   "universal": false,
+   "taxRate": 1800
+  },
+  {
+   "partNumber": "CV-WB-I10NIOS",
+   "name": "Wiper Blade Set (Grand i10 Nios)",
+   "category": "Body & Wipers",
+   "unit": "set",
+   "hsn": "8512",
+   "mrp": 550,
+   "fits": [
+    {
+     "make": "Hyundai",
+     "model": "Grand i10 Nios"
+    }
+   ],
+   "description": "Typical fit for the Hyundai Grand i10 Nios. Check the engine and variant before fitting.",
+   "type": "part",
+   "universal": false,
+   "taxRate": 1800
+  },
+  {
+   "partNumber": "CV-SP-I10NIOS",
+   "name": "Spark Plug (Grand i10 Nios)",
+   "category": "Electrical",
+   "unit": "nos",
+   "hsn": "8511",
+   "mrp": 220,
+   "fits": [
+    {
+     "make": "Hyundai",
+     "model": "Grand i10 Nios"
+    }
+   ],
+   "description": "Typical fit for the Hyundai Grand i10 Nios. Check the engine and variant before fitting. Sold per plug.",
+   "type": "part",
+   "universal": false,
+   "taxRate": 1800
+  },
+  {
+   "partNumber": "CV-OF-I20",
+   "name": "Oil Filter (i20)",
+   "category": "Filters",
+   "unit": "nos",
+   "hsn": "8421",
+   "mrp": 220,
+   "fits": [
+    {
+     "make": "Hyundai",
+     "model": "i20"
+    }
+   ],
+   "description": "Typical fit for the Hyundai i20. Check the engine and variant before fitting.",
+   "type": "part",
+   "universal": false,
+   "taxRate": 1800
+  },
+  {
+   "partNumber": "CV-AF-I20",
+   "name": "Air Filter (i20)",
+   "category": "Filters",
+   "unit": "nos",
+   "hsn": "8421",
+   "mrp": 350,
+   "fits": [
+    {
+     "make": "Hyundai",
+     "model": "i20"
+    }
+   ],
+   "description": "Typical fit for the Hyundai i20. Check the engine and variant before fitting.",
+   "type": "part",
+   "universal": false,
+   "taxRate": 1800
+  },
+  {
+   "partNumber": "CV-CF-I20",
+   "name": "Cabin AC Filter (i20)",
+   "category": "Filters",
+   "unit": "nos",
+   "hsn": "8421",
+   "mrp": 350,
+   "fits": [
+    {
+     "make": "Hyundai",
+     "model": "i20"
+    }
+   ],
+   "description": "Typical fit for the Hyundai i20. Check the engine and variant before fitting.",
+   "type": "part",
+   "universal": false,
+   "taxRate": 1800
+  },
+  {
+   "partNumber": "CV-BPF-I20",
+   "name": "Brake Pads, Front (i20)",
+   "category": "Brakes",
+   "unit": "set",
+   "hsn": "8708",
+   "mrp": 1250,
+   "fits": [
+    {
+     "make": "Hyundai",
+     "model": "i20"
+    }
+   ],
+   "description": "Typical fit for the Hyundai i20. Check the engine and variant before fitting.",
+   "type": "part",
+   "universal": false,
+   "taxRate": 1800
+  },
+  {
+   "partNumber": "CV-WB-I20",
+   "name": "Wiper Blade Set (i20)",
+   "category": "Body & Wipers",
+   "unit": "set",
+   "hsn": "8512",
+   "mrp": 550,
+   "fits": [
+    {
+     "make": "Hyundai",
+     "model": "i20"
+    }
+   ],
+   "description": "Typical fit for the Hyundai i20. Check the engine and variant before fitting.",
+   "type": "part",
+   "universal": false,
+   "taxRate": 1800
+  },
+  {
+   "partNumber": "CV-SP-I20",
+   "name": "Spark Plug (i20)",
+   "category": "Electrical",
+   "unit": "nos",
+   "hsn": "8511",
+   "mrp": 220,
+   "fits": [
+    {
+     "make": "Hyundai",
+     "model": "i20"
+    }
+   ],
+   "description": "Typical fit for the Hyundai i20. Check the engine and variant before fitting. Sold per plug.",
+   "type": "part",
+   "universal": false,
+   "taxRate": 1800
+  },
+  {
+   "partNumber": "CV-OF-VERNA",
+   "name": "Oil Filter (Verna)",
+   "category": "Filters",
+   "unit": "nos",
+   "hsn": "8421",
+   "mrp": 250,
+   "fits": [
+    {
+     "make": "Hyundai",
+     "model": "Verna"
+    }
+   ],
+   "description": "Typical fit for the Hyundai Verna. Check the engine and variant before fitting.",
+   "type": "part",
+   "universal": false,
+   "taxRate": 1800
+  },
+  {
+   "partNumber": "CV-AF-VERNA",
+   "name": "Air Filter (Verna)",
+   "category": "Filters",
+   "unit": "nos",
+   "hsn": "8421",
+   "mrp": 420,
+   "fits": [
+    {
+     "make": "Hyundai",
+     "model": "Verna"
+    }
+   ],
+   "description": "Typical fit for the Hyundai Verna. Check the engine and variant before fitting.",
+   "type": "part",
+   "universal": false,
+   "taxRate": 1800
+  },
+  {
+   "partNumber": "CV-CF-VERNA",
+   "name": "Cabin AC Filter (Verna)",
+   "category": "Filters",
+   "unit": "nos",
+   "hsn": "8421",
+   "mrp": 400,
+   "fits": [
+    {
+     "make": "Hyundai",
+     "model": "Verna"
+    }
+   ],
+   "description": "Typical fit for the Hyundai Verna. Check the engine and variant before fitting.",
+   "type": "part",
+   "universal": false,
+   "taxRate": 1800
+  },
+  {
+   "partNumber": "CV-BPF-VERNA",
+   "name": "Brake Pads, Front (Verna)",
+   "category": "Brakes",
+   "unit": "set",
+   "hsn": "8708",
+   "mrp": 1550,
+   "fits": [
+    {
+     "make": "Hyundai",
+     "model": "Verna"
+    }
+   ],
+   "description": "Typical fit for the Hyundai Verna. Check the engine and variant before fitting.",
+   "type": "part",
+   "universal": false,
+   "taxRate": 1800
+  },
+  {
+   "partNumber": "CV-WB-VERNA",
+   "name": "Wiper Blade Set (Verna)",
+   "category": "Body & Wipers",
+   "unit": "set",
+   "hsn": "8512",
+   "mrp": 600,
+   "fits": [
+    {
+     "make": "Hyundai",
+     "model": "Verna"
+    }
+   ],
+   "description": "Typical fit for the Hyundai Verna. Check the engine and variant before fitting.",
+   "type": "part",
+   "universal": false,
+   "taxRate": 1800
+  },
+  {
+   "partNumber": "CV-SP-VERNA",
+   "name": "Spark Plug (Verna)",
+   "category": "Electrical",
+   "unit": "nos",
+   "hsn": "8511",
+   "mrp": 250,
+   "fits": [
+    {
+     "make": "Hyundai",
+     "model": "Verna"
+    }
+   ],
+   "description": "Typical fit for the Hyundai Verna. Check the engine and variant before fitting. Sold per plug.",
+   "type": "part",
+   "universal": false,
+   "taxRate": 1800
+  },
+  {
+   "partNumber": "CV-OF-VENUE",
+   "name": "Oil Filter (Venue)",
+   "category": "Filters",
+   "unit": "nos",
+   "hsn": "8421",
+   "mrp": 260,
+   "fits": [
+    {
+     "make": "Hyundai",
+     "model": "Venue"
+    }
+   ],
+   "description": "Typical fit for the Hyundai Venue. Check the engine and variant before fitting.",
+   "type": "part",
+   "universal": false,
+   "taxRate": 1800
+  },
+  {
+   "partNumber": "CV-AF-VENUE",
+   "name": "Air Filter (Venue)",
+   "category": "Filters",
+   "unit": "nos",
+   "hsn": "8421",
+   "mrp": 450,
+   "fits": [
+    {
+     "make": "Hyundai",
+     "model": "Venue"
+    }
+   ],
+   "description": "Typical fit for the Hyundai Venue. Check the engine and variant before fitting.",
+   "type": "part",
+   "universal": false,
+   "taxRate": 1800
+  },
+  {
+   "partNumber": "CV-CF-VENUE",
+   "name": "Cabin AC Filter (Venue)",
+   "category": "Filters",
+   "unit": "nos",
+   "hsn": "8421",
+   "mrp": 420,
+   "fits": [
+    {
+     "make": "Hyundai",
+     "model": "Venue"
+    }
+   ],
+   "description": "Typical fit for the Hyundai Venue. Check the engine and variant before fitting.",
+   "type": "part",
+   "universal": false,
+   "taxRate": 1800
+  },
+  {
+   "partNumber": "CV-FF-VENUE",
+   "name": "Fuel Filter, Diesel (Venue)",
+   "category": "Filters",
+   "unit": "nos",
+   "hsn": "8421",
+   "mrp": 1200,
+   "fits": [
+    {
+     "make": "Hyundai",
+     "model": "Venue"
+    }
+   ],
+   "description": "Typical fit for the Hyundai Venue. Check the engine and variant before fitting.",
+   "type": "part",
+   "universal": false,
+   "taxRate": 1800
+  },
+  {
+   "partNumber": "CV-BPF-VENUE",
+   "name": "Brake Pads, Front (Venue)",
+   "category": "Brakes",
+   "unit": "set",
+   "hsn": "8708",
+   "mrp": 1750,
+   "fits": [
+    {
+     "make": "Hyundai",
+     "model": "Venue"
+    }
+   ],
+   "description": "Typical fit for the Hyundai Venue. Check the engine and variant before fitting.",
+   "type": "part",
+   "universal": false,
+   "taxRate": 1800
+  },
+  {
+   "partNumber": "CV-WB-VENUE",
+   "name": "Wiper Blade Set (Venue)",
+   "category": "Body & Wipers",
+   "unit": "set",
+   "hsn": "8512",
+   "mrp": 650,
+   "fits": [
+    {
+     "make": "Hyundai",
+     "model": "Venue"
+    }
+   ],
+   "description": "Typical fit for the Hyundai Venue. Check the engine and variant before fitting.",
+   "type": "part",
+   "universal": false,
+   "taxRate": 1800
+  },
+  {
+   "partNumber": "CV-SP-VENUE",
+   "name": "Spark Plug (Venue)",
+   "category": "Electrical",
+   "unit": "nos",
+   "hsn": "8511",
+   "mrp": 260,
+   "fits": [
+    {
+     "make": "Hyundai",
+     "model": "Venue"
+    }
+   ],
+   "description": "Typical fit for the Hyundai Venue. Check the engine and variant before fitting. Sold per plug.",
+   "type": "part",
+   "universal": false,
+   "taxRate": 1800
+  },
+  {
+   "partNumber": "CV-OF-CRETA",
+   "name": "Oil Filter (Creta)",
+   "category": "Filters",
+   "unit": "nos",
+   "hsn": "8421",
+   "mrp": 300,
+   "fits": [
+    {
+     "make": "Hyundai",
+     "model": "Creta"
+    }
+   ],
+   "description": "Typical fit for the Hyundai Creta. Check the engine and variant before fitting.",
+   "type": "part",
+   "universal": false,
+   "taxRate": 1800
+  },
+  {
+   "partNumber": "CV-AF-CRETA",
+   "name": "Air Filter (Creta)",
+   "category": "Filters",
+   "unit": "nos",
+   "hsn": "8421",
+   "mrp": 550,
+   "fits": [
+    {
+     "make": "Hyundai",
+     "model": "Creta"
+    }
+   ],
+   "description": "Typical fit for the Hyundai Creta. Check the engine and variant before fitting.",
+   "type": "part",
+   "universal": false,
+   "taxRate": 1800
+  },
+  {
+   "partNumber": "CV-CF-CRETA",
+   "name": "Cabin AC Filter (Creta)",
+   "category": "Filters",
+   "unit": "nos",
+   "hsn": "8421",
+   "mrp": 480,
+   "fits": [
+    {
+     "make": "Hyundai",
+     "model": "Creta"
+    }
+   ],
+   "description": "Typical fit for the Hyundai Creta. Check the engine and variant before fitting.",
+   "type": "part",
+   "universal": false,
+   "taxRate": 1800
+  },
+  {
+   "partNumber": "CV-FF-CRETA",
+   "name": "Fuel Filter, Diesel (Creta)",
+   "category": "Filters",
+   "unit": "nos",
+   "hsn": "8421",
+   "mrp": 1400,
+   "fits": [
+    {
+     "make": "Hyundai",
+     "model": "Creta"
+    }
+   ],
+   "description": "Typical fit for the Hyundai Creta. Check the engine and variant before fitting.",
+   "type": "part",
+   "universal": false,
+   "taxRate": 1800
+  },
+  {
+   "partNumber": "CV-BPF-CRETA",
+   "name": "Brake Pads, Front (Creta)",
+   "category": "Brakes",
+   "unit": "set",
+   "hsn": "8708",
+   "mrp": 2100,
+   "fits": [
+    {
+     "make": "Hyundai",
+     "model": "Creta"
+    }
+   ],
+   "description": "Typical fit for the Hyundai Creta. Check the engine and variant before fitting.",
+   "type": "part",
+   "universal": false,
+   "taxRate": 1800
+  },
+  {
+   "partNumber": "CV-WB-CRETA",
+   "name": "Wiper Blade Set (Creta)",
+   "category": "Body & Wipers",
+   "unit": "set",
+   "hsn": "8512",
+   "mrp": 700,
+   "fits": [
+    {
+     "make": "Hyundai",
+     "model": "Creta"
+    }
+   ],
+   "description": "Typical fit for the Hyundai Creta. Check the engine and variant before fitting.",
+   "type": "part",
+   "universal": false,
+   "taxRate": 1800
+  },
+  {
+   "partNumber": "CV-SP-CRETA",
+   "name": "Spark Plug (Creta)",
+   "category": "Electrical",
+   "unit": "nos",
+   "hsn": "8511",
+   "mrp": 300,
+   "fits": [
+    {
+     "make": "Hyundai",
+     "model": "Creta"
+    }
+   ],
+   "description": "Typical fit for the Hyundai Creta. Check the engine and variant before fitting. Sold per plug.",
+   "type": "part",
+   "universal": false,
+   "taxRate": 1800
+  },
+  {
+   "partNumber": "CV-OF-TIAGO",
+   "name": "Oil Filter (Tiago)",
+   "category": "Filters",
+   "unit": "nos",
+   "hsn": "8421",
+   "mrp": 220,
+   "fits": [
+    {
+     "make": "Tata Motors",
+     "model": "Tiago"
+    }
+   ],
+   "description": "Typical fit for the Tata Motors Tiago. Check the engine and variant before fitting.",
+   "type": "part",
+   "universal": false,
+   "taxRate": 1800
+  },
+  {
+   "partNumber": "CV-AF-TIAGO",
+   "name": "Air Filter (Tiago)",
+   "category": "Filters",
+   "unit": "nos",
+   "hsn": "8421",
+   "mrp": 350,
+   "fits": [
+    {
+     "make": "Tata Motors",
+     "model": "Tiago"
+    }
+   ],
+   "description": "Typical fit for the Tata Motors Tiago. Check the engine and variant before fitting.",
+   "type": "part",
+   "universal": false,
+   "taxRate": 1800
+  },
+  {
+   "partNumber": "CV-CF-TIAGO",
+   "name": "Cabin AC Filter (Tiago)",
+   "category": "Filters",
+   "unit": "nos",
+   "hsn": "8421",
+   "mrp": 350,
+   "fits": [
+    {
+     "make": "Tata Motors",
+     "model": "Tiago"
+    }
+   ],
+   "description": "Typical fit for the Tata Motors Tiago. Check the engine and variant before fitting.",
+   "type": "part",
+   "universal": false,
+   "taxRate": 1800
+  },
+  {
+   "partNumber": "CV-BPF-TIAGO",
+   "name": "Brake Pads, Front (Tiago)",
+   "category": "Brakes",
+   "unit": "set",
+   "hsn": "8708",
+   "mrp": 1250,
+   "fits": [
+    {
+     "make": "Tata Motors",
+     "model": "Tiago"
+    }
+   ],
+   "description": "Typical fit for the Tata Motors Tiago. Check the engine and variant before fitting.",
+   "type": "part",
+   "universal": false,
+   "taxRate": 1800
+  },
+  {
+   "partNumber": "CV-WB-TIAGO",
+   "name": "Wiper Blade Set (Tiago)",
+   "category": "Body & Wipers",
+   "unit": "set",
+   "hsn": "8512",
+   "mrp": 550,
+   "fits": [
+    {
+     "make": "Tata Motors",
+     "model": "Tiago"
+    }
+   ],
+   "description": "Typical fit for the Tata Motors Tiago. Check the engine and variant before fitting.",
+   "type": "part",
+   "universal": false,
+   "taxRate": 1800
+  },
+  {
+   "partNumber": "CV-SP-TIAGO",
+   "name": "Spark Plug (Tiago)",
+   "category": "Electrical",
+   "unit": "nos",
+   "hsn": "8511",
+   "mrp": 220,
+   "fits": [
+    {
+     "make": "Tata Motors",
+     "model": "Tiago"
+    }
+   ],
+   "description": "Typical fit for the Tata Motors Tiago. Check the engine and variant before fitting. Sold per plug.",
+   "type": "part",
+   "universal": false,
+   "taxRate": 1800
+  },
+  {
+   "partNumber": "CV-OF-PUNCH",
+   "name": "Oil Filter (Punch)",
+   "category": "Filters",
+   "unit": "nos",
+   "hsn": "8421",
+   "mrp": 220,
+   "fits": [
+    {
+     "make": "Tata Motors",
+     "model": "Punch"
+    }
+   ],
+   "description": "Typical fit for the Tata Motors Punch. Check the engine and variant before fitting.",
+   "type": "part",
+   "universal": false,
+   "taxRate": 1800
+  },
+  {
+   "partNumber": "CV-AF-PUNCH",
+   "name": "Air Filter (Punch)",
+   "category": "Filters",
+   "unit": "nos",
+   "hsn": "8421",
+   "mrp": 350,
+   "fits": [
+    {
+     "make": "Tata Motors",
+     "model": "Punch"
+    }
+   ],
+   "description": "Typical fit for the Tata Motors Punch. Check the engine and variant before fitting.",
+   "type": "part",
+   "universal": false,
+   "taxRate": 1800
+  },
+  {
+   "partNumber": "CV-CF-PUNCH",
+   "name": "Cabin AC Filter (Punch)",
+   "category": "Filters",
+   "unit": "nos",
+   "hsn": "8421",
+   "mrp": 350,
+   "fits": [
+    {
+     "make": "Tata Motors",
+     "model": "Punch"
+    }
+   ],
+   "description": "Typical fit for the Tata Motors Punch. Check the engine and variant before fitting.",
+   "type": "part",
+   "universal": false,
+   "taxRate": 1800
+  },
+  {
+   "partNumber": "CV-BPF-PUNCH",
+   "name": "Brake Pads, Front (Punch)",
+   "category": "Brakes",
+   "unit": "set",
+   "hsn": "8708",
+   "mrp": 1250,
+   "fits": [
+    {
+     "make": "Tata Motors",
+     "model": "Punch"
+    }
+   ],
+   "description": "Typical fit for the Tata Motors Punch. Check the engine and variant before fitting.",
+   "type": "part",
+   "universal": false,
+   "taxRate": 1800
+  },
+  {
+   "partNumber": "CV-WB-PUNCH",
+   "name": "Wiper Blade Set (Punch)",
+   "category": "Body & Wipers",
+   "unit": "set",
+   "hsn": "8512",
+   "mrp": 550,
+   "fits": [
+    {
+     "make": "Tata Motors",
+     "model": "Punch"
+    }
+   ],
+   "description": "Typical fit for the Tata Motors Punch. Check the engine and variant before fitting.",
+   "type": "part",
+   "universal": false,
+   "taxRate": 1800
+  },
+  {
+   "partNumber": "CV-SP-PUNCH",
+   "name": "Spark Plug (Punch)",
+   "category": "Electrical",
+   "unit": "nos",
+   "hsn": "8511",
+   "mrp": 220,
+   "fits": [
+    {
+     "make": "Tata Motors",
+     "model": "Punch"
+    }
+   ],
+   "description": "Typical fit for the Tata Motors Punch. Check the engine and variant before fitting. Sold per plug.",
+   "type": "part",
+   "universal": false,
+   "taxRate": 1800
+  },
+  {
+   "partNumber": "CV-OF-ALTROZ",
+   "name": "Oil Filter (Altroz)",
+   "category": "Filters",
+   "unit": "nos",
+   "hsn": "8421",
+   "mrp": 220,
+   "fits": [
+    {
+     "make": "Tata Motors",
+     "model": "Altroz"
+    }
+   ],
+   "description": "Typical fit for the Tata Motors Altroz. Check the engine and variant before fitting.",
+   "type": "part",
+   "universal": false,
+   "taxRate": 1800
+  },
+  {
+   "partNumber": "CV-AF-ALTROZ",
+   "name": "Air Filter (Altroz)",
+   "category": "Filters",
+   "unit": "nos",
+   "hsn": "8421",
+   "mrp": 350,
+   "fits": [
+    {
+     "make": "Tata Motors",
+     "model": "Altroz"
+    }
+   ],
+   "description": "Typical fit for the Tata Motors Altroz. Check the engine and variant before fitting.",
+   "type": "part",
+   "universal": false,
+   "taxRate": 1800
+  },
+  {
+   "partNumber": "CV-CF-ALTROZ",
+   "name": "Cabin AC Filter (Altroz)",
+   "category": "Filters",
+   "unit": "nos",
+   "hsn": "8421",
+   "mrp": 350,
+   "fits": [
+    {
+     "make": "Tata Motors",
+     "model": "Altroz"
+    }
+   ],
+   "description": "Typical fit for the Tata Motors Altroz. Check the engine and variant before fitting.",
+   "type": "part",
+   "universal": false,
+   "taxRate": 1800
+  },
+  {
+   "partNumber": "CV-FF-ALTROZ",
+   "name": "Fuel Filter, Diesel (Altroz)",
+   "category": "Filters",
+   "unit": "nos",
+   "hsn": "8421",
+   "mrp": 1200,
+   "fits": [
+    {
+     "make": "Tata Motors",
+     "model": "Altroz"
+    }
+   ],
+   "description": "Typical fit for the Tata Motors Altroz. Check the engine and variant before fitting.",
+   "type": "part",
+   "universal": false,
+   "taxRate": 1800
+  },
+  {
+   "partNumber": "CV-BPF-ALTROZ",
+   "name": "Brake Pads, Front (Altroz)",
+   "category": "Brakes",
+   "unit": "set",
+   "hsn": "8708",
+   "mrp": 1250,
+   "fits": [
+    {
+     "make": "Tata Motors",
+     "model": "Altroz"
+    }
+   ],
+   "description": "Typical fit for the Tata Motors Altroz. Check the engine and variant before fitting.",
+   "type": "part",
+   "universal": false,
+   "taxRate": 1800
+  },
+  {
+   "partNumber": "CV-WB-ALTROZ",
+   "name": "Wiper Blade Set (Altroz)",
+   "category": "Body & Wipers",
+   "unit": "set",
+   "hsn": "8512",
+   "mrp": 550,
+   "fits": [
+    {
+     "make": "Tata Motors",
+     "model": "Altroz"
+    }
+   ],
+   "description": "Typical fit for the Tata Motors Altroz. Check the engine and variant before fitting.",
+   "type": "part",
+   "universal": false,
+   "taxRate": 1800
+  },
+  {
+   "partNumber": "CV-SP-ALTROZ",
+   "name": "Spark Plug (Altroz)",
+   "category": "Electrical",
+   "unit": "nos",
+   "hsn": "8511",
+   "mrp": 220,
+   "fits": [
+    {
+     "make": "Tata Motors",
+     "model": "Altroz"
+    }
+   ],
+   "description": "Typical fit for the Tata Motors Altroz. Check the engine and variant before fitting. Sold per plug.",
+   "type": "part",
+   "universal": false,
+   "taxRate": 1800
+  },
+  {
+   "partNumber": "CV-OF-NEXON",
+   "name": "Oil Filter (Nexon)",
+   "category": "Filters",
+   "unit": "nos",
+   "hsn": "8421",
+   "mrp": 260,
+   "fits": [
+    {
+     "make": "Tata Motors",
+     "model": "Nexon"
+    }
+   ],
+   "description": "Typical fit for the Tata Motors Nexon. Check the engine and variant before fitting.",
+   "type": "part",
+   "universal": false,
+   "taxRate": 1800
+  },
+  {
+   "partNumber": "CV-AF-NEXON",
+   "name": "Air Filter (Nexon)",
+   "category": "Filters",
+   "unit": "nos",
+   "hsn": "8421",
+   "mrp": 450,
+   "fits": [
+    {
+     "make": "Tata Motors",
+     "model": "Nexon"
+    }
+   ],
+   "description": "Typical fit for the Tata Motors Nexon. Check the engine and variant before fitting.",
+   "type": "part",
+   "universal": false,
+   "taxRate": 1800
+  },
+  {
+   "partNumber": "CV-CF-NEXON",
+   "name": "Cabin AC Filter (Nexon)",
+   "category": "Filters",
+   "unit": "nos",
+   "hsn": "8421",
+   "mrp": 420,
+   "fits": [
+    {
+     "make": "Tata Motors",
+     "model": "Nexon"
+    }
+   ],
+   "description": "Typical fit for the Tata Motors Nexon. Check the engine and variant before fitting.",
+   "type": "part",
+   "universal": false,
+   "taxRate": 1800
+  },
+  {
+   "partNumber": "CV-FF-NEXON",
+   "name": "Fuel Filter, Diesel (Nexon)",
+   "category": "Filters",
+   "unit": "nos",
+   "hsn": "8421",
+   "mrp": 1200,
+   "fits": [
+    {
+     "make": "Tata Motors",
+     "model": "Nexon"
+    }
+   ],
+   "description": "Typical fit for the Tata Motors Nexon. Check the engine and variant before fitting.",
+   "type": "part",
+   "universal": false,
+   "taxRate": 1800
+  },
+  {
+   "partNumber": "CV-BPF-NEXON",
+   "name": "Brake Pads, Front (Nexon)",
+   "category": "Brakes",
+   "unit": "set",
+   "hsn": "8708",
+   "mrp": 1750,
+   "fits": [
+    {
+     "make": "Tata Motors",
+     "model": "Nexon"
+    }
+   ],
+   "description": "Typical fit for the Tata Motors Nexon. Check the engine and variant before fitting.",
+   "type": "part",
+   "universal": false,
+   "taxRate": 1800
+  },
+  {
+   "partNumber": "CV-WB-NEXON",
+   "name": "Wiper Blade Set (Nexon)",
+   "category": "Body & Wipers",
+   "unit": "set",
+   "hsn": "8512",
+   "mrp": 650,
+   "fits": [
+    {
+     "make": "Tata Motors",
+     "model": "Nexon"
+    }
+   ],
+   "description": "Typical fit for the Tata Motors Nexon. Check the engine and variant before fitting.",
+   "type": "part",
+   "universal": false,
+   "taxRate": 1800
+  },
+  {
+   "partNumber": "CV-SP-NEXON",
+   "name": "Spark Plug (Nexon)",
+   "category": "Electrical",
+   "unit": "nos",
+   "hsn": "8511",
+   "mrp": 260,
+   "fits": [
+    {
+     "make": "Tata Motors",
+     "model": "Nexon"
+    }
+   ],
+   "description": "Typical fit for the Tata Motors Nexon. Check the engine and variant before fitting. Sold per plug.",
+   "type": "part",
+   "universal": false,
+   "taxRate": 1800
+  },
+  {
+   "partNumber": "CV-OF-BOLERO",
+   "name": "Oil Filter (Bolero)",
+   "category": "Filters",
+   "unit": "nos",
+   "hsn": "8421",
+   "mrp": 380,
+   "fits": [
+    {
+     "make": "Mahindra",
+     "model": "Bolero"
+    }
+   ],
+   "description": "Typical fit for the Mahindra Bolero. Check the engine and variant before fitting.",
+   "type": "part",
+   "universal": false,
+   "taxRate": 1800
+  },
+  {
+   "partNumber": "CV-AF-BOLERO",
+   "name": "Air Filter (Bolero)",
+   "category": "Filters",
+   "unit": "nos",
+   "hsn": "8421",
+   "mrp": 700,
+   "fits": [
+    {
+     "make": "Mahindra",
+     "model": "Bolero"
+    }
+   ],
+   "description": "Typical fit for the Mahindra Bolero. Check the engine and variant before fitting.",
+   "type": "part",
+   "universal": false,
+   "taxRate": 1800
+  },
+  {
+   "partNumber": "CV-CF-BOLERO",
+   "name": "Cabin AC Filter (Bolero)",
+   "category": "Filters",
+   "unit": "nos",
+   "hsn": "8421",
+   "mrp": 550,
+   "fits": [
+    {
+     "make": "Mahindra",
+     "model": "Bolero"
+    }
+   ],
+   "description": "Typical fit for the Mahindra Bolero. Check the engine and variant before fitting.",
+   "type": "part",
+   "universal": false,
+   "taxRate": 1800
+  },
+  {
+   "partNumber": "CV-FF-BOLERO",
+   "name": "Fuel Filter, Diesel (Bolero)",
+   "category": "Filters",
+   "unit": "nos",
+   "hsn": "8421",
+   "mrp": 1800,
+   "fits": [
+    {
+     "make": "Mahindra",
+     "model": "Bolero"
+    }
+   ],
+   "description": "Typical fit for the Mahindra Bolero. Check the engine and variant before fitting.",
+   "type": "part",
+   "universal": false,
+   "taxRate": 1800
+  },
+  {
+   "partNumber": "CV-BPF-BOLERO",
+   "name": "Brake Pads, Front (Bolero)",
+   "category": "Brakes",
+   "unit": "set",
+   "hsn": "8708",
+   "mrp": 2600,
+   "fits": [
+    {
+     "make": "Mahindra",
+     "model": "Bolero"
+    }
+   ],
+   "description": "Typical fit for the Mahindra Bolero. Check the engine and variant before fitting.",
+   "type": "part",
+   "universal": false,
+   "taxRate": 1800
+  },
+  {
+   "partNumber": "CV-WB-BOLERO",
+   "name": "Wiper Blade Set (Bolero)",
+   "category": "Body & Wipers",
+   "unit": "set",
+   "hsn": "8512",
+   "mrp": 800,
+   "fits": [
+    {
+     "make": "Mahindra",
+     "model": "Bolero"
+    }
+   ],
+   "description": "Typical fit for the Mahindra Bolero. Check the engine and variant before fitting.",
+   "type": "part",
+   "universal": false,
+   "taxRate": 1800
+  },
+  {
+   "partNumber": "CV-OF-THAR",
+   "name": "Oil Filter (Thar)",
+   "category": "Filters",
+   "unit": "nos",
+   "hsn": "8421",
+   "mrp": 380,
+   "fits": [
+    {
+     "make": "Mahindra",
+     "model": "Thar"
+    }
+   ],
+   "description": "Typical fit for the Mahindra Thar. Check the engine and variant before fitting.",
+   "type": "part",
+   "universal": false,
+   "taxRate": 1800
+  },
+  {
+   "partNumber": "CV-AF-THAR",
+   "name": "Air Filter (Thar)",
+   "category": "Filters",
+   "unit": "nos",
+   "hsn": "8421",
+   "mrp": 700,
+   "fits": [
+    {
+     "make": "Mahindra",
+     "model": "Thar"
+    }
+   ],
+   "description": "Typical fit for the Mahindra Thar. Check the engine and variant before fitting.",
+   "type": "part",
+   "universal": false,
+   "taxRate": 1800
+  },
+  {
+   "partNumber": "CV-CF-THAR",
+   "name": "Cabin AC Filter (Thar)",
+   "category": "Filters",
+   "unit": "nos",
+   "hsn": "8421",
+   "mrp": 550,
+   "fits": [
+    {
+     "make": "Mahindra",
+     "model": "Thar"
+    }
+   ],
+   "description": "Typical fit for the Mahindra Thar. Check the engine and variant before fitting.",
+   "type": "part",
+   "universal": false,
+   "taxRate": 1800
+  },
+  {
+   "partNumber": "CV-FF-THAR",
+   "name": "Fuel Filter, Diesel (Thar)",
+   "category": "Filters",
+   "unit": "nos",
+   "hsn": "8421",
+   "mrp": 1800,
+   "fits": [
+    {
+     "make": "Mahindra",
+     "model": "Thar"
+    }
+   ],
+   "description": "Typical fit for the Mahindra Thar. Check the engine and variant before fitting.",
+   "type": "part",
+   "universal": false,
+   "taxRate": 1800
+  },
+  {
+   "partNumber": "CV-BPF-THAR",
+   "name": "Brake Pads, Front (Thar)",
+   "category": "Brakes",
+   "unit": "set",
+   "hsn": "8708",
+   "mrp": 2600,
+   "fits": [
+    {
+     "make": "Mahindra",
+     "model": "Thar"
+    }
+   ],
+   "description": "Typical fit for the Mahindra Thar. Check the engine and variant before fitting.",
+   "type": "part",
+   "universal": false,
+   "taxRate": 1800
+  },
+  {
+   "partNumber": "CV-WB-THAR",
+   "name": "Wiper Blade Set (Thar)",
+   "category": "Body & Wipers",
+   "unit": "set",
+   "hsn": "8512",
+   "mrp": 800,
+   "fits": [
+    {
+     "make": "Mahindra",
+     "model": "Thar"
+    }
+   ],
+   "description": "Typical fit for the Mahindra Thar. Check the engine and variant before fitting.",
+   "type": "part",
+   "universal": false,
+   "taxRate": 1800
+  },
+  {
+   "partNumber": "CV-SP-THAR",
+   "name": "Spark Plug (Thar)",
+   "category": "Electrical",
+   "unit": "nos",
+   "hsn": "8511",
+   "mrp": 350,
+   "fits": [
+    {
+     "make": "Mahindra",
+     "model": "Thar"
+    }
+   ],
+   "description": "Typical fit for the Mahindra Thar. Check the engine and variant before fitting. Sold per plug.",
+   "type": "part",
+   "universal": false,
+   "taxRate": 1800
+  },
+  {
+   "partNumber": "CV-OF-SCORPION",
+   "name": "Oil Filter (Scorpio N)",
+   "category": "Filters",
+   "unit": "nos",
+   "hsn": "8421",
+   "mrp": 380,
+   "fits": [
+    {
+     "make": "Mahindra",
+     "model": "Scorpio N"
+    }
+   ],
+   "description": "Typical fit for the Mahindra Scorpio N. Check the engine and variant before fitting.",
+   "type": "part",
+   "universal": false,
+   "taxRate": 1800
+  },
+  {
+   "partNumber": "CV-AF-SCORPION",
+   "name": "Air Filter (Scorpio N)",
+   "category": "Filters",
+   "unit": "nos",
+   "hsn": "8421",
+   "mrp": 700,
+   "fits": [
+    {
+     "make": "Mahindra",
+     "model": "Scorpio N"
+    }
+   ],
+   "description": "Typical fit for the Mahindra Scorpio N. Check the engine and variant before fitting.",
+   "type": "part",
+   "universal": false,
+   "taxRate": 1800
+  },
+  {
+   "partNumber": "CV-CF-SCORPION",
+   "name": "Cabin AC Filter (Scorpio N)",
+   "category": "Filters",
+   "unit": "nos",
+   "hsn": "8421",
+   "mrp": 550,
+   "fits": [
+    {
+     "make": "Mahindra",
+     "model": "Scorpio N"
+    }
+   ],
+   "description": "Typical fit for the Mahindra Scorpio N. Check the engine and variant before fitting.",
+   "type": "part",
+   "universal": false,
+   "taxRate": 1800
+  },
+  {
+   "partNumber": "CV-FF-SCORPION",
+   "name": "Fuel Filter, Diesel (Scorpio N)",
+   "category": "Filters",
+   "unit": "nos",
+   "hsn": "8421",
+   "mrp": 1800,
+   "fits": [
+    {
+     "make": "Mahindra",
+     "model": "Scorpio N"
+    }
+   ],
+   "description": "Typical fit for the Mahindra Scorpio N. Check the engine and variant before fitting.",
+   "type": "part",
+   "universal": false,
+   "taxRate": 1800
+  },
+  {
+   "partNumber": "CV-BPF-SCORPION",
+   "name": "Brake Pads, Front (Scorpio N)",
+   "category": "Brakes",
+   "unit": "set",
+   "hsn": "8708",
+   "mrp": 2600,
+   "fits": [
+    {
+     "make": "Mahindra",
+     "model": "Scorpio N"
+    }
+   ],
+   "description": "Typical fit for the Mahindra Scorpio N. Check the engine and variant before fitting.",
+   "type": "part",
+   "universal": false,
+   "taxRate": 1800
+  },
+  {
+   "partNumber": "CV-WB-SCORPION",
+   "name": "Wiper Blade Set (Scorpio N)",
+   "category": "Body & Wipers",
+   "unit": "set",
+   "hsn": "8512",
+   "mrp": 800,
+   "fits": [
+    {
+     "make": "Mahindra",
+     "model": "Scorpio N"
+    }
+   ],
+   "description": "Typical fit for the Mahindra Scorpio N. Check the engine and variant before fitting.",
+   "type": "part",
+   "universal": false,
+   "taxRate": 1800
+  },
+  {
+   "partNumber": "CV-SP-SCORPION",
+   "name": "Spark Plug (Scorpio N)",
+   "category": "Electrical",
+   "unit": "nos",
+   "hsn": "8511",
+   "mrp": 350,
+   "fits": [
+    {
+     "make": "Mahindra",
+     "model": "Scorpio N"
+    }
+   ],
+   "description": "Typical fit for the Mahindra Scorpio N. Check the engine and variant before fitting. Sold per plug.",
+   "type": "part",
+   "universal": false,
+   "taxRate": 1800
+  },
+  {
+   "partNumber": "CV-OF-XUV700",
+   "name": "Oil Filter (XUV700)",
+   "category": "Filters",
+   "unit": "nos",
+   "hsn": "8421",
+   "mrp": 380,
+   "fits": [
+    {
+     "make": "Mahindra",
+     "model": "XUV700"
+    }
+   ],
+   "description": "Typical fit for the Mahindra XUV700. Check the engine and variant before fitting.",
+   "type": "part",
+   "universal": false,
+   "taxRate": 1800
+  },
+  {
+   "partNumber": "CV-AF-XUV700",
+   "name": "Air Filter (XUV700)",
+   "category": "Filters",
+   "unit": "nos",
+   "hsn": "8421",
+   "mrp": 700,
+   "fits": [
+    {
+     "make": "Mahindra",
+     "model": "XUV700"
+    }
+   ],
+   "description": "Typical fit for the Mahindra XUV700. Check the engine and variant before fitting.",
+   "type": "part",
+   "universal": false,
+   "taxRate": 1800
+  },
+  {
+   "partNumber": "CV-CF-XUV700",
+   "name": "Cabin AC Filter (XUV700)",
+   "category": "Filters",
+   "unit": "nos",
+   "hsn": "8421",
+   "mrp": 550,
+   "fits": [
+    {
+     "make": "Mahindra",
+     "model": "XUV700"
+    }
+   ],
+   "description": "Typical fit for the Mahindra XUV700. Check the engine and variant before fitting.",
+   "type": "part",
+   "universal": false,
+   "taxRate": 1800
+  },
+  {
+   "partNumber": "CV-FF-XUV700",
+   "name": "Fuel Filter, Diesel (XUV700)",
+   "category": "Filters",
+   "unit": "nos",
+   "hsn": "8421",
+   "mrp": 1800,
+   "fits": [
+    {
+     "make": "Mahindra",
+     "model": "XUV700"
+    }
+   ],
+   "description": "Typical fit for the Mahindra XUV700. Check the engine and variant before fitting.",
+   "type": "part",
+   "universal": false,
+   "taxRate": 1800
+  },
+  {
+   "partNumber": "CV-BPF-XUV700",
+   "name": "Brake Pads, Front (XUV700)",
+   "category": "Brakes",
+   "unit": "set",
+   "hsn": "8708",
+   "mrp": 2600,
+   "fits": [
+    {
+     "make": "Mahindra",
+     "model": "XUV700"
+    }
+   ],
+   "description": "Typical fit for the Mahindra XUV700. Check the engine and variant before fitting.",
+   "type": "part",
+   "universal": false,
+   "taxRate": 1800
+  },
+  {
+   "partNumber": "CV-WB-XUV700",
+   "name": "Wiper Blade Set (XUV700)",
+   "category": "Body & Wipers",
+   "unit": "set",
+   "hsn": "8512",
+   "mrp": 800,
+   "fits": [
+    {
+     "make": "Mahindra",
+     "model": "XUV700"
+    }
+   ],
+   "description": "Typical fit for the Mahindra XUV700. Check the engine and variant before fitting.",
+   "type": "part",
+   "universal": false,
+   "taxRate": 1800
+  },
+  {
+   "partNumber": "CV-SP-XUV700",
+   "name": "Spark Plug (XUV700)",
+   "category": "Electrical",
+   "unit": "nos",
+   "hsn": "8511",
+   "mrp": 350,
+   "fits": [
+    {
+     "make": "Mahindra",
+     "model": "XUV700"
+    }
+   ],
+   "description": "Typical fit for the Mahindra XUV700. Check the engine and variant before fitting. Sold per plug.",
+   "type": "part",
+   "universal": false,
+   "taxRate": 1800
+  },
+  {
+   "partNumber": "CV-OF-INNOVA",
+   "name": "Oil Filter (Innova Crysta)",
+   "category": "Filters",
+   "unit": "nos",
+   "hsn": "8421",
+   "mrp": 380,
+   "fits": [
+    {
+     "make": "Toyota",
+     "model": "Innova Crysta"
+    }
+   ],
+   "description": "Typical fit for the Toyota Innova Crysta. Check the engine and variant before fitting.",
+   "type": "part",
+   "universal": false,
+   "taxRate": 1800
+  },
+  {
+   "partNumber": "CV-AF-INNOVA",
+   "name": "Air Filter (Innova Crysta)",
+   "category": "Filters",
+   "unit": "nos",
+   "hsn": "8421",
+   "mrp": 700,
+   "fits": [
+    {
+     "make": "Toyota",
+     "model": "Innova Crysta"
+    }
+   ],
+   "description": "Typical fit for the Toyota Innova Crysta. Check the engine and variant before fitting.",
+   "type": "part",
+   "universal": false,
+   "taxRate": 1800
+  },
+  {
+   "partNumber": "CV-CF-INNOVA",
+   "name": "Cabin AC Filter (Innova Crysta)",
+   "category": "Filters",
+   "unit": "nos",
+   "hsn": "8421",
+   "mrp": 550,
+   "fits": [
+    {
+     "make": "Toyota",
+     "model": "Innova Crysta"
+    }
+   ],
+   "description": "Typical fit for the Toyota Innova Crysta. Check the engine and variant before fitting.",
+   "type": "part",
+   "universal": false,
+   "taxRate": 1800
+  },
+  {
+   "partNumber": "CV-FF-INNOVA",
+   "name": "Fuel Filter, Diesel (Innova Crysta)",
+   "category": "Filters",
+   "unit": "nos",
+   "hsn": "8421",
+   "mrp": 1800,
+   "fits": [
+    {
+     "make": "Toyota",
+     "model": "Innova Crysta"
+    }
+   ],
+   "description": "Typical fit for the Toyota Innova Crysta. Check the engine and variant before fitting.",
+   "type": "part",
+   "universal": false,
+   "taxRate": 1800
+  },
+  {
+   "partNumber": "CV-BPF-INNOVA",
+   "name": "Brake Pads, Front (Innova Crysta)",
+   "category": "Brakes",
+   "unit": "set",
+   "hsn": "8708",
+   "mrp": 2600,
+   "fits": [
+    {
+     "make": "Toyota",
+     "model": "Innova Crysta"
+    }
+   ],
+   "description": "Typical fit for the Toyota Innova Crysta. Check the engine and variant before fitting.",
+   "type": "part",
+   "universal": false,
+   "taxRate": 1800
+  },
+  {
+   "partNumber": "CV-WB-INNOVA",
+   "name": "Wiper Blade Set (Innova Crysta)",
+   "category": "Body & Wipers",
+   "unit": "set",
+   "hsn": "8512",
+   "mrp": 800,
+   "fits": [
+    {
+     "make": "Toyota",
+     "model": "Innova Crysta"
+    }
+   ],
+   "description": "Typical fit for the Toyota Innova Crysta. Check the engine and variant before fitting.",
+   "type": "part",
+   "universal": false,
+   "taxRate": 1800
+  },
+  {
+   "partNumber": "CV-OF-SONET",
+   "name": "Oil Filter (Sonet)",
+   "category": "Filters",
+   "unit": "nos",
+   "hsn": "8421",
+   "mrp": 260,
+   "fits": [
+    {
+     "make": "Kia",
+     "model": "Sonet"
+    }
+   ],
+   "description": "Typical fit for the Kia Sonet. Check the engine and variant before fitting.",
+   "type": "part",
+   "universal": false,
+   "taxRate": 1800
+  },
+  {
+   "partNumber": "CV-AF-SONET",
+   "name": "Air Filter (Sonet)",
+   "category": "Filters",
+   "unit": "nos",
+   "hsn": "8421",
+   "mrp": 450,
+   "fits": [
+    {
+     "make": "Kia",
+     "model": "Sonet"
+    }
+   ],
+   "description": "Typical fit for the Kia Sonet. Check the engine and variant before fitting.",
+   "type": "part",
+   "universal": false,
+   "taxRate": 1800
+  },
+  {
+   "partNumber": "CV-CF-SONET",
+   "name": "Cabin AC Filter (Sonet)",
+   "category": "Filters",
+   "unit": "nos",
+   "hsn": "8421",
+   "mrp": 420,
+   "fits": [
+    {
+     "make": "Kia",
+     "model": "Sonet"
+    }
+   ],
+   "description": "Typical fit for the Kia Sonet. Check the engine and variant before fitting.",
+   "type": "part",
+   "universal": false,
+   "taxRate": 1800
+  },
+  {
+   "partNumber": "CV-FF-SONET",
+   "name": "Fuel Filter, Diesel (Sonet)",
+   "category": "Filters",
+   "unit": "nos",
+   "hsn": "8421",
+   "mrp": 1200,
+   "fits": [
+    {
+     "make": "Kia",
+     "model": "Sonet"
+    }
+   ],
+   "description": "Typical fit for the Kia Sonet. Check the engine and variant before fitting.",
+   "type": "part",
+   "universal": false,
+   "taxRate": 1800
+  },
+  {
+   "partNumber": "CV-BPF-SONET",
+   "name": "Brake Pads, Front (Sonet)",
+   "category": "Brakes",
+   "unit": "set",
+   "hsn": "8708",
+   "mrp": 1750,
+   "fits": [
+    {
+     "make": "Kia",
+     "model": "Sonet"
+    }
+   ],
+   "description": "Typical fit for the Kia Sonet. Check the engine and variant before fitting.",
+   "type": "part",
+   "universal": false,
+   "taxRate": 1800
+  },
+  {
+   "partNumber": "CV-WB-SONET",
+   "name": "Wiper Blade Set (Sonet)",
+   "category": "Body & Wipers",
+   "unit": "set",
+   "hsn": "8512",
+   "mrp": 650,
+   "fits": [
+    {
+     "make": "Kia",
+     "model": "Sonet"
+    }
+   ],
+   "description": "Typical fit for the Kia Sonet. Check the engine and variant before fitting.",
+   "type": "part",
+   "universal": false,
+   "taxRate": 1800
+  },
+  {
+   "partNumber": "CV-SP-SONET",
+   "name": "Spark Plug (Sonet)",
+   "category": "Electrical",
+   "unit": "nos",
+   "hsn": "8511",
+   "mrp": 260,
+   "fits": [
+    {
+     "make": "Kia",
+     "model": "Sonet"
+    }
+   ],
+   "description": "Typical fit for the Kia Sonet. Check the engine and variant before fitting. Sold per plug.",
+   "type": "part",
+   "universal": false,
+   "taxRate": 1800
+  },
+  {
+   "partNumber": "CV-OF-SELTOS",
+   "name": "Oil Filter (Seltos)",
+   "category": "Filters",
+   "unit": "nos",
+   "hsn": "8421",
+   "mrp": 300,
+   "fits": [
+    {
+     "make": "Kia",
+     "model": "Seltos"
+    }
+   ],
+   "description": "Typical fit for the Kia Seltos. Check the engine and variant before fitting.",
+   "type": "part",
+   "universal": false,
+   "taxRate": 1800
+  },
+  {
+   "partNumber": "CV-AF-SELTOS",
+   "name": "Air Filter (Seltos)",
+   "category": "Filters",
+   "unit": "nos",
+   "hsn": "8421",
+   "mrp": 550,
+   "fits": [
+    {
+     "make": "Kia",
+     "model": "Seltos"
+    }
+   ],
+   "description": "Typical fit for the Kia Seltos. Check the engine and variant before fitting.",
+   "type": "part",
+   "universal": false,
+   "taxRate": 1800
+  },
+  {
+   "partNumber": "CV-CF-SELTOS",
+   "name": "Cabin AC Filter (Seltos)",
+   "category": "Filters",
+   "unit": "nos",
+   "hsn": "8421",
+   "mrp": 480,
+   "fits": [
+    {
+     "make": "Kia",
+     "model": "Seltos"
+    }
+   ],
+   "description": "Typical fit for the Kia Seltos. Check the engine and variant before fitting.",
+   "type": "part",
+   "universal": false,
+   "taxRate": 1800
+  },
+  {
+   "partNumber": "CV-FF-SELTOS",
+   "name": "Fuel Filter, Diesel (Seltos)",
+   "category": "Filters",
+   "unit": "nos",
+   "hsn": "8421",
+   "mrp": 1400,
+   "fits": [
+    {
+     "make": "Kia",
+     "model": "Seltos"
+    }
+   ],
+   "description": "Typical fit for the Kia Seltos. Check the engine and variant before fitting.",
+   "type": "part",
+   "universal": false,
+   "taxRate": 1800
+  },
+  {
+   "partNumber": "CV-BPF-SELTOS",
+   "name": "Brake Pads, Front (Seltos)",
+   "category": "Brakes",
+   "unit": "set",
+   "hsn": "8708",
+   "mrp": 2100,
+   "fits": [
+    {
+     "make": "Kia",
+     "model": "Seltos"
+    }
+   ],
+   "description": "Typical fit for the Kia Seltos. Check the engine and variant before fitting.",
+   "type": "part",
+   "universal": false,
+   "taxRate": 1800
+  },
+  {
+   "partNumber": "CV-WB-SELTOS",
+   "name": "Wiper Blade Set (Seltos)",
+   "category": "Body & Wipers",
+   "unit": "set",
+   "hsn": "8512",
+   "mrp": 700,
+   "fits": [
+    {
+     "make": "Kia",
+     "model": "Seltos"
+    }
+   ],
+   "description": "Typical fit for the Kia Seltos. Check the engine and variant before fitting.",
+   "type": "part",
+   "universal": false,
+   "taxRate": 1800
+  },
+  {
+   "partNumber": "CV-SP-SELTOS",
+   "name": "Spark Plug (Seltos)",
+   "category": "Electrical",
+   "unit": "nos",
+   "hsn": "8511",
+   "mrp": 300,
+   "fits": [
+    {
+     "make": "Kia",
+     "model": "Seltos"
+    }
+   ],
+   "description": "Typical fit for the Kia Seltos. Check the engine and variant before fitting. Sold per plug.",
+   "type": "part",
+   "universal": false,
+   "taxRate": 1800
+  },
+  {
+   "partNumber": "CV-OF-CITY",
+   "name": "Oil Filter (City)",
+   "category": "Filters",
+   "unit": "nos",
+   "hsn": "8421",
+   "mrp": 250,
+   "fits": [
+    {
+     "make": "Honda",
+     "model": "City"
+    }
+   ],
+   "description": "Typical fit for the Honda City. Check the engine and variant before fitting.",
+   "type": "part",
+   "universal": false,
+   "taxRate": 1800
+  },
+  {
+   "partNumber": "CV-AF-CITY",
+   "name": "Air Filter (City)",
+   "category": "Filters",
+   "unit": "nos",
+   "hsn": "8421",
+   "mrp": 420,
+   "fits": [
+    {
+     "make": "Honda",
+     "model": "City"
+    }
+   ],
+   "description": "Typical fit for the Honda City. Check the engine and variant before fitting.",
+   "type": "part",
+   "universal": false,
+   "taxRate": 1800
+  },
+  {
+   "partNumber": "CV-CF-CITY",
+   "name": "Cabin AC Filter (City)",
+   "category": "Filters",
+   "unit": "nos",
+   "hsn": "8421",
+   "mrp": 400,
+   "fits": [
+    {
+     "make": "Honda",
+     "model": "City"
+    }
+   ],
+   "description": "Typical fit for the Honda City. Check the engine and variant before fitting.",
+   "type": "part",
+   "universal": false,
+   "taxRate": 1800
+  },
+  {
+   "partNumber": "CV-BPF-CITY",
+   "name": "Brake Pads, Front (City)",
+   "category": "Brakes",
+   "unit": "set",
+   "hsn": "8708",
+   "mrp": 1550,
+   "fits": [
+    {
+     "make": "Honda",
+     "model": "City"
+    }
+   ],
+   "description": "Typical fit for the Honda City. Check the engine and variant before fitting.",
+   "type": "part",
+   "universal": false,
+   "taxRate": 1800
+  },
+  {
+   "partNumber": "CV-WB-CITY",
+   "name": "Wiper Blade Set (City)",
+   "category": "Body & Wipers",
+   "unit": "set",
+   "hsn": "8512",
+   "mrp": 600,
+   "fits": [
+    {
+     "make": "Honda",
+     "model": "City"
+    }
+   ],
+   "description": "Typical fit for the Honda City. Check the engine and variant before fitting.",
+   "type": "part",
+   "universal": false,
+   "taxRate": 1800
+  },
+  {
+   "partNumber": "CV-SP-CITY",
+   "name": "Spark Plug (City)",
+   "category": "Electrical",
+   "unit": "nos",
+   "hsn": "8511",
+   "mrp": 250,
+   "fits": [
+    {
+     "make": "Honda",
+     "model": "City"
+    }
+   ],
+   "description": "Typical fit for the Honda City. Check the engine and variant before fitting. Sold per plug.",
+   "type": "part",
+   "universal": false,
+   "taxRate": 1800
+  },
+  {
+   "partNumber": "CV-EO-5W30-3.5L",
+   "name": "Engine Oil 5W-30 Synthetic, 3.5 L",
+   "category": "Engine Oil & Fluids",
+   "unit": "can",
+   "hsn": "2710",
+   "mrp": 2900,
+   "type": "consumable",
+   "fits": [],
+   "description": null,
+   "universal": true,
+   "taxRate": 1800
+  },
+  {
+   "partNumber": "CV-EO-5W30-1L",
+   "name": "Engine Oil 5W-30 Synthetic, 1 L",
+   "category": "Engine Oil & Fluids",
+   "unit": "can",
+   "hsn": "2710",
+   "mrp": 900,
+   "type": "consumable",
+   "fits": [],
+   "description": null,
+   "universal": true,
+   "taxRate": 1800
+  },
+  {
+   "partNumber": "CV-EO-0W20-3.5L",
+   "name": "Engine Oil 0W-20 Synthetic, 3.5 L",
+   "category": "Engine Oil & Fluids",
+   "unit": "can",
+   "hsn": "2710",
+   "mrp": 3200,
+   "type": "consumable",
+   "fits": [],
+   "description": null,
+   "universal": true,
+   "taxRate": 1800
+  },
+  {
+   "partNumber": "CV-EO-20W40-3.5L",
+   "name": "Engine Oil 20W-40 Mineral, 3.5 L",
+   "category": "Engine Oil & Fluids",
+   "unit": "can",
+   "hsn": "2710",
+   "mrp": 1500,
+   "type": "consumable",
+   "fits": [],
+   "description": null,
+   "universal": true,
+   "taxRate": 1800
+  },
+  {
+   "partNumber": "CV-EO-5W30D-7L",
+   "name": "Engine Oil 5W-30 Diesel Synthetic, 7 L",
+   "category": "Engine Oil & Fluids",
+   "unit": "can",
+   "hsn": "2710",
+   "mrp": 5600,
+   "type": "consumable",
+   "fits": [],
+   "description": null,
+   "universal": true,
+   "taxRate": 1800
+  },
+  {
+   "partNumber": "CV-EO-15W40D-7.5L",
+   "name": "Engine Oil 15W-40 Diesel, 7.5 L",
+   "category": "Engine Oil & Fluids",
+   "unit": "can",
+   "hsn": "2710",
+   "mrp": 3300,
+   "type": "consumable",
+   "fits": [],
+   "description": null,
+   "universal": true,
+   "taxRate": 1800
+  },
+  {
+   "partNumber": "CV-EO-10W30-LOOSE",
+   "name": "Engine Oil 10W-30 (Loose)",
+   "category": "Engine Oil & Fluids",
+   "unit": "litre",
+   "hsn": "2710",
+   "mrp": 520,
+   "type": "consumable",
+   "fits": [],
+   "description": null,
+   "universal": true,
+   "taxRate": 1800
+  },
+  {
+   "partNumber": "CV-GO-75W90-1L",
+   "name": "Gear Oil 75W-90, 1 L",
+   "category": "Engine Oil & Fluids",
+   "unit": "can",
+   "hsn": "2710",
+   "mrp": 750,
+   "type": "consumable",
+   "fits": [],
+   "description": null,
+   "universal": true,
+   "taxRate": 1800
+  },
+  {
+   "partNumber": "CV-ATF-1L",
+   "name": "Automatic Transmission Fluid (ATF), 1 L",
+   "category": "Engine Oil & Fluids",
+   "unit": "can",
+   "hsn": "2710",
+   "mrp": 850,
+   "type": "consumable",
+   "fits": [],
+   "description": null,
+   "universal": true,
+   "taxRate": 1800
+  },
+  {
+   "partNumber": "CV-CVT-1L",
+   "name": "CVT Fluid, 1 L",
+   "category": "Engine Oil & Fluids",
+   "unit": "can",
+   "hsn": "2710",
+   "mrp": 1100,
+   "type": "consumable",
+   "fits": [],
+   "description": null,
+   "universal": true,
+   "taxRate": 1800
+  },
+  {
+   "partNumber": "CV-PSF-1L",
+   "name": "Power Steering Fluid, 1 L",
+   "category": "Engine Oil & Fluids",
+   "unit": "can",
+   "hsn": "2710",
+   "mrp": 450,
+   "type": "consumable",
+   "fits": [],
+   "description": null,
+   "universal": true,
+   "taxRate": 1800
+  },
+  {
+   "partNumber": "CV-CL-RTU-1L",
+   "name": "Coolant, Ready to Use, 1 L",
+   "category": "Engine Oil & Fluids",
+   "unit": "can",
+   "hsn": "3820",
+   "mrp": 450,
+   "type": "consumable",
+   "fits": [],
+   "description": null,
+   "universal": true,
+   "taxRate": 1800
+  },
+  {
+   "partNumber": "CV-CL-CONC-1L",
+   "name": "Coolant Concentrate, 1 L",
+   "category": "Engine Oil & Fluids",
+   "unit": "can",
+   "hsn": "3820",
+   "mrp": 650,
+   "type": "consumable",
+   "fits": [],
+   "description": null,
+   "universal": true,
+   "taxRate": 1800
+  },
+  {
+   "partNumber": "CV-BF-DOT4-500",
+   "name": "Brake Fluid DOT 4, 500 ml",
+   "category": "Engine Oil & Fluids",
+   "unit": "can",
+   "hsn": "3819",
+   "mrp": 350,
+   "type": "consumable",
+   "fits": [],
+   "description": null,
+   "universal": true,
+   "taxRate": 1800
+  },
+  {
+   "partNumber": "CV-BF-DOT3-500",
+   "name": "Brake Fluid DOT 3, 500 ml",
+   "category": "Engine Oil & Fluids",
+   "unit": "can",
+   "hsn": "3819",
+   "mrp": 280,
+   "type": "consumable",
+   "fits": [],
+   "description": null,
+   "universal": true,
+   "taxRate": 1800
+  },
+  {
+   "partNumber": "CV-BLB-H4",
+   "name": "Headlamp Bulb H4, 12V 60/55W",
+   "category": "Lighting",
+   "unit": "nos",
+   "hsn": "8539",
+   "mrp": 350,
+   "type": "part",
+   "fits": [],
+   "description": null,
+   "universal": true,
+   "taxRate": 1800
+  },
+  {
+   "partNumber": "CV-BLB-H7",
+   "name": "Headlamp Bulb H7, 12V 55W",
+   "category": "Lighting",
+   "unit": "nos",
+   "hsn": "8539",
+   "mrp": 400,
+   "type": "part",
+   "fits": [],
+   "description": null,
+   "universal": true,
+   "taxRate": 1800
+  },
+  {
+   "partNumber": "CV-BLB-H1",
+   "name": "Headlamp Bulb H1, 12V 55W",
+   "category": "Lighting",
+   "unit": "nos",
+   "hsn": "8539",
+   "mrp": 300,
+   "type": "part",
+   "fits": [],
+   "description": null,
+   "universal": true,
+   "taxRate": 1800
+  },
+  {
+   "partNumber": "CV-BLB-H11",
+   "name": "Fog Lamp Bulb H11, 12V 55W",
+   "category": "Lighting",
+   "unit": "nos",
+   "hsn": "8539",
+   "mrp": 450,
+   "type": "part",
+   "fits": [],
+   "description": null,
+   "universal": true,
+   "taxRate": 1800
+  },
+  {
+   "partNumber": "CV-BLB-W5W",
+   "name": "Parking Bulb W5W (T10), 12V",
+   "category": "Lighting",
+   "unit": "nos",
+   "hsn": "8539",
+   "mrp": 60,
+   "type": "part",
+   "fits": [],
+   "description": null,
+   "universal": true,
+   "taxRate": 1800
+  },
+  {
+   "partNumber": "CV-BLB-P215W",
+   "name": "Stop and Tail Bulb P21/5W, 12V",
+   "category": "Lighting",
+   "unit": "nos",
+   "hsn": "8539",
+   "mrp": 80,
+   "type": "part",
+   "fits": [],
+   "description": null,
+   "universal": true,
+   "taxRate": 1800
+  },
+  {
+   "partNumber": "CV-BLB-PY21W",
+   "name": "Indicator Bulb PY21W, 12V",
+   "category": "Lighting",
+   "unit": "nos",
+   "hsn": "8539",
+   "mrp": 80,
+   "type": "part",
+   "fits": [],
+   "description": null,
+   "universal": true,
+   "taxRate": 1800
+  },
+  {
+   "partNumber": "CV-BAT-35AH",
+   "name": "Battery 35Ah (Small Hatchback)",
+   "category": "Batteries",
+   "unit": "nos",
+   "hsn": "8507",
+   "mrp": 4800,
+   "type": "part",
+   "fits": [],
+   "description": null,
+   "universal": true,
+   "taxRate": 1800
+  },
+  {
+   "partNumber": "CV-BAT-45AH",
+   "name": "Battery 45Ah (Hatchback and Sedan)",
+   "category": "Batteries",
+   "unit": "nos",
+   "hsn": "8507",
+   "mrp": 6000,
+   "type": "part",
+   "fits": [],
+   "description": null,
+   "universal": true,
+   "taxRate": 1800
+  },
+  {
+   "partNumber": "CV-BAT-65AH",
+   "name": "Battery 65Ah (SUV and Diesel)",
+   "category": "Batteries",
+   "unit": "nos",
+   "hsn": "8507",
+   "mrp": 8500,
+   "type": "part",
+   "fits": [],
+   "description": null,
+   "universal": true,
+   "taxRate": 1800
+  },
+  {
+   "partNumber": "CV-HORN-12V",
+   "name": "Horn Set, 12V",
+   "category": "Electrical",
+   "unit": "pair",
+   "hsn": "8512",
+   "mrp": 650,
+   "type": "part",
+   "fits": [],
+   "description": null,
+   "universal": true,
+   "taxRate": 1800
+  },
+  {
+   "partNumber": "CV-FUSE-BLADE",
+   "name": "Blade Fuse Assortment",
+   "category": "Electrical",
+   "unit": "set",
+   "hsn": "8536",
+   "mrp": 150,
+   "type": "consumable",
+   "fits": [],
+   "description": null,
+   "universal": true,
+   "taxRate": 1800
+  },
+  {
+   "partNumber": "CV-TYR-1458012",
+   "name": "Tyre 145/80 R12",
+   "category": "Tyres & Wheels",
+   "unit": "nos",
+   "hsn": "4011",
+   "mrp": 3200,
+   "type": "part",
+   "fits": [],
+   "description": null,
+   "universal": true,
+   "taxRate": 1800
+  },
+  {
+   "partNumber": "CV-TYR-1658014",
+   "name": "Tyre 165/80 R14",
+   "category": "Tyres & Wheels",
+   "unit": "nos",
+   "hsn": "4011",
+   "mrp": 4200,
+   "type": "part",
+   "fits": [],
+   "description": null,
+   "universal": true,
+   "taxRate": 1800
+  },
+  {
+   "partNumber": "CV-TYR-1856515",
+   "name": "Tyre 185/65 R15",
+   "category": "Tyres & Wheels",
+   "unit": "nos",
+   "hsn": "4011",
+   "mrp": 5200,
+   "type": "part",
+   "fits": [],
+   "description": null,
+   "universal": true,
+   "taxRate": 1800
+  },
+  {
+   "partNumber": "CV-TYR-1956016",
+   "name": "Tyre 195/60 R16",
+   "category": "Tyres & Wheels",
+   "unit": "nos",
+   "hsn": "4011",
+   "mrp": 6200,
+   "type": "part",
+   "fits": [],
+   "description": null,
+   "universal": true,
+   "taxRate": 1800
+  },
+  {
+   "partNumber": "CV-TYR-2156016",
+   "name": "Tyre 215/60 R16",
+   "category": "Tyres & Wheels",
+   "unit": "nos",
+   "hsn": "4011",
+   "mrp": 7200,
+   "type": "part",
+   "fits": [],
+   "description": null,
+   "universal": true,
+   "taxRate": 1800
+  },
+  {
+   "partNumber": "CV-TYR-2356517",
+   "name": "Tyre 235/65 R17",
+   "category": "Tyres & Wheels",
+   "unit": "nos",
+   "hsn": "4011",
+   "mrp": 9500,
+   "type": "part",
+   "fits": [],
+   "description": null,
+   "universal": true,
+   "taxRate": 1800
+  }
+ ]
+}

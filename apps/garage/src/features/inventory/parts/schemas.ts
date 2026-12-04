@@ -85,12 +85,12 @@ const optionalUuid = z.uuid().optional().or(z.literal("").transform(() => undefi
 export const partSchema = z
   .object({
     name: requiredText("the part name", 160),
+    /** Empty on a new part: the server numbers it (category prefix + next number, e.g. FIL-004). */
     partNumber: z
       .string()
       .trim()
-      .min(1, "Enter a part number.")
       .max(60, "Keep the part number under 60 characters.")
-      .regex(/^[A-Za-z0-9][A-Za-z0-9\-_/.]*$/, "Use letters, numbers, - _ / or . only.")
+      .refine((v) => !v || /^[A-Za-z0-9][A-Za-z0-9\-_/.]*$/.test(v), "Use letters, numbers, - _ / or . only.")
       .transform((v) => v.toUpperCase()),
     type: z.enum(PART_TYPES),
     categoryId: optionalUuid,

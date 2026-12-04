@@ -103,6 +103,21 @@ async function writeLocation(tx: Tx, ctx: GarageContext, partId: string, v: Part
   await setBinLocation(tx, { garageId: ctx.garage.id, branchId: ctx.branch.id, partId }, { rack: v.rack ?? null, shelf: v.shelf ?? null });
 }
 
+/**
+ * Next free number for a new part left without one: the category's prefix and the next running
+ * number (FIL-004; PRT-001 without a category). Archived parts' numbers count too, so a number is
+ * never given out twice. The lock stops two saves at once picking the same number.
+ */
+async function nextPartNumber(tx: Tx, garageId: string, categoryName: string | null) {
+  await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`part-number:${garageId}`}))`);
+  const prefix = partNumberPrefix(categoryName);
+  const rows = await tx
+    .select({ n: part.partNumber })
+    .from(part)
+    .where(and(eq(part.garageId, garageId), sql`${part.partNumber} ilike ${`${prefix.replace(/[%_\\]/g, "\\$&")}-%`}`));
+  return suggestPartNumber(prefix, rows.map((r) => r.n));
+}
+
 function invalid(error: Parameters<typeof fieldErrorsFrom>[0]): ActionResult<never> {
   return { ok: false, message: "Check the highlighted fields.", fieldErrors: fieldErrorsFrom(error) };
 }
@@ -117,12 +132,13 @@ export async function createPart(input: PartInput): Promise<ActionResult<{ id: s
   const parsed = partSchema.safeParse(input);
   if (!parsed.success) return invalid(parsed.error);
   const v = parsed.data;
-  if (await numberTaken(ctx.garage.id, v.partNumber)) return DUPLICATE_NUMBER;
+  if (v.partNumber && (await numberTaken(ctx.garage.id, v.partNumber))) return DUPLICATE_NUMBER;
   const row = await toRow(ctx.garage.id, v);
 
   try {
     const created = await db.transaction(async (tx) => {
-      const [p] = await tx.insert(part).values({ garageId: ctx.garage.id, ...row }).returning({ id: part.id });
+      const partNumber = v.partNumber || (await nextPartNumber(tx, ctx.garage.id, row.category));
+      const [p] = await tx.insert(part).values({ garageId: ctx.garage.id, ...row, partNumber }).returning({ id: part.id, partNumber: part.partNumber });
       await writeCompatibility(tx, p!.id, v);
       await writeLocation(tx, ctx, p!.id, v);
       if (v.openingStock && toMilli(v.openingStock) > 0) {
@@ -136,11 +152,11 @@ export async function createPart(input: PartInput): Promise<ActionResult<{ id: s
         action: "create",
         entityType: "part",
         entityId: p!.id,
-        summary: `Added part ${v.name} (${v.partNumber})${v.openingStock ? ` with ${formatQty(v.openingStock, v.unit)} opening stock` : ""}`,
+        summary: `Added part ${v.name} (${partNumber})${v.openingStock ? ` with ${formatQty(v.openingStock, v.unit)} opening stock` : ""}`,
       });
       return p!;
     });
-    return { ok: true, data: created, message: `${v.name} added.` };
+    return { ok: true, data: { id: created.id }, message: v.partNumber ? `${v.name} added.` : `${v.name} added as ${created.partNumber}.` };
   } catch (err) {
     if (isUniqueViolation(err)) return DUPLICATE_NUMBER;
     if (err instanceof StockError) return { ok: false, message: err.message };
@@ -158,13 +174,14 @@ export async function updatePart(id: string, input: PartInput): Promise<ActionRe
   }
   const parsed = partSchema.safeParse({ ...input, openingStock: "" });
   if (!parsed.success) return invalid(parsed.error);
-  const v = parsed.data;
 
   const [before] = await db
     .select()
     .from(part)
     .where(and(eq(part.id, id), eq(part.garageId, ctx.garage.id), isNull(part.deletedAt)));
   if (!before) return { ok: false, message: "This part no longer exists." };
+  // A cleared number keeps the one the part has: documents already show it.
+  const v = { ...parsed.data, partNumber: parsed.data.partNumber || before.partNumber };
   if (v.partNumber !== before.partNumber && (await numberTaken(ctx.garage.id, v.partNumber, id))) return DUPLICATE_NUMBER;
   const next = await toRow(ctx.garage.id, v);
 

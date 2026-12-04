@@ -96,6 +96,9 @@ export function InvoiceForm({
   const errors = formState.errors;
   const unsaved = useUnsavedChanges(formState.isDirty && !pending);
   const lines = useFieldArray({ control, name: "lines" });
+  // A line added with Add Service / Add Part opens its picker, cursor in the search box (on a phone,
+  // the keyboard opens). The picker reads this only when it mounts; other appends reset it.
+  const [justAdded, setJustAdded] = useState(false);
   const values = useWatch({ control }) as Partial<InvoiceInput>;
   const withGst = values.withGst ?? true;
   const interState = withGst && !!values.placeOfSupplyStateId && !!options.sellerStateId && values.placeOfSupplyStateId !== options.sellerStateId;
@@ -269,6 +272,7 @@ export function InvoiceForm({
                           render={({ field }) => (
                             <ComboboxInput
                               aria-label={`Part, line ${i + 1}`}
+                              autoOpen={justAdded && i === lines.fields.length - 1}
                               aria-invalid={e?.partId ? true : undefined}
                               value={field.value}
                               onBlur={field.onBlur}
@@ -295,6 +299,7 @@ export function InvoiceForm({
                           render={({ field }) => (
                             <ComboboxInput
                               aria-label={`Service, line ${i + 1}`}
+                              autoOpen={justAdded && i === lines.fields.length - 1}
                               aria-invalid={e?.garageServiceId ? true : undefined}
                               value={field.value}
                               onBlur={field.onBlur}
@@ -381,16 +386,25 @@ export function InvoiceForm({
             </ul>
             <div className="flex flex-wrap items-center gap-2 border-t border-border px-4 pt-3">
               {serviceOptions.length > 0 && (
-                <Button type="button" variant="outline" size="sm" onClick={() => lines.append({ ...blankLine("service"), custom: false }, { shouldFocus: false })}>
+                <Button type="button" variant="outline" size="sm" onClick={() => {
+                  lines.append({ ...blankLine("service"), custom: false }, { shouldFocus: false });
+                  setJustAdded(true);
+                }}>
                   <Plus />
                   Add Service
                 </Button>
               )}
-              <Button type="button" variant="outline" size="sm" onClick={() => lines.append(blankLine("part"), { shouldFocus: false })}>
+              <Button type="button" variant="outline" size="sm" onClick={() => {
+                lines.append(blankLine("part"), { shouldFocus: false });
+                setJustAdded(true);
+              }}>
                 <Plus />
                 Add Part
               </Button>
-              <Button type="button" variant="ghost" size="sm" onClick={() => lines.append({ ...blankLine("labour") })}>
+              <Button type="button" variant="ghost" size="sm" onClick={() => {
+                setJustAdded(false);
+                lines.append({ ...blankLine("labour") });
+              }}>
                 <Plus />
                 Add Custom Line
               </Button>

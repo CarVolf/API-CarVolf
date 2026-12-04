@@ -158,10 +158,15 @@ export function PartForm({ open, onOpenChange, options, partId, defaults, branch
             {(p) => <Input {...p} {...register("name")} autoComplete="off" placeholder="Brake pads — front" />}
           </FormField>
           <div className="grid gap-4 sm:grid-cols-2">
-            <FormField label="Part No." required error={errors.partNumber?.message} help={partId ? undefined : "Suggested from the category; change it to the OEM number if you have one."}>
+            <FormField
+              label="Part No."
+              required={Boolean(partId)}
+              error={errors.partNumber?.message}
+              help={partId ? undefined : "Enter the OEM number if you have one. Left empty, it's numbered from the category, like FIL-004."}
+            >
               {(p) => (
                 <InputGroup>
-                  <InputGroupInput {...p} {...register("partNumber")} className="font-mono uppercase" autoComplete="off" placeholder="BP-SW-1102" />
+                  <InputGroupInput {...p} {...register("partNumber")} className="font-mono uppercase placeholder:font-sans placeholder:normal-case" autoComplete="off" placeholder={partId ? "BP-SW-1102" : "Numbered automatically"} />
                   <InputGroupAddon align="inline-end">
                     <ScanPartNumberButton onScan={(no) => setValue("partNumber", no, { shouldDirty: true, shouldValidate: true })} />
                   </InputGroupAddon>
