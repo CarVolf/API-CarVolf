@@ -59,7 +59,26 @@ export const addLineSchema = z.discriminatedUnion("kind", [
     /** Parts the service uses, ticked in the form; added at their selling price. */
     parts: z.array(z.object({ partId: z.uuid(), quantity: qty })).max(30).optional(),
   }),
-  z.object({ kind: z.literal("part"), partId: z.uuid("Choose a part."), quantity: qty, unitPrice: rupees, discount: optionalRupees }),
+  /** A part from inventory (partId), or an outside part typed by name (partId ""): billed, not taken from stock. */
+  z
+    .object({
+      kind: z.literal("part"),
+      partId: z.union([z.uuid("Choose a part from the list, or type its name."), z.literal("")]),
+      description: z.string().trim().max(160).optional(),
+      quantity: qty,
+      unitPrice: rupees,
+      discount: optionalRupees,
+      taxRate: z
+        .string()
+        .optional()
+        .refine((v) => v === undefined || (GST_RATES as readonly number[]).includes(Number(v)), "Choose a GST rate.")
+        .transform((v) => (v === undefined ? undefined : Number(v))),
+    })
+    .superRefine((v, ctx) => {
+      if (v.partId) return;
+      if (!v.description || v.description.length < 2) ctx.addIssue({ code: "custom", path: ["partId"], message: "Choose a part, or type its name." });
+      if (v.taxRate === undefined) ctx.addIssue({ code: "custom", path: ["taxRate"], message: "Choose a GST rate." });
+    }),
   // Labour is one price for the job: a charge, not a task.
   z.object({
     kind: z.literal("labour"),
