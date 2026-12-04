@@ -244,12 +244,12 @@ const rupees = z
 
 export const inventoryItemSchema = z
   .object({
+    /** Empty on a new item: the server numbers it (CV- + category prefix + next number, e.g. CV-FIL-001). */
     partNumber: z
       .string()
       .trim()
-      .min(1, "Enter a part number.")
       .max(60, "Keep the part number under 60 characters.")
-      .regex(/^[A-Za-z0-9][A-Za-z0-9\-_/.]*$/, "Use letters, numbers, - _ / or . only.")
+      .refine((v) => !v || /^[A-Za-z0-9][A-Za-z0-9\-_/.]*$/.test(v), "Use letters, numbers, - _ / or . only.")
       .transform((v) => v.toUpperCase()),
     name: name("item name", 160),
     type: z.enum(INVENTORY_TYPES, { message: "Choose a type." }),

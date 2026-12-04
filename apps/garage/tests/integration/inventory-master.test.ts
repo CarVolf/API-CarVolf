@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { drizzle } from "drizzle-orm/node-postgres";
-import { and, eq, like } from "drizzle-orm";
+import { and, eq, inArray, like } from "drizzle-orm";
 import { Pool } from "pg";
 import * as schema from "@bms-carvolf/database/schema";
 
@@ -35,6 +35,8 @@ describe.skipIf(!url)("inventory master (integration)", () => {
   let garageId = "";
   let otherGarageId = "";
   let freshGarageId = "";
+  let categoryId = "";
+  const numberedIds: string[] = [];
   let branchId = "";
   let makeId = "";
   let modelId = "";
@@ -84,6 +86,8 @@ describe.skipIf(!url)("inventory master (integration)", () => {
     branchId = b!.id;
     const [mk] = await db.insert(schema.vehicleMake).values({ name: `ZZ Make ${stamp}` }).returning();
     makeId = mk!.id;
+    const [cat] = await db.insert(schema.partCategoryMaster).values({ name: `Zq${stamp}`, hsnCode: "8708", defaultTaxRate: 1800 }).returning();
+    categoryId = cat!.id;
     const [md] = await db.insert(schema.vehicleModel).values({ makeId, name: "Swift" }).returning();
     modelId = md!.id;
     console_ = await import("@/features/platform/masters/inventory-actions");
@@ -96,6 +100,8 @@ describe.skipIf(!url)("inventory master (integration)", () => {
       await db.delete(schema.garage).where(eq(schema.garage.id, id));
     }
     await db.delete(schema.inventoryMaster).where(like(schema.inventoryMaster.partNumber, `ZZ${stamp}-%`));
+    for (const id of numberedIds) await db.delete(schema.inventoryMaster).where(eq(schema.inventoryMaster.id, id));
+    if (categoryId) await db.delete(schema.partCategoryMaster).where(eq(schema.partCategoryMaster.id, categoryId));
     if (makeId) {
       await db.delete(schema.vehicleModel).where(eq(schema.vehicleModel.makeId, makeId));
       await db.delete(schema.vehicleMake).where(eq(schema.vehicleMake.id, makeId));
@@ -194,6 +200,45 @@ describe.skipIf(!url)("inventory master (integration)", () => {
     expect((await garage.importAllInventoryItems()).ok).toBe(false);
     const after = await garage.searchInventoryMaster("");
     expect(after.ok && after.data.importable).toBe(0);
+  });
+
+  it("numbers a master item left without a part number from its category, and keeps it on edit", async () => {
+    asAdmin();
+    const prefix = `CV-${`Zq${stamp}`.slice(0, 3).toUpperCase()}`;
+    const a = await console_.saveInventoryItem(null, item("AUTO1", { partNumber: "", categoryId, name: `ZZ Auto A ${stamp}` }));
+    const b = await console_.saveInventoryItem(null, item("AUTO2", { partNumber: "", categoryId, name: `ZZ Auto B ${stamp}` }));
+    expect(a.ok && b.ok).toBe(true);
+    const ids = [a.ok ? a.data.id : "", b.ok ? b.data.id : ""];
+    numberedIds.push(...ids);
+    const rows = await db.select().from(schema.inventoryMaster).where(inArray(schema.inventoryMaster.id, ids));
+    const [na, nb] = ids.map((id) => rows.find((r) => r.id === id)!.partNumber);
+    expect(na).toMatch(new RegExp(`^${prefix}-\\d{3,}$`));
+    expect(Number(nb!.split("-").pop())).toBe(Number(na!.split("-").pop()) + 1);
+
+    expect((await console_.saveInventoryItem(ids[0]!, item("AUTO1", { partNumber: "", categoryId, name: `ZZ Auto A2 ${stamp}` }))).ok).toBe(true);
+    const [kept] = await db.select().from(schema.inventoryMaster).where(eq(schema.inventoryMaster.id, ids[0]!));
+    expect(kept!.partNumber).toBe(na);
+  });
+
+  it("numbers a garage part left without a part number, by category, and keeps it on edit", async () => {
+    asGarage(garageId, ["view", "create", "edit"]);
+    const parts = await import("@/features/inventory/parts/actions");
+    const input = (name: string, over: Record<string, unknown> = {}) => ({
+      name, partNumber: "", type: "part" as const, categoryId, brandId: "", brandCustom: "", isUniversal: true, modelIds: [], unit: "nos" as const,
+      hsnCode: "", taxRate: "1800", purchasePrice: "", sellingPrice: "100", mrp: "", reorderLevel: "", maxLevel: "", rack: "", shelf: "", openingStock: "", description: "", ...over,
+    });
+    const prefix = `Zq${stamp}`.slice(0, 3).toUpperCase();
+    const a = await parts.createPart(input("Auto part A"));
+    const b = await parts.createPart(input("Auto part B"));
+    const c = await parts.createPart(input("Auto part C", { categoryId: "" }));
+    expect(a.ok && a.message).toBe(`Auto part A added as ${prefix}-001.`);
+    expect(b.ok && b.message).toBe(`Auto part B added as ${prefix}-002.`);
+    expect(c.ok && c.message).toMatch(/^Auto part C added as PRT-\d{3}\.$/);
+
+    const id = a.ok ? a.data.id : "";
+    expect((await parts.updatePart(id, input("Auto part A renamed"))).ok).toBe(true);
+    const [kept] = await db.select().from(schema.part).where(eq(schema.part.id, id));
+    expect(kept).toMatchObject({ name: "Auto part A renamed", partNumber: `${prefix}-001` });
   });
 
   it("blocks deleting an imported item for Admins; a Super Admin override keeps the garage's part", async () => {
