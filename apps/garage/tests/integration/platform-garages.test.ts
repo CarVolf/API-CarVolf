@@ -238,6 +238,11 @@ describe.skipIf(!url)("platform garages (integration)", () => {
     const taxes = await db.select().from(schema.taxRate).where(eq(schema.taxRate.garageId, garageId));
     expect(taxes).toHaveLength(5);
     expect(taxes.filter((t) => t.isDefault)).toHaveLength(1);
+    // The CarVolf Inventory Master's active items, copied in as the garage's own parts with no stock yet.
+    const active = await db.select({ id: schema.inventoryMaster.id }).from(schema.inventoryMaster).where(eq(schema.inventoryMaster.isActive, true));
+    const parts = await db.select({ masterId: schema.part.inventoryMasterId }).from(schema.part).where(eq(schema.part.garageId, garageId));
+    expect(parts.map((p) => p.masterId).sort()).toEqual(active.map((a) => a.id).sort());
+    expect(await db.select().from(schema.stockLevel).where(eq(schema.stockLevel.garageId, garageId))).toHaveLength(0);
 
     // The owner's one-time link: only its hash is stored, valid for 72 hours.
     expect(invites).toHaveLength(1);

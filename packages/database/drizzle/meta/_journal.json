@@ -239,6 +239,13 @@
       "when": 1796299905582,
       "tag": "0033_inventory_master",
       "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "7",
+      "when": 1796368131691,
+      "tag": "0034_starter_inventory_master",
+      "breakpoints": true
     }
   ]
 }

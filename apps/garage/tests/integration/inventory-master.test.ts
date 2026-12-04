@@ -34,6 +34,7 @@ describe.skipIf(!url)("inventory master (integration)", () => {
   const PN = (s: string) => `ZZ${stamp}-${s}`;
   let garageId = "";
   let otherGarageId = "";
+  let freshGarageId = "";
   let branchId = "";
   let makeId = "";
   let modelId = "";
@@ -90,7 +91,7 @@ describe.skipIf(!url)("inventory master (integration)", () => {
   });
 
   afterAll(async () => {
-    for (const id of [garageId, otherGarageId].filter(Boolean)) {
+    for (const id of [garageId, otherGarageId, freshGarageId].filter(Boolean)) {
       await db.delete(schema.activityLog).where(eq(schema.activityLog.garageId, id));
       await db.delete(schema.garage).where(eq(schema.garage.id, id));
     }
@@ -170,6 +171,29 @@ describe.skipIf(!url)("inventory master (integration)", () => {
     expect((await garage.importInventoryItems([pads!.id])).ok).toBe(false);
     const rows = await db.select().from(schema.part).where(and(eq(schema.part.garageId, otherGarageId), eq(schema.part.partNumber, PN("PADS"))));
     expect(rows).toHaveLength(1);
+  });
+
+  it("Import All copies every active item the garage lacks, once, with one activity entry", async () => {
+    const [f] = await db.insert(schema.garage).values({ code: `IF${stamp}`, name: "Fresh Garage" }).returning();
+    freshGarageId = f!.id;
+    const active = await db.select({ id: schema.inventoryMaster.id }).from(schema.inventoryMaster).where(eq(schema.inventoryMaster.isActive, true));
+
+    asGarage(freshGarageId, ["view"]);
+    expect((await garage.importAllInventoryItems()).ok).toBe(false);
+
+    asGarage(freshGarageId);
+    const before = await garage.searchInventoryMaster("");
+    expect(before.ok && before.data.importable).toBe(active.length);
+    const r = await garage.importAllInventoryItems();
+    expect(r.ok && r.data.added).toBe(active.length);
+    const parts = await db.select({ id: schema.part.id }).from(schema.part).where(eq(schema.part.garageId, freshGarageId));
+    expect(parts).toHaveLength(active.length);
+    const logs = await db.select().from(schema.activityLog).where(eq(schema.activityLog.garageId, freshGarageId));
+    expect(logs).toHaveLength(1);
+
+    expect((await garage.importAllInventoryItems()).ok).toBe(false);
+    const after = await garage.searchInventoryMaster("");
+    expect(after.ok && after.data.importable).toBe(0);
   });
 
   it("blocks deleting an imported item for Admins; a Super Admin override keeps the garage's part", async () => {
