@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { Hammer, Package, Wrench } from "lucide-react";
+import { toast } from "sonner";
 import { FormField } from "@/components/forms/form-field";
 import { ComboboxInput, SelectInput } from "@/components/forms/fields";
 import { CatalogPicker, type CatalogGroup } from "@/components/forms/catalog-picker";
@@ -126,7 +127,14 @@ function AddLineForm({ mode, woId, services, parts, onDone }: { mode: Mode; woId
           : { kind: "labour" as const, description, unitPrice, discount, taxRate };
     const parsed = addLineSchema.safeParse(input);
     if (!parsed.success) {
-      setErrors(fieldErrorsFrom(parsed.error));
+      const fe = fieldErrorsFrom(parsed.error);
+      setErrors(fe);
+      // Say why, even when the problem is on something the sheet doesn't show as a field.
+      const shown = new Set(
+        mode === "service" ? ["garageServiceId", "quantity", "unitPrice", "discount"] : mode === "part" ? ["partId", "quantity", "unitPrice", "discount", ...(itemId ? [] : ["taxRate"])] : ["description", "unitPrice", "discount", "taxRate"],
+      );
+      const hidden = Object.entries(fe).find(([k]) => !shown.has(k));
+      toast.error(hidden?.[1][0] ?? "Check the highlighted fields.");
       return;
     }
     setErrors({});
@@ -149,7 +157,7 @@ function AddLineForm({ mode, woId, services, parts, onDone }: { mode: Mode; woId
       <form id="add-line-form" method="post" noValidate onSubmit={submit} className="flex flex-1 flex-col gap-5 overflow-y-auto">
         {mode === "service" && (
           <FormField label="Service" required error={err("garageServiceId")}>
-            {(p) => <ComboboxInput {...p} value={itemId} onChange={pick} options={serviceOptions} placeholder="Search the service catalogue" emptyText="No service with that name." />}
+            {(p) => <ComboboxInput {...p} value={itemId} onChange={pick} options={serviceOptions} autoOpen placeholder="Search the service catalogue" emptyText="No service with that name." />}
           </FormField>
         )}
         {mode === "part" && (
@@ -160,6 +168,7 @@ function AddLineForm({ mode, woId, services, parts, onDone }: { mode: Mode; woId
                 value={itemId}
                 display={selectedPart?.name ?? description}
                 groups={partGroups}
+                autoOpen
                 onChange={(id) => {
                   setDescription("");
                   pick(id);
