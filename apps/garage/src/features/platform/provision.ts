@@ -204,10 +204,9 @@ export async function provisionGarage(tx: Tx, ctx: PlatformContext, input: Provi
   if (p && limitBreaches({ branches: 1, staff: headcount, vehicles: 0, customers: 0, vehiclesThisMonth: 0, jobSheetsThisMonth: 0 }, p).length) {
     errors["team.members"] = [`${p.name} allows ${p.maxStaff} staff besides Garage Admins. Remove someone or choose a larger plan.`];
   }
+  // Every service the plan offers, as the Service Master sync keeps it (garage-sync.ts).
+  // plan.serviceIds is still accepted from older forms but no longer narrows the list.
   const offered = p ? await servicesForPlan(tx, p.id) : [];
-  const offeredIds = new Set(offered.map((s) => s.id));
-  const chosen = [...new Set(planStep.serviceIds)];
-  if (p && chosen.some((id) => !offeredIds.has(id))) errors["plan.serviceIds"] = ["Some selected services aren't offered on this plan. Review the list."];
 
   const missingLogin = loginPeople(input).find((person) => !logins.some((l) => l.email === person.email));
   if (missingLogin) throw new Error(`provisionGarage: no prepared login for ${missingLogin.field}`);
@@ -310,7 +309,7 @@ export async function provisionGarage(tx: Tx, ctx: PlatformContext, input: Provi
     currentPeriodEnd: trialEndsAt ?? periodEnd(now, planStep.cycle),
   });
 
-  const services = offered.filter((s) => chosen.includes(s.id));
+  const services = offered;
   if (services.length) {
     await tx.insert(garageService).values(
       services.map((s) => ({ garageId, serviceMasterId: s.id, name: s.name, category: s.category, sacCode: s.sac, price: s.price, minutes: s.minutes, taxRate: s.taxRate })),

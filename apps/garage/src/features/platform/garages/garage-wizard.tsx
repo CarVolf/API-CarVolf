@@ -77,7 +77,6 @@ export function GarageWizard({ plans, services, locations }: Props) {
   }, [ownerSameAsGarage, garageEmail, garagePhone]);
   const planId = useWatch({ control, name: "plan.planId" });
   const cycle = useWatch({ control, name: "plan.cycle" }) as BillingCycle;
-  const serviceIds = useWatch({ control, name: "plan.serviceIds" });
   const stateOptions = useMemo(() => locations.states.map((s) => ({ value: s.id, label: s.name })), [locations.states]);
   const cityOptions = useMemo(() => locations.cities.filter((c) => c.stateId === stateId).map((c) => ({ value: c.id, label: c.name })), [locations.cities, stateId]);
   const selectedPlan = plans.find((p) => p.id === planId);
@@ -87,7 +86,6 @@ export function GarageWizard({ plans, services, locations }: Props) {
     for (const s of services.services) if (offered.has(s.id)) out.set(s.category, [...(out.get(s.category) ?? []), s]);
     return [...out.entries()];
   }, [services.services, offered]);
-  const selectedCategories = categories.filter(([, list]) => list.every((s) => serviceIds.includes(s.id))).length;
 
   /** Client-side checks the schema can't do alone (GSTIN state prefix needs the state list). */
   function extraChecks(key: StepKey): boolean {
@@ -129,15 +127,6 @@ export function GarageWizard({ plans, services, locations }: Props) {
   function pickPlan(id: string) {
     setValue("plan.planId", id, { shouldDirty: true, shouldValidate: true });
     setValue("plan.serviceIds", services.byPlan[id] ?? [], { shouldDirty: true });
-  }
-
-  function toggleServices(ids: string[], on: boolean) {
-    const current = new Set(getValues("plan.serviceIds"));
-    for (const id of ids) {
-      if (on) current.add(id);
-      else current.delete(id);
-    }
-    setValue("plan.serviceIds", [...current], { shouldDirty: true });
   }
 
   // Created: the one-time links are shown inline (not in a dismissible dialog) until the admin
@@ -410,41 +399,25 @@ export function GarageWizard({ plans, services, locations }: Props) {
                 />
               )}
 
-              <div className="flex flex-wrap items-end justify-between gap-4 border-t border-border pt-5">
-                <div>
-                  <h2 className="text-sm font-medium text-foreground">Services Offered</h2>
-                  <p className="text-sm text-muted-foreground">
-                    {selectedCategories} of {categories.length} categories ({serviceIds.length} master services). Every service in a selected category is copied into the garage&apos;s catalogue with default prices.
-                  </p>
-                  {errors.plan?.serviceIds?.message && <p className="text-sm text-destructive">{errors.plan.serviceIds.message}</p>}
-                </div>
-                <div className="flex gap-2">
-                  <Button type="button" size="sm" variant="ghost" onClick={() => toggleServices([...offered], true)}>
-                    Select All
-                  </Button>
-                  <Button type="button" size="sm" variant="ghost" onClick={() => toggleServices([...offered], false)}>
-                    Clear
-                  </Button>
-                </div>
+              <div className="border-t border-border pt-5">
+                <h2 className="text-sm font-medium text-foreground">Services Offered</h2>
+                <p className="text-sm text-muted-foreground">
+                  All {offered.size} {offered.size === 1 ? "service" : "services"} this plan offers go into the garage&apos;s catalogue at Service Master prices. Change what a plan offers in Plans.
+                </p>
               </div>
               {categories.length === 0 ? (
                 <p className="text-sm text-muted-foreground">No active master services for this plan. Add them in Service Master.</p>
               ) : (
-                <div className="grid max-h-96 gap-2 overflow-y-auto rounded-md border border-border p-4 sm:grid-cols-2">
-                  {categories.map(([category, list]) => {
-                    const ids = list.map((s) => s.id);
-                    const checked = ids.every((id) => serviceIds.includes(id));
-                    return (
-                      <label key={category} className="flex items-center gap-2 text-sm text-foreground">
-                        <Checkbox checked={checked} onCheckedChange={(c) => toggleServices(ids, Boolean(c))} />
-                        <span className="min-w-0 truncate">{category}</span>
-                        <span className="ml-auto tabular-nums text-muted-foreground">
-                          {list.length} {list.length === 1 ? "service" : "services"}
-                        </span>
-                      </label>
-                    );
-                  })}
-                </div>
+                <ul className="grid max-h-96 gap-2 overflow-y-auto rounded-md border border-border p-4 sm:grid-cols-2">
+                  {categories.map(([category, list]) => (
+                    <li key={category} className="flex items-center gap-2 text-sm text-foreground">
+                      <span className="min-w-0 truncate">{category}</span>
+                      <span className="ml-auto tabular-nums text-muted-foreground">
+                        {list.length} {list.length === 1 ? "service" : "services"}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
               )}
             </>
           )}
