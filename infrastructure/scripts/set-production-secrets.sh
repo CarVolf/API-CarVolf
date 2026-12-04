@@ -1,5 +1,5 @@
 #!/bin/sh
-# Sets the secrets on the Vercel projects bms-carvolf and volfconsole-carvolf (team car-volf-bms),
+# Sets the secrets on the Vercel projects garage-carvolf and volfconsole-carvolf (team car-volf-bms),
 # for production (branch main) and staging (Preview, branch staging).
 # Run it yourself, once, from a trusted machine: nothing here is printed, logged or committed.
 #
@@ -19,7 +19,7 @@ put() { # project key value environment [branch]
     --value "$3" --sensitive --force --yes >/dev/null 2>&1 \
     && echo "  set $2 on $1 ($4${5:+ $5})" || { echo "  FAILED to set $2 on $1 ($4${5:+ $5})"; exit 1; }
 }
-both() { put bms-carvolf "$1" "$2" "$3" ${4:+"$4"}; put volfconsole-carvolf "$1" "$2" "$3" ${4:+"$4"}; }
+both() { put garage-carvolf "$1" "$2" "$3" ${4:+"$4"}; put volfconsole-carvolf "$1" "$2" "$3" ${4:+"$4"}; }
 rand() { openssl rand -base64 32 | tr -d '\n'; }
 hidden() { printf '%s' "$1" >&2; stty -echo; read -r v; stty echo; echo >&2; printf '%s' "$v"; }
 # Neon's Connect dialog may copy `psql 'postgresql://…'`: keep only the URL.
@@ -33,17 +33,17 @@ case "$stag_db" in ""|postgres*://*) ;; *) echo "The staging URL doesn't start w
 
 echo "Production"
 both DATABASE_URL "$prod_db" production
-put bms-carvolf BETTER_AUTH_SECRET "$(rand)" production
+put garage-carvolf BETTER_AUTH_SECRET "$(rand)" production
 put volfconsole-carvolf BETTER_AUTH_SECRET "$(rand)" production
 both LINK_SIGNING_SECRET "$(rand)" production
-put bms-carvolf CRON_SECRET "$(rand)" production
+put garage-carvolf CRON_SECRET "$(rand)" production
 if [ -n "$stag_db" ]; then
   echo "Staging"
   both DATABASE_URL "$stag_db" preview staging
-  put bms-carvolf BETTER_AUTH_SECRET "$(rand)" preview staging
+  put garage-carvolf BETTER_AUTH_SECRET "$(rand)" preview staging
   put volfconsole-carvolf BETTER_AUTH_SECRET "$(rand)" preview staging
   both LINK_SIGNING_SECRET "$(rand)" preview staging
-  put bms-carvolf CRON_SECRET "$(rand)" preview staging
+  put garage-carvolf CRON_SECRET "$(rand)" preview staging
 fi
 unset prod_db stag_db
 
