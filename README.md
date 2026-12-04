@@ -140,7 +140,7 @@ There are exactly two long-lived branches, one per environment:
 | Branch | Environment | Host | Database |
 |---|---|---|---|
 | `staging` | Testing | Vercel Previews of both projects (runbook → Staging), or your machine (`pnpm dev`) | Neon `bms-carvolf` branch `staging`, or a local database |
-| `main` | Production | Vercel (team `car-volf-bms`): `garage-carvolf`, `volfconsole-carvolf` | Neon `bms-carvolf`, branch `main` |
+| `main` | Production | Vercel (team `jincarvolf`): `garage-carvolf`, `volfconsole-carvolf` | Neon `bms-carvolf`, branch `main` |
 
 The workflow:
 

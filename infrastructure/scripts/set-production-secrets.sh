@@ -1,5 +1,5 @@
 #!/bin/sh
-# Sets the secrets on the Vercel projects garage-carvolf and volfconsole-carvolf (team car-volf-bms),
+# Sets the secrets on the Vercel projects garage-carvolf and volfconsole-carvolf (team jincarvolf),
 # for production (branch main) and staging (Preview, branch staging).
 # Run it yourself, once, from a trusted machine: nothing here is printed, logged or committed.
 #
@@ -12,7 +12,7 @@
 # one per environment) and CRON_SECRET (garage). Production and staging never share a value.
 # BLOB_READ_WRITE_TOKEN comes from connecting a Vercel Blob store and is not touched.
 set -eu
-TEAM="${VERCEL_TEAM:-car-volf-bms}"
+TEAM="${VERCEL_TEAM:-jincarvolf}"
 command -v vercel >/dev/null || { echo "vercel CLI not found"; exit 1; }
 put() { # project key value environment [branch]
   vercel env add "$2" --environment "$4" ${5:+--git-branch "$5"} --project "$1" --scope "$TEAM" \
