@@ -1,7 +1,7 @@
 import "server-only";
 import { and, asc, count, desc, eq, gt, inArray, isNotNull, isNull, sql, type SQL, type SQLWrapper } from "drizzle-orm";
 import { db } from "@/server/db";
-import { activityLog, branch, invoice, job, jobEvent, payment, qcCheck, staff, workOrder } from "@bms-carvolf/database/schema";
+import { activityLog, branch, invoice, job, jobEvent, jobRating, payment, qcCheck, staff, workOrder } from "@bms-carvolf/database/schema";
 import type { DbOrTx } from "@/server/db/types";
 import { lastMonths } from "@/features/payments/periods";
 import type { EngineerRow } from "./periods";
@@ -69,6 +69,28 @@ export async function headline(s: Scope, range: Range, today: string, q: DbOrTx 
     activeJobs: { value: sheets?.active ?? 0, awaitingParts: sheets?.awaitingParts ?? 0 },
     workshop: { value: stageCounts.reduce((t, r) => t + r.n, 0), ready: byStage.get("ready_for_delivery") ?? 0, byStage: stageCounts },
     pending: { value: Number(due?.value ?? 0), invoices: due?.n ?? 0, overdue: due?.overdue ?? 0 },
+  };
+}
+
+// ---------- Customer ratings ----------
+
+export type RatingSummary = { garage: number | null; service: number | null; count: number };
+
+/** Average garage and service rating customers submitted in the range, for visits at the chosen branches. */
+export async function ratingSummary(s: Scope, range: Range, q: DbOrTx = db): Promise<RatingSummary> {
+  const [r] = await q
+    .select({
+      garage: sql<string | null>`avg(${jobRating.garageRating})`,
+      service: sql<string | null>`avg(${jobRating.serviceRating})`,
+      n: count(),
+    })
+    .from(jobRating)
+    .innerJoin(job, eq(job.id, jobRating.jobId))
+    .where(and(eq(jobRating.garageId, s.garageId), inArray(job.branchId, s.branchIds), isNotNull(jobRating.submittedAt), inRange(jobRating.submittedAt, range)));
+  return {
+    garage: r?.garage != null ? Number(r.garage) : null,
+    service: r?.service != null ? Number(r.service) : null,
+    count: r?.n ?? 0,
   };
 }
 

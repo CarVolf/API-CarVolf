@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { connection } from "next/server";
 import { cache, Suspense } from "react";
-import { CarFront, History, ReceiptText, Wrench } from "lucide-react";
+import { CarFront, History, ReceiptText, Star, Wrench } from "lucide-react";
 import { EmptyState } from "@/components/layout/empty-state";
 import { PageHeader } from "@/components/layout/page-header";
 import { StatCard } from "@/components/layout/stat-card";
@@ -41,6 +41,7 @@ import {
   garageBranchCount,
   headline,
   pendingQueue,
+  ratingSummary,
   recentActivity,
   revenueSeries,
   type Range,
@@ -191,11 +192,12 @@ function OverviewTab({
 }) {
   return (
     <>
-      {/* Quick Operations above the headline cards, the period and branch filters facing them on the right. */}
-      <QuickOperations ctx={ctx} filters={filters} />
+      {/* The period and branch filters sit above the cards they drive; Quick Operations follow the cards. */}
+      <TabsRow filters={filters} />
       <Suspense fallback={<StatsSkeleton />}>
         <Headlines scope={scope} range={range} today={today} period={period} />
       </Suspense>
+      <QuickOperations ctx={ctx} />
       <div className="mb-4 grid gap-4 xl:grid-cols-3">
         <Card className="xl:col-span-2">
           <CardHeader>
@@ -275,9 +277,9 @@ async function Headlines({
   today: string;
   period: OverviewPeriod;
 }) {
-  const h = await headlineFor(scope, range, today);
+  const [h, rating] = await Promise.all([headlineFor(scope, range, today), ratingSummary(scope, range)]);
   return (
-    <div className="mb-4 grid grid-cols-2 gap-4 lg:grid-cols-4">
+    <div className="mb-4 grid grid-cols-2 gap-4 lg:grid-cols-5">
       <StatCard
         label="Total Revenue"
         value={formatINR(h.revenue.value / 100)}
@@ -298,6 +300,19 @@ async function Headlines({
         value={formatINR(h.pending.value / 100)}
         hint={`${plural(h.pending.invoices, "invoice")}${h.pending.overdue ? ` · ${formatNumber(h.pending.overdue)} overdue` : ""}`}
       />
+      {/* Fifth card: full width on phones so the 2-column grid has no gap. */}
+      <div className="col-span-2 grid lg:col-span-1">
+        <StatCard
+          label="Customer Rating"
+          icon={Star}
+          value={rating.garage != null ? `${rating.garage.toFixed(1)} / 5` : "—"}
+          hint={
+            rating.count
+              ? `${plural(rating.count, "rating")} ${PERIOD_PHRASE[period]}${rating.service != null ? ` · Service ${rating.service.toFixed(1)}` : ""}`
+              : `No ratings ${PERIOD_PHRASE[period]}`
+          }
+        />
+      </div>
     </div>
   );
 }
@@ -364,7 +379,7 @@ async function Workshop({
   return <WorkshopStatus stages={h.workshop.byStage} />;
 }
 
-function QuickOperations({ ctx, filters }: { ctx: GarageContext; filters: React.ReactNode }) {
+function QuickOperations({ ctx }: { ctx: GarageContext }) {
   const ops = [
     can(ctx.access, "check_in", "create") && {
       href: "/check-in?new=1",
@@ -387,8 +402,7 @@ function QuickOperations({ ctx, filters }: { ctx: GarageContext; filters: React.
       label: "Stock Entry",
     },
   ].filter((o): o is { href: string; label: string } => !!o);
-  // Nothing this person may start from here: the filters keep their place on their own.
-  if (ops.length === 0) return <TabsRow filters={filters} />;
+  if (ops.length === 0) return null;
   return (
     <Card size="sm" className="mb-4">
       <CardContent className="flex flex-wrap items-center gap-x-4 gap-y-2">
@@ -403,7 +417,6 @@ function QuickOperations({ ctx, filters }: { ctx: GarageContext; filters: React.
               size="sm" asChild><Link href={o.href}>{o.label}</Link></Button>
           ))}
         </nav>
-        <div className="flex w-full items-center sm:ml-auto sm:w-auto">{filters}</div>
       </CardContent>
     </Card>
   );
@@ -588,10 +601,10 @@ function StatsSkeleton() {
       role="status"
       aria-busy="true"
       aria-label="Loading"
-      className="mb-4 grid grid-cols-2 gap-4 lg:grid-cols-4"
+      className="mb-4 grid grid-cols-2 gap-4 lg:grid-cols-5"
     >
-      {[0, 1, 2, 3].map((i) => (
-        <div key={i} className="h-[92px] rounded-xl bg-muted" />
+      {[0, 1, 2, 3, 4].map((i) => (
+        <div key={i} className={`h-[92px] rounded-xl bg-muted${i === 4 ? " col-span-2 lg:col-span-1" : ""}`} />
       ))}
     </div>
   );
