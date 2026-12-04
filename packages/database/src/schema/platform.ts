@@ -1,5 +1,6 @@
+import { sql } from "drizzle-orm";
 import { boolean, index, integer, jsonb, pgTable, primaryKey, smallint, text, uniqueIndex, uuid, type AnyPgColumn } from "drizzle-orm/pg-core";
-import { masterStatus, platformAdminRole, recordStatus } from "./enums";
+import { masterStatus, partType, platformAdminRole, recordStatus } from "./enums";
 import { money, pk, qty, rateBp, timestamps, tstz } from "./_columns";
 import { user } from "./auth";
 
@@ -316,4 +317,51 @@ export const partBrandMaster = pgTable(
     isOem: boolean().notNull().default(false),
   },
   (t) => [index("part_brand_master_oem_idx").on(t.isOem)],
+);
+
+/**
+ * Inventory Master: CarVolf's shared catalogue of standard items (parts, consumables, tools).
+ * Super Admins manage it in Part & Inventory Master → Inventory Master. Garages import an item
+ * into their own catalogue (part.inventory_master_id); the copy is the garage's from then on
+ * (its own prices, stock and rack), and later master edits don't change it.
+ */
+export const inventoryMaster = pgTable(
+  "inventory_master",
+  {
+    id: pk(),
+    partNumber: text().notNull(), // e.g. BOS-0986AF0134
+    name: text().notNull(),
+    type: partType().notNull().default("part"),
+    categoryId: uuid().references(() => partCategoryMaster.id, { onDelete: "set null" }),
+    brandId: uuid().references(() => partBrandMaster.id, { onDelete: "set null" }),
+    description: text(),
+    unit: text().notNull().default("nos"),
+    hsnCode: text(),
+    taxRate: rateBp().notNull().default(1800),
+    mrp: money(),
+    /** Suggested selling price (GST extra); the garage's import starts from it. */
+    sellingPrice: money(),
+    isUniversal: boolean().notNull().default(false),
+    isActive: boolean().notNull().default(true),
+    ...timestamps,
+  },
+  (t) => [
+    uniqueIndex("inventory_master_number_uq").on(sql`upper(${t.partNumber})`),
+    index("inventory_master_name_idx").on(t.name),
+    index("inventory_master_category_idx").on(t.categoryId),
+  ],
+);
+
+/** Models an Inventory Master item fits. Universal items have no rows here. */
+export const inventoryMasterFit = pgTable(
+  "inventory_master_fit",
+  {
+    itemId: uuid()
+      .notNull()
+      .references(() => inventoryMaster.id, { onDelete: "cascade" }),
+    vehicleModelId: uuid()
+      .notNull()
+      .references(() => vehicleModel.id, { onDelete: "cascade" }),
+  },
+  (t) => [primaryKey({ columns: [t.itemId, t.vehicleModelId] }), index("inventory_master_fit_model_idx").on(t.vehicleModelId)],
 );
