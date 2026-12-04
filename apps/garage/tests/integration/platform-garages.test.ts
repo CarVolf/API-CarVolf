@@ -75,7 +75,6 @@ describe.skipIf(!url)("platform garages (integration)", () => {
   let stateId = "";
   let gstCode = "";
   let planId = "";
-  let services: string[] = [];
   let categoryId = "";
   const garageIds: string[] = [];
   let provision: typeof import("@/features/platform/provision");
@@ -116,7 +115,8 @@ describe.skipIf(!url)("platform garages (integration)", () => {
       owner: { name: "Mahesh Sharma", email: `${over.owner ?? "owner"}@${emailDomain}`, phone: "98290 12345" },
       members: over.members ?? [],
     },
-    plan: { planId, cycle: "monthly", startTrial: true, serviceIds: services },
+    // No services ticked: a new garage still gets every service its plan offers.
+    plan: { planId, cycle: "monthly", startTrial: true, serviceIds: [] },
     preferences: { requiresApproval: over.requiresApproval ?? false },
   });
 
@@ -175,7 +175,6 @@ describe.skipIf(!url)("platform garages (integration)", () => {
       .returning();
     // The plan offers only the first two; provisioning must respect plan_service.
     await db.insert(schema.planService).values(svc.slice(0, 2).map((s) => ({ planId, serviceId: s.id })));
-    services = svc.slice(0, 2).map((s) => s.id);
   });
 
   afterAll(async () => {
