@@ -15,11 +15,12 @@ export const MASTER_TABS: MasterTab[] = [
 
 /**
  * Part & Inventory Master: its own sidebar entry below Master DB, one tab per parts/inventory
- * master. URLs stay under /admin/master/parts; the sidebar's longest-match rule lights this
- * entry, not Master DB.
+ * master (/admin/master/parts, /admin/master/inventory); the sidebar's longest-match rule lights
+ * this entry, not Master DB.
  */
 export const PART_INVENTORY_TABS: MasterTab[] = [
   { area: "parts_master", href: "/admin/master/parts", label: "Parts Master" },
+  { area: "parts_master", href: "/admin/master/inventory", label: "Inventory Master" },
 ];
 
 export const MASTER_AREAS = [...new Set([...MASTER_TABS, ...PART_INVENTORY_TABS].map((t) => t.area))];

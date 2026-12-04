@@ -226,3 +226,58 @@ export function rupeesInputToPaise(input: string): number {
 }
 
 export const paiseToRupeesInput = (paise: number) => (paise % 100 === 0 ? String(paise / 100) : (paise / 100).toFixed(2));
+
+// ---------- Inventory Master ----------
+
+export const INVENTORY_TYPES = ["part", "consumable", "tool", "other"] as const;
+export const INVENTORY_UNITS = ["nos", "litre", "can", "set", "pair"] as const;
+
+const RUPEES = /^\d+(\.\d{1,2})?$/;
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+/** "1,250.50" → 125050 paise; "" → null. */
+const rupees = z
+  .string()
+  .optional()
+  .transform((v) => (v ?? "").replace(/[₹,\s]/g, ""))
+  .refine((v) => v === "" || RUPEES.test(v), "Enter an amount in rupees, e.g. 1250 or 1250.50.")
+  .transform((v) => (v === "" ? null : Math.round(Number(v) * 100)));
+
+export const inventoryItemSchema = z
+  .object({
+    partNumber: z
+      .string()
+      .trim()
+      .min(1, "Enter a part number.")
+      .max(60, "Keep the part number under 60 characters.")
+      .regex(/^[A-Za-z0-9][A-Za-z0-9\-_/.]*$/, "Use letters, numbers, - _ / or . only.")
+      .transform((v) => v.toUpperCase()),
+    name: name("item name", 160),
+    type: z.enum(INVENTORY_TYPES, { message: "Choose a type." }),
+    categoryId: z
+      .string()
+      .optional()
+      .transform((s) => (s ? s : null))
+      .refine((s) => s === null || UUID.test(s), "Choose a category."),
+    brandId: z
+      .string()
+      .optional()
+      .transform((s) => (s ? s : null))
+      .refine((s) => s === null || UUID.test(s), "Choose a brand."),
+    unit: z.enum(INVENTORY_UNITS, { message: "Choose a unit." }),
+    hsnCode: z
+      .string()
+      .trim()
+      .optional()
+      .transform((s) => (s ? s : null))
+      .refine((s) => s === null || /^\d{4,8}$/.test(s), "HSN is 4 to 8 digits, e.g. 8708."),
+    taxRate: gstRate,
+    mrp: rupees,
+    sellingPrice: rupees,
+    isUniversal: z.boolean(),
+    modelIds: z.array(z.uuid()).max(100, "Pick up to 100 models."),
+    isActive: z.boolean(),
+    description: optionalText(1000, "Keep the description under 1,000 characters."),
+  })
+  .refine((v) => v.isUniversal || v.modelIds.length > 0, { path: ["modelIds"], message: "Pick the models this item fits, or mark it universal." })
+  .refine((v) => v.mrp === null || v.sellingPrice === null || v.sellingPrice <= v.mrp, { path: ["sellingPrice"], message: "Suggested price can't be more than MRP." });
+export type InventoryItemInput = z.input<typeof inventoryItemSchema>;

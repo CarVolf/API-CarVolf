@@ -3,7 +3,7 @@ import { boolean, check, date, index, integer, jsonb, pgTable, primaryKey, small
 import { partType, purchaseOrderStatus, stockReason } from "./enums";
 import { money, pk, qty, rateBp, softDelete, timestamps, tstz } from "./_columns";
 import { user } from "./auth";
-import { partBrandMaster, partCategoryMaster, serviceMasterPart, vehicleModel } from "./platform";
+import { inventoryMaster, partBrandMaster, partCategoryMaster, serviceMasterPart, vehicleModel } from "./platform";
 import { workOrder } from "./service";
 import { branch, garage, garageService } from "./tenancy";
 
@@ -72,6 +72,8 @@ export const part = pgTable(
     reorderLevel: qty(),
     maxLevel: qty(),
     isUniversal: boolean().notNull().default(false),
+    /** The Inventory Master item this part was imported from; the part is the garage's own copy. */
+    inventoryMasterId: uuid().references(() => inventoryMaster.id, { onDelete: "set null" }),
     imageKeys: text().array().notNull().default([]),
     isActive: boolean().notNull().default(true),
     ...timestamps,
@@ -81,6 +83,7 @@ export const part = pgTable(
     uniqueIndex("part_garage_number_uq").on(t.garageId, t.partNumber).where(sql`${t.deletedAt} is null`),
     index("part_garage_name_idx").on(t.garageId, t.name),
     index("part_garage_category_idx").on(t.garageId, t.category),
+    uniqueIndex("part_garage_inventory_master_uq").on(t.garageId, t.inventoryMasterId).where(sql`${t.deletedAt} is null and ${t.inventoryMasterId} is not null`),
   ],
 );
 

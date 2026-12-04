@@ -4,7 +4,7 @@ import { useMemo, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
-import { MoreHorizontal, Package, Plus, SlidersHorizontal } from "lucide-react";
+import { Download, MoreHorizontal, Package, Plus, SlidersHorizontal } from "lucide-react";
 import { StatusBadge } from "@/components/carvolf/status-badge";
 import { Button } from "@bms-carvolf/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@bms-carvolf/ui/dropdown-menu";
@@ -16,6 +16,7 @@ import { formatINR } from "@bms-carvolf/utils/format";
 import { formatQty } from "@/lib/quantity";
 import { loadPartForEdit } from "./actions";
 import { AdjustStockDialog } from "./adjust-stock-dialog";
+import { ImportFromMasterDialog } from "./import-dialog";
 import { PartForm } from "./part-form";
 import type { AdjustablePart, PartFormOptions, PartRow } from "./queries";
 import type { PartInput } from "./schemas";
@@ -34,6 +35,7 @@ export function PartsHeaderActions({ options, parts, branchName, can }: Shared) 
   const params = useSearchParams();
   const [addOpen, setAddOpen] = useState(false);
   const [adjustOpen, setAdjustOpen] = useState(false);
+  const [importOpen, setImportOpen] = useState(false);
   return (
     <>
       {can.export && <ExportCsvButton href="/inventory/parts/export" params={params} />}
@@ -44,12 +46,19 @@ export function PartsHeaderActions({ options, parts, branchName, can }: Shared) 
         </Button>
       )}
       {can.create && (
+        <Button variant="outline" onClick={() => setImportOpen(true)}>
+          <Download />
+          Import from CarVolf
+        </Button>
+      )}
+      {can.create && (
         <Button onClick={() => setAddOpen(true)}>
           <Plus />
           Add Part
         </Button>
       )}
       <Presence open={addOpen}>{(o) => <PartForm open={o} onOpenChange={setAddOpen} options={options} branchName={branchName} />}</Presence>
+      <Presence open={importOpen}>{(o) => <ImportFromMasterDialog open={o} onOpenChange={setImportOpen} branchName={branchName} />}</Presence>
       <Presence open={adjustOpen}>{(o) => <AdjustStockDialog open={o} onOpenChange={setAdjustOpen} parts={parts} branchName={branchName} />}</Presence>
     </>
   );

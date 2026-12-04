@@ -232,6 +232,13 @@
       "when": 1796292497916,
       "tag": "0032_vehicle_option_masters",
       "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "7",
+      "when": 1796299905582,
+      "tag": "0033_inventory_master",
+      "breakpoints": true
     }
   ]
 }
