@@ -1,6 +1,6 @@
 # Operations runbook
 
-How CarVolf Garage runs in production and what to do when something needs attention. Hosting: **Vercel** (Next.js, Node runtime, Mumbai `bom1`) and **Neon Postgres** (`aws-ap-south-1`, Mumbai). Both regions are in India, which keeps customer data in-country and keeps app-to-database latency to a few milliseconds.
+How CarVolf Garage runs in production and what to do when something needs attention. Hosting: **Vercel** (Next.js, Node runtime) and **Neon Postgres**. The target is both in India (Vercel `bom1`, Neon `aws-ap-south-1`), which keeps customer data in-country and app-to-database latency to a few milliseconds. **Since 4 Dec 2026 production runs in US East instead:** Neon project `lucky-mouse-08622826` (`aws-us-east-1`, branch `production`) with Vercel functions in `iad1` beside it, so each query stays a few milliseconds; the cost is one India–US round trip per request, and customer data is outside India until the move (roadmap P-1).
 
 Nothing here has been provisioned yet. Sections marked **To set up** are steps for the person creating the accounts.
 
@@ -11,7 +11,7 @@ Contents: [Architecture](#architecture-at-a-glance) · [Garage app and console](
 ## Architecture at a glance
 
 ```
-Browser ──HTTPS──> Vercel (bom1)                         Neon (aws-ap-south-1)
+Browser ──HTTPS──> Vercel (iad1; target bom1)           Neon (aws-us-east-1; target aws-ap-south-1)
                    Next.js 16 server functions  ──TLS──> pooled endpoint (PgBouncer, transaction mode)
                    - pages, server actions, route handlers        │
                    - Better Auth (sessions in our DB)             └─> Postgres primary (+ PITR history)
@@ -58,7 +58,7 @@ The garage app (`garage.carvolf.com`) and the CarVolf console are separate Verce
 | --- | --- | --- |
 | Framework preset | Next.js | Uses `npm run build` |
 | Node.js version | 22.x (or the current LTS Vercel offers; the repo needs Node 20+) | |
-| Function region | `bom1` (Mumbai) | Same region as Neon. Set under Settings → Functions, or `"regions": ["bom1"]` in `vercel.json` |
+| Function region | `iad1` (US East) until production moves to India, then `bom1` (Mumbai) | Same region as the production database. Set in `vercel.json` (`"regions"`), which overrides Settings → Functions |
 | Runtime | Node.js (default). Don't switch routes to Edge: `pg` and Better Auth need Node | |
 | Fluid compute | On (default for new projects) | Instances are reused across requests, so the `pg` pool is reused too |
 | Build command | Default (`vercel-build`: migrate, then `next build`) | The garage project migrates before building; the console skips it (see [Deploying](#deploying)) |

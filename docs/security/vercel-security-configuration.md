@@ -48,4 +48,4 @@ Production and staging never share a secret or a database. Staging previews requ
 - [ ] `staging` deployed and tested on both preview hosts.
 - [ ] No new `NEXT_PUBLIC_` variable holding a secret (`grep -rho "NEXT_PUBLIC_[A-Z_]*" apps/garage/src`).
 - [ ] `curl -sI https://garage.carvolf.com | grep -i -E "content-security|strict-transport"` shows both headers.
-- [ ] `/api/health` reports the expected commit and `bom1`.
+- [ ] `/api/health` reports the expected commit, and the deployment's function region is `iad1` (US East, beside the production database).
