@@ -3,8 +3,8 @@
 # Two things build, and nothing else:
 # - production: the main branch (VERCEL_ENV=production), on both projects;
 # - staging: Preview builds of the staging branch, only on a project whose Preview
-#   environment for that branch sets CARVOLF_DEPLOY=staging (both cvbms-garage and
-#   cvbms-volfconsole, which also builds apps/garage). That environment points at the
+#   environment for that branch sets CARVOLF_DEPLOY=staging (both garage-carvolf and
+#   volfconsole-carvolf, which also builds apps/garage). That environment points at the
 #   staging database (Neon branch staging), never production. Delete the variable on a
 #   project to stop hosting its staging.
 # Any other preview (pull requests, other branches) is skipped: it would get no database.

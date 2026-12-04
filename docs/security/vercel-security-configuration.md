@@ -1,6 +1,6 @@
 # Vercel security configuration
 
-Team `carvolf` (Hobby plan), projects `cvbms-garage` (garage.carvolf.com) and `cvbms-volfconsole`
+Team `car-volf-bms` (Hobby plan; moved from the blocked team `carvolf` on 4 Dec 2026, and the projects renamed `garage-carvolf` and `volfconsole-carvolf`; the table below describes the old projects until re-checked), projects `cvbms-garage` (garage.carvolf.com) and `cvbms-volfconsole`
 (volfconsole.carvolf.com), both rooted at `apps/garage`. Read with the Vercel API on 3 Dec 2026
 (settings and variable names only; no values read).
 

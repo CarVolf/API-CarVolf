@@ -1,42 +1,58 @@
 #!/bin/sh
-# Sets the production secrets on the Vercel projects cvbms-garage and cvbms-volfconsole.
+# Sets the secrets on the Vercel projects garage-carvolf and volfconsole-carvolf (team car-volf-bms),
+# for production (branch main) and staging (Preview, branch staging).
 # Run it yourself, once, from a trusted machine: nothing here is printed, logged or committed.
 #
 #   sh infrastructure/scripts/set-production-secrets.sh
 #
-# Generates fresh BETTER_AUTH_SECRET (one per app), LINK_SIGNING_SECRET (shared) and CRON_SECRET
-# (garage), then asks for the Resend API key and sender address. Leave the Resend key empty to
-# keep email switched off. DATABASE_URL and BLOB_READ_WRITE_TOKEN come from the connected Vercel
-# stores and are not touched.
+# Asks for the two database URLs (Neon project bms-carvolf → Connect → pooled connection string:
+# branch main for production, branch staging for staging), then the Resend API key and sender
+# address. Leave the Resend key empty to keep email switched off. Generates fresh
+# BETTER_AUTH_SECRET (one per app and environment), LINK_SIGNING_SECRET (shared by the two apps,
+# one per environment) and CRON_SECRET (garage). Production and staging never share a value.
+# BLOB_READ_WRITE_TOKEN comes from connecting a Vercel Blob store and is not touched.
 set -eu
-
-TEAM=carvolf
+TEAM="${VERCEL_TEAM:-car-volf-bms}"
 command -v vercel >/dev/null || { echo "vercel CLI not found"; exit 1; }
-
-put() { # project key value
-  vercel env add "$2" --environment production --project "$1" --scope "$TEAM" \
+put() { # project key value environment [branch]
+  vercel env add "$2" --environment "$4" ${5:+--git-branch "$5"} --project "$1" --scope "$TEAM" \
     --value "$3" --sensitive --force --yes >/dev/null 2>&1 \
-    && echo "  set $2 on $1" || { echo "  FAILED to set $2 on $1"; exit 1; }
+    && echo "  set $2 on $1 ($4${5:+ $5})" || { echo "  FAILED to set $2 on $1 ($4${5:+ $5})"; exit 1; }
 }
+both() { put garage-carvolf "$1" "$2" "$3" ${4:+"$4"}; put volfconsole-carvolf "$1" "$2" "$3" ${4:+"$4"}; }
 rand() { openssl rand -base64 32 | tr -d '\n'; }
+hidden() { printf '%s' "$1" >&2; stty -echo; read -r v; stty echo; echo >&2; printf '%s' "$v"; }
+# Neon's Connect dialog may copy `psql 'postgresql://…'`: keep only the URL.
+dburl() { printf '%s' "$1" | sed -E "s/^[[:space:]]*(psql[[:space:]]+)?['\"]?//; s/['\"]?[[:space:]]*$//"; }
 
-echo "Generating secrets"
-link=$(rand)
-put cvbms-garage BETTER_AUTH_SECRET "$(rand)"
-put cvbms-volfconsole BETTER_AUTH_SECRET "$(rand)"
-put cvbms-garage LINK_SIGNING_SECRET "$link"
-put cvbms-volfconsole LINK_SIGNING_SECRET "$link"
-put cvbms-garage CRON_SECRET "$(rand)"
+prod_db=$(dburl "$(hidden 'Production DATABASE_URL, Neon branch main (input hidden): ')")
+case "$prod_db" in postgres*://*) ;; *) echo "The production URL doesn't start with postgresql://; nothing was set."; exit 1;; esac
+stag_db=$(dburl "$(hidden 'Staging DATABASE_URL, Neon branch staging (input hidden; Enter to skip staging): ')")
+case "$stag_db" in ""|postgres*://*) ;; *) echo "The staging URL doesn't start with postgresql://; nothing was set."; exit 1;; esac
+[ "$prod_db" != "$stag_db" ] || { echo "Production and staging must be different databases; nothing was set."; exit 1; }
 
-printf '\nResend API key (input hidden; Enter to skip and keep email off): '
-stty -echo; read -r resend; stty echo; echo
+echo "Production"
+both DATABASE_URL "$prod_db" production
+put garage-carvolf BETTER_AUTH_SECRET "$(rand)" production
+put volfconsole-carvolf BETTER_AUTH_SECRET "$(rand)" production
+both LINK_SIGNING_SECRET "$(rand)" production
+put garage-carvolf CRON_SECRET "$(rand)" production
+if [ -n "$stag_db" ]; then
+  echo "Staging"
+  both DATABASE_URL "$stag_db" preview staging
+  put garage-carvolf BETTER_AUTH_SECRET "$(rand)" preview staging
+  put volfconsole-carvolf BETTER_AUTH_SECRET "$(rand)" preview staging
+  both LINK_SIGNING_SECRET "$(rand)" preview staging
+  put garage-carvolf CRON_SECRET "$(rand)" preview staging
+fi
+unset prod_db stag_db
+
+resend=$(hidden 'Resend API key (input hidden; Enter to skip and keep email off): ')
 if [ -n "$resend" ]; then
   printf 'Sender address, e.g. CarVolf <no-reply@carvolf.com>: '
   read -r from
-  put cvbms-garage RESEND_API_KEY "$resend"
-  put cvbms-volfconsole RESEND_API_KEY "$resend"
-  put cvbms-garage EMAIL_FROM "$from"
-  put cvbms-volfconsole EMAIL_FROM "$from"
+  both RESEND_API_KEY "$resend" production
+  both EMAIL_FROM "$from" production
 fi
-unset resend link
+unset resend
 echo "Done. Tell Claude the secrets are set."
