@@ -2,7 +2,7 @@
 
 Date: 3 Dec 2026. Branch `staging` at `ed87e6a`, before any change from this audit.
 Scope: the `BMS-CarVolf` monorepo, the Vercel projects `cvbms-garage` and `cvbms-volfconsole`
-(team `carvolf`), and the Neon project `bms-carvolf` (`dry-lake-07532364`). Read-only access to
+(team `carvolf`; since 4 Dec 2026 `bms-carvolf` and `volfconsole-carvolf` in team `car-volf-bms`), and the Neon project `bms-carvolf` (`dry-lake-07532364`). Read-only access to
 Vercel and Neon; nothing in production was changed.
 
 ## 1. Architecture as found

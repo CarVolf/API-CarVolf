@@ -281,7 +281,7 @@ The zod schemas the actions already use are the source of truth. The plan:
 ## 12. Rollout and rollback
 
 1. Ship behind an environment variable, `MOBILE_API_ENABLED`. While it's off, every `/api/v1` route answers 404. Turn it on for the `staging` Preview first.
-2. Point the app's debug build at `https://cvbms-garage.vercel.app`. Staging Previews sit behind Vercel Deployment Protection, so debug builds and smoke tests send the project's Protection Bypass for Automation secret as `x-vercel-protection-bypass`. The secret lives in the developer's `local.properties` (never committed), only debug builds include it, and production has no such protection to bypass.
+2. Point the app's debug build at `https://bms-carvolf-git-staging-car-volf-bms.vercel.app`. Staging Previews sit behind Vercel Deployment Protection, so debug builds and smoke tests send the project's Protection Bypass for Automation secret as `x-vercel-protection-bypass`. The secret lives in the developer's `local.properties` (never committed), only debug builds include it, and production has no such protection to bypass.
 3. Turn it on in production only when the first app build goes to the Play Store internal testing track.
 4. **Rollback:** set the variable off and redeploy. The web app is untouched, because the only shared changes are the `bearer()` plugin (inactive without the header) and the header read in `loadContext` (bearer requests only).
 5. **Monitoring:** Sentry for 5xx errors, plus a per-route log of 4xx and 5xx rates. Alert on more than 2% 5xx over 15 minutes.

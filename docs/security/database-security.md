@@ -39,11 +39,11 @@ still clears audit rows, because referential actions run as the table owner.
    If `REVOKE neon_superuser` fails (Neon may not allow it for Console-made roles), drop that role and
    create it in SQL instead, as the owner:
    `CREATE ROLE carvolf_app LOGIN PASSWORD '<generated>' NOINHERIT;` (then re-run the file).
-3. Vercel → `cvbms-garage` and `cvbms-volfconsole` → Settings → Environment Variables → add
+3. Vercel → `bms-carvolf` and `volfconsole-carvolf` → Settings → Environment Variables → add
    `DATABASE_APP_URL` (Preview, branch `staging`, **Sensitive**) = the **pooled** URL of `carvolf_app`
    on the staging branch.
 4. Push to `staging`; test sign-in, a job card through to invoice and payment, an export, console
-   garage edit, and the daily cron on cvbms-garage.vercel.app and cvbms-volfconsole.vercel.app.
+   garage edit, and the daily cron on the staging Previews of `bms-carvolf` and `volfconsole-carvolf`.
 5. Repeat 1–4 on branch `main` with the Production scope, then redeploy production.
 6. Rollback at any point: delete `DATABASE_APP_URL` from that environment and redeploy. The app falls
    back to `DATABASE_URL`. No data or schema changes.

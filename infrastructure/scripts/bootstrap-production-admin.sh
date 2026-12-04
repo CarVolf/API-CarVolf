@@ -1,6 +1,6 @@
 #!/bin/sh
 # First-time production setup, run by a person on a trusted machine, after the first production
-# build of cvbms-garage has migrated the database:
+# build of bms-carvolf has migrated the database:
 #
 #   sh infrastructure/scripts/bootstrap-production-admin.sh
 #
@@ -18,8 +18,8 @@ printf 'Super Admin email: '; read -r email
 printf 'Super Admin full name: '; read -r name
 [ -n "$email" ] && [ -n "$name" ] || { echo "Email and name are both required."; exit 1; }
 
-(cd "$tmp" && vercel link --project cvbms-garage --scope carvolf --yes >/dev/null 2>&1 \
-  && vercel env pull "$tmp/.env.production" --environment production --scope carvolf --yes >/dev/null 2>&1)
+(cd "$tmp" && vercel link --project bms-carvolf --scope car-volf-bms --yes >/dev/null 2>&1 \
+  && vercel env pull "$tmp/.env.production" --environment production --scope car-volf-bms --yes >/dev/null 2>&1)
 url=$(grep -E '^DATABASE_URL_UNPOOLED=' "$tmp/.env.production" | head -1 | cut -d= -f2- | sed 's/^"//; s/"$//')
 [ -n "$url" ] || { echo "Couldn't read the production database URL from Vercel."; exit 1; }
 

@@ -139,16 +139,16 @@ There are exactly two long-lived branches, one per environment:
 
 | Branch | Environment | Host | Database |
 |---|---|---|---|
-| `staging` | Testing | Your machine (`npm run dev`); not hosted | Local database, or Neon `bms-carvolf` branch `staging` |
-| `main` | Production | Vercel (team `carvolf`): `cvbms-garage`, `cvbms-volfconsole` | Neon `bms-carvolf`, branch `main` |
+| `staging` | Testing | Vercel Previews of both projects (runbook → Staging), or your machine (`pnpm dev`) | Neon `bms-carvolf` branch `staging`, or a local database |
+| `main` | Production | Vercel (team `car-volf-bms`): `bms-carvolf`, `volfconsole-carvolf` | Neon `bms-carvolf`, branch `main` |
 
 The workflow:
 
 1. Commit and push to `staging`.
-2. Test locally (garage and console).
+2. Test it on the staging Previews (garage and console) or locally.
 3. Merge `staging` into `main` with a pull request to release.
 
-Vercel builds production from `main` only; `staging`, other branches and pull requests are skipped (guard in `apps/garage/scripts/vercel-ignore-build.sh`). Each app rebuilds only when its folder, a shared package or the workspace files change (`infrastructure/scripts/app-changed.sh`).
+Vercel builds production from `main` and a Preview from `staging`; other branches and pull requests are skipped (guard in `apps/garage/scripts/vercel-ignore-build.sh`). Each app rebuilds only when its folder, a shared package or the workspace files change (`infrastructure/scripts/app-changed.sh`).
 
 ## CI
 
@@ -162,7 +162,7 @@ Vercel also runs the Turborepo `ci`-tagged checks on its builds.
 
 ## Deployment
 
-- **Production** deploys from `main` to Vercel's Mumbai region (`bom1`). The `cvbms-garage` build applies pending migrations before it builds. The console never migrates.
+- **Production** deploys from `main` to Vercel's Mumbai region (`bom1`). The `bms-carvolf` build applies pending migrations before it builds. The console never migrates.
 - **The console in production** is still built from `apps/garage` with `APP_SURFACE=console`, because `apps/volfconsole` doesn't have Owner Emails, Console Settings or Open Garage yet (ADR 0001, phase 4).
 - **Secrets** are set by a person, never committed and never by an AI agent: `sh infrastructure/scripts/set-production-secrets.sh`. `DATABASE_URL` and `BLOB_READ_WRITE_TOKEN` come from the Vercel-connected Neon and Blob stores.
 - **First production setup**: after the first garage build has migrated the database, run `sh infrastructure/scripts/bootstrap-production-admin.sh` to load master data and create the first Super Admin.
