@@ -1,7 +1,8 @@
 #!/bin/sh
 # Runs before `next build` on Vercel (package.json "vercel-build"). It applies pending migrations
 # (drizzle/) so the database is ready before the new code goes live, on two kinds of build only:
-# - production (VERCEL_ENV=production): the production database;
+# - production (VERCEL_ENV=production) of branch main: the production database. A production build
+#   of any other branch fails here, before touching the database (vercel-ignore-build.sh skips it first);
 # - staging: a Preview build of the staging branch whose environment sets
 #   CARVOLF_DEPLOY=staging, which points DATABASE_URL at the staging database.
 # Every other build skips. A failed migration fails the build, so the previous deployment keeps serving.
@@ -11,8 +12,11 @@
 # DATABASE_URL's host without "-pooler" (Neon's naming). Nothing here prints a URL.
 set -eu
 
-if [ "${VERCEL_ENV:-}" = "production" ]; then
+if [ "${VERCEL_ENV:-}" = "production" ] && [ "${VERCEL_GIT_COMMIT_REF:-}" = "main" ]; then
   target=production
+elif [ "${VERCEL_ENV:-}" = "production" ]; then
+  echo "migrate: production build of branch ${VERCEL_GIT_COMMIT_REF:-unset}, not main; refusing to touch the production database" >&2
+  exit 1
 elif [ "${VERCEL_ENV:-}" = "preview" ] && [ "${VERCEL_GIT_COMMIT_REF:-}" = "staging" ] && [ "${CARVOLF_DEPLOY:-}" = "staging" ]; then
   target=staging
 else

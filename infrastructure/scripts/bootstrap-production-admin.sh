@@ -6,22 +6,36 @@
 #
 # Loads master data and creates the first CarVolf Super Admin (apps/garage/scripts/bootstrap-production.ts).
 # The one-time set-password link is printed here only; open it yourself and don't paste it anywhere.
-# The production database URL is pulled into a private temporary file and deleted on exit.
+# The production database URL is held in a shell variable only and never printed.
+#
+# Connection: the direct (unpooled) URL of the production branch, from the Neon CLI (neonctl, signed
+# in to the account that owns the project). Vercel can't supply it: DATABASE_URL there is a Sensitive
+# variable, which `vercel env pull` returns as the placeholder "[SENSITIVE]". Override the target with
+# NEON_PROJECT_ID, NEON_BRANCH, NEON_ROLE and NEON_DATABASE.
 set -eu
 
 root=$(cd "$(dirname "$0")/../.." && pwd)
-tmp=$(mktemp -d)
-trap 'rm -rf "$tmp"' EXIT INT TERM
-chmod 700 "$tmp"
+project=${NEON_PROJECT_ID:-lucky-mouse-08622826}
+branch=${NEON_BRANCH:-production}
+role=${NEON_ROLE:-neondb_owner}
+database=${NEON_DATABASE:-neondb}
+
+command -v neonctl >/dev/null 2>&1 || { echo "neonctl not found. Install the Neon CLI and run 'neonctl auth' with the account that owns $project."; exit 1; }
 
 printf 'Super Admin email: '; read -r email
 printf 'Super Admin full name: '; read -r name
 [ -n "$email" ] && [ -n "$name" ] || { echo "Email and name are both required."; exit 1; }
 
-(cd "$tmp" && vercel link --project garage-carvolf --scope car-volf-bms --yes >/dev/null 2>&1 \
-  && vercel env pull "$tmp/.env.production" --environment production --scope car-volf-bms --yes >/dev/null 2>&1)
-url=$(grep -E '^DATABASE_URL_UNPOOLED=' "$tmp/.env.production" | head -1 | cut -d= -f2- | sed 's/^"//; s/"$//')
-[ -n "$url" ] || { echo "Couldn't read the production database URL from Vercel."; exit 1; }
+url=$(neonctl connection-string "$branch" --project-id "$project" --role-name "$role" \
+  --database-name "$database" --ssl require 2>/dev/null) || url=
+case "$url" in
+  postgres://*|postgresql://*) ;;
+  *) echo "Couldn't get the connection string for branch $branch of Neon project $project. Check 'neonctl me' is the account that owns it."; exit 1 ;;
+esac
+case "$url" in
+  *-pooler.*) echo "Neon returned a pooled URL; migrations and this script need the direct one."; exit 1 ;;
+esac
+echo "Using Neon project $project, branch $branch, database $database."
 
 cd "$root/apps/garage"
 # BETTER_AUTH_SECRET only has to pass validation here: the invite token is a plain SHA-256 hash.

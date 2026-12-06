@@ -1,6 +1,6 @@
 # Operations runbook
 
-How CarVolf Garage runs in production and what to do when something needs attention. Hosting: **Vercel** (Next.js, Node runtime, Mumbai `bom1`) and **Neon Postgres** (`aws-ap-south-1`, Mumbai). Both regions are in India, which keeps customer data in-country and keeps app-to-database latency to a few milliseconds.
+How CarVolf Garage runs in production and what to do when something needs attention. Hosting: **Vercel** (Next.js, Node runtime) and **Neon Postgres**. The target is both in India (Vercel `bom1`, Neon `aws-ap-south-1`), which keeps customer data in-country and app-to-database latency to a few milliseconds. **Since 4 Dec 2026 production runs in US East instead:** Neon project `lucky-mouse-08622826` (`aws-us-east-1`, branch `production`) with Vercel functions in `iad1` beside it, so each query stays a few milliseconds; the cost is one India–US round trip per request, and customer data is outside India until the move (roadmap P-1).
 
 Nothing here has been provisioned yet. Sections marked **To set up** are steps for the person creating the accounts.
 
@@ -11,7 +11,7 @@ Contents: [Architecture](#architecture-at-a-glance) · [Garage app and console](
 ## Architecture at a glance
 
 ```
-Browser ──HTTPS──> Vercel (bom1)                         Neon (aws-ap-south-1)
+Browser ──HTTPS──> Vercel (iad1; target bom1)           Neon (aws-us-east-1; target aws-ap-south-1)
                    Next.js 16 server functions  ──TLS──> pooled endpoint (PgBouncer, transaction mode)
                    - pages, server actions, route handlers        │
                    - Better Auth (sessions in our DB)             └─> Postgres primary (+ PITR history)
@@ -58,7 +58,7 @@ The garage app (`garage.carvolf.com`) and the CarVolf console are separate Verce
 | --- | --- | --- |
 | Framework preset | Next.js | Uses `npm run build` |
 | Node.js version | 22.x (or the current LTS Vercel offers; the repo needs Node 20+) | |
-| Function region | `bom1` (Mumbai) | Same region as Neon. Set under Settings → Functions, or `"regions": ["bom1"]` in `vercel.json` |
+| Function region | `iad1` (US East) until production moves to India, then `bom1` (Mumbai) | Same region as the production database. Set in `vercel.json` (`"regions"`), which overrides Settings → Functions |
 | Runtime | Node.js (default). Don't switch routes to Edge: `pg` and Better Auth need Node | |
 | Fluid compute | On (default for new projects) | Instances are reused across requests, so the `pg` pool is reused too |
 | Build command | Default (`vercel-build`: migrate, then `next build`) | The garage project migrates before building; the console skips it (see [Deploying](#deploying)) |
@@ -116,7 +116,7 @@ Never set in production or preview: `DEV_LOGIN_AUTOFILL`, `SEED_DEMO_USERS`, `SE
 
 The `staging` branch was named `development` until 3 Dec 2026 (renamed on GitHub, Neon and Vercel).
 
-**Hosted again since 3 Dec 2026.** Every push to `staging` that changes the garage app deploys a Preview at https://garage-carvolf-git-staging-car-volf-bms.vercel.app against the staging database (after a few hours as local only). The console has its own staging Preview at https://volfconsole-carvolf-git-staging-car-volf-bms.vercel.app (since 3 Dec 2026), on the same staging database. The switch on each project is `CARVOLF_DEPLOY=staging` in its Preview variables for branch `staging`; delete it to stop hosting that app's staging (the other variables can stay).
+**Hosted again since 3 Dec 2026.** Every push to `staging` that changes the garage app deploys a Preview at https://garage-carvolf-git-staging-jincarvolf.vercel.app against the staging database (after a few hours as local only). The console has its own staging Preview at https://volfconsole-carvolf-git-staging-jincarvolf.vercel.app (since 3 Dec 2026), on the same staging database. The switch on each project is `CARVOLF_DEPLOY=staging` in its Preview variables for branch `staging`; delete it to stop hosting that app's staging (the other variables can stay).
 
 ### Hosted Preview
 
@@ -130,7 +130,7 @@ Two environments, never mixed. `main` is production. `staging` is testing: it de
 | Staging uses a separate Neon branch with demo data, never production data | Preview variables scoped to the `staging` branch |
 | Only members of the Vercel team can open the Preview | Vercel Authentication (Deployment Protection) |
 
-**Address.** https://garage-carvolf-git-staging-car-volf-bms.vercel.app, the branch address Vercel gives project `garage-carvolf` for `staging`; it always points at the latest `staging` deployment. Each deployment also gets its own URL, but sign-in works only on the branch address because `BETTER_AUTH_URL` names it. Production uses only garage.carvolf.com. The console's staging address is https://volfconsole-carvolf-git-staging-car-volf-bms.vercel.app (the `staging` branch address of project `volfconsole-carvolf`); production uses only volfconsole.carvolf.com.
+**Address.** https://garage-carvolf-git-staging-jincarvolf.vercel.app, the branch address Vercel gives project `garage-carvolf` for `staging`; it always points at the latest `staging` deployment. Each deployment also gets its own URL, but sign-in works only on the branch address because `BETTER_AUTH_URL` names it. Production uses only garage.carvolf.com. The console's staging address is https://volfconsole-carvolf-git-staging-jincarvolf.vercel.app (the `staging` branch address of project `volfconsole-carvolf`); production uses only volfconsole.carvolf.com.
 
 **Database (done 2 Dec 2026).** Neon project `bms-carvolf` (Singapore, `aws-ap-southeast-1`, the nearest Neon region to Vercel's `bom1`). Branch `main` is production; branch `staging` is this environment's database, with demo data only. It was migrated and seeded with `SEED_DEMO_USERS=true` and the test logins from `.env.preprod.local` (gitignored; it lives in the old `CVBMS-Garage` folder beside this repo). Sign in as `<role>@preprod.carvolf.test` (for example `superadmin@` or `owner@`) with that file's `SEED_OWNER_PASSWORD`; production accounts don't exist here. To rebuild it, reset the `staging` branch from `main` in Neon, then from `apps/garage` with its direct URL run `pnpm exec drizzle-kit migrate` and `pnpm db:seed` with `SEED_DEMO_USERS=true`. `pnpm db:demo` refuses any non-local database. After that, the Preview build applies new migrations on every push to `staging`.
 
@@ -143,12 +143,12 @@ Two environments, never mixed. `main` is production. `staging` is testing: it de
 | `DATABASE_URL` | Neon project `bms-carvolf`, branch `staging`, **pooled** URL |
 | `DATABASE_URL_UNPOOLED` | Same database, direct URL (for migrations) |
 | `BETTER_AUTH_SECRET` | A new value (`openssl rand -base64 32`), not production's |
-| `BETTER_AUTH_URL` | `https://garage-carvolf-git-staging-car-volf-bms.vercel.app` |
+| `BETTER_AUTH_URL` | `https://garage-carvolf-git-staging-jincarvolf.vercel.app` |
 | `SENTRY_ENVIRONMENT` | `staging` (only if Sentry DSNs are set) |
 
 Leave `RESEND_API_KEY` unset, so testing never emails real people. Without `BLOB_READ_WRITE_TOKEN`, uploads (logos, photos) don't work on the Preview; to test them, create a separate Blob store for staging and connect it to Preview only. Vercel Cron jobs run only on production. The team is on the Hobby plan, so staging and production share one usage allowance: push `staging` in batches. Check the Preview at `/api/health`: it reports the deployed commit.
 
-**Console variables.** Project `volfconsole-carvolf`, environment **Preview**, branch **`staging`**: `CARVOLF_DEPLOY=staging`, `APP_SURFACE=console`, the same staging `DATABASE_URL` and `DATABASE_URL_UNPOOLED` as the garage Preview, its own new `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL=https://volfconsole-carvolf-git-staging-car-volf-bms.vercel.app` and `GARAGE_APP_URL=https://garage-carvolf-git-staging-car-volf-bms.vercel.app`. Console sign-in asks for an authenticator code, so each staging admin sets up MFA on first sign-in.
+**Console variables.** Project `volfconsole-carvolf`, environment **Preview**, branch **`staging`**: `CARVOLF_DEPLOY=staging`, `APP_SURFACE=console`, the same staging `DATABASE_URL` and `DATABASE_URL_UNPOOLED` as the garage Preview, its own new `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL=https://volfconsole-carvolf-git-staging-jincarvolf.vercel.app` and `GARAGE_APP_URL=https://garage-carvolf-git-staging-jincarvolf.vercel.app`. Console sign-in asks for an authenticator code, so each staging admin sets up MFA on first sign-in.
 
 ## Deploying
 
@@ -188,7 +188,7 @@ Whatever the path, record the timeline in the incident notes.
 Run once, from a trusted machine, after the Neon project exists and before anyone signs in.
 
 1. Apply migrations: `DATABASE_URL="$DATABASE_URL_DIRECT" npx drizzle-kit migrate`.
-2. Load master data and create the first Super Admin:
+2. Load master data and create the first Super Admin. From the repository root, run `sh infrastructure/scripts/bootstrap-production-admin.sh`: it asks for the email and name, takes the production branch's direct URL from the Neon CLI (`neonctl`, signed in to the account that owns `lucky-mouse-08622826`) and runs the command below. Vercel can't supply the URL: `DATABASE_URL` there is Sensitive, and `vercel env pull` returns it as `[SENSITIVE]`. By hand:
    ```bash
    DATABASE_URL="$DATABASE_URL_DIRECT" \
    BETTER_AUTH_SECRET="<production secret>" BETTER_AUTH_URL="https://<production domain>" NODE_ENV=production \

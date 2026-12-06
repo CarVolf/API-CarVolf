@@ -1,6 +1,6 @@
 # Vercel security configuration
 
-Team `car-volf-bms` (Hobby plan; moved from the blocked team `carvolf` on 4 Dec 2026, and the projects renamed `garage-carvolf` and `volfconsole-carvolf`; the table below describes the old projects until re-checked), projects `cvbms-garage` (garage.carvolf.com) and `cvbms-volfconsole`
+Team `jincarvolf` (Hobby plan; on 4 Dec 2026 moved from the blocked team `carvolf`, then from `car-volf-bms`, as projects `garage-carvolf` and `volfconsole-carvolf`; the table below describes the old projects until re-checked), projects `cvbms-garage` (garage.carvolf.com) and `cvbms-volfconsole`
 (volfconsole.carvolf.com), both rooted at `apps/garage`. Read with the Vercel API on 3 Dec 2026
 (settings and variable names only; no values read).
 
@@ -48,4 +48,4 @@ Production and staging never share a secret or a database. Staging previews requ
 - [ ] `staging` deployed and tested on both preview hosts.
 - [ ] No new `NEXT_PUBLIC_` variable holding a secret (`grep -rho "NEXT_PUBLIC_[A-Z_]*" apps/garage/src`).
 - [ ] `curl -sI https://garage.carvolf.com | grep -i -E "content-security|strict-transport"` shows both headers.
-- [ ] `/api/health` reports the expected commit and `bom1`.
+- [ ] `/api/health` reports the expected commit, and the deployment's function region is `iad1` (US East, beside the production database).
