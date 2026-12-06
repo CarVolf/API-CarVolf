@@ -188,7 +188,7 @@ Whatever the path, record the timeline in the incident notes.
 Run once, from a trusted machine, after the Neon project exists and before anyone signs in.
 
 1. Apply migrations: `DATABASE_URL="$DATABASE_URL_DIRECT" npx drizzle-kit migrate`.
-2. Load master data and create the first Super Admin:
+2. Load master data and create the first Super Admin. From the repository root, run `sh infrastructure/scripts/bootstrap-production-admin.sh`: it asks for the email and name, takes the production branch's direct URL from the Neon CLI (`neonctl`, signed in to the account that owns `lucky-mouse-08622826`) and runs the command below. Vercel can't supply the URL: `DATABASE_URL` there is Sensitive, and `vercel env pull` returns it as `[SENSITIVE]`. By hand:
    ```bash
    DATABASE_URL="$DATABASE_URL_DIRECT" \
    BETTER_AUTH_SECRET="<production secret>" BETTER_AUTH_URL="https://<production domain>" NODE_ENV=production \
