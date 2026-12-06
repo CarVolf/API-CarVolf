@@ -20,8 +20,14 @@ printf 'Super Admin full name: '; read -r name
 
 (cd "$tmp" && vercel link --project garage-carvolf --scope jincarvolf --yes >/dev/null 2>&1 \
   && vercel env pull "$tmp/.env.production" --environment production --scope jincarvolf --yes >/dev/null 2>&1)
-url=$(grep -E '^DATABASE_URL_UNPOOLED=' "$tmp/.env.production" | head -1 | cut -d= -f2- | sed 's/^"//; s/"$//')
-[ -n "$url" ] || { echo "Couldn't read the production database URL from Vercel."; exit 1; }
+# Direct (unpooled) URL, in the same order as apps/garage/scripts/vercel-migrate.sh: the Neon
+# integration's DATABASE_URL_UNPOOLED, a hand-set DATABASE_URL_DIRECT, else the pooled DATABASE_URL
+# with "-pooler" removed from its host (Neon's naming). Production since 4 Dec 2026 sets only DATABASE_URL.
+env_value() { grep -E "^$1=" "$tmp/.env.production" | head -1 | cut -d= -f2- | sed 's/^"//; s/"$//'; }
+url=$(env_value DATABASE_URL_UNPOOLED)
+[ -n "$url" ] || url=$(env_value DATABASE_URL_DIRECT)
+[ -n "$url" ] || url=$(env_value DATABASE_URL | sed 's/-pooler\././')
+[ -n "$url" ] || { echo "Couldn't read the production database URL from Vercel (none of DATABASE_URL_UNPOOLED, DATABASE_URL_DIRECT, DATABASE_URL is set for Production on garage-carvolf)."; exit 1; }
 
 cd "$root/apps/garage"
 # BETTER_AUTH_SECRET only has to pass validation here: the invite token is a plain SHA-256 hash.
