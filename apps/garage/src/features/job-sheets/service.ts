@@ -7,6 +7,7 @@ import { allocateNumber } from "@/server/db/sequence";
 import type { Tx } from "@/server/db/types";
 import { logActivity } from "@/server/audit";
 import { addJobEvent } from "@/features/jobs/events";
+import { syncJobCardPo } from "./job-card-po";
 import { issueReservedStock, releaseStock, reserveStock } from "@/server/inventory/stock";
 import { documentTotals, lineAmounts } from "@/lib/money";
 import { fromMilli, toMilli } from "@/lib/quantity";
@@ -288,6 +289,7 @@ export async function createWorkOrder(tx: Tx, ctx: Actor, input: CreateWorkOrder
   }
   await insertLines(tx, ctx, { id: woId, branchId: j.branchId }, lines, 0);
   const r = await refreshWorkOrder(tx, g, woId);
+  await syncJobCardPo(tx, ctx, woId);
   await logActivity(tx, ctx, {
     action: "create",
     entityType: "work_order",
@@ -323,7 +325,9 @@ export async function addWorkOrderLines(tx: Tx, ctx: Actor, woId: string, input:
       input.tasks.map((t, i) => ({ workOrderId: woId, title: t.title, action: t.action ?? null, estimatedMinutes: t.estimatedMinutes ?? null, sortOrder: Number(maxT) + 1 + i })),
     );
   }
-  return refreshWorkOrder(tx, g, woId);
+  const r = await refreshWorkOrder(tx, g, woId);
+  if (lines.some((l) => l.partId)) await syncJobCardPo(tx, ctx, woId);
+  return r;
 }
 
 /** Remove an un-issued line, giving back its reservation. */
@@ -339,7 +343,9 @@ export async function removeWorkOrderLine(tx: Tx, ctx: Actor, woId: string, line
     await releaseStock(tx, { garageId: g, branchId: j.branchId, partId: line.partId, userId: ctx.user.id }, line.reservedQuantity);
   }
   await tx.delete(workOrderLine).where(eq(workOrderLine.id, lineId));
-  return refreshWorkOrder(tx, g, woId);
+  const r = await refreshWorkOrder(tx, g, woId);
+  if (line.partId) await syncJobCardPo(tx, ctx, woId);
+  return r;
 }
 
 /**
@@ -409,7 +415,9 @@ export async function syncWorkOrderLines(tx: Tx, ctx: Actor, woId: string, desir
       await tx.insert(workOrderTask).values(newTasks.map((l, i) => ({ workOrderId: woId, title: l.description, sortOrder: Number(maxT) + 1 + i })));
     }
   }
-  return refreshWorkOrder(tx, g, woId);
+  const r = await refreshWorkOrder(tx, g, woId);
+  await syncJobCardPo(tx, ctx, woId);
+  return r;
 }
 
 /** Try again to reserve pending part lines (e.g. after a PO receipt). Returns lines now fully held. */
@@ -473,6 +481,8 @@ export async function releaseWorkOrderReservations(tx: Tx, ctx: Actor, jobId: st
       await tx.update(workOrderLine).set({ reservedQuantity: "0", availability: null }).where(eq(workOrderLine.id, l.id));
     }
     await tx.update(workOrder).set({ status: to, updatedAt: sql`now()` }).where(and(eq(workOrder.id, s.id), eq(workOrder.garageId, ctx.garage.id)));
+    // A draft PO for this card is no longer needed; placed POs stay (the goods restock the shelf).
+    await syncJobCardPo(tx, ctx, s.id);
   }
 }
 

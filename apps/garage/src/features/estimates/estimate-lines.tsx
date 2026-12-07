@@ -8,7 +8,7 @@ import type { EstimateLineRow } from "./queries";
 const SECTIONS = [
   { key: "services", title: "Services", match: (k: string) => k === "service" },
   { key: "parts", title: "Parts", match: (k: string) => k === "part" },
-  { key: "charges", title: "Labour and Other Charges", match: (k: string) => k === "labour" || k === "other" },
+  { key: "charges", title: "Service & Other Charges", match: (k: string) => k === "labour" || k === "other" },
 ] as const;
 
 /** Read-only line tables for the detail page: one block per section, amounts before discount and tax. */

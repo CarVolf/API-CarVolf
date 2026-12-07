@@ -156,10 +156,10 @@ export default async function PrintJobSheetPage({
             qty
           />
           <LineSection
-            title="Labour Charges"
+            title="Service & Other Charges"
             lines={priced.filter((l) => l.kind === "labour" || l.kind === "other")}
             columns={["Charge", "SAC"]}
-            empty="No labour charges."
+            empty="No service or other charges."
           />
           {data.inspectionPoints.length > 0 && (
             <section>

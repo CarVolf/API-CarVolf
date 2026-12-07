@@ -1,13 +1,14 @@
 import "server-only";
 import { and, asc, eq, inArray, isNull, sql } from "drizzle-orm";
-import { bay, invoice, job, purchaseOrder, purchaseOrderLine, staff, workOrder, workOrderInspectionPoint, workOrderLine, workOrderRecommendation, workOrderTask } from "@bms-carvolf/database/schema";
+import { bay, invoice, job, staff, workOrder, workOrderInspectionPoint, workOrderLine, workOrderRecommendation, workOrderTask } from "@bms-carvolf/database/schema";
 import type { Tx } from "@/server/db/types";
 import { logActivity } from "@/server/audit";
 import { can, type Access } from "@bms-carvolf/authorization/access";
 import { fromMilli, toMilli } from "@/lib/quantity";
 import { workOrderStatus as WO_TAGS } from "@/config/status";
 import { addJobEvent, canMoveStage, lockJob, returnWithoutRepair, setJobStage, type JobRow, type RwrReason, type ServiceActor } from "@/features/jobs/service";
-import { createPurchaseOrderDraft } from "@/features/inventory/purchase-orders/service";
+import { PurchaseOrderError } from "@/features/inventory/purchase-orders/service";
+import { syncJobCardPo } from "./job-card-po";
 import { createDraftInvoiceFromWorkOrder } from "@/features/invoices/service";
 import { notify } from "@/features/notifications/notify";
 import {
@@ -32,7 +33,6 @@ import {
 export type TaskStatus = (typeof workOrderTask.status.enumValues)[number];
 type Priority = (typeof workOrderRecommendation.priority.enumValues)[number];
 
-const OPEN_PO_STATUSES = ["draft", "pending", "partially_received"] as const;
 
 const label = (s: WorkOrderRow["status"]) => WO_TAGS[s].label.toLowerCase();
 
@@ -124,53 +124,20 @@ export async function resumeWorkOrder(tx: Tx, ctx: ServiceActor, woId: string) {
 }
 
 /**
- * Raise a draft PO for the sheet's shortfalls (quantity − reserved), less what's already on
- * open POs for this sheet, at the job's branch with the default supplier.
+ * Create PO on the job card: raise (or bring up to date) the card's draft PO for every stocked part
+ * not yet on a PO. Used when the automatic PO was skipped (no default supplier at the time).
  */
 export async function raisePurchaseOrderForShortages(tx: Tx, ctx: ServiceActor, woId: string) {
-  const { wo, job: jobRow } = await lockSheet(tx, ctx, woId);
+  const { wo } = await lockSheet(tx, ctx, woId);
   assertOpen(wo);
-  const pending = await tx
-    .select({ partId: workOrderLine.partId, description: workOrderLine.description, quantity: workOrderLine.quantity, reserved: workOrderLine.reservedQuantity })
-    .from(workOrderLine)
-    .where(and(eq(workOrderLine.workOrderId, wo.id), eq(workOrderLine.availability, "pending")));
-  if (pending.length === 0) throw new WorkOrderError(`${wo.number} has no pending parts.`);
-
-  const onOrder = await tx
-    .select({ partId: purchaseOrderLine.partId, ordered: purchaseOrderLine.quantityOrdered, received: purchaseOrderLine.quantityReceived })
-    .from(purchaseOrderLine)
-    .innerJoin(purchaseOrder, eq(purchaseOrder.id, purchaseOrderLine.purchaseOrderId))
-    .where(and(eq(purchaseOrder.garageId, ctx.garage.id), eq(purchaseOrder.workOrderId, wo.id), inArray(purchaseOrder.status, [...OPEN_PO_STATUSES])));
-  const outstanding = new Map<string, number>();
-  for (const o of onOrder) outstanding.set(o.partId, (outstanding.get(o.partId) ?? 0) + Math.max(toMilli(o.ordered) - toMilli(o.received), 0));
-
-  const need = new Map<string, { milli: number; description: string }>();
-  for (const l of pending) {
-    if (!l.partId) continue;
-    const short = toMilli(l.quantity) - toMilli(l.reserved);
-    if (short <= 0) continue;
-    const cur = need.get(l.partId);
-    need.set(l.partId, { milli: (cur?.milli ?? 0) + short, description: l.description });
+  try {
+    const r = await syncJobCardPo(tx, ctx, wo.id, { manual: true });
+    if (!r || r.action === "cancelled") throw new WorkOrderError(`${wo.number} has no parts to order.`);
+    return { id: r.id, number: r.number };
+  } catch (e) {
+    if (e instanceof PurchaseOrderError) throw new WorkOrderError(e.message);
+    throw e;
   }
-  const lines: { partId: string; quantity: string; description: string }[] = [];
-  for (const [partId, n] of need) {
-    const toOrder = n.milli - (outstanding.get(partId) ?? 0);
-    if (toOrder > 0) lines.push({ partId, quantity: fromMilli(toOrder), description: n.description });
-  }
-  if (lines.length === 0) throw new WorkOrderError("Every pending part is already on an open purchase order for this job card.");
-
-  const po = await createPurchaseOrderDraft(tx, ctx, {
-    branchId: jobRow.branchId,
-    workOrderId: wo.id,
-    notes: `For job card ${wo.number} (${jobRow.jobNumber})`,
-    lines: lines.map((l) => ({ partId: l.partId, quantity: l.quantity })),
-  });
-  await addJobEvent(tx, ctx, jobRow.id, "part_pending", `Raised ${po.number} for ${lines.map((l) => `${l.description} × ${l.quantity}`).join(", ")}`, {
-    workOrderId: wo.id,
-    purchaseOrderId: po.id,
-    lines,
-  });
-  return po;
 }
 
 /**

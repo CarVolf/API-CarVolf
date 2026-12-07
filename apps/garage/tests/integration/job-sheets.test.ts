@@ -9,6 +9,7 @@ import type { Access } from "@bms-carvolf/authorization/access";
 import { QC_SECTIONS } from "@/config/checklists";
 import { checkInVehicle, type ServiceActor } from "@/features/jobs/service";
 import { createWorkOrder, WorkOrderError } from "@/features/job-sheets/service";
+import { lineStockOf } from "@/features/job-sheets/line-stock";
 import {
   addRequestedService,
   addSheetLine,
@@ -125,31 +126,54 @@ describe.skipIf(!url)("job cards workflow (integration)", () => {
     expect(r.status).toBe("in_progress");
   });
 
-  it("short part → Create PO → PO receipt reserves the pending line", async () => {
+  it("every part gets a PO: a short part is tagged Out of Stock, and the receipt restocks the shelf and fills the line", async () => {
+    // 1 of the 3 pads is on the shelf: the line holds 1 and waits for 2.
     const added = await db.transaction((tx) => addSheetLine(tx, ctx, woId, { kind: "part", partId: pads, description: "Brake pads — front", quantity: "3", unitPrice: 1450_00, taxRate: 2800 }));
     expect(added.pending).toBe(true);
     expect((await sheet()).status).toBe("awaiting_parts");
+    expect(lineStockOf((await lines()).find((l) => l.partId === pads)!)).toBe("out_of_stock");
 
-    const po = await db.transaction((tx) => raisePurchaseOrderForShortages(tx, ctx, woId));
-    const [row] = await db.select().from(schema.purchaseOrder).where(eq(schema.purchaseOrder.id, po.id));
-    expect(row).toMatchObject({ workOrderId: woId, branchId, status: "draft" });
-    const poLines = await db.select().from(schema.purchaseOrderLine).where(eq(schema.purchaseOrderLine.purchaseOrderId, po.id));
-    expect(poLines).toHaveLength(1);
-    expect(poLines[0]).toMatchObject({ partId: pads });
-    expect(toMilli(poLines[0]!.quantityOrdered)).toBe(2000);
-    expect(await events("part_pending")).not.toHaveLength(0);
-    // The shortfall is already on order.
-    await expect(db.transaction((tx) => raisePurchaseOrderForShortages(tx, ctx, woId))).rejects.toThrow(/already on an open purchase order/);
+    // The draft PO is raised with the line, for the full quantity, in stock or not.
+    const pos = await db.select().from(schema.purchaseOrder).where(eq(schema.purchaseOrder.workOrderId, woId));
+    expect(pos).toHaveLength(1);
+    expect(pos[0]).toMatchObject({ branchId, status: "draft" });
+    const poLines = await db.select().from(schema.purchaseOrderLine).where(eq(schema.purchaseOrderLine.purchaseOrderId, pos[0]!.id));
+    expect(poLines.map((l) => [l.partId, toMilli(l.quantityOrdered)])).toEqual([[pads, 3000]]);
+    expect(await events("po_raised")).toHaveLength(1);
+    // Create PO has nothing left to add.
+    await expect(db.transaction((tx) => raisePurchaseOrderForShortages(tx, ctx, woId))).rejects.toThrow(/already on/);
 
-    await db.transaction((tx) => placePurchaseOrder(tx, ctx, po.id));
-    const r = await db.transaction((tx) => receivePurchaseOrder(tx, ctx, po.id, [{ lineId: poLines[0]!.id, quantity: "2" }]));
+    await db.transaction((tx) => placePurchaseOrder(tx, ctx, pos[0]!.id));
+    const r = await db.transaction((tx) => receivePurchaseOrder(tx, ctx, pos[0]!.id, [{ lineId: poLines[0]!.id, quantity: "3" }]));
     expect(r.reservedForJobs).toBe(1);
     const part = (await lines()).find((l) => l.partId === pads)!;
     expect(part.availability).toBe("reserved");
+    expect(lineStockOf(part)).toBe("in_stock");
     expect(toMilli(part.reservedQuantity)).toBe(3000);
-    expect(await level(pads)).toEqual({ onHand: 3, reserved: 3 });
+    // 1 opening + 3 received; 3 held for this card, 1 back on the shelf to replace the one it used.
+    expect(await level(pads)).toEqual({ onHand: 4, reserved: 3 });
     expect((await sheet()).status).toBe("in_progress");
     expect(await events("part_reserved")).toHaveLength(1);
+  });
+
+  it("without a default supplier the card still saves and notes it; Create PO raises it later, and removing the part cancels the draft", async () => {
+    await db.update(schema.supplier).set({ isDefault: false }).where(eq(schema.supplier.garageId, garageId));
+    await db.transaction((tx) => addSheetLine(tx, ctx, woId, { kind: "part", partId: oil, description: "Engine Oil 5W-30", quantity: "2", unitPrice: 520_00, taxRate: 1800 }));
+    expect(await events("po_not_raised")).toHaveLength(1);
+    const oilLine = (await lines()).find((l) => l.partId === oil)!;
+    expect(lineStockOf(oilLine)).toBe("in_stock");
+    await expect(db.transaction((tx) => raisePurchaseOrderForShortages(tx, ctx, woId))).rejects.toThrow(/No default supplier/);
+
+    await db.update(schema.supplier).set({ isDefault: true }).where(eq(schema.supplier.garageId, garageId));
+    const po = await db.transaction((tx) => raisePurchaseOrderForShortages(tx, ctx, woId));
+    const ordered = await db.select().from(schema.purchaseOrderLine).where(eq(schema.purchaseOrderLine.purchaseOrderId, po.id));
+    expect(ordered.map((l) => [l.partId, toMilli(l.quantityOrdered)])).toEqual([[oil, 2000]]);
+
+    await db.transaction((tx) => removeSheetLine(tx, ctx, woId, oilLine.id));
+    const [after] = await db.select().from(schema.purchaseOrder).where(eq(schema.purchaseOrder.id, po.id));
+    expect(after!.status).toBe("cancelled");
+    expect(await events("po_cancelled")).toHaveLength(1);
+    expect(await level(oil)).toEqual({ onHand: 10, reserved: 0 });
   });
 
   it("adds a requested service after the job card is made: a new item and a Work Requested line", async () => {
@@ -179,7 +203,7 @@ describe.skipIf(!url)("job cards workflow (integration)", () => {
     expect(r.issued).toBe(1);
     expect((await sheet()).status).toBe("awaiting_qc");
     expect(await stage()).toBe("quality_check");
-    expect(await level(pads)).toEqual({ onHand: 0, reserved: 0 });
+    expect(await level(pads)).toEqual({ onHand: 1, reserved: 0 });
     const part = (await lines()).find((l) => l.partId === pads)!;
     expect(part.availability).toBe("issued");
     const [movement] = await db

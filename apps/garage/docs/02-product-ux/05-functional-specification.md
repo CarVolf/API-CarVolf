@@ -678,7 +678,7 @@ The workshop's plan and record of work for a visit (`/job-sheets`, module `job_s
 | FR-089 | Assign engineer, bay, expected delivery date and time | Job Cards · E | Available (WF-11) |
 | FR-090 | Start; move tasks Pending → In Progress → Done or Skipped; pause with a reason; resume | Job Cards · E | Available (WF-12) |
 | FR-091 | Add service, part, labour and other lines; part lines reserve stock; remove unfitted lines | Job Cards · E | Available (PR-044) |
-| FR-092 | Retry pending parts; raise a draft PO for shortages | Job Cards · E, Inventory · C | Available |
+| FR-092 | Retry pending parts; every stocked part line goes on the job card's draft PO automatically (Create PO when it was skipped); In Stock / Out of Stock tag per part line | Job Cards · E (automatic PO), Inventory · C (Create PO) | Available |
 | FR-093 | Work Complete: issue reserved parts; send to QC, or complete directly when QC is off | Job Cards · E | Available (WF-16) |
 | FR-094 | Reopen a completed job card with a reason | Job Cards · S | Available |
 | FR-095 | Workshop instructions and recommendations for future work (due km, due date, priority) | Job Cards · E | Available |

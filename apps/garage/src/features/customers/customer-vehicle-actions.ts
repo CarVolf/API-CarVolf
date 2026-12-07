@@ -86,7 +86,7 @@ export async function createCustomerWithVehicle(input: CustomerVehicleInput): Pr
   }
   const existing = await findVehicleByRegistration(g, v.registrationNo);
   if (existing) return { ok: true, data: { existing } };
-  const [variant] = v.variantId ? await db.select({ id: vehicleVariant.id }).from(vehicleVariant).where(eq(vehicleVariant.id, v.variantId)) : [];
+  const [variant] = v.variantId ? await db.select({ id: vehicleVariant.id, modelId: vehicleVariant.modelId }).from(vehicleVariant).where(eq(vehicleVariant.id, v.variantId)) : [];
 
   try {
     const result = await db.transaction(async (tx) => {
@@ -151,6 +151,7 @@ export async function createCustomerWithVehicle(input: CustomerVehicleInput): Pr
         registrationNo: v.registrationNo,
         make: v.make,
         model: v.model,
+        modelId: variant?.modelId ?? null,
         odometerKm: v.odometerKm,
       } satisfies CustomerVehicleResult;
     });

@@ -123,5 +123,7 @@ export type CustomerVehicleResult = {
   registrationNo: string;
   make: string;
   model: string;
+  /** The master model of the picked variant; null when typed by hand. */
+  modelId: string | null;
   odometerKm: number;
 };

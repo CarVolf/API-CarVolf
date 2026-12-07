@@ -249,6 +249,7 @@ export function VehiclePicker({ value, onChange, can, error }: { value: CheckInV
                 registrationNo: r.registrationNo,
                 make: r.make,
                 model: r.model,
+                modelId: r.modelId,
                 customerId: r.customerId,
                 customerName: r.customerName,
                 customerPhone: r.customerPhone,

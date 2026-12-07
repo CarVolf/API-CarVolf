@@ -1,16 +1,18 @@
 import "server-only";
 import { resolveServiceParts } from "@/features/service-parts/resolve";
 import { letterhead } from "@/server/documents/letterhead";
-import { and, asc, count, desc, eq, ilike, inArray, isNull, notInArray, or, sql, type SQL } from "drizzle-orm";
+import { and, asc, count, desc, eq, ilike, inArray, isNull, max, notInArray, or, sql, type SQL } from "drizzle-orm";
 import { byLastActivity } from "@/features/jobs/last-activity";
 import { db } from "@/server/db";
 import {
   bay,
   customer,
+  delivery,
   garageService,
   inspection,
   invoice,
   job,
+  jobEvent,
   part,
   purchaseOrder,
   purchaseOrderLine,
@@ -253,7 +255,7 @@ export async function getJobSheet(id: string) {
   if (!wo || !ctx.branches.some((b) => b.id === wo.branchId)) return null;
   const sheet = wo.wo;
 
-  const [summary, timeline, tasks, lines, pos, recommendations, invoices, points] = await Promise.all([
+  const [summary, timeline, tasks, lines, pos, recommendations, invoices, points, ready, handover] = await Promise.all([
     getJobSummary(g, sheet.jobId),
     getJobTimeline(g, sheet.jobId),
     db.select().from(workOrderTask).where(eq(workOrderTask.workOrderId, sheet.id)).orderBy(asc(workOrderTask.sortOrder)),
@@ -286,6 +288,15 @@ export async function getJobSheet(id: string) {
       .from(invoice)
       .where(and(eq(invoice.garageId, g), eq(invoice.jobId, sheet.jobId), inArray(invoice.status, ["draft", "issued"]))),
     inspectionPoints(g, sheet.id),
+    // The latest move to Ready for Delivery (a reopen and second QC pass moves it again).
+    db
+      .select({ at: max(jobEvent.createdAt) })
+      .from(jobEvent)
+      .where(and(eq(jobEvent.garageId, g), eq(jobEvent.jobId, sheet.jobId), eq(jobEvent.type, "stage_changed"), sql`${jobEvent.data}->>'to' = 'ready_for_delivery'`)),
+    db
+      .select({ deliveredAt: delivery.deliveredAt })
+      .from(delivery)
+      .where(and(eq(delivery.garageId, g), eq(delivery.jobId, sheet.jobId))),
   ]);
   if (!summary) return null;
   return {
@@ -301,6 +312,8 @@ export async function getJobSheet(id: string) {
     recommendations: recommendations.map((r) => ({ ...r.rec, author: r.author })),
     inspectionPoints: points,
     invoice: invoices.find((i) => i.status === "issued") ?? invoices[0] ?? null,
+    readyAt: ready[0]?.at ? new Date(ready[0].at) : null,
+    deliveredAt: handover[0]?.deliveredAt ?? null,
   };
 }
 

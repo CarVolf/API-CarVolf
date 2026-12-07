@@ -542,7 +542,7 @@ stateDiagram-v2
 
 **Steps**
 
-1. Estimates → New, or from the visit. Lines: catalogue services, parts from inventory, labour and other charges; quantity, price, discount, GST rate.
+1. Estimates → New, or from the visit. Lines: catalogue services, parts from inventory, service and other charges; quantity, price, discount, GST rate.
 2. **Save** (Draft) or **Save & Send**. Saving the first estimate moves a checked-in visit to Estimate.
 3. **Send**: status Awaiting Approval; valid until = today + the garage's validity days (Settings, default 15).
 4. Print or share with the customer.
@@ -870,7 +870,7 @@ flowchart TD
 
 **Steps**
 
-1. Purchase Orders → New: supplier, branch, parts, quantities, unit costs (blank = the part's purchase price). Or **Raise PO** from a job card's pending parts.
+1. Purchase Orders → New: supplier, branch, parts, quantities, unit costs (blank = the part's purchase price). Job cards raise their own draft PO for every stocked part (in stock or not) with the default supplier; **Create PO** on the job card raises it when that was skipped.
 2. Save as Draft; edit while Draft.
 3. **Place**: status Pending; the order can no longer be edited.
 4. Receive goods (WF-24) or Cancel.
