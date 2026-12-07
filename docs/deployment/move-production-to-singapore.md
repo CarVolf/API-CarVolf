@@ -43,32 +43,34 @@ Don't reuse `bms-carvolf` (`dry-lake-07532364`) even though it's already in Sing
 
 ### 0. Preflight (you, any day before)
 
-Confirm on `lucky-mouse-08622826` (Neon console or `neonctl projects get lucky-mouse-08622826`) and write the answers here:
+Read from the Neon console on 7 Dec 2026, with one read-only query in the SQL editor. Rows marked **To check** need the Vercel dashboard. In the console the production project is also named `bms-carvolf`, like the staging project in the other organization; go by the ID.
 
 | Check | Value |
 | --- | --- |
-| Postgres version | |
-| Database name and owner role | |
-| Database size | |
-| Neon plan; PITR retention; scale to zero on or off | |
-| Extensions (`select extname, extversion from pg_extension;`) | |
-| Roles other than the owner (`\du`), e.g. a least-privilege `carvolf_app` | |
-| Database variables on `garage-carvolf` and `volfconsole-carvolf`, environment Production (names only: `DATABASE_URL`, `DATABASE_URL_UNPOOLED`, `DATABASE_URL_DIRECT`, `PGHOST`…) | |
-| Is the database attached through a Vercel–Neon integration, or set by hand? | |
-| The organization can create a project in `aws-ap-southeast-1` | |
-| Root directory of each Vercel project (expected: `apps/garage` for both) | |
+| Postgres version | 18 (18.7) |
+| Database name and owner role | `neondb`, owned by `neondb_owner`; one branch, `production` (`br-steep-meadow-bbh4z7c2`), created 4 Dec 2026 |
+| Database size | 15 MB (`pg_database_size`); branch logical size 38 MB. The copy takes seconds, not minutes |
+| Neon plan; PITR retention; scale to zero on or off | **Free plan.** PITR history 6 hours. Scale to zero on (default timeout). Autoscaling 0.25–2 CU. Branch not protected. Maintenance window Fridays 04:00–05:00 UTC |
+| Extensions (`select extname, extversion from pg_extension;`) | `plpgsql` 1.0, `pg_session_jwt` 0.5.0 (Neon installs it in new projects; the Data API is off) |
+| Roles other than the owner (`\du`), e.g. a least-privilege `carvolf_app` | None of ours. Only Neon's own: `authenticator`, `anonymous`, `authenticated`, plus system roles. No `carvolf_app` |
+| Database variables on `garage-carvolf` and `volfconsole-carvolf`, environment Production (names only: `DATABASE_URL`, `DATABASE_URL_UNPOOLED`, `DATABASE_URL_DIRECT`, `PGHOST`…) | **To check** in Vercel |
+| Is the database attached through a Vercel–Neon integration, or set by hand? | **By hand.** Neon's Integrations page offers Vercel as "Add" (not connected), and the project was created in the Neon console |
+| The organization can create a project in `aws-ap-southeast-1` | Yes, it's in the account's region list |
+| Root directory of each Vercel project (expected: `apps/garage` for both) | **To check** in Vercel |
 
-If the database variables are managed by a Vercel–Neon integration, they can't simply be overwritten: disconnect the integration from both projects in the window (step 4.4) and set the variables by hand. The README and `CLAUDE.md` disagree on which applies.
+No integration is connected, so step 4.4 overwrites the variables by hand, as `CLAUDE.md` says. The README's note that they come from a Vercel-connected Neon store is out of date.
 
-Also install PostgreSQL client tools whose major version is at least the server's (`pg_dump --version`).
+**What the Free plan means here.** Production has 6 hours of point-in-time history, not the 7 days the runbook asks for. Scale to zero is on, so the first request after a few idle minutes waits for the compute to start. The new project inherits the same limits unless the organization upgrades. Neither blocks the move, but the rollback has to rely on the old project and the dumps, not on a long PITR window.
+
+Also install PostgreSQL client tools whose major version is at least 18, the server's (`brew install postgresql@18`; this Mac has none yet).
 
 **Run every copy step from a clean checkout of the commit production serves** (the version `/api/health` reports), for example `git worktree add ../prod-copy <commit>` and `pnpm install` there. `db-restore-drill.sh` applies pending migrations from the checkout it runs in. From a `staging` checkout with unreleased migrations, it would apply them to the new production database.
 
 ### 1. Create the Singapore project (you, any day before)
 
 1. Neon → organization `org-purple-scene-46509064` → New project named `carvolf-production`: region **AWS Asia Pacific (Singapore), `aws-ap-southeast-1`**, the **same Postgres version** as production, default branch named `production`, same database name.
-2. Match production's settings: autoscaling range, **scale to zero off**, the longest PITR retention the plan allows (at least 7 days), and branch protection on `production` if the plan has it.
-3. Create the same extensions and any extra roles found in step 0.
+2. Match production's settings: autoscaling 0.25–2 CU, and the longest PITR retention the plan allows. On the Free plan that's what production has today: scale to zero on, 6 hours of history. If the organization upgrades first, turn scale to zero off, set at least 7 days of history, and protect the `production` branch.
+3. Nothing extra to create: Neon adds `plpgsql`, `pg_session_jwt` and its own roles to every new project. Check that with the same query (step 0), and leave the Data API off.
 4. Leave the database empty.
 
 ### 2. Rehearse the copy (you, any day before; Claude can review the output)
