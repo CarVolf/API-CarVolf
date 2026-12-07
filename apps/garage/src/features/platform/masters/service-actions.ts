@@ -12,10 +12,12 @@ import { fromMilli, toMilli } from "@/lib/quantity";
 import type { Tx } from "@/server/db/types";
 import { countOf, deleteMaster, lockMaster, plural, refused, saveMaster, UUID_RE } from "./server";
 import {
+  bulkPlanServicesSchema,
   bulkResetSchema,
   categorySchema,
   rupeesInputToPaise,
   serviceSchema,
+  type BulkPlanServicesInput,
   type BulkResetInput,
   type CategoryInput,
   type ServiceInput,
@@ -391,6 +393,85 @@ export async function setPlanService(serviceId: string, planId: string, enabled:
   });
   if (outcome) return { ok: false, message: outcome };
   return { ok: true, data: undefined };
+}
+
+/**
+ * A column of the plan matrix at once: add the given services to a plan, or take them off it.
+ * A plan with no list offers every active service, so ticking changes nothing there, and clearing
+ * first gives it its own list. A list can't end up empty (that would mean every service again).
+ */
+export async function setPlanServices(input: BulkPlanServicesInput): Promise<ActionResult<{ changed: number }>> {
+  let ctx;
+  try {
+    ctx = await assertPlatform("plans", { superAdmin: true });
+  } catch (err) {
+    return refused(err);
+  }
+  const parsed = bulkPlanServicesSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, message: parsed.error.issues[0]?.message ?? "Check the selection." };
+  const { planId, enabled } = parsed.data;
+  const ids = [...new Set(parsed.data.serviceIds)];
+
+  const outcome = await db.transaction(async (tx): Promise<string | { name: string; changed: number }> => {
+    const [p] = await tx.select({ name: plan.name }).from(plan).where(eq(plan.id, planId)).for("update");
+    if (!p) return "This plan no longer exists.";
+    const found = await tx.select({ id: serviceMaster.id }).from(serviceMaster).where(inArray(serviceMaster.id, ids));
+    if (found.length === 0) return "These services no longer exist. Refresh the page.";
+    const serviceIds = found.map((f) => f.id);
+    const listed = await tx.select({ serviceId: planService.serviceId }).from(planService).where(eq(planService.planId, planId));
+    const followsMaster = listed.length === 0;
+
+    let changed: number;
+    if (enabled) {
+      if (followsMaster) return { name: p.name, changed: 0 }; // every active service is already included
+      const added = await tx
+        .insert(planService)
+        .values(serviceIds.map((serviceId) => ({ planId, serviceId })))
+        .onConflictDoNothing()
+        .returning({ serviceId: planService.serviceId });
+      changed = added.length;
+    } else {
+      const drop = new Set(serviceIds);
+      const current = followsMaster
+        ? (await tx.select({ id: serviceMaster.id }).from(serviceMaster).where(eq(serviceMaster.status, "active"))).map((a) => a.id)
+        : listed.map((l) => l.serviceId);
+      const keep = current.filter((id) => !drop.has(id));
+      if (keep.length === 0) {
+        return `That would leave the ${p.name} plan with no services. A plan needs at least one; filter the list to the services to remove, or use All Services to offer every service.`;
+      }
+      if (followsMaster) {
+        await tx.insert(planService).values(keep.map((serviceId) => ({ planId, serviceId }))).onConflictDoNothing();
+        changed = current.length - keep.length;
+      } else {
+        const removed = await tx
+          .delete(planService)
+          .where(and(eq(planService.planId, planId), inArray(planService.serviceId, serviceIds)))
+          .returning({ serviceId: planService.serviceId });
+        changed = removed.length;
+      }
+    }
+    if (changed === 0) return { name: p.name, changed };
+
+    await logPlatformActivity(tx, ctx, null, {
+      action: "update",
+      entityType: "plan_service",
+      entityId: planId,
+      summary: `${enabled ? "Added" : "Removed"} ${plural(changed, "service")} ${enabled ? "to" : "from"} the ${p.name} plan`,
+      before: { planId, list: followsMaster ? "all active services" : listed.length },
+      after: { planId, offered: enabled, services: serviceIds },
+    });
+    await syncAllGarageCopies(tx);
+    return { name: p.name, changed };
+  });
+  if (typeof outcome === "string") return { ok: false, message: outcome };
+  const { name, changed } = outcome;
+  const message =
+    changed === 0
+      ? enabled
+        ? `${name} already offers these services.`
+        : `${name} doesn't offer any of these services.`
+      : `${enabled ? "Added" : "Removed"} ${plural(changed, "service")} ${enabled ? "to" : "from"} ${name}.`;
+  return { ok: true, data: { changed }, message };
 }
 
 /**

@@ -12,6 +12,12 @@
  * bullet and numbered lists, tables, code blocks and horizontal rules. ```mermaid blocks are drawn as
  * diagrams by Mermaid (loaded from the jsDelivr CDN); without network they stay as source text. Status words at the start of
  * a table cell (Available, Planned, Partial, Opportunity, …) and [Confirm] become coloured labels.
+ * Brand blocks, one item per line, fields separated by " | " (used by the Brand and Marketing Guide):
+ *   ```swatches   Name | #HEX | note                       colour chip with hex, RGB and contrast on white/black
+ *   ```logos      path | background | caption | option     logo tile; background light, grey, dark, blue or a
+ *                 hex; option clearspace, or dont-stretch, dont-rotate, dont-recolour, dont-shadow, dont-busy
+ *   ```type       sj|mono | weight | size px | tracking em | sample | label     type specimen (SJ Pro, Geist Mono)
+ * Paths in ```logos are relative to the Markdown file. A `#RRGGBB` code span gets a small colour chip.
  * The PDF is printed by Playwright's Chromium (already a dev dependency for the E2E tests).
  */
 import { readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
@@ -43,6 +49,7 @@ const STATUS = {
 
 function inline(text) {
   let s = esc(text);
+  s = s.replace(/`(#[0-9A-Fa-f]{6})`/g, '<span class="chip" style="background:$1"></span><code>$1</code>');
   s = s.replace(/`([^`]+)`/g, "<code>$1</code>");
   s = s.replace(/\*\*\[Confirm\]\*\*/g, '<span class="tag tag-confirm">Confirm</span>');
   s = s.replace(/\[Confirm\]/g, '<span class="tag tag-confirm">Confirm</span>');
@@ -69,6 +76,61 @@ const splitRow = (line) =>
     .split("|")
     .map((c) => c.trim());
 
+
+const hexRgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+function luminance(hex) {
+  const [r, g, b] = hexRgb(hex).map((v) => {
+    const c = v / 255;
+    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+const contrast = (a, b) => {
+  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+  return (hi + 0.05) / (lo + 0.05);
+};
+const fields = (line) => line.split(" | ").map((f) => f.trim());
+
+function swatches(lines) {
+  const items = lines.map((line) => {
+    const [name, hexRaw = "", note = ""] = fields(line);
+    const hex = hexRaw.toUpperCase();
+    if (!/^#[0-9A-F]{6}$/.test(hex)) return `<div class="sw"><p>${inline(line)}</p></div>`;
+    const onWhite = contrast(hex, "#FFFFFF");
+    const onBlack = contrast(hex, "#000000");
+    const ink = onWhite >= onBlack ? "#FFFFFF" : "#09090B";
+    const aa = (r) => (r >= 4.5 ? "AA" : r >= 3 ? "AA large" : "fails");
+    return `<div class="sw"><div class="sw-chip" style="background:${hex};color:${ink}"><span>Aa</span></div><div class="sw-body"><strong>${inline(name)}</strong><code>${hex}</code><span>RGB ${hexRgb(hex).join(", ")}</span><span>White text ${onWhite.toFixed(1)}:1 (${aa(onWhite)}) · Black text ${onBlack.toFixed(1)}:1 (${aa(onBlack)})</span>${note ? `<span class="sw-note">${inline(note)}</span>` : ""}</div></div>`;
+  });
+  return `<div class="sw-grid">${items.join("")}</div>`;
+}
+
+const LOGO_BG = { light: "#FFFFFF", grey: "#F6F8F9", dark: "#202020", blue: "#1C70D4", black: "#131416" };
+function logos(lines) {
+  const items = lines.map((line) => {
+    const [src, bg = "light", caption = "", option = ""] = fields(line);
+    const dont = option.startsWith("dont-");
+    const bgColour = LOGO_BG[bg] ?? (/^#[0-9A-Fa-f]{6}$/.test(bg) ? bg : LOGO_BG.light);
+    const busy = option === "dont-busy" ? ` style="background:url('${esc(src.replace(/[^/]+$/, "login-banner.jpg"))}') center/cover"` : ` style="background:${bgColour}"`;
+    const img = `<img src="${esc(src)}" alt="${esc(caption)}" class="${option ? `lg-${esc(option)}` : ""}" />`;
+    const inner = option === "clearspace" ? `<div class="lg-clear">${img}</div>` : img;
+    return `<figure class="lg${dont ? " lg-dont" : ""}"><div class="lg-tile"${busy}>${inner}</div><figcaption>${dont ? '<span class="tag tag-confirm">Don\'t</span> ' : ""}${inline(caption)}</figcaption></figure>`;
+  });
+  return `<div class="lg-grid">${items.join("")}</div>`;
+}
+
+function typeSpecimen(lines) {
+  const rows = lines.map((line) => {
+    const [family, weight = "400", size = "16", tracking = "0", sample = "", label = ""] = fields(line);
+    const face = family === "mono" ? "'Geist Mono', ui-monospace, monospace" : "'SJ Pro', Inter, system-ui, sans-serif";
+    const name = family === "mono" ? "Geist Mono" : "SJ Pro";
+    return `<div class="ty"><div class="ty-meta"><strong>${inline(label || name)}</strong><span>${name} · ${esc(weight)} · ${esc(size)}px${tracking !== "0" ? ` · tracking ${esc(tracking)}em` : ""}</span></div><div class="ty-sample" style="font-family:${face};font-weight:${Number(weight) || 400};font-size:${Number(size) || 16}px;letter-spacing:${Number(tracking) || 0}em">${inline(sample)}</div></div>`;
+  });
+  return `<div class="ty-list">${rows.join("")}</div>`;
+}
+
+const BLOCKS = { swatches, logos, type: typeSpecimen };
+
 export function mdToHtml(md) {
   const lines = md.replace(/\r\n/g, "\n").split("\n");
   const out = [];
@@ -83,6 +145,10 @@ export function mdToHtml(md) {
       i++;
       while (i < lines.length && !/^```/.test(lines[i])) body.push(lines[i++]);
       i++;
+      if (BLOCKS[lang]) {
+        out.push(BLOCKS[lang](body.filter((l) => l.trim() !== "")));
+        continue;
+      }
       const cls = lang === "mermaid" ? "diagram mermaid" : "diagram";
       out.push(`<div class="scroll figure"><pre class="${cls}">${esc(body.join("\n"))}</pre></div>`);
       continue;
@@ -229,7 +295,69 @@ pre.diagram { font-family: var(--font-mono); font-size: 12.5px; line-height: 1.4
   .scroll { overflow: visible; }
   a { color: inherit; text-decoration: none; }
 }
+.chip { display: inline-block; width: 0.9em; height: 0.9em; border-radius: 3px; border: 1px solid rgba(0,0,0,0.15); vertical-align: -0.1em; margin-right: 4px; }
+.sw-grid, .lg-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; margin: 12px 0 20px; max-width: none !important; }
+.sw { border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: var(--paper); break-inside: avoid; }
+.sw-chip { height: 84px; display: flex; align-items: flex-end; padding: 10px 12px; font-size: 20px; font-weight: 700; border-bottom: 1px solid var(--line); }
+.sw-body { padding: 10px 12px; display: grid; gap: 2px; font-size: 12.5px; color: var(--muted); }
+.sw-body strong { color: var(--ink); font-size: 13.5px; }
+.sw-body code { justify-self: start; }
+.sw-note { color: var(--ink); }
+.lg-grid { grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); }
+.lg { margin: 0; break-inside: avoid; }
+.lg-tile { height: 150px; border: 1px solid var(--line); border-radius: 12px; display: flex; align-items: center; justify-content: center; padding: 18px; overflow: hidden; }
+.lg-tile img { max-width: 78%; max-height: 100%; height: auto; }
+.lg figcaption { font-size: 12.5px; color: var(--muted); margin-top: 6px; }
+.lg-clear { outline: 1px dashed #1c70d4; outline-offset: 0; padding: 14px; display: flex; }
+.lg-clear img { max-width: 100%; }
+.lg-dont-stretch { transform: scaleX(1.45); }
+.lg-dont-rotate { transform: rotate(-14deg); }
+.lg-dont-recolour { filter: hue-rotate(110deg) saturate(1.6); }
+.lg-dont-shadow { filter: drop-shadow(0 0 10px #ff1619) drop-shadow(4px 6px 4px rgba(0,0,0,0.6)); }
+.ty-list { display: grid; gap: 0; margin: 12px 0 20px; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; max-width: none !important; }
+.ty { display: grid; grid-template-columns: 170px minmax(0, 1fr); gap: 16px; align-items: center; padding: 14px 16px; border-bottom: 1px solid var(--line); break-inside: avoid; }
+.ty:last-child { border-bottom: 0; }
+.ty-meta { display: grid; gap: 2px; font-size: 12px; color: var(--muted); }
+.ty-meta strong { color: var(--ink); font-size: 13px; }
+.ty-sample { line-height: 1.15; color: var(--ink); overflow-wrap: anywhere; }
+/* CarVolf branding: wordmark on screen, a cover page in print. Logo files come from public/brand unchanged. */
+.logo-light { display: none; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .logo-dark { display: none; } :root:not([data-theme="light"]) .logo-light { display: block; } }
+:root[data-theme="dark"] .logo-dark { display: none; }
+:root[data-theme="dark"] .logo-light { display: block; }
+nav.toc .brand img { width: 128px; height: auto; margin: 0 0 4px 10px; }
+.doc-brand { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin: 0 0 28px; padding-bottom: 16px; border-bottom: 3px solid var(--accent); max-width: none !important; }
+.doc-brand img { width: 136px; height: auto; }
+.doc-brand span { font-size: 12px; color: var(--muted); }
+.cover { display: none; flex-direction: column; height: 255mm; break-after: page; page-break-after: always; }
+.cover-band { background: #363636; border-radius: 16px; padding: 18mm 14mm; }
+.cover-band img { width: 62mm; height: auto; display: block; }
+.cover-body { flex: 1; display: flex; flex-direction: column; justify-content: center; padding: 0 4mm; }
+.cover-kicker { font-size: 10pt; font-weight: 650; letter-spacing: 0.08em; text-transform: uppercase; color: #1c70d4; margin: 0 0 6mm; }
+.cover-title { font-size: 30pt; line-height: 1.15; font-weight: 700; color: #081a3c; margin: 0 0 6mm; border: 0; padding: 0; }
+.cover-meta { font-size: 11pt; color: #5a6b80; margin: 0; }
+.cover-rule { height: 4px; width: 40mm; background: #1c70d4; margin: 10mm 0 0; }
+.cover-foot { display: flex; justify-content: space-between; font-size: 9pt; color: #5a6b80; border-top: 1px solid #d9e1ea; padding: 5mm 4mm 0; }
+@media print { .doc-brand { display: none; } .cover { display: flex; } }
 `;
+
+const BRAND_DIR = path.join(ROOT, "public", "brand");
+const logoUri = (file) => `data:image/svg+xml;base64,${readFileSync(path.join(BRAND_DIR, file)).toString("base64")}`;
+const LOGO = { dark: logoUri("carvolf-logo.svg"), light: logoUri("carvolf-logo-white.svg") };
+const logoPair = `<img class="logo-dark" src="${LOGO.dark}" alt="CarVolf" /><img class="logo-light" src="${LOGO.light}" alt="" aria-hidden="true" />`;
+
+/** Version and date from the document's metadata table (| Version | … |, | Date | … |). */
+function docMeta(md) {
+  const row = (name) => new RegExp(`^\\|\\s*${name}\\s*\\|\\s*(.+?)\\s*\\|\\s*$`, "m").exec(md)?.[1] ?? "";
+  return { version: row("Version"), date: row("Date"), number: row("Document") };
+}
+
+function cover(docTitle, meta) {
+  const [kicker, ...rest] = docTitle.includes(":") ? docTitle.split(":") : ["CarVolf", docTitle];
+  const title = rest.join(":").trim() || docTitle;
+  const metaLine = [meta.number, meta.version && `Version ${meta.version}`, meta.date].filter(Boolean).map(inline).join(" · ");
+  return `<section class="cover" aria-hidden="true"><div class="cover-band"><img src="${LOGO.light}" alt="" /></div><div class="cover-body"><p class="cover-kicker">${esc(kicker.trim())}</p><p class="cover-title">${inline(title)}</p><p class="cover-meta">${metaLine}</p><div class="cover-rule"></div></div><div class="cover-foot"><span>carvolf.com</span><span>Confidential. For the intended recipients only.</span></div></section>`;
+}
 
 /*
  * Draws ```mermaid blocks. Pinned version; theme follows the reader's light/dark setting (the PDF is
@@ -249,13 +377,19 @@ try {
 }
 </script>`;
 
-function page({ toc, body }, { fragment, docTitle, source }) {
-  const nav = `<nav class="toc" aria-label="Contents"><div class="brand">CarVolf BOS</div><ol>${toc.map((t) => `<li><a href="#${t.id}">${esc(t.text)}</a></li>`).join("")}</ol></nav>`;
+const SJ_WEIGHTS = { Light: 300, Regular: 400, Medium: 500, SemiBold: 600, Bold: 700 };
+/** SJ Pro from src/app/fonts, linked relative to the exported page (only when a ```type block uses it). */
+const sjFontFaces = (fontDir) =>
+  `<style>${Object.entries(SJ_WEIGHTS).map(([n, w]) => `@font-face{font-family:"SJ Pro";src:url("${fontDir}/SJPro-${n}.otf") format("opentype");font-weight:${w};font-style:normal;font-display:block}`).join("")}</style>`;
+
+function page({ toc, body, title: rawTitle }, { fragment, docTitle, source, meta = {}, fontDir = "" }) {
+  const nav = `<nav class="toc" aria-label="Contents"><div class="brand">${logoPair}</div><ol>${toc.map((t) => `<li><a href="#${t.id}">${esc(t.text)}</a></li>`).join("")}</ol></nav>`;
   const legend = `<div class="legend" aria-label="Status labels"><span>Status:</span><span class="tag tag-ok">Available</span><span class="tag tag-plan">Planned</span><span class="tag tag-warn">Partial</span><span class="tag tag-opp">Opportunity</span><span class="tag tag-confirm">Confirm</span></div>`;
   const firstH1 = body.indexOf("</h1>");
   const withLegend = firstH1 >= 0 ? body.slice(0, firstH1 + 5) + legend + body.slice(firstH1 + 5) : legend + body;
-  const main = `<div class="wrap">${nav}<article>${withLegend}<p class="foot">Source: ${esc(source)}. Exported from the Markdown in this repository; edit the Markdown, then run <code>node scripts/docs-export.mjs</code>.</p></article></div>`;
-  const fonts = `<link rel="preconnect" href="https://fonts.googleapis.com" /><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Google+Sans+Flex:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" />`;
+  const brand = `<div class="doc-brand">${logoPair}<span>${[meta.number, meta.date].filter(Boolean).map(inline).join(" · ")}</span></div>`;
+  const main = `<div class="wrap">${nav}<article>${cover(rawTitle || docTitle, meta)}${brand}${withLegend}<p class="foot">Source: ${esc(source)}. Exported from the Markdown in this repository; edit the Markdown, then run <code>node scripts/docs-export.mjs</code>.</p></article></div>`;
+  const fonts = `<link rel="preconnect" href="https://fonts.googleapis.com" /><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Google+Sans+Flex:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Geist+Mono:wght@400;500&display=swap" />${body.includes('class="ty-list"') ? sjFontFaces(fontDir) : ""}`;
   const diagrams = body.includes('class="diagram mermaid"') ? MERMAID : "";
   if (fragment) {
     return `<title>${esc(docTitle)}</title>\n<meta name="claude:viewport-fit-sides" content="cover">\n${fonts}\n<style>${CSS}</style>\n${main}\n${diagrams}\n`;
@@ -276,8 +410,8 @@ async function main() {
   const args = process.argv.slice(2);
   const fragIdx = args.indexOf("--fragment");
   const fragmentOut = fragIdx >= 0 ? args[fragIdx + 1] : null;
-  const files = docsToExport(args.filter((_, i) => i !== fragIdx && i !== fragIdx + 1));
-  const { chromium } = fragmentOut ? { chromium: null } : await import("playwright");
+  const files = docsToExport(args.filter((_, i) => fragIdx < 0 || (i !== fragIdx && i !== fragIdx + 1)));
+  const { chromium } = fragmentOut ? { chromium: null } : await import("@playwright/test");
   const browser = chromium ? await chromium.launch() : null;
   for (const file of files) {
     const md = readFileSync(file, "utf8");
@@ -285,16 +419,17 @@ async function main() {
     const docTitle = parsed.title.replace(/:\s*/, " ").trim() || path.basename(file, ".md");
     const source = path.relative(ROOT, file);
     if (fragmentOut) {
-      writeFileSync(fragmentOut, page(parsed, { fragment: true, docTitle, source }));
+      writeFileSync(fragmentOut, page(parsed, { fragment: true, docTitle, source, meta: docMeta(md), fontDir: path.relative(path.dirname(path.resolve(fragmentOut)), path.join(ROOT, "src", "app", "fonts")).split(path.sep).join("/") }));
       console.log(`fragment → ${fragmentOut}`);
       continue;
     }
     const htmlPath = file.replace(/\.md$/, ".html");
     const pdfPath = file.replace(/\.md$/, ".pdf");
-    writeFileSync(htmlPath, page(parsed, { fragment: false, docTitle, source }));
+    writeFileSync(htmlPath, page(parsed, { fragment: false, docTitle, source, meta: docMeta(md), fontDir: path.relative(path.dirname(file), path.join(ROOT, "src", "app", "fonts")).split(path.sep).join("/") }));
     const tab = await browser.newPage();
     await tab.emulateMedia({ colorScheme: "light" });
     await tab.goto(`file://${htmlPath}`, { waitUntil: "networkidle" });
+    await tab.evaluate(() => document.fonts.ready);
     if (parsed.body.includes('class="diagram mermaid"')) {
       const state = await tab
         .waitForFunction(() => document.documentElement.dataset.diagrams, null, { timeout: 30_000 })
@@ -309,7 +444,7 @@ async function main() {
       printBackground: true,
       displayHeaderFooter: true,
       headerTemplate: "<span></span>",
-      footerTemplate: `<div style="font-size:8px;width:100%;padding:0 14mm;color:#5a6b80;display:flex;justify-content:space-between;font-family:system-ui,sans-serif"><span>${esc(docTitle)}</span><span>Page <span class="pageNumber"></span> of <span class="totalPages"></span></span></div>`,
+      footerTemplate: `<div style="font-size:8px;width:100%;padding:0 14mm;color:#5a6b80;display:flex;justify-content:space-between;font-family:system-ui,sans-serif"><span><b style="color:#1c70d4">CarVolf</b> · ${esc(docTitle.replace(/^CarVolf\s+/, ""))}</span><span>Page <span class="pageNumber"></span> of <span class="totalPages"></span></span></div>`,
       margin: { top: "16mm", bottom: "18mm", left: "14mm", right: "14mm" },
     });
     await tab.close();

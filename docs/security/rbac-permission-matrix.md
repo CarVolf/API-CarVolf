@@ -95,7 +95,7 @@ garage, set by a Super Admin.
 |---|:-:|:-:|---|
 | Garages | ✓ | ✓ | edit garage details (profile, legal name, GSTIN, PAN, primary address; enforced since 3 Dec 2026), set owner temporary password, add/edit garage members, archive / restore / erase a garage |
 | Pending Approvals | ✓ | ✓ | — |
-| Plans | ✓ | view | every change: save/delete plan, add-ons, plan access |
+| Plans | ✓ | view | every change: save/delete plan, add-ons, plan access, plan services |
 | Garage Features | ✓ | ✓ | — |
 | Vehicle Master | ✓ | ✓ | delete make/model/variant (force delete); add, edit and delete fuel types, transmissions and segments (Options tabs, since 3 Dec 2026; an option in use can't be deleted by anyone) |
 | Service Master | ✓ | ✓ | delete service, offer services on plans |
