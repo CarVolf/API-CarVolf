@@ -10,6 +10,7 @@
 # lifecycle expiry). The dump contains customer PII (names, phones, addresses, vehicles).
 #
 # Needs pg_dump with a major version >= the server's (Neon: check `select version()`).
+# Runs from any directory; a relative out-dir is taken from where you are (default apps/garage/.data/backups).
 set -euo pipefail
 
 url="${BACKUP_DATABASE_URL:-}"
@@ -19,8 +20,16 @@ if [[ -z "$url" ]]; then
 fi
 command -v pg_dump >/dev/null || { echo "pg_dump not found. Install the PostgreSQL client tools, or use: npx tsx scripts/db-restore-drill.ts" >&2; exit 2; }
 
-out_dir="${1:-.data/backups}"  # .data is gitignored; never write dumps inside the repo elsewhere
+garage="$(cd "$(dirname "$0")/.." && pwd)"
+out_dir="${1:-$garage/.data/backups}"  # .data is gitignored; never write dumps inside the repo elsewhere
 mkdir -p "$out_dir"
+out_dir="$(cd "$out_dir" && pwd)"
+cd "$garage"
+# Node gives each IPv4/IPv6 address 250 ms by default, too short from India to Neon in US East.
+case " ${NODE_OPTIONS:-} " in
+  *--network-family-autoselection-attempt-timeout*) ;;
+  *) export NODE_OPTIONS="${NODE_OPTIONS:+$NODE_OPTIONS }--network-family-autoselection-attempt-timeout=3000" ;;
+esac
 chmod 700 "$out_dir"
 stamp="$(date -u +%Y%m%dT%H%M%SZ)"
 file="$out_dir/cvgarage-$stamp.dump"
