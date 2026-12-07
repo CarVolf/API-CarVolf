@@ -66,11 +66,13 @@ Also install PostgreSQL client tools whose major version is at least 18, the ser
 
 **Run every copy step from a clean checkout of the commit production serves** (the version `/api/health` reports), for example `git worktree add ../prod-copy <commit>` and `pnpm install` there. `db-restore-drill.sh` applies pending migrations from the checkout it runs in. From a `staging` checkout with unreleased migrations, it would apply them to the new production database.
 
-### 1. Create the Singapore project (you, any day before)
+### 1. Create the Singapore project (done 7 Dec 2026)
+
+Created as `carvolf-production` (`curly-unit-82079892`), branch `production` (`br-divine-wildflower-bijhberr`), `neondb` owned by `neondb_owner`, Postgres 18.7, 0.25–2 CU, scale to zero on, 6 hours of history: the same as production. Checked empty (no tables). The steps, for the record:
 
 1. Neon → organization `org-purple-scene-46509064` → New project named `carvolf-production`: region **AWS Asia Pacific (Singapore), `aws-ap-southeast-1`**, the **same Postgres version** as production, default branch named `production`, same database name.
 2. Match production's settings: autoscaling 0.25–2 CU, and the longest PITR retention the plan allows. On the Free plan that's what production has today: scale to zero on, 6 hours of history. If the organization upgrades first, turn scale to zero off, set at least 7 days of history, and protect the `production` branch.
-3. Nothing extra to create: Neon adds `plpgsql`, `pg_session_jwt` and its own roles to every new project. Check that with the same query (step 0), and leave the Data API off.
+3. Nothing extra to create, and leave the Data API off. One difference from production: the new project has only `plpgsql`; production also has `pg_session_jwt`, which Neon installs for the Data API and the app doesn't use. The dump includes `CREATE EXTENSION IF NOT EXISTS pg_session_jwt`, so the rehearsal (step 2) shows whether the restore can create it. If it fails there, run `create extension pg_session_jwt;` on the target before restoring.
 4. Leave the database empty.
 
 ### 2. Rehearse the copy (you, any day before; Claude can review the output)
@@ -89,7 +91,7 @@ The `pg_dump` path in this repository has never run against a real database (run
 ### 3. Prepare the code (Claude, before the window)
 
 1. Branch `production-singapore` from `main` (done 7 Dec 2026): `apps/garage/vercel.json` `"regions": ["iad1"]` → `["sin1"]`, with `CLAUDE.md`, `README.md`, the runbook, `docs/security/vercel-security-configuration.md` and both production scripts updated to match. Pushed, not merged.
-   Once step 1 has created the project, replace `SET-ME-singapore-project-id` in that branch with its ID (`grep -rn SET-ME-singapore-project-id`). Don't merge while it's still there.
+   The new project's ID, `curly-unit-82079892`, is filled in (7 Dec 2026).
 2. Pick the window, for example 23:00–23:30 IST (17:30–18:00 UTC), and tell garages and console admins beforehand that the apps are down during it. Treat it as downtime, not read-only: sessions are refreshed in the database and rate limits are counted there, so ordinary page loads and sign-in may also fail while writes are frozen.
 
 ### 4. The window (you; Claude on hand to check output)

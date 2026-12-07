@@ -1,6 +1,6 @@
 # Operations runbook
 
-How CarVolf Garage runs in production and what to do when something needs attention. Hosting: **Vercel** (Next.js, Node runtime) and **Neon Postgres**. Production runs in Singapore: Neon project `carvolf-production` (`SET-ME-singapore-project-id`, `aws-ap-southeast-1`, branch `production`) with Vercel functions in `sin1` beside it, so each query takes a few milliseconds and a request from India makes one short India–Singapore round trip. It moved from US East (`lucky-mouse-08622826`, `iad1`) as recorded in [the move plan](../../../../docs/deployment/move-production-to-singapore.md). Neon has no India region, so **customer data is outside India** (roadmap P-1 stays open); don't claim Indian data residency.
+How CarVolf Garage runs in production and what to do when something needs attention. Hosting: **Vercel** (Next.js, Node runtime) and **Neon Postgres**. Production runs in Singapore: Neon project `carvolf-production` (`curly-unit-82079892`, `aws-ap-southeast-1`, branch `production`) with Vercel functions in `sin1` beside it, so each query takes a few milliseconds and a request from India makes one short India–Singapore round trip. It moved from US East (`lucky-mouse-08622826`, `iad1`) as recorded in [the move plan](../../../../docs/deployment/move-production-to-singapore.md). Neon has no India region, so **customer data is outside India** (roadmap P-1 stays open); don't claim Indian data residency.
 
 Nothing here has been provisioned yet. Sections marked **To set up** are steps for the person creating the accounts.
 
