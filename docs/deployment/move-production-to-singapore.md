@@ -43,32 +43,36 @@ Don't reuse `bms-carvolf` (`dry-lake-07532364`) even though it's already in Sing
 
 ### 0. Preflight (you, any day before)
 
-Confirm on `lucky-mouse-08622826` (Neon console or `neonctl projects get lucky-mouse-08622826`) and write the answers here:
+Read from the Neon console on 7 Dec 2026, with one read-only query in the SQL editor. The two Vercel rows come from the Vercel CLI (names only, no values). In the console the production project is also named `bms-carvolf`, like the staging project in the other organization; go by the ID.
 
 | Check | Value |
 | --- | --- |
-| Postgres version | |
-| Database name and owner role | |
-| Database size | |
-| Neon plan; PITR retention; scale to zero on or off | |
-| Extensions (`select extname, extversion from pg_extension;`) | |
-| Roles other than the owner (`\du`), e.g. a least-privilege `carvolf_app` | |
-| Database variables on `garage-carvolf` and `volfconsole-carvolf`, environment Production (names only: `DATABASE_URL`, `DATABASE_URL_UNPOOLED`, `DATABASE_URL_DIRECT`, `PGHOST`…) | |
-| Is the database attached through a Vercel–Neon integration, or set by hand? | |
-| The organization can create a project in `aws-ap-southeast-1` | |
-| Root directory of each Vercel project (expected: `apps/garage` for both) | |
+| Postgres version | 18 (18.7) |
+| Database name and owner role | `neondb`, owned by `neondb_owner`; one branch, `production` (`br-steep-meadow-bbh4z7c2`), created 4 Dec 2026 |
+| Database size | 15 MB (`pg_database_size`); branch logical size 38 MB. The copy takes seconds, not minutes |
+| Neon plan; PITR retention; scale to zero on or off | **Free plan.** PITR history 6 hours. Scale to zero on (default timeout). Autoscaling 0.25–2 CU. Branch not protected. Maintenance window Fridays 04:00–05:00 UTC |
+| Extensions (`select extname, extversion from pg_extension;`) | `plpgsql` 1.0, `pg_session_jwt` 0.5.0 (Neon installs it in new projects; the Data API is off) |
+| Roles other than the owner (`\du`), e.g. a least-privilege `carvolf_app` | None of ours. Only Neon's own: `authenticator`, `anonymous`, `authenticated`, plus system roles. No `carvolf_app` |
+| Database variables on `garage-carvolf` and `volfconsole-carvolf`, environment Production (names only: `DATABASE_URL`, `DATABASE_URL_UNPOOLED`, `DATABASE_URL_DIRECT`, `PGHOST`…) | **`DATABASE_URL` only**, on both projects (type Secret). No `DATABASE_URL_UNPOOLED` or `DATABASE_URL_DIRECT`, so the build's migration step derives the direct host by dropping `-pooler` |
+| Is the database attached through a Vercel–Neon integration, or set by hand? | **By hand.** Neon's Integrations page offers Vercel as "Add" (not connected), and the project was created in the Neon console |
+| The organization can create a project in `aws-ap-southeast-1` | Yes, it's in the account's region list |
+| Root directory of each Vercel project (expected: `apps/garage` for both) | `apps/garage` for both; Node 22.x; region `iad1`, which comes from `vercel.json` |
 
-If the database variables are managed by a Vercel–Neon integration, they can't simply be overwritten: disconnect the integration from both projects in the window (step 4.4) and set the variables by hand. The README and `CLAUDE.md` disagree on which applies.
+No integration is connected, so step 4.4 overwrites the variables by hand, as `CLAUDE.md` says. The README's note that they come from a Vercel-connected Neon store is out of date.
 
-Also install PostgreSQL client tools whose major version is at least the server's (`pg_dump --version`).
+**What the Free plan means here.** Production has 6 hours of point-in-time history, not the 7 days the runbook asks for. Scale to zero is on, so the first request after a few idle minutes waits for the compute to start. The new project inherits the same limits unless the organization upgrades. Neither blocks the move, but the rollback has to rely on the old project and the dumps, not on a long PITR window.
+
+Also install PostgreSQL client tools whose major version is at least 18, the server's (`brew install postgresql@18`; this Mac has none yet).
 
 **Run every copy step from a clean checkout of the commit production serves** (the version `/api/health` reports), for example `git worktree add ../prod-copy <commit>` and `pnpm install` there. `db-restore-drill.sh` applies pending migrations from the checkout it runs in. From a `staging` checkout with unreleased migrations, it would apply them to the new production database.
 
-### 1. Create the Singapore project (you, any day before)
+### 1. Create the Singapore project (done 7 Dec 2026)
+
+Created as `carvolf-production` (`curly-unit-82079892`), branch `production` (`br-divine-wildflower-bijhberr`), `neondb` owned by `neondb_owner`, Postgres 18.7, 0.25–2 CU, scale to zero on, 6 hours of history: the same as production. Checked empty (no tables). The steps, for the record:
 
 1. Neon → organization `org-purple-scene-46509064` → New project named `carvolf-production`: region **AWS Asia Pacific (Singapore), `aws-ap-southeast-1`**, the **same Postgres version** as production, default branch named `production`, same database name.
-2. Match production's settings: autoscaling range, **scale to zero off**, the longest PITR retention the plan allows (at least 7 days), and branch protection on `production` if the plan has it.
-3. Create the same extensions and any extra roles found in step 0.
+2. Match production's settings: autoscaling 0.25–2 CU, and the longest PITR retention the plan allows. On the Free plan that's what production has today: scale to zero on, 6 hours of history. If the organization upgrades first, turn scale to zero off, set at least 7 days of history, and protect the `production` branch.
+3. Nothing extra to create, and leave the Data API off. One difference from production: the new project has only `plpgsql`; production also has `pg_session_jwt`, which Neon installs for the Data API and the app doesn't use. The dump includes `CREATE EXTENSION IF NOT EXISTS pg_session_jwt`, so the rehearsal (step 2) shows whether the restore can create it. If it fails there, run `create extension pg_session_jwt;` on the target before restoring.
 4. Leave the database empty.
 
 ### 2. Rehearse the copy (you, any day before; Claude can review the output)
@@ -87,7 +91,7 @@ The `pg_dump` path in this repository has never run against a real database (run
 ### 3. Prepare the code (Claude, before the window)
 
 1. Branch `production-singapore` from `main` (done 7 Dec 2026): `apps/garage/vercel.json` `"regions": ["iad1"]` → `["sin1"]`, with `CLAUDE.md`, `README.md`, the runbook, `docs/security/vercel-security-configuration.md` and both production scripts updated to match. Pushed, not merged.
-   Once step 1 has created the project, replace `SET-ME-singapore-project-id` in that branch with its ID (`grep -rn SET-ME-singapore-project-id`). Don't merge while it's still there.
+   The new project's ID, `curly-unit-82079892`, is filled in (7 Dec 2026).
 2. Pick the window, for example 23:00–23:30 IST (17:30–18:00 UTC), and tell garages and console admins beforehand that the apps are down during it. Treat it as downtime, not read-only: sessions are refreshed in the database and rate limits are counted there, so ordinary page loads and sign-in may also fail while writes are frozen.
 
 ### 4. The window (you; Claude on hand to check output)
@@ -101,7 +105,7 @@ The `pg_dump` path in this repository has never run against a real database (run
    ```
    New connections are now read-only, so any write fails loudly instead of being lost. Check that it holds: `select current_setting('default_transaction_read_only');` from a new session returns `on`.
 3. **Final copy.** Run `db-backup.sh` against production again, then `db-restore-drill.sh` into the new project's **`production`** branch, which must still be empty. It must print PASS.
-4. **Point both projects at Singapore.** In Vercel, for `garage-carvolf` and then `volfconsole-carvolf`, environment Production only, replace **every** database variable found in step 0 with the new project's values. Use the pooled URL for `DATABASE_URL` and the direct URL for `DATABASE_URL_UNPOOLED` / `DATABASE_URL_DIRECT`. Remove any you don't replace. Use the dashboard, or for each variable:
+4. **Point both projects at Singapore.** In Vercel, for `garage-carvolf` and then `volfconsole-carvolf`, environment Production only, replace `DATABASE_URL` with the new project's **pooled** URL. It's the only database variable on either project (step 0). Don't add an unpooled one. Use the dashboard, or for each variable:
    `vercel env add <NAME> production --project <project> --scope jincarvolf --sensitive --force` (it asks for the value without echoing it).
    Don't touch any other variable.
 5. **Deploy.** Merge `production-singapore` into `main` and push. Both projects build: the ignore step (`infrastructure/scripts/app-changed.sh`) counts any change under `apps/garage`, `vercel.json` included. The garage build "migrates" the new database, where there's nothing left to apply. Then merge `main` into `staging` so the next release doesn't undo the region.
