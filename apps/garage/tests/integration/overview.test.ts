@@ -265,7 +265,6 @@ describe.skipIf(!url)("overview dashboard (integration)", () => {
     expect(rows).toHaveLength(10);
     expect(rows[0]).toMatchObject({ summary: "Change 12", actor: "Owner (Garage Admin)" });
     expect(rows.map((r) => r.summary)).not.toContain("Elsewhere");
-    expect(await q.garageBranchCount(garageId, db)).toBe(2);
   });
 
   it("aggregates engineer performance for the period", async () => {

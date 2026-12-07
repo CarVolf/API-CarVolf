@@ -140,6 +140,7 @@ describe.skipIf(!url)("platform garages (integration)", () => {
       mustSetUpMfa: false,
       support: false,
       supportGrant: null,
+    seesAllBranches: false,
       platform: { role: "super_admin", areas: ["garages"] },
       memberships: [],
       garage: null,

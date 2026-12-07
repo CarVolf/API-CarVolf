@@ -38,7 +38,6 @@ import {
 } from "@/features/overview/periods";
 import {
   engineerPerformance,
-  garageBranchCount,
   headline,
   pendingQueue,
   ratingSummary,
@@ -507,8 +506,7 @@ async function PendingQueue({
 
 async function RecentActivity({ ctx }: { ctx: GarageContext }) {
   // The log has no branch column: only people who can see every branch get the garage-wide feed.
-  const total = await garageBranchCount(ctx.garage.id);
-  if (ctx.branches.length < total) {
+  if (!ctx.seesAllBranches) {
     return (
       <EmptyState
         icon={History}
