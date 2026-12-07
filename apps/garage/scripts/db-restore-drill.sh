@@ -6,6 +6,8 @@
 # From a pg_dump file (scripts/db-backup.sh):
 #   SCRATCH_DATABASE_URL=<empty db> scripts/db-restore-drill.sh .data/backups/cvgarage-<stamp>.dump[.gpg]
 #
+# Runs from any directory (it works inside apps/garage; a relative dump path is read from where you are).
+#
 # From Neon point-in-time restore: create a branch at the timestamp in the Neon console
 # (Branches → Create branch → "Point in time"), or with the Neon CLI:
 #   neonctl branches create --name drill-<date> --parent <timestamp or branch@timestamp>   (check `neonctl branches create --help` for the exact form)
@@ -27,6 +29,18 @@ if [[ -z "$arg" ]]; then
   exit 2
 fi
 
+case "$arg" in
+  --neon-branch) ;;
+  /*) ;;
+  *) arg="$PWD/$arg" ;;
+esac
+cd "$(dirname "$0")/.."
+# Node gives each IPv4/IPv6 address 250 ms by default, too short from India to Neon in US East.
+case " ${NODE_OPTIONS:-} " in
+  *--network-family-autoselection-attempt-timeout*) ;;
+  *) export NODE_OPTIONS="${NODE_OPTIONS:+$NODE_OPTIONS }--network-family-autoselection-attempt-timeout=3000" ;;
+esac
+
 started=$(date +%s)
 manifest=""
 if [[ "$arg" == "--neon-branch" ]]; then
@@ -41,16 +55,12 @@ else
     gpg --batch --yes --output "$plain" --decrypt "$file"
     file="$plain"
   fi
-  tables=$(npx tsx -e "const pg=require('pg');const c=new pg.Client({connectionString:process.env.SCRATCH_DATABASE_URL});c.connect().then(()=>c.query(\"select count(*)::int n from information_schema.tables where table_schema='public'\")).then(r=>{console.log(r.rows[0].n);return c.end()})")
-  if [[ "$tables" != "0" ]]; then
-    echo "Scratch database is not empty ($tables tables). Use a fresh database." >&2
-    exit 2
-  fi
+  npx tsx scripts/db-verify.ts --target "$scratch" --assert-empty
   echo "Restoring $arg"
   pg_restore --no-owner --no-acl --exit-on-error --jobs=4 --dbname="$scratch" "$file"
 fi
 
-echo "Applying pending migrations"
+echo "Applying pending migrations (packages/database/drizzle)"
 DATABASE_URL="$scratch" npx drizzle-kit migrate
 
 echo "Verification"

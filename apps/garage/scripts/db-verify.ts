@@ -2,7 +2,7 @@
  * Verification query set for backups and restore drills. Checks a restored database and prints a
  * PASS/FAIL summary (exit code 1 on FAIL):
  *
- *   - every migration in drizzle/meta/_journal.json is recorded as applied
+ *   - every migration in packages/database/drizzle/meta/_journal.json is recorded as applied
  *   - row counts per table match the manifest written at backup time (or a live source)
  *   - the latest invoice and payment match the manifest
  *   - every document counter is past the highest number already issued (no future collisions)
@@ -10,12 +10,14 @@
  *
  *   npx tsx scripts/db-verify.ts --target <restored url> --manifest backup.manifest.json
  *   npx tsx scripts/db-verify.ts --target <url> --write-manifest out.json   # capture a manifest
+ *   npx tsx scripts/db-verify.ts --target <url> --assert-empty              # exit 2 unless public has no tables
  *
- * Read-only on both databases.
+ * Runs from any directory. Read-only on both databases.
  */
 import { readFileSync, writeFileSync } from "node:fs";
 import { parseArgs } from "node:util";
 import pg from "pg";
+import { describeError, journalEntries, widenConnectTimeout } from "./lib/drill";
 
 export type Manifest = {
   takenAt: string;
@@ -78,7 +80,7 @@ export async function verify(target: pg.ClientBase, expected: Manifest | null, j
   checks.push({
     name: "migrations applied",
     status: applied >= journalEntries ? "PASS" : "FAIL",
-    detail: `${applied} recorded, ${journalEntries} in drizzle/meta/_journal.json`,
+    detail: `${applied} recorded, ${journalEntries} in packages/database/drizzle/meta/_journal.json`,
   });
 
   const actual = await captureManifest(target);
@@ -136,10 +138,6 @@ export async function verify(target: pg.ClientBase, expected: Manifest | null, j
   return checks;
 }
 
-export function journalEntries(): number {
-  return (JSON.parse(readFileSync("drizzle/meta/_journal.json", "utf8")) as { entries: unknown[] }).entries.length;
-}
-
 export function printSummary(checks: Check[]): boolean {
   const width = Math.max(...checks.map((c) => c.name.length));
   for (const c of checks) console.log(`  ${c.status.padEnd(4)}  ${c.name.padEnd(width)}  ${c.detail}`);
@@ -149,11 +147,22 @@ export function printSummary(checks: Check[]): boolean {
 }
 
 async function cli() {
-  const { values } = parseArgs({ options: { target: { type: "string" }, manifest: { type: "string" }, "write-manifest": { type: "string" } } });
+  const { values } = parseArgs({
+    options: { target: { type: "string" }, manifest: { type: "string" }, "write-manifest": { type: "string" }, "assert-empty": { type: "boolean" } },
+  });
   if (!values.target) throw new Error("--target <database url> is required");
+  widenConnectTimeout();
   const c = new pg.Client({ connectionString: values.target });
   await c.connect();
   try {
+    if (values["assert-empty"]) {
+      const n = Number((await c.query(`select count(*)::int n from information_schema.tables where table_schema = 'public'`)).rows[0].n);
+      if (n > 0) {
+        console.error(`Scratch database is not empty (${n} tables). Use a fresh database.`);
+        process.exitCode = 2;
+      }
+      return;
+    }
     if (values["write-manifest"]) {
       writeFileSync(values["write-manifest"], JSON.stringify(await captureManifest(c), null, 2));
       console.log(`Manifest written to ${values["write-manifest"]}`);
@@ -169,7 +178,7 @@ async function cli() {
 
 if (process.argv[1]?.endsWith("db-verify.ts")) {
   cli().catch((err) => {
-    console.error(err instanceof Error ? err.message : err);
+    console.error(describeError(err));
     process.exit(1);
   });
 }

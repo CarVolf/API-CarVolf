@@ -228,6 +228,10 @@ BACKUP_DATABASE_URL="$DATABASE_URL_DIRECT" BACKUP_GPG_RECIPIENT=<key id> scripts
 
 Run **monthly**, after any change to backup tooling, and before go-live. The point is to prove a restore works and to know how long it takes.
 
+The commands below run from `apps/garage`; the scripts also work from any other directory (call them by path, e.g. `apps/garage/scripts/db-restore-drill.sh` from the repo root). They read migrations from `packages/database/drizzle`. Relative file paths are taken from the directory you run them in.
+
+Slow link to the database (India to Neon in US East): Node gives each IPv4/IPv6 address 250 ms by default, then fails with an empty error. The scripts raise this to 3 s themselves and pass `NODE_OPTIONS=--network-family-autoselection-attempt-timeout=3000` to `drizzle-kit`. If a connection still times out they print each address tried and how to raise it further.
+
 **From a Neon point in time** (tests PITR):
 1. Neon console → Branches → Create branch → parent `main`, "Point in time": pick a timestamp from yesterday. Or use the Neon CLI: `neonctl branches create --name drill-YYYY-MM-DD --parent <point in time>` (check `neonctl branches create --help` for how to give the timestamp).
 2. `SCRATCH_DATABASE_URL=<branch direct URL> scripts/db-restore-drill.sh --neon-branch` — applies pending migrations and runs the verification set.
@@ -238,13 +242,16 @@ Run **monthly**, after any change to backup tooling, and before go-live. The poi
 2. `SCRATCH_DATABASE_URL=<scratch URL> scripts/db-restore-drill.sh /secure/backups/cvgarage-<stamp>.dump.gpg`
 3. Drop the scratch database.
 
-**Without the PostgreSQL client tools:** `npx tsx scripts/db-restore-drill.ts --source <url> --target <empty scratch url>` takes a consistent logical backup with the `pg` package (gzipped NDJSON, one REPEATABLE READ snapshot, manifest from the same snapshot), restores it into the scratch database after applying migrations, re-runs migrations and verifies. `--from <file>` restores an existing file.
+**Without the PostgreSQL client tools:** `npx tsx scripts/db-restore-drill.ts --source <url> --target <empty scratch url>` takes a consistent logical backup with the `pg` package (gzipped NDJSON, one REPEATABLE READ snapshot, manifest from the same snapshot) and restores it into the scratch database, then verifies. `--from <file>` restores an existing file. The restore:
+1. Applies the migrations the backup had (the manifest's count), so the tables match the backup's shape. A backup with more migrations than the checkout is refused: check out a newer commit.
+2. Clears the rows those migrations seed (`facility_master`, `fuel_master`, `inventory_master` and the like): the backup holds the source's own copy, edits and deletions included. Clearing and loading run in one transaction.
+3. Loads the rows, then applies any newer migrations over them, as a deploy would. Rows those migrations add or remove are listed and counted into the expected totals.
 
 **What the verification checks** (`scripts/db-verify.ts`, exit code 1 on FAIL):
 
 | Check | FAIL when |
 | --- | --- |
-| Migrations applied | Fewer recorded migrations than entries in `drizzle/meta/_journal.json` |
+| Migrations applied | Fewer recorded migrations than entries in `packages/database/drizzle/meta/_journal.json` |
 | Tables present | A table in the manifest is missing |
 | Row counts match manifest | Counts differ by more than 0.1% (smaller drift is a WARN: a manifest taken separately from `pg_dump` can trail a busy database by a few rows) |
 | Latest invoice / payment | Differ from the manifest (WARN) |
@@ -256,6 +263,8 @@ Run **monthly**, after any change to backup tooling, and before go-live. The poi
 | Date | Source | By | Time | Rows | Result | Notes |
 | --- | --- | --- | --- | --- | --- | --- |
 | 14 Nov 2026 | Synthetic perf database (PGlite, 3.25M rows, 67 tables), Node path `scripts/db-restore-drill.ts`, into an empty in-memory PGlite | Phase 8 setup (no production yet) | 79 s: backup 32 s (155 MB gzipped), migrations 0.1 s, load 46 s | 3,247,958 | PASS, 0 warnings | `pg_dump`/`pg_restore` not installed locally, so the `.sh` path is untested; run it on the first CI backup. A deliberately broken invoice counter made the verifier FAIL as expected |
+| 7 Dec 2026 | Local PGlite seeded with `db:seed` and `db:demo` (no production data), after fixing the scripts for the monorepo layout | Claude Code session | Under 1 s each | 4,224 | PASS, 0 warnings | Node path from `apps/garage`, the repo root and outside the repo. A backup at 30 of 36 migrations restored and passed with the 6 newer migrations applied (204 seeded rows added). `.sh` drill in `--neon-branch` mode on the same local database |
+| 7 Dec 2026 | Local PostgreSQL 18.7 (same version as production) seeded with `db:seed` and `db:demo`, `scripts/db-backup.sh` then `scripts/db-restore-drill.sh <dump>` into an empty database; Node path on the same server | Claude Code session | 2 s (dump 444 KB) | 4,224 | PASS, 0 warnings | First run of the `pg_dump`/`pg_restore` path, with the PostgreSQL 18.7 client tools. Without `BACKUP_GPG_RECIPIENT` (gpg not installed), so the gpg encrypt/decrypt steps are still untested. `pg_dump` against `pglite-server` breaks the local PGlite server for every later connection (it sets `search_path` to empty in PGlite's shared session): drill the `.sh` path on a real Postgres |
 
 ## Monitoring
 
