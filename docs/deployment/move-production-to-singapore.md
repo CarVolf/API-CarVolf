@@ -43,7 +43,7 @@ Don't reuse `bms-carvolf` (`dry-lake-07532364`) even though it's already in Sing
 
 ### 0. Preflight (you, any day before)
 
-Read from the Neon console on 7 Dec 2026, with one read-only query in the SQL editor. Rows marked **To check** need the Vercel dashboard. In the console the production project is also named `bms-carvolf`, like the staging project in the other organization; go by the ID.
+Read from the Neon console on 7 Dec 2026, with one read-only query in the SQL editor. The two Vercel rows come from the Vercel CLI (names only, no values). In the console the production project is also named `bms-carvolf`, like the staging project in the other organization; go by the ID.
 
 | Check | Value |
 | --- | --- |
@@ -53,10 +53,10 @@ Read from the Neon console on 7 Dec 2026, with one read-only query in the SQL ed
 | Neon plan; PITR retention; scale to zero on or off | **Free plan.** PITR history 6 hours. Scale to zero on (default timeout). Autoscaling 0.25–2 CU. Branch not protected. Maintenance window Fridays 04:00–05:00 UTC |
 | Extensions (`select extname, extversion from pg_extension;`) | `plpgsql` 1.0, `pg_session_jwt` 0.5.0 (Neon installs it in new projects; the Data API is off) |
 | Roles other than the owner (`\du`), e.g. a least-privilege `carvolf_app` | None of ours. Only Neon's own: `authenticator`, `anonymous`, `authenticated`, plus system roles. No `carvolf_app` |
-| Database variables on `garage-carvolf` and `volfconsole-carvolf`, environment Production (names only: `DATABASE_URL`, `DATABASE_URL_UNPOOLED`, `DATABASE_URL_DIRECT`, `PGHOST`…) | **To check** in Vercel |
+| Database variables on `garage-carvolf` and `volfconsole-carvolf`, environment Production (names only: `DATABASE_URL`, `DATABASE_URL_UNPOOLED`, `DATABASE_URL_DIRECT`, `PGHOST`…) | **`DATABASE_URL` only**, on both projects (type Secret). No `DATABASE_URL_UNPOOLED` or `DATABASE_URL_DIRECT`, so the build's migration step derives the direct host by dropping `-pooler` |
 | Is the database attached through a Vercel–Neon integration, or set by hand? | **By hand.** Neon's Integrations page offers Vercel as "Add" (not connected), and the project was created in the Neon console |
 | The organization can create a project in `aws-ap-southeast-1` | Yes, it's in the account's region list |
-| Root directory of each Vercel project (expected: `apps/garage` for both) | **To check** in Vercel |
+| Root directory of each Vercel project (expected: `apps/garage` for both) | `apps/garage` for both; Node 22.x; region `iad1`, which comes from `vercel.json` |
 
 No integration is connected, so step 4.4 overwrites the variables by hand, as `CLAUDE.md` says. The README's note that they come from a Vercel-connected Neon store is out of date.
 
@@ -103,7 +103,7 @@ The `pg_dump` path in this repository has never run against a real database (run
    ```
    New connections are now read-only, so any write fails loudly instead of being lost. Check that it holds: `select current_setting('default_transaction_read_only');` from a new session returns `on`.
 3. **Final copy.** Run `db-backup.sh` against production again, then `db-restore-drill.sh` into the new project's **`production`** branch, which must still be empty. It must print PASS.
-4. **Point both projects at Singapore.** In Vercel, for `garage-carvolf` and then `volfconsole-carvolf`, environment Production only, replace **every** database variable found in step 0 with the new project's values. Use the pooled URL for `DATABASE_URL` and the direct URL for `DATABASE_URL_UNPOOLED` / `DATABASE_URL_DIRECT`. Remove any you don't replace. Use the dashboard, or for each variable:
+4. **Point both projects at Singapore.** In Vercel, for `garage-carvolf` and then `volfconsole-carvolf`, environment Production only, replace `DATABASE_URL` with the new project's **pooled** URL. It's the only database variable on either project (step 0). Don't add an unpooled one. Use the dashboard, or for each variable:
    `vercel env add <NAME> production --project <project> --scope jincarvolf --sensitive --force` (it asks for the value without echoing it).
    Don't touch any other variable.
 5. **Deploy.** Merge `production-singapore` into `main` and push. Both projects build: the ignore step (`infrastructure/scripts/app-changed.sh`) counts any change under `apps/garage`, `vercel.json` included. The garage build "migrates" the new database, where there's nothing left to apply. Then merge `main` into `staging` so the next release doesn't undo the region.
