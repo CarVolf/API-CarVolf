@@ -55,6 +55,7 @@ describe.skipIf(!url)("subscriptions (integration)", () => {
       mustSetUpMfa: false,
       support: false,
       supportGrant: null,
+    seesAllBranches: false,
       platform: { role: "super_admin", areas: ["garages"] },
       memberships: [],
       garage: null,

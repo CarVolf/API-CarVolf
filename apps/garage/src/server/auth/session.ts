@@ -3,22 +3,18 @@ import { cache } from "react";
 import { cacheLife } from "next/cache";
 import { cookies, headers } from "next/headers";
 import { notFound, redirect } from "next/navigation";
-import { and, asc, eq, gt, inArray, isNull, sql } from "drizzle-orm";
+import { and, asc, eq, gt, isNull, sql, type SQL } from "drizzle-orm";
+import { alias } from "drizzle-orm/pg-core";
 import { auth } from "./auth";
 import { BRANCH_HEADER, GARAGE_HEADER, isBearerRequest, withoutCookies } from "./bearer";
 import { db } from "@/server/db";
 import {
   branch,
   garage,
-  garageModuleOverride,
-  garageSetting,
-  garageSubscription,
-  planModule,
   platformAdmin,
   role,
   session as sessionRow,
   staff,
-  staffBranch,
   supportGrant,
   user,
 } from "@bms-carvolf/database/schema";
@@ -57,6 +53,8 @@ export type AppContext = {
   staff: { id: string; name: string; roleKey: string | null; roleName: string | null } | null;
   branches: { id: string; name: string; code: string; isPrimary: boolean }[];
   branch: { id: string; name: string; code: string } | null;
+  /** True when `branches` is every active branch of the garage (garage-wide views such as the activity log). */
+  seesAllBranches: boolean;
   access: Access | null;
   /** True while a CarVolf Super Admin works inside `garage` from the console (Open Garage). */
   support: boolean;
@@ -71,8 +69,98 @@ export type GarageContext = AppContext & {
   access: Access;
 };
 
-const LIVE_SUBSCRIPTION = ["trialing", "active", "past_due"] as const;
 const USABLE_GARAGE = ["trial", "active"];
+const UUID = /^[0-9a-f-]{36}$/i;
+
+type Assignment = { branchId: string; isHome: boolean };
+type ModuleOverrideRow = { moduleKey: string; enabled: boolean };
+
+/**
+ * The garage loadContext will open, worked out in SQL by the same rule it applies to the
+ * memberships it reads: the preferred garage if the person is active staff there, else their first
+ * garage by name (then id). It can only ever name a garage the person is active staff of.
+ */
+function likelyGarage(userId: string, preferred: string | undefined): SQL {
+  const s = alias(staff, "likely_staff");
+  const g = alias(garage, "likely_garage");
+  const first = preferred && UUID.test(preferred) ? [sql`${g.id} = ${preferred} desc`] : [];
+  const pick = db
+    .select({ id: s.garageId })
+    .from(s)
+    .innerJoin(g, eq(g.id, s.garageId))
+    .where(and(eq(s.userId, userId), eq(s.status, "active"), isNull(s.deletedAt), isNull(g.deletedAt)))
+    .orderBy(...first, asc(g.name), asc(g.id))
+    .limit(1);
+  return sql`(${pick})`;
+}
+
+/**
+ * Everything that depends on the garage, in three statements: the person's staff record with its
+ * branch assignments (unique per garage: staff_garage_user_uq), the garage's active branches, and
+ * what the garage may use (plan modules, overrides, workflow switches). Every row carries the
+ * garage id, so loadContext can check which garage a guessed read actually covered.
+ *
+ * The correlated subselects are written in plain SQL with every column qualified: Drizzle leaves
+ * columns unqualified in a query without joins, and an unqualified outer column (garage.id) inside
+ * a subselect would bind to the inner table instead. tests/integration/context-one-round.test.ts
+ * checks each value comes from the chosen garage.
+ */
+function garageReads(garageId: string | SQL, userId: string, name: string, supportMode: boolean) {
+  return Promise.all([
+    supportMode
+      ? // Support mode acts with the garage's own Garage Admin role, without a staff record.
+        db
+          .select({
+            garageId: role.garageId,
+            id: sql<string>`${SUPPORT_STAFF_ID}`,
+            name: sql<string>`${name}`,
+            roleKey: role.key,
+            roleName: sql<string>`'CarVolf Support'`,
+            permissions: role.permissions,
+            assigned: sql<Assignment[]>`'[]'::json`,
+          })
+          .from(role)
+          .where(and(eq(role.garageId, garageId), eq(role.key, "garage_admin")))
+      : db
+          .select({
+            garageId: staff.garageId,
+            id: staff.id,
+            name: staff.name,
+            roleKey: role.key,
+            roleName: role.name,
+            permissions: role.permissions,
+            assigned: sql<Assignment[]>`coalesce((select json_agg(json_build_object('branchId', sb.branch_id, 'isHome', sb.is_home)) from staff_branch sb where sb.staff_id = "staff"."id"), '[]'::json)`,
+          })
+          .from(staff)
+          .leftJoin(role, eq(staff.roleId, role.id))
+          .where(and(eq(staff.garageId, garageId), eq(staff.userId, userId))),
+    db
+      .select({ garageId: branch.garageId, id: branch.id, name: branch.name, code: branch.code, isPrimary: branch.isPrimary })
+      .from(branch)
+      .where(and(eq(branch.garageId, garageId), eq(branch.status, "active"), isNull(branch.deletedAt)))
+      .orderBy(asc(branch.name)),
+    db
+      .select({
+        garageId: garage.id,
+        // A live subscription is trialing, active or past due; at most one per garage (garage_subscription_live_uq).
+        planModules: sql<string[]>`coalesce((select json_agg(pm.module_key) from garage_subscription gs inner join plan_module pm on pm.plan_id = gs.plan_id where gs.garage_id = "garage"."id" and gs.status in ('trialing', 'active', 'past_due')), '[]'::json)`,
+        overrides: sql<ModuleOverrideRow[]>`coalesce((select json_agg(json_build_object('moduleKey', o.module_key, 'enabled', o.enabled)) from garage_module_override o where o.garage_id = "garage"."id"), '[]'::json)`,
+        // One row per garage and key (primary key).
+        workflow: sql<unknown>`(select s.value from garage_setting s where s.garage_id = "garage"."id" and s.key = 'workflow')`,
+      })
+      .from(garage)
+      .where(eq(garage.id, garageId)),
+  ]);
+}
+
+type GarageReads = Awaited<ReturnType<typeof garageReads>>;
+
+/** A guessed read is used only if every row it returned belongs to the garage actually chosen. */
+function coversGarage(reads: GarageReads | null, garageId: string): reads is GarageReads {
+  if (!reads) return false;
+  const [members, branches, usage] = reads;
+  return members[0]?.garageId === garageId && usage[0]?.garageId === garageId && branches.every((b) => b.garageId === garageId);
+}
 
 /**
  * Validates the session and resolves garage, branch and access on every request.
@@ -99,13 +187,20 @@ async function loadContext(): Promise<AppContext | null> {
   // roles, the console never reads garage memberships (it reaches a garage only in support mode).
   // Local development (all) plays both apps and loads both.
   const surface = appSurface();
+  const preferred = preference(GARAGE_COOKIE, GARAGE_HEADER);
+  // Support mode exists only outside the garage app and only in a browser; its garage comes from
+  // the grant, so it can't be guessed up front.
+  const supportCookie = surface !== "garage" && !bearer ? cookieStore.get(SUPPORT_COOKIE)?.value : undefined;
+  const guess = surface !== "console" && !supportCookie;
 
-  // Two parallel rounds instead of eight sequential queries: this runs on every request, and
-  // each round trip to the database costs more than the queries themselves.
-  // The flag is read from the table, not the session cookie cache, so it clears the moment
-  // the password is changed. The session row is read the same way: a revoked session (deleted
-  // row) stops working on its next request, and a session another app created is refused.
-  const [[admin], memberships, [flags], [live]] = await Promise.all([
+  // One round on the garage app: each round trip to the database costs more than the queries
+  // themselves, and this runs on every request. The garage reads start now, for the garage the
+  // memberships below will choose (likelyGarage), and are kept only if that guess is confirmed.
+  // At most five statements, so one round fits the pool (DB_POOL_MAX, 5 on Vercel).
+  // The flags are read from the table, not the session cookie cache, so they clear the moment the
+  // password is changed. The session row is read the same way: a revoked session (deleted row)
+  // stops working on its next request, and a session another app created is refused.
+  const [[admin], memberships, [live], guessed] = await Promise.all([
     surface === "garage"
       ? Promise.resolve([])
       : db
@@ -119,20 +214,27 @@ async function loadContext(): Promise<AppContext | null> {
           .from(staff)
           .innerJoin(garage, eq(staff.garageId, garage.id))
           .where(and(eq(staff.userId, userId), eq(staff.status, "active"), isNull(staff.deletedAt), isNull(garage.deletedAt)))
-          .orderBy(asc(garage.name)),
-    db.select({ mustChangePassword: user.mustChangePassword, twoFactorEnabled: user.twoFactorEnabled }).from(user).where(eq(user.id, userId)),
+          .orderBy(asc(garage.name), asc(garage.id)),
     db
-      .select({ app: sessionRow.app, createdAt: sessionRow.createdAt, expiresAt: sessionRow.expiresAt })
+      .select({
+        app: sessionRow.app,
+        createdAt: sessionRow.createdAt,
+        expiresAt: sessionRow.expiresAt,
+        mustChangePassword: user.mustChangePassword,
+        twoFactorEnabled: user.twoFactorEnabled,
+      })
       .from(sessionRow)
-      .where(eq(sessionRow.id, session.session.id)),
+      .innerJoin(user, eq(user.id, sessionRow.userId))
+      .where(and(eq(sessionRow.id, session.session.id), eq(sessionRow.userId, userId))),
+    guess ? garageReads(likelyGarage(userId, preferred), userId, name, false) : Promise.resolve(null),
   ]);
   if (!sessionUsable(sessionPolicy(surface), live)) return null;
 
   const base: AppContext = {
     user: { id: userId, name, email },
-    mustChangePassword: flags?.mustChangePassword ?? false,
+    mustChangePassword: live?.mustChangePassword ?? false,
     // Read from the table, like the password flag, so finishing set-up opens the app at once.
-    mustSetUpMfa: sessionPolicy(surface).mfa === "required" && !(flags?.twoFactorEnabled ?? false),
+    mustSetUpMfa: sessionPolicy(surface).mfa === "required" && !(live?.twoFactorEnabled ?? false),
     platform: admin
       ? {
           role: admin.role,
@@ -144,6 +246,7 @@ async function loadContext(): Promise<AppContext | null> {
     staff: null,
     branches: [],
     branch: null,
+    seesAllBranches: false,
     access: null,
     support: false,
     supportGrant: null,
@@ -153,9 +256,9 @@ async function loadContext(): Promise<AppContext | null> {
   // cookie names a support grant; the grant must be this person's, still open and unexpired (by the
   // database clock), and the admin row is re-read on every request, so demotion ends it too (G2).
   // Browser only: a bearer request never enters support mode.
-  const grantId = admin?.role === "super_admin" && !bearer ? cookieStore.get(SUPPORT_COOKIE)?.value : undefined;
+  const grantId = admin?.role === "super_admin" ? supportCookie : undefined;
   const [supported] =
-    grantId && /^[0-9a-f-]{36}$/i.test(grantId)
+    grantId && UUID.test(grantId)
       ? await db
           .select({ garageId: garage.id, garageName: garage.name, garageCode: garage.code, garageStatus: garage.status, grantId: supportGrant.id, expiresAt: supportGrant.expiresAt })
           .from(supportGrant)
@@ -170,55 +273,21 @@ async function loadContext(): Promise<AppContext | null> {
             ),
           )
       : [];
-  const preferred = preference(GARAGE_COOKIE, GARAGE_HEADER);
   const active = supported ?? memberships.find((m) => m.garageId === preferred) ?? memberships[0];
   if (!active) return base;
 
-  // The person's staff record in this garage is unique (staff_garage_user_uq), so branch
-  // assignments are read through it in the same round as everything else.
-  const [[member], allBranches, assigned, planModuleRows, overrides, [workflowRow]] = await Promise.all([
-    supported
-      ? // Support mode acts with the garage's own Garage Admin role, without a staff record.
-        db
-          .select({ id: sql<string>`${SUPPORT_STAFF_ID}`, name: sql<string>`${name}`, roleKey: role.key, roleName: sql<string>`'CarVolf Support'`, permissions: role.permissions })
-          .from(role)
-          .where(and(eq(role.garageId, active.garageId), eq(role.key, "garage_admin")))
-      : db
-          .select({ id: staff.id, name: staff.name, roleKey: role.key, roleName: role.name, permissions: role.permissions })
-          .from(staff)
-          .leftJoin(role, eq(staff.roleId, role.id))
-          .where(and(eq(staff.garageId, active.garageId), eq(staff.userId, userId))),
-    db
-      .select({ id: branch.id, name: branch.name, code: branch.code, isPrimary: branch.isPrimary })
-      .from(branch)
-      .where(and(eq(branch.garageId, active.garageId), eq(branch.status, "active"), isNull(branch.deletedAt)))
-      .orderBy(asc(branch.name)),
-    db
-      .select({ branchId: staffBranch.branchId, isHome: staffBranch.isHome })
-      .from(staffBranch)
-      .innerJoin(staff, eq(staff.id, staffBranch.staffId))
-      .where(and(eq(staff.garageId, active.garageId), eq(staff.userId, supported ? "" : userId))),
-    // At most one live subscription per garage (garage_subscription_live_uq).
-    db
-      .select({ key: planModule.moduleKey })
-      .from(garageSubscription)
-      .innerJoin(planModule, eq(planModule.planId, garageSubscription.planId))
-      .where(and(eq(garageSubscription.garageId, active.garageId), inArray(garageSubscription.status, [...LIVE_SUBSCRIPTION]))),
-    db
-      .select({ moduleKey: garageModuleOverride.moduleKey, enabled: garageModuleOverride.enabled })
-      .from(garageModuleOverride)
-      .where(eq(garageModuleOverride.garageId, active.garageId)),
-    db
-      .select({ value: garageSetting.value })
-      .from(garageSetting)
-      .where(and(eq(garageSetting.garageId, active.garageId), eq(garageSetting.key, "workflow"))),
-  ]);
+  // The guess holds unless the memberships changed between the statements (or support mode is on):
+  // then read again for the garage actually chosen, as a second round.
+  const [[member], allBranches, [usage]] =
+    !supported && coversGarage(guessed, active.garageId) ? guessed : await garageReads(active.garageId, userId, name, Boolean(supported));
   if (!member) return base;
+  const assigned = member.assigned;
+  const garageBranches = allBranches.map((b) => ({ id: b.id, name: b.name, code: b.code, isPrimary: b.isPrimary }));
   // Garage Admins and staff without explicit assignments see every branch.
   const branches =
     member.roleKey === "garage_admin" || assigned.length === 0
-      ? allBranches
-      : allBranches.filter((b) => assigned.some((a) => a.branchId === b.id));
+      ? garageBranches
+      : garageBranches.filter((b) => assigned.some((a) => a.branchId === b.id));
   const preferredBranch = preference(BRANCH_COOKIE, BRANCH_HEADER);
   const home = assigned.find((a) => a.isHome)?.branchId;
   const activeBranch =
@@ -227,16 +296,15 @@ async function loadContext(): Promise<AppContext | null> {
     branches.find((b) => b.isPrimary) ??
     branches[0];
 
-  const planModules = planModuleRows.map((r) => r.key);
-
   return {
     ...base,
     garage: { id: active.garageId, name: active.garageName, code: active.garageCode, status: active.garageStatus },
     staff: { id: member.id, name: member.name, roleKey: member.roleKey, roleName: member.roleName },
     branches,
     branch: activeBranch ? { id: activeBranch.id, name: activeBranch.name, code: activeBranch.code } : null,
+    seesAllBranches: branches.length === garageBranches.length,
     access: {
-      modules: garageModules(planModules, overrides, parseWorkflowSettings(workflowRow?.value)),
+      modules: garageModules(usage?.planModules ?? [], usage?.overrides ?? [], parseWorkflowSettings(usage?.workflow ?? undefined)),
       permissions: staffPermissions(member.permissions),
     },
     support: Boolean(supported),
