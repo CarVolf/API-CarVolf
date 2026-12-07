@@ -1,7 +1,7 @@
 import "server-only";
-import { and, asc, count, desc, eq, gt, inArray, isNotNull, isNull, sql, type SQL, type SQLWrapper } from "drizzle-orm";
+import { and, asc, count, desc, eq, gt, inArray, isNotNull, sql, type SQL, type SQLWrapper } from "drizzle-orm";
 import { db } from "@/server/db";
-import { activityLog, branch, invoice, job, jobEvent, jobRating, payment, qcCheck, staff, workOrder } from "@bms-carvolf/database/schema";
+import { activityLog, invoice, job, jobEvent, jobRating, payment, qcCheck, staff, workOrder } from "@bms-carvolf/database/schema";
 import type { DbOrTx } from "@/server/db/types";
 import { lastMonths } from "@/features/payments/periods";
 import type { EngineerRow } from "./periods";
@@ -157,15 +157,6 @@ export async function recentActivity(garageId: string, q: DbOrTx = db): Promise<
     .orderBy(desc(activityLog.createdAt), desc(activityLog.id))
     .limit(10);
   return rows.map((r) => ({ id: r.id, actor: r.actor, summary: r.summary ?? `${r.action} ${r.entityType.replace(/_/g, " ")}`, createdAt: r.createdAt }));
-}
-
-/** Active branches the garage has, to decide whether the person sees all of them. */
-export async function garageBranchCount(garageId: string, q: DbOrTx = db): Promise<number> {
-  const [row] = await q
-    .select({ n: count() })
-    .from(branch)
-    .where(and(eq(branch.garageId, garageId), eq(branch.status, "active"), isNull(branch.deletedAt)));
-  return row?.n ?? 0;
 }
 
 // ---------- Engineer performance ----------

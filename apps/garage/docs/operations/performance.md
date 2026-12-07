@@ -43,6 +43,8 @@ Also measured (same conditions):
 | `headline` / `pendingQueue` | Dashboard | 15 / 13 | 4 / 2 | Open-receivables index |
 | `engineerPerformance` | Dashboard | 33 | 18 | `work_order (garage_id, completed_at)` |
 | `getContext` | Every request | 2.1 ms, **8 sequential round trips** | 1.5 ms, **2 parallel rounds** (7 statements) | Platform admin + memberships in one round; staff/role, branches, branch assignments, plan modules (subscription joined to plan_module) and overrides in the second. Local execution is tiny either way; on Vercel → Neon each round trip is ~1–3 ms, so this saves roughly 6 round trips per request |
+| `getContext` (7 Dec 2026) | Every request | **2 rounds**, 7 statements | **1 round**, 5 statements on the garage app | The garage reads start with the memberships, for the garage the database expects them to pick (`likelyGarage`: preferred if active staff there, else first by name). Kept only if every row belongs to the garage actually chosen; otherwise, or in support mode, a second round as before. Staff record + branch assignments, and plan modules + overrides + workflow, are one statement each; the session row and user flags are one. Five statements fit one wave of the 5-connection pool (`DB_POOL_MAX`) |
+| Recent Activity | Dashboard | branch count, **then** the feed | the feed only | `getContext` already reads every active branch, so it returns `seesAllBranches` and the separate count query is gone |
 
 Unchanged and already fine: notification recipients (`notify`, 1.7 ms), unread count (0.4 ms), inventory overview (4 ms), parts list (2 ms), stock card (statements under 0.1 ms), check-in stats (1 ms), console garages list (2 ms).
 
@@ -66,7 +68,7 @@ Raw output of the last run: `.data/perf/before.json`, `.data/perf/after2.json` a
 
 **Query rewrites** (behaviour identical; the integration suite passes unchanged):
 
-- `src/server/auth/session.ts`: `loadContext` runs its reads in two `Promise.all` rounds on the pool.
+- `src/server/auth/session.ts`: `loadContext` runs its reads in one `Promise.all` round on the pool, with a second round only when the guessed garage isn't the one chosen (support mode, or memberships changing mid-request). `tests/integration/context-one-round.test.ts` checks the result never mixes two garages and that the usual case takes five statements.
 - `src/features/estimates/queries.ts`, `inspections/queries.ts`, `customers/queries.ts`, `vehicles/queries.ts`, `qc/queries.ts`: garage-wide `GROUP BY` subqueries joined to every row → correlated subqueries evaluated for the rows on the page. Kept as aggregates where a filter or sort needs every row's value.
 - Totals in `estimates`, `inspections`, `job-sheets`, `invoices`, `check-in`, `delivery`, `qc` history, `vehicles`: the customer/vehicle joins are added only when the search reads them. They're inner joins on NOT NULL foreign keys (or left joins on keys), so they never changed the count.
 - `src/features/completed/queries.ts`: `completedStats` is one query instead of three; invoice totals are summed only for the branch's delivered jobs.
