@@ -27,7 +27,7 @@ import {
 import type { EstimateFormOptions } from "./queries";
 
 /*
- * Services, Parts and Labour & Other Charges cards plus the GST/discount summary, shared by the
+ * Services, Parts and Service & Other Charges cards plus the GST/discount summary, shared by the
  * estimate builder and Create Job Card. Both forms hold these fields at the top level
  * (`linesShape` in ./schemas), so the editor works on the parent's react-hook-form.
  */
@@ -412,10 +412,10 @@ export function LineCards({
         </div>
       </Card>
 
-      {/* ---------- Labour and other charges ---------- */}
+      {/* ---------- Service and other charges ---------- */}
       <Card className="gap-0">
         <CardHeader className="pb-3">
-          <CardTitle>Labour and Other Charges</CardTitle>
+          <CardTitle>Service & Other Charges</CardTitle>
         </CardHeader>
         {charges.fields.length > 0 && <ColumnHeads cols={CHARGE_COLS} labels={["Type", "Description", "Amount (₹)", "GST", "Amount", ""]} />}
         <ul className="flex flex-col">

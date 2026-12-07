@@ -71,6 +71,8 @@ export type CheckInVehicleOption = {
   customerId: string;
   customerName: string;
   customerPhone: string;
+  /** The master model behind the vehicle's variant; null for a make and model typed by hand. Filters parts by fitment. */
+  modelId?: string | null;
   /** The last km saved for this vehicle (its record or its latest check-in), to prefill the odometer. */
   lastOdometerKm: number | null;
   openJob: { id: string; jobNumber: string } | null;

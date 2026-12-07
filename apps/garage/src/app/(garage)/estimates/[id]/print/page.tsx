@@ -117,7 +117,7 @@ export default async function PrintEstimatePage({ params }: Props) {
 
         <Section title="Services" lines={services} withGst={e.withGst} detail="time" />
         <Section title="Parts" lines={parts} withGst={e.withGst} detail="qty" />
-        <Section title="Labour and Other Charges" lines={charges} withGst={e.withGst} detail="type" />
+        <Section title="Service & Other Charges" lines={charges} withGst={e.withGst} detail="type" />
 
         <DocumentTotals totals={totals} interState={interState} withGst={e.withGst} totalLabel="Grand Total" />
 

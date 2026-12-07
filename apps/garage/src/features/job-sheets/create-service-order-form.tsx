@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useMemo, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Controller, useForm } from "react-hook-form";
@@ -21,6 +21,7 @@ import type { CheckInVehicleOption } from "@/features/check-in/schemas";
 import { LineCards, SummaryFields, type LinesForm } from "@/features/estimates/lines-editor";
 import type { EstimateFormOptions } from "@/features/estimates/queries";
 import { createServiceOrder } from "./actions";
+import { fittingCatalogue } from "./fitment";
 import { createServiceOrderSchema, type CreateServiceOrderInput } from "./create-schema";
 
 type Staff = { id: string; name: string }[];
@@ -75,6 +76,14 @@ export function CreateServiceOrderForm({
   const unsaved = useUnsavedChanges(formState.isDirty && !pending);
   const lines = form as unknown as LinesForm;
   const staffOptions = [{ value: "", label: "Not assigned" }, ...staff.map((s) => ({ value: s.id, label: s.name }))];
+  // Only parts that fit the picked vehicle's make and model (fitment is recorded per model, not variant).
+  const modelId = picked?.modelId ?? null;
+  const fitting = useMemo(() => fittingCatalogue(options, modelId), [options, modelId]);
+  const fitHint = !picked
+    ? ""
+    : modelId
+      ? `Showing parts that fit the ${picked.make} ${picked.model} and universal parts. `
+      : `${picked.make} ${picked.model} isn't linked to a model in the vehicle master, so every part is shown. `;
 
   function pick(v: CheckInVehicleOption | null) {
     setPicked(v);
@@ -175,7 +184,13 @@ export function CreateServiceOrderForm({
             </CardContent>
           </Card>
 
-          <LineCards form={lines} options={options} showServices={services} autoAddParts partsHint="Parts picked from inventory are reserved when the Job Card is created; a typed name is an outside part, billed but not taken from stock." />
+          <LineCards
+            form={lines}
+            options={fitting}
+            showServices={services}
+            autoAddParts
+            partsHint={`${fitHint}Parts picked from inventory are reserved when the Job Card is created; a typed name is an outside part, billed but not taken from stock.`}
+          />
 
           <Card>
             <CardContent>

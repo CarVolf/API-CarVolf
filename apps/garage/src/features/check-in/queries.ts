@@ -2,7 +2,7 @@ import "server-only";
 import { and, asc, count, desc, eq, ilike, inArray, isNull, notInArray, or, sql, type SQL } from "drizzle-orm";
 import { byLastActivity } from "@/features/jobs/last-activity";
 import { db } from "@/server/db";
-import { customer, estimate, inspection, job, rwrCase, vehicle } from "@bms-carvolf/database/schema";
+import { customer, estimate, inspection, job, rwrCase, vehicle, vehicleVariant } from "@bms-carvolf/database/schema";
 import { liveInGarage } from "@bms-carvolf/database/scope";
 import { CLOSED_STAGES } from "@/features/jobs/service";
 import { getJobSummary, getJobTimeline } from "@/features/jobs/queries";
@@ -120,6 +120,7 @@ export async function searchVehicles(garageId: string, q: string): Promise<Check
       registrationNo: vehicle.registrationNo,
       make: vehicle.make,
       model: vehicle.model,
+      modelId: vehicleVariant.modelId,
       customerId: customer.id,
       customerName: customer.name,
       customerPhone: customer.phone,
@@ -127,6 +128,7 @@ export async function searchVehicles(garageId: string, q: string): Promise<Check
     })
     .from(vehicle)
     .innerJoin(customer, eq(customer.id, vehicle.customerId))
+    .leftJoin(vehicleVariant, eq(vehicleVariant.id, vehicle.variantId))
     .where(
       liveInGarage(
         vehicle,
@@ -154,6 +156,7 @@ export async function getVehicleOption(garageId: string, id: string | undefined)
       registrationNo: vehicle.registrationNo,
       make: vehicle.make,
       model: vehicle.model,
+      modelId: vehicleVariant.modelId,
       customerId: customer.id,
       customerName: customer.name,
       customerPhone: customer.phone,
@@ -161,6 +164,7 @@ export async function getVehicleOption(garageId: string, id: string | undefined)
     })
     .from(vehicle)
     .innerJoin(customer, eq(customer.id, vehicle.customerId))
+    .leftJoin(vehicleVariant, eq(vehicleVariant.id, vehicle.variantId))
     .where(liveInGarage(vehicle, garageId, eq(vehicle.id, id)));
   const [row] = await withOpenJobs(garageId, rows);
   return row ?? null;

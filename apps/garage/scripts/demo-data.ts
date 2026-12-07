@@ -1068,9 +1068,13 @@ async function main() {
     estimate(v, at(2, "11:00"), [svcLine("Suspension & Steering Repair"), partLine("SHK-SW-F", "2"), labour("Wheel Alignment & Balancing", 800, 45)]);
     approve(v, at(2, "12:30"));
     assign(v, at(2, "12:35"), "Lift 1", 72);
-    plan(at(2, "12:50"), "O8: raise PO for the shortage", async (tx) => {
-      const r = await sheets.raisePurchaseOrderForShortages(tx, owner, need(v.woId, "job sheet", v));
-      shortagePo = r.id;
+    plan(at(2, "12:50"), "O8: the job card's draft PO (raised with its parts)", async (tx) => {
+      const woId = need(v.woId, "job sheet", v);
+      const [draft] = await tx
+        .select({ id: s.purchaseOrder.id })
+        .from(s.purchaseOrder)
+        .where(and(eq(s.purchaseOrder.garageId, owner.garage.id), eq(s.purchaseOrder.workOrderId, woId), eq(s.purchaseOrder.status, "draft")));
+      shortagePo = draft?.id ?? (await sheets.raisePurchaseOrderForShortages(tx, owner, woId)).id;
     });
     plan(at(2, "14:00"), "O8: place the PO", async (tx) => {
       await po.placePurchaseOrder(tx, owner, shortagePo!);

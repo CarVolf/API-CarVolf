@@ -77,6 +77,7 @@ garage, set by a Super Admin.
 | A report also needs **V** on the module it adds up: Sales and GST Summary need Invoices V, Collections Payments V, Stock Valuation Inventory V, Job Turnaround Job Cards V. Opening needs Reports V; CSV and print need Reports X (PERM-127) | `features/reports/reports.ts → canReport`, `/reports/[report]` page, export and print |
 | Plan changes from the garage side need **Plan Details S** | `features/subscription` |
 | A purchase order can only be raised for one of the person's own branches | `features/inventory/purchase-orders/actions.ts` |
+| Adding, changing or removing parts on a job card (Job Cards **C**/**E**) keeps that job card's draft purchase order in step, without Inventory **C**: the system raises it at the job's branch with the default supplier. Placing, editing and receiving it, and Create PO on the job card, still need Inventory **C** | `features/job-sheets/job-card-po.ts`, `features/job-sheets/actions.ts → createPoForShortages` |
 
 ### Resource scope
 

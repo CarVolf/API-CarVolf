@@ -10,12 +10,14 @@ import { PageHeader } from "@/components/layout/page-header";
 import { StatusBadge } from "@/components/carvolf/status-badge";
 import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@bms-carvolf/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@bms-carvolf/ui/table";
-import { partAvailability, purchaseOrderStatus, workOrderStatus } from "@/config/status";
+import { lineStock, partAvailability, purchaseOrderStatus, workOrderStatus } from "@/config/status";
+import { lineStockOf } from "@/features/job-sheets/line-stock";
 import { JobStrip } from "@/features/jobs/job-strip";
 import { JobTimeline } from "@/features/jobs/job-timeline";
 import { CreatePoButton, RemoveLineButton } from "@/features/job-sheets/line-controls";
 import { getJobSheet, jobSheetEditOptions, type JobSheetDetail } from "@/features/job-sheets/queries";
 import { AddLineButton } from "@/features/job-sheets/quick-actions";
+import { repairTimes, type Span } from "@/features/job-sheets/repair-time";
 import { SheetActions } from "@/features/job-sheets/sheet-actions";
 import { AssignButton, InstructionsForm, Recommendations } from "@/features/job-sheets/sheet-forms";
 import { SheetProgress } from "@/features/job-sheets/sheet-progress";
@@ -36,6 +38,22 @@ import { NEW_TAB } from "@/lib/new-tab";
 export const metadata: Metadata = { title: "Job Card" };
 
 type Line = JobSheetDetail["lines"][number];
+
+/** "2 hr 10 min" with its start and end, or "45 min so far" while the span is still running. */
+function spanValue(span: Span | null, none: string) {
+  if (!span) return <span className="text-muted-foreground">{none}</span>;
+  return (
+    <span className="flex flex-col">
+      <span className="tabular-nums font-medium">
+        {formatDuration(span.minutes)}
+        {span.running && " so far"}
+      </span>
+      <span className="text-xs text-muted-foreground">
+        {formatDateTime(span.from)} → {span.to ? formatDateTime(span.to) : "now"}
+      </span>
+    </span>
+  );
+}
 
 const OPEN_STATUSES = ["received", "in_progress", "awaiting_parts", "paused"];
 const OPEN_PO = ["draft", "pending", "partially_received"];
@@ -72,6 +90,15 @@ export default async function JobSheetPage({ params }: PageProps<"/job-sheets/[i
   const openTasks = data.tasks.length - tasksDone;
   const remainingMinutes = data.tasks.filter((t) => t.status === "pending" || t.status === "in_progress").reduce((n, t) => n + (t.estimatedMinutes ?? 0), 0);
   const elapsed = wo.startedAt ? (new Date(wo.completedAt ?? now).getTime() - new Date(wo.startedAt).getTime()) / 60_000 : null;
+  const times = repairTimes({
+    createdAt: wo.createdAt,
+    completedAt: wo.completedAt,
+    closedWithoutWork: wo.status === "rwr" || wo.status === "cancelled",
+    readyAt: data.readyAt,
+    deliveredAt: data.deliveredAt,
+    stage: job.stage,
+    now,
+  });
   const overdue = !!wo.expectedDeliveryAt && new Date(wo.expectedDeliveryAt) < now && OPEN_STATUSES.concat("awaiting_qc").includes(wo.status);
 
   const partLines = data.lines.filter((l) => l.kind === "part");
@@ -81,6 +108,8 @@ export default async function JobSheetPage({ params }: PageProps<"/job-sheets/[i
   const otherLines = data.lines.filter((l) => l.kind === "labour" || l.kind === "other");
   const pendingParts = partLines.filter((l) => l.availability === "pending").length;
   const openPos = data.purchaseOrders.filter((p) => OPEN_PO.includes(p.status));
+  // Every stocked part gets a PO; this counts the ones not on any (the automatic PO was skipped, e.g. no default supplier).
+  const unordered = partLines.filter((l) => l.partId && l.availability && !data.purchaseOrders.some((p) => p.status !== "cancelled" && p.partIds.includes(l.partId!))).length;
   const totals = documentTotals(data.lines.map((l) => ({ quantity: toMilli(l.quantity) / 1000, unitPrice: l.unitPrice, discount: l.discount, taxRate: l.taxRate })));
   const tag = workOrderStatus[wo.status];
   const expected = indiaParts(wo.expectedDeliveryAt);
@@ -112,6 +141,7 @@ export default async function JobSheetPage({ params }: PageProps<"/job-sheets/[i
           <TableBody>
             {lines.map((l) => {
               const av = l.availability ? partAvailability[l.availability] : null;
+              const stock = lineStockOf(l);
               const pos = poFor(l);
               return (
                 <TableRow key={l.id}>
@@ -128,6 +158,7 @@ export default async function JobSheetPage({ params }: PageProps<"/job-sheets/[i
                   {opts.parts && (
                     <TableCell>
                       <div className="flex flex-wrap items-center gap-1.5">
+                        {stock && <StatusBadge tone={lineStock[stock].color}>{lineStock[stock].label}</StatusBadge>}
                         {av ? (
                           <StatusBadge tone={av.color}>{av.label}</StatusBadge>
                         ) : (
@@ -281,7 +312,7 @@ export default async function JobSheetPage({ params }: PageProps<"/job-sheets/[i
               <CardTitle>Parts Used</CardTitle>
               {editable && (
                 <CardAction className="flex gap-2">
-                  {pendingParts > 0 && canCreatePo && <CreatePoButton woId={wo.id} pendingCount={pendingParts} />}
+                  {unordered > 0 && canCreatePo && <CreatePoButton woId={wo.id} pendingCount={unordered} />}
                   <AddLineButton kind="part" woId={wo.id} services={options.services} parts={options.parts} />
                 </CardAction>
               )}
@@ -296,7 +327,7 @@ export default async function JobSheetPage({ params }: PageProps<"/job-sheets/[i
           </Card>
           <Card className="gap-0 py-0">
             <CardHeader className="py-4">
-              <CardTitle>Labour and Other Charges</CardTitle>
+              <CardTitle>Service & Other Charges</CardTitle>
               {editable && (
                 <CardAction>
                   <AddLineButton kind="labour" woId={wo.id} services={options.services} parts={options.parts} />
@@ -314,7 +345,7 @@ export default async function JobSheetPage({ params }: PageProps<"/job-sheets/[i
                 {[
                   ...(showServices ? [["Services", serviceLines] as const] : []),
                   ["Parts", partLines],
-                  ["Labour & Other", otherLines],
+                  ["Service & Other", otherLines],
                 ].map(([label, ls]) => (
                   <div key={label as string} className="flex justify-between">
                     <dt className="text-muted-foreground">{label as string}</dt>
@@ -400,6 +431,20 @@ export default async function JobSheetPage({ params }: PageProps<"/job-sheets/[i
                   ["Started", wo.startedAt ? formatDateTime(wo.startedAt) : "Not started"],
                   ["Opened", formatDate(wo.createdAt)],
                   ["Reopened", wo.reopenCount > 0 ? `${wo.reopenCount} ${wo.reopenCount === 1 ? "time" : "times"}` : null],
+                ]}
+              />
+            </CardContent>
+          </Card>
+          <Card>
+            <CardHeader>
+              <CardTitle>Repair Time</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <DetailList
+                columns={1}
+                items={[
+                  ["Job Card to Completed", spanValue(times.repair, "Closed without repair")],
+                  ["Ready for Delivery to Delivered", spanValue(times.handover, "Not ready for delivery yet")],
                 ]}
               />
             </CardContent>

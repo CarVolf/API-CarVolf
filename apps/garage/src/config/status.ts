@@ -53,6 +53,12 @@ export const partAvailability = {
   pending: { label: "Pending", color: "warning" },
 } as const satisfies Record<string, { label: string; color: TagColor }>;
 
+/** A job card part line: its full quantity is held or fitted from stock, or some of it is still to arrive. */
+export const lineStock = {
+  in_stock: { label: "In Stock", color: "success" },
+  out_of_stock: { label: "Out of Stock", color: "error" },
+} as const satisfies Record<string, { label: string; color: TagColor }>;
+
 export const qcResult = {
   pass: { label: "Passed", color: "success" },
   fail: { label: "Failed", color: "error" },

@@ -4,7 +4,7 @@ import { letterhead } from "@/server/documents/letterhead";
 import { and, asc, count, desc, eq, ilike, inArray, isNull, notInArray, or, sql, type SQL } from "drizzle-orm";
 import { byLastActivity } from "@/features/jobs/last-activity";
 import { db } from "@/server/db";
-import { activityLog, branch, customer, estimate, estimateLine, garage, garageService, job, part, staff, stockLevel, vehicle, workOrder } from "@bms-carvolf/database/schema";
+import { activityLog, branch, customer, estimate, estimateLine, garage, garageService, job, part, partCompatibility, staff, stockLevel, vehicle, workOrder } from "@bms-carvolf/database/schema";
 import { requireModule, type GarageContext } from "@/server/auth/session";
 import { offsetOf, type ListParams } from "@/lib/list-params";
 import { CLOSED_STAGES } from "@/features/jobs/service";
@@ -244,7 +244,7 @@ export async function estimateFormOptions(branchId: string) {
  * Order checks job_sheets "create"). Scoped to the given garage and branch.
  */
 export async function lineCatalogue(g: string, branchId: string) {
-  const [services, parts, levels] = await Promise.all([
+  const [services, parts, levels, fits] = await Promise.all([
     db
       .select({
         id: garageService.id,
@@ -261,7 +261,7 @@ export async function lineCatalogue(g: string, branchId: string) {
       .where(and(eq(garageService.garageId, g), or(isNull(garageService.branchId), eq(garageService.branchId, branchId))))
       .orderBy(asc(garageService.category), asc(garageService.name)),
     db
-      .select({ id: part.id, partNumber: part.partNumber, name: part.name, category: part.category, brand: part.brand, unit: part.unit, taxRate: part.taxRate, sellingPrice: part.sellingPrice, isActive: part.isActive })
+      .select({ id: part.id, partNumber: part.partNumber, name: part.name, category: part.category, brand: part.brand, unit: part.unit, taxRate: part.taxRate, sellingPrice: part.sellingPrice, isActive: part.isActive, isUniversal: part.isUniversal })
       .from(part)
       .where(and(eq(part.garageId, g), isNull(part.deletedAt)))
       .orderBy(asc(part.name)),
@@ -269,8 +269,16 @@ export async function lineCatalogue(g: string, branchId: string) {
       .select({ partId: stockLevel.partId, available: sql<string>`(${stockLevel.onHand} - ${stockLevel.reserved})::text` })
       .from(stockLevel)
       .where(and(eq(stockLevel.garageId, g), eq(stockLevel.branchId, branchId))),
+    // The models each part fits, for the Create Job Card picker.
+    db
+      .select({ partId: partCompatibility.partId, modelId: partCompatibility.vehicleModelId })
+      .from(partCompatibility)
+      .innerJoin(part, eq(part.id, partCompatibility.partId))
+      .where(and(eq(part.garageId, g), isNull(part.deletedAt))),
   ]);
   const available = new Map(levels.map((l) => [l.partId, l.available]));
+  const modelsOf = new Map<string, string[]>();
+  for (const f of fits) modelsOf.set(f.partId, [...(modelsOf.get(f.partId) ?? []), f.modelId]);
   // The parts each service brings onto a job card (garage's own, else a suggested in-stock one).
   const serviceParts = await resolveServiceParts(db, g, branchId, services.filter((s) => s.isActive).map((s) => s.id));
   return {
@@ -286,7 +294,7 @@ export async function lineCatalogue(g: string, branchId: string) {
       parts: serviceParts.get(s.id)?.parts ?? [],
       missingParts: serviceParts.get(s.id)?.missing ?? [],
     })),
-    parts: parts.map((p) => ({ ...p, available: available.get(p.id) ?? "0" })),
+    parts: parts.map((p) => ({ ...p, available: available.get(p.id) ?? "0", modelIds: modelsOf.get(p.id) ?? [] })),
   };
 }
 
