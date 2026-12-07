@@ -83,7 +83,8 @@ type ModuleOverrideRow = { moduleKey: string; enabled: boolean };
 function likelyGarage(userId: string, preferred: string | undefined): SQL {
   const s = alias(staff, "likely_staff");
   const g = alias(garage, "likely_garage");
-  const first = preferred && UUID.test(preferred) ? [sql`${g.id} = ${preferred} desc`] : [];
+  // Compared as text, like the JS check in loadContext: any cookie or header value is harmless here.
+  const first = preferred ? [sql`${g.id}::text = ${preferred} desc`] : [];
   const pick = db
     .select({ id: s.garageId })
     .from(s)

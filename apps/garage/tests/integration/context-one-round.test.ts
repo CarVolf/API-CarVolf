@@ -176,12 +176,23 @@ describe.skipIf(!url)("getContext reads the garage in one round (integration)", 
     expect(ctx?.garage?.id).toBe(g.a);
   });
 
-  it("needs five statements and no second round when the guess holds", async () => {
-    // The DAL's pool is a separate Pool instance, so its queries are counted apart from this file's.
+  it("treats a garage cookie that isn't a valid id as no preference, without a database error", async () => {
+    for (const value of ["0".repeat(36), "-".repeat(36), g.b.toUpperCase()]) {
+      const ctx = await contextFor({ cv_garage: value });
+      expect(ctx?.garage?.id).toBe(g.a);
+    }
+  });
+
+  it.each([
+    ["no garage cookie", {}, "a"],
+    ["a garage cookie", { cv_garage: "B" }, "b"],
+  ] as const)("needs five statements and no second round with %s", async (_label, cookies, expected) => {
+    const named = Object.fromEntries(Object.entries(cookies).map(([k, v]) => [k, v === "B" ? g.b : v]));
+    // The DAL's pool is a separate Pool instance; this file's own pool isn't used while it runs.
     const spy = vi.spyOn(Pool.prototype, "query");
     try {
-      const ctx = await contextFor({ cv_garage: g.b });
-      expect(ctx?.garage?.id).toBe(g.b);
+      const ctx = await contextFor(named);
+      expect(ctx?.garage?.id).toBe(g[expected]);
       // Memberships, session row with user flags, staff record, branches, garage usage.
       expect(spy).toHaveBeenCalledTimes(5);
     } finally {
