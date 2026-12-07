@@ -5,12 +5,14 @@
 #
 #   sh infrastructure/scripts/set-production-secrets.sh
 #
-# Asks for the two database URLs (Neon project bms-carvolf → Connect → pooled connection string:
-# branch main for production, branch staging for staging), then the Resend API key and sender
+# Asks for the two database URLs (Connect → pooled connection string: Neon project carvolf-production,
+# branch production, for production; Neon project bms-carvolf, branch staging, for staging), then the Resend API key and sender
 # address. Leave the Resend key empty to keep email switched off. Generates fresh
 # BETTER_AUTH_SECRET (one per app and environment), LINK_SIGNING_SECRET (shared by the two apps,
 # one per environment) and CRON_SECRET (garage). Production and staging never share a value.
 # BLOB_READ_WRITE_TOKEN comes from connecting a Vercel Blob store and is not touched.
+# Every run replaces the auth and link secrets, which signs everyone out. To change only a database URL,
+# use `vercel env add` for that variable (docs/deployment/move-production-to-singapore.md, step 4).
 set -eu
 TEAM="${VERCEL_TEAM:-jincarvolf}"
 command -v vercel >/dev/null || { echo "vercel CLI not found"; exit 1; }
@@ -25,7 +27,7 @@ hidden() { printf '%s' "$1" >&2; stty -echo; read -r v; stty echo; echo >&2; pri
 # Neon's Connect dialog may copy `psql 'postgresql://…'`: keep only the URL.
 dburl() { printf '%s' "$1" | sed -E "s/^[[:space:]]*(psql[[:space:]]+)?['\"]?//; s/['\"]?[[:space:]]*$//"; }
 
-prod_db=$(dburl "$(hidden 'Production DATABASE_URL, Neon branch main (input hidden): ')")
+prod_db=$(dburl "$(hidden 'Production DATABASE_URL, Neon carvolf-production branch production (input hidden): ')")
 case "$prod_db" in postgres*://*) ;; *) echo "The production URL doesn't start with postgresql://; nothing was set."; exit 1;; esac
 stag_db=$(dburl "$(hidden 'Staging DATABASE_URL, Neon branch staging (input hidden; Enter to skip staging): ')")
 case "$stag_db" in ""|postgres*://*) ;; *) echo "The staging URL doesn't start with postgresql://; nothing was set."; exit 1;; esac
