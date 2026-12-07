@@ -23,6 +23,7 @@ import {
   saveService,
   saveServiceCategory,
   setPlanService,
+  setPlanServices,
   offerAllServicesOnPlan,
 } from "./service-actions";
 import type { CategoryRow, OverrideRow, PlanColumn, ServiceRow } from "./service-queries";
@@ -231,6 +232,24 @@ export function PlanMatrix({ rows, plans, filtered, canEdit }: { rows: ServiceRo
     });
   }
 
+  // No list of its own: the plan offers every active service.
+  const offers = (s: ServiceRow, p: PlanColumn) => (p.allServices ? s.status === "active" : s.planIds.includes(p.id));
+
+  /** Ticks or clears every service on this page for one plan. */
+  function toggleColumn(p: PlanColumn, enabled: boolean) {
+    setBusy(`*:${p.id}`);
+    startTransition(async () => {
+      const r = await setPlanServices({ planId: p.id, serviceIds: rows.map((s) => s.id), enabled });
+      setBusy(null);
+      if (!r.ok) {
+        toast.error(r.message);
+        return;
+      }
+      if (r.message) toast.success(r.message);
+      router.refresh();
+    });
+  }
+
   function offerAll(p: PlanColumn) {
     startTransition(async () => {
       const r = await offerAllServicesOnPlan(p.id);
@@ -258,21 +277,32 @@ export function PlanMatrix({ rows, plans, filtered, canEdit }: { rows: ServiceRo
       <TableHeader>
         <TableRow>
           <TableHead>Service</TableHead>
-          {plans.map((p) => (
-            <TableHead key={p.id} className="text-center align-top">
-              {p.name}
-              {!p.isActive && <span className="block text-xs font-normal text-muted-foreground">Inactive</span>}
-              {p.allServices ? (
-                <span className="block text-xs font-normal text-muted-foreground">All active services</span>
-              ) : canEdit ? (
-                <button type="button" className="block w-full text-xs font-normal text-primary hover:underline" onClick={() => offerAll(p)}>
-                  Use All Services
-                </button>
-              ) : (
-                <span className="block text-xs font-normal text-muted-foreground">Own list</span>
-              )}
-            </TableHead>
-          ))}
+          {plans.map((p) => {
+            const ticked = rows.filter((s) => offers(s, p)).length;
+            return (
+              <TableHead key={p.id} className="text-center align-top">
+                {p.name}
+                {!p.isActive && <span className="block text-xs font-normal text-muted-foreground">Inactive</span>}
+                {p.allServices ? (
+                  <span className="block text-xs font-normal text-muted-foreground">All active services</span>
+                ) : canEdit ? (
+                  <button type="button" className="block w-full text-xs font-normal text-primary hover:underline" onClick={() => offerAll(p)}>
+                    Use All Services
+                  </button>
+                ) : (
+                  <span className="block text-xs font-normal text-muted-foreground">Own list</span>
+                )}
+                <span className="mt-1 inline-flex size-10 items-center justify-center">
+                  <Checkbox
+                    checked={ticked === rows.length ? true : ticked === 0 ? false : "indeterminate"}
+                    disabled={!canEdit || busy !== null}
+                    onCheckedChange={(v) => toggleColumn(p, v === true)}
+                    aria-label={`All services on this page in the ${p.name} plan`}
+                  />
+                </span>
+              </TableHead>
+            );
+          })}
         </TableRow>
       </TableHeader>
       <TableBody>
@@ -283,14 +313,13 @@ export function PlanMatrix({ rows, plans, filtered, canEdit }: { rows: ServiceRo
               <div className="text-xs text-muted-foreground">{s.categoryName}</div>
             </th>
             {plans.map((p) => {
-              // No list of its own: the plan offers every active service.
-              const on = p.allServices ? s.status === "active" : s.planIds.includes(p.id);
+              const on = offers(s, p);
               return (
                 <TableCell key={p.id} className="text-center [&:has([role=checkbox])]:pr-4">
                   <span className="inline-flex size-10 items-center justify-center">
                     <Checkbox
                       checked={on}
-                      disabled={!canEdit || busy === `${s.id}:${p.id}`}
+                      disabled={!canEdit || busy === `${s.id}:${p.id}` || busy === `*:${p.id}`}
                       onCheckedChange={(v) => toggle(s, p, Boolean(v))}
                       aria-label={`${s.name} in the ${p.name} plan`}
                     />

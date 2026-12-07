@@ -19,6 +19,7 @@ type Impact = { plan: Plan; removed: { key: ModuleKey; label: string; garages: s
 
 const alwaysOn = new Set<string>(ALWAYS_ON);
 const groups = MODULE_GROUPS.map((g) => ({ ...g, modules: MODULES.filter((m) => m.group === g.key) })).filter((g) => g.modules.length);
+const editable = MODULES.filter((m) => !alwaysOn.has(m.key)).map((m) => m.key);
 const sameSet = (a: Set<string>, b: Set<string>) => a.size === b.size && [...a].every((k) => b.has(k));
 
 /** Garages on the plan, without an override for the module, lose it when it's removed. */
@@ -50,6 +51,11 @@ export function PlanAccessMatrix({ data, canEdit }: { data: PlanAccessData; canE
       else next.delete(key);
       return { ...d, [planId]: next };
     });
+  }
+
+  /** Ticks or clears every module in the plan. Always On modules stay on. */
+  function toggleAll(planId: string, on: boolean) {
+    setDraft((d) => ({ ...d, [planId]: new Set<string>(on ? [...ALWAYS_ON, ...editable] : ALWAYS_ON) }));
   }
 
   function save(acknowledge: boolean) {
@@ -87,14 +93,24 @@ export function PlanAccessMatrix({ data, canEdit }: { data: PlanAccessData; canE
           <thead className="sticky top-0 z-10 bg-card text-left text-muted-foreground">
             <tr className="border-b border-border">
               <th scope="col" className="min-w-56 px-4 py-3 text-sm font-medium">Module</th>
-              {data.plans.map((p) => (
-                <th key={p.id} scope="col" className={cn("px-4 py-3 text-center text-sm font-medium", dirty.includes(p) && "text-primary")}>
-                  <span className="block whitespace-nowrap">{p.name}</span>
-                  <span className="block text-xs font-normal text-muted-foreground">
-                    {p.isActive ? `${p.garages.length} ${p.garages.length === 1 ? "garage" : "garages"}` : "Inactive"}
-                  </span>
-                </th>
-              ))}
+              {data.plans.map((p) => {
+                const ticked = editable.filter((k) => draft[p.id]!.has(k)).length;
+                return (
+                  <th key={p.id} scope="col" className={cn("px-4 py-3 text-center text-sm font-medium", dirty.includes(p) && "text-primary")}>
+                    <span className="block whitespace-nowrap">{p.name}</span>
+                    <span className="block text-xs font-normal text-muted-foreground">
+                      {p.isActive ? `${p.garages.length} ${p.garages.length === 1 ? "garage" : "garages"}` : "Inactive"}
+                    </span>
+                    <Checkbox
+                      className="mx-auto mt-2"
+                      checked={ticked === editable.length ? true : ticked === 0 ? false : "indeterminate"}
+                      disabled={!canEdit || editable.length === 0}
+                      onCheckedChange={(v) => toggleAll(p.id, v === true)}
+                      aria-label={`All modules in ${p.name}`}
+                    />
+                  </th>
+                );
+              })}
             </tr>
           </thead>
           {groups.map((g) => (

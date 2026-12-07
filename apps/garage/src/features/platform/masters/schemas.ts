@@ -167,6 +167,14 @@ export const serviceSchema = z.object({
   .transform(({ timeUnit, ...v }) => ({ ...v, minutes: toMinutes(v.minutes, timeUnit)! }));
 export type ServiceInput = z.input<typeof serviceSchema>;
 
+/** Plans → Plan Services: tick or clear a set of services (the rows on screen) for one plan. */
+export const bulkPlanServicesSchema = z.object({
+  planId: uuid("This plan no longer exists."),
+  serviceIds: z.array(z.uuid()).min(1, "No services to change.").max(500, "Change at most 500 services at a time."),
+  enabled: z.boolean(),
+});
+export type BulkPlanServicesInput = z.input<typeof bulkPlanServicesSchema>;
+
 export const OVERRIDE_FIELDS = ["price", "minutes"] as const;
 export const bulkResetSchema = z.object({
   serviceId: uuid("Unknown service."),

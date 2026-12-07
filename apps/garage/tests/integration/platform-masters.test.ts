@@ -248,6 +248,42 @@ describe.skipIf(!url)("platform masters (integration)", () => {
     signIn();
   });
 
+  it("ticks or clears a column of the plan matrix at once", async () => {
+    const [p] = await db.insert(schema.plan).values({ code: `pmb-${stamp}`, name: T("Bulk Plan") }).returning();
+    created.plans.push(p!.id);
+    const [brake] = await db.select().from(schema.serviceMaster).where(eq(schema.serviceMaster.name, T("Brake Pads Front")));
+    const [wheel] = await db.select().from(schema.serviceMaster).where(eq(schema.serviceMaster.name, T("Wheel Balancing")));
+    const both = [brake!.id, wheel!.id];
+    const listed = async () => (await db.select({ id: schema.planService.serviceId }).from(schema.planService).where(eq(schema.planService.planId, p!.id))).map((r) => r.id);
+
+    // Super Admin with the Plans area only.
+    signIn([...ALL_MASTERS, "plans"]);
+    expect((await services.setPlanServices({ planId: p!.id, serviceIds: both, enabled: false })).ok).toBe(false);
+    signIn([...ALL_MASTERS, "plans"], "super_admin");
+    // A third active service, so clearing the first two leaves the plan something.
+    expect((await services.saveService(null, { categoryId: wheel!.categoryId, name: T("Tyre Rotation"), description: "", sacCode: "9987", price: "599", minutes: "45", taxRate: "1800", status: "active" })).ok).toBe(true);
+
+    // No list yet: ticking changes nothing, clearing gives the plan every other active service.
+    const activeCount = (await db.select({ id: schema.serviceMaster.id }).from(schema.serviceMaster).where(eq(schema.serviceMaster.status, "active"))).length;
+    expect(await services.setPlanServices({ planId: p!.id, serviceIds: both, enabled: true })).toMatchObject({ ok: true, data: { changed: 0 } });
+    expect(await listed()).toHaveLength(0);
+    expect(await services.setPlanServices({ planId: p!.id, serviceIds: both, enabled: false })).toMatchObject({ ok: true, data: { changed: 2 } });
+    expect((await listed()).length).toBe(activeCount - 2);
+    expect(await listed()).not.toContain(brake!.id);
+
+    // Ticking adds them back; repeating it is a no-op.
+    expect(await services.setPlanServices({ planId: p!.id, serviceIds: both, enabled: true })).toMatchObject({ ok: true, data: { changed: 2 } });
+    expect((await listed()).length).toBe(activeCount);
+    expect(await services.setPlanServices({ planId: p!.id, serviceIds: both, enabled: true })).toMatchObject({ ok: true, data: { changed: 0 } });
+
+    // Clearing every service on the list is refused: an empty list would mean every service again.
+    await db.delete(schema.planService).where(eq(schema.planService.planId, p!.id));
+    await db.insert(schema.planService).values(both.map((serviceId) => ({ planId: p!.id, serviceId })));
+    expect(await services.setPlanServices({ planId: p!.id, serviceIds: both, enabled: false })).toMatchObject({ ok: false, message: expect.stringMatching(/no services/) });
+    expect((await listed()).sort()).toEqual([...both].sort());
+    signIn();
+  });
+
   it("bulk reset writes only the selected garages and logs one entry per garage", async () => {
     signIn();
     const [svc] = await db.select().from(schema.serviceMaster).where(eq(schema.serviceMaster.name, T("Brake Pads Front")));
