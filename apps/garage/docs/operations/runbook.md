@@ -1,6 +1,6 @@
 # Operations runbook
 
-How CarVolf Garage runs in production and what to do when something needs attention. Hosting: **Vercel** (Next.js, Node runtime) and **Neon Postgres**. Production runs in Singapore: Neon project `carvolf-production` (`curly-unit-82079892`, `aws-ap-southeast-1`, branch `production`) with Vercel functions in `sin1` beside it, so each query takes a few milliseconds and a request from India makes one short India–Singapore round trip. It moved from US East (`lucky-mouse-08622826`, `iad1`) as recorded in [the move plan](../../../../docs/deployment/move-production-to-singapore.md). Neon has no India region, so **customer data is outside India** (roadmap P-1 stays open); don't claim Indian data residency.
+How CarVolf Garage runs in production and what to do when something needs attention. Hosting: **Vercel** (Next.js, Node runtime) and **Neon Postgres**. The target is both in India (Vercel `bom1`, Neon `aws-ap-south-1`), which keeps customer data in-country and app-to-database latency to a few milliseconds. **Since 4 Dec 2026 production runs in US East instead:** Neon project `lucky-mouse-08622826` (`aws-us-east-1`, branch `production`) with Vercel functions in `iad1` beside it, so each query stays a few milliseconds; the cost is one India–US round trip per request, and customer data is outside India until the move (roadmap P-1).
 
 Nothing here has been provisioned yet. Sections marked **To set up** are steps for the person creating the accounts.
 
@@ -11,7 +11,7 @@ Contents: [Architecture](#architecture-at-a-glance) · [Garage app and console](
 ## Architecture at a glance
 
 ```
-Browser ──HTTPS──> Vercel (sin1)                         Neon (aws-ap-southeast-1)
+Browser ──HTTPS──> Vercel (iad1; target bom1)           Neon (aws-us-east-1; target aws-ap-south-1)
                    Next.js 16 server functions  ──TLS──> pooled endpoint (PgBouncer, transaction mode)
                    - pages, server actions, route handlers        │
                    - Better Auth (sessions in our DB)             └─> Postgres primary (+ PITR history)
@@ -58,7 +58,7 @@ The garage app (`garage.carvolf.com`) and the CarVolf console are separate Verce
 | --- | --- | --- |
 | Framework preset | Next.js | Uses `npm run build` |
 | Node.js version | 22.x (or the current LTS Vercel offers; the repo needs Node 20+) | |
-| Function region | `sin1` (Singapore) | Same region as the production database. Set in `vercel.json` (`"regions"`), which overrides Settings → Functions |
+| Function region | `iad1` (US East) until production moves to India, then `bom1` (Mumbai) | Same region as the production database. Set in `vercel.json` (`"regions"`), which overrides Settings → Functions |
 | Runtime | Node.js (default). Don't switch routes to Edge: `pg` and Better Auth need Node | |
 | Fluid compute | On (default for new projects) | Instances are reused across requests, so the `pg` pool is reused too |
 | Build command | Default (`vercel-build`: migrate, then `next build`) | The garage project migrates before building; the console skips it (see [Deploying](#deploying)) |
@@ -72,7 +72,7 @@ Set these per environment (Production, Preview). Never commit values; `.env.loca
 
 | Variable | Secret | Production value | What it does |
 | --- | --- | --- | --- |
-| `DATABASE_URL` | Yes | Neon **pooled** connection string (`…-pooler.ap-southeast-1.aws.neon.tech/…?sslmode=require`) | The app's runtime connection. Pooled = PgBouncer in transaction mode, so many function instances share few Postgres connections |
+| `DATABASE_URL` | Yes | Neon **pooled** connection string (`…-pooler.ap-south-1.aws.neon.tech/…?sslmode=require`) | The app's runtime connection. Pooled = PgBouncer in transaction mode, so many function instances share few Postgres connections |
 | `DATABASE_URL_DIRECT` | Yes | Neon **direct** connection string (no `-pooler`) | Not read by the app. Used by the migration step, backups and drills (session features like `pg_dump` snapshots and advisory locks need a direct connection). Store it in the CI/secret store that runs migrations, not necessarily in Vercel |
 | `DB_POOL_MAX` | No | `5` on Vercel (default `10`) | Connections per function instance. Each Vercel instance has its own pool; keep it small and let Neon's pooler fan in. Idle connections close after 10 s |
 | `BETTER_AUTH_SECRET` | Yes | 32+ random bytes: `openssl rand -base64 32` | Signs session cookies and tokens. Rotating it signs everyone out |
@@ -93,7 +93,7 @@ Never set in production or preview: `DEV_LOGIN_AUTOFILL`, `SEED_DEMO_USERS`, `SE
 
 **To set up**
 
-1. Create a project in region **AWS Asia Pacific (Singapore), `aws-ap-southeast-1`** (Neon's closest region to India; it has none in India), Postgres 17 (or the newest major Neon offers; the migrations use nothing version-specific).
+1. Create a project in region **AWS Asia Pacific (Mumbai), `aws-ap-south-1`**, Postgres 17 (or the newest major Neon offers; the migrations use nothing version-specific).
 2. Default branch `main` = production. Create a role `cvgarage_app` that owns the schema (migrations and the app both use it today; a separate read-only `cvgarage_backup` role for backups is recommended).
 3. Copy both connection strings from the dashboard: **pooled** (host contains `-pooler`) for `DATABASE_URL`, **direct** for `DATABASE_URL_DIRECT`.
 4. Compute: start with autoscaling 0.25–2 CU. Turn **scale to zero off** for the production branch: a cold start adds ~0.5 s to the first request after idle, which a service counter notices.
@@ -188,7 +188,7 @@ Whatever the path, record the timeline in the incident notes.
 Run once, from a trusted machine, after the Neon project exists and before anyone signs in.
 
 1. Apply migrations: `DATABASE_URL="$DATABASE_URL_DIRECT" npx drizzle-kit migrate`.
-2. Load master data and create the first Super Admin. From the repository root, run `sh infrastructure/scripts/bootstrap-production-admin.sh`: it asks for the email and name, takes the production branch's direct URL from the Neon CLI (`neonctl`, signed in to the account that owns `carvolf-production`) and runs the command below. Vercel can't supply the URL: `DATABASE_URL` there is Sensitive, and `vercel env pull` returns it as `[SENSITIVE]`. By hand:
+2. Load master data and create the first Super Admin. From the repository root, run `sh infrastructure/scripts/bootstrap-production-admin.sh`: it asks for the email and name, takes the production branch's direct URL from the Neon CLI (`neonctl`, signed in to the account that owns `lucky-mouse-08622826`) and runs the command below. Vercel can't supply the URL: `DATABASE_URL` there is Sensitive, and `vercel env pull` returns it as `[SENSITIVE]`. By hand:
    ```bash
    DATABASE_URL="$DATABASE_URL_DIRECT" \
    BETTER_AUTH_SECRET="<production secret>" BETTER_AUTH_URL="https://<production domain>" NODE_ENV=production \
@@ -311,7 +311,7 @@ This is an engineering summary of where personal data lives, not legal advice. H
 | Notifications | `notification` (titles can include customer names) | |
 | Backups | Neon PITR history (7–30 days), logical dumps (35 days / 12 months) | Deleted data remains here until it ages out |
 
-All of it is in Neon, Singapore region (`aws-ap-southeast-1`), outside India. Logical dumps are planned for an India-region bucket (see [Backups](#backups-and-restore-drill)).
+All of it is in Neon, Mumbai region, and in backups in an India-region bucket.
 
 **Retention.** GST law requires invoices and the accounts behind them to be kept for 72 months from the due date of the annual return for that year (CGST Act s.36), and a company garage must keep its books of account for 8 years (Companies Act s.128). Plan on 8 years from the end of the financial year. So invoices, their lines and payments can't be deleted on request inside that period; they can be minimised. Suggested policy: service history and customer records live while the garage is a customer; after a garage leaves, export to them and delete 90 days later, keeping only GST-required invoice data. Notifications older than 1 year and sessions past expiry can be purged on a schedule (not built yet).
 
