@@ -15,7 +15,7 @@ Team `jincarvolf` (Hobby plan; on 4 Dec 2026 moved from the blocked team `carvol
 | Production variables | separate from Preview; our secrets `sensitive` | same |
 | Preview variables | only for branch `staging`, all `sensitive` except `APP_SURFACE`, `BETTER_AUTH_URL` (plain) on garage | all `sensitive` |
 | Marketplace DB variables (`DATABASE_URL`, `PGPASSWORD`, `POSTGRES_*`…) and `BLOB_READ_WRITE_TOKEN` | type **encrypted** (readable by team members) | same |
-| Region | `sin1` (from `apps/garage/vercel.json`) | `sin1` |
+| Region | `iad1` (from `apps/garage/vercel.json`) | `iad1` |
 | Headers | CSP, HSTS (`includeSubDomains` from this change), X-Frame-Options DENY, nosniff, Referrer-Policy, Permissions-Policy, COOP (from `next.config.ts`) | same code |
 | Build guard | `vercel-ignore-build.sh`: Preview builds only branch `staging` with `CARVOLF_DEPLOY=staging` | same |
 
@@ -48,4 +48,4 @@ Production and staging never share a secret or a database. Staging previews requ
 - [ ] `staging` deployed and tested on both preview hosts.
 - [ ] No new `NEXT_PUBLIC_` variable holding a secret (`grep -rho "NEXT_PUBLIC_[A-Z_]*" apps/garage/src`).
 - [ ] `curl -sI https://garage.carvolf.com | grep -i -E "content-security|strict-transport"` shows both headers.
-- [ ] `/api/health` reports the expected commit, and the deployment's function region is `sin1` (Singapore, beside the production database): the second part of the `x-vercel-id` response header.
+- [ ] `/api/health` reports the expected commit, and the deployment's function region is `iad1` (US East, beside the production database).

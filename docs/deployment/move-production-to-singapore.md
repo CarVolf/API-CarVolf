@@ -1,6 +1,8 @@
 # Moving production to Singapore
 
-Status: **plan, not started.** Written 7 Dec 2026. Nothing here has been run.
+Status: **step 1 done (empty Singapore project created); the database has not been copied.** Written 7 Dec 2026. Production still runs in US East.
+
+> On 7 Dec 2026 the `sin1` line reached `main` early through the routine `staging` → `main` release (PR #18), while the database was still in US East. Every query then crossed the Pacific and the dashboard slowed down. It was reverted to `iad1` the same day. The `sin1` change stays on branch `production-singapore` until the cutover window.
 
 Production serves users in India from US East: Neon project `lucky-mouse-08622826` (`aws-us-east-1`, branch `production`) with Vercel functions in `iad1`. Each query stays in US East, but every request makes one India–US round trip. Measured on 7 Dec 2026 from India: `x-vercel-id: bom1::iad1::…` and 0.36–0.42 s to the first byte of `/api/health`. This plan moves the database to a new Neon project in Singapore (`aws-ap-southeast-1`) and the functions to `sin1`, which brings that round trip down to roughly 30–60 ms.
 
