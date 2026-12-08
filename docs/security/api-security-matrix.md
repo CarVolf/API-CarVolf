@@ -9,7 +9,7 @@ are SameSite=Lax. "DAL" = `src/server/auth/session.ts`.
 | Route | Method | Auth / guard | Tenant scope | Rate limit | Notes |
 |---|---|---|---|---|---|
 | `/api/auth/[...all]` | GET, POST | Better Auth; per-app session policy; sign-up off in production; 9 unused endpoints disabled | n/a | per IP (sign-in 5/min, others 100/min) + per account (10 / 15 min) | Origin checked against `BETTER_AUTH_URL` |
-| `/api/health` | GET | public | none | none | Reports status and commit only |
+| `/api/health` | GET | public | none | none | Reports status, database and schema state (ok/down, ok/mismatch) and commit only |
 | `/api/cron/archive-inspection-photos` | GET | `Bearer CRON_SECRET`, constant-time, refuses when unset | all garages (system job) | Vercel Cron | Skips on console |
 | `/api/notifications`, `/api/notifications/feed` | GET | DAL (garage session) | `garageId` + own user | 120 / min per user | |
 | 17 garage CSV exports (`/(garage)/**/export`) | GET | `assertCan(module, "export")`; reports also need V on the source module | `garageId` (+ branch where the list is branch-scoped) | 20 / 10 min per user | Logged; formula-escaped (`lib/csv.ts`) |

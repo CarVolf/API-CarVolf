@@ -280,7 +280,7 @@ The order is fixed by `database-security.md`: the runtime role `carvolf_app` fir
 
 | Role | Used by | RLS |
 |---|---|---|
-| `neondb_owner` | Migrations only (`DATABASE_URL_UNPOOLED`) | Owner. `FORCE` makes it subject to RLS as well, so migrations that touch data must run as owner with RLS awareness. |
+| `neondb_owner` | Migrations only (`DATABASE_URL`, direct endpoint) | Owner. `FORCE` makes it subject to RLS as well, so migrations that touch data must run as owner with RLS awareness. |
 | `carvolf_app` | Garage app and `/api/v1` (`DATABASE_APP_URL`) | Tenant policies |
 | `carvolf_console` (new) | VolfConsole Vercel project | Platform policy (`USING (true)`). Cross-garage by design, and the separate Vercel project is what keeps it separate. |
 | `carvolf_worker` (new) | Cron, outbox drain, photo archive | Policies only on the tables it needs: `outbox_event`, `push_delivery`, `device`, `notification`, `attachment` |

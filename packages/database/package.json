@@ -7,6 +7,7 @@
     "./schema": "./src/schema/index.ts",
     "./scope": "./src/scope.ts",
     "./id": "./src/id.ts",
+    "./health": "./src/health.ts",
     "./drizzle-config": "./drizzle.config.ts"
   },
   "scripts": {

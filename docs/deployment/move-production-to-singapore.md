@@ -35,7 +35,7 @@ Don't reuse `bms-carvolf` (`dry-lake-07532364`) even though it's already in Sing
 ## Traps to avoid
 
 - **Don't use `set-production-secrets.sh` for this.** Besides `DATABASE_URL`, it generates new `BETTER_AUTH_SECRET`, `LINK_SIGNING_SECRET` and `CRON_SECRET` values. That would sign everyone out and break unused set-password links. Its prompt also still names `bms-carvolf` branch `main`, which is no longer production. Change only the database variables (step 4).
-- **Change every database variable, not just `DATABASE_URL`.** `scripts/vercel-migrate.sh` migrates through `DATABASE_URL_UNPOOLED` first, then `DATABASE_URL_DIRECT`, and only then a host derived from `DATABASE_URL`. If a stale one is left, the first build migrates the old database while the app reads the new one.
+- **Change `DATABASE_URL`, and remove every other database variable.** `scripts/vercel-migrate.sh` migrates only through `DATABASE_URL` (with `-pooler` dropped) and fails the build if `DATABASE_URL_UNPOOLED`, `DATABASE_URL_DIRECT` or `DATABASE_APP_URL` names a different database, so a stale one blocks the deploy instead of migrating the old database. Before 8 Dec 2026 it preferred `DATABASE_URL_UNPOOLED`, and that took production down.
 - **Move the functions and the database together.** With functions in `sin1` and the database still in US East, every query crosses the Pacific, which is far slower than today. The `sin1` change waits on its own branch until the window, not on `staging`, which is merged into `main` for routine releases. That's the one exception to "staging first".
 - **Avoid the cron.** `/api/cron/archive-inspection-photos` runs at 21:30 UTC (03:00 IST). Keep the window clear of it.
 

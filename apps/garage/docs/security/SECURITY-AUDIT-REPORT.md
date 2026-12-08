@@ -143,7 +143,7 @@ Sentry activates only with a DSN (production setting unconfirmed); no uptime mon
 | Path | Method | Auth | Authorisation | Tenant scope | Rate limit | Status |
 | --- | --- | --- | --- | --- | --- | --- |
 | `/api/auth/[...all]` | GET, POST | Better Auth | — | — | DB-backed per path | Pass (after SEC-02) |
-| `/api/health` | GET | None (public by design) | — | — | Platform | Pass; returns `status`, `db`, `version` only |
+| `/api/health` | GET | None (public by design) | — | — | Platform | Pass; returns `status`, `db`, `schema`, `version` only |
 | `/api/notifications` | GET | Session | Signed-in member | Own user and garage | — | Pass |
 | `/api/notifications/feed` | GET | Session | Signed-in member | Own user and garage | — | Pass |
 | `/(garage)/*/export` (15: completed, customers, delivery, estimates, parts, purchase orders, suppliers, invoices, job cards, overview, payments, QC history, RWR, staff, vehicles) | GET | Session | Module · Export | Active garage (+ branch) | 20 per 10 min per user; audited; 5,000-row cap | Pass |

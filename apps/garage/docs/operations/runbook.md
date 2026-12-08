@@ -126,7 +126,7 @@ Two environments, never mixed. `main` is production. `staging` is testing: it de
 | --- | --- |
 | Vercel builds production from `main` and a Preview from `staging`; other branches and pull requests are skipped | `scripts/vercel-ignore-build.sh` |
 | Only a project whose Preview environment for `staging` sets `CARVOLF_DEPLOY=staging` builds that branch (both projects do) | `scripts/vercel-ignore-build.sh` |
-| Staging migrations run only on the garage project's Preview build, against the staging database; the console build skips them so the two never race | `scripts/vercel-migrate.sh` |
+| Staging migrations run on both projects' Preview builds, against the staging database, one at a time under an advisory lock | `scripts/vercel-migrate.sh`, `scripts/migrate-locked.mjs` |
 | Staging uses a separate Neon branch with demo data, never production data | Preview variables scoped to the `staging` branch |
 | Only members of the Vercel team can open the Preview | Vercel Authentication (Deployment Protection) |
 
@@ -141,25 +141,28 @@ Two environments, never mixed. `main` is production. `staging` is testing: it de
 | `CARVOLF_DEPLOY` | `staging` |
 | `APP_SURFACE` | `garage` |
 | `DATABASE_URL` | Neon project `bms-carvolf`, branch `staging`, **pooled** URL |
-| `DATABASE_URL_UNPOOLED` | Same database, direct URL (for migrations) |
+| `DATABASE_URL_UNPOOLED` | Optional. If set, it must be the same host and database as `DATABASE_URL`, or the build fails. Migrations always use `DATABASE_URL` with `-pooler` dropped |
 | `BETTER_AUTH_SECRET` | A new value (`openssl rand -base64 32`), not production's |
 | `BETTER_AUTH_URL` | `https://garage-carvolf-git-staging-jincarvolf.vercel.app` |
 | `SENTRY_ENVIRONMENT` | `staging` (only if Sentry DSNs are set) |
 
 Leave `RESEND_API_KEY` unset, so testing never emails real people. Without `BLOB_READ_WRITE_TOKEN`, uploads (logos, photos) don't work on the Preview; to test them, create a separate Blob store for staging and connect it to Preview only. Vercel Cron jobs run only on production. The team is on the Hobby plan, so staging and production share one usage allowance: push `staging` in batches. Check the Preview at `/api/health`: it reports the deployed commit.
 
-**Console variables.** Project `volfconsole-carvolf`, environment **Preview**, branch **`staging`**: `CARVOLF_DEPLOY=staging`, `APP_SURFACE=console`, the same staging `DATABASE_URL` and `DATABASE_URL_UNPOOLED` as the garage Preview, its own new `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL=https://volfconsole-carvolf-git-staging-jincarvolf.vercel.app` and `GARAGE_APP_URL=https://garage-carvolf-git-staging-jincarvolf.vercel.app`. Console sign-in asks for an authenticator code, so each staging admin sets up MFA on first sign-in.
+**Console variables.** Project `volfconsole-carvolf`, environment **Preview**, branch **`staging`**: `CARVOLF_DEPLOY=staging`, `APP_SURFACE=console`, the same staging `DATABASE_URL` as the garage Preview, its own new `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL=https://volfconsole-carvolf-git-staging-jincarvolf.vercel.app` and `GARAGE_APP_URL=https://garage-carvolf-git-staging-jincarvolf.vercel.app`. Console sign-in asks for an authenticator code, so each staging admin sets up MFA on first sign-in.
 
 ## Deploying
 
-Migrations run **before** the new code serves traffic, as the first step of the garage project's production build (`vercel-build` → `scripts/vercel-migrate.sh` → `next build`). The app never migrates itself at runtime (cold starts racing to migrate and partial failures mid-request are avoided). A failed migration fails the build, so the previous deployment keeps serving.
+Migrations run **before** the new code serves traffic, as the first step of each project's production build (`vercel-build` → `scripts/vercel-migrate.sh` → `next build`). The app never migrates itself at runtime (cold starts racing to migrate and partial failures mid-request are avoided). A failed migration fails the build, so the previous deployment keeps serving.
 
 ### Routine deploy
 
 1. Merge to `main`. Vercel builds; CI runs typecheck, lint and tests.
-2. The garage project's production build applies any new file in `drizzle/` before `next build` (look for `migrate:` lines in the build log). It connects with Neon's direct URL: `DATABASE_URL_UNPOOLED` (set by the Neon integration) or `DATABASE_URL_DIRECT`, else the pooled `DATABASE_URL` with `-pooler` dropped from the host. The console project's build skips it (`APP_SURFACE=console`), so the two builds never race. `drizzle-kit migrate` applies pending files in order, each in a transaction, and records them in `drizzle.__drizzle_migrations`.
-3. The production deployment goes live once the build passes.
-4. Watch Sentry and `/api/health` for 15 minutes.
+2. Each project's production build applies any new file in `drizzle/` before `next build` (look for `migrate:` lines in the build log). It always migrates the database the app reads: `DATABASE_URL` with `-pooler` dropped from the host (Neon's direct endpoint). If `DATABASE_URL_UNPOOLED`, `DATABASE_URL_DIRECT` or `DATABASE_APP_URL` names a different host or database, the build fails before migrating: on 8 Dec 2026 a Neon store attached in Vercel set `DATABASE_URL_UNPOOLED` to another project, the build migrated that one, and production returned 500 to everyone signed in until the migrations were applied by hand. `drizzle-kit migrate` applies pending files in order, each in a transaction, and records them in `drizzle.__drizzle_migrations`.
+3. Both projects migrate, because on the Hobby plan Vercel runs their builds one after the other, console first: a console build that skipped migrating went live on the old schema. `scripts/migrate-locked.mjs` holds a Postgres advisory lock around `drizzle-kit migrate`, so overlapping builds wait for each other and the second finds nothing pending. `scripts/check-schema-current.mjs` then confirms the database has the newest migration in this commit's journal, or fails the build.
+4. The production deployment goes live once the build passes.
+5. Watch Sentry and `/api/health` for 15 minutes. `/api/health` returns 503 with `schema: "mismatch"` if the code declares an auth-table column the database lacks.
+
+Don't attach a Vercel storage integration (Neon, Postgres) to either project: it adds a `DATABASE_URL_*` set for its own database. The build now refuses that, but the variables also put that store's credentials into production.
 
 To migrate by hand (a fix outside a deploy, or a build that couldn't reach the database), run `sh scripts/migrate-production.sh` in the `CarVolf` folder on a trusted machine. It asks for the direct URL without showing it and refuses pooled or local URLs.
 

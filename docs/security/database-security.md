@@ -10,7 +10,7 @@ store. Inspected read-only on 3 Dec 2026.
 | Branches | `main` (production, `br-dry-dawn-bitg87f8`, Vercel production branch: delete blocked by Neon) and `staging` (`br-withered-bar-bijyfama`, created from `main` **with data**, 2 minutes after `main`) |
 | Branch protection | `main`: **not protected** |
 | Roles | One: `neondb_owner` (password). Used by the running app **and** by migrations |
-| Connection | App: pooled `DATABASE_URL`. Migrations: direct `DATABASE_URL_UNPOOLED` (`scripts/vercel-migrate.sh`). TLS forced to `sslmode=verify-full` in code |
+| Connection | App: pooled `DATABASE_URL`. Migrations: `DATABASE_URL` with `-pooler` dropped, i.e. the same database through its direct endpoint (`scripts/vercel-migrate.sh`, which fails the build if `DATABASE_URL_UNPOOLED`, `DATABASE_URL_DIRECT` or `DATABASE_APP_URL` names another database). TLS forced to `sslmode=verify-full` in code |
 | Credentials | Only in Vercel variables (production) and gitignored `.env.local`. Never in the browser bundle (no `NEXT_PUBLIC_` database variable) |
 | Queries | Drizzle, parameterised; one `sql.raw` with constant identifiers |
 | Sensitive columns | Passwords (scrypt hashes, `account.password`), TOTP secrets and backup codes (encrypted, `two_factor`), invite tokens (SHA-256 only), salaries, customer phone/email/address. No card or bank data |
@@ -21,7 +21,7 @@ store. Inspected read-only on 3 Dec 2026.
 
 | Role | Used by | Can |
 |---|---|---|
-| `neondb_owner` | migrations (`DATABASE_URL_UNPOOLED`), the bootstrap script, people doing maintenance | everything |
+| `neondb_owner` | migrations (`DATABASE_URL`, direct endpoint), the bootstrap script, people doing maintenance | everything |
 | `carvolf_app` (new) | the running app (`DATABASE_APP_URL`) | SELECT/INSERT/UPDATE/DELETE on app tables; INSERT only on `activity_log` and `security_event`; no DDL, no grants, nothing in the `drizzle` schema |
 | read-only (optional, later) | reporting | SELECT |
 
