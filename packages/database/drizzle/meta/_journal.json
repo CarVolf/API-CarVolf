@@ -281,6 +281,13 @@
       "when": 1796703088877,
       "tag": "0039_outbox_and_push",
       "breakpoints": true
+    },
+    {
+      "idx": 40,
+      "version": "7",
+      "when": 1796713616791,
+      "tag": "0040_garage_brand_color",
+      "breakpoints": true
     }
   ]
 }
