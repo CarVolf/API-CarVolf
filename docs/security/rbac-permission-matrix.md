@@ -370,6 +370,19 @@ Same rights as the web's Job Cards pages; no role, right or module changes.
 | `POST /api/v1/job-cards/{id}/start`, `/pause`, `/resume`, `/complete` | `job_sheets/edit` (403 before the action runs), then the web's server action | The workflow's status rules answer 409 with their reason. |
 | `PATCH /api/v1/job-cards/{id}/tasks/{taskId}` | `job_sheets/edit`, then `updateTask` | |
 
+#### Dashboard endpoints (8 Dec 2026, not released)
+
+Same rights as the web's Overview, Payments and Parts Catalogue pages; no role, right or module changes. All read-only, active branch only.
+
+| Endpoint | Check | Notes |
+|---|---|---|
+| `GET /api/v1/overview` | `dashboard/view` | Pending Payments only with `payments/view` and Recent Activity (garage-wide log) only with `seesAllBranches`, as the web page. |
+| `GET /api/v1/payments` | `payments/view` | `collectionsOverview` runs `requireModule("payments")` again. |
+| `GET /api/v1/payments/outstanding` | `payments/view` | No search parameter; customer phone numbers and the payables list are left out. |
+| `GET /api/v1/parts` | `inventory/view` | Purchase price, HSN and tax rate are left out. |
+
+Tests: `tests/unit/mobile-api-dashboards.test.ts`.
+
 #### Delivery and gate endpoints (8 Dec 2026, not released)
 
 Same rights as the web's Delivery list and `/delivery/gate`; no role, right or module changes.
