@@ -1,0 +1,262 @@
+import { createHash, createHmac } from "node:crypto";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { drizzle } from "drizzle-orm/node-postgres";
+import { and, eq, like } from "drizzle-orm";
+import { Pool } from "pg";
+import * as schema from "@bms-carvolf/database/schema";
+
+/*
+ * The CarVolf Console app's sign-in and first reads (docs/architecture/console-mobile-api.md, sections
+ * 3 and 11), through the real route handlers, the real Better Auth (bearer and two-factor plugins,
+ * auth.ts hooks) and the real DAL against the test database. Only Next's request headers and cookie
+ * jar, cacheLife and the per-IP/per-person rate limits are faked; the per-account sign-in limit and
+ * the two-factor plugin's own limits run for real.
+ */
+const current = vi.hoisted(() => ({ headers: new Headers(), deleted: [] as string[] }));
+vi.mock("next/headers", () => ({
+  headers: async () => current.headers,
+  cookies: async () => ({ get: () => undefined, getAll: () => [], has: () => false, set: () => undefined, delete: (name: string) => void current.deleted.push(name) }),
+}));
+vi.mock("next/cache", () => ({ cacheLife: () => undefined, cacheTag: () => undefined }));
+vi.mock("@/server/rate-limit", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/server/rate-limit")>()),
+  limitByIp: async () => ({ allowed: true }),
+  limitByUser: async () => ({ allowed: true }),
+}));
+
+const url = process.env.TEST_DATABASE_URL;
+const saved = { surface: process.env.APP_SURFACE, flag: process.env.CONSOLE_API_ENABLED };
+
+/** RFC 6238 TOTP (SHA-1, 30 s, 6 digits), as any authenticator app computes it. */
+function totp(base32Secret: string, at = Date.now()): string {
+  const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
+  let bits = "";
+  for (const c of base32Secret.replace(/=+$/, "").toUpperCase()) bits += alphabet.indexOf(c).toString(2).padStart(5, "0");
+  const key = Buffer.from(bits.match(/.{8}/g)!.map((b) => parseInt(b, 2)));
+  const counter = Buffer.alloc(8);
+  counter.writeBigUInt64BE(BigInt(Math.floor(at / 1000 / 30)));
+  const h = createHmac("sha1", key).update(counter).digest();
+  const o = h[h.length - 1]! & 0xf;
+  return String((h.readUInt32BE(o) & 0x7fffffff) % 1_000_000).padStart(6, "0");
+}
+
+type Json = { data?: Record<string, unknown> & { [k: string]: unknown }; error?: { code: string; message: string } };
+type Handler = (request: Request, route: { params: Promise<Record<string, string>> }) => Promise<Response>;
+
+describe.skipIf(!url)("console app API: two-step sign-in and first reads (integration)", () => {
+  const pool = new Pool({ connectionString: url, max: 1 });
+  const db = drizzle(pool, { schema, casing: "snake_case" });
+  const stamp = Date.now().toString().slice(-8);
+  const email = `capi-${stamp}@example.test`;
+  const password = `Console-api-${stamp}`;
+  const staffEmail = `capi-staff-${stamp}@example.test`;
+  let userId = "";
+  let staffUserId = "";
+  let garageId = "";
+  let secret = "";
+  let backupCodes: string[] = [];
+  let auth: (typeof import("@/server/auth/auth"))["auth"];
+  const routes = {} as Record<"signIn" | "totp" | "backup" | "signOut" | "me" | "overview" | "search" | "garage", Handler>;
+
+  /** One request through a real route handler, as the phone sends it. */
+  async function send(handler: Handler, init: { method?: string; path: string; body?: unknown; token?: string; headers?: Record<string, string>; params?: Record<string, string> }) {
+    const h = new Headers({ "user-agent": "CarVolfConsole/1.0 (Android)", "x-forwarded-for": "203.0.113.7", ...init.headers });
+    if (init.token) h.set("authorization", `Bearer ${init.token}`);
+    if (init.body !== undefined) h.set("content-type", "application/json");
+    current.headers = h;
+    current.deleted = [];
+    const res = await handler(new Request(`http://localhost:3000/api/console/v1${init.path}`, { method: init.method ?? "POST", headers: h, body: init.body === undefined ? undefined : JSON.stringify(init.body) }), { params: Promise.resolve(init.params ?? {}) });
+    return { status: res.status, headers: res.headers, json: (await res.json()) as Json };
+  }
+  const signIn = (pw = password, who = email) => send(routes.signIn, { path: "/auth/sign-in", body: { email: who, password: pw } });
+  /** The per-account sign-in limit (10 in 15 minutes, auth.ts) is real here; these tests sign in more often than that. */
+  const resetAccountLimit = () => db.delete(schema.rateLimit).where(like(schema.rateLimit.key, `%${createHash("sha256").update(email, "utf8").digest("hex").slice(0, 40)}%`));
+  const challengeOf = async () => {
+    await resetAccountLimit();
+    const res = await signIn();
+    expect(res.status, JSON.stringify(res.json)).toBe(200);
+    return res.json.data!.challenge as string;
+  };
+  const sessions = () => db.select({ id: schema.session.id, app: schema.session.app }).from(schema.session).where(eq(schema.session.userId, userId));
+  const events = async () => db.select({ event: schema.securityEvent.event, detail: schema.securityEvent.detail }).from(schema.securityEvent).where(eq(schema.securityEvent.userId, userId));
+
+  beforeAll(async () => {
+    process.env.APP_SURFACE = "console";
+    process.env.CONSOLE_API_ENABLED = "true";
+    ({ auth } = await import("@/server/auth/auth"));
+    routes.signIn = (await import("@/app/api/console/v1/auth/sign-in/route")).POST as Handler;
+    routes.totp = (await import("@/app/api/console/v1/auth/two-factor/totp/route")).POST as Handler;
+    routes.backup = (await import("@/app/api/console/v1/auth/two-factor/backup-code/route")).POST as Handler;
+    routes.signOut = (await import("@/app/api/console/v1/auth/sign-out/route")).POST as Handler;
+    routes.me = (await import("@/app/api/console/v1/me/route")).GET as Handler;
+    routes.overview = (await import("@/app/api/console/v1/overview/route")).GET as Handler;
+    routes.search = (await import("@/app/api/console/v1/garages/search/route")).POST as Handler;
+    routes.garage = (await import("@/app/api/console/v1/garages/[id]/route")).GET as Handler;
+
+    userId = (await auth.api.signUpEmail({ body: { email, password, name: "Console App Admin" }, headers: new Headers() })).user.id;
+    staffUserId = (await auth.api.signUpEmail({ body: { email: staffEmail, password, name: "Garage Staff Only" }, headers: new Headers() })).user.id;
+    await db.delete(schema.session).where(eq(schema.session.userId, userId));
+    await db.insert(schema.platformAdmin).values({ userId, role: "super_admin", status: "active", areas: [] });
+    const [g] = await db.insert(schema.garage).values({ code: `CAPI${stamp}`, name: `Console API Test Garage ${stamp}`, status: "active" }).returning();
+    garageId = g!.id;
+    await db.insert(schema.branch).values({ garageId, code: "MAIN", name: "Main", isPrimary: true });
+  });
+
+  afterAll(async () => {
+    for (const [k, v] of [["APP_SURFACE", saved.surface], ["CONSOLE_API_ENABLED", saved.flag]] as const) {
+      if (v === undefined) delete process.env[k];
+      else process.env[k] = v;
+    }
+    await db.delete(schema.branch).where(eq(schema.branch.garageId, garageId));
+    await db.delete(schema.garage).where(eq(schema.garage.id, garageId));
+    await resetAccountLimit();
+    for (const id of [userId, staffUserId]) {
+      await db.delete(schema.securityEvent).where(eq(schema.securityEvent.userId, id));
+      await db.delete(schema.platformAdmin).where(eq(schema.platformAdmin.userId, id));
+      await db.delete(schema.user).where(eq(schema.user.id, id));
+    }
+    await pool.end();
+  });
+
+  it("refuses an account without two-step sign-in, and leaves no session behind", async () => {
+    const res = await signIn();
+    expect(res.status).toBe(403);
+    expect(res.json.error?.code).toBe("mfa_setup_required");
+    expect(await sessions()).toEqual([]);
+  });
+
+  it("refuses a wrong password, and garage staff who aren't console admins", async () => {
+    expect((await signIn("wrong-password")).json.error?.code).toBe("invalid_credentials");
+    const staff = await signIn(password, staffEmail);
+    expect(staff.status).toBe(403);
+    expect(staff.json.error?.code).toBe("forbidden");
+  });
+
+  it("(set-up on the web, as the admin would do it)", async () => {
+    const cookie = { value: "" };
+    const take = (res: Response) => {
+      cookie.value = res.headers.getSetCookie().map((c) => c.split(";")[0]).join("; ");
+      return res;
+    };
+    take(await auth.api.signInEmail({ body: { email, password }, headers: new Headers(), asResponse: true }));
+    const enable = await auth.api.enableTwoFactor({ body: { password }, headers: new Headers({ cookie: cookie.value }) });
+    if (enable.method !== "totp") throw new Error("expected an authenticator (TOTP) set-up");
+    secret = new URL(enable.totpURI).searchParams.get("secret")!;
+    backupCodes = enable.backupCodes;
+    await auth.api.verifyTOTP({ body: { code: totp(secret) }, headers: new Headers({ cookie: cookie.value }) });
+    await db.delete(schema.session).where(eq(schema.session.userId, userId));
+  });
+
+  it("password, then challenge, then code: a console token that opens /me", async () => {
+    await resetAccountLimit();
+    const step = await signIn();
+    expect(step.status).toBe(200);
+    expect(step.json.data).toMatchObject({ twoFactorRequired: true, methods: ["totp", "backup_code"] });
+    expect(typeof step.json.data!.challenge).toBe("string");
+    // No session until the code, and the challenge cookie never leaves for a browser.
+    expect(await sessions()).toEqual([]);
+    expect(current.deleted.some((n) => n.endsWith("two_factor"))).toBe(true);
+
+    const wrong = await send(routes.totp, { path: "/auth/two-factor/totp", body: { challenge: step.json.data!.challenge, code: totp(secret, Date.now() - 10 * 60_000) } });
+    expect(wrong.status).toBe(401);
+    expect(wrong.json.error?.code).toBe("invalid_code");
+
+    const done = await send(routes.totp, { path: "/auth/two-factor/totp", body: { challenge: step.json.data!.challenge, code: totp(secret), trustDevice: true } });
+    expect(done.status, JSON.stringify(done.json)).toBe(200);
+    const token = done.json.data!.token as string;
+    expect(token).toMatch(/\./); // signed
+    expect(done.json.data!.user).toMatchObject({ id: userId, email });
+    expect(Date.parse(done.json.data!.absoluteExpiresAt as string) - Date.now()).toBeGreaterThan(11 * 3_600_000);
+    expect(await sessions()).toEqual([{ id: expect.any(String), app: "console" }]);
+
+    const me = await send(routes.me, { method: "GET", path: "/me", token });
+    expect(me.status, JSON.stringify(me.json)).toBe(200);
+    expect(me.json.data).toMatchObject({ user: { id: userId }, platform: { role: "super_admin" } });
+    expect((me.json.data!.platform as { areas: string[] }).areas).toContain("garages");
+    expect(me.headers.get("cache-control")).toBe("private, no-store");
+
+    // The trail: challenge, a wrong code and the sign-in, each marked as the app's.
+    const trail = await events();
+    for (const event of ["mfa_challenge", "mfa_failed", "sign_in"]) expect(trail.find((e) => e.event === event)?.detail, event).toMatchObject({ client: "console_app" });
+    expect(trail.some((e) => e.event === "sign_in" && (e.detail as { mfa?: string } | null)?.mfa === "totp")).toBe(true);
+    // The refused sign-in before set-up is on the trail too.
+    expect(trail.find((e) => e.event === "sign_in_refused")?.detail).toMatchObject({ reason: "mfa_setup_required", client: "console_app" });
+    // trustDevice in the body is ignored: no trusted device exists for this person.
+    expect(await db.select().from(schema.verification).where(and(eq(schema.verification.value, userId), like(schema.verification.identifier, "trust-device-%")))).toEqual([]);
+  });
+
+  it("a challenge works once", async () => {
+    const challenge = await challengeOf();
+    expect((await send(routes.totp, { path: "/auth/two-factor/totp", body: { challenge, code: totp(secret) } })).status).toBe(200);
+    const again = await send(routes.totp, { path: "/auth/two-factor/totp", body: { challenge, code: totp(secret) } });
+    expect(again.json.error?.code).toBe("challenge_expired");
+    const forged = await send(routes.totp, { path: "/auth/two-factor/totp", body: { challenge: "x; better-auth.session_token=y", code: "123456" } });
+    expect(forged.json.error?.code).toBe("challenge_expired");
+  });
+
+  it("a backup code works once", async () => {
+    const code = backupCodes[0]!;
+    const first = await send(routes.backup, { path: "/auth/two-factor/backup-code", body: { challenge: await challengeOf(), code } });
+    expect(first.status, JSON.stringify(first.json)).toBe(200);
+    const second = await send(routes.backup, { path: "/auth/two-factor/backup-code", body: { challenge: await challengeOf(), code } });
+    expect(second.json.error?.code).toBe("invalid_code");
+    expect((await events()).some((e) => e.event === "mfa_backup_code_used")).toBe(true);
+  });
+
+  it("reads the overview and garages with the token, and never with a cookie", async () => {
+    const challenge = await challengeOf();
+    const token = (await send(routes.totp, { path: "/auth/two-factor/totp", body: { challenge, code: totp(secret) } })).json.data!.token as string;
+
+    const overview = await send(routes.overview, { method: "GET", path: "/overview", token });
+    expect(overview.status, JSON.stringify(overview.json)).toBe(200);
+    expect(overview.json.data!.garages).toBeTruthy();
+
+    const list = await send(routes.search, { path: "/garages/search", token, body: { q: `CAPI${stamp}`, withSummary: true } });
+    expect(list.status, JSON.stringify(list.json)).toBe(200);
+    const items = list.json.data!.items as { id: string; code: string; ownerName: string | null }[];
+    expect(items.map((i) => i.id)).toEqual([garageId]);
+    expect(items[0]).not.toHaveProperty("ownerEmail");
+    expect(list.json.data!.stats).toBeTruthy();
+
+    const one = await send(routes.garage, { method: "GET", path: `/garages/${garageId}`, token, params: { id: garageId } });
+    expect(one.status, JSON.stringify(one.json)).toBe(200);
+    expect(one.json.data).toMatchObject({ id: garageId, code: `CAPI${stamp}`, branches: [{ code: "MAIN", isPrimary: true }] });
+    const missing = await send(routes.garage, { method: "GET", path: "/garages/0190a3f0-0000-7000-8000-000000000009", token, params: { id: "0190a3f0-0000-7000-8000-000000000009" } });
+    expect(missing.status).toBe(404);
+
+    // The same session as a cookie, no bearer: refused.
+    const cookieOnly = await send(routes.me, { method: "GET", path: "/me", headers: { cookie: `better-auth.session_token=${token}` } });
+    expect(cookieOnly.status).toBe(401);
+
+    // An Admin without the garages area: /me works, garages don't.
+    await db.update(schema.platformAdmin).set({ role: "admin", areas: ["plans"] }).where(eq(schema.platformAdmin.userId, userId));
+    expect((await send(routes.me, { method: "GET", path: "/me", token })).status).toBe(200);
+    expect((await send(routes.search, { path: "/garages/search", token, body: {} })).status).toBe(403);
+    expect((await send(routes.garage, { method: "GET", path: `/garages/${garageId}`, token, params: { id: garageId } })).status).toBe(403);
+    // Disabled: the next call fails.
+    await db.update(schema.platformAdmin).set({ status: "disabled" }).where(eq(schema.platformAdmin.userId, userId));
+    expect((await send(routes.me, { method: "GET", path: "/me", token })).status).toBe(403);
+    await db.update(schema.platformAdmin).set({ role: "super_admin", areas: [], status: "active" }).where(eq(schema.platformAdmin.userId, userId));
+  });
+
+  it("signs out this session only; the token stops working", async () => {
+    const tokens: string[] = [];
+    for (let i = 0; i < 2; i++) {
+      const challenge = await challengeOf();
+      tokens.push((await send(routes.totp, { path: "/auth/two-factor/totp", body: { challenge, code: totp(secret) } })).json.data!.token as string);
+    }
+    expect((await send(routes.signOut, { path: "/auth/sign-out", token: tokens[0] })).status).toBe(200);
+    expect((await send(routes.me, { method: "GET", path: "/me", token: tokens[0] })).status).toBe(401);
+    expect((await send(routes.me, { method: "GET", path: "/me", token: tokens[1] })).status).toBe(200);
+  });
+
+  it("locks the code check after five wrong codes in a row", async () => {
+    let last = { status: 0, json: {} as Json, headers: new Headers() };
+    for (let i = 0; i < 6; i++) {
+      last = await send(routes.totp, { path: "/auth/two-factor/totp", body: { challenge: await challengeOf(), code: "000000" } });
+    }
+    expect(last.status).toBe(429);
+    expect(last.json.error?.code).toBe("mfa_locked");
+    expect(last.headers.get("retry-after")).toBe("900");
+  });
+});

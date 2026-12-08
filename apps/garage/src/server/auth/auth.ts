@@ -7,7 +7,7 @@ import { deleteSessionCookie } from "better-auth/cookies";
 import { nextCookies } from "better-auth/next-js";
 import { bearer, twoFactor } from "better-auth/plugins";
 import { and, eq, isNull } from "drizzle-orm";
-import { env } from "@/env";
+import { consoleApiEnabled, env } from "@/env";
 import { lazyObject } from "@/lib/lazy";
 import { appSurface, signInRefusal } from "@bms-carvolf/authorization/surface";
 import { sessionPolicy } from "@bms-carvolf/authorization/session-policy";
@@ -237,13 +237,13 @@ function createAuth() {
           ]
         : []),
       /*
-       * The mobile app's sign-in (docs/architecture/mobile-api-v1.md): a request with
-       * "Authorization: Bearer <token>" is read as that session. Only signed tokens are accepted, and
-       * only the garage app takes them: the console stays cookie-only. Tokens are handed out by
-       * POST /api/v1/auth/sign-in alone; the browser's auth route strips the plugin's set-auth-token
-       * header, so page scripts never see a session token.
+       * The mobile apps' sign-in (docs/architecture/mobile-api-v1.md, console-mobile-api.md): a
+       * request with "Authorization: Bearer <token>" is read as that session. Only signed tokens are
+       * accepted. The console takes them only while CONSOLE_API_ENABLED is on; otherwise it stays
+       * cookie-only. Tokens are handed out by the API's sign-in routes alone; the browser's auth
+       * route strips the plugin's set-auth-token header, so page scripts never see a session token.
        */
-      ...(appSurface() === "console" ? [] : [bearer({ requireSignature: true })]),
+      ...(appSurface() === "console" && !consoleApiEnabled() ? [] : [bearer({ requireSignature: true })]),
       nextCookies(), // must stay last
     ],
   });

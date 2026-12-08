@@ -1,6 +1,8 @@
 # Console mobile API (design)
 
-Status: proposal, 8 Dec 2026. Nothing is built. Open questions are in section 13.
+Status: phase 1 and the garages reads are built (8 Dec 2026), not released. Decisions are in section 13.
+
+**Built in `apps/garage`, not `apps/volfconsole` (option B in section 2).** Production must serve the app before ADR 0001 phase 4, and production's console runs `apps/garage`. That also settles the security precondition in section 2: the API wraps the console rules production runs today, not `apps/volfconsole`'s older copies. The routes live in `apps/garage/src/app/api/console/v1` behind `consoleRoute` (`src/server/api/console-handler.ts`) and move to `apps/volfconsole` with the rest of the console in phase 4. Built so far: the sign-in steps, `/me`, `/overview`, `POST /garages/search` and `GET /garages/{id}` (read only). `X-App-Version` / `426 upgrade_required` and the OpenAPI document (section 10) are not built yet.
 
 CarVolf Console (`com.carvolf.volfconsole`, the Kotlin Multiplatform app in `CarVolf Code/CarVolf-Console App`) is an Android app for CarVolf Super Admins and Admins. Its client calls provisional paths (`api/v1/auth/sign-in`, `api/v1/auth/sign-out`, `api/v1/me`) on `https://volfconsole.carvolf.com`, and `http://10.0.2.2:6001` in debug builds. Port 6001 is the `apps/volfconsole` dev server. No server answers those paths today, so every area in the app shows "Not Connected Yet".
 
@@ -373,7 +375,19 @@ Modelled on `apps/volfconsole/tests/integration/platform-*.test.ts` (real Postgr
 5. **Rollback:** set `CONSOLE_API_ENABLED` off and redeploy. Every route answers 404 and `bearer()` is off again. The web console is untouched: the browser auth route only loses a header it never used.
 6. **Monitoring:** Sentry for 5xx; the `api.request` log line per route; an alert on more than 2% 5xx over 15 minutes, and on `mfa_failed` or `sign_in_throttled` spikes with `client = console_app`.
 
-## 13. Open questions
+## 13. Decisions (8 Dec 2026)
+
+1. **Serving app:** `apps/garage` on the console surface (option B), so the app can reach production before phase 4.
+2. **Session lifetime:** unchanged. 30 minutes idle, 12 hours absolute.
+3. **Invites and password links:** off the phone (not asked again; section 5 stands).
+4. **`console_api_write`:** added. Every API write records it, with the route pattern and status.
+5. **Master deletes:** not part of the first slice, so not decided yet. They're settled before the masters endpoints are built.
+6. **Two-step set-up on the phone:** stays on the web.
+
+First slice: sign-in with the code step, `/me`, `/overview`, and the garages list and detail, read only.
+
+The questions as first asked:
+
 
 1. **Serving app and production timing.** This design builds the API in `apps/volfconsole` (option A), so it reaches production only after ADR 0001 phase 4 moves the console project there. Is that acceptable, or does the app need production sooner, which means option B and building in `apps/garage` first?
 2. **Session lifetime on the phone.** The phone keeps the console's 30 minutes idle and 12 hours absolute, so admins enter a code at least daily. Keep that, or define a separate, still-bounded mobile policy (for example 8 hours idle, 7 days absolute)? The second needs its own session tag and an RBAC matrix change.

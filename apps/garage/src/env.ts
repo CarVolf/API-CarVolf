@@ -72,6 +72,12 @@ export const envSchema = z
      * every /api/v1 route answers 404, which is also the rollback.
      */
     MOBILE_API_ENABLED: optional.pipe(z.enum(["true", "false"], { message: 'Use "true" or "false".' }).optional()),
+    /**
+     * Turns on the CarVolf Console app's API (/api/console/v1, docs/architecture/console-mobile-api.md)
+     * and, on the console, bearer tokens. Off unless "true": every route answers 404 and the console
+     * stays cookie-only, which is also the rollback.
+     */
+    CONSOLE_API_ENABLED: optional.pipe(z.enum(["true", "false"], { message: 'Use "true" or "false".' }).optional()),
     // Development helpers, read here only so production can refuse them.
     DEV_LOGIN_AUTOFILL: optional,
     SEED_DEMO_USERS: optional,
@@ -113,6 +119,11 @@ export function parseEnv(source: Record<string, string | undefined>): Env {
 }
 
 export const env: Env = lazyObject(() => parseEnv(process.env));
+
+/** Whether /api/console/v1 (the CarVolf Console app's API) answers, and the console accepts bearer tokens. */
+export function consoleApiEnabled(): boolean {
+  return env.CONSOLE_API_ENABLED === "true";
+}
 
 /** Whether /api/v1 (the mobile app's API) answers at all. */
 export function mobileApiEnabled(): boolean {

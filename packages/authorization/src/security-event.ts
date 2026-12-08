@@ -31,6 +31,8 @@ export const SECURITY_EVENTS = [
   "support_closed",
   /** A Super Admin cleared someone's two-step sign-in (lost phone); they set it up again at next sign-in. */
   "mfa_reset",
+  /** A change made through the CarVolf Console app's API (route pattern and status; never a body). */
+  "console_api_write",
 ] as const;
 export type SecurityEventKind = (typeof SECURITY_EVENTS)[number];
 

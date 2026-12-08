@@ -50,6 +50,11 @@ export const envSchema = z
      */
     GARAGE_APP_URL: optional.pipe(z.url().optional()),
     // Development helpers, read here only so production can refuse them.
+    /**
+     * Turns on bearer tokens for the CarVolf Console app's API (docs/architecture/console-mobile-api.md).
+     * The API's routes are served by apps/garage on the console surface for now; off unless "true".
+     */
+    CONSOLE_API_ENABLED: optional.pipe(z.enum(["true", "false"], { message: 'Use "true" or "false".' }).optional()),
     DEV_LOGIN_AUTOFILL: optional,
     SEED_DEMO_USERS: optional,
   })
@@ -90,6 +95,11 @@ export function parseEnv(source: Record<string, string | undefined>): Env {
 }
 
 export const env: Env = lazyObject(() => parseEnv(process.env));
+
+/** Whether the console accepts bearer tokens (the CarVolf Console app's API). */
+export function consoleApiEnabled(): boolean {
+  return env.CONSOLE_API_ENABLED === "true";
+}
 
 /** The garage app's public address: links for garages must open there, even when the console creates them. */
 export function garageAppUrl(): string {
