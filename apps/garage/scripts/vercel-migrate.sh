@@ -1,11 +1,10 @@
 #!/bin/sh
 # Runs before `next build` on Vercel (package.json "vercel-build"). It applies pending migrations
-# (drizzle/) so the database is ready before the new code goes live, on two kinds of build only:
-# - production (VERCEL_ENV=production) of branch main: the production database. A production build
-#   of any other branch fails here, before touching the database (vercel-ignore-build.sh skips it first);
-# - staging: a Preview build of the staging branch whose environment sets
-#   CARVOLF_DEPLOY=staging, which points DATABASE_URL at the staging database.
-# Every other build skips. A failed migration fails the build, so the previous deployment keeps serving.
+# (drizzle/) so the database is ready before the new code goes live, on production builds
+# (VERCEL_ENV=production) of branch main only: the production database. A production build of any
+# other branch fails here, before touching the database (vercel-ignore-build.sh skips it first).
+# Every other build skips, staging included: it is no longer deployed (since 8 Dec 2026).
+# A failed migration fails the build, so the previous deployment keeps serving.
 #
 # Connection: always the database the app reads at runtime, DATABASE_URL, with "-pooler" dropped
 # from the host (Neon's direct endpoint). DATABASE_URL_UNPOOLED, DATABASE_URL_DIRECT and
@@ -27,10 +26,8 @@ if [ "${VERCEL_ENV:-}" = "production" ] && [ "${VERCEL_GIT_COMMIT_REF:-}" = "mai
 elif [ "${VERCEL_ENV:-}" = "production" ]; then
   echo "migrate: production build of branch ${VERCEL_GIT_COMMIT_REF:-unset}, not main; refusing to touch the production database" >&2
   exit 1
-elif [ "${VERCEL_ENV:-}" = "preview" ] && [ "${VERCEL_GIT_COMMIT_REF:-}" = "staging" ] && [ "${CARVOLF_DEPLOY:-}" = "staging" ]; then
-  target=staging
 else
-  echo "migrate: not production or the staging branch (VERCEL_ENV=${VERCEL_ENV:-unset}), skipping"
+  echo "migrate: not a production build of main (VERCEL_ENV=${VERCEL_ENV:-unset}), skipping"
   exit 0
 fi
 

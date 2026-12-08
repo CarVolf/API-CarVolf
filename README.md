@@ -135,24 +135,24 @@ Postgres integration tests run when `TEST_DATABASE_URL` is set. Point it at a th
 
 ## Branches and environments
 
-There are exactly two long-lived branches, one per environment:
+`main` is the only deployed branch. Staging is no longer deployed (since 8 Dec 2026); the `staging` branch and its Neon database are kept but unused.
 
 | Branch | Environment | Host | Database |
 |---|---|---|---|
-| `staging` | Testing | Vercel Previews of both projects (runbook → Staging), or your machine (`pnpm dev`) | Neon `bms-carvolf` branch `staging`, or a local database |
-| `main` | Production | Vercel (team `jincarvolf`): `garage-carvolf`, `volfconsole-carvolf` | Neon `bms-carvolf`, branch `main` |
+| `main` | Production | Vercel (team `jincarvolf`): `garage-carvolf`, `volfconsole-carvolf` | Neon `lucky-mouse-08622826`, branch `production` |
+| any other | Your machine (`pnpm dev`) and CI | not deployed | a local database |
 
 The workflow:
 
-1. Commit and push to `staging`.
-2. Test it on the staging Previews (garage and console) or locally.
-3. Merge `staging` into `main` with a pull request to release.
+1. Work on a branch and test it locally (`pnpm dev`).
+2. Open a pull request into `main`; CI runs on it.
+3. Merge it to release.
 
-Vercel builds production from `main` and a Preview from `staging`; other branches and pull requests are skipped (guard in `apps/garage/scripts/vercel-ignore-build.sh`). Each app rebuilds only when its folder, a shared package or the workspace files change (`infrastructure/scripts/app-changed.sh`).
+Vercel builds production from `main` only; every other branch, `staging` included, and every pull request is skipped (guard in `apps/garage/scripts/vercel-ignore-build.sh`). Each app rebuilds only when its folder, a shared package or the workspace files change (`infrastructure/scripts/app-changed.sh`).
 
 ## CI
 
-GitHub Actions (`.github/workflows/ci.yml`) runs on every pull request and on pushes to `main` and `staging`:
+GitHub Actions (`.github/workflows/ci.yml`) runs on every pull request and on pushes to `main`:
 
 - **garage** and **volfconsole**, each against a throwaway Postgres 17: typecheck, lint, design rules, migrations, tests and a production build.
 - **shared packages**: package typecheck and tests, migration history check, and a check that the schema matches the committed migrations.

@@ -1,15 +1,10 @@
 #!/bin/sh
 # Vercel "Ignored Build Step" (vercel.json → ignoreCommand). Exit 1 builds, exit 0 skips.
-# Two things build, and nothing else:
-# - production: the main branch (VERCEL_ENV=production and VERCEL_GIT_COMMIT_REF=main), on both
-#   projects. Vercel can make another branch's push a production build (it did on 4 Dec 2026, for
-#   a new project's first deployment); that build is skipped, and so is a CLI deploy with no branch;
-# - staging: Preview builds of the staging branch, only on a project whose Preview
-#   environment for that branch sets CARVOLF_DEPLOY=staging (both garage-carvolf and
-#   volfconsole-carvolf, which also builds apps/garage). That environment points at the
-#   staging database (Neon branch staging), never production. Delete the variable on a
-#   project to stop hosting its staging.
-# Any other preview (pull requests, other branches) is skipped: it would get no database.
+# Only production builds: the main branch (VERCEL_ENV=production and VERCEL_GIT_COMMIT_REF=main), on
+# both projects. Vercel can make another branch's push a production build (it did on 4 Dec 2026, for
+# a new project's first deployment); that build is skipped, and so is a CLI deploy with no branch.
+# Every preview is skipped, the staging branch included: staging is no longer deployed (since
+# 8 Dec 2026), whatever CARVOLF_DEPLOY says. Test on your machine (`pnpm dev`) and in CI instead.
 # A build then happens only when apps/garage, a shared package or the workspace files changed
 # (infrastructure/scripts/app-changed.sh), or when the same commit is redeployed on purpose.
 echo "ignore-build: VERCEL_ENV=${VERCEL_ENV:-unset} VERCEL_GIT_COMMIT_REF=${VERCEL_GIT_COMMIT_REF:-unset} CARVOLF_DEPLOY=${CARVOLF_DEPLOY:-unset}"
@@ -18,10 +13,8 @@ if [ "${VERCEL_ENV:-}" = "production" ] && [ "${VERCEL_GIT_COMMIT_REF:-}" = "mai
 elif [ "${VERCEL_ENV:-}" = "production" ]; then
   echo "ignore-build: production build of branch ${VERCEL_GIT_COMMIT_REF:-unset}, not main; skipping"
   exit 0
-elif [ "${VERCEL_ENV:-}" = "preview" ] && [ "${VERCEL_GIT_COMMIT_REF:-}" = "staging" ] && [ "${CARVOLF_DEPLOY:-}" = "staging" ]; then
-  kind=staging
 else
-  echo "ignore-build: neither production nor the staging branch on a staging-enabled project, skipping"
+  echo "ignore-build: not a production build of main, skipping (staging is no longer deployed)"
   exit 0
 fi
 # A redeploy of the commit already deployed (Vercel's Redeploy, `vercel redeploy`) is someone
