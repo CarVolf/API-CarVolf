@@ -12,6 +12,7 @@ import { AddInventoryItemButton, INVENTORY_TYPE_LABELS, InventoryItemsTable } fr
 import { INVENTORY_TYPES } from "@/features/platform/masters/schemas";
 import { parseListParams } from "@/lib/list-params";
 import { requirePlatform } from "@/server/auth/session";
+import { DeleteAllButton } from "@/features/platform/masters/delete-all-ui";
 
 export const metadata: Metadata = { title: "Inventory Master" };
 
@@ -29,7 +30,10 @@ export default async function InventoryMasterPage({ searchParams }: PageProps<"/
         title="Inventory Master"
         description={`${formatNumber(stats.items)} items (${formatNumber(stats.active)} active) · imported by ${formatNumber(stats.garages)} ${stats.garages === 1 ? "garage" : "garages"}. Garages import active items into their Parts Catalogue and set their own price and stock.`}
       />
-      <PartInventoryTabs actions={<AddInventoryItemButton options={options} />} />
+      <PartInventoryTabs actions={<>
+          <DeleteAllButton kind="inventory" />
+          <AddInventoryItemButton options={options} />
+        </>} />
       <TabsRow
         filters={
           <TableToolbar inline placeholder="Part number, name, brand or HSN">

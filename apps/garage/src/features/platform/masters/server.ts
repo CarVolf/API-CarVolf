@@ -30,7 +30,7 @@ export async function lockMaster(tx: Tx, key: string) {
   await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`master:${key}`}))`);
 }
 
-function pgCode(err: unknown): string | undefined {
+export function pgCode(err: unknown): string | undefined {
   let e: unknown = err;
   for (let i = 0; i < 3 && e && typeof e === "object"; i++) {
     const code = (e as { code?: unknown }).code;

@@ -99,10 +99,10 @@ garage, set by a Super Admin.
 | Pending Approvals | ✓ | ✓ | — |
 | Plans | ✓ | view | every change: save/delete plan, add-ons, plan access, plan services |
 | Garage Features | ✓ | ✓ | — |
-| Vehicle Master | ✓ | ✓ | delete make/model/variant (force delete); add, edit and delete fuel types, transmissions and segments (Options tabs, since 3 Dec 2026; an option in use can't be deleted by anyone) |
-| Service Master | ✓ | ✓ | delete service, offer services on plans |
-| Locations | ✓ | ✓ | delete state/city |
-| Parts Master | ✓ | ✓ | delete brand/category |
+| Vehicle Master | ✓ | ✓ | delete make/model/variant (force delete); Delete All on makes, models, variants and each option list (options in use stay); add, edit and delete fuel types, transmissions and segments (Options tabs, since 3 Dec 2026; an option in use can't be deleted by anyone) |
+| Service Master | ✓ | ✓ | delete service, offer services on plans; Delete All services and categories; Delete All facilities |
+| Locations | ✓ | ✓ | delete state/city; Delete All states and cities (states on invoices stay) |
+| Parts Master (Inventory Master sidebar entry) | ✓ | ✓ | delete brand/category; Delete All part categories, brands or Inventory Master items |
 | Admin Users | ✓ | view | invite, resend invite, update, enable/disable admins |
 | Branding | ✓ | ✓ (text) | upload/remove brand assets |
 | Console settings (departments, payment methods, tax/document/alert defaults, console roles, test email) | ✓ | ✗ | all |

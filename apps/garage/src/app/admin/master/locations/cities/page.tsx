@@ -12,6 +12,7 @@ import { UrlComboboxFilter } from "@/features/platform/masters/ui-kit";
 import { parseListParams } from "@/lib/list-params";
 import { requirePlatform } from "@/server/auth/session";
 import { LOCATION_TABS, locationSummary } from "../tabs";
+import { DeleteAllButton } from "@/features/platform/masters/delete-all-ui";
 
 export const metadata: Metadata = { title: "Cities" };
 
@@ -27,7 +28,10 @@ export default async function CitiesPage({ searchParams }: PageProps<"/admin/mas
   return (
     <>
       <PageHeader title="Locations" description={locationSummary(stats)} />
-      <MasterTabs actions={<AddLocationButton kind="city" states={states} defaultStateId={stateId} />} />
+      <MasterTabs actions={<>
+          <DeleteAllButton kind="cities" />
+          <AddLocationButton kind="city" states={states} defaultStateId={stateId} />
+        </>} />
       <TabsRow
         filters={
           <TableToolbar inline placeholder="City name">

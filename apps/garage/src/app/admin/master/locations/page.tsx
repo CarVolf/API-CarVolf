@@ -12,6 +12,7 @@ import { AddLocationButton, StatesTable } from "@/features/platform/masters/loca
 import { parseListParams } from "@/lib/list-params";
 import { requirePlatform } from "@/server/auth/session";
 import { LOCATION_TABS, locationSummary } from "./tabs";
+import { DeleteAllButton } from "@/features/platform/masters/delete-all-ui";
 
 export const metadata: Metadata = { title: "Locations" };
 
@@ -25,7 +26,10 @@ export default async function StatesPage({ searchParams }: PageProps<"/admin/mas
   return (
     <>
       <PageHeader title="Locations" description={locationSummary(stats)} />
-      <MasterTabs actions={<AddLocationButton kind="state" states={[]} />} />
+      <MasterTabs actions={<>
+          <DeleteAllButton kind="states" />
+          <AddLocationButton kind="state" states={[]} />
+        </>} />
       <TabsRow
         filters={
           <TableToolbar inline placeholder="Name, RTO code or GST code">
