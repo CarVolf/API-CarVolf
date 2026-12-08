@@ -271,8 +271,7 @@ const rupees = z
   .refine((v) => v === "" || RUPEES.test(v), "Enter an amount in rupees, e.g. 1250 or 1250.50.")
   .transform((v) => (v === "" ? null : Math.round(Number(v) * 100)));
 
-export const inventoryItemSchema = z
-  .object({
+const inventoryItemFields = z.object({
     /** Empty on a new item: the server numbers it (CV- + category prefix + next number, e.g. CV-FIL-001). */
     partNumber: z
       .string()
@@ -306,7 +305,18 @@ export const inventoryItemSchema = z
     modelIds: z.array(z.uuid()).max(100, "Pick up to 100 models."),
     isActive: z.boolean(),
     description: optionalText(1000, "Keep the description under 1,000 characters."),
-  })
+});
+
+const priceRule = <T extends { mrp: number | null; sellingPrice: number | null }>(v: T) => v.mrp === null || v.sellingPrice === null || v.sellingPrice <= v.mrp;
+const PRICE_RULE = { path: ["sellingPrice"], message: "Suggested price can't be more than MRP." };
+
+export const inventoryItemSchema = inventoryItemFields
   .refine((v) => v.isUniversal || v.modelIds.length > 0, { path: ["modelIds"], message: "Pick the models this item fits, or mark it universal." })
-  .refine((v) => v.mrp === null || v.sellingPrice === null || v.sellingPrice <= v.mrp, { path: ["sellingPrice"], message: "Suggested price can't be more than MRP." });
+  .refine(priceRule, PRICE_RULE);
 export type InventoryItemInput = z.input<typeof inventoryItemSchema>;
+
+/**
+ * An import row updating an existing item: a blank Fits Models keeps the fits it has, so the
+ * fits-or-universal rule is checked by the import only for new items.
+ */
+export const inventoryItemUpdateSchema = inventoryItemFields.refine(priceRule, PRICE_RULE);

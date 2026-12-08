@@ -54,54 +54,70 @@ function changedFields(before: Record<string, unknown>, next: Record<string, unk
   return { prev, after };
 }
 
+export type SaveSpec = {
+  table: MasterTable;
+  entityType: string;
+  noun: string;
+  id: string | null;
+  values: Record<string, unknown>;
+  label: string;
+  /** What the audit entry records on create, when `values` holds SQL expressions. */
+  audit?: Record<string, unknown>;
+  /** Field errors when the values clash with another row (checked under the lock). */
+  conflict?: (tx: Tx) => Promise<Record<string, string[] | undefined> | null>;
+  /**
+   * Saves rows that belong to this one (a service's part types) in the same transaction.
+   * Returns what changed for the audit entry, or null when nothing did.
+   */
+  children?: (tx: Tx, id: string) => Promise<Record<string, unknown> | null>;
+  tag?: string;
+};
+
+export type SaveOutcome =
+  | { created: string }
+  | { updated: string }
+  | { unchanged: string }
+  | { fieldErrors: Record<string, string[]> }
+  | { missing: true };
+
 /**
- * Create or update one master row: lock, duplicate check, write and audit in one
- * transaction, then expire the garage-side cache tag so forms see the change.
+ * Create or update one master row inside the caller's transaction: lock, duplicate check, write
+ * and audit. A single save (saveMaster) and an import (import-engine.ts) both run through it.
  */
-export async function saveMaster(
-  ctx: PlatformContext,
-  spec: {
-    table: MasterTable;
-    entityType: string;
-    noun: string;
-    id: string | null;
-    values: Record<string, unknown>;
-    label: string;
-    /** What the audit entry records on create, when `values` holds SQL expressions. */
-    audit?: Record<string, unknown>;
-    /** Field errors when the values clash with another row (checked under the lock). */
-    conflict?: (tx: Tx) => Promise<Record<string, string[] | undefined> | null>;
-    /**
-     * Saves rows that belong to this one (a service's part types) in the same transaction.
-     * Returns what changed for the audit entry, or null when nothing did.
-     */
-    children?: (tx: Tx, id: string) => Promise<Record<string, unknown> | null>;
-    tag?: string;
-  },
-): Promise<ActionResult<{ id: string }>> {
+export async function saveMasterIn(tx: Tx, ctx: PlatformContext, spec: SaveSpec): Promise<SaveOutcome> {
+  if (spec.id && !UUID_RE.test(spec.id)) return { missing: true };
+  await lockMaster(tx, spec.entityType);
+  const clash = spec.conflict ? await spec.conflict(tx) : null;
+  if (clash) {
+    const fieldErrors = Object.fromEntries(Object.entries(clash).filter((e): e is [string, string[]] => Boolean(e[1])));
+    if (Object.keys(fieldErrors).length) return { fieldErrors };
+  }
+  if (spec.id) {
+    const [before] = await tx.select().from(spec.table).where(eq(spec.table.id, spec.id)).for("update");
+    if (!before) return { missing: true };
+    const { prev, after } = changedFields(before as Record<string, unknown>, spec.values);
+    if (Object.keys(after).length) await tx.update(spec.table).set(spec.values as never).where(eq(spec.table.id, spec.id));
+    const childChange = spec.children ? await spec.children(tx, spec.id) : null;
+    if (Object.keys(after).length === 0 && !childChange) return { unchanged: spec.id };
+    await logPlatformActivity(tx, ctx, null, { action: "update", entityType: spec.entityType, entityId: spec.id, summary: `Updated ${spec.noun} ${spec.label}`, before: prev, after: { ...after, ...childChange } });
+    return { updated: spec.id };
+  }
+  const [row] = await tx.insert(spec.table).values(spec.values as never).returning({ id: spec.table.id });
+  const id = String((row as { id: unknown }).id);
+  const childChange = spec.children ? await spec.children(tx, id) : null;
+  await logPlatformActivity(tx, ctx, null, { action: "create", entityType: spec.entityType, entityId: id, summary: `Added ${spec.noun} ${spec.label}`, after: { ...(spec.audit ?? spec.values), ...childChange } });
+  return { created: id };
+}
+
+/**
+ * Create or update one master row in its own transaction, then expire the garage-side cache tag
+ * so forms see the change.
+ */
+export async function saveMaster(ctx: PlatformContext, spec: SaveSpec): Promise<ActionResult<{ id: string }>> {
   if (spec.id && !UUID_RE.test(spec.id)) return { ok: false, message: `This ${spec.noun} no longer exists.` };
-  let outcome: { id: string } | { fieldErrors: Record<string, string[]> } | { missing: true } | { unchanged: string };
+  let outcome: SaveOutcome;
   try {
-    outcome = await db.transaction(async (tx) => {
-      await lockMaster(tx, spec.entityType);
-      const clash = spec.conflict ? await spec.conflict(tx) : null;
-      if (clash) return { fieldErrors: Object.fromEntries(Object.entries(clash).filter((e): e is [string, string[]] => Boolean(e[1]))) };
-      if (spec.id) {
-        const [before] = await tx.select().from(spec.table).where(eq(spec.table.id, spec.id)).for("update");
-        if (!before) return { missing: true as const };
-        const { prev, after } = changedFields(before as Record<string, unknown>, spec.values);
-        if (Object.keys(after).length) await tx.update(spec.table).set(spec.values as never).where(eq(spec.table.id, spec.id));
-        const childChange = spec.children ? await spec.children(tx, spec.id) : null;
-        if (Object.keys(after).length === 0 && !childChange) return { unchanged: spec.id };
-        await logPlatformActivity(tx, ctx, null, { action: "update", entityType: spec.entityType, entityId: spec.id, summary: `Updated ${spec.noun} ${spec.label}`, before: prev, after: { ...after, ...childChange } });
-        return { id: spec.id };
-      }
-      const [row] = await tx.insert(spec.table).values(spec.values as never).returning({ id: spec.table.id });
-      const id = String((row as { id: unknown }).id);
-      const childChange = spec.children ? await spec.children(tx, id) : null;
-      await logPlatformActivity(tx, ctx, null, { action: "create", entityType: spec.entityType, entityId: id, summary: `Added ${spec.noun} ${spec.label}`, after: { ...(spec.audit ?? spec.values), ...childChange } });
-      return { id };
-    });
+    outcome = await db.transaction((tx) => saveMasterIn(tx, ctx, spec));
   } catch (err) {
     if (pgCode(err) === "23505") return { ok: false, message: `This ${spec.noun} already exists.` };
     if (pgCode(err) === "23503") return { ok: false, message: "A linked record no longer exists. Refresh and try again." };
@@ -112,7 +128,9 @@ export async function saveMaster(
   if ("unchanged" in outcome) return { ok: true, data: { id: outcome.unchanged }, message: "No changes to save." };
   if (spec.tag) updateTag(spec.tag);
   const capital = spec.noun.charAt(0).toUpperCase() + spec.noun.slice(1);
-  return { ok: true, data: { id: outcome.id }, message: spec.id ? `${capital} updated.` : `${capital} ${spec.label} added.` };
+  return "updated" in outcome
+    ? { ok: true, data: { id: outcome.updated }, message: `${capital} updated.` }
+    : { ok: true, data: { id: outcome.created }, message: `${capital} ${spec.label} added.` };
 }
 
 /** Delete one unused master row. `inUse` explains why it can't go (checked with the row locked). */

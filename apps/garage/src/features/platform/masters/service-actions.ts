@@ -1,21 +1,19 @@
 "use server";
 
 import { syncAllGarageCopies, syncGarageCopies } from "./garage-sync";
-import { and, asc, eq, inArray, ne, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, sql } from "drizzle-orm";
 import { db } from "@/server/db";
-import { garage, garageService, partCategoryMaster, plan, planService, serviceCategory, serviceMaster, serviceMasterPart } from "@bms-carvolf/database/schema";
+import { garage, garageService, plan, planService, serviceCategory, serviceMaster } from "@bms-carvolf/database/schema";
 import { assertPlatform } from "@/server/auth/session";
 import { logPlatformActivity } from "@/server/platform-audit";
 import { fieldErrorsFrom, type ActionResult } from "@/lib/action";
 import { formatINR } from "@bms-carvolf/utils/format";
-import { fromMilli, toMilli } from "@/lib/quantity";
-import type { Tx } from "@/server/db/types";
 import { countOf, deleteMaster, lockMaster, plural, refused, saveMaster, UUID_RE } from "./server";
+import { serviceCategorySpec, serviceSpec } from "./master-specs";
 import {
   bulkPlanServicesSchema,
   bulkResetSchema,
   categorySchema,
-  rupeesInputToPaise,
   serviceSchema,
   type BulkPlanServicesInput,
   type BulkResetInput,
@@ -34,32 +32,7 @@ export async function saveServiceCategory(id: string | null, input: CategoryInpu
   }
   const parsed = categorySchema.safeParse(input);
   if (!parsed.success) return { ok: false, message: "Check the highlighted fields.", fieldErrors: fieldErrorsFrom(parsed.error) };
-  const v = parsed.data;
-  return saveMaster(ctx, {
-    table: serviceCategory,
-    entityType: "service_category",
-    noun: "category",
-    id,
-    // New categories go to the end of the list.
-    values: id ? { name: v.name } : { name: v.name, sortOrder: sql`coalesce((select max(${serviceCategory.sortOrder}) + 1 from ${serviceCategory}), 0)` },
-    label: v.name,
-    audit: { name: v.name },
-    // A rename carries into every garage's copy of the category's services (garage-sync.ts).
-    children: async (tx, categoryId) => {
-      if (!id) return null;
-      const rows = await tx.select({ id: serviceMaster.id }).from(serviceMaster).where(eq(serviceMaster.categoryId, categoryId));
-      const synced = await syncGarageCopies(tx, rows.map((r) => r.id));
-      return synced.updated || synced.added ? { garagesUpdated: synced.updated, garagesAdded: synced.added } : null;
-    },
-    conflict: async (tx) => {
-      const [dup] = await tx
-        .select({ id: serviceCategory.id })
-        .from(serviceCategory)
-        .where(and(sql`lower(${serviceCategory.name}) = lower(${v.name})`, id && UUID_RE.test(id) ? ne(serviceCategory.id, id) : undefined))
-        .limit(1);
-      return dup ? { name: [`${v.name} already exists.`] } : null;
-    },
-  });
+  return saveMaster(ctx, serviceCategorySpec(id, parsed.data));
 }
 
 export async function deleteServiceCategory(id: string): Promise<ActionResult> {
@@ -131,71 +104,10 @@ export async function saveService(id: string | null, input: ServiceInput): Promi
   }
   const parsed = serviceSchema.safeParse(input);
   if (!parsed.success) return { ok: false, message: "Check the highlighted fields.", fieldErrors: fieldErrorsFrom(parsed.error) };
-  const v = parsed.data;
-  const values = {
-    categoryId: v.categoryId,
-    name: v.name,
-    description: v.description,
-    sacCode: v.sacCode,
-    defaultPrice: rupeesInputToPaise(v.price),
-    defaultMinutes: Number(v.minutes),
-    taxRate: v.taxRate,
-    status: v.status,
-  };
-  return saveMaster(ctx, {
-    table: serviceMaster,
-    entityType: "service_master",
-    noun: "service",
-    id,
-    // A new service goes to the end of its category's drag order.
-    values: id ? values : { ...values, sortOrder: sql`(select coalesce(max(${serviceMaster.sortOrder}) + 1, 0) from ${serviceMaster} where ${serviceMaster.categoryId} = ${v.categoryId})` },
-    audit: values,
-    label: v.name,
-    children: async (tx, serviceId) => {
-      const parts = await replaceServiceParts(tx, serviceId, v.parts);
-      // Every garage's copy follows the master (garage-sync.ts).
-      const synced = await syncGarageCopies(tx, [serviceId]);
-      const garages = synced.updated || synced.added ? { garagesUpdated: synced.updated, garagesAdded: synced.added } : null;
-      return parts || garages ? { ...parts, ...garages } : null;
-    },
-    conflict: async (tx) => {
-      const cats = v.parts.map((p) => p.partCategoryId);
-      if (cats.length) {
-        const found = await tx.select({ id: partCategoryMaster.id }).from(partCategoryMaster).where(inArray(partCategoryMaster.id, cats));
-        if (found.length !== new Set(cats).size) return { parts: ["A part type no longer exists. Choose again."] };
-      }
-      const [cat] = await tx.select({ id: serviceCategory.id }).from(serviceCategory).where(eq(serviceCategory.id, v.categoryId));
-      if (!cat) return { categoryId: ["This category no longer exists."] };
-      const [dup] = await tx
-        .select({ id: serviceMaster.id })
-        .from(serviceMaster)
-        .where(
-          and(
-            eq(serviceMaster.categoryId, v.categoryId),
-            sql`lower(${serviceMaster.name}) = lower(${v.name})`,
-            id && UUID_RE.test(id) ? ne(serviceMaster.id, id) : undefined,
-          ),
-        )
-        .limit(1);
-      return dup ? { name: [`This category already has ${v.name}.`] } : null;
-    },
-  });
+  return saveMaster(ctx, serviceSpec(id, parsed.data));
 }
 
 /** `force`: Super Admin deletes it even though garages use it (they keep their own copy). */
-/** Replace a master service's part types; returns the change for the audit entry, or null. */
-async function replaceServiceParts(tx: Tx, serviceId: string, parts: { partCategoryId: string; quantity: string }[]) {
-  const before = await tx
-    .select({ partCategoryId: serviceMasterPart.partCategoryId, quantity: serviceMasterPart.quantity })
-    .from(serviceMasterPart)
-    .where(eq(serviceMasterPart.serviceId, serviceId))
-    .orderBy(asc(serviceMasterPart.sortOrder));
-  const key = (rows: { partCategoryId: string; quantity: string }[]) => rows.map((r) => `${r.partCategoryId}:${fromMilli(toMilli(r.quantity))}`).join(",");
-  if (key(before) === key(parts)) return null;
-  await tx.delete(serviceMasterPart).where(eq(serviceMasterPart.serviceId, serviceId));
-  if (parts.length) await tx.insert(serviceMasterPart).values(parts.map((p, i) => ({ serviceId, partCategoryId: p.partCategoryId, quantity: fromMilli(toMilli(p.quantity)), sortOrder: i })));
-  return { parts: parts.map((p) => ({ partCategoryId: p.partCategoryId, quantity: p.quantity })) };
-}
 
 export async function deleteService(id: string, force = false): Promise<ActionResult> {
   let ctx;

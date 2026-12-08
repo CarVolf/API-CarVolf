@@ -12,6 +12,10 @@ import { vehicleMasterStats } from "@/features/platform/masters/vehicle-queries"
 import { requirePlatform } from "@/server/auth/session";
 import { VEHICLE_TABS, vehicleSummary } from "../../tabs";
 import { DeleteAllButton } from "@/features/platform/masters/delete-all-ui";
+import { ImportButton } from "@/features/platform/masters/import-ui";
+
+/** Imports run every row of a file in one server action (up to 2,000 rows). */
+export const maxDuration = 300;
 
 export const metadata: Metadata = { title: "Vehicle Master" };
 
@@ -29,6 +33,7 @@ export default async function VehicleOptionsPage({ params }: PageProps<"/admin/m
       <MasterTabs actions={superAdmin ? (
           <>
             <DeleteAllButton kind={k} />
+            <ImportButton kind={k} />
             <AddVehicleOptionButton kind={k} />
           </>
         ) : undefined} />

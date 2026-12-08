@@ -17,6 +17,10 @@ import { requirePlatform } from "@/server/auth/session";
 import { VEHICLE_TABS, vehicleSummary } from "../tabs";
 import { masterStatus } from "@/config/status";
 import { DeleteAllButton } from "@/features/platform/masters/delete-all-ui";
+import { ImportButton } from "@/features/platform/masters/import-ui";
+
+/** Imports run every row of a file in one server action (up to 2,000 rows). */
+export const maxDuration = 300;
 
 export const metadata: Metadata = { title: "Vehicle Variants" };
 
@@ -36,6 +40,7 @@ export default async function VariantsPage({ searchParams }: PageProps<"/admin/m
       <PageHeader title="Vehicle Master" description={vehicleSummary(stats)} />
       <MasterTabs actions={<>
           <DeleteAllButton kind="variants" />
+          <ImportButton kind="variants" />
           <AddVehicleMasterButton kind="variant" pickers={pickers} defaultParentId={modelId} />
         </>} />
       <TabsRow

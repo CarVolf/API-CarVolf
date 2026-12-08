@@ -13,6 +13,10 @@ import { parseListParams } from "@/lib/list-params";
 import { requirePlatform } from "@/server/auth/session";
 import { LOCATION_TABS, locationSummary } from "../tabs";
 import { DeleteAllButton } from "@/features/platform/masters/delete-all-ui";
+import { ImportButton } from "@/features/platform/masters/import-ui";
+
+/** Imports run every row of a file in one server action (up to 2,000 rows). */
+export const maxDuration = 300;
 
 export const metadata: Metadata = { title: "Cities" };
 
@@ -30,6 +34,7 @@ export default async function CitiesPage({ searchParams }: PageProps<"/admin/mas
       <PageHeader title="Locations" description={locationSummary(stats)} />
       <MasterTabs actions={<>
           <DeleteAllButton kind="cities" />
+          <ImportButton kind="cities" />
           <AddLocationButton kind="city" states={states} defaultStateId={stateId} />
         </>} />
       <TabsRow

@@ -1,10 +1,11 @@
 "use server";
 
-import { and, eq, ne, or, sql } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { branch, city, customer, invoice, state } from "@bms-carvolf/database/schema";
 import { assertPlatform } from "@/server/auth/session";
 import { fieldErrorsFrom, type ActionResult } from "@/lib/action";
-import { countOf, deleteMaster, MASTER_TAGS, plural, refused, saveMaster, UUID_RE } from "./server";
+import { countOf, deleteMaster, MASTER_TAGS, plural, refused, saveMaster } from "./server";
+import { citySpec, stateSpec } from "./master-specs";
 import { citySchema, stateSchema, type CityInput, type StateInput } from "./schemas";
 
 export async function saveState(id: string | null, input: StateInput): Promise<ActionResult<{ id: string }>> {
@@ -16,34 +17,7 @@ export async function saveState(id: string | null, input: StateInput): Promise<A
   }
   const parsed = stateSchema.safeParse(input);
   if (!parsed.success) return { ok: false, message: "Check the highlighted fields.", fieldErrors: fieldErrorsFrom(parsed.error) };
-  const v = parsed.data;
-  return saveMaster(ctx, {
-    table: state,
-    entityType: "state",
-    noun: "state",
-    id,
-    values: v,
-    label: v.name,
-    tag: MASTER_TAGS.locations,
-    conflict: async (tx) => {
-      const others = await tx
-        .select({ name: state.name, code: state.code, gstCode: state.gstCode })
-        .from(state)
-        .where(
-          and(
-            or(sql`lower(${state.name}) = lower(${v.name})`, eq(state.code, v.code), eq(state.gstCode, v.gstCode)),
-            id && UUID_RE.test(id) ? ne(state.id, id) : undefined,
-          ),
-        );
-      const errors: Record<string, string[]> = {};
-      for (const o of others) {
-        if (o.name.toLowerCase() === v.name.toLowerCase()) errors.name = [`${o.name} is already in the list.`];
-        if (o.code === v.code) errors.code = [`${o.name} already uses ${v.code}.`];
-        if (o.gstCode === v.gstCode) errors.gstCode = [`${o.name} already uses GST code ${v.gstCode}.`];
-      }
-      return Object.keys(errors).length ? errors : null;
-    },
-  });
+  return saveMaster(ctx, stateSpec(id, parsed.data));
 }
 
 /** `force`: Super Admin deletes it even though garages use it (they keep their own copy). */
@@ -91,26 +65,7 @@ export async function saveCity(id: string | null, input: CityInput): Promise<Act
   }
   const parsed = citySchema.safeParse(input);
   if (!parsed.success) return { ok: false, message: "Check the highlighted fields.", fieldErrors: fieldErrorsFrom(parsed.error) };
-  const v = parsed.data;
-  return saveMaster(ctx, {
-    table: city,
-    entityType: "city",
-    noun: "city",
-    id,
-    values: v,
-    label: v.name,
-    tag: MASTER_TAGS.locations,
-    conflict: async (tx) => {
-      const [st] = await tx.select({ name: state.name }).from(state).where(eq(state.id, v.stateId));
-      if (!st) return { stateId: ["This state no longer exists."] };
-      const [dup] = await tx
-        .select({ id: city.id })
-        .from(city)
-        .where(and(eq(city.stateId, v.stateId), sql`lower(${city.name}) = lower(${v.name})`, id && UUID_RE.test(id) ? ne(city.id, id) : undefined))
-        .limit(1);
-      return dup ? { name: [`${st.name} already has ${v.name}.`] } : null;
-    },
-  });
+  return saveMaster(ctx, citySpec(id, parsed.data));
 }
 
 /** `force`: Super Admin deletes it even though garages use it (they keep their own copy). */
