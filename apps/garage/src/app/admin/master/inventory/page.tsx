@@ -13,6 +13,7 @@ import { INVENTORY_TYPES } from "@/features/platform/masters/schemas";
 import { parseListParams } from "@/lib/list-params";
 import { requirePlatform } from "@/server/auth/session";
 import { DeleteAllButton } from "@/features/platform/masters/delete-all-ui";
+import { ImportButton } from "@/features/platform/masters/import-ui";
 
 export const metadata: Metadata = { title: "Inventory Master" };
 
@@ -32,6 +33,7 @@ export default async function InventoryMasterPage({ searchParams }: PageProps<"/
       />
       <PartInventoryTabs actions={<>
           <DeleteAllButton kind="inventory" />
+          <ImportButton kind="inventory" />
           <AddInventoryItemButton options={options} />
         </>} />
       <TabsRow

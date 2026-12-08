@@ -108,6 +108,12 @@ garage, set by a Super Admin.
 | Console settings (departments, payment methods, tax/document/alert defaults, console roles, test email) | ✓ | ✗ | all |
 | "Open Garage" (support mode) | ✓ | ✗ | all |
 
+Master imports (since 8 Dec 2026): the Import button on a master list takes a CSV or Excel file and
+adds or updates rows with the same right as adding and editing that list, checked on the server
+(fuel types, transmissions, segments and facilities: Super Admin only, as for their Add). An import
+never deletes or renames; any row with an error stops the whole import. Download Current List
+(`/admin/master/export/<kind>`) needs only the list's area, like the other console exports.
+
 An Admin with no areas assigned can open nothing (deny by default). Super Admins get every area
 automatically.
 

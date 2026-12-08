@@ -16,6 +16,7 @@ import { requirePlatform } from "@/server/auth/session";
 import { VEHICLE_TABS, vehicleSummary } from "../tabs";
 import { masterStatus } from "@/config/status";
 import { DeleteAllButton } from "@/features/platform/masters/delete-all-ui";
+import { ImportButton } from "@/features/platform/masters/import-ui";
 
 export const metadata: Metadata = { title: "Vehicle Models" };
 
@@ -34,6 +35,7 @@ export default async function ModelsPage({ searchParams }: PageProps<"/admin/mas
       <PageHeader title="Vehicle Master" description={vehicleSummary(stats)} />
       <MasterTabs actions={<>
           <DeleteAllButton kind="models" />
+          <ImportButton kind="models" />
           <AddVehicleMasterButton kind="model" pickers={pickers} defaultParentId={makeId} />
         </>} />
       <TabsRow

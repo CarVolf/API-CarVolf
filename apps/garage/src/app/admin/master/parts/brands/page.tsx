@@ -13,6 +13,7 @@ import { parseListParams } from "@/lib/list-params";
 import { requirePlatform } from "@/server/auth/session";
 import { PARTS_TABS, partsSummary } from "../tabs";
 import { DeleteAllButton } from "@/features/platform/masters/delete-all-ui";
+import { ImportButton } from "@/features/platform/masters/import-ui";
 
 export const metadata: Metadata = { title: "Part Brands" };
 
@@ -27,6 +28,7 @@ export default async function PartBrandsPage({ searchParams }: PageProps<"/admin
       <PageHeader title="Parts Master" description={partsSummary(stats)} />
       <PartInventoryTabs actions={<>
           <DeleteAllButton kind="partBrands" />
+          <ImportButton kind="partBrands" />
           <AddPartsMasterButton kind="brand" />
         </>} />
       <TabsRow
