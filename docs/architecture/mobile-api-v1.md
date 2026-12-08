@@ -128,6 +128,17 @@ Read endpoints call the existing `queries.ts` functions after `assertCan(module,
 |---|---|---|
 | `GET /home` | `overview/queries.pendingQueue`, the person's attendance for today, job cards assigned to them | `dashboard/view` |
 
+### Dashboards (read-only)
+
+For the app's Dashboard, Payments and Inventory tabs, at the chosen branch. Money is integer paise.
+
+| Method and path | Source | Permission |
+|---|---|---|
+| `GET /overview?period=` | `overview/queries`: `headline`, `ratingSummary`, `revenueSeries`, `engineerPerformance`; `pendingQueue` only with `payments/view`, `recentActivity` only when the person sees every branch (as the web page) | `dashboard/view` |
+| `GET /payments?period=month\|last_month\|fy` | `payments/queries.collectionsOverview` | `payments/view` |
+| `GET /payments/outstanding?age=&page=&size=` | `payments/queries.listOutstanding`, without search, phone numbers or the per-customer payables | `payments/view` |
+| `GET /parts?q=&stock=&category=&page=&size=` | `inventory/parts/queries.listParts` and the categories from `partFilterOptions`, without purchase price, HSN or tax rate | `inventory/view` |
+
 ### Check-in and jobs
 
 | Method and path | Source | Permission |
