@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { boolean, customType, date, index, integer, jsonb, pgTable, primaryKey, smallint, text, uniqueIndex, uuid, type AnyPgColumn } from "drizzle-orm/pg-core";
+import { boolean, check, customType, date, index, integer, jsonb, pgTable, primaryKey, smallint, text, uniqueIndex, uuid, type AnyPgColumn } from "drizzle-orm/pg-core";
 import {
   attendanceSource,
   attendanceStatus,
@@ -43,6 +43,11 @@ export const garage = pgTable(
     establishedYear: smallint(),
     logoKey: text(),
     coverKey: text(),
+    /**
+     * The garage's own primary colour for the staff app, "#RRGGBB" (stored uppercase). Set by the owner,
+     * used only while the garage's subscription is `active`; kept when it lapses so it comes back on renewal.
+     */
+    brandColor: text(),
     /** Public listing preferences, social links, business hours etc. */
     profile: jsonb().$type<Record<string, unknown>>().notNull().default({}),
     requiresApproval: boolean().notNull().default(true),
@@ -51,7 +56,10 @@ export const garage = pgTable(
     ...timestamps,
     ...softDelete,
   },
-  (t) => [index("garage_status_idx").on(t.status)],
+  (t) => [
+    index("garage_status_idx").on(t.status),
+    check("garage_brand_color_hex", sql`${t.brandColor} is null or ${t.brandColor} ~ '^#[0-9A-Fa-f]{6}$'`),
+  ],
 );
 
 export const branch = pgTable(

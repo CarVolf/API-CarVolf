@@ -1,0 +1,2 @@
+ALTER TABLE "garage" ADD COLUMN "brand_color" text;--> statement-breakpoint
+ALTER TABLE "garage" ADD CONSTRAINT "garage_brand_color_hex" CHECK ("garage"."brand_color" is null or "garage"."brand_color" ~ '^#[0-9A-Fa-f]{6}$');

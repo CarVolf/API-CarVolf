@@ -41,7 +41,7 @@ Rejected alternatives:
 |---|---|
 | `POST /api/v1/auth/sign-in` | `{ email, password }` → `{ token, expiresAt, user }`. Calls `auth.api.signInEmail`, so the IP limit, per-account limit, audit and access rule all run. |
 | `POST /api/v1/auth/sign-out` | Deletes the session. Audited as `sign_out`. |
-| `GET /api/v1/me` | The user, garage memberships, active garage and branch, visible branches, staff record, role and `access` (modules and rights). The app shows or hides screens from `access`, as the web does with `can()`. |
+| `GET /api/v1/me` | The user, garage memberships, active garage and branch, visible branches, staff record, role and `access` (modules and rights). The app shows or hides screens from `access`, as the web does with `can()`. `garage` is `{ id, name, code, status, brandColor }`: `brandColor` is the garage's own primary colour, `"#RRGGBB"` in uppercase, only while the garage has one saved and its subscription status is `active`; otherwise `null` and the app uses the CarVolf default. It replaces only the primary colour (buttons, selected tab, links, focus). |
 
 Accounts that can't use the app yet:
 
