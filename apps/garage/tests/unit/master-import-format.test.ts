@@ -29,3 +29,10 @@ describe("master import file format", () => {
     expect(rupeesCell("₹1,499.50")).toBe("1499.50");
   });
 });
+
+describe("trimGrid", () => {
+  it("drops empty cells at the end of rows and empty rows at the end", async () => {
+    const { trimGrid } = await import("@/features/platform/masters/import-format");
+    expect(trimGrid([["Name", "", " "], ["A", "", "B", ""], ["", ""], []])).toEqual([["Name"], ["A", "", "B"]]);
+  });
+});

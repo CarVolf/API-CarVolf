@@ -12,7 +12,7 @@ import { useIsSuperAdmin } from "../console-role";
 import { previewImport, runImport } from "./import-actions";
 import { IMPORT_LISTS, type MasterListKind } from "./import-columns";
 import type { ImportReport } from "./import-engine";
-import { IMPORT_ROW_LIMIT, parseCsv } from "./import-format";
+import { IMPORT_REQUEST_LIMIT, IMPORT_ROW_LIMIT, parseCsv, trimGrid } from "./import-format";
 
 /** Files bigger than this are refused before reading (2,000 rows fit well under it). */
 const MAX_FILE_BYTES = 5 * 1024 * 1024;
@@ -52,7 +52,7 @@ async function readGrid(file: File): Promise<string[][]> {
     // Loaded only when an Excel file is picked, so it stays out of the page bundle.
     const { readSheet } = await import("read-excel-file/browser");
     const rows = await readSheet<string>(file, { parseNumber: (s) => s });
-    return rows.map((r) => r.map(cellText));
+    return trimGrid(rows.map((r) => r.map(cellText)));
   }
   if (name.endsWith(".csv")) {
     let text: string;
@@ -61,7 +61,7 @@ async function readGrid(file: File): Promise<string[][]> {
     } catch {
       throw new Error("This CSV isn't UTF-8. In Excel, save it as \"CSV UTF-8 (Comma delimited)\" and choose it again.");
     }
-    return parseCsv(text);
+    return trimGrid(parseCsv(text));
   }
   throw new Error("Choose a .csv or .xlsx file. For .xls, save it as .xlsx in Excel first.");
 }
@@ -83,6 +83,8 @@ function ImportDialog({ kind, open, onClose }: { kind: MasterListKind; open: boo
       try {
         if (file.size > MAX_FILE_BYTES) throw new Error(`Keep the file under 5 MB (about ${formatNumber(IMPORT_ROW_LIMIT)} rows). Split it and import each part.`);
         const grid = await readGrid(file);
+        if (grid.length > IMPORT_ROW_LIMIT + 1) throw new Error(`The file has ${formatNumber(grid.length - 1)} rows. Import at most ${formatNumber(IMPORT_ROW_LIMIT)} at a time: split the file and import each part.`);
+        if (new Blob([JSON.stringify(grid)]).size > IMPORT_REQUEST_LIMIT) throw new Error("This file has too much text to import at once. Split it into smaller files and import each part.");
         const r = await previewImport({ kind, fileName: file.name, grid });
         if (!r.ok) throw new Error(r.message);
         setLoaded({ fileName: file.name, grid, report: r.data });
@@ -150,12 +152,14 @@ function ImportDialog({ kind, open, onClose }: { kind: MasterListKind; open: boo
                 {list.columns.map((c) => (
                   <li key={c.header}>
                     <span className="text-foreground">{c.header}</span>
-                    {c.required ? " (required)" : ""}
+                    {c.required ? " (can’t be blank)" : ""}
                     {c.hint ? `: ${c.hint}` : ""}
                   </li>
                 ))}
               </ul>
-              <p className="mt-2 text-muted-foreground">The downloaded list has every column. Edit it and import it back. At most {formatNumber(IMPORT_ROW_LIMIT)} rows per file.</p>
+              <p className="mt-2 text-muted-foreground">
+                The file needs every column, in any order. A blank cell clears that field on a row it updates. Start from Download Current List, edit it and import it back. At most {formatNumber(IMPORT_ROW_LIMIT)} rows per file.
+              </p>
             </div>
           </div>
         ) : (

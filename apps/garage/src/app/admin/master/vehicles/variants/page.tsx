@@ -19,6 +19,9 @@ import { masterStatus } from "@/config/status";
 import { DeleteAllButton } from "@/features/platform/masters/delete-all-ui";
 import { ImportButton } from "@/features/platform/masters/import-ui";
 
+/** Imports run every row of a file in one server action (up to 2,000 rows). */
+export const maxDuration = 300;
+
 export const metadata: Metadata = { title: "Vehicle Variants" };
 
 const str = (v: string | string[] | undefined) => (typeof v === "string" && v ? v : undefined);

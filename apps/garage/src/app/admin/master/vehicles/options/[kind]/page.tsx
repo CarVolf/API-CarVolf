@@ -14,6 +14,9 @@ import { VEHICLE_TABS, vehicleSummary } from "../../tabs";
 import { DeleteAllButton } from "@/features/platform/masters/delete-all-ui";
 import { ImportButton } from "@/features/platform/masters/import-ui";
 
+/** Imports run every row of a file in one server action (up to 2,000 rows). */
+export const maxDuration = 300;
+
 export const metadata: Metadata = { title: "Vehicle Master" };
 
 /** Fuel types, transmissions and segments garages pick from. Only a Super Admin changes them. */

@@ -14,6 +14,9 @@ import { PARTS_TABS, partsSummary } from "./tabs";
 import { DeleteAllButton } from "@/features/platform/masters/delete-all-ui";
 import { ImportButton } from "@/features/platform/masters/import-ui";
 
+/** Imports run every row of a file in one server action (up to 2,000 rows). */
+export const maxDuration = 300;
+
 export const metadata: Metadata = { title: "Parts Master" };
 
 export default async function PartCategoriesPage({ searchParams }: PageProps<"/admin/master/parts">) {

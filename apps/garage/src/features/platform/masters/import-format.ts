@@ -53,6 +53,24 @@ export function cleanCell(v: string | null | undefined): string {
   return /^'[=+\-@\t\r]/.test(s) ? s.slice(1) : s;
 }
 
+/**
+ * Drop empty cells at the end of each row and empty rows at the end of the file. Spreadsheets
+ * often carry formatted but empty columns far to the right.
+ */
+export function trimGrid(grid: string[][]): string[][] {
+  const rows = grid.map((r) => {
+    let end = r.length;
+    while (end > 0 && (r[end - 1] ?? "").trim() === "") end--;
+    return r.slice(0, end);
+  });
+  let last = rows.length;
+  while (last > 0 && rows[last - 1]!.length === 0) last--;
+  return rows.slice(0, last);
+}
+
+/** Request size the browser allows itself (the server's limit is 4 MB, with room for JSON). */
+export const IMPORT_REQUEST_LIMIT = 3.5 * 1024 * 1024;
+
 /** Drop rows with no text in any cell. */
 export const nonEmptyRows = (grid: string[][]) => grid.filter((r) => r.some((c) => cleanCell(c) !== ""));
 

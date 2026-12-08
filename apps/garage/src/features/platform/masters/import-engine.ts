@@ -357,9 +357,14 @@ export async function runImportIn(tx: Tx, ctx: PlatformContext, kind: MasterList
     const k = headerKey(cleanCell(h));
     if (k && !index.has(k)) index.set(k, i);
   });
-  const missing = list.columns.filter((c) => c.required && !index.has(headerKey(c.header))).map((c) => c.header);
+  // Every column must be in the file (cells may be blank): a missing column would blank that
+  // field on every row the file updates.
+  const missing = list.columns.filter((c) => !index.has(headerKey(c.header))).map((c) => c.header);
   if (missing.length) {
-    return { ...report, fileError: `The first row needs ${missing.length === 1 ? "the column" : "the columns"} ${missing.join(", ")}. Download the current list for a file with every column.` };
+    return {
+      ...report,
+      fileError: `The first row is missing ${missing.length === 1 ? "the column" : "the columns"} ${missing.join(", ")}. Keep every column, even if its cells are blank: Download Current List gives a file with all of them.`,
+    };
   }
   const known = new Set(list.columns.map((c) => headerKey(c.header)));
   const ignored = header.cells.map((h) => cleanCell(h)).filter((h) => h && !known.has(headerKey(h)));

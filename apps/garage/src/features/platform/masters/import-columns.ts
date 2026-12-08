@@ -4,13 +4,15 @@ import type { DeleteAllKind } from "./schemas";
 /*
  * The columns of each master list's import file, which are also the columns of its CSV export
  * (/admin/master/export/<kind>), so an exported file can be edited and imported back. Headers
- * match ignoring case, spaces and punctuation; column order doesn't matter.
+ * match ignoring case, spaces and punctuation; column order doesn't matter. A file needs every
+ * column (a blank cell is a value: it clears the field on an update).
  */
 
 export type MasterListKind = DeleteAllKind;
 
 export type ImportColumn = {
   header: string;
+  /** The cell can't be blank. Every column must be in the file either way. */
   required?: boolean;
   /** Form fields whose errors belong to this column. */
   fields?: string[];
