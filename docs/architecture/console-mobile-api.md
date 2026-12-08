@@ -48,7 +48,7 @@ Production timing under A:
 ### Changes outside the routes
 
 1. **Proxy.** In `apps/volfconsole/src/proxy.ts`, add `api/console/v1/` to the matcher's exclusions, as `apps/garage` does for `api/v1/`. Otherwise `routeFor("console", …)` redirects API calls to `/admin`.
-2. **Bearer plugin.** `auth.ts` turns `bearer()` off on the console surface (`appSurface() === "console" ? [] : [bearer(...)]`). Turn it on when `CONSOLE_API_ENABLED` is true. `src/server/auth` is a copied folder (ADR 0001), so the change starts in `apps/garage` and is ported to `apps/volfconsole` in the same commit. The flag stays off in `apps/garage`'s console deployment.
+2. **Bearer plugin.** `auth.ts` turns `bearer()` off on the console surface (`appSurface() === "console" ? [] : [bearer(...)]`). Turn it on when `CONSOLE_API_ENABLED` is true. `src/server/auth` is a copied folder (ADR 0001), so the change starts in `apps/garage` and is ported to `apps/volfconsole` in the same commit. Under option B the flag is switched on for `volfconsole-carvolf`, which builds `apps/garage` (section 12).
 3. **Token leak.** `apps/volfconsole/src/app/api/auth/[...all]/route.ts` is the bare `toNextJsHandler(auth)`. Once `bearer()` is on, every browser sign-in response would carry a readable `set-auth-token` header. Port `apps/garage`'s version, which wraps both handlers in `withoutSessionToken`, **in the same commit that turns the plugin on**.
 4. **Garage tokens don't open the console, and console tokens don't open the garage app.** Each app signs with its own derived secret (`authSecret(…, policy.app)`), and `loadContext` refuses a session row whose `app` tag isn't its own (`sessionUsable`). No new code is needed. A test proves it (section 11).
 
@@ -371,8 +371,14 @@ Modelled on `apps/volfconsole/tests/integration/platform-*.test.ts` (real Postgr
 1. **Phase 0 (spike, 1–2 days, local only):** `bearer()` behind `CONSOLE_API_ENABLED` in both `auth.ts` copies, the `withoutSessionToken` auth route, the proxy exclusion, `consoleRoute`, and phase 1. Prove the two points marked "to confirm" in section 3, and that `loadContext`'s `"use cache: private"` stays per request for console tokens (as the garage spike found).
 2. Point the debug build at `http://10.0.2.2:6001/api/console/v1`. Release builds keep showing "Not Connected Yet" until production serves the API.
 3. Phases 2–8 one at a time, each after its area's phase 4 reconciliation, each with its RBAC matrix rows and tests.
-4. Production: when `volfconsole-carvolf` builds `apps/volfconsole` (phase 4), set `CONSOLE_API_ENABLED=true` there, through `infrastructure/scripts/set-production-secrets.sh` (run by a person). Merge to `main` releases it, as with everything else.
-5. **Rollback:** set `CONSOLE_API_ENABLED` off and redeploy. Every route answers 404 and `bearer()` is off again. The web console is untouched: the browser auth route only loses a header it never used.
+4. **Production (option B).** Each step is done by a person, in this order:
+   1. Merge the pull request. Merging to `main` releases both projects with the API still off: every `/api/console/v1` path answers 404 and `bearer()` stays off. Check that the web console sign-in still works and that `POST https://volfconsole.carvolf.com/api/console/v1/auth/sign-in` answers 404.
+   2. Set the flag on the console project only, then redeploy it:
+      `vercel env add CONSOLE_API_ENABLED production --project volfconsole-carvolf --scope jincarvolf --value true --yes`, then redeploy the latest production deployment of `volfconsole-carvolf`.
+      **Never set it with `infrastructure/scripts/set-production-secrets.sh`.** That script replaces `BETTER_AUTH_SECRET`, which signs everyone out, and admins would have to set up two-step sign-in again, because their TOTP secrets are encrypted with keys derived from it. Never set the flag on `garage-carvolf`.
+   3. Check: the sign-in path now answers `422` to an empty body, and the web console sign-in still works.
+   4. A Super Admin signs in from a release build of the app: password, then code, then Garages. In `security_event`, the `sign_in` and `mfa_*` rows for that sign-in carry `detail.client = "console_app"`.
+5. **Rollback:** `vercel env rm CONSOLE_API_ENABLED production --project volfconsole-carvolf --scope jincarvolf --yes` (or set it to `false`), then redeploy. Every route answers 404 and `bearer()` is off again. Bearer sessions that already exist stop working, because nothing accepts their tokens. Browser sessions are untouched: the browser auth route only loses a header it never used. Reverting the merge is the fallback if the code itself misbehaves while the flag is off.
 6. **Monitoring:** Sentry for 5xx; the `api.request` log line per route; an alert on more than 2% 5xx over 15 minutes, and on `mfa_failed` or `sign_in_throttled` spikes with `client = console_app`.
 
 ## 13. Decisions (8 Dec 2026)
