@@ -253,6 +253,34 @@
       "when": 1796374894984,
       "tag": "0035_garages_get_offered_services",
       "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "7",
+      "when": 1796703025649,
+      "tag": "0036_api_idempotency",
+      "breakpoints": true
+    },
+    {
+      "idx": 37,
+      "version": "7",
+      "when": 1796703056870,
+      "tag": "0037_row_version_and_decisions",
+      "breakpoints": true
+    },
+    {
+      "idx": 38,
+      "version": "7",
+      "when": 1796703074750,
+      "tag": "0038_device",
+      "breakpoints": true
+    },
+    {
+      "idx": 39,
+      "version": "7",
+      "when": 1796703088877,
+      "tag": "0039_outbox_and_push",
+      "breakpoints": true
     }
   ]
 }

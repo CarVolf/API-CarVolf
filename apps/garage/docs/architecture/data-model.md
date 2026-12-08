@@ -197,6 +197,21 @@ Name search beyond prefix matching will use `pg_trgm` GIN indexes on customer na
 | Images | Brand logos, garage icons and covers are public images in Vercel Blob (`src/server/storage.ts`; `public/uploads` locally). `garage.logo_key` / `cover_key` hold the image URL; null shows the Super Admin's default from `platform_setting` `brand_assets` (`brandLogoLight`, `brandLogoDark`, `garageIcon`, `garageCover`), then the built-in artwork. Only a Super Admin changes `brand_assets`; a garage changes its own icon and cover with Garage Profile edit. The garage icon prints at the top of every document. |
 | Data residency | Choose an India region (open question). |
 
+### API platform tables (migrations 0036–0039)
+
+These support `/api/v1` and the mobile apps. The full design, including what is still waiting on decisions, is in `docs/architecture/api-platform-database.md` at the repo root. No app code reads or writes them yet.
+
+| Table or column | Purpose |
+| --- | --- |
+| `api_idempotency` | `Idempotency-Key` ledger for API writes. Stores the response so a retry can replay it. Purged after 24 h. |
+| `idempotency_key` on `job`, `invoice`, `payment`, `purchase_order` | The key, unique per garage when set, so a retry after a crash can't create a second record. Null for records created on the web. |
+| `row_version` on `job`, `work_order`, `inspection`, `estimate`, `invoice`, `purchase_order`, `customer`, `vehicle` | Optimistic concurrency for API edits (`If-Match`). Starts at 0. |
+| `job_event.visibility` | `internal` or `customer`. Only `customer` events will reach the customer app. |
+| `estimate.decided_channel`, `decided_by_user_id`, `decided_by_customer_account_id`, `decided_version`, `decided_total` | Who decided an estimate, through which channel, and the exact version and total they saw |
+| `device`, `session.device_id` | Phones running a CarVolf app, and their push tokens. A push token is unique, so a shared phone only gets pushes for whoever signed in last. |
+| `outbox_event` | Transactional outbox, written in the business transaction and drained to push and realtime |
+| `push_delivery` | One push attempt per event per device |
+
 ---
 
 ## 10. Planned tables (later releases)

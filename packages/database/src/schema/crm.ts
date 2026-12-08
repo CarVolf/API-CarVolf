@@ -1,7 +1,7 @@
 import { sql } from "drizzle-orm";
 import { date, index, integer, pgTable, smallint, text, uniqueIndex, uuid } from "drizzle-orm/pg-core";
 import { contactChannel, customerType, vehicleStatus } from "./enums";
-import { pk, softDelete, timestamps, tstz } from "./_columns";
+import { pk, rowVersion, softDelete, timestamps, tstz } from "./_columns";
 import { user } from "./auth";
 import { city, fuelMaster, state, transmissionMaster, vehicleVariant } from "./platform";
 import { garage } from "./tenancy";
@@ -39,6 +39,7 @@ export const customer = pgTable(
     notes: text(),
     marketingOptIn: text(), // consent source + timestamp string; null = no consent recorded
     createdBy: text().references(() => user.id, { onDelete: "set null" }),
+    rowVersion: rowVersion(),
     ...timestamps,
     ...softDelete,
   },
@@ -89,6 +90,7 @@ export const vehicle = pgTable(
     status: vehicleStatus().notNull().default("active"),
     notes: text(),
     createdBy: text().references(() => user.id, { onDelete: "set null" }),
+    rowVersion: rowVersion(),
     ...timestamps,
     ...softDelete,
   },

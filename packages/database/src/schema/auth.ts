@@ -1,4 +1,6 @@
-import { pgTable, text, timestamp, boolean, index, integer, bigint, date } from "drizzle-orm/pg-core";
+import { sql } from "drizzle-orm";
+import { pgTable, text, timestamp, boolean, index, integer, bigint, date, uniqueIndex, uuid } from "drizzle-orm/pg-core";
+import { pk, timestamps, tstz } from "./_columns";
 
 /**
  * Tables required by Better Auth (core). Identity only: garage roles live in
@@ -48,13 +50,62 @@ export const session = pgTable(
      * Null on sessions from before the split; those are refused.
      */
     app: text("app"),
+    /**
+     * The phone this session was signed in on (mobile API only; null for browsers). Set through
+     * Better Auth's session additionalFields; "sign out this device" ends its sessions.
+     */
+    deviceId: uuid("device_id").references(() => device.id, { onDelete: "set null" }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true })
       .notNull()
       .defaultNow()
       .$onUpdate(() => new Date()),
   },
-  (t) => [index("session_user_id_idx").on(t.userId), index("session_user_app_idx").on(t.userId, t.app)],
+  (t) => [
+    index("session_user_id_idx").on(t.userId),
+    index("session_user_app_idx").on(t.userId, t.app),
+    index("session_device_idx").on(t.deviceId).where(sql`${t.deviceId} is not null`),
+  ],
+);
+
+/**
+ * A phone running a CarVolf app (docs/architecture/api-platform-database.md §4.2). Not a Better
+ * Auth table. One row per person per app install: the app generates install_id once and keeps it
+ * in Android Keystore / iOS Keychain. The push token is unique across rows, so a shared workshop
+ * phone only ever receives pushes for whoever signed in last; it is cleared on sign-out, on revoke
+ * and when FCM/APNs reports it invalid. Never holds secrets.
+ */
+export const device = pgTable(
+  "device",
+  {
+    id: pk(),
+    /** staff or customer. */
+    principal: text().notNull(),
+    /** user.id for staff; the customer account id for customers. */
+    principalId: text().notNull(),
+    /** garage (staff app) or customer. */
+    app: text().notNull(),
+    installId: text().notNull(),
+    /** android or ios. */
+    platform: text().notNull(),
+    model: text(),
+    osVersion: text(),
+    appVersion: text(),
+    /** fcm or apns. */
+    pushProvider: text(),
+    pushToken: text(),
+    pushTokenUpdatedAt: tstz(),
+    lastSeenAt: tstz(),
+    /** Network prefix only (/24 IPv4, /48 IPv6), as in security_event. */
+    lastIpPrefix: text(),
+    revokedAt: tstz(),
+    revokedBy: text(),
+    ...timestamps,
+  },
+  (t) => [
+    uniqueIndex("device_principal_install_uq").on(t.principal, t.principalId, t.installId),
+    uniqueIndex("device_push_token_uq").on(t.pushToken).where(sql`${t.pushToken} is not null`),
+  ],
 );
 
 export const account = pgTable(

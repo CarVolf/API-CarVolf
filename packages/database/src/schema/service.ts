@@ -23,7 +23,7 @@ import {
   workOrderSource,
   workOrderStatus,
 } from "./enums";
-import { money, pk, qty, rateBp, timestamps, tstz } from "./_columns";
+import { idempotencyKey, money, pk, qty, rateBp, rowVersion, timestamps, tstz } from "./_columns";
 import { user } from "./auth";
 import { customer, vehicle } from "./crm";
 import { part } from "./inventory";
@@ -64,7 +64,10 @@ export const job = pgTable(
     reopenedFromJobId: uuid(),
     checkedInAt: tstz().notNull().defaultNow(),
     closedAt: tstz(),
+    /** Idempotency-Key of the API check-in that created it (§4.1). */
+    idempotencyKey: idempotencyKey(),
     createdBy: text().references(() => user.id, { onDelete: "set null" }),
+    rowVersion: rowVersion(),
     ...timestamps,
   },
   (t) => [
@@ -73,6 +76,7 @@ export const job = pgTable(
     index("job_branch_stage_idx").on(t.garageId, t.branchId, t.stage, t.checkedInAt),
     index("job_vehicle_idx").on(t.vehicleId, t.checkedInAt),
     index("job_customer_idx").on(t.customerId, t.checkedInAt),
+    uniqueIndex("job_garage_idempotency_uq").on(t.garageId, t.idempotencyKey).where(sql`${t.idempotencyKey} is not null`),
   ],
 );
 
@@ -88,6 +92,8 @@ export const jobEvent = pgTable(
     type: text().notNull(), // stage_changed, note, estimate_sent, part_pending, qc_failed…
     message: text(),
     data: jsonb().$type<Record<string, unknown>>(),
+    /** internal (staff only) or customer (also shown in the customer app). Notes default to internal. */
+    visibility: text().notNull().default("internal"),
     actorId: text().references(() => user.id, { onDelete: "set null" }),
     createdAt: tstz().notNull().defaultNow(),
   },
@@ -117,6 +123,7 @@ export const inspection = pgTable(
     inspectorStaffId: uuid().references(() => staff.id, { onDelete: "set null" }),
     notes: text(),
     completedAt: tstz(),
+    rowVersion: rowVersion(),
     ...timestamps,
   },
   (t) => [
@@ -171,7 +178,20 @@ export const estimate = pgTable(
     sentAt: tstz(),
     decidedAt: tstz(),
     rejectionReason: rwrReason(),
+    /**
+     * How the decision reached us: in_person, phone, customer_app or link. Null on decisions
+     * recorded before this column existed.
+     */
+    decidedChannel: text(),
+    /** Staff login that recorded the decision (in person, phone). */
+    decidedByUserId: text().references(() => user.id, { onDelete: "set null" }),
+    /** Customer account that decided in the customer app or by link (customer identity, W8). No FK until that table exists. */
+    decidedByCustomerAccountId: text(),
+    /** The version and total the customer saw when deciding; approval is refused if either has moved. */
+    decidedVersion: smallint(),
+    decidedTotal: money(),
     preparedBy: uuid().references(() => staff.id, { onDelete: "set null" }),
+    rowVersion: rowVersion(),
     ...timestamps,
   },
   (t) => [
@@ -238,6 +258,7 @@ export const workOrder = pgTable(
     isLocked: boolean().notNull().default(false),
     reopenCount: smallint().notNull().default(0),
     estimatedTotal: money().notNull().default(0),
+    rowVersion: rowVersion(),
     ...timestamps,
   },
   (t) => [

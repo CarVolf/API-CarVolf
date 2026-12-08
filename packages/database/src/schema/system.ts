@@ -1,6 +1,7 @@
-import { bigint, index, integer, jsonb, pgTable, primaryKey, text, uuid } from "drizzle-orm/pg-core";
+import { sql } from "drizzle-orm";
+import { bigint, index, integer, jsonb, pgTable, primaryKey, smallint, text, uniqueIndex, uuid } from "drizzle-orm/pg-core";
 import { pk, tstz } from "./_columns";
-import { user } from "./auth";
+import { device, user } from "./auth";
 import { garage } from "./tenancy";
 
 /*
@@ -131,5 +132,112 @@ export const securityEvent = pgTable(
   (t) => [
     index("security_event_user_created_idx").on(t.userId, t.createdAt),
     index("security_event_created_idx").on(t.createdAt),
+  ],
+);
+
+/**
+ * Idempotency-Key ledger for /api/v1 (docs/architecture/api-platform-database.md §4.1). A request
+ * claims (principal, principal_id, key) with INSERT … ON CONFLICT DO NOTHING; a repeat with the same
+ * body replays the stored response, a different body is refused (422), and a claim still in
+ * progress answers 409 until its lease runs out. 5xx results delete the row so a retry runs again.
+ * The response is the API DTO, never a table row or a token. Purged daily once past expires_at.
+ */
+export const apiIdempotency = pgTable(
+  "api_idempotency",
+  {
+    id: pk(),
+    /** Null only for customer calls that aren't tied to one garage. */
+    garageId: uuid().references(() => garage.id, { onDelete: "cascade" }),
+    /** staff or customer: whose key space this is. */
+    principal: text().notNull(),
+    /** user.id for staff; the customer account id for customers. */
+    principalId: text().notNull(),
+    key: text().notNull(),
+    method: text().notNull(),
+    /** The route pattern (/api/v1/check-ins), never the raw URL. */
+    route: text().notNull(),
+    /** sha256 of the canonical request body. */
+    requestHash: text().notNull(),
+    /** in_progress or completed. */
+    state: text().notNull().default("in_progress"),
+    lockedUntil: tstz().notNull(),
+    responseStatus: smallint(),
+    responseBody: jsonb(),
+    resourceType: text(),
+    resourceId: uuid(),
+    createdAt: tstz().notNull().defaultNow(),
+    expiresAt: tstz().notNull(),
+  },
+  (t) => [
+    uniqueIndex("api_idempotency_principal_key_uq").on(t.principal, t.principalId, t.key),
+    index("api_idempotency_expires_idx").on(t.expiresAt),
+  ],
+);
+
+/**
+ * Transactional outbox (docs/architecture/api-platform-database.md §4.4). Written with emit(tx, …)
+ * inside the same transaction as the business change, so an event exists if and only if the change
+ * committed. A drain claims pending rows with FOR UPDATE SKIP LOCKED in id order, fans them out to
+ * push and realtime, then sets published_at; failures back off available_at. Delivery is at least
+ * once: consumers dedupe by id (UUIDv7, so it also serves as the SSE Last-Event-ID). The payload
+ * holds IDs and states only, never personal data: clients re-fetch through the API, where
+ * permissions are checked. Published rows are deleted after 7 days.
+ */
+export const outboxEvent = pgTable(
+  "outbox_event",
+  {
+    id: pk(),
+    /** Null for platform events that belong to no garage. */
+    garageId: uuid().references(() => garage.id, { onDelete: "cascade" }),
+    /** job, work_order, estimate, invoice, payment, stock … */
+    aggregateType: text().notNull(),
+    aggregateId: uuid().notNull(),
+    /** job.stage_changed, estimate.sent, invoice.issued … */
+    type: text().notNull(),
+    schemaVersion: smallint().notNull().default(1),
+    payload: jsonb().$type<Record<string, unknown>>().notNull(),
+    actorId: text(),
+    requestId: text(),
+    occurredAt: tstz().notNull().defaultNow(),
+    availableAt: tstz().notNull().defaultNow(),
+    attempts: smallint().notNull().default(0),
+    lockedUntil: tstz(),
+    lastError: text(),
+    publishedAt: tstz(),
+  },
+  (t) => [
+    index("outbox_event_pending_idx").on(t.availableAt, t.id).where(sql`${t.publishedAt} is null`),
+    index("outbox_event_garage_aggregate_idx").on(t.garageId, t.aggregateType, t.aggregateId, t.id),
+    index("outbox_event_published_idx").on(t.publishedAt).where(sql`${t.publishedAt} is not null`),
+  ],
+);
+
+/**
+ * One push attempt to one device (§4.5). Unique per (event, device) so a redelivered outbox event
+ * never pushes twice. token_invalid clears device.push_token. Push bodies carry a title and an
+ * entity id only, never amounts or phone numbers. Kept 30 days.
+ */
+export const pushDelivery = pgTable(
+  "push_delivery",
+  {
+    id: pk(),
+    garageId: uuid().references(() => garage.id, { onDelete: "cascade" }),
+    notificationId: uuid().references(() => notification.id, { onDelete: "cascade" }),
+    outboxEventId: uuid().references(() => outboxEvent.id, { onDelete: "set null" }),
+    deviceId: uuid()
+      .notNull()
+      .references(() => device.id, { onDelete: "cascade" }),
+    /** queued, sent, failed or token_invalid. */
+    status: text().notNull().default("queued"),
+    providerMessageId: text(),
+    error: text(),
+    attempts: smallint().notNull().default(0),
+    sentAt: tstz(),
+    createdAt: tstz().notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("push_delivery_event_device_uq").on(t.outboxEventId, t.deviceId).where(sql`${t.outboxEventId} is not null`),
+    index("push_delivery_device_created_idx").on(t.deviceId, t.createdAt),
+    index("push_delivery_created_idx").on(t.createdAt),
   ],
 );

@@ -1,7 +1,7 @@
 import { sql } from "drizzle-orm";
 import { boolean, check, date, index, integer, jsonb, pgTable, primaryKey, smallint, text, uniqueIndex, uuid } from "drizzle-orm/pg-core";
 import { partType, purchaseOrderStatus, stockReason } from "./enums";
-import { money, pk, qty, rateBp, softDelete, timestamps, tstz } from "./_columns";
+import { idempotencyKey, money, pk, qty, rateBp, rowVersion, softDelete, timestamps, tstz } from "./_columns";
 import { user } from "./auth";
 import { inventoryMaster, partBrandMaster, partCategoryMaster, serviceMasterPart, vehicleModel } from "./platform";
 import { workOrder } from "./service";
@@ -207,12 +207,15 @@ export const purchaseOrder = pgTable(
     createdBy: text().references(() => user.id, { onDelete: "set null" }),
     approvedBy: text().references(() => user.id, { onDelete: "set null" }),
     approvedAt: tstz(),
+    idempotencyKey: idempotencyKey(),
+    rowVersion: rowVersion(),
     ...timestamps,
   },
   (t) => [
     uniqueIndex("purchase_order_garage_number_uq").on(t.garageId, t.number),
     index("purchase_order_garage_status_idx").on(t.garageId, t.status, t.expectedDate),
     index("purchase_order_supplier_idx").on(t.supplierId),
+    uniqueIndex("purchase_order_garage_idempotency_uq").on(t.garageId, t.idempotencyKey).where(sql`${t.idempotencyKey} is not null`),
   ],
 );
 

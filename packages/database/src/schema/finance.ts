@@ -1,7 +1,7 @@
 import { sql } from "drizzle-orm";
 import { boolean, check, date, index, jsonb, pgTable, smallint, text, uniqueIndex, uuid } from "drizzle-orm/pg-core";
 import { invoiceKind, invoiceStatus, lineKind, paymentMethod, paymentRecordStatus, paymentStatus } from "./enums";
-import { money, pk, qty, rateBp, timestamps, tstz } from "./_columns";
+import { idempotencyKey, money, pk, qty, rateBp, rowVersion, timestamps, tstz } from "./_columns";
 import { user } from "./auth";
 import { customer, vehicle } from "./crm";
 import { part } from "./inventory";
@@ -67,6 +67,8 @@ export const invoice = pgTable(
     issuedBy: text().references(() => user.id, { onDelete: "set null" }),
     voidedAt: tstz(),
     voidReason: text(),
+    idempotencyKey: idempotencyKey(),
+    rowVersion: rowVersion(),
     ...timestamps,
   },
   (t) => [
@@ -81,6 +83,7 @@ export const invoice = pgTable(
     index("invoice_garage_branch_open_due_idx")
       .on(t.garageId, t.branchId, t.dueDate)
       .where(sql`${t.status} = 'issued' and ${t.total} - ${t.amountPaid} > 0`),
+    uniqueIndex("invoice_garage_idempotency_uq").on(t.garageId, t.idempotencyKey).where(sql`${t.idempotencyKey} is not null`),
     check("invoice_paid_le_total", sql`${t.amountPaid} <= ${t.total}`),
   ],
 );
@@ -133,12 +136,14 @@ export const payment = pgTable(
     receivedAt: tstz().notNull().defaultNow(),
     receivedBy: text().references(() => user.id, { onDelete: "set null" }),
     note: text(),
+    idempotencyKey: idempotencyKey(),
     ...timestamps,
   },
   (t) => [
     uniqueIndex("payment_garage_receipt_uq").on(t.garageId, t.receiptNumber),
     index("payment_garage_received_idx").on(t.garageId, t.receivedAt),
     index("payment_customer_idx").on(t.customerId),
+    uniqueIndex("payment_garage_idempotency_uq").on(t.garageId, t.idempotencyKey).where(sql`${t.idempotencyKey} is not null`),
     check("payment_amount_positive", sql`${t.amount} > 0`),
   ],
 );
