@@ -59,7 +59,12 @@ beforeEach(() => {
   state.access = manager;
   state.seesAllBranches = true;
   vi.clearAllMocks();
-  overview.headline.mockResolvedValue({ revenue: { value: 1245000, invoices: 3 } });
+  overview.headline.mockResolvedValue({
+    revenue: { value: 1245000, invoices: 3 },
+    activeJobs: { value: 0, awaitingParts: 0 },
+    workshop: { value: 0, ready: 0, byStage: [] },
+    pending: { value: 0, invoices: 0, overdue: 0 },
+  });
   overview.ratingSummary.mockResolvedValue({ garage: 4.5, service: 4.2, count: 8 });
   overview.revenueSeries.mockResolvedValue([]);
   overview.engineerPerformance.mockResolvedValue([]);
@@ -75,6 +80,31 @@ describe("GET /api/v1/overview", () => {
     const { data } = await res.json();
     expect(data).toMatchObject({ period: "7d", branch: { id: "b1", name: "Baner" }, headline: { revenue: { value: 1245000 } } });
     expect(overview.headline.mock.calls[0]![0]).toEqual({ garageId: "g1", branchIds: ["b1"] });
+  });
+
+  it("sends every amount and count as a number even when the driver returns strings", async () => {
+    overview.headline.mockResolvedValue({
+      revenue: { value: "124500000", invoices: "86" },
+      activeJobs: { value: "24", awaitingParts: "3" },
+      workshop: { value: "16", ready: "4", byStage: [{ stage: "checked_in", n: "5" }] },
+      pending: { value: "42500000", invoices: "21", overdue: "6" },
+    });
+    overview.ratingSummary.mockResolvedValue({ garage: "4.3", service: null, count: "38" });
+    overview.revenueSeries.mockResolvedValue([{ month: "2027-01", invoiced: "124500000", collected: "82000000" }]);
+    overview.engineerPerformance.mockResolvedValue([{ staffId: "s1", name: "Imran", completed: "18", active: "3", turnaroundMinutes: "320", qcAttempts: "18", qcFails: "1" }]);
+    overview.pendingQueue.mockResolvedValue([{ id: "i1", number: "INV-1", customerName: "Priya", dueDate: null, daysOverdue: "4", due: "200000" }]);
+    const { GET } = await import("@/app/api/v1/overview/route");
+    const { data } = await (await GET(get("overview"), none)).json();
+    expect(data.headline).toEqual({
+      revenue: { value: 124500000, invoices: 86 },
+      activeJobs: { value: 24, awaitingParts: 3 },
+      workshop: { value: 16, ready: 4, byStage: [{ stage: "checked_in", n: 5 }] },
+      pending: { value: 42500000, invoices: 21, overdue: 6 },
+    });
+    expect(data.rating).toEqual({ garage: 4.3, service: null, count: 38 });
+    expect(data.revenue[0]).toEqual({ month: "2027-01", invoiced: 124500000, collected: 82000000 });
+    expect(data.engineers[0]).toMatchObject({ completed: 18, turnaroundMinutes: 320 });
+    expect(data.pending[0]).toMatchObject({ daysOverdue: 4, due: 200000 });
   });
 
   it("falls back to This Month for an unknown period", async () => {

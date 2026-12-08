@@ -27,15 +27,30 @@ export const GET = apiRoute(async (request) => {
     canPayments ? pendingQueue(scope, today) : Promise.resolve(null),
     ctx.seesAllBranches ? recentActivity(ctx.garage.id) : Promise.resolve(null),
   ]);
+  // The route is the app's contract: every amount and count is a JSON number (money in paise), whatever the driver sends.
+  const n = (v: unknown) => Number(v ?? 0);
   return ok({
     period,
     range,
     branch: { id: ctx.branch.id, name: ctx.branch.name },
-    headline: head,
-    rating,
-    revenue,
-    engineers: engineers.map((e) => ({ ...e })),
-    pending,
+    headline: {
+      revenue: { value: n(head.revenue.value), invoices: n(head.revenue.invoices) },
+      activeJobs: { value: n(head.activeJobs.value), awaitingParts: n(head.activeJobs.awaitingParts) },
+      workshop: { value: n(head.workshop.value), ready: n(head.workshop.ready), byStage: head.workshop.byStage.map((b) => ({ stage: b.stage, n: n(b.n) })) },
+      pending: { value: n(head.pending.value), invoices: n(head.pending.invoices), overdue: n(head.pending.overdue) },
+    },
+    rating: { garage: rating.garage == null ? null : n(rating.garage), service: rating.service == null ? null : n(rating.service), count: n(rating.count) },
+    revenue: revenue.map((m) => ({ month: m.month, invoiced: n(m.invoiced), collected: n(m.collected) })),
+    engineers: engineers.map((e) => ({
+      staffId: e.staffId,
+      name: e.name,
+      completed: n(e.completed),
+      active: n(e.active),
+      turnaroundMinutes: e.turnaroundMinutes == null ? null : n(e.turnaroundMinutes),
+      qcAttempts: n(e.qcAttempts),
+      qcFails: n(e.qcFails),
+    })),
+    pending: pending?.map((p) => ({ id: p.id, number: p.number, customerName: p.customerName, dueDate: p.dueDate, daysOverdue: n(p.daysOverdue), due: n(p.due) })) ?? null,
     activity: activity?.map((a) => ({ id: a.id, actor: a.actor, summary: a.summary, createdAt: a.createdAt })) ?? null,
   });
 });
