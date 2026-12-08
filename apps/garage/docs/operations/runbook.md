@@ -1,6 +1,6 @@
 # Operations runbook
 
-How CarVolf Garage runs in production and what to do when something needs attention. Hosting: **Vercel** (Next.js, Node runtime) and **Neon Postgres**. The target is both in India (Vercel `bom1`, Neon `aws-ap-south-1`), which keeps customer data in-country and app-to-database latency to a few milliseconds. **Since 4 Dec 2026 production runs in US East instead:** Neon project `lucky-mouse-08622826` (`aws-us-east-1`, branch `production`) with Vercel functions in `iad1` beside it, so each query stays a few milliseconds; the cost is one India–US round trip per request, and customer data is outside India until the move (roadmap P-1). Neon project `lucky-thunder-34174084` (also named `bms-carvolf`, Vercel store `neon-rose-cushion`, Singapore) is not production: the Vercel Neon integration created it on 7 Dec 2026, and on 8 Dec 2026 the apps were connected to `lucky-mouse` while `lucky-thunder` had no login sessions.
+How CarVolf Garage runs in production and what to do when something needs attention. Hosting: **Vercel** (Next.js, Node runtime) and **Neon Postgres**. The target is both in India (Vercel `bom1`, Neon `aws-ap-south-1`), which keeps customer data in-country and app-to-database latency to a few milliseconds. **Since 8 Dec 2026 production runs in Singapore instead:** Neon project `lucky-thunder-34174084` (`aws-ap-southeast-1`, branch `production`; the Vercel store `neon-rose-cushion`, so removing that store or the Neon integration in Vercel deletes the database) with Vercel functions in `sin1` beside it. Each request makes one India–Singapore round trip, and customer data is outside India until the move to India (roadmap P-1). The previous database, `lucky-mouse-08622826` (US East), is read-only and kept as the rollback until 22 Dec 2026.
 
 Nothing here has been provisioned yet. Sections marked **To set up** are steps for the person creating the accounts.
 
@@ -193,7 +193,7 @@ Whatever the path, record the timeline in the incident notes.
 Run once, from a trusted machine, after the Neon project exists and before anyone signs in.
 
 1. Apply migrations: `DATABASE_URL="$DATABASE_URL_DIRECT" npx drizzle-kit migrate`.
-2. Load master data and create the first Super Admin. From the repository root, run `sh infrastructure/scripts/bootstrap-production-admin.sh`: it asks for the email and name, takes the production branch's direct URL from the Neon CLI (`neonctl`, signed in to the account that owns `lucky-mouse-08622826`) and runs the command below. Vercel can't supply the URL: `DATABASE_URL` there is Sensitive, and `vercel env pull` returns it as `[SENSITIVE]`. By hand:
+2. Load master data and create the first Super Admin. From the repository root, run `sh infrastructure/scripts/bootstrap-production-admin.sh`: it asks for the email and name, takes the production branch's direct URL from the Neon CLI (`neonctl`, signed in to the account that owns `lucky-thunder-34174084`) and runs the command below. Vercel can't supply the URL: `DATABASE_URL` there is Sensitive, and `vercel env pull` returns it as `[SENSITIVE]`. By hand:
    ```bash
    DATABASE_URL="$DATABASE_URL_DIRECT" \
    BETTER_AUTH_SECRET="<production secret>" BETTER_AUTH_URL="https://<production domain>" NODE_ENV=production \
