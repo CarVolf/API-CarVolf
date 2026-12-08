@@ -182,6 +182,7 @@ Read endpoints call the existing `queries.ts` functions after `assertCan(module,
 | `GET /deliveries/{jobId}` | `getDeliveryDetail` | `delivery/view` |
 | `PUT /deliveries/{jobId}/handover-checks` | `toggleHandoverCheck` and `setAllHandoverChecks` | `delivery/edit` |
 | `POST /deliveries/{jobId}/gate-pass` | `issueGatePassAction` | `delivery/create` |
+| `POST /gate-passes/lookup` | `findGatePassByToken` or `findGatePassByNumber` (token or number in the body) | `delivery/edit` |
 | `POST /gate-passes/verify-scan` | `verifyScanAction(token)` (QR scanned by the app's camera) | `delivery/edit` |
 | `POST /gate-passes/{id}/verify-otp` | `verifyOtpAction` | `delivery/edit` |
 
@@ -325,6 +326,8 @@ The app's code moved out of this repository on 4 Dec 2026, into the private repo
 |---|---|---|
 | 3 Dec 2026 | `auth/sign-in`, `auth/sign-out`, `me` | Sign-in, Account tab (garage and branch switch, sign-out) |
 | 4 Dec 2026 | `GET /job-cards`, `GET /job-cards/{id}`, `POST /job-cards/{id}/start`, `/pause`, `/resume`, `/complete`, `PATCH /job-cards/{id}/tasks/{taskId}` | Jobs tab (My Jobs, All Open), job card screen with requested service, parts, inspection points and the workflow buttons |
+| 8 Dec 2026 | `GET /deliveries`, `POST /gate-passes/lookup`, `POST /gate-passes/verify-scan`, `POST /gate-passes/{id}/verify-otp` | Gate Pass list and the GP Scanner (camera QR scan, or pass number and OTP) |
 
 The job card response is the workshop view: no prices or totals, and only the customer's name and phone. It carries `actions` (the buttons that apply, mirroring the web) and `qc` (whether completing sends the job card to QC).
 
+The gate endpoints mirror the web's `/delivery/gate`: look the pass up first (who may take which vehicle), then release. A refusal at the gate (used, cancelled, wrong OTP, expired, locked, unpaid) is `200` with `{ released: false, reason, message }`, as the web action returns it, so the wrong-OTP count commits. The scan token and the OTP only travel in request bodies; a lookup never returns the token. `GET /deliveries` takes no search, so names and plates stay out of URLs.

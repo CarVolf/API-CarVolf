@@ -368,4 +368,15 @@ Same rights as the web's Job Cards pages; no role, right or module changes.
 | `POST /api/v1/job-cards/{id}/start`, `/pause`, `/resume`, `/complete` | `job_sheets/edit` (403 before the action runs), then the web's server action | The workflow's status rules answer 409 with their reason. |
 | `PATCH /api/v1/job-cards/{id}/tasks/{taskId}` | `job_sheets/edit`, then `updateTask` | |
 
+#### Delivery and gate endpoints (8 Dec 2026, not released)
+
+Same rights as the web's Delivery list and `/delivery/gate`; no role, right or module changes.
+
+| Endpoint | Check | Notes |
+|---|---|---|
+| `GET /api/v1/deliveries` | `delivery/view` | Active branch only, as the web list. No search parameter. |
+| `POST /api/v1/gate-passes/lookup` | `delivery/edit` | As the gate page (`requireModule("delivery", "edit")`). Any branch of the garage; another garage's pass is 404. Never returns the scan token or OTP hash. |
+| `POST /api/v1/gate-passes/verify-scan` | `delivery/edit` (403 before the action runs), then `verifyScanAction` | The action's per-user gate rate limit applies. |
+| `POST /api/v1/gate-passes/{id}/verify-otp` | `delivery/edit`, then `verifyOtpAction` | The 5-attempt lock and per-pass rate limit apply. |
+
 The response's `actions` (which buttons the app shows) mirror `sheet-actions.tsx`; they never grant anything. Tests: `tests/unit/mobile-api-job-cards.test.ts`.
