@@ -6,7 +6,7 @@
     }
   },
   "ignoreCommand": "sh scripts/vercel-ignore-build.sh",
-  "regions": ["iad1"],
+  "regions": ["sin1"],
   "crons": [
     {
       "path": "/api/cron/archive-inspection-photos",

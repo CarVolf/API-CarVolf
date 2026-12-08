@@ -15,7 +15,7 @@
 set -eu
 
 root=$(cd "$(dirname "$0")/../.." && pwd)
-project=${NEON_PROJECT_ID:-lucky-mouse-08622826}
+project=${NEON_PROJECT_ID:-lucky-thunder-34174084}
 branch=${NEON_BRANCH:-production}
 role=${NEON_ROLE:-neondb_owner}
 database=${NEON_DATABASE:-neondb}
