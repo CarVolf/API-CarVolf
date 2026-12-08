@@ -1,0 +1,34 @@
+import { z } from "zod";
+import { fieldErrorsFrom } from "@/lib/action";
+import { publicConsoleRoute } from "@/server/api/console-handler";
+import { CHALLENGE_MAX, codeStep } from "@/server/api/console-auth";
+import { ApiError, ok, rateLimited, readJson } from "@/server/api/handler";
+import { limitByIp, RATE_LIMITS } from "@/server/rate-limit";
+
+/** The challenge goes back into a cookie header, so only the characters a signed cookie value uses. */
+const challenge = z.string().min(1, "Sign in again.").max(CHALLENGE_MAX).regex(/^[A-Za-z0-9%._~-]+$/, "Sign in again.");
+
+const schemas = {
+  totp: z.object({ challenge, code: z.string().trim().regex(/^\d{6}$/, "Enter the 6-digit code from your authenticator app.") }),
+  // Backup codes look like "AbCdE-fGhIj": sent as shown, dash included.
+  backup_code: z.object({ challenge, code: z.string().trim().min(1, "Enter one of your backup codes.").max(32).regex(/^[A-Za-z0-9-]+$/, "Enter one of your backup codes.") }),
+};
+
+/**
+ * The code step of the console app's sign-in, for both kinds of code: { challenge, code } →
+ * { token, expiresAt, absoluteExpiresAt, user }. Shared by the two routes beside this file.
+ */
+export function codeRoute(kind: "totp" | "backup_code") {
+  return publicConsoleRoute(async (request) => {
+    const limited = await limitByIp("console-mfa", RATE_LIMITS.consoleMfaIp);
+    if (!limited.allowed) return rateLimited(limited, "Too many attempts. Wait a few minutes and try again.");
+    const parsed = schemas[kind].safeParse(await readJson(request));
+    if (!parsed.success) {
+      const fields = fieldErrorsFrom(parsed.error);
+      // A malformed challenge can't be fixed by the person: back to the password.
+      if (fields.challenge) throw new ApiError(401, "challenge_expired", "That sign-in has expired. Enter your email and password again.");
+      throw new ApiError(422, "validation_failed", "Check the code.", fields);
+    }
+    return ok(await codeStep(kind, parsed.data.challenge, parsed.data.code));
+  });
+}

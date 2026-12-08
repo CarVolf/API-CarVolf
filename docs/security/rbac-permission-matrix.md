@@ -347,7 +347,7 @@ runs the same DAL and `assertCan` checks as the browser.
 
 | Rule | Where |
 |---|---|
-| Garage app only; the console never accepts bearer tokens, and `/api/v1` answers 404 there | `bearer()` gated on `appSurface()` in `auth.ts`; `src/server/api/handler.ts` |
+| Garage app only: `/api/v1` answers 404 on the console. The console accepts bearer tokens only for its own API, while `CONSOLE_API_ENABLED` is on (next section) | `bearer()` gated on `appSurface()` and the flag in `auth.ts`; `src/server/api/handler.ts` |
 | Signed tokens only (`requireSignature`) | `auth.ts` |
 | Tokens are issued only by `POST /api/v1/auth/sign-in`, which runs Better Auth's sign-in (per-account limit, audit, G3 garage-staff rule) plus its own per-IP limit; the browser auth route strips `set-auth-token`, so page scripts never see a token | `api/v1/auth/sign-in/route.ts`, `api/auth/[...all]/route.ts` |
 | A bearer request is identified by its token alone: cookies are removed before the session read | `loadContext` in `session.ts`, `bearer.ts` |
@@ -395,3 +395,32 @@ Same rights as the web's Delivery list and `/delivery/gate`; no role, right or m
 | `POST /api/v1/gate-passes/{id}/verify-otp` | `delivery/edit`, then `verifyOtpAction` | The 5-attempt lock and per-pass rate limit apply. |
 
 The response's `actions` (which buttons the app shows) mirror `sheet-actions.tsx`; they never grant anything. Tests: `tests/unit/mobile-api-job-cards.test.ts`.
+
+### Console mobile API (8 Dec 2026, not released)
+
+The CarVolf Console app (`com.carvolf.volfconsole`) signs in to `/api/console/v1`
+(`docs/architecture/console-mobile-api.md`). It is served by `apps/garage` on the console surface,
+the code production runs today, so the API applies the console's current rules. No role, area or
+right changes: a request runs the same DAL and `assertPlatform` checks as the console's pages.
+
+| Rule | Where |
+|---|---|
+| Off unless `CONSOLE_API_ENABLED=true`, and only on the console (or `all` in development): every route answers 404 otherwise, and the console stays cookie-only | `env.ts`, `auth.ts`, `src/server/api/console-handler.ts` |
+| Two-step sign-in is required, as on the web (G11). The password step returns the two-factor plugin's signed challenge instead of a cookie; the code step sends it back. Expiry (10 minutes), single use, five tries per challenge, the 15-minute account lockout, the `mfa_*` trail and the G3 console-admin check are the plugin's and `auth.ts`'s own | `src/server/api/console-auth.ts`, `api/console/v1/auth/*` |
+| An account without two-step sign-in gets `403 mfa_setup_required` and no session: set-up (QR code, backup codes) stays on the web | `passwordStep` |
+| Trusted devices are never created or honoured: cookies are removed from the request and `trustDevice` is always false | `console-auth.ts` |
+| Sessions follow the console's policy unchanged: 30 minutes idle, 12 hours absolute, read on every request; revocation (G5) applies | `session-policy.ts` |
+| Bearer requests only (no cookies, so no CSRF); temporary-password and set-up-pending accounts are refused; the caller must be an active console admin | `consoleRoute` |
+| **The route's area is checked before the handler** (`assertPlatform(area, { superAdmin })`). The console's read queries don't check access themselves, so this is the only check a read gets. `area: null` only for `/me`, `/overview` and sign-out; a guardrail test fails on any other route without an area, or a route outside the wrapper | `consoleRoute`, `tests/guardrails/api-console-routes.test.ts` |
+| Per-IP limits on both sign-in steps (5 a minute; 10 per 10 minutes) and 120 requests a minute per person, on top of Better Auth's per-account limit | `RATE_LIMITS` |
+| Every security event written while serving the API carries `detail.client = "console_app"` (set by the wrapper, not by a header); every write also records `console_api_write` with the route pattern and status, never a body | `withAuditClient` in `security-events.ts`, `consoleRoute` |
+| Open Garage (support mode), invites, owner temporary passwords, archive, restore, erase, CSV export and brand uploads are not offered | design section 5 |
+
+| Endpoint | Check | Notes |
+|---|---|---|
+| `POST /auth/sign-in`, `/auth/two-factor/totp`, `/auth/two-factor/backup-code` | none (public) | Per-IP limits above |
+| `POST /auth/sign-out`, `GET /me` | any active console admin | `/me` returns the role and areas the app shows; the server checks every call regardless |
+| `GET /overview` | any active console admin | Each block is null without its area, as on `/admin` |
+| `POST /garages/search`, `GET /garages/{id}` | `garages` | Read only. The list leaves out owner email; contact details only on the garage itself. Archived or unknown: 404 |
+
+Tests: `tests/unit/console-api-handler.test.ts`, `tests/integration/console-api-auth.test.ts`.

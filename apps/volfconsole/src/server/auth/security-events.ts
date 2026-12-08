@@ -1,4 +1,5 @@
 import "server-only";
+import { AsyncLocalStorage } from "node:async_hooks";
 import { createHmac } from "node:crypto";
 import { securityEvent } from "@bms-carvolf/database/schema";
 import { appSurface } from "@bms-carvolf/authorization/surface";
@@ -31,7 +32,19 @@ function emailHash(email: string): string {
   return createHmac("sha256", key).update(`security-event-email:${email.trim().toLowerCase()}`, "utf8").digest("hex").slice(0, 32);
 }
 
+/**
+ * The client a request came through, when it isn't the browser: set by the console app's API around
+ * each request (src/server/api/console-handler.ts), never from a header the caller controls. Events
+ * recorded inside carry it as detail.client, so the trail tells phone sign-ins from browser ones.
+ */
+const auditClient = new AsyncLocalStorage<"console_app">();
+
+export function withAuditClient<T>(client: "console_app", run: () => Promise<T>): Promise<T> {
+  return auditClient.run(client, run);
+}
+
 function row(e: SecurityEventInput) {
+  const client = auditClient.getStore();
   return {
     event: e.event,
     app: sessionPolicy(appSurface()).app,
@@ -40,7 +53,7 @@ function row(e: SecurityEventInput) {
     emailHash: e.email && !e.userId ? emailHash(e.email) : null,
     ipPrefix: e.headers ? ipPrefix(clientIpFrom(e.headers)) : null,
     userAgent: e.headers ? shortUserAgent(e.headers.get("user-agent")) : null,
-    detail: e.detail ?? null,
+    detail: client ? { ...e.detail, client } : (e.detail ?? null),
   };
 }
 

@@ -160,4 +160,8 @@ export const RATE_LIMITS = {
   mobileSignInIp: { max: 5, windowSec: 60 },
   /** Every other mobile API request, per person. */
   mobileApiUser: { max: 300, windowSec: 60 },
+  /** CarVolf Console app (/api/console/v1): password step per IP, code step per IP, every other request per person. */
+  consoleSignInIp: { max: 5, windowSec: 60 },
+  consoleMfaIp: { max: 10, windowSec: 10 * 60 },
+  consoleApiUser: { max: 120, windowSec: 60 },
 } satisfies Record<string, LimitRule>;

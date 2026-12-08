@@ -1,6 +1,8 @@
 # Console mobile API (design)
 
-Status: proposal, 8 Dec 2026. Nothing is built. Open questions are in section 13.
+Status: phase 1 and the garages reads are built (8 Dec 2026), not released. Decisions are in section 13.
+
+**Built in `apps/garage`, not `apps/volfconsole` (option B in section 2).** Production must serve the app before ADR 0001 phase 4, and production's console runs `apps/garage`. That also settles the security precondition in section 2: the API wraps the console rules production runs today, not `apps/volfconsole`'s older copies. The routes live in `apps/garage/src/app/api/console/v1` behind `consoleRoute` (`src/server/api/console-handler.ts`) and move to `apps/volfconsole` with the rest of the console in phase 4. Built so far: the sign-in steps, `/me`, `/overview`, `POST /garages/search` and `GET /garages/{id}` (read only). `X-App-Version` / `426 upgrade_required` and the OpenAPI document (section 10) are not built yet.
 
 CarVolf Console (`com.carvolf.volfconsole`, the Kotlin Multiplatform app in `CarVolf Code/CarVolf-Console App`) is an Android app for CarVolf Super Admins and Admins. Its client calls provisional paths (`api/v1/auth/sign-in`, `api/v1/auth/sign-out`, `api/v1/me`) on `https://volfconsole.carvolf.com`, and `http://10.0.2.2:6001` in debug builds. Port 6001 is the `apps/volfconsole` dev server. No server answers those paths today, so every area in the app shows "Not Connected Yet".
 
@@ -46,7 +48,7 @@ Production timing under A:
 ### Changes outside the routes
 
 1. **Proxy.** In `apps/volfconsole/src/proxy.ts`, add `api/console/v1/` to the matcher's exclusions, as `apps/garage` does for `api/v1/`. Otherwise `routeFor("console", …)` redirects API calls to `/admin`.
-2. **Bearer plugin.** `auth.ts` turns `bearer()` off on the console surface (`appSurface() === "console" ? [] : [bearer(...)]`). Turn it on when `CONSOLE_API_ENABLED` is true. `src/server/auth` is a copied folder (ADR 0001), so the change starts in `apps/garage` and is ported to `apps/volfconsole` in the same commit. The flag stays off in `apps/garage`'s console deployment.
+2. **Bearer plugin.** `auth.ts` turns `bearer()` off on the console surface (`appSurface() === "console" ? [] : [bearer(...)]`). Turn it on when `CONSOLE_API_ENABLED` is true. `src/server/auth` is a copied folder (ADR 0001), so the change starts in `apps/garage` and is ported to `apps/volfconsole` in the same commit. Under option B the flag is switched on for `volfconsole-carvolf`, which builds `apps/garage` (section 12).
 3. **Token leak.** `apps/volfconsole/src/app/api/auth/[...all]/route.ts` is the bare `toNextJsHandler(auth)`. Once `bearer()` is on, every browser sign-in response would carry a readable `set-auth-token` header. Port `apps/garage`'s version, which wraps both handlers in `withoutSessionToken`, **in the same commit that turns the plugin on**.
 4. **Garage tokens don't open the console, and console tokens don't open the garage app.** Each app signs with its own derived secret (`authSecret(…, policy.app)`), and `loadContext` refuses a session row whose `app` tag isn't its own (`sessionUsable`). No new code is needed. A test proves it (section 11).
 
@@ -369,11 +371,29 @@ Modelled on `apps/volfconsole/tests/integration/platform-*.test.ts` (real Postgr
 1. **Phase 0 (spike, 1–2 days, local only):** `bearer()` behind `CONSOLE_API_ENABLED` in both `auth.ts` copies, the `withoutSessionToken` auth route, the proxy exclusion, `consoleRoute`, and phase 1. Prove the two points marked "to confirm" in section 3, and that `loadContext`'s `"use cache: private"` stays per request for console tokens (as the garage spike found).
 2. Point the debug build at `http://10.0.2.2:6001/api/console/v1`. Release builds keep showing "Not Connected Yet" until production serves the API.
 3. Phases 2–8 one at a time, each after its area's phase 4 reconciliation, each with its RBAC matrix rows and tests.
-4. Production: when `volfconsole-carvolf` builds `apps/volfconsole` (phase 4), set `CONSOLE_API_ENABLED=true` there, through `infrastructure/scripts/set-production-secrets.sh` (run by a person). Merge to `main` releases it, as with everything else.
-5. **Rollback:** set `CONSOLE_API_ENABLED` off and redeploy. Every route answers 404 and `bearer()` is off again. The web console is untouched: the browser auth route only loses a header it never used.
+4. **Production (option B).** Each step is done by a person, in this order:
+   1. Merge the pull request. Merging to `main` releases both projects with the API still off: every `/api/console/v1` path answers 404 and `bearer()` stays off. Check that the web console sign-in still works and that `POST https://volfconsole.carvolf.com/api/console/v1/auth/sign-in` answers 404.
+   2. Set the flag on the console project only, then redeploy it:
+      `vercel env add CONSOLE_API_ENABLED production --project volfconsole-carvolf --scope jincarvolf --value true --yes`, then redeploy the latest production deployment of `volfconsole-carvolf`.
+      **Never set it with `infrastructure/scripts/set-production-secrets.sh`.** That script replaces `BETTER_AUTH_SECRET`, which signs everyone out, and admins would have to set up two-step sign-in again, because their TOTP secrets are encrypted with keys derived from it. Never set the flag on `garage-carvolf`.
+   3. Check: the sign-in path now answers `422` to an empty body, and the web console sign-in still works.
+   4. A Super Admin signs in from a release build of the app: password, then code, then Garages. In `security_event`, the `sign_in` and `mfa_*` rows for that sign-in carry `detail.client = "console_app"`.
+5. **Rollback:** `vercel env rm CONSOLE_API_ENABLED production --project volfconsole-carvolf --scope jincarvolf --yes` (or set it to `false`), then redeploy. Every route answers 404 and `bearer()` is off again. Bearer sessions that already exist stop working, because nothing accepts their tokens. Browser sessions are untouched: the browser auth route only loses a header it never used. Reverting the merge is the fallback if the code itself misbehaves while the flag is off.
 6. **Monitoring:** Sentry for 5xx; the `api.request` log line per route; an alert on more than 2% 5xx over 15 minutes, and on `mfa_failed` or `sign_in_throttled` spikes with `client = console_app`.
 
-## 13. Open questions
+## 13. Decisions (8 Dec 2026)
+
+1. **Serving app:** `apps/garage` on the console surface (option B), so the app can reach production before phase 4.
+2. **Session lifetime:** unchanged. 30 minutes idle, 12 hours absolute.
+3. **Invites and password links:** off the phone (not asked again; section 5 stands).
+4. **`console_api_write`:** added. Every API write records it, with the route pattern and status.
+5. **Master deletes:** not part of the first slice, so not decided yet. They're settled before the masters endpoints are built.
+6. **Two-step set-up on the phone:** stays on the web.
+
+First slice: sign-in with the code step, `/me`, `/overview`, and the garages list and detail, read only.
+
+The questions as first asked:
+
 
 1. **Serving app and production timing.** This design builds the API in `apps/volfconsole` (option A), so it reaches production only after ADR 0001 phase 4 moves the console project there. Is that acceptable, or does the app need production sooner, which means option B and building in `apps/garage` first?
 2. **Session lifetime on the phone.** The phone keeps the console's 30 minutes idle and 12 hours absolute, so admins enter a code at least daily. Keep that, or define a separate, still-bounded mobile policy (for example 8 hours idle, 7 days absolute)? The second needs its own session tag and an RBAC matrix change.

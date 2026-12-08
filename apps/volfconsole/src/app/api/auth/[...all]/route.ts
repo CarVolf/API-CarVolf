@@ -1,4 +1,18 @@
 import { toNextJsHandler } from "better-auth/next-js";
 import { auth } from "@/server/auth/auth";
+import { withoutSessionToken } from "@/server/auth/bearer";
 
-export const { GET, POST } = toNextJsHandler(auth);
+const handler = toNextJsHandler(auth);
+
+/*
+ * The browser's auth endpoints. The bearer plugin (src/server/auth/auth.ts) adds the session token
+ * as a readable `set-auth-token` header to every response that sets the session cookie; removing it
+ * here keeps the token in the HttpOnly cookie only, out of reach of page scripts.
+ */
+export async function GET(request: Request) {
+  return withoutSessionToken(await handler.GET(request));
+}
+
+export async function POST(request: Request) {
+  return withoutSessionToken(await handler.POST(request));
+}

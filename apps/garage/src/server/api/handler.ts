@@ -28,7 +28,11 @@ export type ApiErrorCode =
   | "rejected"
   | "validation_failed"
   | "rate_limited"
-  | "internal";
+  | "internal"
+  // The console app's two-step sign-in (docs/architecture/console-mobile-api.md, section 3).
+  | "invalid_code"
+  | "challenge_expired"
+  | "mfa_locked";
 
 /** Thrown inside a handler to answer with a specific status and code. */
 export class ApiError extends Error {
@@ -37,6 +41,7 @@ export class ApiError extends Error {
     readonly code: ApiErrorCode,
     message: string,
     readonly fieldErrors?: Record<string, string[]>,
+    readonly headers?: Record<string, string>,
   ) {
     super(message);
     this.name = "ApiError";
@@ -111,8 +116,9 @@ async function respond(request: Request, kind: "user" | null, run: () => Promise
   return response;
 }
 
-function errorResponse(err: unknown): Response {
-  if (err instanceof ApiError) return apiError(err.status, err.code, err.message, err.fieldErrors);
+/** A thrown error as an API answer; anything unexpected goes to the error tracker as a generic 500. */
+export function errorResponse(err: unknown): Response {
+  if (err instanceof ApiError) return apiError(err.status, err.code, err.message, err.fieldErrors, err.headers);
   if (err instanceof ForbiddenError) return apiError(403, "forbidden", err.message);
   log.error("api.error", { error: err });
   Sentry.captureException(err);
