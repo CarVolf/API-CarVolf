@@ -1,6 +1,14 @@
 # Moving production to Singapore
 
-Status: **step 1 done (empty Singapore project created); the database has not been copied.** Written 7 Dec 2026. Production still runs in US East.
+Status: **done on 8 Dec 2026, to a different project than planned.** Production now runs on Neon `lucky-thunder-34174084` (the Vercel store `neon-rose-cushion`, org `Vercel: JinCarVolf`), branch `production` (the default), with functions in `sin1`; commit `9aaf427`. `curly-unit-82079892` below was not used. `lucky-mouse-08622826` is read-only and kept as the rollback until 22 Dec 2026. Written 7 Dec 2026; the steps below are the original plan.
+
+What the cutover taught, for any future move:
+
+- **`default_transaction_read_only = on` does not freeze this app.** It opens read-write transactions explicitly, so writes went through while the database was "frozen" (8 Dec, 09:14 UTC). Freeze with one session holding `LOCK TABLE <every public table> IN EXCLUSIVE MODE`: reads, and so the copy, still work. Keep the lock until the new deployment is live.
+- **Compare before switching.** Per table, the row count and an md5 of the rows on both sides must match. The drill's PASS alone did not catch rows written during the copy.
+- **Check `DATABASE_URL`'s `updatedAt` on both Vercel projects before freezing** (`vercel api "/v10/projects/<project>/env?decrypt=false"`). Set it by piping `neonctl connection-string … --pooled` into `vercel env add`; a typed value went in wrong once.
+- **The Neon store re-attaches itself.** Neon pushed its `DATABASE_URL_*` variables back into both projects after a disconnect, following the project's default branch. The build guard then refused (correctly). Make the production branch the default first, then disconnect (`vercel integration resource disconnect bms-carvolf <project>`); it stays disconnected after that.
+- The copy (`scripts/db-restore-drill.ts --source --target`, no `pg_dump` needed) took about 4.5 minutes; saves were blocked for 8 min 45 s in all.
 
 > On 7 Dec 2026 the `sin1` line reached `main` early through the routine `staging` → `main` release (PR #18), while the database was still in US East. Every query then crossed the Pacific and the dashboard slowed down. It was reverted to `iad1` the same day. The `sin1` change stays on branch `production-singapore` until the cutover window.
 
