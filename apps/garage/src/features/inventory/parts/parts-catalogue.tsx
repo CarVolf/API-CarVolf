@@ -4,28 +4,30 @@ import { useMemo, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
-import { Download, MoreHorizontal, Package, Plus, SlidersHorizontal } from "lucide-react";
+import { Archive, Download, MoreHorizontal, Package, Plus, SlidersHorizontal } from "lucide-react";
 import { StatusBadge } from "@/components/carvolf/status-badge";
 import { Button } from "@bms-carvolf/ui/button";
+import { Checkbox } from "@bms-carvolf/ui/checkbox";
+import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@bms-carvolf/ui/dialog";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@bms-carvolf/ui/dropdown-menu";
 import { columnHelper, DataTable, type Columns } from "@/components/data-table/data-table";
 import { ExportCsvButton } from "@/components/data-table/export-button";
 import { EmptyState } from "@/components/layout/empty-state";
 import { stockStatus } from "@/config/status";
-import { formatINR } from "@bms-carvolf/utils/format";
+import { formatINR, formatNumber } from "@bms-carvolf/utils/format";
 import { formatQty } from "@/lib/quantity";
-import { loadPartForEdit } from "./actions";
+import { archiveParts, loadPartForEdit, type BulkArchiveInput } from "./actions";
 import { AdjustStockDialog } from "./adjust-stock-dialog";
 import { ImportFromMasterDialog } from "./import-dialog";
 import { PartForm } from "./part-form";
 import type { AdjustablePart, PartFormOptions, PartRow } from "./queries";
-import type { PartInput } from "./schemas";
+import { BULK_ARCHIVE_LIMIT, type PartInput } from "./schemas";
 import { fitsLabel, stockStatusOf } from "./stock-helpers";
 import { Presence } from "@bms-carvolf/ui/presence";
 import { PresenceFor } from "@bms-carvolf/ui/presence-for";
 import { ClearFiltersButton } from "@/components/data-table/clear-filters";
 
-type Rights = { create: boolean; edit: boolean; export: boolean };
+type Rights = { create: boolean; edit: boolean; export: boolean; delete: boolean };
 type Shared = { options: PartFormOptions; parts: AdjustablePart[]; branchName: string; can: Rights };
 
 const col = columnHelper<PartRow>();
@@ -64,8 +66,48 @@ export function PartsHeaderActions({ options, parts, branchName, can }: Shared) 
   );
 }
 
-export function PartsTable({ rows, filtered, options, parts, branchName, can }: Shared & { rows: PartRow[]; filtered: boolean }) {
+/** Rows picked for a bulk action. Tied to the rows it was made on, so paging, filtering or a refresh clears it. */
+type Selection = { rows: PartRow[]; ids: ReadonlySet<string>; allMatching: boolean };
+
+const partsLabel = (n: number) => `${formatNumber(n)} ${n === 1 ? "part" : "parts"}`;
+
+export function PartsTable({ rows, total, filtered, options, parts, branchName, can }: Shared & { rows: PartRow[]; total: number; filtered: boolean }) {
   const router = useRouter();
+  const params = useSearchParams();
+  const [selection, setSelection] = useState<Selection>({ rows, ids: new Set(), allMatching: false });
+  const current = selection.rows === rows ? selection : { rows, ids: new Set<string>(), allMatching: false };
+  const selectedIds = current.ids;
+  const allOnPage = rows.length > 0 && rows.every((r) => selectedIds.has(r.id));
+  const someOnPage = rows.some((r) => selectedIds.has(r.id));
+  const selectedCount = current.allMatching ? total : selectedIds.size;
+  const [confirmOpen, setConfirmOpen] = useState(false);
+  const [archiving, startArchive] = useTransition();
+
+  const toggleRow = (id: string, on: boolean) => {
+    const ids = new Set(selectedIds);
+    if (on) ids.add(id);
+    else ids.delete(id);
+    setSelection({ rows, ids, allMatching: false });
+  };
+  const togglePage = (on: boolean) => setSelection({ rows, ids: on ? new Set(rows.map((r) => r.id)) : new Set(), allMatching: false });
+  const clear = () => setSelection({ rows, ids: new Set(), allMatching: false });
+
+  const archiveSelected = () =>
+    startArchive(async () => {
+      const get = (k: string) => params.get(k) ?? undefined;
+      const input: BulkArchiveInput = current.allMatching
+        ? { matching: { q: get("q"), category: get("category"), brand: get("brand"), make: get("make"), model: get("model"), stock: get("stock") } }
+        : { ids: [...selectedIds] };
+      const r = await archiveParts(input);
+      if (!r.ok) {
+        toast.error(r.message);
+        return;
+      }
+      toast.success(r.message ?? "Archived.");
+      setConfirmOpen(false);
+      clear();
+      router.refresh();
+    });
   const [editing, setEditing] = useState<{ id: string; defaults: PartInput } | null>(null);
   const [adjusting, setAdjusting] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
@@ -82,7 +124,22 @@ export function PartsTable({ rows, filtered, options, parts, branchName, can }: 
         setEditing({ id, defaults: r.data });
       });
     }
+    const select = col.display({
+      id: "select",
+      header: () => (
+        <Checkbox
+          aria-label="Select all parts on this page"
+          checked={allOnPage ? true : someOnPage ? "indeterminate" : false}
+          disabled={rows.length === 0}
+          onCheckedChange={(v) => togglePage(v === true)}
+        />
+      ),
+      cell: ({ row }) => (
+        <Checkbox aria-label={`Select ${row.original.name}`} checked={selectedIds.has(row.original.id)} onCheckedChange={(v) => toggleRow(row.original.id, v === true)} />
+      ),
+    });
     return [
+      ...(can.delete ? [select] : []),
       col.accessor("name", {
         header: "Part",
         cell: ({ row }) => (
@@ -124,10 +181,32 @@ export function PartsTable({ rows, filtered, options, parts, branchName, can }: 
         ),
       }),
     ];
-  }, [can.edit, router]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- the toggles read the selection deps below
+  }, [can.edit, can.delete, router, rows, selectedIds, allOnPage, someOnPage]);
 
+  const pageOnly = allOnPage && !current.allMatching && total > rows.length;
   return (
     <>
+      {can.delete && selectedCount > 0 && (
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-ui-border-base px-4 py-2 text-sm">
+          <span className="font-medium">{partsLabel(selectedCount)} selected</span>
+          {pageOnly && (
+            <Button variant="link" size="sm" className="h-auto px-0" onClick={() => setSelection({ rows, ids: selectedIds, allMatching: true })}>
+              {`Select All ${formatNumber(total)} ${filtered ? "Matching " : ""}${total === 1 ? "Part" : "Parts"}`}
+            </Button>
+          )}
+          {current.allMatching && <span className="text-muted-foreground">Includes every {filtered ? "matching " : ""}part on all pages.</span>}
+          <div className="ml-auto flex items-center gap-2">
+            <Button variant="ghost" size="sm" onClick={clear}>
+              Clear
+            </Button>
+            <Button variant="outline" size="sm" onClick={() => setConfirmOpen(true)}>
+              <Archive />
+              Archive Selected
+            </Button>
+          </div>
+        </div>
+      )}
       <DataTable
         columns={columns}
         data={rows}
@@ -139,6 +218,7 @@ export function PartsTable({ rows, filtered, options, parts, branchName, can }: 
           partNumber: { sortKey: "number", className: "whitespace-nowrap" },
           sellingPrice: { align: "right", sortKey: "price", className: "whitespace-nowrap" },
           available: { align: "right", sortKey: "available", className: "whitespace-nowrap" },
+          select: { className: "w-10" },
           actions: { className: "w-12" },
         }}
         empty={
@@ -161,6 +241,28 @@ export function PartsTable({ rows, filtered, options, parts, branchName, can }: 
           )
         }
       />
+      <Dialog open={confirmOpen} onOpenChange={(o) => !archiving && setConfirmOpen(o)}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Archive {partsLabel(selectedCount)}?</DialogTitle>
+            <DialogDescription>
+              {current.allMatching && selectedCount > BULK_ARCHIVE_LIMIT
+                ? `You can archive at most ${formatNumber(BULK_ARCHIVE_LIMIT)} parts at a time. Narrow the filters first.`
+                : "They will be hidden from the catalogue and pickers. Their stock ledger, purchase orders and invoices stay on record. Parts with stock reserved for open job cards are kept."}
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <DialogClose asChild>
+              <Button variant="ghost" disabled={archiving}>
+                Cancel
+              </Button>
+            </DialogClose>
+            <Button variant="destructive" disabled={archiving || (current.allMatching && selectedCount > BULK_ARCHIVE_LIMIT)} onClick={archiveSelected}>
+              {archiving ? "Archiving…" : `Archive ${partsLabel(selectedCount)}`}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
       <Presence open={adding}>{(o) => <PartForm open={o} onOpenChange={setAdding} options={options} branchName={branchName} />}</Presence>
       <PresenceFor value={editing}>
         {(row, o) => (

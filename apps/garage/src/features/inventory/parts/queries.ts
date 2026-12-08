@@ -168,6 +168,21 @@ export async function listParts(params: ListParams, filters: PartFilters = {}) {
   };
 }
 
+/**
+ * Ids of every part matching the list's search and filters, for "select all" bulk actions, at most
+ * `limit` (the caller refuses more). The caller has already checked the right it needs.
+ */
+export async function matchingPartIds(garageId: string, branchId: string, q: string | undefined, filters: PartFilters, limit: number): Promise<string[]> {
+  const rows = await db
+    .select({ id: part.id })
+    .from(part)
+    .leftJoin(stockLevel, and(eq(stockLevel.partId, part.id), eq(stockLevel.branchId, branchId), eq(stockLevel.garageId, garageId)))
+    .where(partWhere(garageId, q?.trim(), filters))
+    .orderBy(asc(part.id))
+    .limit(limit);
+  return rows.map((r) => r.id);
+}
+
 /** Every matching part (no paging) for CSV. The caller has already checked the export right. */
 export async function partsForExport(garageId: string, branchId: string, q: string | undefined, filters: PartFilters) {
   const rows = await selectParts(garageId, branchId, partWhere(garageId, q?.trim(), filters)).orderBy(asc(part.name), asc(part.id)).limit(10_000);
