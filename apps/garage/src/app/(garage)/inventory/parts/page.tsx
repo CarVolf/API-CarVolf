@@ -34,6 +34,7 @@ export default async function PartsPage({ searchParams }: PageProps<"/inventory/
     create: can(ctx.access, "inventory", "create"),
     edit: can(ctx.access, "inventory", "edit"),
     export: can(ctx.access, "inventory", "export"),
+    delete: can(ctx.access, "inventory", "delete"),
   };
   const [{ rows, total }, filterOptions, formOptions, parts] = await Promise.all([
     listParts(params, filters),
@@ -63,7 +64,7 @@ actions={rights.create || rights.edit || rights.export ? <PartsHeaderActions {..
         }
       />
       <Card className="gap-0 py-0">
-        <PartsTable rows={rows} filtered={filtered} {...shared} />
+        <PartsTable rows={rows} total={total} filtered={filtered} {...shared} />
         <Pagination total={total} page={params.page} size={params.size} />
       </Card>
     </>

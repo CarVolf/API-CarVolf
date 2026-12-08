@@ -1,6 +1,6 @@
 "use server";
 
-import { and, eq, gt, isNull, sql } from "drizzle-orm";
+import { and, eq, gt, inArray, isNull, sql } from "drizzle-orm";
 import { notify } from "@/features/notifications/notify";
 import { z } from "zod";
 import { db } from "@/server/db";
@@ -11,9 +11,9 @@ import { assertCan, ForbiddenError, type GarageContext } from "@/server/auth/ses
 import { StockError, adjustStock, setBinLocation } from "@/server/inventory/stock";
 import { fieldErrorsFrom, type ActionResult } from "@/lib/action";
 import { formatQty, fromMilli, toMilli } from "@/lib/quantity";
-import { adjustStockSchema, CUSTOM_BRAND, partSchema, partToInput, STOCK_REASON_LABELS, type AdjustStockInput, type PartInput, type PartValues } from "./schemas";
+import { adjustStockSchema, BULK_ARCHIVE_LIMIT, CUSTOM_BRAND, partSchema, partToInput, STOCK_REASON_LABELS, type AdjustStockInput, type PartInput, type PartValues } from "./schemas";
 import { partNumberPrefix, suggestPartNumber } from "./stock-helpers";
-import { partNumbersWithPrefix } from "./queries";
+import { matchingPartIds, partNumbersWithPrefix, STOCK_FILTERS } from "./queries";
 import { isUuid, GONE_RESULT } from "@/lib/validation";
 
 function forbidden(err: unknown): ActionResult<never> {
@@ -231,6 +231,79 @@ export async function archivePart(id: string): Promise<ActionResult> {
   if ("blocked" in result) return { ok: false, message: "Stock of this part is reserved for open job cards. Issue or release it first." };
   if (!result.row) return { ok: false, message: "This part no longer exists." };
   return { ok: true, data: undefined, message: `${result.row.name} archived.` };
+}
+
+const bulkArchiveSchema = z.union([
+  z.object({ ids: z.array(z.uuid()).min(1, "Select at least one part.").max(BULK_ARCHIVE_LIMIT, `Archive at most ${BULK_ARCHIVE_LIMIT.toLocaleString("en-IN")} parts at a time.`) }),
+  // "Select all": every part matching the list's search and filters, re-read on the server.
+  z.object({
+    matching: z.object({
+      q: z.string().max(200).optional(),
+      category: z.string().max(200).optional(),
+      brand: z.string().max(200).optional(),
+      make: z.string().max(60).optional(),
+      model: z.string().max(60).optional(),
+      stock: z.string().max(40).optional(),
+    }),
+  }),
+]);
+export type BulkArchiveInput = z.input<typeof bulkArchiveSchema>;
+
+/**
+ * Archive (soft delete) many parts at once, with the same rule as one: a part whose stock is
+ * reserved for an open job card in any branch stays, and the result says how many stayed.
+ */
+export async function archiveParts(input: BulkArchiveInput): Promise<ActionResult<{ archived: number; kept: number }>> {
+  let ctx;
+  try {
+    ctx = await assertCan("inventory", "delete");
+  } catch (err) {
+    return forbidden(err);
+  }
+  const parsed = bulkArchiveSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, message: parsed.error.issues[0]?.message ?? "Select the parts to archive." };
+  let ids: string[];
+  if ("ids" in parsed.data) ids = [...new Set(parsed.data.ids)];
+  else {
+    // Read the filters exactly as the list page does, so "all matching" is the list the user saw.
+    const { q, category, brand, make, model, stock } = parsed.data.matching;
+    const filters = {
+      category: category || undefined,
+      brand: brand || undefined,
+      make: make || undefined,
+      model: make ? model || undefined : undefined,
+      stock: (STOCK_FILTERS as readonly string[]).includes(stock ?? "") ? stock : undefined,
+    };
+    ids = await matchingPartIds(ctx.garage.id, ctx.branch.id, q?.slice(0, 100), filters, BULK_ARCHIVE_LIMIT + 1);
+    if (ids.length > BULK_ARCHIVE_LIMIT) return { ok: false, message: `More than ${BULK_ARCHIVE_LIMIT.toLocaleString("en-IN")} parts match. Narrow the filters and archive in parts.` };
+  }
+  if (ids.length === 0) return { ok: false, message: "No parts to archive. Refresh the list." };
+
+  const result = await db.transaction(async (tx) => {
+    // Lock reserved levels so a reservation can't land between the check and the archive.
+    const reserved = await tx
+      .select({ partId: stockLevel.partId })
+      .from(stockLevel)
+      .where(and(inArray(stockLevel.partId, ids), eq(stockLevel.garageId, ctx.garage.id), gt(stockLevel.reserved, "0")))
+      .for("update");
+    const blocked = new Set(reserved.map((r) => r.partId));
+    const archivable = ids.filter((id) => !blocked.has(id));
+    const rows = archivable.length
+      ? await tx
+          .update(part)
+          .set({ deletedAt: new Date(), isActive: false })
+          .where(and(inArray(part.id, archivable), eq(part.garageId, ctx.garage.id), isNull(part.deletedAt)))
+          .returning({ id: part.id, name: part.name, partNumber: part.partNumber })
+      : [];
+    for (const row of rows) {
+      await logActivity(tx, ctx, { action: "archive", entityType: "part", entityId: row.id, summary: `Archived part ${row.name} (${row.partNumber})` });
+    }
+    return { archived: rows.length, kept: blocked.size };
+  });
+  const plural = (n: number) => `${n.toLocaleString("en-IN")} ${n === 1 ? "part" : "parts"}`;
+  const keptNote = result.kept ? ` ${plural(result.kept)} kept: stock is reserved for open job cards. Issue or release it first.` : "";
+  if (result.archived === 0) return { ok: false, message: result.kept ? `Nothing archived.${keptNote}` : "These parts are already archived. Refresh the list." };
+  return { ok: true, data: result, message: `Archived ${plural(result.archived)}.${keptNote}` };
 }
 
 export async function adjustPartStock(input: AdjustStockInput): Promise<ActionResult<{ onHand: string; available: string }>> {

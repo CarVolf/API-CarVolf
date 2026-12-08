@@ -71,6 +71,7 @@ garage, set by a Super Admin.
 | Giving a staff member a login needs **Staff S** | `createStaff`, `giveLoginAccess` |
 | Every garage keeps at least one Garage Admin | role template + staff actions |
 | Creating, editing or deleting roles (Settings → Roles) needs **Staff S** | `features/staff/role-actions.ts` |
+| Archiving parts, one at a time or selected in the Parts Catalogue (at most 1,000 per action), needs **Inventory D**; parts with stock reserved for an open job card are kept (since 8 Dec 2026) | `features/inventory/parts/actions.ts → archivePart, archiveParts` |
 | Stock moves only through `server/inventory/stock.ts` inside the business transaction | inventory, job cards, purchase orders |
 | Self-service attendance (own check-in/out, leave) for anyone in a garage with the Attendance module, whatever the role; anyone else's attendance needs Attendance rights | `lib/access.ts → hasSelfAttendance` |
 | Exports need **X** on the module and are logged | `server/export.ts` |
