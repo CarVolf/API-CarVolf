@@ -5,6 +5,7 @@ import { MasterTabs } from "@/features/platform/masters/master-tabs";
 import { listFacilities } from "@/features/platform/masters/facility-queries";
 import { AddFacilityButton, FacilitiesTable } from "@/features/platform/masters/facility-ui";
 import { requirePlatform } from "@/server/auth/session";
+import { DeleteAllButton } from "@/features/platform/masters/delete-all-ui";
 
 export const metadata: Metadata = { title: "Facility Master" };
 
@@ -16,7 +17,12 @@ export default async function FacilityMasterPage() {
   return (
     <>
       <PageHeader title="Facility Master" description={`${rows.length} ${rows.length === 1 ? "facility" : "facilities"} garages can list on their branches.`} />
-      <MasterTabs actions={superAdmin ? <AddFacilityButton /> : undefined} />
+      <MasterTabs actions={superAdmin ? (
+          <>
+            <DeleteAllButton kind="facilities" />
+            <AddFacilityButton />
+          </>
+        ) : undefined} />
       <Card className="gap-0 py-0">
         <FacilitiesTable rows={rows} canEdit={superAdmin} />
       </Card>

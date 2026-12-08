@@ -321,7 +321,7 @@ export const partBrandMaster = pgTable(
 
 /**
  * Inventory Master: CarVolf's shared catalogue of standard items (parts, consumables, tools).
- * Super Admins manage it in Part & Inventory Master → Inventory Master. Garages import an item
+ * Super Admins manage it in the Inventory Master sidebar entry, Inventory Master tab. Garages import an item
  * into their own catalogue (part.inventory_master_id); the copy is the garage's from then on
  * (its own prices, stock and rack), and later master edits don't change it.
  */

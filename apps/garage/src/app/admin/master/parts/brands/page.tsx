@@ -12,6 +12,7 @@ import { AddPartsMasterButton, PartBrandsTable } from "@/features/platform/maste
 import { parseListParams } from "@/lib/list-params";
 import { requirePlatform } from "@/server/auth/session";
 import { PARTS_TABS, partsSummary } from "../tabs";
+import { DeleteAllButton } from "@/features/platform/masters/delete-all-ui";
 
 export const metadata: Metadata = { title: "Part Brands" };
 
@@ -24,7 +25,10 @@ export default async function PartBrandsPage({ searchParams }: PageProps<"/admin
   return (
     <>
       <PageHeader title="Parts Master" description={partsSummary(stats)} />
-      <PartInventoryTabs actions={<AddPartsMasterButton kind="brand" />} />
+      <PartInventoryTabs actions={<>
+          <DeleteAllButton kind="partBrands" />
+          <AddPartsMasterButton kind="brand" />
+        </>} />
       <TabsRow
         filters={
           <TableToolbar inline placeholder="Brand name">

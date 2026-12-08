@@ -11,6 +11,7 @@ import { AddVehicleOptionButton, VehicleOptionsTable } from "@/features/platform
 import { vehicleMasterStats } from "@/features/platform/masters/vehicle-queries";
 import { requirePlatform } from "@/server/auth/session";
 import { VEHICLE_TABS, vehicleSummary } from "../../tabs";
+import { DeleteAllButton } from "@/features/platform/masters/delete-all-ui";
 
 export const metadata: Metadata = { title: "Vehicle Master" };
 
@@ -25,7 +26,12 @@ export default async function VehicleOptionsPage({ params }: PageProps<"/admin/m
   return (
     <>
       <PageHeader title="Vehicle Master" description={vehicleSummary(stats)} />
-      <MasterTabs actions={superAdmin ? <AddVehicleOptionButton kind={k} /> : undefined} />
+      <MasterTabs actions={superAdmin ? (
+          <>
+            <DeleteAllButton kind={k} />
+            <AddVehicleOptionButton kind={k} />
+          </>
+        ) : undefined} />
       <TabsRow>
         <RouteTabs variant="segmented" tabs={VEHICLE_TABS} label="Vehicle master views" className="mb-0" />
       </TabsRow>

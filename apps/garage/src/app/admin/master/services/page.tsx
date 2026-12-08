@@ -9,6 +9,7 @@ import { CatalogueTable, CategoryList, ScopeFilters, type ScopeKind } from "@/fe
 import { AddServiceButton } from "@/features/platform/masters/service-ui";
 import { formatNumber } from "@bms-carvolf/utils/format";
 import { requirePlatform } from "@/server/auth/session";
+import { DeleteAllButton } from "@/features/platform/masters/delete-all-ui";
 
 export const metadata: Metadata = { title: "Service Master" };
 
@@ -45,7 +46,10 @@ export default async function ServiceMasterPage({ searchParams }: PageProps<"/ad
         description="Service categories and the services under each, offered across garages. Garages follow their plan unless customised."
       />
       <MasterTabs
-        actions={<AddServiceButton categories={categories} partTypes={partTypes} defaultCategoryId={category?.id} />}
+        actions={<>
+          <DeleteAllButton kind="services" />
+          <AddServiceButton categories={categories} partTypes={partTypes} defaultCategoryId={category?.id} />
+        </>}
       />
       <div className="mb-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard label="Categories" value={categories.length} icon={Layers} />

@@ -81,6 +81,27 @@ export type VariantInput = z.input<typeof variantSchema>;
 
 // ---------- Vehicle options (fuel types, transmissions, segments) ----------
 
+/** Master lists a Super Admin can clear with "Delete All" (delete-all.ts). */
+export const DELETE_ALL_KINDS = [
+  "services",
+  "facilities",
+  "makes",
+  "models",
+  "variants",
+  "fuel",
+  "transmission",
+  "segment",
+  "states",
+  "cities",
+  "partCategories",
+  "partBrands",
+  "inventory",
+] as const;
+export type DeleteAllKind = (typeof DELETE_ALL_KINDS)[number];
+
+/** What the Super Admin types to confirm a "Delete All". */
+export const DELETE_ALL_PHRASE = "DELETE ALL";
+
 export const VEHICLE_OPTION_KINDS = ["fuel", "transmission", "segment"] as const;
 export type VehicleOptionKind = (typeof VEHICLE_OPTION_KINDS)[number];
 

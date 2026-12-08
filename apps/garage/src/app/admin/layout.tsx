@@ -42,7 +42,7 @@ async function ConsoleShell({ children }: { children: React.ReactNode }) {
     })),
   ];
   // Master DB: one entry for the masters and branding, which open as tabs (MasterTabs).
-  // Part & Inventory Master sits below it; its pages live under /admin/master/parts and
+  // Inventory Master sits below it; its pages live under /admin/master/parts and
   // /admin/master/inventory, and the longer match wins over Master DB's "/admin/master".
   const masters = MASTER_TABS.filter((t) => ctx.platform.areas.includes(t.area));
   const partInventory = PART_INVENTORY_TABS.filter((t) => ctx.platform.areas.includes(t.area));
@@ -53,7 +53,7 @@ async function ConsoleShell({ children }: { children: React.ReactNode }) {
   if (partInventory.length) {
     masterItems.push({
       key: "part_inventory_master",
-      label: "Part & Inventory Master",
+      label: "Inventory Master",
       href: partInventory[0]!.href,
       icon: <Boxes />,
       match: ["/admin/master/parts", "/admin/master/inventory"],

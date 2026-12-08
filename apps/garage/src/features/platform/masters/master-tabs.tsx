@@ -14,7 +14,7 @@ export const MASTER_TABS: MasterTab[] = [
 ];
 
 /**
- * Part & Inventory Master: its own sidebar entry below Master DB, one tab per parts/inventory
+ * Inventory Master: its own sidebar entry below Master DB, one tab per parts/inventory
  * master (/admin/master/parts, /admin/master/inventory); the sidebar's longest-match rule lights
  * this entry, not Master DB.
  */
@@ -35,7 +35,7 @@ export async function MasterTabs({ actions }: { actions?: React.ReactNode }) {
   return <PageTabs tabs={await visibleTabs(MASTER_TABS)} label="Master DB" actions={actions} matchSubpages />;
 }
 
-/** The Part & Inventory Master tab row with the page's primary action on the right. */
+/** The Inventory Master tab row with the page's primary action on the right. */
 export async function PartInventoryTabs({ actions }: { actions?: React.ReactNode }) {
-  return <PageTabs tabs={await visibleTabs(PART_INVENTORY_TABS)} label="Part & Inventory Master" actions={actions} matchSubpages />;
+  return <PageTabs tabs={await visibleTabs(PART_INVENTORY_TABS)} label="Inventory Master" actions={actions} matchSubpages />;
 }
