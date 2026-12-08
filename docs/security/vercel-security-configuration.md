@@ -17,9 +17,9 @@ Team `jincarvolf` (Hobby plan; on 4 Dec 2026 moved from the blocked team `carvol
 | Marketplace DB variables (`DATABASE_URL`, `PGPASSWORD`, `POSTGRES_*`…) and `BLOB_READ_WRITE_TOKEN` | type **encrypted** (readable by team members) | same |
 | Region | `iad1` (from `apps/garage/vercel.json`) | `iad1` |
 | Headers | CSP, HSTS (`includeSubDomains` from this change), X-Frame-Options DENY, nosniff, Referrer-Policy, Permissions-Policy, COOP (from `next.config.ts`) | same code |
-| Build guard | `vercel-ignore-build.sh`: Preview builds only branch `staging` with `CARVOLF_DEPLOY=staging` | same |
+| Build guard | `vercel-ignore-build.sh`: production builds of `main` only; every Preview is skipped (staging retired 8 Dec 2026, `CARVOLF_DEPLOY` removed) | same |
 
-Production and staging never share a secret or a database. Staging previews require a Vercel login.
+Production and staging never share a secret or a database. Staging is no longer deployed (since 8 Dec 2026); its leftover Preview variables are unused.
 
 ## Manual steps (dashboard; a person does these)
 

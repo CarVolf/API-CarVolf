@@ -114,7 +114,7 @@ Never set in production or preview: `DEV_LOGIN_AUTOFILL`, `SEED_DEMO_USERS`, `SE
 
 ## Staging
 
-**Not deployed since 8 Dec 2026.** `main` is the only deployment: work goes on a branch, is tested locally and in CI, and is merged into `main` to release. `scripts/vercel-ignore-build.sh` skips every preview, `staging` included, and `vercel.json` turns off Git deployments of `staging` on both projects. The `staging` branch, its Neon database and its Preview variables are kept but unused; to retire them fully, delete `CARVOLF_DEPLOY` from each project's Preview variables. What follows is the history of how staging ran.
+**Not deployed since 8 Dec 2026.** `main` is the only deployment: work goes on a branch, is tested locally and in CI, and is merged into `main` to release. `scripts/vercel-ignore-build.sh` skips every preview, `staging` included, and `vercel.json` turns off Git deployments of `staging` on both projects. `CARVOLF_DEPLOY` was removed from both projects' Preview variables on 8 Dec 2026, so the switch below is off too. The `staging` branch, its Neon database and the other staging Preview variables are kept but unused. What follows is the history of how staging ran.
 
 The `staging` branch was named `development` until 3 Dec 2026 (renamed on GitHub, Neon and Vercel).
 
