@@ -313,5 +313,5 @@ Carried forward from `docs/plan/roadmap.md`:
 - **Data and inventory:** CSV import, server-side part search in pickers, per-garage inspection and QC checklists, "Monitor" items as recommendations, inline vehicle form in Check-In, `use cache` for master-data reads, branch on `activity_log`, Payments branch filter for cross-branch Collect links, sparklines.
 - **Console:** support mode (Open Garage) is built; see screens.md 8.1.
 - **CI:** push to a git remote so the CI workflow runs (typecheck, lint, tests, E2E, migrations).
-- **Pilot:** create Vercel and Neon (Mumbai) accounts and follow `docs/operations/runbook.md`, then onboard one garage and collect feedback.
+- **Pilot:** hosting is live: Vercel and Neon in Singapore since 8 Dec 2026, run as described in `docs/operations/runbook.md`. Onboard one garage and collect feedback.
 - **Found during this audit (fixed):** `scripts/demo-data.ts` stopped at step 35 ("H3: work complete", waiting for Cabin Air Filter (Nexon)) when run on the E2E database after the E2E fixtures, so the E2E stack cannot be filled with the full demo set; only 3 visits loaded. Worth making the demo script tolerate existing stock or documenting that it runs on a fresh seed only.
