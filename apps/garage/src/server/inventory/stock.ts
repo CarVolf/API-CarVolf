@@ -11,7 +11,10 @@ import { crossedReorderLevel } from "@/features/notifications/rules";
  * the (part, branch) stock row, writes an append-only stock_movement, and updates the
  * stock_level cache, so ledger and levels can never disagree.
  *
- * Invariants: on_hand ≥ 0, reserved ≥ 0, reserved ≤ on_hand (available = on_hand − reserved ≥ 0).
+ * Invariants: reserved ≥ 0. Ordinary removals keep on_hand ≥ reserved ≥ 0. The one exception is
+ * a job card force-closed with parts pending (issueShortStock): it issues what wasn't in stock,
+ * so on_hand (and available) can go negative until goods are received. Additions are always
+ * allowed, so a receipt pays the deficit back.
  */
 
 export type StockReason = (typeof stockMovement.reason.enumValues)[number];
@@ -69,7 +72,7 @@ async function alertOnCrossing(tx: Tx, s: Scope, before: Locked, onHand: number,
     branchId: s.branchId,
     severity: after <= 0 ? "critical" : "warning",
     title: after <= 0 ? `Out of stock: ${p.name}` : `Low stock: ${p.name}`,
-    body: `${p.partNumber} · ${formatQty(fromMilli(Math.max(after, 0)), p.unit)} available${p.reorderLevel ? `, reorder at ${formatQty(p.reorderLevel, p.unit)}` : ""}`,
+    body: `${p.partNumber} · ${formatQty(fromMilli(after), p.unit)} available${p.reorderLevel ? `, reorder at ${formatQty(p.reorderLevel, p.unit)}` : ""}`,
     entityType: "part",
     entityId: p.id,
   });
@@ -104,7 +107,8 @@ const OUT_REASONS: StockReason[] = ["damaged", "transfer_out", "correction", "us
 
 /**
  * Add (+) or remove (−) stock on hand. Removals can't take on_hand below what's reserved
- * for open job cards, and never below zero.
+ * for open job cards, and never below zero. Additions are always allowed, even when stock is
+ * negative after a force-closed job card.
  */
 export async function adjustStock(
   tx: Tx,
@@ -117,9 +121,11 @@ export async function adjustStock(
   if (qty < 0 && !OUT_REASONS.includes(change.reason)) throw new StockError(`"${change.reason}" can't remove stock.`);
   const level = await lockLevel(tx, s);
   const onHand = level.onHand + qty;
-  if (onHand < 0) throw new StockError(`Only ${fromMilli(level.onHand)} in stock.`);
-  if (onHand < level.reserved) {
-    throw new StockError(`${fromMilli(level.reserved)} is reserved for open job cards; only ${fromMilli(level.onHand - level.reserved)} can be removed.`);
+  if (qty < 0) {
+    if (onHand < 0) throw new StockError(`Only ${fromMilli(Math.max(level.onHand, 0))} in stock.`);
+    if (onHand < level.reserved) {
+      throw new StockError(`${fromMilli(level.reserved)} is reserved for open job cards; only ${fromMilli(Math.max(level.onHand - level.reserved, 0))} can be removed.`);
+    }
   }
   await insertMovement(tx, s, qty, change.reason, change);
   return writeLevel(tx, s, onHand, level.reserved, level);
@@ -166,6 +172,32 @@ export async function issueReservedStock(tx: Tx, s: Scope, i: { quantity: string
   if (qty <= 0 || qty > level.reserved) throw new StockError(`Only ${fromMilli(level.reserved)} is reserved for this part.`);
   await insertMovement(tx, s, -qty, "used_in_service", { refType: "work_order_line", refId: i.workOrderLineId });
   return writeLevel(tx, s, level.onHand - qty, level.reserved - qty, level);
+}
+
+/**
+ * Fit a part line that is only partly reserved (job card force-closed with the part pending).
+ * The whole line quantity leaves the store in one used_in_service movement and the line's own
+ * reservation is released, so on_hand can go below zero or below other cards' reservations.
+ * Returns the quantity that was issued without stock to cover it.
+ */
+export async function issueShortStock(
+  tx: Tx,
+  s: Scope,
+  i: { quantity: string; reservedQuantity: string; workOrderLineId: string; note?: string },
+): Promise<Level & { issuedShort: string }> {
+  const qty = toMilli(i.quantity);
+  const held = toMilli(i.reservedQuantity);
+  if (qty <= 0) throw new StockError("Quantity must be more than zero.");
+  if (held < 0 || held > qty) throw new StockError(`Can't issue ${fromMilli(qty)} with ${fromMilli(held)} reserved.`);
+  const level = await lockLevel(tx, s);
+  if (held > level.reserved) throw new StockError(`Only ${fromMilli(level.reserved)} is reserved for this part.`);
+  const coveredBefore = Math.max(level.onHand - level.reserved, 0);
+  const onHand = level.onHand - qty;
+  await insertMovement(tx, s, -qty, "used_in_service", { refType: "work_order_line", refId: i.workOrderLineId, note: i.note });
+  const result = await writeLevel(tx, s, onHand, level.reserved - held, level);
+  // What the free stock couldn't cover: the line's own reservation plus whatever was free.
+  const short = Math.max(qty - held - coveredBefore, 0);
+  return { ...result, issuedShort: fromMilli(short) };
 }
 
 /** Current level without locking (for display). */

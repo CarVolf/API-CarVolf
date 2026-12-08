@@ -222,7 +222,7 @@ export default async function JobSheetPage({ params }: PageProps<"/job-sheets/[i
             openTasks={openTasks}
             pendingParts={pendingParts}
             qc={qcOn}
-            can={{ edit: canEdit, reopen: can(ctx.access, "job_sheets", "settings"), rwr: can(ctx.access, "rwr", "create") }}
+            can={{ edit: canEdit, reopen: can(ctx.access, "job_sheets", "settings"), rwr: can(ctx.access, "rwr", "create"), forceClose: canEdit && can(ctx.access, "job_sheets", "settings") }}
           />
             {ctx.support && <SuperAdminDeleteButton kind="service_order" id={wo.id} number={wo.number} />}
           </>

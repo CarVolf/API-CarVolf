@@ -146,10 +146,19 @@ function Body({ report }: { report: LoadedReport }) {
       );
     }
     case "stock": {
-      const { totals: t, byCategory, rows, more } = report.data;
+      const { totals: t, byCategory, rows, more, belowZero } = report.data;
       return (
         <>
           <Summary items={[["Stock Value", inr(t.value)], ["Parts in Stock", formatNumber(t.parts)], ["Categories", formatNumber(byCategory.length)], ["Without Purchase Price", formatNumber(t.uncosted)]]} />
+          {belowZero.length > 0 && (
+            <Block
+              title="Below Zero"
+              head={["Part Number", "Part", "On Hand"]}
+              numeric={[2]}
+              rows={belowZero.map((p) => [<span key="pn" className="font-mono">{p.partNumber}</span>, p.name, formatQty(p.onHand, p.unit)])}
+              note="Fitted on force-closed job cards before the stock arrived. Not in the stock value."
+            />
+          )}
           <Block title="By Category" head={["Category", "Parts", "Without Price", "Value"]} numeric={[1, 2, 3]} rows={byCategory.map((c) => [c.category, formatNumber(c.parts), formatNumber(c.uncosted), inr(c.value)])} foot={["Total", formatNumber(t.parts), formatNumber(t.uncosted), inr(t.value)]} />
           <Block
             title="Parts by Value"

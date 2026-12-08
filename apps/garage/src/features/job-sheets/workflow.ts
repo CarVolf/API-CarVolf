@@ -4,7 +4,7 @@ import { bay, invoice, job, staff, workOrder, workOrderInspectionPoint, workOrde
 import type { Tx } from "@/server/db/types";
 import { logActivity } from "@/server/audit";
 import { can, type Access } from "@bms-carvolf/authorization/access";
-import { fromMilli, toMilli } from "@/lib/quantity";
+import { formatQty, fromMilli, toMilli } from "@/lib/quantity";
 import { workOrderStatus as WO_TAGS } from "@/config/status";
 import { addJobEvent, canMoveStage, lockJob, returnWithoutRepair, setJobStage, type JobRow, type RwrReason, type ServiceActor } from "@/features/jobs/service";
 import { PurchaseOrderError } from "@/features/inventory/purchase-orders/service";
@@ -13,6 +13,7 @@ import { createDraftInvoiceFromWorkOrder } from "@/features/invoices/service";
 import { notify } from "@/features/notifications/notify";
 import {
   addWorkOrderLines,
+  issuePendingPartsShort,
   issueReservedParts,
   lockWorkOrder,
   OPEN_WO_STATUSES,
@@ -184,6 +185,22 @@ async function finishWithoutQc(tx: Tx, ctx: ServiceActor, wo: WorkOrderRow, jobR
  * `qc` comes from the garage's modules in the caller's session, never from the client.
  */
 export async function completeWork(tx: Tx, ctx: ServiceActor, woId: string, opts: { qc: boolean } = { qc: true }) {
+  return complete(tx, ctx, woId, opts, null);
+}
+
+/**
+ * Force close: Work Complete while parts are still pending (Job Cards settings right, reason
+ * required). Pending parts are issued anyway and stock may go negative; everything else
+ * (tasks, pause, QC) follows Work Complete. Recorded on the visit timeline and activity log.
+ */
+export async function forceCompleteWork(tx: Tx, ctx: ServiceActor & { access: Access }, woId: string, opts: { qc: boolean; reason: string }) {
+  if (!can(ctx.access, "job_sheets", "settings")) throw new WorkOrderError("Force closing a job card needs the Job Cards settings right.");
+  const reason = opts.reason.trim();
+  if (!reason) throw new WorkOrderError("Give a reason for force closing.");
+  return complete(tx, ctx, woId, { qc: opts.qc }, reason);
+}
+
+async function complete(tx: Tx, ctx: ServiceActor, woId: string, opts: { qc: boolean }, forceReason: string | null) {
   const { wo, job: jobRow } = await lockSheet(tx, ctx, woId);
   assertOpen(wo);
   if (wo.status === "paused") throw new WorkOrderError(`${wo.number} is paused. Resume it first.`);
@@ -192,7 +209,8 @@ export async function completeWork(tx: Tx, ctx: ServiceActor, woId: string, opts
     .select({ description: workOrderLine.description })
     .from(workOrderLine)
     .where(and(eq(workOrderLine.workOrderId, wo.id), eq(workOrderLine.availability, "pending")));
-  if (pendingParts.length) {
+  if (forceReason !== null && !pendingParts.length) throw new WorkOrderError(`${wo.number} has no pending parts. Use Work Complete.`);
+  if (pendingParts.length && forceReason === null) {
     throw new WorkOrderError(`Waiting for ${pendingParts.length === 1 ? "a part" : `${pendingParts.length} parts`}: ${pendingParts.map((p) => p.description).join(", ")}.`);
   }
   const openTasks = await tx
@@ -205,10 +223,30 @@ export async function completeWork(tx: Tx, ctx: ServiceActor, woId: string, opts
       `${openTasks.length} requested service ${openTasks.length === 1 ? "item is" : "items are"} not done: ${openTasks.slice(0, 3).map((t) => t.title).join(", ")}${openTasks.length > 3 ? "…" : ""}. Mark them done or skipped.`,
     );
   }
-  const issued = await issueReservedParts(tx, ctx, wo.id);
+  const issuedReserved = await issueReservedParts(tx, ctx, wo.id);
+  const short = forceReason !== null ? await issuePendingPartsShort(tx, ctx, wo.id, forceReason) : [];
+  const issued = issuedReserved + short.length;
+  const belowZero = short.filter((p) => toMilli(p.onHandAfter) < 0).length;
+  if (short.length) {
+    const list = short.map((p) => `${p.description} × ${formatQty(p.quantity, p.unit)}`).join(", ");
+    const negative = [...new Set(short.filter((p) => toMilli(p.onHandAfter) < 0).map((p) => p.partId))];
+    await addJobEvent(tx, ctx, jobRow.id, "force_closed", `Force closed ${wo.number} with parts pending: ${list}. Reason: ${forceReason}`, {
+      workOrderId: wo.id,
+      reason: forceReason,
+      parts: short,
+    });
+    await logActivity(tx, ctx, {
+      action: "status_change",
+      entityType: "work_order",
+      entityId: wo.id,
+      summary: `Force closed ${wo.number} with ${short.length} pending ${short.length === 1 ? "part" : "parts"}: ${forceReason}`,
+      before: { status: wo.status, pendingParts: short.length },
+      after: { forced: true, reason: forceReason, parts: short, negativeStockParts: negative },
+    });
+  }
   if (!opts.qc) {
     const invoiceId = await finishWithoutQc(tx, ctx, wo, await ensureInService(tx, ctx, jobRow), issued);
-    return { number: wo.number, issued, completed: true as const, invoiceId };
+    return { number: wo.number, issued, belowZero, completed: true as const, invoiceId };
   }
   await tx.update(workOrder).set({ status: "awaiting_qc", updatedAt: sql`now()` }).where(and(eq(workOrder.id, wo.id), eq(workOrder.garageId, ctx.garage.id)));
   const inService = await ensureInService(tx, ctx, jobRow);
@@ -224,7 +262,7 @@ export async function completeWork(tx: Tx, ctx: ServiceActor, woId: string, opts
     entityType: "work_order",
     entityId: wo.id,
   });
-  return { number: wo.number, issued, completed: false as const, invoiceId: null };
+  return { number: wo.number, issued, belowZero, completed: false as const, invoiceId: null };
 }
 
 /**

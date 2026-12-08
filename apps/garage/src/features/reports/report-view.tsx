@@ -155,7 +155,26 @@ export function ReportView({ report, links, downloads = null }: { report: Loaded
     case "gst":
       return <GstView report={report.data} downloads={downloads} />;
     case "stock": {
-      const { totals: t, byCategory, rows, more } = report.data;
+      const { totals: t, byCategory, rows, more, belowZero } = report.data;
+      const belowZeroTable = belowZero.length ? (
+        <ReportTable
+          title="Below Zero"
+          label="Parts below zero"
+          columns={[{ label: "Part Number", mono: true }, { label: "Part" }, { label: "On Hand", numeric: true }]}
+          rows={belowZero.map((p) => [
+            links.parts ? (
+              <Link key="pn" href={`/inventory/parts/${p.partId}`} {...NEW_TAB} className="text-primary hover:underline">
+                {p.partNumber}
+              </Link>
+            ) : (
+              p.partNumber
+            ),
+            p.name,
+            <span key="qty" className="text-destructive">{formatQty(p.onHand, p.unit)}</span>,
+          ])}
+          note="Fitted on force-closed job cards before the stock arrived. Not in the stock value; receiving the goods brings them back to zero."
+        />
+      ) : null;
       return (
         <>
           <Stats>
@@ -165,9 +184,13 @@ export function ReportView({ report, links, downloads = null }: { report: Loaded
             <StatCard label="Without Purchase Price" value={formatNumber(t.uncosted)} hint={t.uncosted ? "Not in the stock value" : "Every part is costed"} />
           </Stats>
           {t.parts === 0 ? (
-            <Empty icon={Boxes} title="No parts in stock" description="Stock value appears once parts are received through Part In or a stock entry." />
+            <div className="flex flex-col gap-4">
+              {belowZeroTable}
+              <Empty icon={Boxes} title="No parts in stock" description="Stock value appears once parts are received through Part In or a stock entry." />
+            </div>
           ) : (
             <div className="flex flex-col gap-4">
+              {belowZeroTable}
               <ReportTable
                 title="By Category"
                 label="Stock value by category"

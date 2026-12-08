@@ -90,6 +90,9 @@ describe("reorder suggestion", () => {
     expect(suggestReorderQty({ available: "1", reorderLevel: "3" })).toBe("5");
     expect(suggestReorderQty({ available: "20", reorderLevel: "3" })).toBe("1");
     expect(suggestReorderQty({})).toBe("1");
+    // Below zero after a force-closed job card: the deficit is ordered too.
+    expect(suggestReorderQty({ available: "-3", reorderLevel: "2" })).toBe("7");
+    expect(suggestReorderQty({ available: "-2.5" })).toBe("2.5");
   });
 
   it("formats paise for the form", () => {

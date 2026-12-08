@@ -252,8 +252,16 @@ describe.skipIf(!url)("reports (integration)", () => {
       ["OIL", 2.5, 1000_00],
     ]);
     expect(r.more).toBe(1);
+    expect(r.belowZero).toEqual([]);
     const all = await q.stockReport({ garageId, branchIds: [b1, b2] }, 10, db);
     expect(all.totals.value).toBe(8400_00);
+
+    // Fitted on a force-closed job card before stock arrived: listed apart, not valued.
+    const filter = await stock("FILTER", { onHand: "-2", cost: 220_00 });
+    const below = await q.stockReport(baner(), 2, db);
+    expect(below.belowZero).toEqual([{ partId: filter, partNumber: `FILTER-${stamp}`, name: "FILTER", unit: "nos", onHand: "-2.000" }]);
+    expect(below.totals).toEqual(r.totals);
+    await db.delete(schema.stockLevel).where(eq(schema.stockLevel.partId, filter));
     const elsewhere = await q.stockReport({ garageId: otherGarageId, branchIds: [b1] }, 10, db);
     expect(elsewhere.totals.parts).toBe(0);
   });

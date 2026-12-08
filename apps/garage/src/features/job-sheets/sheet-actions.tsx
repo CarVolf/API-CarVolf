@@ -14,7 +14,7 @@ import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, Di
 import { Textarea } from "@bms-carvolf/ui/textarea";
 import { RWR_REASONS } from "@/config/checklists";
 import type { ActionResult } from "@/lib/action";
-import { markCompletedWithoutQc, markWorkComplete, pauseWork, reopenSheet, resumeWork, returnWithoutRepairFromSheet, startWork } from "./actions";
+import { forceCloseSheet, markCompletedWithoutQc, markWorkComplete, pauseWork, reopenSheet, resumeWork, returnWithoutRepairFromSheet, startWork } from "./actions";
 import { reasonSchema, rwrSchema, type ReasonInput, type RwrInput, type WoStatus } from "./schemas";
 import { Presence } from "@bms-carvolf/ui/presence";
 import { NEW_TAB } from "@/lib/new-tab";
@@ -67,15 +67,19 @@ export function SheetActions({
   pendingParts: number;
   /** The garage has Quality Control switched on: Work Complete sends the sheet to QC. */
   qc: boolean;
-  can: { edit: boolean; reopen: boolean; rwr: boolean };
+  /** forceClose: Job Cards settings right; Work Complete with parts pending, issuing them anyway. */
+  can: { edit: boolean; reopen: boolean; rwr: boolean; forceClose: boolean };
 }) {
   const { pending, run } = useSheetAction();
   const [completeOpen, setCompleteOpen] = useState(false);
   const [finishOpen, setFinishOpen] = useState(false);
   const [rwrOpen, setRwrOpen] = useState(false);
   const [reopenOpen, setReopenOpen] = useState(false);
+  const [forceOpen, setForceOpen] = useState(false);
   const open = !isLocked && ["received", "in_progress", "awaiting_parts", "paused"].includes(status);
   const rwrAllowed = can.rwr && ["received", "in_progress", "awaiting_parts", "paused", "awaiting_qc", "completed"].includes(status);
+  // Only parts hold the sheet up: a manager can force close (parts issued anyway, stock may go negative).
+  const forceable = can.forceClose && pendingParts > 0 && openTasks === 0;
   const blocked = pendingParts > 0 ? `${pendingParts} ${pendingParts === 1 ? "part is" : "parts are"} pending.` : openTasks > 0 ? `${openTasks} requested service ${openTasks === 1 ? "item is" : "items are"} not done.` : null;
 
   return (
@@ -130,7 +134,9 @@ export function SheetActions({
             <DialogTitle>{blocked ? `${number} isn't ready to complete` : qc ? `Send ${number} to QC?` : `Complete ${number}?`}</DialogTitle>
             <DialogDescription>
               {blocked
-                ? `${blocked} Tick off or skip every requested service item and wait for pending parts before marking work complete.`
+                ? forceable
+                  ? `${blocked} Wait for them to arrive, or force close: pending parts are issued anyway and stock can go below zero.`
+                  : `${blocked} Tick off or skip every requested service item and wait for pending parts before marking work complete.`
                 : qc
                   ? "Reserved parts are issued from stock and the Job Card waits for the QC inspector. Services and parts can't be changed after this."
                   : "Reserved parts are issued from stock, the Job Card is completed and locked, and its invoice is drafted. Services and parts can't be changed after this."}
@@ -138,6 +144,17 @@ export function SheetActions({
           </DialogHeader>
           <DialogFooter>
             <DialogClose asChild><Button variant="ghost">{blocked ? "Close" : "Not Yet"}</Button></DialogClose>
+            {forceable && (
+              <Button
+                variant="destructive"
+                onClick={() => {
+                  setCompleteOpen(false);
+                  setForceOpen(true);
+                }}
+              >
+                Force Close
+              </Button>
+            )}
             {!blocked && (
               <Button disabled={pending} onClick={() => run(() => markWorkComplete(woId), () => setCompleteOpen(false), { workOrderId: woId })}>
                 Work Complete
@@ -163,6 +180,9 @@ export function SheetActions({
       </Dialog>
 
       <Presence open={rwrOpen}>{(o) => <RwrDialog woId={woId} number={number} open={o} onOpenChange={setRwrOpen} />}</Presence>
+      <Presence open={forceOpen}>
+        {(o) => <ForceCloseDialog woId={woId} number={number} pendingParts={pendingParts} qc={qc} open={o} onOpenChange={setForceOpen} />}
+      </Presence>
       <Presence open={reopenOpen}>{(o) => <ReopenDialog woId={woId} number={number} open={o} onOpenChange={setReopenOpen} />}</Presence>
     </>
   );
@@ -223,6 +243,56 @@ function ReopenDialog({ woId, number, open, onOpenChange }: { woId: string; numb
           <DialogClose asChild><Button variant="ghost">Cancel</Button></DialogClose>
           <Button type="submit" form="reopen-form" disabled={pending}>
             Reopen
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function ForceCloseDialog({
+  woId,
+  number,
+  pendingParts,
+  qc,
+  open,
+  onOpenChange,
+}: {
+  woId: string;
+  number: string;
+  pendingParts: number;
+  qc: boolean;
+  open: boolean;
+  onOpenChange: (o: boolean) => void;
+}) {
+  const { pending, run } = useSheetAction();
+  const form = useForm<ReasonInput>({ resolver: zodResolver(reasonSchema), defaultValues: { reason: "" } });
+  const parts = `${pendingParts} pending ${pendingParts === 1 ? "part is" : "parts are"}`;
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="sm:max-w-md">
+        <DialogHeader>
+          <DialogTitle>Force close {number}?</DialogTitle>
+          <DialogDescription>
+            {`The ${parts} issued from stock anyway, so stock can go below zero until the goods are received. ${
+              qc ? "The Job Card then waits for QC." : "The Job Card is completed and locked, and its invoice is drafted."
+            } The reason goes on the timeline.`}
+          </DialogDescription>
+        </DialogHeader>
+        <form
+          id="force-close-form"
+          method="post"
+          noValidate
+          onSubmit={form.handleSubmit((v) => run(() => forceCloseSheet(woId, v), () => onOpenChange(false), { workOrderId: woId }))}
+        >
+          <FormField label="Reason" required error={form.formState.errors.reason?.message}>
+            {(p) => <Textarea {...p} {...form.register("reason")} rows={3} placeholder="Fitted from the shelf; the supplier bill isn't entered yet" />}
+          </FormField>
+        </form>
+        <DialogFooter>
+          <DialogClose asChild><Button variant="ghost">Cancel</Button></DialogClose>
+          <Button type="submit" form="force-close-form" variant="destructive" disabled={pending}>
+            Force Close
           </Button>
         </DialogFooter>
       </DialogContent>

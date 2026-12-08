@@ -131,10 +131,11 @@ export function remainingQty(l: { quantityOrdered: string; quantityReceived: str
 
 /**
  * Quantity for a "Reorder" link: top up to the max level, else to twice the reorder level,
- * never less than 1. All maths in thousandths.
+ * never less than 1. Stock below zero (force-closed job cards) is made up as well. All maths
+ * in thousandths.
  */
 export function suggestReorderQty(p: { available?: string | null; reorderLevel?: string | null; maxLevel?: string | null }): string {
-  const available = p.available ? Math.max(toMilli(p.available), 0) : 0;
+  const available = p.available ? toMilli(p.available) : 0;
   const target = p.maxLevel && toMilli(p.maxLevel) > 0 ? toMilli(p.maxLevel) : p.reorderLevel && toMilli(p.reorderLevel) > 0 ? toMilli(p.reorderLevel) * 2 : 0;
   return fromMilli(Math.max(target - available, 1000));
 }

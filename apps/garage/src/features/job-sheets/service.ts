@@ -8,7 +8,7 @@ import type { Tx } from "@/server/db/types";
 import { logActivity } from "@/server/audit";
 import { addJobEvent } from "@/features/jobs/events";
 import { syncJobCardPo } from "./job-card-po";
-import { issueReservedStock, releaseStock, reserveStock } from "@/server/inventory/stock";
+import { issueReservedStock, issueShortStock, releaseStock, reserveStock } from "@/server/inventory/stock";
 import { documentTotals, lineAmounts } from "@/lib/money";
 import { fromMilli, toMilli } from "@/lib/quantity";
 import type { GarageContext } from "@/server/auth/session";
@@ -454,6 +454,37 @@ export async function issueReservedParts(tx: Tx, ctx: Actor, woId: string): Prom
     await tx.update(workOrderLine).set({ availability: "issued", reservedQuantity: "0" }).where(eq(workOrderLine.id, l.id));
   }
   return lines.length;
+}
+
+export type ShortIssue = { lineId: string; partId: string; description: string; quantity: string; unit: string | null; issuedShort: string; onHandAfter: string };
+
+/**
+ * Force close: fit every pending part line anyway. The whole line quantity leaves the store
+ * (ledger: used_in_service, noted as a force close) and stock may go negative; a later receipt
+ * pays it back. The caller has locked the sheet and checked the right and the reason.
+ */
+export async function issuePendingPartsShort(tx: Tx, ctx: Actor, woId: string, reason: string): Promise<ShortIssue[]> {
+  const g = ctx.garage.id;
+  const [wo] = await tx.select({ jobId: workOrder.jobId, number: workOrder.number }).from(workOrder).where(and(eq(workOrder.id, woId), eq(workOrder.garageId, g)));
+  if (!wo) throw new WorkOrderError("This job card no longer exists.");
+  const j = await jobBranch(tx, g, wo.jobId);
+  const lines = await tx
+    .select()
+    .from(workOrderLine)
+    .where(and(eq(workOrderLine.workOrderId, woId), eq(workOrderLine.availability, "pending")))
+    .orderBy(asc(workOrderLine.sortOrder));
+  const out: ShortIssue[] = [];
+  for (const l of lines) {
+    if (!l.partId) throw new WorkOrderError(`${l.description} is pending but isn't a catalogue part.`);
+    const r = await issueShortStock(
+      tx,
+      { garageId: g, branchId: j.branchId, partId: l.partId, userId: ctx.user.id },
+      { quantity: l.quantity, reservedQuantity: l.reservedQuantity, workOrderLineId: l.id, note: `Force closed ${wo.number}: ${reason}` },
+    );
+    await tx.update(workOrderLine).set({ availability: "issued", reservedQuantity: "0" }).where(eq(workOrderLine.id, l.id));
+    out.push({ lineId: l.id, partId: l.partId, description: l.description, quantity: l.quantity, unit: l.unit, issuedShort: r.issuedShort, onHandAfter: r.onHand });
+  }
+  return out;
 }
 
 /**

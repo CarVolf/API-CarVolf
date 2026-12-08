@@ -1,5 +1,5 @@
 import "server-only";
-import { and, count, desc, eq, gt, inArray, isNotNull, isNull, sql, type SQLWrapper } from "drizzle-orm";
+import { and, count, desc, eq, gt, inArray, isNotNull, isNull, lt, sql, type SQLWrapper } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { branch, customer, invoice, invoiceLine, job, part, payment, state, stockLevel, vehicle } from "@bms-carvolf/database/schema";
 import { db } from "@/server/db";
@@ -228,6 +228,11 @@ export type StockReport = {
   rows: StockRow[];
   /** Parts in stock beyond `rows` (the page shows the most valuable ones). */
   more: number;
+  /**
+   * Parts whose stock went below zero at a covered branch (fitted on a force-closed job card
+   * before the goods arrived). Not in the stock value; `onHand` sums the negative levels only.
+   */
+  belowZero: { partId: string; partNumber: string; name: string; unit: string; onHand: string }[];
 };
 
 /** Parts on hand today at the covered branches, valued at each part's purchase price. */
@@ -243,7 +248,7 @@ export async function stockReport(s: Scope, limit: number, q: DbOrTx = db): Prom
     .where(where)
     .groupBy(part.id)
     .as("per_part");
-  const [cats, rows] = await Promise.all([
+  const [cats, rows, belowZero] = await Promise.all([
     q
       .select({
         category: perPart.category,
@@ -262,6 +267,14 @@ export async function stockReport(s: Scope, limit: number, q: DbOrTx = db): Prom
       .groupBy(part.id)
       .orderBy(sql`${value} desc nulls last`, part.name)
       .limit(limit),
+    q
+      .select({ partId: part.id, partNumber: part.partNumber, name: part.name, unit: part.unit, onHand })
+      .from(stockLevel)
+      .innerJoin(part, eq(part.id, stockLevel.partId))
+      .where(and(eq(stockLevel.garageId, s.garageId), inArray(stockLevel.branchId, s.branchIds), eq(part.garageId, s.garageId), isNull(part.deletedAt), lt(stockLevel.onHand, "0")))
+      .groupBy(part.id)
+      .orderBy(onHand, part.name)
+      .limit(limit),
   ]);
   const byCategory = cats.map((c) => ({ category: c.category, parts: c.parts, value: n(c.value), uncosted: c.uncosted }));
   const totals = byCategory.reduce((t, c) => ({ parts: t.parts + c.parts, value: t.value + c.value, uncosted: t.uncosted + c.uncosted }), { parts: 0, value: 0, uncosted: 0 });
@@ -270,6 +283,7 @@ export async function stockReport(s: Scope, limit: number, q: DbOrTx = db): Prom
     byCategory,
     rows: rows.map((x) => ({ ...x, unitCost: x.unitCost ?? null, value: x.value === null ? null : n(x.value) })),
     more: Math.max(0, totals.parts - rows.length),
+    belowZero,
   };
 }
 

@@ -3,7 +3,7 @@ import { drizzle } from "drizzle-orm/node-postgres";
 import { and, eq, sum } from "drizzle-orm";
 import { Pool } from "pg";
 import * as schema from "@bms-carvolf/database/schema";
-import { adjustStock, issueReservedStock, readLevel, releaseStock, reserveStock, StockError } from "@/server/inventory/stock";
+import { adjustStock, issueReservedStock, issueShortStock, readLevel, releaseStock, reserveStock, StockError } from "@/server/inventory/stock";
 
 const url = process.env.TEST_DATABASE_URL;
 
@@ -73,5 +73,35 @@ describe.skipIf(!url)("stock service (integration)", () => {
     await expect(
       db.transaction((tx) => adjustStock(tx, { ...s, garageId: "01a1d566-0000-7000-8000-000000000001" }, { quantity: "1", reason: "opening" })),
     ).rejects.toThrow("Part not found");
+  });
+
+  it("force close issues past zero, and receipts pay the deficit back", async () => {
+    // Level here: on hand 0.5, nothing reserved. Card A holds 0.5; card B needs 2 with nothing held.
+    await db.transaction((tx) => reserveStock(tx, s, "0.5"));
+    const short = await db.transaction((tx) =>
+      issueShortStock(tx, s, { quantity: "2", reservedQuantity: "0", workOrderLineId: "01a1d566-0000-7000-8000-000000000002", note: "Force closed" }),
+    );
+    expect(short).toEqual({ onHand: "-1.5", reserved: "0.5", available: "-2", issuedShort: "2" });
+    expect(await ledgerSum()).toBeCloseTo(-1.5, 3);
+    // Removals stay blocked below zero; additions are always allowed.
+    await expect(db.transaction((tx) => adjustStock(tx, s, { quantity: "-0.5", reason: "damaged" }))).rejects.toThrow(StockError);
+    const back = await db.transaction((tx) => adjustStock(tx, s, { quantity: "1", reason: "purchase_receipt" }));
+    expect(back).toEqual({ onHand: "-0.5", reserved: "0.5", available: "-1" });
+    // Nothing free to reserve while the store is in deficit.
+    const r = await db.transaction((tx) => reserveStock(tx, s, "1"));
+    expect(r).toMatchObject({ heldNow: "0", short: "1" });
+    await db.transaction((tx) => releaseStock(tx, s, "0.5"));
+    expect(await db.transaction((tx) => adjustStock(tx, s, { quantity: "0.5", reason: "purchase_receipt" }))).toEqual({ onHand: "0", reserved: "0", available: "0" });
+  });
+
+  it("force close releases the line's own partial reservation", async () => {
+    await db.transaction((tx) => adjustStock(tx, s, { quantity: "1", reason: "purchase_receipt" }));
+    await db.transaction((tx) => reserveStock(tx, s, "3")); // holds 1, 2 short
+    const r = await db.transaction((tx) => issueShortStock(tx, s, { quantity: "3", reservedQuantity: "1", workOrderLineId: "01a1d566-0000-7000-8000-000000000003" }));
+    expect(r).toEqual({ onHand: "-2", reserved: "0", available: "-2", issuedShort: "2" });
+    await expect(
+      db.transaction((tx) => issueShortStock(tx, s, { quantity: "1", reservedQuantity: "1", workOrderLineId: "01a1d566-0000-7000-8000-000000000004" })),
+    ).rejects.toThrow(/reserved/);
+    await db.transaction((tx) => adjustStock(tx, s, { quantity: "2", reason: "purchase_receipt" }));
   });
 });

@@ -27,6 +27,7 @@ import {
   assignWorkOrder,
   completeAwaitingQc,
   completeWork,
+  forceCompleteWork,
   deleteInspectionPoint,
   deleteRecommendation,
   pauseWorkOrder,
@@ -207,6 +208,26 @@ export async function markWorkComplete(id: string) {
       return r.completed ? `${r.number} completed and its invoice drafted${parts}.` : `${r.number} is waiting for QC${parts}.`;
     },
   );
+}
+
+/** Work Complete with parts still pending: issues them anyway (stock may go negative). Job Cards settings right. */
+export async function forceCloseSheet(id: string, input: ReasonInput): Promise<ActionResult> {
+  const g = await guard("job_sheets", "settings");
+  if (g.error) return g.error;
+  // Work Complete itself needs edit; settings alone doesn't stand in for it.
+  if (!can(g.ctx.access, "job_sheets", "edit")) return { ok: false, message: "You don't have permission to do that." };
+  if (!isUuid(id)) return GONE;
+  const parsed = reasonSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, message: "Give a reason.", fieldErrors: fieldErrorsFrom(parsed.error) };
+  try {
+    const ctx = g.ctx;
+    const r = await db.transaction((tx) => forceCompleteWork(tx, ctx, id, { qc: qcOn(ctx), reason: parsed.data.reason }));
+    if (r.completed) emailAfterResponse(() => emailJobUpdate(ctx.garage.id, "ready_for_delivery", { workOrderId: id }));
+    const parts = `${r.issued} ${r.issued === 1 ? "part" : "parts"} issued${r.belowZero ? `, ${r.belowZero} now below zero in stock` : ""}`;
+    return { ok: true, data: undefined, message: r.completed ? `${r.number} force closed and its invoice drafted; ${parts}.` : `${r.number} force closed and waiting for QC; ${parts}.` };
+  } catch (err) {
+    return known(err);
+  }
 }
 
 /** Complete a sheet still waiting for QC after the garage switched QC off. */

@@ -60,7 +60,7 @@ describe("report CSVs", () => {
     const gst = gstCsv(h, buildGstr1([line({ hsn: null, quantity: "2.5" })], [{ number: "INV-2026-0001", voided: false }]));
     expect(gst).toContain("18%,1000.00,90.00,90.00,0.00,180.00");
     expect(gst).toContain("Not set,NOS-NUMBERS,2.5,18%,");
-    const stock = stockCsv(h, { totals: { parts: 1, value: 0, uncosted: 1 }, byCategory: [], rows: [{ partId: "p", partNumber: "BLB-H4", name: "Bulb H4", category: "Lighting", unit: "nos", onHand: "4", unitCost: null, value: null }], more: 0 });
+    const stock = stockCsv(h, { totals: { parts: 1, value: 0, uncosted: 1 }, byCategory: [], rows: [{ partId: "p", partNumber: "BLB-H4", name: "Bulb H4", category: "Lighting", unit: "nos", onHand: "4", unitCost: null, value: null }], more: 0, belowZero: [] });
     expect(stock).toContain("BLB-H4,Bulb H4,Lighting,nos,4,,\r\n");
     const t = turnaroundCsv(h, { totals: { jobs: 1, avgMinutes: 90, medianMinutes: 90 }, buckets: { d1: 1, d3: 0, d7: 0, more: 0 }, rows: [] }, () => "");
     expect(t).toContain("Average Hours,1.5");
