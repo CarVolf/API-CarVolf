@@ -117,7 +117,7 @@ Each message is true of Release 1 today. The proof is a screen we can show.
 
 | Claim | Why not | When it becomes true |
 | --- | --- | --- |
-| "Your data stays in India" | Production runs in US East until the move to Mumbai | After roadmap item P-1 |
+| "Your data stays in India" | Production runs in Singapore; data is not in India | After roadmap item P-1 |
 | "Send WhatsApp reminders to customers" | Messaging is Planned for Release 2 | Year 1 launch |
 | "Collect payments online" | Payments are recorded, not collected, today | Year 2 |
 | "Download our app" | The Android app is in development | Play Store release, Year 1 |

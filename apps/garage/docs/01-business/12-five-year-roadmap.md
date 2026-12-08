@@ -82,7 +82,7 @@ gantt
 
 | # | Gap | Why it matters |
 | --- | --- | --- |
-| G-1 | Production database and functions run in US East, not Mumbai | Data residency and latency for Indian garages |
+| G-1 | Production database and functions run in Singapore (since 8 Dec 2026), not India | Data residency for Indian garages |
 | G-2 | Email (Resend) not switched on | Invites and password resets are shared by hand |
 | G-3 | Daily encrypted backup not yet scheduled; restore drill not run on production | Recovery must be proven before real customer data **[Confirm]** |
 | G-4 | Console screens still served from the garage app; Open Garage support needs a token hand-over between domains | Clean separation of the two apps (ADR 0001, phase 4) |
@@ -96,7 +96,7 @@ gantt
 
 | # | Work | Closes | Size |
 | --- | --- | --- | --- |
-| P-1 | Move production to Mumbai (Neon `aws-ap-south-1`, Vercel `bom1`) in a short maintenance window | G-1 | M |
+| P-1 | Keep customer data in India. Step one done 8 Dec 2026: production moved from US East to Singapore (Neon `aws-ap-southeast-1`, Vercel `sin1`). Neon has no India region, so data in India needs a provider with Mumbai (`ap-south-1`) **[Confirm]** | G-1 | M |
 | P-2 | Switch on Resend for invites, password reset and offer emails | G-2 | S |
 | P-3 | Schedule the encrypted daily backup; run a restore drill on a production branch | G-3 | S |
 | P-4 | Move the remaining console screens to `apps/volfconsole`; support-token hand-over | G-4 | M |
@@ -212,7 +212,7 @@ Headcount and hiring dates **[Confirm]**.
 
 | Phase | Change |
 | --- | --- |
-| Prove | Production in Mumbai; email on; backups scheduled and drilled; console moved to its own app |
+| Prove | Production in Singapore (done), India region decided; email on; backups scheduled and drilled; console moved to its own app |
 | Year 1 | `/api/v1` for mobile; outbox and scheduled worker; private file storage; trigram search; row-level security backstop; tenant-aware foreign keys |
 | Year 2 | Public API with keys; payment gateway webhooks; read replica and analytics warehouse; table partitioning |
 | Year 3 | ML service reading the warehouse; real-time bay board; iOS build of the shared app |
@@ -237,7 +237,7 @@ The modular monolith on Postgres stays the core. A workload is split into its ow
 | # | Decision | Needed by |
 | --- | --- | --- |
 | R-1 | Pilot city, garages and commercial terms | Dec 2026 |
-| R-2 | Date and window for the move to Mumbai | Dec 2026 |
+| R-2 | Whether and when to move data from Singapore to India (a provider other than Neon) | Jan 2027 |
 | R-3 | RBAC decisions G7 and G9 | Dec 2026 |
 | R-4 | Targets for every milestone in section 8 | Dec 2026 |
 | R-5 | Confirmed prices and plan limits | Feb 2027 |

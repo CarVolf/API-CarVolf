@@ -174,7 +174,7 @@ Pilot success criteria (document 10, section 3): a garage runs every visit in Ca
 | Security | Tenant isolation enforced on every query and tested; rate limits; strict security headers; no third-party scripts in the app |
 | Reliability | Point-in-time database restore, daily backup scripts, restore drill, health checks, error tracking |
 | Scale headroom | Tested on a 3.25-million-row dataset; list pages stay fast at large-garage volumes |
-| Honest gaps | Production data is hosted in US East today, with a move to India planned (no data-residency claim should be made until it is done); no staging environment yet; email and WhatsApp sending not yet connected |
+| Honest gaps | Production data is hosted in Singapore (since 8 Dec 2026), with a move to India planned (no data-residency claim should be made until it is done); no staging environment yet; email and WhatsApp sending not yet connected |
 
 Details: document 07 (architecture) and document 08 (database).
 

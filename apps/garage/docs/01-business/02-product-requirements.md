@@ -463,7 +463,7 @@ Columns: **ID**, requirement, **Phase**, **Priority** (MoSCoW within its phase),
 | PR-214 | Responsiveness | Works at 375, 768 and 1280 px; tablet sizes for job sheet, QC and gate | Available |
 | PR-215 | Design consistency | One design system (CarVolf identity on Ghost-UI); page layout of top bar, primary tabs bar, stat cards, filter row and table; enforced by guardrail tests | Available |
 | PR-216 | Localisation | Indian formats (₹, dates, mobile, registration), Asia/Kolkata time, English UI | Available. Regional languages are Proposed |
-| PR-217 | Data residency | Production data in an India region | **Not met**: production database is in US East (us-east-1) **[Confirm]** move |
+| PR-217 | Data residency | Production data in an India region | **Not met**: production database is in Singapore (`aws-ap-southeast-1`) since 8 Dec 2026 **[Confirm]** move to India |
 | PR-218 | Privacy | Data handling per the runbook's DPDP Act notes (retention, deletion on request) | Partial: documented; tooling for export and deletion requests Proposed |
 | PR-219 | Browser support | Current Chrome, Edge, Safari and Firefox | Assumed. **[Confirm]** minimum versions |
 
@@ -608,7 +608,7 @@ Acceptance criteria for MVP requirements are the conditions the built product mu
 | Single sign-in method | Email and password; phone OTP planned | Roadmap N3 |
 | Language | English UI | Product |
 | Tenancy | Application-level scoping with guardrail tests (not database row-level security) | Roadmap Phase 8 decision |
-| Hosting | Vercel; Neon Postgres currently in US East | Deployment |
+| Hosting | Vercel and Neon Postgres, both in Singapore since 8 Dec 2026 | Deployment |
 
 ## 18. Product roadmap
 

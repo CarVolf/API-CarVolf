@@ -35,7 +35,7 @@ CarVolf Garage is a multi-tenant SaaS for Indian car workshops: each garage (ten
 | Shape | One full-stack Next.js 16 application (modular monolith): UI, server actions, route handlers and the domain layer in one deployable |
 | Tenancy | Shared database, shared schema; every operational row carries `garage_id`; every query filters by it |
 | Data | One PostgreSQL database for tenants, identity, operations, audit and rate-limit counters. No Redis, no queue |
-| Hosting | Vercel (Node runtime, project `carvolf-crm`) and Neon Postgres (`carvolf-crm-db`, **US East**); live at `garage.carvolf.com`. The runbook's target of Mumbai for both is **not yet met** (TR-12) |
+| Hosting | Vercel (Node runtime, projects `garage-carvolf` and `volfconsole-carvolf`, functions in `sin1`) and Neon Postgres (`lucky-thunder-34174084`, **Singapore**, since 8 Dec 2026); live at `garage.carvolf.com` and `volfconsole.carvolf.com`. Data in India is **not yet met** (TR-12) |
 | Scale today | Pilot: a handful of garages. Measured headroom: lists stay under ~100 ms on a synthetic 3.25-million-row garage set (performance.md) |
 | Codebase | 621 TypeScript files; 69 tables in 9 schema files; 13 SQL migrations; 20 route handlers; 43 server-action files |
 
@@ -56,7 +56,7 @@ flowchart LR
     BA[Better Auth<br/>/api/auth/*]
   end
   subgraph Data
-    NEON[(Neon Postgres 17<br/>US East today<br/>pooled endpoint)]
+    NEON[(Neon Postgres 18<br/>Singapore<br/>pooled endpoint)]
     BLOB[(Vercel Blob<br/>public images)]
   end
   SEN[Sentry<br/>optional]
@@ -344,7 +344,7 @@ Full permission catalogue: document 03.
 
 | Aspect | Existing design |
 | --- | --- |
-| Engine | PostgreSQL 17 on Neon, project `carvolf-crm-db` in **US East** (runbook target: `aws-ap-south-1` Mumbai); PGlite (Postgres in WebAssembly) locally |
+| Engine | PostgreSQL 18 on Neon, project `lucky-thunder-34174084` in **Singapore** (`aws-ap-southeast-1`), branch `production`; PGlite (Postgres in WebAssembly) locally |
 | Driver and pool | `pg` Pool per server instance: `max = DB_POOL_MAX` (default 10; 5 recommended on Vercel), idle 10 s, connect timeout 10 s; reused across hot reloads in development |
 | Connection path | Neon **pooled** endpoint (PgBouncer, transaction mode) for the app; **direct** endpoint for migrations, backups and drills. No session-level state is used, so transaction pooling is safe |
 | ORM | Drizzle with `casing: "snake_case"`; schema in 9 files (tenancy, auth, platform, crm, service, finance, inventory, system, enums) |
@@ -412,7 +412,7 @@ flowchart LR
 | Integration | Status | Notes |
 | --- | --- | --- |
 | Vercel (hosting, functions, Blob) | Existing | Production only |
-| Neon (Postgres) | Existing | US East today; Mumbai is the target (TR-12) |
+| Neon (Postgres) | Existing | Singapore since 8 Dec 2026; Neon has no India region (TR-12) |
 | Better Auth | Existing (library, self-hosted) | No external auth service |
 | Sentry | Existing, optional | On only with a DSN in production; PII scrubbed (`scrub.ts`) |
 | Google Fonts | None at runtime | Fonts self-hosted through `next/font` |
@@ -490,7 +490,7 @@ flowchart TD
 
 | Measure | Existing |
 | --- | --- |
-| Region co-location | Target: app and database in the same region (a few milliseconds per query). Today the database is in US East; the function region should match it until both move to Mumbai [Confirm the function region] |
+| Region co-location | App and database in the same region (a few milliseconds per query): both in Singapore, functions pinned to `sin1` in `apps/garage/vercel.json` |
 | Request context | Session and garage context in two parallel query rounds |
 | Lists | Server pagination (25 per page), indexes led by `garage_id`; correlated subqueries instead of garage-wide `GROUP BY`; joins only when a search needs them |
 | Measured | Synthetic set of 3.25 million rows (large garage: 60,000 jobs, 70,000 invoices); top reads reduced to tens of milliseconds on PGlite (expect 2–4× faster on Neon) |
@@ -553,11 +553,11 @@ flowchart TD
 | --- | --- |
 | URL | `https://garage.carvolf.com` |
 | App | Vercel project `carvolf-crm` (team `carvolf`), built from `main` of GitHub `CarVolf/CVBMS-Garage`; Node runtime, Fluid compute; function region set in project settings (`vercel.json` does not pin it) [Confirm] |
-| Database | Neon project `carvolf-crm-db` in **US East**, Postgres 17, pooled endpoint for the app, unpooled endpoint for migrations (needs `NODE_OPTIONS=--network-family-autoselection-attempt-timeout=3000` from India); PITR and scale-to-zero settings [Confirm] |
+| Database | Neon project `lucky-thunder-34174084` in **Singapore**, Postgres 18, branch `production`; pooled endpoint for the app, unpooled endpoint for migrations (needs `NODE_OPTIONS=--network-family-autoselection-attempt-timeout=3000` from India); Free plan: 6 hours of PITR, scale to zero on, compute capped at 0.25 CU |
 | Files | Vercel Blob store linked to the project |
 | Errors | Sentry when DSNs are set [Confirm configured] |
 | Variables | `DATABASE_URL`, `DB_POOL_MAX`, `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`, `BLOB_READ_WRITE_TOKEN`, optional Sentry; development variables refused by `env.ts` |
-| Data residency | **Not in India today**: the production database is in US East. Moving to Neon `aws-ap-south-1` and Vercel `bom1` is the runbook's target (TR-12, IMP-16) |
+| Data residency | **Not in India today**: the production database is in Singapore since 8 Dec 2026. Neon has no India region, so data in India needs a provider with Mumbai (`ap-south-1`) (TR-12, IMP-16) |
 
 The runbook's opening line ("Nothing here has been provisioned yet") predates the production launch and should be updated (IMP-12).
 
@@ -641,7 +641,7 @@ sequenceDiagram
 | AD-04 | **Not Supabase** | Supabase (Postgres + Auth + Storage + RLS) | Its auth would duplicate Better Auth; its RLS model needs every query to run as an authenticated database user, which conflicts with transaction pooling from serverless functions and the existing DAL. Supabase could serve only as a Postgres host, which Neon already does with branching and PITR. Revisit only if realtime or managed storage become central |
 | AD-05 | Shared schema multi-tenancy with `garage_id` everywhere | Schema per tenant; database per tenant | Simple migrations, cheap tenants, cross-tenant console queries; isolation enforced by DAL + guardrail test (risk TR-02) |
 | AD-06 | No Redis, no queue; rate limits in Postgres | Upstash Redis; managed queue | Fewer moving parts at pilot scale; one backup covers everything |
-| AD-07 | Vercel + Neon, targeting Mumbai (production is in US East today) | AWS ECS/RDS; Railway | Managed, serverless, India region available, Neon branching and PITR |
+| AD-07 | Vercel + Neon, in Singapore since 8 Dec 2026 (Neon has no India region) | AWS ECS/RDS; Railway | Managed, serverless, Neon branching and PITR |
 | AD-08 | Cache Components + PPR; CSP without nonces | Nonce CSP (forces dynamic rendering) | Fast static shells; the CSP still blocks every remote script |
 | AD-09 | Migrations outside the build, before deploy, expand/contract | Migrate on boot | Avoids cold starts racing to migrate and DDL rights on the runtime role |
 | AD-10 | Money in paise, quantities in milli-units, gap-free numbers in a table | Floats; database sequences | Exact GST maths; GST requires consecutive invoice numbers; sequences leave gaps on rollback |
@@ -679,7 +679,7 @@ sequenceDiagram
 | TR-09 | `%term%` searches slow down on large garages | Medium | Low | Pagination | IMP-08 |
 | TR-10 | Messaging settings visible but inactive; customers expect WhatsApp | High | Medium | — | IMP-03, IMP-04 |
 | TR-11 | Console admins without 2FA | Medium | High | Rate limits, strong passwords | IMP-06 |
-| TR-12 | Production data held outside India (Neon US East) while customers may expect Indian residency; higher latency from India | High (today) | High | None; no residency claim should be made | IMP-16 |
+| TR-12 | Production data held outside India (Neon Singapore) while customers may expect Indian residency | High (today) | High | None; no residency claim should be made | IMP-16 |
 
 ## 33. Recommended improvements
 
@@ -702,13 +702,13 @@ All **Proposed**. None replaces the stack; each extends it.
 | IMP-13 | Cache shared master data with `"use cache"` and tags | Low | S | Performance |
 | IMP-14 | Server-side PDF generation for invoices and estimates (to attach to messages) | Medium | M | Messaging |
 | IMP-15 | Activity log branch column and viewer | Medium | M | Audit (PR-145) |
-| IMP-16 | Move production to India: new Neon project in `aws-ap-south-1`, restore from a dump or logical replication, switch `DATABASE_URL`, pin Vercel functions to `bom1`; plan a short maintenance window | High | M | TR-12 (PRD PR-217) |
+| IMP-16 | Move production to India. US East to Singapore done 8 Dec 2026 (`docs/deployment/move-production-to-singapore.md`). Neon has no India region, so the last step needs a provider with Mumbai (`ap-south-1`), a copy during a write freeze, a `DATABASE_URL` switch and functions in `bom1` | High | M | TR-12 (PRD PR-217) |
 
 ### Open confirmations
 
 | # | Item |
 | --- | --- |
-| T-1 | Vercel function region today, and the date for moving app and database to Mumbai |
+| T-1 | Whether and when to move app and database from Singapore to India |
 | T-2 | Sentry DSNs set in production |
 | T-3 | Uptime checker on `/api/health` configured |
 | T-4 | Daily backup job scheduled and where dumps are stored |

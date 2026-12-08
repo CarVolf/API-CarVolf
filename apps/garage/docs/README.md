@@ -27,7 +27,7 @@ Exported PDFs carry a CarVolf cover page (white wordmark on the matte band) and 
 
 ## Technical
 
-- [Technical architecture](03-technical/07-technical-architecture.md) (also as [web page](03-technical/07-technical-architecture.html) and [PDF](03-technical/07-technical-architecture.pdf)): the existing architecture (Next.js 16 modular monolith, Better Auth, Drizzle on Neon Postgres, Vercel Blob, Sentry, Vercel in Mumbai; Supabase not used), with diagrams for the system, request lifecycles and sign-in, folder structure, stack inventory, environments and deployment, decisions, trade-offs, risks and proposed improvements IMP-01 onwards.
+- [Technical architecture](03-technical/07-technical-architecture.md) (also as [web page](03-technical/07-technical-architecture.html) and [PDF](03-technical/07-technical-architecture.pdf)): the existing architecture (Next.js 16 modular monolith, Better Auth, Drizzle on Neon Postgres, Vercel Blob, Sentry, Vercel and Neon in Singapore; Supabase not used), with diagrams for the system, request lifecycles and sign-in, folder structure, stack inventory, environments and deployment, decisions, trade-offs, risks and proposed improvements IMP-01 onwards.
 - [Database design](03-technical/08-database-design.md) (also as [web page](03-technical/08-database-design.html) and [PDF](03-technical/08-database-design.pdf)): the existing PostgreSQL schema (69 tables DB-001 – DB-069, from the migration snapshot) with ER diagrams, columns, keys, constraints, indexes, timestamps, audit and soft delete; the multi-tenancy design and proposed hardening (tenant-aware foreign keys, row-level security); retention, migrations, seed data; and proposed tables DB-101 onwards, clearly marked.
 
 ## Plan
@@ -47,7 +47,7 @@ Exported PDFs carry a CarVolf cover page (white wordmark on the matte band) and 
 
 ## Operations
 
-- [Runbook](operations/runbook.md): deploying on Vercel + Neon (Mumbai), environment variables, migrations, backups and the restore drill, monitoring, incidents, data protection.
+- [Runbook](operations/runbook.md): deploying on Vercel + Neon (Singapore), environment variables, migrations, backups and the restore drill, monitoring, incidents, data protection.
 - [Performance](operations/performance.md): how the heaviest queries were measured and indexed, and how to measure again.
 
 ## Reference

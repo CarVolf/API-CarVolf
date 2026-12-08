@@ -84,7 +84,7 @@ Collected from documents 05–08. These are the gaps that matter most for the fi
 
 | # | Gap | Why it matters | Reference |
 | --- | --- | --- | --- |
-| G-1 | Production database in US East, not India | Data residency expectations; latency from India | 07: TR-12, IMP-16 |
+| G-1 | Production database in Singapore (since 8 Dec 2026), not India | Data residency expectations | 07: TR-12, IMP-16 |
 | G-2 | No staging environment | Every change meets live data first | 07: TR-01, IMP-01 |
 | G-3 | No email delivery (invites, password reset) | Admins share links by hand; no self-service reset | 07: IMP-03 |
 | G-4 | Migrations applied by hand | Risk of a forgotten or out-of-order migration | 07: IMP-02 |
@@ -111,7 +111,7 @@ Collected from documents 05–08. These are the gaps that matter most for the fi
 
 | # | Work | Closes | Effort |
 | --- | --- | --- | --- |
-| P-1 | Move production to India: Neon `aws-ap-south-1`, Vercel functions in `bom1`, short maintenance window | G-1 | M |
+| P-1 | Move production to India. Step one done 8 Dec 2026: US East to Singapore (Neon `aws-ap-southeast-1`, Vercel `sin1`). Neon has no India region, so the last step needs a provider with Mumbai (`ap-south-1`) **[Confirm]** | G-1 | M |
 | P-2 | Staging environment on a Neon branch with its own secrets and domain | G-2 | S–M |
 | P-3 | Transactional email for invites and password reset | G-3 | M |
 | P-4 | CI runs migrations before promoting the deployment | G-4 | M |

@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" /><title>CarVolf BOS Partner and Investor Brief</title><link rel="preconnect" href="https://fonts.googleapis.com" /><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Google+Sans+Flex:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" /><style>
+<html lang="en"><head><meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" /><title>CarVolf BOS Partner and Investor Brief</title><link rel="preconnect" href="https://fonts.googleapis.com" /><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Google+Sans+Flex:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Geist+Mono:wght@400;500&display=swap" /><style>
 :root {
   /* Layout: one reading column with a contents rail on wide screens; tables scroll inside it. */
   --bg: #f6f8fb; --paper: #ffffff; --ink: #14202e; --muted: #5a6b80; --line: #d9e1ea;
@@ -91,6 +91,31 @@ pre.diagram { font-family: var(--font-mono); font-size: 12.5px; line-height: 1.4
   .scroll { overflow: visible; }
   a { color: inherit; text-decoration: none; }
 }
+.chip { display: inline-block; width: 0.9em; height: 0.9em; border-radius: 3px; border: 1px solid rgba(0,0,0,0.15); vertical-align: -0.1em; margin-right: 4px; }
+.sw-grid, .lg-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; margin: 12px 0 20px; max-width: none !important; }
+.sw { border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: var(--paper); break-inside: avoid; }
+.sw-chip { height: 84px; display: flex; align-items: flex-end; padding: 10px 12px; font-size: 20px; font-weight: 700; border-bottom: 1px solid var(--line); }
+.sw-body { padding: 10px 12px; display: grid; gap: 2px; font-size: 12.5px; color: var(--muted); }
+.sw-body strong { color: var(--ink); font-size: 13.5px; }
+.sw-body code { justify-self: start; }
+.sw-note { color: var(--ink); }
+.lg-grid { grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); }
+.lg { margin: 0; break-inside: avoid; }
+.lg-tile { height: 150px; border: 1px solid var(--line); border-radius: 12px; display: flex; align-items: center; justify-content: center; padding: 18px; overflow: hidden; }
+.lg-tile img { max-width: 78%; max-height: 100%; height: auto; }
+.lg figcaption { font-size: 12.5px; color: var(--muted); margin-top: 6px; }
+.lg-clear { outline: 1px dashed #1c70d4; outline-offset: 0; padding: 14px; display: flex; }
+.lg-clear img { max-width: 100%; }
+.lg-dont-stretch { transform: scaleX(1.45); }
+.lg-dont-rotate { transform: rotate(-14deg); }
+.lg-dont-recolour { filter: hue-rotate(110deg) saturate(1.6); }
+.lg-dont-shadow { filter: drop-shadow(0 0 10px #ff1619) drop-shadow(4px 6px 4px rgba(0,0,0,0.6)); }
+.ty-list { display: grid; gap: 0; margin: 12px 0 20px; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; max-width: none !important; }
+.ty { display: grid; grid-template-columns: 170px minmax(0, 1fr); gap: 16px; align-items: center; padding: 14px 16px; border-bottom: 1px solid var(--line); break-inside: avoid; }
+.ty:last-child { border-bottom: 0; }
+.ty-meta { display: grid; gap: 2px; font-size: 12px; color: var(--muted); }
+.ty-meta strong { color: var(--ink); font-size: 13px; }
+.ty-sample { line-height: 1.15; color: var(--ink); overflow-wrap: anywhere; }
 /* CarVolf branding: wordmark on screen, a cover page in print. Logo files come from public/brand unchanged. */
 .logo-light { display: none; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .logo-dark { display: none; } :root:not([data-theme="light"]) .logo-light { display: block; } }
@@ -157,7 +182,7 @@ nav.toc .brand img { width: 128px; height: auto; margin: 0 0 4px 10px; }
 <div class="scroll"><table><thead><tr><th>Milestone</th><th>Status</th></tr></thead><tbody><tr><td>Release 1 product (service journey, billing, inventory, staff, branches, platform console)</td><td><strong>Built and deployed</strong> at garage.carvolf.com</td></tr><tr><td>Engineering hardening (rate limits, security headers, error tracking, health checks, tenant-isolation tests, performance and accessibility passes)</td><td><strong>Done</strong></td></tr><tr><td>Documentation set (business, product, UX, technical, database)</td><td>Done (documents 01–10)</td></tr><tr><td>First pilot garage</td><td><strong>Next milestone</strong></td></tr><tr><td>Paying garages, monthly revenue, usage</td><td><strong>[To supply after the pilot]</strong></td></tr></tbody></table></div>
 <p>Pilot success criteria (document 10, section 3): a garage runs every visit in CarVolf for a full month; GST totals match its accountant's check; stock matches a physical count; no vehicle leaves without a verified gate pass; the garage agrees to pay.</p>
 <h2 id="8-technology">8. Technology</h2>
-<div class="scroll"><table><thead><tr><th>Area</th><th>Summary</th></tr></thead><tbody><tr><td>Platform</td><td>Multi-tenant web SaaS: Next.js 16 and React 19 on Vercel; PostgreSQL on Neon; Better Auth for sign-in</td></tr><tr><td>Data integrity</td><td>Money in exact paise, gap-free document numbers, issued invoices locked, stock only through a ledger, every change audited</td></tr><tr><td>Security</td><td>Tenant isolation enforced on every query and tested; rate limits; strict security headers; no third-party scripts in the app</td></tr><tr><td>Reliability</td><td>Point-in-time database restore, daily backup scripts, restore drill, health checks, error tracking</td></tr><tr><td>Scale headroom</td><td>Tested on a 3.25-million-row dataset; list pages stay fast at large-garage volumes</td></tr><tr><td>Honest gaps</td><td>Production data is hosted in US East today, with a move to India planned (no data-residency claim should be made until it is done); no staging environment yet; email and WhatsApp sending not yet connected</td></tr></tbody></table></div>
+<div class="scroll"><table><thead><tr><th>Area</th><th>Summary</th></tr></thead><tbody><tr><td>Platform</td><td>Multi-tenant web SaaS: Next.js 16 and React 19 on Vercel; PostgreSQL on Neon; Better Auth for sign-in</td></tr><tr><td>Data integrity</td><td>Money in exact paise, gap-free document numbers, issued invoices locked, stock only through a ledger, every change audited</td></tr><tr><td>Security</td><td>Tenant isolation enforced on every query and tested; rate limits; strict security headers; no third-party scripts in the app</td></tr><tr><td>Reliability</td><td>Point-in-time database restore, daily backup scripts, restore drill, health checks, error tracking</td></tr><tr><td>Scale headroom</td><td>Tested on a 3.25-million-row dataset; list pages stay fast at large-garage volumes</td></tr><tr><td>Honest gaps</td><td>Production data is hosted in Singapore (since 8 Dec 2026), with a move to India planned (no data-residency claim should be made until it is done); no staging environment yet; email and WhatsApp sending not yet connected</td></tr></tbody></table></div>
 <p>Details: document 07 (architecture) and document 08 (database).</p>
 <h2 id="9-go-to-market-proposed">9. Go-to-market (proposed)</h2>
 <div class="scroll"><table><thead><tr><th>Stage</th><th>Approach</th><th>Goal</th></tr></thead><tbody><tr><td>Pilot</td><td>1–3 garages in one city, hands-on onboarding</td><td>Prove the exit criteria; capture a case study and pricing feedback</td></tr><tr><td>City cluster</td><td>Direct sales and referrals in the pilot city; free plan as the entry point</td><td>Repeatable onboarding in under a day</td></tr><tr><td>Channels</td><td>Partners who already visit garages: parts distributors, lubricant brands, accountants serving garages</td><td>Lower acquisition cost</td></tr><tr><td>Expansion</td><td>Additional cities, then multi-branch businesses and chains</td><td>Higher revenue per account</td></tr></tbody></table></div>

@@ -31,7 +31,7 @@ Types are written as Postgres types. `!` in compact column lists means `NOT NULL
 
 | Property | Existing |
 | --- | --- |
-| Engine | PostgreSQL 17 on Neon (production project `carvolf-crm-db` in **US East**; Mumbai `aws-ap-south-1` is the target, see document 07 TR-12); PGlite (Postgres in WebAssembly) for development and tests |
+| Engine | PostgreSQL 18 on Neon (production project `lucky-thunder-34174084` in **Singapore** since 8 Dec 2026, branch `production`; see document 07 TR-12); PGlite (Postgres in WebAssembly) for development and tests |
 | Schemas | One: `public` (plus Drizzle's `drizzle` schema for the migration journal) |
 | Tables | 69 |
 | Enums | 46 Postgres enum types |

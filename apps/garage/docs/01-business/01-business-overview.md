@@ -448,7 +448,7 @@ The product records most of the operational data needed for these metrics (job c
 | R-6 | Data loss or outage | Loss of trust | Backups, restore drill and monitoring in the runbook; Sentry error tracking available |
 | R-7 | Competitor response or an incumbent with a lower price | Slower growth | Competitor research (section 11); focus on the service-journey controls |
 | R-8 | Single pilot garage not representative | Product decisions skewed | Pilot with more than one segment as soon as practical |
-| R-9 | Hosting region | Data residency questions from customers | The production database is currently in US East (us-east-1), while the runbook targets Mumbai. **[Confirm]** whether to move it to India before making any residency claims |
+| R-9 | Hosting region | Data residency questions from customers | Production runs in Singapore (`aws-ap-southeast-1`) since 8 Dec 2026, moved from US East. Data is still outside India, and Neon has no India region. **[Confirm]** whether to move to an India region before making any residency claims |
 
 ### 18.2 Constraints
 
@@ -479,4 +479,4 @@ The product records most of the operational data needed for these metrics (job c
 | C-12 | Dates for each goal horizon | 15 |
 | C-13 | Metric targets | 16 |
 | C-14 | Interim subscription billing process | 18.1 |
-| C-15 | Move the production database from US East to an India region | 18.1 |
+| C-15 | Move the production database from Singapore to an India region | 18.1 |

@@ -237,7 +237,7 @@ This ignores the free tier, yearly discounts, churn and plan mix. **[Confirm]** 
 | Area | Today (6 Dec 2026) |
 | --- | --- |
 | Architecture | One monorepo (BMS-CarVolf) with two Next.js 16 apps (Garage and Console) and shared packages for database, access rules, UI and design tokens |
-| Hosting | Vercel and Neon Postgres. Production currently runs in US East; the move to Mumbai is a pilot-readiness item. No data-residency claim until it is done |
+| Hosting | Vercel and Neon Postgres. Production runs in Singapore since 8 Dec 2026 (moved from US East). Data in India is a pilot-readiness item and needs a provider with a Mumbai region. No data-residency claim until it is done |
 | Environments | Separate staging (own database, demo data only) and production; releases go staging → main by pull request |
 | Data integrity | Money in exact paise; gap-free document numbers; issued invoices locked; stock only through a ledger; every change audited |
 | Security | Tenant isolation enforced and tested on every query; console two-factor sign-in; separate sessions and secrets per app; rate limits; security headers |
@@ -284,7 +284,7 @@ No financial figures exist in the repository. The items below are what an invest
 | --- | --- | --- |
 | Garages do not adopt a new system | No revenue | Free plan; on-site onboarding; tablet and Android flows for the floor; measure activation weekly |
 | Prices wrong for the market | Slow conversion or low revenue | Test prices in the pilot before publishing; yearly discount |
-| Customer data outside India | Trust and DPDP Act expectations | Move production to Mumbai before the first paying garage |
+| Customer data outside India (Singapore) | Trust and DPDP Act expectations | Move production to an India region before the first paying garage **[Confirm]** |
 | Email and messaging not connected | Manual invites and password resets; no reminders | Switch on Resend before the pilot; start WhatsApp/SMS DLT registration during the pilot |
 | Key-person dependency on a small team | Delivery risk | Documentation (01–12), runbook, automated checks (`pnpm check`), shared credentials custody |
 | Competitors with existing installed base | Price pressure | Competitor research before city launch; compete on workflow depth and owner control |
