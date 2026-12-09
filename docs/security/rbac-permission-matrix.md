@@ -414,6 +414,25 @@ Same rights as the web's Delivery list and `/delivery/gate`; no role, right or m
 
 The response's `actions` (which buttons the app shows) mirror `sheet-actions.tsx`; they never grant anything. Tests: `tests/unit/mobile-api-job-cards.test.ts`.
 
+#### Create endpoints: job cards, estimates, counter sales (9 Dec 2026, not released)
+
+Same rights as the web's Create Job Card, Create Estimate and Create Counter Sale pages; no role, right or module changes. Each create runs the web's own server action, so its guard, Zod schema and business rules apply unchanged. The route checks the create right first, so a refusal is a 403 before the action runs.
+
+| Endpoint | Check | Notes |
+|---|---|---|
+| `POST /api/v1/check-ins/vehicle-search` | `searchCheckInVehicles`: `check_in/create` or `job_sheets/create` | Search text in the body. |
+| `GET /api/v1/options/job-card` | `job_sheets/create` | Sources, fuel levels, active staff (id and name). |
+| `POST /api/v1/job-cards` | `job_sheets/create`, then `createServiceOrder` | Active branch. Lines are always sent empty, so the phone never reserves stock; services, parts and charges are added on the web. An open job on the vehicle answers 200 `{ openJob }` and creates nothing until `allowSecondOpenJob`. |
+| `GET /api/v1/estimates/open-jobs` | `estimates/view` and `estimates/create` | Active branch's open visits (`openJobsForEstimate`). |
+| `GET /api/v1/options/estimate?jobId=` | `estimates/create` | Job in this garage (404 otherwise) and not closed; active catalogue at the job's branch. `canSend` = `estimates/edit`. |
+| `POST /api/v1/estimates` | `estimates/create`, then `saveEstimate` | `intent: "send"` also needs `estimates/edit` (409 otherwise, as on the web). A job with an estimate already is refused (409). |
+| `POST /api/v1/invoices/customer-search` | `searchBillingCustomers`: `invoices/create` | Search text in the body. |
+| `GET /api/v1/invoices/customers/{id}` | `invoices/create`, then `getBillingCustomer` | Another garage's customer is 404. |
+| `GET /api/v1/options/invoice` | `invoices/view` and `invoices/create` | Active catalogue, states, default terms. `canIssue` = `invoices/edit`. |
+| `POST /api/v1/invoices` | `invoices/create`, then `saveInvoice(null, …)` | Counter sales only (`jobInvoice` is forced false); job invoices stay with QC on the web. `intent: "issue"` also needs `invoices/edit`. |
+
+Creating requests have no `Idempotency-Key` yet (design section 8): the app disables Save while a request is in flight and never retries a create on its own. Tests: `tests/unit/mobile-api-create.test.ts`.
+
 ### Console mobile API (released 8 Dec 2026; area reads, and approval and garage-status writes, added 9 Dec 2026)
 
 The CarVolf Console app (`com.carvolf.volfconsole`) signs in to `/api/console/v1`
