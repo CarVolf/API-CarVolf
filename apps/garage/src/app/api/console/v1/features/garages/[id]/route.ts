@@ -1,6 +1,8 @@
 import { z } from "zod";
 import { consoleRoute } from "@/server/api/console-handler";
-import { ApiError, ok } from "@/server/api/handler";
+import { ApiError, fromAction, ok, readJson } from "@/server/api/handler";
+import { applyModuleStateAction } from "@/features/platform/features/actions";
+import { changeOf } from "@/app/api/console/v1/features/change";
 import { garageFeatures } from "@/features/platform/features/queries";
 
 /** GET /api/console/v1/features/garages/{id}: one garage's modules: plan default, override and the effect. */
@@ -22,4 +24,15 @@ export const GET = consoleRoute<{ id: string }>({ area: "features" }, async (_re
       effective: r.effective,
     })),
   });
+});
+
+/**
+ * POST /api/console/v1/features/garages/{id} with { moduleKeys, target: "on" | "off" | "plan", reason? }: switch
+ * modules on or off for this garage, or back to its plan, through the web's own action. On and off need a reason,
+ * saved in the garage's activity log.
+ */
+export const POST = consoleRoute<{ id: string }>({ area: "features" }, async (request, _ctx, route) => {
+  const { id } = await route.params;
+  if (!z.uuid().safeParse(id).success) throw new ApiError(404, "not_found", "That garage doesn't exist.");
+  return fromAction(await applyModuleStateAction({ garageId: id, ...changeOf(await readJson(request)) }));
 });
