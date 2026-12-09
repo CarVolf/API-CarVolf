@@ -17,7 +17,7 @@ vi.mock("next/headers", () => ({
   headers: async () => current.headers,
   cookies: async () => ({ get: () => undefined, getAll: () => [], has: () => false, set: () => undefined, delete: (name: string) => void current.deleted.push(name) }),
 }));
-vi.mock("next/cache", () => ({ cacheLife: () => undefined, cacheTag: () => undefined }));
+vi.mock("next/cache", () => ({ cacheLife: () => undefined, cacheTag: () => undefined, updateTag: () => undefined, revalidateTag: () => undefined, revalidatePath: () => undefined }));
 vi.mock("@/server/rate-limit", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/server/rate-limit")>()),
   limitByIp: async () => ({ allowed: true }),
@@ -349,6 +349,85 @@ describe.skipIf(!url)("console app API: two-step sign-in and first reads (integr
       await db.update(schema.platformAdmin).set({ role: "super_admin", areas: [] }).where(eq(schema.platformAdmin.userId, userId));
     }
     expect((await statusOf()).status).not.toBe("suspended");
+  });
+
+  it("adds, edits and deletes states and cities through the web's actions; deletes are Super Admin only", async () => {
+    const states = (await import("@/app/api/console/v1/master/locations/states/route")) as unknown as Record<string, Handler>;
+    const state = (await import("@/app/api/console/v1/master/locations/states/[id]/route")) as unknown as Record<string, Handler>;
+    const cities = (await import("@/app/api/console/v1/master/locations/cities/route")) as unknown as Record<string, Handler>;
+    const city = (await import("@/app/api/console/v1/master/locations/cities/[id]/route")) as unknown as Record<string, Handler>;
+    const search = (await import("@/app/api/console/v1/master/locations/search/route")).POST as Handler;
+    // A test state no seed uses; a run that failed before cleaning up leaves it behind.
+    const leftover = await db.select({ id: schema.state.id }).from(schema.state).where(eq(schema.state.code, "ZZ"));
+    for (const { id } of leftover) {
+      await db.delete(schema.city).where(eq(schema.city.stateId, id));
+      await db.delete(schema.state).where(eq(schema.state.id, id));
+    }
+    const challenge = await challengeOf();
+    const token = (await send(routes.totp, { path: "/auth/two-factor/totp", body: { challenge, code: totp(secret) } })).json.data!.token as string;
+    const S = "/master/locations/states";
+    const C = "/master/locations/cities";
+    const at = (base: string, id: string, body?: unknown) => ({ path: `${base}/${id}`, token, params: { id }, body });
+    let stateId = "";
+    let cityId = "";
+    try {
+      // Field errors come back under each field.
+      const bad = await send(states.POST!, { path: S, token, body: { name: "", code: "Z", gstCode: "100", isUnionTerritory: false } });
+      expect(bad.status).toBe(422);
+      expect(Object.keys((bad.json.error as unknown as { fieldErrors: Record<string, string[]> }).fieldErrors)).toEqual(expect.arrayContaining(["name", "code", "gstCode"]));
+
+      const added = await send(states.POST!, { path: S, token, body: { name: `Test State ${stamp}`, code: "zz", gstCode: "98", isUnionTerritory: false } });
+      expect(added.status, JSON.stringify(added.json)).toBe(201);
+      stateId = (added.json.data as { id: string }).id;
+      expect((await send(states.POST!, { path: S, token, body: { name: `Test State ${stamp}`, code: "ZZ", gstCode: "98", isUnionTerritory: false } })).status).not.toBe(201);
+      expect((await send(state.PUT!, at(S, stateId, { name: `Test UT ${stamp}`, code: "ZZ", gstCode: "98", isUnionTerritory: true }))).status).toBe(200);
+      const picker = await send(states.GET!, { method: "GET", path: S, token });
+      expect(picker.json.data!.items).toEqual(expect.arrayContaining([{ id: stateId, name: `Test UT ${stamp}` }]));
+
+      const addedCity = await send(cities.POST!, { path: C, token, body: { stateId, name: `Test City ${stamp}` } });
+      expect(addedCity.status, JSON.stringify(addedCity.json)).toBe(201);
+      cityId = (addedCity.json.data as { id: string }).id;
+      expect((await send(city.PUT!, at(C, cityId, { stateId, name: `Test Town ${stamp}` }))).status).toBe(200);
+
+      // The search gives the raw values an edit form needs.
+      const found = await send(search, { path: "/master/locations/search", token, body: { kind: "states", q: `Test UT ${stamp}` } });
+      expect(found.json.data!.items).toEqual([expect.objectContaining({ id: stateId, values: { name: `Test UT ${stamp}`, code: "ZZ", gstCode: "98", isUnionTerritory: true } })]);
+      const foundCity = await send(search, { path: "/master/locations/search", token, body: { kind: "cities", q: `Test Town ${stamp}` } });
+      expect(foundCity.json.data!.items).toEqual([expect.objectContaining({ id: cityId, values: { stateId, name: `Test Town ${stamp}` } })]);
+
+      // An Admin with Locations adds and edits, but deleting is Super Admin only (the RBAC matrix).
+      await db.update(schema.platformAdmin).set({ role: "admin", areas: ["locations"] }).where(eq(schema.platformAdmin.userId, userId));
+      try {
+        expect((await send(city.PUT!, at(C, cityId, { stateId, name: `Test Town ${stamp}` }))).status).toBe(200);
+        expect((await send(city.DELETE!, { ...at(C, cityId), method: "DELETE" })).status).toBe(403);
+        expect((await send(state.DELETE!, { ...at(S, stateId), method: "DELETE" })).status).toBe(403);
+      } finally {
+        await db.update(schema.platformAdmin).set({ role: "super_admin", areas: [] }).where(eq(schema.platformAdmin.userId, userId));
+      }
+
+      // In use by a garage branch: refused with the action's reason. Force delete stays on the web.
+      await db.update(schema.branch).set({ cityId, stateId }).where(eq(schema.branch.garageId, garageId));
+      const inUse = await send(city.DELETE!, { ...at(C, cityId), method: "DELETE", body: { force: true } });
+      expect(inUse.status, JSON.stringify(inUse.json)).toBe(409);
+      expect(inUse.json.error?.message).toContain("use it");
+      expect((await send(state.DELETE!, { ...at(S, stateId), method: "DELETE" })).status).toBe(409);
+      await db.update(schema.branch).set({ cityId: null, stateId: null }).where(eq(schema.branch.garageId, garageId));
+
+      expect((await send(city.DELETE!, { ...at(C, cityId), method: "DELETE" })).status).toBe(200);
+      expect((await send(city.DELETE!, { ...at(C, cityId), method: "DELETE" })).status).toBe(409);
+      expect((await send(state.DELETE!, { ...at(S, stateId), method: "DELETE" })).status).toBe(200);
+      expect((await send(state.PUT!, at(S, "not-a-state", {}))).status).toBe(404);
+      stateId = "";
+
+      const writes = (await events()).filter((e) => e.event === "console_api_write").map((e) => (e.detail as { route: string }).route);
+      expect(writes).toEqual(expect.arrayContaining(["/master/locations/states", "/master/locations/states/[id]", "/master/locations/cities", "/master/locations/cities/[id]"]));
+    } finally {
+      await db.update(schema.branch).set({ cityId: null, stateId: null }).where(eq(schema.branch.garageId, garageId));
+      if (stateId) {
+        await db.delete(schema.city).where(eq(schema.city.stateId, stateId));
+        await db.delete(schema.state).where(eq(schema.state.id, stateId));
+      }
+    }
   });
 
   it("switches a garage's features on, off and back to its plan; every garage only when asked outright", async () => {
