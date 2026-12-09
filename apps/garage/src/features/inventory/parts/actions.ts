@@ -225,16 +225,16 @@ export async function archivePart(id: string): Promise<ActionResult> {
       .set({ deletedAt: new Date(), isActive: false })
       .where(and(eq(part.id, id), eq(part.garageId, ctx.garage.id), isNull(part.deletedAt)))
       .returning({ name: part.name, partNumber: part.partNumber });
-    if (row) await logActivity(tx, ctx, { action: "archive", entityType: "part", entityId: id, summary: `Archived part ${row.name} (${row.partNumber})` });
+    if (row) await logActivity(tx, ctx, { action: "archive", entityType: "part", entityId: id, summary: `Deleted part ${row.name} (${row.partNumber})` });
     return { row };
   });
   if ("blocked" in result) return { ok: false, message: "Stock of this part is reserved for open job cards. Issue or release it first." };
   if (!result.row) return { ok: false, message: "This part no longer exists." };
-  return { ok: true, data: undefined, message: `${result.row.name} archived.` };
+  return { ok: true, data: undefined, message: `${result.row.name} deleted.` };
 }
 
 const bulkArchiveSchema = z.union([
-  z.object({ ids: z.array(z.uuid()).min(1, "Select at least one part.").max(BULK_ARCHIVE_LIMIT, `Archive at most ${BULK_ARCHIVE_LIMIT.toLocaleString("en-IN")} parts at a time.`) }),
+  z.object({ ids: z.array(z.uuid()).min(1, "Select at least one part.").max(BULK_ARCHIVE_LIMIT, `Delete at most ${BULK_ARCHIVE_LIMIT.toLocaleString("en-IN")} parts at a time.`) }),
   // "Select all": every part matching the list's search and filters, re-read on the server.
   z.object({
     matching: z.object({
@@ -261,7 +261,7 @@ export async function archiveParts(input: BulkArchiveInput): Promise<ActionResul
     return forbidden(err);
   }
   const parsed = bulkArchiveSchema.safeParse(input);
-  if (!parsed.success) return { ok: false, message: parsed.error.issues[0]?.message ?? "Select the parts to archive." };
+  if (!parsed.success) return { ok: false, message: parsed.error.issues[0]?.message ?? "Select the parts to delete." };
   let ids: string[];
   if ("ids" in parsed.data) ids = [...new Set(parsed.data.ids)];
   else {
@@ -275,9 +275,9 @@ export async function archiveParts(input: BulkArchiveInput): Promise<ActionResul
       stock: (STOCK_FILTERS as readonly string[]).includes(stock ?? "") ? stock : undefined,
     };
     ids = await matchingPartIds(ctx.garage.id, ctx.branch.id, q?.slice(0, 100), filters, BULK_ARCHIVE_LIMIT + 1);
-    if (ids.length > BULK_ARCHIVE_LIMIT) return { ok: false, message: `More than ${BULK_ARCHIVE_LIMIT.toLocaleString("en-IN")} parts match. Narrow the filters and archive in parts.` };
+    if (ids.length > BULK_ARCHIVE_LIMIT) return { ok: false, message: `More than ${BULK_ARCHIVE_LIMIT.toLocaleString("en-IN")} parts match. Narrow the filters and delete in batches.` };
   }
-  if (ids.length === 0) return { ok: false, message: "No parts to archive. Refresh the list." };
+  if (ids.length === 0) return { ok: false, message: "No parts to delete. Refresh the list." };
 
   const result = await db.transaction(async (tx) => {
     // Lock reserved levels so a reservation can't land between the check and the archive.
@@ -296,14 +296,14 @@ export async function archiveParts(input: BulkArchiveInput): Promise<ActionResul
           .returning({ id: part.id, name: part.name, partNumber: part.partNumber })
       : [];
     for (const row of rows) {
-      await logActivity(tx, ctx, { action: "archive", entityType: "part", entityId: row.id, summary: `Archived part ${row.name} (${row.partNumber})` });
+      await logActivity(tx, ctx, { action: "archive", entityType: "part", entityId: row.id, summary: `Deleted part ${row.name} (${row.partNumber})` });
     }
     return { archived: rows.length, kept: blocked.size };
   });
   const plural = (n: number) => `${n.toLocaleString("en-IN")} ${n === 1 ? "part" : "parts"}`;
-  const keptNote = result.kept ? ` ${plural(result.kept)} kept: stock is reserved for open job cards. Issue or release it first.` : "";
-  if (result.archived === 0) return { ok: false, message: result.kept ? `Nothing archived.${keptNote}` : "These parts are already archived. Refresh the list." };
-  return { ok: true, data: result, message: `Archived ${plural(result.archived)}.${keptNote}` };
+  const keptNote = result.kept ? ` ${plural(result.kept)} not deleted: stock is reserved for open job cards. Issue or release it first.` : "";
+  if (result.archived === 0) return { ok: false, message: result.kept ? `Nothing deleted.${keptNote}` : "These parts are already deleted. Refresh the list." };
+  return { ok: true, data: result, message: `Deleted ${plural(result.archived)}.${keptNote}` };
 }
 
 export async function adjustPartStock(input: AdjustStockInput): Promise<ActionResult<{ onHand: string; available: string }>> {

@@ -3,7 +3,7 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { Archive, Pencil, SlidersHorizontal } from "lucide-react";
+import { Pencil, SlidersHorizontal, Trash2 } from "lucide-react";
 import { Button } from "@bms-carvolf/ui/button";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@bms-carvolf/ui/dialog";
 import { archivePart } from "./actions";
@@ -14,7 +14,7 @@ import type { PartInput } from "./schemas";
 import { Presence } from "@bms-carvolf/ui/presence";
 import { PresenceFor } from "@bms-carvolf/ui/presence-for";
 
-/** Part page header: Archive, Edit, Adjust Stock — each only with its right. */
+/** Part page header: Delete, Edit, Adjust Stock — each only with its right. */
 export function PartDetailActions({
   partId,
   name,
@@ -47,8 +47,8 @@ export function PartDetailActions({
     <>
       {can.archive && (
         <Button variant="ghost" onClick={() => setArchiveOpen(true)}>
-          <Archive />
-          Archive
+          <Trash2 />
+          Delete
         </Button>
       )}
       {can.edit && (
@@ -71,12 +71,12 @@ export function PartDetailActions({
         <DialogContent>
           <DialogHeader>
             <DialogTitle>
-              Archive {name} ({partNumber})?
+              Delete {name} ({partNumber})?
             </DialogTitle>
             <DialogDescription>
               {reserved
-                ? "Stock of this part is reserved for open job cards. Issue or release it before archiving."
-                : "It will be hidden from the catalogue and pickers. Its stock ledger, purchase orders and invoices stay on record, and the part number can be reused."}
+                ? "Stock of this part is reserved for open job cards. Issue or release it before deleting."
+                : "It will be removed from the catalogue and pickers. Its stock ledger, purchase orders and invoices stay on record, and the part number can be reused."}
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
@@ -96,7 +96,7 @@ export function PartDetailActions({
                 })
               }
             >
-              Archive Part
+              Delete Part
             </Button>
           </DialogFooter>
         </DialogContent>

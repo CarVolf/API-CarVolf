@@ -93,7 +93,7 @@ describe.skipIf(!url)("parts bulk archive (integration)", () => {
     const r = await actions.archiveParts({ ids: [ids.A!, ids.C!, ids.X!] });
     expect(r.ok).toBe(true);
     if (r.ok) expect(r.data).toEqual({ archived: 1, kept: 1 });
-    expect(r.message).toContain("1 part kept");
+    expect(r.message).toContain("1 part not deleted");
     expect(await archivedOf(["A", "C", "X"])).toEqual({ A: true, C: false, X: false });
     const log = await db
       .select({ entityId: schema.activityLog.entityId })
@@ -115,7 +115,7 @@ describe.skipIf(!url)("parts bulk archive (integration)", () => {
     asGarage(["view", "delete"]);
     const r = await actions.archiveParts({ ids: [ids.A!] });
     expect(r.ok).toBe(false);
-    expect(r.message).toContain("already archived");
+    expect(r.message).toContain("already deleted");
   });
 
   it("rejects an empty selection", async () => {

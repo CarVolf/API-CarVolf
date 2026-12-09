@@ -4,7 +4,7 @@ import { useMemo, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
-import { Archive, Download, MoreHorizontal, Package, Plus, SlidersHorizontal } from "lucide-react";
+import { Download, MoreHorizontal, Package, Plus, SlidersHorizontal, Trash2 } from "lucide-react";
 import { StatusBadge } from "@/components/carvolf/status-badge";
 import { Button } from "@bms-carvolf/ui/button";
 import { Checkbox } from "@bms-carvolf/ui/checkbox";
@@ -103,7 +103,7 @@ export function PartsTable({ rows, total, filtered, options, parts, branchName, 
         toast.error(r.message);
         return;
       }
-      toast.success(r.message ?? "Archived.");
+      toast.success(r.message ?? "Deleted.");
       setConfirmOpen(false);
       clear();
       router.refresh();
@@ -201,8 +201,8 @@ export function PartsTable({ rows, total, filtered, options, parts, branchName, 
               Clear
             </Button>
             <Button variant="outline" size="sm" onClick={() => setConfirmOpen(true)}>
-              <Archive />
-              Archive Selected
+              <Trash2 />
+              Delete Selected
             </Button>
           </div>
         </div>
@@ -244,11 +244,11 @@ export function PartsTable({ rows, total, filtered, options, parts, branchName, 
       <Dialog open={confirmOpen} onOpenChange={(o) => !archiving && setConfirmOpen(o)}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Archive {partsLabel(selectedCount)}?</DialogTitle>
+            <DialogTitle>Delete {partsLabel(selectedCount)}?</DialogTitle>
             <DialogDescription>
               {current.allMatching && selectedCount > BULK_ARCHIVE_LIMIT
-                ? `You can archive at most ${formatNumber(BULK_ARCHIVE_LIMIT)} parts at a time. Narrow the filters first.`
-                : "They will be hidden from the catalogue and pickers. Their stock ledger, purchase orders and invoices stay on record. Parts with stock reserved for open job cards are kept."}
+                ? `You can delete at most ${formatNumber(BULK_ARCHIVE_LIMIT)} parts at a time. Narrow the filters first.`
+                : "They will be removed from the catalogue and pickers. Their stock ledger, purchase orders and invoices stay on record. Parts with stock reserved for open job cards are not deleted."}
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
@@ -258,7 +258,7 @@ export function PartsTable({ rows, total, filtered, options, parts, branchName, 
               </Button>
             </DialogClose>
             <Button variant="destructive" disabled={archiving || (current.allMatching && selectedCount > BULK_ARCHIVE_LIMIT)} onClick={archiveSelected}>
-              {archiving ? "Archiving…" : `Archive ${partsLabel(selectedCount)}`}
+              {archiving ? "Deleting…" : `Delete ${partsLabel(selectedCount)}`}
             </Button>
           </DialogFooter>
         </DialogContent>
