@@ -18,7 +18,8 @@ export const masterSearch = <K extends readonly [string, ...string[]]>(kinds: K)
     withSummary: z.boolean().default(false),
   });
 
-export type MasterRow = { id: string; name: string; detail: string | null; meta: string | null; status: string | null };
+/** `values`: the row's raw fields, for an edit form (only in areas the app can edit). */
+export type MasterRow = { id: string; name: string; detail: string | null; meta: string | null; status: string | null; values?: Record<string, string | boolean | null> };
 export type MasterStat = { label: string; value: number };
 
 const n = (value: number, one: string, many = `${one}s`) => `${value.toLocaleString("en-IN")} ${value === 1 ? one : many}`;

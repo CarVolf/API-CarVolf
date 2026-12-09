@@ -448,7 +448,10 @@ right changes: a request runs the same DAL and `assertPlatform` checks as the co
 | `GET /features`, `GET /features/garages/{id}` | `features` | Read only. Per-module counts, and one garage's modules; who changed an override is left out |
 | `POST /admins/search` | `admins` | Read only. Name, role, areas, department, status and who invited them: no email, phone, recovery email, personal details or sign-in set-up |
 | `GET /branding` | `branding` | Read only. Seal settings and the public brand image URLs; the preview garage's GSTIN and address are left out |
-| `POST /master/locations/search` | `locations` | Read only. States or cities |
+| `POST /master/locations/search` | `locations` | Read only. States or cities, with each row's raw values for the edit form |
+| `GET /master/locations/states` | `locations` | Read only. Every state's id and name, for the city form's picker |
+| `POST /master/locations/{states,cities}`, `PUT …/{states,cities}/{id}` | `locations`, then the action's own check | `saveState` / `saveCity`, with the web's own schema. Audited (`activity_log` and `console_api_write`) |
+| `DELETE /master/locations/{states,cities}/{id}` | Super Admin, then the action's own check | `deleteState` / `deleteCity`, never forced: anything in use is refused (409). Super Admin only as this matrix says, though the web's action asks only for the area unless forced. Force delete stays on the web |
 | `POST /master/vehicles/search` | `vehicle_master` | Read only. Makes, models or variants |
 | `POST /master/parts/search` | `parts_master` | Read only. Part categories, part brands or the inventory master |
 | `GET /master/services` | `service_master` | Read only. Service categories and facilities |
