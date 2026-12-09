@@ -239,6 +239,49 @@ describe.skipIf(!url)("console app API: two-step sign-in and first reads (integr
     await db.update(schema.platformAdmin).set({ role: "super_admin", areas: [], status: "active" }).where(eq(schema.platformAdmin.userId, userId));
   });
 
+  it("reads every console area with the area's check, and leaves contact details out", async () => {
+    // [area, route, method, body]: each read route under /api/console/v1 beyond the garages.
+    const areaRoutes: [string, () => Promise<Record<string, unknown>>, "GET" | "POST", unknown][] = [
+      ["approvals", () => import("@/app/api/console/v1/approvals/search/route"), "POST", {}],
+      ["plans", () => import("@/app/api/console/v1/plans/route"), "GET", undefined],
+      ["plans", () => import("@/app/api/console/v1/plans/subscriptions/search/route"), "POST", { status: "live" }],
+      ["features", () => import("@/app/api/console/v1/features/route"), "GET", undefined],
+      ["admins", () => import("@/app/api/console/v1/admins/search/route"), "POST", { withSummary: true }],
+      ["branding", () => import("@/app/api/console/v1/branding/route"), "GET", undefined],
+      ["locations", () => import("@/app/api/console/v1/master/locations/search/route"), "POST", { kind: "states", withSummary: true }],
+      ["vehicle_master", () => import("@/app/api/console/v1/master/vehicles/search/route"), "POST", { kind: "makes", withSummary: true }],
+      ["parts_master", () => import("@/app/api/console/v1/master/parts/search/route"), "POST", { kind: "inventory", withSummary: true }],
+      ["service_master", () => import("@/app/api/console/v1/master/services/route"), "GET", undefined],
+    ];
+    const loaded = await Promise.all(areaRoutes.map(async ([area, load, method, body]) => ({ area, method, body, handler: (await load())[method] as Handler })));
+    const call = (r: (typeof loaded)[number], token: string) => send(r.handler, { method: r.method, path: "/", token, body: r.body });
+
+    const challenge = await challengeOf();
+    const token = (await send(routes.totp, { path: "/auth/two-factor/totp", body: { challenge, code: totp(secret) } })).json.data!.token as string;
+
+    for (const r of loaded) {
+      const res = await call(r, token);
+      expect(res.status, `${r.area} ${r.method}: ${JSON.stringify(res.json)}`).toBe(200);
+    }
+    const admins = await call(loaded.find((r) => r.area === "admins")!, token);
+    const me = (admins.json.data!.items as Record<string, unknown>[]).find((a) => a.name === "Console App Admin");
+    expect(me).toMatchObject({ role: "super_admin", status: "active" });
+    for (const key of ["email", "phone", "recoveryEmail", "userId", "hasPassword", "twoFactorEnabled", "dateOfBirth"]) expect(me).not.toHaveProperty(key);
+    const features = await send(((await import("@/app/api/console/v1/features/garages/[id]/route")).GET) as Handler, { method: "GET", path: "/", token, params: { id: garageId } });
+    expect(features.status, JSON.stringify(features.json)).toBe(200);
+    expect(JSON.stringify(features.json)).not.toContain("updatedBy");
+    const badKind = await call({ ...loaded.find((r) => r.area === "locations")!, body: { kind: "garages" } }, token);
+    expect(badKind.status).toBe(422);
+
+    // An Admin with only Plans: the plans reads work, every other area is refused before its query runs.
+    await db.update(schema.platformAdmin).set({ role: "admin", areas: ["plans"] }).where(eq(schema.platformAdmin.userId, userId));
+    try {
+      for (const r of loaded) expect((await call(r, token)).status, r.area).toBe(r.area === "plans" ? 200 : 403);
+    } finally {
+      await db.update(schema.platformAdmin).set({ role: "super_admin", areas: [] }).where(eq(schema.platformAdmin.userId, userId));
+    }
+  });
+
   it("signs out this session only; the token stops working", async () => {
     const tokens: string[] = [];
     for (let i = 0; i < 2; i++) {

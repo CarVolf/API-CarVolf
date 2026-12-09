@@ -403,7 +403,7 @@ Same rights as the web's Delivery list and `/delivery/gate`; no role, right or m
 
 The response's `actions` (which buttons the app shows) mirror `sheet-actions.tsx`; they never grant anything. Tests: `tests/unit/mobile-api-job-cards.test.ts`.
 
-### Console mobile API (8 Dec 2026, not released)
+### Console mobile API (released 8 Dec 2026; area reads added 9 Dec 2026)
 
 The CarVolf Console app (`com.carvolf.volfconsole`) signs in to `/api/console/v1`
 (`docs/architecture/console-mobile-api.md`). It is served by `apps/garage` on the console surface,
@@ -429,5 +429,14 @@ right changes: a request runs the same DAL and `assertPlatform` checks as the co
 | `POST /auth/sign-out`, `GET /me` | any active console admin | `/me` returns the role and areas the app shows; the server checks every call regardless |
 | `GET /overview` | any active console admin | Each block is null without its area, as on `/admin` |
 | `POST /garages/search`, `GET /garages/{id}` | `garages` | Read only. The list leaves out owner email; contact details only on the garage itself. Archived or unknown: 404 |
+| `POST /approvals/search` | `approvals` | Read only: the queue as on `/admin/approvals`. Approve and reject stay on the web. The supporting file is named, never served |
+| `GET /plans`, `POST /plans/subscriptions/search` | `plans` | Read only. Plans, add-ons, totals and every subscription; no Super Admin needed to read, as on the web |
+| `GET /features`, `GET /features/garages/{id}` | `features` | Read only. Per-module counts, and one garage's modules; who changed an override is left out |
+| `POST /admins/search` | `admins` | Read only. Name, role, areas, department, status and who invited them: no email, phone, recovery email, personal details or sign-in set-up |
+| `GET /branding` | `branding` | Read only. Seal settings and the public brand image URLs; the preview garage's GSTIN and address are left out |
+| `POST /master/locations/search` | `locations` | Read only. States or cities |
+| `POST /master/vehicles/search` | `vehicle_master` | Read only. Makes, models or variants |
+| `POST /master/parts/search` | `parts_master` | Read only. Part categories, part brands or the inventory master |
+| `GET /master/services` | `service_master` | Read only. Service categories and facilities |
 
 Tests: `tests/unit/console-api-handler.test.ts`, `tests/integration/console-api-auth.test.ts`.
