@@ -138,6 +138,8 @@ For the app's Dashboard, Payments and Inventory tabs, at the chosen branch. Mone
 | `GET /payments?period=month\|last_month\|fy` | `payments/queries.collectionsOverview` | `payments/view` |
 | `GET /payments/outstanding?age=&page=&size=` | `payments/queries.listOutstanding`, without search, phone numbers or the per-customer payables | `payments/view` |
 | `GET /parts?q=&stock=&category=&page=&size=` | `inventory/parts/queries.listParts` and the categories from `partFilterOptions`, without purchase price, HSN or tax rate | `inventory/view` |
+| `DELETE /parts/{id}` | `inventory/parts/actions.deletePart` | `inventory/delete` |
+| `POST /parts/bulk-delete` | `inventory/parts/actions.deleteParts` | `inventory/delete` |
 
 ### Check-in and jobs
 
