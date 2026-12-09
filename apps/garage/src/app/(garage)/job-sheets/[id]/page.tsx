@@ -74,7 +74,7 @@ export default async function JobSheetPage({ params }: PageProps<"/job-sheets/[i
   const data = await getJobSheet(id);
   if (!data) notFound();
   const { wo, job } = data;
-  const options = await jobSheetEditOptions(job.branchId);
+  const options = await jobSheetEditOptions(job.branchId, wo.jobId);
   const now = new Date();
 
   const canEdit = can(ctx.access, "job_sheets", "edit");

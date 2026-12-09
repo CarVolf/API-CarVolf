@@ -14,12 +14,14 @@ import {
   job,
   jobEvent,
   part,
+  partCompatibility,
   purchaseOrder,
   purchaseOrderLine,
   staff,
   stockLevel,
   user,
   vehicle,
+  vehicleVariant,
   workOrder,
   workOrderInspectionPoint,
   workOrderLine,
@@ -29,6 +31,7 @@ import {
 import { requireModule, type GarageContext } from "@/server/auth/session";
 import { offsetOf, type ListParams } from "@/lib/list-params";
 import { getJobSummary, getJobTimeline } from "@/features/jobs/queries";
+import { fittingCatalogue } from "./fitment";
 import { DATE_FILTERS, JOB_SHEET_TABS, WO_STATUSES, type DateFilter, type JobSheetTab, type WoStatus } from "./schemas";
 
 /*
@@ -337,12 +340,16 @@ export async function inspectionPoints(garageId: string, woId: string) {
 
 export type InspectionPointRow = Awaited<ReturnType<typeof inspectionPoints>>[number];
 
-/** Bays at the sheet's branch, engineers, the service catalogue and parts with stock there. */
-export async function jobSheetEditOptions(branchId: string) {
+/**
+ * Bays at the sheet's branch, engineers, the service catalogue and parts with stock there. Given the
+ * job, the parts (and each service's parts) are cut to the ones that fit its car's model, as on
+ * Create Job Card; a car with no master model sees every part.
+ */
+export async function jobSheetEditOptions(branchId: string, jobId?: string) {
   const ctx = await requireModule("job_sheets");
   const g = ctx.garage.id;
   if (!ctx.branches.some((b) => b.id === branchId)) return { bays: [], engineers: [], services: [], parts: [] };
-  const [bays, engineers, services, parts] = await Promise.all([
+  const [bays, engineers, services, parts, fits, car] = await Promise.all([
     cachedBays(g, branchId).then((rows) => rows.filter((b) => b.isActive).map((b) => ({ value: b.id, label: b.name }))),
     engineerOptions(),
     cachedServiceCatalogue(g, branchId).then((rows) =>
@@ -361,20 +368,47 @@ export async function jobSheetEditOptions(branchId: string) {
         unit: part.unit,
         sellingPrice: part.sellingPrice,
         taxRate: part.taxRate,
+        isUniversal: part.isUniversal,
         available: sql<string>`coalesce((${stockLevel.onHand} - ${stockLevel.reserved})::text, '0')`,
       })
       .from(part)
       .leftJoin(stockLevel, and(eq(stockLevel.partId, part.id), eq(stockLevel.branchId, branchId), eq(stockLevel.garageId, g)))
       .where(and(eq(part.garageId, g), isNull(part.deletedAt), eq(part.isActive, true)))
       .orderBy(asc(part.name)),
+    jobId
+      ? db
+          .select({ partId: partCompatibility.partId, modelId: partCompatibility.vehicleModelId })
+          .from(partCompatibility)
+          .innerJoin(part, eq(part.id, partCompatibility.partId))
+          .where(and(eq(part.garageId, g), isNull(part.deletedAt), eq(part.isActive, true)))
+      : Promise.resolve([]),
+    // The job's car → its variant's master model (null when the car was typed by hand).
+    jobId
+      ? db
+          .select({ modelId: vehicleVariant.modelId })
+          .from(job)
+          .innerJoin(vehicle, eq(vehicle.id, job.vehicleId))
+          .innerJoin(vehicleVariant, eq(vehicleVariant.id, vehicle.variantId))
+          .where(and(eq(job.id, jobId), eq(job.garageId, g)))
+          .then((rows) => rows[0] ?? null)
+      : Promise.resolve(null),
   ]);
   // The parts each service brings onto the job card (Settings → Service Parts, else suggested).
   const serviceParts = await resolveServiceParts(db, g, branchId, services.map((s) => s.id));
+  const modelsOf = new Map<string, string[]>();
+  for (const f of fits) modelsOf.set(f.partId, [...(modelsOf.get(f.partId) ?? []), f.modelId]);
+  const fitting = fittingCatalogue(
+    {
+      parts: parts.map((p) => ({ ...p, modelIds: modelsOf.get(p.id) ?? [] })),
+      services: services.map((s) => ({ ...s, parts: serviceParts.get(s.id)?.parts ?? [], missingParts: serviceParts.get(s.id)?.missing ?? [] })),
+    },
+    car?.modelId,
+  );
   return {
     bays,
     engineers,
-    services: services.map((s) => ({ ...s, parts: serviceParts.get(s.id)?.parts ?? [], missingParts: serviceParts.get(s.id)?.missing ?? [] })),
-    parts,
+    services: fitting.services,
+    parts: fitting.parts,
   };
 }
 
