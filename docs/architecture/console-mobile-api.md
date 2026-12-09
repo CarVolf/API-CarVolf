@@ -243,7 +243,7 @@ Error codes are the garage set (`invalid_request`, `unauthenticated`, `forbidden
 | `POST /approvals/{id}/approve` | `approveChangeRequestAction` | approvals |
 | `POST /approvals/{id}/reject` | `rejectChangeRequestAction` (`{ reason }`) | approvals |
 
-An approval that went stale (`{ stale: true }`) comes back as `200` with that flag, as on the web, so the app can refresh the card.
+An approval whose current value changed after the request was filed is refused as `422` with `fieldErrors.stale` until the app sends `acknowledgeStale: true`, as the web's dialog asks the admin to tick a box first.
 
 ### Phase 4: plans
 

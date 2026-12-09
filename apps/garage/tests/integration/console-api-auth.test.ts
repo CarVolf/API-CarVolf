@@ -324,6 +324,14 @@ describe.skipIf(!url)("console app API: two-step sign-in and first reads (integr
     expect((await send(w.approveRequest, { ...req(second, "approve"), body: {} })).status).toBe(409);
     expect((await send(w.approveRequest, { ...req("nope", "approve"), body: {} })).status).toBe(404);
 
+    // Stale: the name changed after the request was filed. Refused with fieldErrors.stale until acknowledged.
+    const stale = (await db.insert(schema.garageChangeRequest).values({ garageId, entityType: "garage", entityId: garageId, field: "name", currentValue: `Old Name ${stamp}`, requestedValue: `Stale Name ${stamp}`, requestedBy: userId }).returning())[0]!.id;
+    const refused = await send(w.approveRequest, { ...req(stale, "approve"), body: {} });
+    expect(refused.status, JSON.stringify(refused.json)).toBe(422);
+    expect((refused.json.error as { fieldErrors: Record<string, string[]> }).fieldErrors.stale).toBeTruthy();
+    expect((await send(w.approveRequest, { ...req(stale, "approve"), body: { acknowledgeStale: true } })).status).toBe(200);
+    expect((await statusOf()).name).toBe(`Stale Name ${stamp}`);
+
     // Each write says it came from the phone, by route pattern, never the body.
     const writes = (await events()).filter((e) => e.event === "console_api_write").map((e) => e.detail as { route: string; status: number });
     expect(writes).toEqual(expect.arrayContaining([
