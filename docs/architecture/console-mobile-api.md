@@ -1,8 +1,8 @@
 # Console mobile API (design)
 
-Status: released 8 Dec 2026 (sign-in, `/me`, `/overview`, garages); read routes for every other area added 9 Dec 2026. Decisions are in section 13.
+Status: released 8 Dec 2026 (sign-in, `/me`, `/overview`, garages); read routes for every other area added 9 Dec 2026; feature switches 9 Dec 2026. Decisions are in section 13.
 
-**Built in `apps/garage`, not `apps/volfconsole` (option B in section 2).** Production must serve the app before ADR 0001 phase 4, and production's console runs `apps/garage`. That also settles the security precondition in section 2: the API wraps the console rules production runs today, not `apps/volfconsole`'s older copies. The routes live in `apps/garage/src/app/api/console/v1` behind `consoleRoute` (`src/server/api/console-handler.ts`) and move to `apps/volfconsole` with the rest of the console in phase 4. Built so far: the sign-in steps, `/me`, `/overview`, and reads for every area: garages, approvals, plans and subscriptions, features, console users, branding, and the master lists (`POST /master/{locations,vehicles,parts}/search`, `GET /master/services`). Writes so far: approving a pending garage and setting its status (`POST /garages/{id}/approve`, `/status`), and approving or rejecting change requests (`POST /approvals/{id}/approve`, `/reject`), each through the web's own action. Other writes come next, one area at a time. `X-App-Version` / `426 upgrade_required` and the OpenAPI document (section 10) are not built yet.
+**Built in `apps/garage`, not `apps/volfconsole` (option B in section 2).** Production must serve the app before ADR 0001 phase 4, and production's console runs `apps/garage`. That also settles the security precondition in section 2: the API wraps the console rules production runs today, not `apps/volfconsole`'s older copies. The routes live in `apps/garage/src/app/api/console/v1` behind `consoleRoute` (`src/server/api/console-handler.ts`) and move to `apps/volfconsole` with the rest of the console in phase 4. Built so far: the sign-in steps, `/me`, `/overview`, and reads for every area: garages, approvals, plans and subscriptions, features, console users, branding, and the master lists (`POST /master/{locations,vehicles,parts}/search`, `GET /master/services`). Writes so far: approving a pending garage and setting its status (`POST /garages/{id}/approve`, `/status`), approving or rejecting change requests (`POST /approvals/{id}/approve`, `/reject`), and switching features for one garage or every garage (`POST /features/garages/{id}`, `POST /features`), each through the web's own action. Other writes come next, one area at a time. `X-App-Version` / `426 upgrade_required` and the OpenAPI document (section 10) are not built yet.
 
 CarVolf Console (`com.carvolf.volfconsole`, the Kotlin Multiplatform app in `CarVolf Code/CarVolf-Console App`) is an Android app for CarVolf Super Admins and Admins. Its client calls provisional paths (`api/v1/auth/sign-in`, `api/v1/auth/sign-out`, `api/v1/me`) on `https://volfconsole.carvolf.com`, and `http://10.0.2.2:6001` in debug builds. Port 6001 is the `apps/volfconsole` dev server. No server answers those paths today, so every area in the app shows "Not Connected Yet".
 
@@ -277,9 +277,10 @@ Deletes follow the † row in section 4. `resetGarageOverrides` (bulk, all garag
 |---|---|---|
 | `GET /features` | `featureMatrix` | features |
 | `GET /features/garages/{garageId}` | `garageFeatures` | features |
-| `POST /features/apply` | `applyModuleStateAction` | features |
+| `POST /features/garages/{garageId}` (`{ moduleKeys, target, reason? }`) | `applyModuleStateAction` for one garage | features |
+| `POST /features` (`{ allGarages: true, moduleKeys, target, reason? }`) | `applyModuleStateAction` for every garage | features |
 
-`applyModuleStateAction` can change many garages in one call. The app shows the count the web shows and asks for confirmation before sending it.
+`target` is `on`, `off` or `plan`; on and off need a reason (422 `fieldErrors.reason` without one). One garage and every garage are separate routes, and every garage needs `allGarages: true` in the body (400 otherwise), so a request that lost its garage id can't change every garage. `applyModuleStateAction` can change many garages in one call: the app shows the count the web shows and asks for confirmation before sending it.
 
 ### Phase 7: admin users
 

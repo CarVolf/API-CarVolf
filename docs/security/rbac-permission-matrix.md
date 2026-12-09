@@ -463,6 +463,7 @@ right changes: a request runs the same DAL and `assertPlatform` checks as the co
 | `POST /garages/{id}/status` | `garages`, then the action's own check | `setGarageStatus`: activate, deactivate or suspend; a reason is required to block, as on the web |
 | `POST /approvals/search` | `approvals` | Read only: the queue as on `/admin/approvals`. The supporting file is named, never served |
 | `POST /approvals/{id}/approve`, `POST /approvals/{id}/reject` | `approvals`, then the action's own check | `approveChangeRequestAction` / `rejectChangeRequestAction`. A stale request is refused until `acknowledgeStale`; reject needs a note. Attaching a supporting file stays on the web |
+| `POST /features/garages/{id}`, `POST /features` | `features`, then the action's own check | `applyModuleStateAction`: turn modules on or off, or back to the plan, for one garage or (`allGarages: true` required) every garage. On and off need a reason, saved in each garage's activity log; always-on modules are refused |
 | `GET /plans`, `POST /plans/subscriptions/search` | `plans` | Read only. Plans, add-ons, totals and every subscription; no Super Admin needed to read, as on the web |
 | `GET /features`, `GET /features/garages/{id}` | `features` | Read only. Per-module counts, and one garage's modules; who changed an override is left out |
 | `POST /admins/search` | `admins` | Read only. Name, role, areas, department, status and who invited them: no email, phone, recovery email, personal details or sign-in set-up |
