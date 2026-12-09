@@ -328,7 +328,7 @@ describe.skipIf(!url)("console app API: two-step sign-in and first reads (integr
     const stale = (await db.insert(schema.garageChangeRequest).values({ garageId, entityType: "garage", entityId: garageId, field: "name", currentValue: `Old Name ${stamp}`, requestedValue: `Stale Name ${stamp}`, requestedBy: userId }).returning())[0]!.id;
     const refused = await send(w.approveRequest, { ...req(stale, "approve"), body: {} });
     expect(refused.status, JSON.stringify(refused.json)).toBe(422);
-    expect((refused.json.error as { fieldErrors: Record<string, string[]> }).fieldErrors.stale).toBeTruthy();
+    expect((refused.json.error as unknown as { fieldErrors: Record<string, string[]> }).fieldErrors.stale).toBeTruthy();
     expect((await send(w.approveRequest, { ...req(stale, "approve"), body: { acknowledgeStale: true } })).status).toBe(200);
     expect((await statusOf()).name).toBe(`Stale Name ${stamp}`);
 
