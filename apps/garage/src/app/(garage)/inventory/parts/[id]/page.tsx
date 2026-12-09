@@ -27,7 +27,7 @@ const money = (paise: number | null) => (paise == null ? null : formatINR(paise 
 export default async function PartPage({ params }: PageProps<"/inventory/parts/[id]">) {
   const ctx = await requireModule("inventory");
   const { id } = await params;
-  const rights = { edit: can(ctx.access, "inventory", "edit"), archive: can(ctx.access, "inventory", "delete") };
+  const rights = { edit: can(ctx.access, "inventory", "edit"), delete: can(ctx.access, "inventory", "delete") };
   const [data, options] = await Promise.all([
     getPart(id),
     rights.edit ? partFormOptions() : Promise.resolve({ categories: [], brands: [], models: [] }),
@@ -46,7 +46,7 @@ export default async function PartPage({ params }: PageProps<"/inventory/parts/[
         title={p.name}
         description={[p.partNumber, p.category, p.brand].filter(Boolean).join(" · ")}
         actions={
-          rights.edit || rights.archive ? (
+          rights.edit || rights.delete ? (
             <PartDetailActions
               partId={p.id}
               name={p.name}

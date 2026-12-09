@@ -16,12 +16,12 @@ import { EmptyState } from "@/components/layout/empty-state";
 import { stockStatus } from "@/config/status";
 import { formatINR, formatNumber } from "@bms-carvolf/utils/format";
 import { formatQty } from "@/lib/quantity";
-import { archiveParts, loadPartForEdit, type BulkArchiveInput } from "./actions";
+import { deleteParts, loadPartForEdit, type BulkDeleteInput } from "./actions";
 import { AdjustStockDialog } from "./adjust-stock-dialog";
 import { ImportFromMasterDialog } from "./import-dialog";
 import { PartForm } from "./part-form";
 import type { AdjustablePart, PartFormOptions, PartRow } from "./queries";
-import { BULK_ARCHIVE_LIMIT, type PartInput } from "./schemas";
+import { BULK_DELETE_LIMIT, type PartInput } from "./schemas";
 import { fitsLabel, stockStatusOf } from "./stock-helpers";
 import { Presence } from "@bms-carvolf/ui/presence";
 import { PresenceFor } from "@bms-carvolf/ui/presence-for";
@@ -81,7 +81,7 @@ export function PartsTable({ rows, total, filtered, options, parts, branchName, 
   const someOnPage = rows.some((r) => selectedIds.has(r.id));
   const selectedCount = current.allMatching ? total : selectedIds.size;
   const [confirmOpen, setConfirmOpen] = useState(false);
-  const [archiving, startArchive] = useTransition();
+  const [deleting, startDelete] = useTransition();
 
   const toggleRow = (id: string, on: boolean) => {
     const ids = new Set(selectedIds);
@@ -92,13 +92,13 @@ export function PartsTable({ rows, total, filtered, options, parts, branchName, 
   const togglePage = (on: boolean) => setSelection({ rows, ids: on ? new Set(rows.map((r) => r.id)) : new Set(), allMatching: false });
   const clear = () => setSelection({ rows, ids: new Set(), allMatching: false });
 
-  const archiveSelected = () =>
-    startArchive(async () => {
+  const deleteSelected = () =>
+    startDelete(async () => {
       const get = (k: string) => params.get(k) ?? undefined;
-      const input: BulkArchiveInput = current.allMatching
+      const input: BulkDeleteInput = current.allMatching
         ? { matching: { q: get("q"), category: get("category"), brand: get("brand"), make: get("make"), model: get("model"), stock: get("stock") } }
         : { ids: [...selectedIds] };
-      const r = await archiveParts(input);
+      const r = await deleteParts(input);
       if (!r.ok) {
         toast.error(r.message);
         return;
@@ -241,24 +241,24 @@ export function PartsTable({ rows, total, filtered, options, parts, branchName, 
           )
         }
       />
-      <Dialog open={confirmOpen} onOpenChange={(o) => !archiving && setConfirmOpen(o)}>
+      <Dialog open={confirmOpen} onOpenChange={(o) => !deleting && setConfirmOpen(o)}>
         <DialogContent>
           <DialogHeader>
             <DialogTitle>Delete {partsLabel(selectedCount)}?</DialogTitle>
             <DialogDescription>
-              {current.allMatching && selectedCount > BULK_ARCHIVE_LIMIT
-                ? `You can delete at most ${formatNumber(BULK_ARCHIVE_LIMIT)} parts at a time. Narrow the filters first.`
-                : "They will be removed from the catalogue and pickers. Their stock ledger, purchase orders and invoices stay on record. Parts with stock reserved for open job cards are not deleted."}
+              {current.allMatching && selectedCount > BULK_DELETE_LIMIT
+                ? `You can delete at most ${formatNumber(BULK_DELETE_LIMIT)} parts at a time. Narrow the filters first.`
+                : "This can\u2019t be undone. Their stock ledger and their lines on purchase orders are deleted too. Estimates, job cards and invoices keep the part\u2019s name. Parts still to be issued on open job cards are not deleted."}
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
             <DialogClose asChild>
-              <Button variant="ghost" disabled={archiving}>
+              <Button variant="ghost" disabled={deleting}>
                 Cancel
               </Button>
             </DialogClose>
-            <Button variant="destructive" disabled={archiving || (current.allMatching && selectedCount > BULK_ARCHIVE_LIMIT)} onClick={archiveSelected}>
-              {archiving ? "Deleting…" : `Delete ${partsLabel(selectedCount)}`}
+            <Button variant="destructive" disabled={deleting || (current.allMatching && selectedCount > BULK_DELETE_LIMIT)} onClick={deleteSelected}>
+              {deleting ? "Deleting…" : `Delete ${partsLabel(selectedCount)}`}
             </Button>
           </DialogFooter>
         </DialogContent>

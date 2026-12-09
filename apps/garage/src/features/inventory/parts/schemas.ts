@@ -205,5 +205,5 @@ export function partToInput(p: StoredPart, modelIds: string[], location: { rack:
   };
 }
 
-/** Parts one bulk archive takes at most. */
-export const BULK_ARCHIVE_LIMIT = 1000;
+/** Parts one bulk delete takes at most. */
+export const BULK_DELETE_LIMIT = 1000;
