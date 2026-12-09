@@ -1,6 +1,6 @@
 # CarVolf UI on Ghost-UI
 
-The design system for CarVolf Garage is **[Ghost-UI](https://github.com/CarVolf/Ghost-UI)**: Radix UI components on Tailwind v4, themed with the Ghost-UI tokens. Two CarVolf choices sit on top of it:
+The design system for CarVolf Garage is **[Ghost-UI](https://github.com/XCarVolf/Ghost-UI)**: Radix UI components on Tailwind v4, themed with the Ghost-UI tokens. Two CarVolf choices sit on top of it:
 
 - **CarVolf identity:** the logo, `#1C70D4` blue as the one brand colour, and the matte-black sidebar carrying the white wordmark, with the page on a surface with 20px corners beside it.
 - **CarVolf corners and strokes:** 16px cards, sheets and dialogs; 6px for every component inside them (buttons, fields, selects, menus, badges, tabs); 0.6px strokes. Ghost-UI's rule against pill shapes still applies.
