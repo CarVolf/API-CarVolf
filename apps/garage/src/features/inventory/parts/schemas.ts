@@ -85,7 +85,7 @@ const optionalUuid = z.uuid().optional().or(z.literal("").transform(() => undefi
 export const partSchema = z
   .object({
     name: requiredText("the part name", 160),
-    /** Empty on a new part: the server numbers it (category prefix + next number, e.g. FIL-004). */
+    /** Empty on a new part: the server numbers it (name, brand, make and model prefix + next number, e.g. BPF-BOS-MS-SWI-004). */
     partNumber: z
       .string()
       .trim()
