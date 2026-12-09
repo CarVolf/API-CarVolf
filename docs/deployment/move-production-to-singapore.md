@@ -116,7 +116,7 @@ The `pg_dump` path in this repository has never run against a real database (run
    New connections are now read-only, so any write fails loudly instead of being lost. Check that it holds: `select current_setting('default_transaction_read_only');` from a new session returns `on`.
 3. **Final copy.** Run `db-backup.sh` against production again, then `db-restore-drill.sh` into the new project's **`production`** branch, which must still be empty. It must print PASS.
 4. **Point both projects at Singapore.** In Vercel, for `garage-carvolf` and then `volfconsole-carvolf`, environment Production only, replace `DATABASE_URL` with the new project's **pooled** URL. It's the only database variable on either project (step 0). Don't add an unpooled one. Use the dashboard, or for each variable:
-   `vercel env add <NAME> production --project <project> --scope jincarvolf --sensitive --force` (it asks for the value without echoing it).
+   `vercel env add <NAME> production --project <project> --scope xcarvolf --sensitive --force` (it asks for the value without echoing it).
    Don't touch any other variable.
 5. **Deploy.** Merge `production-singapore` into `main` and push. Both projects build: the ignore step (`infrastructure/scripts/app-changed.sh`) counts any change under `apps/garage`, `vercel.json` included. The garage build "migrates" the new database, where there's nothing left to apply. Then merge `main` into `staging` so the next release doesn't undo the region.
 6. **Verify.**

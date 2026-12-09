@@ -1,5 +1,5 @@
 #!/bin/sh
-# Sets the secrets on the Vercel projects garage-carvolf and volfconsole-carvolf (team jincarvolf),
+# Sets the secrets on the Vercel projects garage-carvolf and volfconsole-carvolf (team xcarvolf),
 # for production (branch main) and staging (Preview, branch staging).
 # Run it yourself, once, from a trusted machine: nothing here is printed, logged or committed.
 #
@@ -14,7 +14,7 @@
 # Every run replaces the auth and link secrets, which signs everyone out. To change only a database URL,
 # use `vercel env add` for that variable (docs/deployment/move-production-to-singapore.md, step 4).
 set -eu
-TEAM="${VERCEL_TEAM:-jincarvolf}"
+TEAM="${VERCEL_TEAM:-xcarvolf}"
 command -v vercel >/dev/null || { echo "vercel CLI not found"; exit 1; }
 put() { # project key value environment [branch]
   vercel env add "$2" --environment "$4" ${5:+--git-branch "$5"} --project "$1" --scope "$TEAM" \

@@ -4,7 +4,7 @@ Status: approved 9 Dec 2026 with the decisions at the end of this file.
 
 Facts this rests on:
 
-- Vercel team `jincarvolf` is on the Hobby plan. Cron jobs run at most once a day, a function runs for at most 300 s, and a request or response body is capped at 4.5 MB.
+- Vercel team `xcarvolf` is on the Hobby plan. Cron jobs run at most once a day, a function runs for at most 300 s, and a request or response body is capped at 4.5 MB.
 - Neon production is on the Free plan with compute capped at 0.25 CU. Its size is unknown, because production reads were refused from this session (see "Measuring").
 - Every garage page reads the session inside `<Suspense>`, so garage data is always read at request time, never in the static shell.
 - Photos (inspection points, logos, covers) are public Vercel Blob URLs. Production uploads are refused today because `BLOB_READ_WRITE_TOKEN` is missing.
