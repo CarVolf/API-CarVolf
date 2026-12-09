@@ -2,11 +2,10 @@ import "server-only";
 import { and, asc, count, desc, eq, exists, ilike, inArray, isNotNull, or, sql, type SQL } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/server/db";
+import { cachedOwnPartCatalog } from "@/server/reference-cache";
 import {
   branch,
   part,
-  garagePartBrand,
-  garagePartCategory,
   partBrandMaster,
   partCategoryMaster,
   partCompatibility,
@@ -20,7 +19,7 @@ import {
   workOrder,
   workOrderLine,
 } from "@bms-carvolf/database/schema";
-import { inGarage, liveInGarage } from "@bms-carvolf/database/scope";
+import { liveInGarage } from "@bms-carvolf/database/scope";
 import { requireModule } from "@/server/auth/session";
 import { offsetOf, type ListParams } from "@/lib/list-params";
 import { getVehicleMaster } from "@/features/master/vehicle-master";
@@ -225,18 +224,16 @@ export type PartFormOptions = {
 export async function partFormOptions(): Promise<PartFormOptions> {
   const ctx = await requireModule("inventory");
   const g = ctx.garage.id;
-  const [sharedCategories, ownCategories, sharedBrands, ownBrands, vehicles] = await Promise.all([
+  const [sharedCategories, sharedBrands, own, vehicles] = await Promise.all([
     db
       .select({ id: partCategoryMaster.id, name: partCategoryMaster.name, hsnCode: partCategoryMaster.hsnCode, taxRate: partCategoryMaster.defaultTaxRate })
       .from(partCategoryMaster),
-    db
-      .select({ id: garagePartCategory.id, name: garagePartCategory.name, hsnCode: garagePartCategory.hsnCode, taxRate: garagePartCategory.defaultTaxRate })
-      .from(garagePartCategory)
-      .where(inGarage(garagePartCategory, g)),
     db.select({ id: partBrandMaster.id, name: partBrandMaster.name }).from(partBrandMaster),
-    db.select({ id: garagePartBrand.id, name: garagePartBrand.name }).from(garagePartBrand).where(inGarage(garagePartBrand, g)),
+    cachedOwnPartCatalog(g),
     getVehicleMaster(),
   ]);
+  const ownCategories = own.categories;
+  const ownBrands = own.brands;
   const byName = (a: { name: string }, b: { name: string }) => a.name.localeCompare(b.name);
   const categories = [...sharedCategories, ...ownCategories].sort(byName);
   const brands = [...sharedBrands, ...ownBrands].sort(byName);

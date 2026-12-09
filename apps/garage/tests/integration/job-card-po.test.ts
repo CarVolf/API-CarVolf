@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { drizzle } from "drizzle-orm/node-postgres";
 import { and, asc, eq, inArray } from "drizzle-orm";
 import { Pool } from "pg";
@@ -11,6 +11,8 @@ import { returnSheetWithoutRepair } from "@/features/job-sheets/workflow";
 import { placePurchaseOrder } from "@/features/inventory/purchase-orders/service";
 import { getVehicleOption } from "@/features/check-in/queries";
 import { lineCatalogue } from "@/features/estimates/queries";
+// Cached readers run uncached here; tags are cleared as no-ops.
+vi.mock("next/cache", () => ({ revalidatePath: () => undefined, revalidateTag: () => undefined, updateTag: () => undefined, cacheLife: () => undefined, cacheTag: () => undefined }));
 
 const url = process.env.TEST_DATABASE_URL;
 

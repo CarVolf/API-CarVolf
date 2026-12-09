@@ -1,8 +1,9 @@
 import "server-only";
 import { and, asc, count, desc, eq, inArray, isNull } from "drizzle-orm";
 import { db } from "@/server/db";
+import { cachedBays } from "@/server/reference-cache";
 import { bay, branch, city, garageSubscription, plan, state } from "@bms-carvolf/database/schema";
-import { inGarage, liveInGarage } from "@bms-carvolf/database/scope";
+import { liveInGarage } from "@bms-carvolf/database/scope";
 import { requireModule } from "@/server/auth/session";
 import { pendingChanges } from "@/features/settings/change-requests";
 import { parseBranchDetails } from "./schemas";
@@ -70,11 +71,7 @@ export async function getBranch(id: string) {
     .where(liveInGarage(branch, g, eq(branch.id, id)));
   if (!row) return null;
   const [bays, pending] = await Promise.all([
-    db
-      .select({ id: bay.id, name: bay.name, type: bay.type, isActive: bay.isActive, sortOrder: bay.sortOrder })
-      .from(bay)
-      .where(inGarage(bay, g, eq(bay.branchId, id)))
-      .orderBy(asc(bay.sortOrder), asc(bay.name)),
+    cachedBays(g, id),
     pendingChanges(g, "branch", [id]),
   ]);
   return { ctx, ...row, details: parseBranchDetails(row.branch.details), bays, pending: pending[id] ?? {} };

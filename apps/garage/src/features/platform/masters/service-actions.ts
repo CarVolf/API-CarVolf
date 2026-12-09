@@ -3,6 +3,7 @@
 import { syncAllGarageCopies, syncGarageCopies } from "./garage-sync";
 import { and, asc, eq, inArray, sql } from "drizzle-orm";
 import { db } from "@/server/db";
+import { updateGarageTags } from "@/server/cache-tags";
 import { garage, garageService, plan, planService, serviceCategory, serviceMaster } from "@bms-carvolf/database/schema";
 import { assertPlatform } from "@/server/auth/session";
 import { logPlatformActivity } from "@/server/platform-audit";
@@ -444,6 +445,8 @@ export async function resetGarageOverrides(input: BulkResetInput): Promise<Actio
     return { garages: byGarage.size };
   });
   if (typeof outcome === "string") return { ok: false, message: outcome };
+  // Clears this deployment's entries; the garage app's own copies expire on CONSOLE_CACHE_LIFE.
+  for (const garageId of garageIds) updateGarageTags(garageId, "services");
   return {
     ok: true,
     data: outcome,

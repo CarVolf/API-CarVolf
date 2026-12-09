@@ -4,6 +4,7 @@ import { facilityNames } from "@/features/platform/masters/facility-queries";
 import { paymentMethods } from "@/features/platform/console-settings/store";
 import { and, eq, ne } from "drizzle-orm";
 import { db } from "@/server/db";
+import { updateGarageTags } from "@/server/cache-tags";
 import { bay, branch, workOrder } from "@bms-carvolf/database/schema";
 import { logActivity } from "@/server/audit";
 import { assertCan, ForbiddenError } from "@/server/auth/session";
@@ -281,6 +282,7 @@ export async function saveBay(branchId: string, bayId: string | null, input: Bay
     return row!;
   });
   if (!saved) return { ok: false, message: "This bay no longer exists." };
+  updateGarageTags(g, "bays");
   return { ok: true, data: saved, message: bayId ? "Bay updated." : `${v.name} added.` };
 }
 
@@ -310,5 +312,6 @@ export async function deleteBay(bayId: string): Promise<ActionResult> {
     return row;
   });
   if (!removed) return { ok: false, message: "This bay no longer exists." };
+  updateGarageTags(g, "bays");
   return { ok: true, data: undefined, message: `${removed.name} deleted.` };
 }

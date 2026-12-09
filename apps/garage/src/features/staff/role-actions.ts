@@ -2,6 +2,7 @@
 
 import { and, count, eq, isNull } from "drizzle-orm";
 import { db } from "@/server/db";
+import { updateGarageTags } from "@/server/cache-tags";
 import { role, staff } from "@bms-carvolf/database/schema";
 import { logActivity } from "@/server/audit";
 import { assertCan, ForbiddenError } from "@/server/auth/session";
@@ -57,6 +58,7 @@ export async function createRole(input: RoleCreateInput): Promise<ActionResult<{
     });
     return row!.id;
   });
+  updateGarageTags(g, "roles");
   return { ok: true, data: { id }, message: `${v.name} created.` };
 }
 
@@ -82,6 +84,7 @@ export async function duplicateRole(id: string): Promise<ActionResult<{ id: stri
     await logActivity(tx, ctx, { action: "create", entityType: "role", entityId: row!.id, summary: `Duplicated role ${source.name} as ${name}` });
     return row!.id;
   });
+  updateGarageTags(g, "roles");
   return { ok: true, data: { id: newId }, message: `${name} created.` };
 }
 
@@ -122,6 +125,7 @@ export async function saveRole(id: string, input: RolePermissionsInput): Promise
       after: { permissions: next, ...meta },
     });
   });
+  updateGarageTags(g, "roles");
   return { ok: true, data: undefined, message: "Role saved. People with this role get the change on their next page load." };
 }
 
@@ -154,6 +158,7 @@ export async function resetRoleToTemplate(id: string): Promise<ActionResult> {
       after: { permissions: next },
     });
   });
+  updateGarageTags(g, "roles");
   return { ok: true, data: undefined, message: `${current.name} reset to its template.` };
 }
 
@@ -181,5 +186,6 @@ export async function deleteRole(id: string): Promise<ActionResult> {
     return null;
   });
   if (outcome) return { ok: false, message: outcome };
+  updateGarageTags(g, "roles");
   return { ok: true, data: undefined, message: `${current.name} deleted.` };
 }

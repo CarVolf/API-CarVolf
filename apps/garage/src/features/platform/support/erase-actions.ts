@@ -3,6 +3,7 @@
 import { z } from "zod";
 import { revalidatePath } from "next/cache";
 import { db } from "@/server/db";
+import { updateGarageTags } from "@/server/cache-tags";
 import { assertGarage, ForbiddenError } from "@/server/auth/session";
 import { logActivity } from "@/server/audit";
 import { StockError } from "@/server/inventory/stock";
@@ -56,6 +57,7 @@ export async function eraseGarageRecord(raw: z.input<typeof input>): Promise<Act
       return r;
     });
     revalidatePath(LIST[kind]);
+    updateGarageTags(g);
     return { ok: true, data: { href: LIST[kind] }, message: `${done.label} ${done.number} deleted.` };
   } catch (err) {
     if (err instanceof EraseError || err instanceof StockError) return { ok: false, message: err.message };

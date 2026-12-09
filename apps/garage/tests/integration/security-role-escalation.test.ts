@@ -25,7 +25,7 @@ vi.mock("@/server/auth/session", () => {
     },
   };
 });
-vi.mock("next/cache", () => ({ revalidatePath: () => undefined, cacheLife: () => undefined, cacheTag: () => undefined }));
+vi.mock("next/cache", () => ({ revalidatePath: () => undefined, revalidateTag: () => undefined, updateTag: () => undefined, cacheLife: () => undefined, cacheTag: () => undefined }));
 
 const ALL_STAFF = ["view", "create", "edit", "delete", "export", "settings"];
 const LEAD_RIGHTS = { staff: ALL_STAFF, invoices: ["view"] };

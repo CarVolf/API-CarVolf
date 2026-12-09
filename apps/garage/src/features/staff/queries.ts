@@ -2,6 +2,7 @@ import "server-only";
 import { notGarageAdmin } from "./plan-count";
 import { and, asc, count, desc, eq, ilike, inArray, isNull, or, sql, type SQL } from "drizzle-orm";
 import { db } from "@/server/db";
+import { cachedRoles } from "@/server/reference-cache";
 import { account, activityLog, branch, garageSubscription, plan, role, staff, staffBranch } from "@bms-carvolf/database/schema";
 import { inGarage, liveInGarage } from "@bms-carvolf/database/scope";
 import type { DbOrTx } from "@/server/db/types";
@@ -125,11 +126,7 @@ export async function staffFormOptions() {
   const ctx = await requireModule("staff");
   const g = ctx.garage.id;
   const [roles, branches, managers] = await Promise.all([
-    db
-      .select({ id: role.id, key: role.key, name: role.name, isSystem: role.isSystem, permissions: role.permissions })
-      .from(role)
-      .where(inGarage(role, g))
-      .orderBy(desc(role.isSystem), asc(role.name)),
+    cachedRoles(g),
     db
       .select({ id: branch.id, name: branch.name, code: branch.code, isPrimary: branch.isPrimary })
       .from(branch)

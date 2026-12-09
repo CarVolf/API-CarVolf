@@ -2,12 +2,12 @@ import "server-only";
 import { letterhead } from "@/server/documents/letterhead";
 import { and, asc, count, desc, eq, gt, ilike, inArray, isNull, ne, or, sql, type SQL } from "drizzle-orm";
 import { db } from "@/server/db";
+import { cachedServiceCatalogue } from "@/server/reference-cache";
 import {
   activityLog,
   branch,
   customer,
   garage,
-  garageService,
   invoice,
   invoiceLine,
   job,
@@ -349,20 +349,7 @@ export async function invoiceFormOptions(branchId: string) {
   const ctx = await requireModule("invoices");
   const g = ctx.garage.id;
   const [services, parts, levels, states, [seller]] = await Promise.all([
-    db
-      .select({
-        id: garageService.id,
-        name: garageService.name,
-        category: garageService.category,
-        sacCode: garageService.sacCode,
-        price: garageService.price,
-        priceIncludesTax: garageService.priceIncludesTax,
-        taxRate: garageService.taxRate,
-        isActive: garageService.isActive,
-      })
-      .from(garageService)
-      .where(and(eq(garageService.garageId, g), or(isNull(garageService.branchId), eq(garageService.branchId, branchId))))
-      .orderBy(asc(garageService.category), asc(garageService.name)),
+    cachedServiceCatalogue(g, branchId),
     db
       .select({ id: part.id, partNumber: part.partNumber, name: part.name, category: part.category, brand: part.brand, unit: part.unit, hsnCode: part.hsnCode, taxRate: part.taxRate, sellingPrice: part.sellingPrice, isActive: part.isActive })
       .from(part)
