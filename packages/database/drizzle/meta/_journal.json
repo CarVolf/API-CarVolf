@@ -288,6 +288,13 @@
       "when": 1796713616791,
       "tag": "0040_garage_brand_color",
       "breakpoints": true
+    },
+    {
+      "idx": 41,
+      "version": "7",
+      "when": 1796790976002,
+      "tag": "0041_garage_backup",
+      "breakpoints": true
     }
   ]
 }

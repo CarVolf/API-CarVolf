@@ -3,7 +3,7 @@ import { activityLog } from "@bms-carvolf/database/schema";
 import type { DbOrTx } from "@/server/db/types";
 import type { AppContext } from "@/server/auth/session";
 
-export type AuditAction = "create" | "update" | "delete" | "archive" | "approve" | "reject" | "void" | "export" | "status_change";
+export type AuditAction = "create" | "update" | "delete" | "archive" | "approve" | "reject" | "void" | "export" | "status_change" | "restore";
 
 /**
  * Append to the activity log. Call inside the same transaction as the change so the

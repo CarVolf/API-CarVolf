@@ -33,6 +33,8 @@ export const SECURITY_EVENTS = [
   "mfa_reset",
   /** A change made through the CarVolf Console app's API (route pattern and status; never a body). */
   "console_api_write",
+  /** A garage's data was replaced from a backup (Settings → Backups). */
+  "garage_restored",
 ] as const;
 export type SecurityEventKind = (typeof SECURITY_EVENTS)[number];
 

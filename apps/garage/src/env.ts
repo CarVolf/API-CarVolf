@@ -78,6 +78,17 @@ export const envSchema = z
      * stays cookie-only, which is also the rollback.
      */
     CONSOLE_API_ENABLED: optional.pipe(z.enum(["true", "false"], { message: 'Use "true" or "false".' }).optional()),
+    /**
+     * Garage backups (docs/architecture/garage-backup-and-caching.md). 32 random bytes, base64
+     * (openssl rand -base64 32). Encrypts backup files and Google Drive tokens. Losing it makes every
+     * backup unreadable: keep a copy outside Vercel. Without it, backups are switched off.
+     */
+    BACKUP_ENCRYPTION_KEY: optional.pipe(z.base64().refine((v) => Buffer.from(v, "base64").length === 32, "Must be 32 bytes, base64. Generate with: openssl rand -base64 32").optional()),
+    /** The key BACKUP_ENCRYPTION_KEY replaced, while old backups still need it. Same format. */
+    BACKUP_ENCRYPTION_KEY_PREVIOUS: optional.pipe(z.base64().refine((v) => Buffer.from(v, "base64").length === 32, "Must be 32 bytes, base64").optional()),
+    /** Google OAuth client for saving backups to Google Drive (drive.file scope). Both or neither; without them Drive is hidden. */
+    GOOGLE_OAUTH_CLIENT_ID: optional,
+    GOOGLE_OAUTH_CLIENT_SECRET: optional,
     // Development helpers, read here only so production can refuse them.
     DEV_LOGIN_AUTOFILL: optional,
     SEED_DEMO_USERS: optional,
@@ -138,4 +149,14 @@ export function linkSigningSecret(): string {
 /** The garage app's public address: links for garages must open there, even when the console creates them. */
 export function garageAppUrl(): string {
   return env.GARAGE_APP_URL ?? env.BETTER_AUTH_URL;
+}
+
+/** Whether garage backups can run: the encryption key is set. */
+export function backupsEnabled(): boolean {
+  return Boolean(env.BACKUP_ENCRYPTION_KEY);
+}
+
+/** Whether garages can connect Google Drive for backups: backups on and both OAuth values set. */
+export function googleDriveEnabled(): boolean {
+  return backupsEnabled() && Boolean(env.GOOGLE_OAUTH_CLIENT_ID && env.GOOGLE_OAUTH_CLIENT_SECRET);
 }

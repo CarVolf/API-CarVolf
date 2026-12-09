@@ -266,3 +266,9 @@ export const leaveStatus = {
   rejected: { label: "Rejected", color: "error" },
   cancelled: { label: "Cancelled", color: "neutral" },
 } as const satisfies TagMap;
+
+/** Garage backups (Settings → Backups). */
+export const backupStatus = {
+  ready: { label: "Ready", color: "success" },
+  failed: { label: "Failed", color: "error" },
+} as const satisfies TagMap;

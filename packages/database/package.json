@@ -8,7 +8,8 @@
     "./scope": "./src/scope.ts",
     "./id": "./src/id.ts",
     "./health": "./src/health.ts",
-    "./drizzle-config": "./drizzle.config.ts"
+    "./drizzle-config": "./drizzle.config.ts",
+    "./migrations-journal": "./drizzle/meta/_journal.json"
   },
   "scripts": {
     "db:generate": "drizzle-kit generate",

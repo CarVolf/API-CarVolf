@@ -1,6 +1,6 @@
 import "server-only";
 import { randomUUID } from "node:crypto";
-import { copyFile, mkdir, stat, unlink, writeFile } from "node:fs/promises";
+import { copyFile, mkdir, readFile, stat, unlink, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { copy, del, put } from "@vercel/blob";
 import { contentMatchesType } from "@/lib/images";
@@ -165,4 +165,75 @@ export async function storedFileSize(url: string, folder: string): Promise<numbe
     return null;
   }
   return null;
+}
+
+/** Any public Vercel Blob file (ours, or the old team's store that still holds older photos). */
+function isPublicBlobUrl(url: string): boolean {
+  if (!URL.canParse(url)) return false;
+  const u = new URL(url);
+  return u.protocol === "https:" && u.hostname.endsWith(".public.blob.vercel-storage.com") && !u.username && !u.password && !u.port;
+}
+
+export type StoredFile = { bytes: Buffer; contentType: string };
+
+/**
+ * Reads a stored image for a backup: a public Vercel Blob file, or (outside production) a local
+ * /uploads/ file. Returns null when the file is gone, and refuses any other address, so a backup can
+ * never be made to fetch an arbitrary URL.
+ */
+export async function readStoredFile(url: string): Promise<StoredFile | null> {
+  if (isPublicBlobUrl(url)) {
+    const res = await fetch(url, { signal: AbortSignal.timeout(30_000), cache: "no-store" });
+    if (res.status === 404) return null;
+    if (!res.ok) throw new Error(`Couldn't read a stored image (HTTP ${res.status}).`);
+    return { bytes: Buffer.from(await res.arrayBuffer()), contentType: res.headers.get("content-type") ?? "application/octet-stream" };
+  }
+  if (LOCAL_ALLOWED && url.startsWith("/uploads/") && !url.includes("..")) {
+    try {
+      const bytes = await readFile(localPath(url.slice("/uploads/".length)));
+      const ext = url.split(".").pop()?.toLowerCase() ?? "";
+      const type = Object.entries(EXT).find(([, e]) => e === ext)?.[0] ?? "application/octet-stream";
+      return { bytes, contentType: type };
+    } catch {
+      return null;
+    }
+  }
+  throw new Error("Not a stored image");
+}
+
+/** Whether a stored image is still there (HEAD for Blob, the disk for local files). */
+export async function storedFileExists(url: string): Promise<boolean> {
+  if (isPublicBlobUrl(url)) {
+    const res = await fetch(url, { method: "HEAD", signal: AbortSignal.timeout(10_000), cache: "no-store" });
+    return res.ok;
+  }
+  if (LOCAL_ALLOWED && url.startsWith("/uploads/") && !url.includes("..")) {
+    return stat(localPath(url.slice("/uploads/".length))).then(
+      () => true,
+      () => false,
+    );
+  }
+  return false;
+}
+
+/**
+ * Puts a missing image back from a backup, at the same path where possible. Returns its URL: the
+ * same as before for our own store and local files, a new one when the original was in another
+ * store (the caller then repoints the records).
+ */
+export async function restoreStoredFile(url: string, file: StoredFile): Promise<string> {
+  const token = process.env.BLOB_READ_WRITE_TOKEN;
+  if (isPublicBlobUrl(url)) {
+    if (!token) throw new StorageNotConfiguredError();
+    const pathname = new URL(url).pathname.replace(/^\//, "").replace(/[^a-z0-9/._-]/gi, "");
+    const blob = await put(pathname, file.bytes, { access: "public", contentType: file.contentType, addRandomSuffix: false, allowOverwrite: true, token });
+    return blob.url;
+  }
+  if (LOCAL_ALLOWED && url.startsWith("/uploads/") && !url.includes("..")) {
+    const target = localPath(url.slice("/uploads/".length));
+    await mkdir(path.dirname(target), { recursive: true });
+    await writeFile(target, file.bytes);
+    return url;
+  }
+  throw new Error("Not a stored image");
 }

@@ -15,18 +15,31 @@ import { can } from "@bms-carvolf/authorization/access";
 import { requireModule } from "@/server/auth/session";
 import { listRoles } from "@/features/staff/queries";
 import { NewRoleButton, RolesTable } from "@/features/staff/roles-table";
+import { BackupsPanel } from "@/features/backup/backups-panel";
+import { getBackupsData } from "@/features/backup/queries";
+import { DRIVE_RESULTS } from "@/features/backup/constants";
 
 export const metadata: Metadata = { title: "Settings" };
 
-const TABS = ["company", "workflow", "roles", "tax", "numbering", "alerts"] as const;
+// Backups → Back Up Now and Restore run as server actions of this page and can take minutes.
+export const maxDuration = 300;
+
+const TABS = ["company", "workflow", "roles", "tax", "numbering", "alerts", "backups"] as const;
 
 export default async function SettingsPage({ searchParams }: PageProps<"/settings">) {
   const ctx = await requireModule("settings");
   // Roles (what each role can open and change) need the staff Settings right, as before in Staff.
   const canManageRoles = can(ctx.access, "staff", "settings");
-  const [data, roles, sp] = await Promise.all([getSettingsData(), canManageRoles ? listRoles() : Promise.resolve([]), searchParams]);
+  // Backups: the settings right to see and run them (docs/security/rbac-permission-matrix.md).
+  const canBackups = can(ctx.access, "settings", "settings");
+  const [data, roles, backups, sp] = await Promise.all([
+    getSettingsData(),
+    canManageRoles ? listRoles() : Promise.resolve([]),
+    canBackups ? getBackupsData(ctx.garage.id) : Promise.resolve(null),
+    searchParams,
+  ]);
   // ?tab= opens a tab directly (Settings → Roles is linked from role pages).
-  const tab = TABS.find((t) => t === sp.tab && (t !== "roles" || canManageRoles)) ?? "company";
+  const tab = TABS.find((t) => t === sp.tab && (t !== "roles" || canManageRoles) && (t !== "backups" || canBackups)) ?? "company";
   const c = data.company;
   const gstinRequest = data.pending.gstin;
   const canEdit = can(ctx.access, "settings", "edit");
@@ -45,6 +58,7 @@ export default async function SettingsPage({ searchParams }: PageProps<"/setting
           <TabsTrigger value="tax">Tax</TabsTrigger>
           {ctx.support && <TabsTrigger value="numbering">Numbering</TabsTrigger>}
           <TabsTrigger value="alerts">Alerts</TabsTrigger>
+          {canBackups && <TabsTrigger value="backups">Backups</TabsTrigger>}
         </TabsList>
 
         <TabsContent value="company" className="mt-4">
@@ -100,6 +114,20 @@ export default async function SettingsPage({ searchParams }: PageProps<"/setting
         <TabsContent value="alerts" className="mt-4">
           <AlertsForm defaults={data.alerts} canEdit={canConfigure} />
         </TabsContent>
+
+        {backups && (
+          <TabsContent value="backups" className="mt-4">
+            {/* CarVolf support mode can look but not change or restore: the garage's own admin decides. */}
+            <BackupsPanel
+              data={backups}
+              notice={typeof sp.drive === "string" && sp.drive in DRIVE_RESULTS ? DRIVE_RESULTS[sp.drive as keyof typeof DRIVE_RESULTS] : null}
+              garageCode={ctx.garage.code}
+              canChange={!ctx.support}
+              canDownload={!ctx.support && can(ctx.access, "settings", "export")}
+              canRestore={!ctx.support && can(ctx.access, "settings", "delete")}
+            />
+          </TabsContent>
+        )}
       </Tabs>
     </>
   );
