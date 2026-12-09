@@ -18,13 +18,14 @@ import { NewRoleButton, RolesTable } from "@/features/staff/roles-table";
 import { BackupsPanel } from "@/features/backup/backups-panel";
 import { getBackupsData } from "@/features/backup/queries";
 import { DRIVE_RESULTS } from "@/features/backup/constants";
+import { SupportCodeCard } from "@/features/settings/support-code-card";
 
 export const metadata: Metadata = { title: "Settings" };
 
 // Backups → Back Up Now and Restore run as server actions of this page and can take minutes.
 export const maxDuration = 300;
 
-const TABS = ["company", "workflow", "roles", "tax", "numbering", "alerts", "backups"] as const;
+const TABS = ["company", "workflow", "roles", "tax", "numbering", "alerts", "backups", "support"] as const;
 
 export default async function SettingsPage({ searchParams }: PageProps<"/settings">) {
   const ctx = await requireModule("settings");
@@ -32,6 +33,8 @@ export default async function SettingsPage({ searchParams }: PageProps<"/setting
   const canManageRoles = can(ctx.access, "staff", "settings");
   // Backups: the settings right to see and run them (docs/security/rbac-permission-matrix.md).
   const canBackups = can(ctx.access, "settings", "settings");
+  // Support Access: the garage's own admin issues the code CarVolf support needs; never in support mode.
+  const canSupportCode = can(ctx.access, "settings", "settings") && !ctx.support;
   const [data, roles, backups, sp] = await Promise.all([
     getSettingsData(),
     canManageRoles ? listRoles() : Promise.resolve([]),
@@ -39,7 +42,7 @@ export default async function SettingsPage({ searchParams }: PageProps<"/setting
     searchParams,
   ]);
   // ?tab= opens a tab directly (Settings → Roles is linked from role pages).
-  const tab = TABS.find((t) => t === sp.tab && (t !== "roles" || canManageRoles) && (t !== "backups" || canBackups)) ?? "company";
+  const tab = TABS.find((t) => t === sp.tab && (t !== "roles" || canManageRoles) && (t !== "backups" || canBackups) && (t !== "support" || canSupportCode)) ?? "company";
   const c = data.company;
   const gstinRequest = data.pending.gstin;
   const canEdit = can(ctx.access, "settings", "edit");
@@ -59,6 +62,7 @@ export default async function SettingsPage({ searchParams }: PageProps<"/setting
           {ctx.support && <TabsTrigger value="numbering">Numbering</TabsTrigger>}
           <TabsTrigger value="alerts">Alerts</TabsTrigger>
           {canBackups && <TabsTrigger value="backups">Backups</TabsTrigger>}
+          {canSupportCode && <TabsTrigger value="support">Support Access</TabsTrigger>}
         </TabsList>
 
         <TabsContent value="company" className="mt-4">
@@ -126,6 +130,12 @@ export default async function SettingsPage({ searchParams }: PageProps<"/setting
               canDownload={!ctx.support && can(ctx.access, "settings", "export")}
               canRestore={!ctx.support && can(ctx.access, "settings", "delete")}
             />
+          </TabsContent>
+        )}
+
+        {canSupportCode && (
+          <TabsContent value="support" className="mt-4">
+            <SupportCodeCard />
           </TabsContent>
         )}
       </Tabs>

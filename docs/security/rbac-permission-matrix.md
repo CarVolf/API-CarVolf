@@ -108,7 +108,7 @@ garage, set by a Super Admin.
 | Admin Users | ✓ | view | invite, resend invite, update, enable/disable admins |
 | Branding | ✓ | ✓ (text) | upload/remove brand assets |
 | Console settings (departments, payment methods, tax/document/alert defaults, console roles, test email) | ✓ | ✗ | all |
-| "Open Garage" (support mode) | ✓ | ✗ | all |
+| "Open Garage" (support mode); needs the garage's one-time support code (since 9 Dec 2026) | ✓ | ✗ | all |
 
 Master imports (since 8 Dec 2026): the Import button on a master list takes a CSV or Excel file and
 adds or updates rows with the same right as adding and editing that list, checked on the server
@@ -295,6 +295,16 @@ Support mode is now a row in `support_grant` (migration 0028), not a garage id i
   ending at expiry with the cookie still present.
 - Expiry is not written back to the row (`end_reason` stays empty and `expires_at` is in the past);
   it is enforced on every request.
+- **Support code (since 9 Dec 2026):** Open Garage also needs a one-time 6-digit code that the
+  garage's own admin issues in Settings → Support Access (**Settings S**, refused in support mode so
+  support can't issue themselves the next code). Table `support_access_code` (migration 0042) keeps
+  only an HMAC of the code bound to its row id. One live code per garage (a new one revokes the
+  old), single use, 15 minutes (`SUPPORT_CODE_MINUTES`, database clock), locked after 5 wrong tries
+  (`SUPPORT_CODE_MAX_ATTEMPTS`), plus a per-admin rate limit. The code row is locked while it is
+  checked, and a used code is linked to the grant it opened. Events: `support_code_issued`,
+  `support_code_failed` (reason `none`, `wrong`, `locked` or `expired`); issuing is also in the
+  garage's activity log. Tests: `platform-garages.test.ts` → support code. There is no break-glass:
+  if nobody at the garage can sign in, reset their admin's password from the console first.
 - **Still not built:** the hand-over from the standalone VolfConsole to the garage app
   (`SUPPORT_HANDOVER_READY = false` in `apps/volfconsole`). Production support mode runs where the
   console and garage screens share one deployment. The grant table is the basis for the hand-over:

@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { fromMilli, toMilli } from "@/lib/quantity";
 import { rupeesToPaise } from "@/lib/money";
-import { RWR_REASONS } from "@/config/checklists";
+import { REOPEN_REASONS, RWR_REASONS } from "@/config/checklists";
 
 /* Shared between the job card forms and their server actions. */
 
@@ -111,6 +111,20 @@ export type AssignInput = z.input<typeof assignSchema>;
 
 export const reasonSchema = z.object({ reason: z.string().trim().min(3, "Give a reason.").max(500) });
 export type ReasonInput = z.input<typeof reasonSchema>;
+
+/** Reopen a completed job card: one of REOPEN_REASONS; "other" needs the reason typed in. */
+export const reopenSchema = z
+  .object({
+    reason: z.enum(Object.keys(REOPEN_REASONS) as [keyof typeof REOPEN_REASONS, ...(keyof typeof REOPEN_REASONS)[]], "Choose a reason."),
+    note: z.string().trim().max(300, "Keep the reason under 300 characters.").optional(),
+  })
+  .refine((v) => v.reason !== "other" || (v.note?.length ?? 0) >= 3, { path: ["note"], message: "Type the reason." });
+export type ReopenInput = z.input<typeof reopenSchema>;
+
+/** The reason as written to the timeline and activity log: the label, or the typed text for "other". */
+export function reopenReasonText(v: z.output<typeof reopenSchema>): string {
+  return v.reason === "other" ? v.note! : REOPEN_REASONS[v.reason];
+}
 
 export const rwrSchema = z
   .object({

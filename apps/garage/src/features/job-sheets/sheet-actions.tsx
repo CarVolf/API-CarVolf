@@ -15,7 +15,8 @@ import { Textarea } from "@bms-carvolf/ui/textarea";
 import { RWR_REASONS } from "@/config/checklists";
 import type { ActionResult } from "@/lib/action";
 import { forceCloseSheet, markCompletedWithoutQc, markWorkComplete, pauseWork, reopenSheet, resumeWork, returnWithoutRepairFromSheet, startWork } from "./actions";
-import { reasonSchema, rwrSchema, type ReasonInput, type RwrInput, type WoStatus } from "./schemas";
+import { reasonSchema, reopenSchema, rwrSchema, type ReasonInput, type ReopenInput, type RwrInput, type WoStatus } from "./schemas";
+import { ReopenReasonFields } from "./reopen-reason-fields";
 import { Presence } from "@bms-carvolf/ui/presence";
 import { NEW_TAB } from "@/lib/new-tab";
 import { useNextStep } from "@/features/jobs/use-next-step";
@@ -226,7 +227,7 @@ function RwrDialog({ woId, number, open, onOpenChange }: { woId: string; number:
 
 function ReopenDialog({ woId, number, open, onOpenChange }: { woId: string; number: string; open: boolean; onOpenChange: (o: boolean) => void }) {
   const { pending, run } = useSheetAction();
-  const form = useForm<ReasonInput>({ resolver: zodResolver(reasonSchema), defaultValues: { reason: "" } });
+  const form = useForm<ReopenInput>({ resolver: zodResolver(reopenSchema), defaultValues: { reason: undefined, note: "" } });
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md">
@@ -234,10 +235,8 @@ function ReopenDialog({ woId, number, open, onOpenChange }: { woId: string; numb
           <DialogTitle>Reopen {number}?</DialogTitle>
           <DialogDescription>Services and parts unlock, the visit goes back to In Service and it needs QC again. The reason goes on the timeline.</DialogDescription>
         </DialogHeader>
-        <form id="reopen-form" method="post" noValidate onSubmit={form.handleSubmit((v) => run(() => reopenSheet(woId, v), () => onOpenChange(false)))}>
-          <FormField label="Reason" required error={form.formState.errors.reason?.message}>
-            {(p) => <Textarea {...p} {...form.register("reason")} rows={3} placeholder="Customer reports brake noise again" />}
-          </FormField>
+        <form id="reopen-form" method="post" noValidate className="flex flex-col gap-5" onSubmit={form.handleSubmit((v) => run(() => reopenSheet(woId, v), () => onOpenChange(false)))}>
+          <ReopenReasonFields form={form} />
         </form>
         <DialogFooter>
           <DialogClose asChild><Button variant="ghost">Cancel</Button></DialogClose>

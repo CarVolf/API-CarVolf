@@ -493,3 +493,29 @@ export const supportGrant = pgTable(
   },
   (t) => [index("support_grant_admin_open_idx").on(t.adminUserId, t.endedAt), index("support_grant_garage_created_idx").on(t.garageId, t.createdAt)],
 );
+
+/**
+ * Support code: a one-time 6-digit code a Garage Admin issues so CarVolf support can open their
+ * garage (Open Garage needs it). Only an HMAC of the code is kept, bound to the row id. One live
+ * code per garage: issuing a new one revokes the old. Used once, expires, and locks after
+ * SUPPORT_CODE_MAX_ATTEMPTS wrong tries.
+ */
+export const supportAccessCode = pgTable(
+  "support_access_code",
+  {
+    id: pk(),
+    garageId: uuid()
+      .notNull()
+      .references(() => garage.id, { onDelete: "cascade" }),
+    codeHash: text().notNull(),
+    createdByUserId: text().references(() => user.id, { onDelete: "set null" }),
+    createdAt: tstz().notNull().defaultNow(),
+    expiresAt: tstz().notNull(),
+    attempts: integer().notNull().default(0),
+    usedAt: tstz(),
+    usedByUserId: text().references(() => user.id, { onDelete: "set null" }),
+    supportGrantId: uuid().references(() => supportGrant.id, { onDelete: "set null" }),
+    revokedAt: tstz(),
+  },
+  (t) => [index("support_access_code_garage_created_idx").on(t.garageId, t.createdAt)],
+);

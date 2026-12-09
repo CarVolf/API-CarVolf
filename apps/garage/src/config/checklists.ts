@@ -202,3 +202,11 @@ export const RWR_REASONS = {
   time_too_long: "Takes too long",
   other: "Other",
 } as const;
+/** Why a completed job card is reopened. "Other" asks for the reason in the person's own words. */
+export const REOPEN_REASONS = {
+  issue_not_fixed: "Issue not fixed",
+  failed_test_drive: "Problem found on test drive",
+  customer_added_work: "Customer asked for more work",
+  job_card_correction: "Job card needs correcting",
+  other: "Other",
+} as const;

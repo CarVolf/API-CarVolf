@@ -167,4 +167,8 @@ export const RATE_LIMITS = {
   /** Settings → Backups: Back Up Now per garage, and password attempts before a restore per person. */
   backupNowGarage: { max: 3, windowSec: 10 * 60 },
   restoreUser: { max: 5, windowSec: 15 * 60 },
+  /** Settings → Support Access: support codes issued per garage. */
+  supportCodeGarage: { max: 10, windowSec: 60 * 60 },
+  /** Open Garage: support code tries per Super Admin, on top of the per-code lock. */
+  supportCodeAdmin: { max: 20, windowSec: 15 * 60 },
 } satisfies Record<string, LimitRule>;

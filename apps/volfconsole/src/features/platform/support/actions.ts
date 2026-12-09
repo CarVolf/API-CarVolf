@@ -18,6 +18,8 @@ const COOKIE = { httpOnly: true, sameSite: "lax" as const, secure: process.env.N
 
 const openSchema = z.object({
   reason: z.string().trim().min(5, "Say why you need to open this garage, e.g. the support ticket.").max(500, "Keep it under 500 characters."),
+  // Checked by the garage app's Open Garage (support codes); this console refuses before that.
+  code: z.string().trim().regex(/^\d{6}$/, "Enter the 6-digit support code the garage gave you."),
 });
 export type OpenGarageInput = z.input<typeof openSchema>;
 

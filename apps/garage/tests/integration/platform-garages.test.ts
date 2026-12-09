@@ -610,16 +610,18 @@ describe.skipIf(!url)("platform garages (integration)", () => {
     const [first, second] = [garageIds[0]!, garageIds[1] ?? garageIds[0]!];
     const { getContext, SUPPORT_COOKIE } = await import("@/server/auth/session");
     const { openGarageAsSupport, exitGarageSupport } = await import("@/features/platform/support/actions");
+    const { issueSupportCode } = await import("@/features/platform/support/code");
+    const codeFor = async (garageId: string) => (await db.transaction((tx) => issueSupportCode(tx, garageId, adminId))).code;
     session.user = { id: adminId, name: "CarVolf Admin", email: `${adminId}@example.test` };
 
-    expect(await openGarageAsSupport(first, { reason: "" })).toMatchObject({ ok: false, fieldErrors: { reason: [expect.stringMatching(/Say why/)] } });
+    expect(await openGarageAsSupport(first, { reason: "", code: "123456" })).toMatchObject({ ok: false, fieldErrors: { reason: [expect.stringMatching(/Say why/)] } });
     expect(jar.has(SUPPORT_COOKIE)).toBe(false);
 
-    expect(await openGarageAsSupport(first, { reason: "Owner can't close job card JC-0142" })).toMatchObject({ ok: true });
+    expect(await openGarageAsSupport(first, { reason: "Owner can't close job card JC-0142", code: await codeFor(first) })).toMatchObject({ ok: true });
     const firstGrant = jar.get(SUPPORT_COOKIE)!;
     expect((await getContext())?.supportGrant?.id).toBe(firstGrant);
 
-    expect(await openGarageAsSupport(second, { reason: "Checking the other branch's invoices" })).toMatchObject({ ok: true });
+    expect(await openGarageAsSupport(second, { reason: "Checking the other branch's invoices", code: await codeFor(second) })).toMatchObject({ ok: true });
     const [replaced] = await db.select().from(schema.supportGrant).where(eq(schema.supportGrant.id, firstGrant));
     expect(replaced).toMatchObject({ endReason: "replaced" });
     expect(replaced!.endedAt).not.toBeNull();
@@ -636,6 +638,66 @@ describe.skipIf(!url)("platform garages (integration)", () => {
     // The cookie alone no longer works once the grant has ended.
     jar.set(SUPPORT_COOKIE, secondGrant);
     expect((await getContext())?.support).toBe(false);
+    session.user = null;
+    jar.clear();
+  });
+
+  it("Open Garage needs the garage's own support code: single use, expiring, locked after 5 wrong tries", async () => {
+    const id = garageIds[0]!;
+    const { SUPPORT_COOKIE, getContext } = await import("@/server/auth/session");
+    const { openGarageAsSupport, exitGarageSupport } = await import("@/features/platform/support/actions");
+    const { issueSupportCode } = await import("@/features/platform/support/code");
+    const { issueSupportCodeAction } = await import("@/features/settings/support-code-actions");
+    const issue = () => db.transaction((tx) => issueSupportCode(tx, id, adminId));
+    const open = (code: string) => openGarageAsSupport(id, { reason: "Owner asked for help with job cards", code });
+    const wrong = (code: string) => String((Number(code) + 1) % 1_000_000).padStart(6, "0");
+    session.user = { id: adminId, name: "CarVolf Admin", email: `${adminId}@example.test` };
+    await db.update(schema.supportAccessCode).set({ revokedAt: new Date() }).where(eq(schema.supportAccessCode.garageId, id));
+
+    // No code issued: refused, and the code field is required.
+    expect(await openGarageAsSupport(id, { reason: "Owner asked for help with job cards", code: "" })).toMatchObject({ ok: false, fieldErrors: { code: [expect.stringMatching(/6-digit/)] } });
+    expect(await open("123456")).toMatchObject({ ok: false, message: expect.stringMatching(/no support code/) });
+
+    // Only an HMAC is stored, never the code.
+    const a = await issue();
+    const [stored] = await db.select().from(schema.supportAccessCode).where(eq(schema.supportAccessCode.id, a.id));
+    expect(stored!.codeHash).not.toContain(a.code);
+
+    // A new code stops the earlier one working.
+    const b = await issue();
+    expect(b.revoked).toBe(1);
+    // The old code is just a wrong try against the live one.
+    const tried = a.code !== b.code ? 1 : 0;
+    if (tried) expect(await open(a.code)).toMatchObject({ ok: false, message: expect.stringMatching(/wrong/) });
+
+    // Wrong codes count; the fifth locks the code, even the right one then fails.
+    for (let i = tried; i < 4; i++) expect(await open(wrong(b.code))).toMatchObject({ ok: false, message: expect.stringMatching(/wrong/) });
+    expect(await open(wrong(b.code))).toMatchObject({ ok: false, message: expect.stringMatching(/locked/) });
+    expect(await open(b.code)).toMatchObject({ ok: false, message: expect.stringMatching(/Too many wrong codes/) });
+    expect(jar.has(SUPPORT_COOKIE)).toBe(false);
+
+    // Expired codes open nothing (database clock).
+    const c = await issue();
+    await db.update(schema.supportAccessCode).set({ expiresAt: new Date(Date.now() - 1000) }).where(eq(schema.supportAccessCode.id, c.id));
+    expect(await open(c.code)).toMatchObject({ ok: false, message: expect.stringMatching(/expired/) });
+
+    // The right code opens the garage once, and is linked to the grant.
+    const d = await issue();
+    expect(await open(d.code)).toMatchObject({ ok: true });
+    const grantId = jar.get(SUPPORT_COOKIE)!;
+    const [used] = await db.select().from(schema.supportAccessCode).where(eq(schema.supportAccessCode.id, d.id));
+    expect(used).toMatchObject({ usedByUserId: adminId, supportGrantId: grantId });
+    expect(used!.usedAt).not.toBeNull();
+
+    // Inside support mode, support can't issue themselves the next code.
+    expect((await getContext())?.support).toBe(true);
+    expect(await issueSupportCodeAction()).toMatchObject({ ok: false, message: expect.stringMatching(/garage's own admin/) });
+    await exitGarageSupport();
+    expect(await open(d.code)).toMatchObject({ ok: false, message: expect.stringMatching(/no support code/) });
+
+    const trail = await db.select({ event: schema.securityEvent.event, detail: schema.securityEvent.detail }).from(schema.securityEvent).where(eq(schema.securityEvent.userId, adminId));
+    const failures = trail.filter((e) => e.event === "support_code_failed").map((e) => (e.detail as { reason: string }).reason);
+    expect(failures).toEqual(expect.arrayContaining(["none", "wrong", "locked", "expired"]));
     session.user = null;
     jar.clear();
   });
