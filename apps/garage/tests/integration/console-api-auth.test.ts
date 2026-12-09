@@ -282,6 +282,75 @@ describe.skipIf(!url)("console app API: two-step sign-in and first reads (integr
     }
   });
 
+  it("approves and rejects change requests and sets garage status through the web's actions, each write recorded", async () => {
+    const w = {
+      approveRequest: (await import("@/app/api/console/v1/approvals/[id]/approve/route")).POST as Handler,
+      rejectRequest: (await import("@/app/api/console/v1/approvals/[id]/reject/route")).POST as Handler,
+      approveGarage: (await import("@/app/api/console/v1/garages/[id]/approve/route")).POST as Handler,
+      status: (await import("@/app/api/console/v1/garages/[id]/status/route")).POST as Handler,
+    };
+    const challenge = await challengeOf();
+    const token = (await send(routes.totp, { path: "/auth/two-factor/totp", body: { challenge, code: totp(secret) } })).json.data!.token as string;
+    const at = (id: string, tail: string) => ({ path: `/garages/${id}/${tail}`, token, params: { id } });
+    const statusOf = async () => (await db.select({ status: schema.garage.status, name: schema.garage.name }).from(schema.garage).where(eq(schema.garage.id, garageId)))[0]!;
+
+    // Status: blocking needs a reason (422), then suspend and activate.
+    expect((await send(w.status, { ...at(garageId, "status"), body: { status: "suspended" } })).status).toBe(422);
+    const suspended = await send(w.status, { ...at(garageId, "status"), body: { status: "suspended", reason: "Console app test" } });
+    expect(suspended.status, JSON.stringify(suspended.json)).toBe(200);
+    expect((await statusOf()).status).toBe("suspended");
+    expect((await send(w.status, { ...at(garageId, "status"), body: { status: "active" } })).status).toBe(200);
+    expect((await statusOf()).status).not.toBe("suspended");
+    expect((await send(w.status, { ...at("not-a-garage", "status"), body: { status: "active" } })).status).toBe(404);
+
+    // Approve: a live garage isn't waiting (409); a pending one is approved.
+    expect((await send(w.approveGarage, at(garageId, "approve"))).status).toBe(409);
+    await db.update(schema.garage).set({ status: "pending" }).where(eq(schema.garage.id, garageId));
+    const approved = await send(w.approveGarage, at(garageId, "approve"));
+    expect(approved.status, JSON.stringify(approved.json)).toBe(200);
+    expect((await statusOf()).status).not.toBe("pending");
+
+    // Change requests: rejecting needs a note; approving applies the value once.
+    const file = async (requested: string) =>
+      (await db.insert(schema.garageChangeRequest).values({ garageId, entityType: "garage", entityId: garageId, field: "name", currentValue: (await statusOf()).name, requestedValue: requested, requestedBy: userId }).returning())[0]!.id;
+    const req = (id: string, tail: string) => ({ path: `/approvals/${id}/${tail}`, token, params: { id } });
+    const first = await file(`Rejected Name ${stamp}`);
+    expect((await send(w.rejectRequest, { ...req(first, "reject"), body: {} })).status).toBe(422);
+    expect((await send(w.rejectRequest, { ...req(first, "reject"), body: { note: "Not the registered name" } })).status).toBe(200);
+    const second = await file(`Approved Name ${stamp}`);
+    const ok = await send(w.approveRequest, { ...req(second, "approve"), body: { note: "Matches the certificate" } });
+    expect(ok.status, JSON.stringify(ok.json)).toBe(200);
+    expect((await statusOf()).name).toBe(`Approved Name ${stamp}`);
+    expect((await send(w.approveRequest, { ...req(second, "approve"), body: {} })).status).toBe(409);
+    expect((await send(w.approveRequest, { ...req("nope", "approve"), body: {} })).status).toBe(404);
+
+    // Stale: the name changed after the request was filed. Refused with fieldErrors.stale until acknowledged.
+    const stale = (await db.insert(schema.garageChangeRequest).values({ garageId, entityType: "garage", entityId: garageId, field: "name", currentValue: `Old Name ${stamp}`, requestedValue: `Stale Name ${stamp}`, requestedBy: userId }).returning())[0]!.id;
+    const refused = await send(w.approveRequest, { ...req(stale, "approve"), body: {} });
+    expect(refused.status, JSON.stringify(refused.json)).toBe(422);
+    expect((refused.json.error as unknown as { fieldErrors: Record<string, string[]> }).fieldErrors.stale).toBeTruthy();
+    expect((await send(w.approveRequest, { ...req(stale, "approve"), body: { acknowledgeStale: true } })).status).toBe(200);
+    expect((await statusOf()).name).toBe(`Stale Name ${stamp}`);
+
+    // Each write says it came from the phone, by route pattern, never the body.
+    const writes = (await events()).filter((e) => e.event === "console_api_write").map((e) => e.detail as { route: string; status: number });
+    expect(writes).toEqual(expect.arrayContaining([
+      expect.objectContaining({ route: "/garages/[id]/status", status: 200 }),
+      expect.objectContaining({ route: "/approvals/[id]/approve", status: 200 }),
+    ]));
+    expect(JSON.stringify(writes)).not.toContain("Console app test");
+
+    // An Admin with only Plans can't make these changes.
+    await db.update(schema.platformAdmin).set({ role: "admin", areas: ["plans"] }).where(eq(schema.platformAdmin.userId, userId));
+    try {
+      expect((await send(w.status, { ...at(garageId, "status"), body: { status: "suspended", reason: "x" } })).status).toBe(403);
+      expect((await send(w.approveRequest, { ...req(second, "approve"), body: {} })).status).toBe(403);
+    } finally {
+      await db.update(schema.platformAdmin).set({ role: "super_admin", areas: [] }).where(eq(schema.platformAdmin.userId, userId));
+    }
+    expect((await statusOf()).status).not.toBe("suspended");
+  });
+
   it("signs out this session only; the token stops working", async () => {
     const tokens: string[] = [];
     for (let i = 0; i < 2; i++) {
