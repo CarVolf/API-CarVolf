@@ -97,8 +97,5 @@ export type GatePassInput = z.output<typeof gatePassSchema>;
 export const otpSchema = z.object({ otp: z.string().trim().regex(/^\d{6}$/, "Enter the 6-digit OTP.") });
 export type OtpInput = z.input<typeof otpSchema>;
 
-export const reasonSchema = z.object({ reason: z.string().trim().min(3, "Give a reason.").max(300, "Keep the reason under 300 characters.") });
-export type ReasonInput = z.input<typeof reasonSchema>;
-
 /** GP-0077 (the prefix can be changed per garage). */
 export const GATE_PASS_NUMBER = /^[A-Z0-9]{1,6}-\d{4,6}$/i;

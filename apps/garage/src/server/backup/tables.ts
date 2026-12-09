@@ -92,6 +92,7 @@ export const BACKUP_TABLES: Record<string, Entry> = {
   garage_change_request: { mode: "skip", why: "platform" },
   change_request_file: { mode: "skip", why: "platform" },
   support_grant: { mode: "skip", why: "platform" },
+  support_access_code: { mode: "skip", why: "platform" },
   // Runtime state
   notification: { mode: "skip", why: "runtime" },
   outbox_event: { mode: "skip", why: "runtime" },

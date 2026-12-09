@@ -11,10 +11,10 @@ import { Button } from "@bms-carvolf/ui/button";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@bms-carvolf/ui/dialog";
 import { Textarea } from "@bms-carvolf/ui/textarea";
 import { RWR_REASONS } from "@/config/checklists";
-import { rwrSchema, type RwrInput } from "@/features/job-sheets/schemas";
+import { reopenSchema, rwrSchema, type ReopenInput, type RwrInput } from "@/features/job-sheets/schemas";
+import { ReopenReasonFields } from "@/features/job-sheets/reopen-reason-fields";
 import type { ActionResult } from "@/lib/action";
 import { reopenFromDeliveryAction, returnWithoutRepairFromDelivery } from "./actions";
-import { reasonSchema, type ReasonInput } from "./schemas";
 
 const RWR_OPTIONS = Object.entries(RWR_REASONS).map(([value, label]) => ({ value, label }));
 
@@ -82,7 +82,7 @@ export function ReopenDialog({
   onOpenChange: (o: boolean) => void;
 }) {
   const { pending, run } = useRun();
-  const form = useForm<ReasonInput>({ resolver: zodResolver(reasonSchema), defaultValues: { reason: "" } });
+  const form = useForm<ReopenInput>({ resolver: zodResolver(reopenSchema), defaultValues: { reason: undefined, note: "" } });
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md">
@@ -95,10 +95,8 @@ export function ReopenDialog({
           </DialogDescription>
         </DialogHeader>
         {!invoiceIssued && (
-          <form id="delivery-reopen-form" method="post" noValidate onSubmit={form.handleSubmit((v) => run(() => reopenFromDeliveryAction(jobId, v), () => onOpenChange(false)))}>
-            <FormField label="Reason" required error={form.formState.errors.reason?.message}>
-              {(p) => <Textarea {...p} {...form.register("reason")} rows={3} placeholder="Customer reports brake noise on the test drive" />}
-            </FormField>
+          <form id="delivery-reopen-form" method="post" noValidate className="flex flex-col gap-5" onSubmit={form.handleSubmit((v) => run(() => reopenFromDeliveryAction(jobId, v), () => onOpenChange(false)))}>
+            <ReopenReasonFields form={form} />
           </form>
         )}
         <DialogFooter>

@@ -29,6 +29,10 @@ export const SECURITY_EVENTS = [
   "support_opened",
   /** Support access ended: exited, replaced by a newer grant, or the admin was disabled. */
   "support_closed",
+  /** A Garage Admin issued a one-time support code so CarVolf support can open their garage. */
+  "support_code_issued",
+  /** Open Garage refused: no support code, a wrong one, expired or locked. */
+  "support_code_failed",
   /** A Super Admin cleared someone's two-step sign-in (lost phone); they set it up again at next sign-in. */
   "mfa_reset",
   /** A change made through the CarVolf Console app's API (route pattern and status; never a body). */

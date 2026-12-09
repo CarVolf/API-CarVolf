@@ -15,9 +15,9 @@ import { JobError } from "@/features/jobs/service";
 import { issueInvoice } from "@/features/invoices/billing";
 import { InvoiceError } from "@/features/invoices/service";
 import { WorkOrderError } from "@/features/job-sheets/service";
-import { rwrSchema, type RwrInput } from "@/features/job-sheets/schemas";
+import { reopenReasonText, reopenSchema, rwrSchema, type ReopenInput, type RwrInput } from "@/features/job-sheets/schemas";
 import { DeliveryError, issueGatePass, reopenFromDelivery, returnWithoutRepairAtDelivery, setChecklistItem, verifyAtGate, type GateOutcome } from "./service";
-import { gatePassSchema, MANUAL_CHECK_KEYS, otpSchema, reasonSchema, type GatePassFormInput, type ManualCheckKey, type OtpInput, type ReasonInput } from "./schemas";
+import { gatePassSchema, MANUAL_CHECK_KEYS, otpSchema, type GatePassFormInput, type ManualCheckKey, type OtpInput } from "./schemas";
 
 /*
  * Thin wrappers: assertCan first, Zod, then one transaction in ./service.ts (which writes
@@ -162,15 +162,16 @@ export async function returnWithoutRepairFromDelivery(jobId: string, input: RwrI
   }
 }
 
-export async function reopenFromDeliveryAction(jobId: string, input: ReasonInput): Promise<ActionResult> {
+export async function reopenFromDeliveryAction(jobId: string, input: ReopenInput): Promise<ActionResult> {
   const g = await guard("job_sheets", "settings");
   if (g.error) return g.error;
   if (!can(g.ctx.access, "delivery", "view")) return DENIED;
   if (!isUuid(jobId)) return GONE;
-  const parsed = reasonSchema.safeParse(input);
-  if (!parsed.success) return { ok: false, message: "Give a reason.", fieldErrors: fieldErrorsFrom(parsed.error) };
+  const parsed = reopenSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, message: "Choose a reason.", fieldErrors: fieldErrorsFrom(parsed.error) };
+  const reason = reopenReasonText(parsed.data);
   try {
-    const r = await db.transaction((tx) => reopenFromDelivery(tx, g.ctx, jobId, parsed.data.reason));
+    const r = await db.transaction((tx) => reopenFromDelivery(tx, g.ctx, jobId, reason));
     return { ok: true, data: undefined, message: `${r.number} reopened; the vehicle is back in service.` };
   } catch (err) {
     return known(err);

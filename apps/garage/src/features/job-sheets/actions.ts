@@ -48,12 +48,15 @@ import {
   inspectionPointSchema,
   instructionsSchema,
   reasonSchema,
+  reopenReasonText,
+  reopenSchema,
   recommendationSchema,
   rwrSchema,
   TASK_STATUSES,
   type AddLineInput,
   type AssignInput,
   type ReasonInput,
+  type ReopenInput,
   type RecommendationFormInput,
   type RwrInput,
 } from "./schemas";
@@ -259,14 +262,15 @@ export async function createPoForShortages(id: string): Promise<ActionResult<{ i
   }
 }
 
-export async function reopenSheet(id: string, input: ReasonInput): Promise<ActionResult> {
+export async function reopenSheet(id: string, input: ReopenInput): Promise<ActionResult> {
   const g = await guard("job_sheets", "settings");
   if (g.error) return g.error;
   if (!isUuid(id)) return GONE;
-  const parsed = reasonSchema.safeParse(input);
-  if (!parsed.success) return { ok: false, message: "Give a reason.", fieldErrors: fieldErrorsFrom(parsed.error) };
+  const parsed = reopenSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, message: "Choose a reason.", fieldErrors: fieldErrorsFrom(parsed.error) };
+  const reason = reopenReasonText(parsed.data);
   try {
-    const r = await db.transaction((tx) => reopenWorkOrder(tx, g.ctx, id, parsed.data.reason));
+    const r = await db.transaction((tx) => reopenWorkOrder(tx, g.ctx, id, reason));
     return { ok: true, data: undefined, message: `${r.number} reopened.` };
   } catch (err) {
     return known(err);
