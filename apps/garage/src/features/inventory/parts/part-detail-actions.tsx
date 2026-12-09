@@ -6,7 +6,7 @@ import { toast } from "sonner";
 import { Pencil, SlidersHorizontal, Trash2 } from "lucide-react";
 import { Button } from "@bms-carvolf/ui/button";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@bms-carvolf/ui/dialog";
-import { archivePart } from "./actions";
+import { deletePart } from "./actions";
 import { AdjustStockDialog } from "./adjust-stock-dialog";
 import { PartForm } from "./part-form";
 import type { AdjustablePart, PartFormOptions } from "./queries";
@@ -33,20 +33,20 @@ export function PartDetailActions({
   options: PartFormOptions;
   adjustable: AdjustablePart | null;
   branchName: string;
-  /** Any branch holds stock for open job cards; archive is blocked. */
+  /** Any branch holds stock for open job cards; delete is blocked. */
   reserved: boolean;
-  can: { edit: boolean; archive: boolean };
+  can: { edit: boolean; delete: boolean };
 }) {
   const router = useRouter();
   const [editOpen, setEditOpen] = useState(false);
   const [adjustOpen, setAdjustOpen] = useState(false);
-  const [archiveOpen, setArchiveOpen] = useState(false);
+  const [deleteOpen, setDeleteOpen] = useState(false);
   const [pending, startTransition] = useTransition();
 
   return (
     <>
-      {can.archive && (
-        <Button variant="ghost" onClick={() => setArchiveOpen(true)}>
+      {can.delete && (
+        <Button variant="ghost" onClick={() => setDeleteOpen(true)}>
           <Trash2 />
           Delete
         </Button>
@@ -67,7 +67,7 @@ export function PartDetailActions({
       <PresenceFor value={adjustOpen ? adjustable : null}>
         {(part, o) => <AdjustStockDialog open={o} onOpenChange={setAdjustOpen} parts={[part]} partId={partId} branchName={branchName} />}
       </PresenceFor>
-      <Dialog open={archiveOpen} onOpenChange={setArchiveOpen}>
+      <Dialog open={deleteOpen} onOpenChange={setDeleteOpen}>
         <DialogContent>
           <DialogHeader>
             <DialogTitle>
@@ -75,8 +75,8 @@ export function PartDetailActions({
             </DialogTitle>
             <DialogDescription>
               {reserved
-                ? "Stock of this part is reserved for open job cards. Issue or release it before deleting."
-                : "It will be removed from the catalogue and pickers. Its stock ledger, purchase orders and invoices stay on record, and the part number can be reused."}
+                ? "This part is on open job cards. Issue it or remove it from those job cards before deleting."
+                : "This can\u2019t be undone. Its stock ledger and its lines on purchase orders are deleted too. Estimates, job cards and invoices keep the part\u2019s name."}
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
@@ -86,7 +86,7 @@ export function PartDetailActions({
               disabled={pending || reserved}
               onClick={() =>
                 startTransition(async () => {
-                  const r = await archivePart(partId);
+                  const r = await deletePart(partId);
                   if (!r.ok) {
                     toast.error(r.message);
                     return;

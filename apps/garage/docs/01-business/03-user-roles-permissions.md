@@ -264,7 +264,7 @@ What each right lets a person do, module by module. This is the contract every s
 | PERM-066 | Vehicles | List, profile, sticker | Add | Edit, change owner, status | Archive | CSV | – | Verified |
 | PERM-067 | Invoices | List, print | Draft, counter sale, reissue | Issue | Void | CSV | – | Verified |
 | PERM-068 | Payments | Payments, Outstandings, receipts | Record payment | Pay Later, payment edits | – | CSV (Outstandings) | – | Verified |
-| PERM-069 | Inventory | Parts, Part In, suppliers, POs | Add part, supplier, PO | Edit part, adjust stock, Record Part In, place and receive PO | Archive part, delete supplier, cancel PO | CSV | – | Verified |
+| PERM-069 | Inventory | Parts, Part In, suppliers, POs | Add part, supplier, PO | Edit part, adjust stock, Record Part In, place and receive PO | Delete part, delete supplier, cancel PO | CSV | – | Verified |
 | PERM-070 | Garage Profile | Profile | – | Edit; name and GSTIN via approval | – | – | – | Verified |
 | PERM-071 | Staff | Directory, profiles | Add staff | Edit, deactivate | Delete (soft) | CSV | Roles, logins, per-person rights, salary | Verified |
 | PERM-072 | Branches | List, detail | Add branch (plan limit) | Edit, bays, hours, facilities | – | – | – | Verified |
@@ -340,7 +340,7 @@ What each right lets a person do, module by module. This is the contract every s
 | PERM-117 | View parts, stock, Part In, suppliers and purchase orders | Inventory V | Verified |
 | PERM-118 | Add parts, suppliers and purchase orders | Inventory C | Verified |
 | PERM-119 | Edit parts, adjust stock (with a reason), Record Part In, place and receive purchase orders | Inventory E | Verified |
-| PERM-120 | Archive parts, delete suppliers, cancel purchase orders | Inventory D | Verified |
+| PERM-120 | Delete parts (permanently), delete suppliers, cancel purchase orders | Inventory D | Verified |
 | PERM-121 | Raise a purchase order from job card shortages | Inventory C | Verified |
 | PERM-122 | Every stock change goes through the stock ledger; no right allows editing stock levels directly | Verified (system rule) |
 | PERM-123 | Separate rights for "adjust stock" and "receive stock" so stores staff can receive without being able to write off | **Proposed** (today both are Inventory E) |

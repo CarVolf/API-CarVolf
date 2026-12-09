@@ -1,17 +1,18 @@
 "use server";
 
-import { and, eq, gt, inArray, isNull, sql } from "drizzle-orm";
+import { and, eq, gt, inArray, isNull, ne, notInArray, sql } from "drizzle-orm";
 import { notify } from "@/features/notifications/notify";
 import { z } from "zod";
 import { db } from "@/server/db";
-import { garagePartBrand, garagePartCategory, part, partBrandMaster, partCategoryMaster, partCompatibility, stockLevel } from "@bms-carvolf/database/schema";
+import { garagePartBrand, garagePartCategory, part, workOrder, workOrderLine, partBrandMaster, partCategoryMaster, partCompatibility, stockLevel } from "@bms-carvolf/database/schema";
 import type { Tx } from "@/server/db/types";
 import { logActivity } from "@/server/audit";
 import { assertCan, ForbiddenError, type GarageContext } from "@/server/auth/session";
-import { StockError, adjustStock, setBinLocation } from "@/server/inventory/stock";
+import { StockError, adjustStock, erasePartStock, setBinLocation } from "@/server/inventory/stock";
+import { removePartsFromPurchaseOrders } from "@/features/inventory/purchase-orders/service";
 import { fieldErrorsFrom, type ActionResult } from "@/lib/action";
 import { formatQty, fromMilli, toMilli } from "@/lib/quantity";
-import { adjustStockSchema, BULK_ARCHIVE_LIMIT, CUSTOM_BRAND, partSchema, partToInput, STOCK_REASON_LABELS, type AdjustStockInput, type PartInput, type PartValues } from "./schemas";
+import { adjustStockSchema, BULK_DELETE_LIMIT, CUSTOM_BRAND, partSchema, partToInput, STOCK_REASON_LABELS, type AdjustStockInput, type PartInput, type PartValues } from "./schemas";
 import { partNumberPrefix, suggestPartNumber } from "./stock-helpers";
 import { matchingPartIds, partNumbersWithPrefix, STOCK_FILTERS } from "./queries";
 import { isUuid, GONE_RESULT } from "@/lib/validation";
@@ -203,8 +204,69 @@ export async function updatePart(id: string, input: PartInput): Promise<ActionRe
   return { ok: true, data: { id }, message: "Part updated." };
 }
 
-/** Archive (soft delete). Blocked while any branch holds stock reserved for a job card. */
-export async function archivePart(id: string): Promise<ActionResult> {
+type DeleteOutcome = { deleted: { id: string; name: string; partNumber: string }[]; kept: number };
+
+/**
+ * Delete parts outright: the part, its stock ledger and levels in every branch, its lines on
+ * purchase orders (whose totals are recomputed), its vehicle fits and service links. Estimate,
+ * job card and invoice lines keep their own description and lose only the link. A part still to
+ * be issued on an open job card (reserved, or waiting for stock) stays: that job card needs it.
+ */
+async function deletePartsIn(tx: Tx, ctx: GarageContext, ids: string[]): Promise<DeleteOutcome> {
+  // Lock the levels so a reservation can't land between the check and the delete.
+  const reserved = await tx
+    .select({ partId: stockLevel.partId })
+    .from(stockLevel)
+    .where(and(inArray(stockLevel.partId, ids), eq(stockLevel.garageId, ctx.garage.id), gt(stockLevel.reserved, "0")))
+    .for("update");
+  // Lines not yet issued on job cards still in the workshop, reserved or waiting for stock.
+  const onJobCards = await tx
+    .select({ partId: workOrderLine.partId })
+    .from(workOrderLine)
+    .innerJoin(workOrder, eq(workOrder.id, workOrderLine.workOrderId))
+    .where(
+      and(
+        inArray(workOrderLine.partId, ids),
+        eq(workOrder.garageId, ctx.garage.id),
+        notInArray(workOrder.status, ["completed", "delivered", "cancelled"]),
+        ne(workOrderLine.availability, "issued"),
+      ),
+    );
+  const blocked = new Set([...reserved, ...onJobCards].map((r) => r.partId).filter((id): id is string => id != null));
+  const wanted = ids.filter((id) => !blocked.has(id));
+  if (wanted.length === 0) return { deleted: [], kept: blocked.size };
+  const rows = await tx
+    .select()
+    .from(part)
+    .where(and(inArray(part.id, wanted), eq(part.garageId, ctx.garage.id)))
+    .for("update");
+  const partIds = rows.map((r) => r.id);
+  if (partIds.length === 0) return { deleted: [], kept: blocked.size };
+  const ledger = await erasePartStock(tx, ctx.garage.id, partIds);
+  const pos = await removePartsFromPurchaseOrders(tx, ctx.garage.id, partIds);
+  await tx.delete(part).where(and(inArray(part.id, partIds), eq(part.garageId, ctx.garage.id)));
+  for (const row of rows) {
+    await logActivity(tx, ctx, {
+      action: "delete",
+      entityType: "part",
+      entityId: row.id,
+      summary: `Deleted part ${row.name} (${row.partNumber}) with its stock ledger and purchase order lines`,
+      // The whole row, so a part deleted by mistake can be added again by hand.
+      before: row,
+    });
+  }
+  if (ledger || pos.length) {
+    await logActivity(tx, ctx, {
+      action: "delete",
+      entityType: "part",
+      summary: `Deleting ${rows.length === 1 ? "1 part" : `${rows.length} parts`} removed ${ledger} stock ledger ${ledger === 1 ? "entry" : "entries"} and changed ${pos.length} purchase ${pos.length === 1 ? "order" : "orders"}`,
+    });
+  }
+  return { deleted: rows.map((r) => ({ id: r.id, name: r.name, partNumber: r.partNumber })), kept: blocked.size };
+}
+
+/** Delete one part outright (see deletePartsIn). Blocked while any branch holds stock reserved for a job card. */
+export async function deletePart(id: string): Promise<ActionResult> {
   if (!isUuid(id)) return GONE_RESULT;
   let ctx;
   try {
@@ -212,29 +274,15 @@ export async function archivePart(id: string): Promise<ActionResult> {
   } catch (err) {
     return forbidden(err);
   }
-  const result = await db.transaction(async (tx) => {
-    // Lock the levels so a reservation can't land between the check and the archive.
-    const reserved = await tx
-      .select({ reserved: stockLevel.reserved })
-      .from(stockLevel)
-      .where(and(eq(stockLevel.partId, id), eq(stockLevel.garageId, ctx.garage.id), gt(stockLevel.reserved, "0")))
-      .for("update");
-    if (reserved.length) return { blocked: true as const };
-    const [row] = await tx
-      .update(part)
-      .set({ deletedAt: new Date(), isActive: false })
-      .where(and(eq(part.id, id), eq(part.garageId, ctx.garage.id), isNull(part.deletedAt)))
-      .returning({ name: part.name, partNumber: part.partNumber });
-    if (row) await logActivity(tx, ctx, { action: "archive", entityType: "part", entityId: id, summary: `Deleted part ${row.name} (${row.partNumber})` });
-    return { row };
-  });
-  if ("blocked" in result) return { ok: false, message: "Stock of this part is reserved for open job cards. Issue or release it first." };
-  if (!result.row) return { ok: false, message: "This part no longer exists." };
-  return { ok: true, data: undefined, message: `${result.row.name} deleted.` };
+  const result = await db.transaction((tx) => deletePartsIn(tx, ctx, [id]));
+  if (result.kept) return { ok: false, message: "This part is on open job cards. Issue it or remove it from those job cards first." };
+  const row = result.deleted[0];
+  if (!row) return { ok: false, message: "This part no longer exists." };
+  return { ok: true, data: undefined, message: `${row.name} deleted.` };
 }
 
-const bulkArchiveSchema = z.union([
-  z.object({ ids: z.array(z.uuid()).min(1, "Select at least one part.").max(BULK_ARCHIVE_LIMIT, `Delete at most ${BULK_ARCHIVE_LIMIT.toLocaleString("en-IN")} parts at a time.`) }),
+const bulkDeleteSchema = z.union([
+  z.object({ ids: z.array(z.uuid()).min(1, "Select at least one part.").max(BULK_DELETE_LIMIT, `Delete at most ${BULK_DELETE_LIMIT.toLocaleString("en-IN")} parts at a time.`) }),
   // "Select all": every part matching the list's search and filters, re-read on the server.
   z.object({
     matching: z.object({
@@ -247,20 +295,17 @@ const bulkArchiveSchema = z.union([
     }),
   }),
 ]);
-export type BulkArchiveInput = z.input<typeof bulkArchiveSchema>;
+export type BulkDeleteInput = z.input<typeof bulkDeleteSchema>;
 
-/**
- * Archive (soft delete) many parts at once, with the same rule as one: a part whose stock is
- * reserved for an open job card in any branch stays, and the result says how many stayed.
- */
-export async function archiveParts(input: BulkArchiveInput): Promise<ActionResult<{ archived: number; kept: number }>> {
+/** Delete many parts outright, with the same rule as one; the result says how many stayed. */
+export async function deleteParts(input: BulkDeleteInput): Promise<ActionResult<{ deleted: number; kept: number }>> {
   let ctx;
   try {
     ctx = await assertCan("inventory", "delete");
   } catch (err) {
     return forbidden(err);
   }
-  const parsed = bulkArchiveSchema.safeParse(input);
+  const parsed = bulkDeleteSchema.safeParse(input);
   if (!parsed.success) return { ok: false, message: parsed.error.issues[0]?.message ?? "Select the parts to delete." };
   let ids: string[];
   if ("ids" in parsed.data) ids = [...new Set(parsed.data.ids)];
@@ -274,36 +319,17 @@ export async function archiveParts(input: BulkArchiveInput): Promise<ActionResul
       model: make ? model || undefined : undefined,
       stock: (STOCK_FILTERS as readonly string[]).includes(stock ?? "") ? stock : undefined,
     };
-    ids = await matchingPartIds(ctx.garage.id, ctx.branch.id, q?.slice(0, 100), filters, BULK_ARCHIVE_LIMIT + 1);
-    if (ids.length > BULK_ARCHIVE_LIMIT) return { ok: false, message: `More than ${BULK_ARCHIVE_LIMIT.toLocaleString("en-IN")} parts match. Narrow the filters and delete in batches.` };
+    ids = await matchingPartIds(ctx.garage.id, ctx.branch.id, q?.slice(0, 100), filters, BULK_DELETE_LIMIT + 1);
+    if (ids.length > BULK_DELETE_LIMIT) return { ok: false, message: `More than ${BULK_DELETE_LIMIT.toLocaleString("en-IN")} parts match. Narrow the filters and delete in batches.` };
   }
   if (ids.length === 0) return { ok: false, message: "No parts to delete. Refresh the list." };
 
-  const result = await db.transaction(async (tx) => {
-    // Lock reserved levels so a reservation can't land between the check and the archive.
-    const reserved = await tx
-      .select({ partId: stockLevel.partId })
-      .from(stockLevel)
-      .where(and(inArray(stockLevel.partId, ids), eq(stockLevel.garageId, ctx.garage.id), gt(stockLevel.reserved, "0")))
-      .for("update");
-    const blocked = new Set(reserved.map((r) => r.partId));
-    const archivable = ids.filter((id) => !blocked.has(id));
-    const rows = archivable.length
-      ? await tx
-          .update(part)
-          .set({ deletedAt: new Date(), isActive: false })
-          .where(and(inArray(part.id, archivable), eq(part.garageId, ctx.garage.id), isNull(part.deletedAt)))
-          .returning({ id: part.id, name: part.name, partNumber: part.partNumber })
-      : [];
-    for (const row of rows) {
-      await logActivity(tx, ctx, { action: "archive", entityType: "part", entityId: row.id, summary: `Deleted part ${row.name} (${row.partNumber})` });
-    }
-    return { archived: rows.length, kept: blocked.size };
-  });
+  const result = await db.transaction((tx) => deletePartsIn(tx, ctx, ids));
   const plural = (n: number) => `${n.toLocaleString("en-IN")} ${n === 1 ? "part" : "parts"}`;
-  const keptNote = result.kept ? ` ${plural(result.kept)} not deleted: stock is reserved for open job cards. Issue or release it first.` : "";
-  if (result.archived === 0) return { ok: false, message: result.kept ? `Nothing deleted.${keptNote}` : "These parts are already deleted. Refresh the list." };
-  return { ok: true, data: result, message: `Deleted ${plural(result.archived)}.${keptNote}` };
+  const keptNote = result.kept ? ` ${plural(result.kept)} not deleted: they are on open job cards. Issue them or remove them from those job cards first.` : "";
+  const deleted = result.deleted.length;
+  if (deleted === 0) return { ok: false, message: result.kept ? `Nothing deleted.${keptNote}` : "These parts are already deleted. Refresh the list." };
+  return { ok: true, data: { deleted, kept: result.kept }, message: `Deleted ${plural(deleted)}.${keptNote}` };
 }
 
 export async function adjustPartStock(input: AdjustStockInput): Promise<ActionResult<{ onHand: string; available: string }>> {
