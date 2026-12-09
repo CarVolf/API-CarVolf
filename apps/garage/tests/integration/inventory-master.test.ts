@@ -220,25 +220,27 @@ describe.skipIf(!url)("inventory master (integration)", () => {
     expect(kept!.partNumber).toBe(na);
   });
 
-  it("numbers a garage part left without a part number, by category, and keeps it on edit", async () => {
+  // The prefix comes from the part's name, brand, make and model, as the Add Part form suggests (#43): a part always
+  // has a name, so its category no longer decides the number.
+  it("numbers a garage part left without a part number from its name, and keeps it on edit", async () => {
     asGarage(garageId, ["view", "create", "edit"]);
     const parts = await import("@/features/inventory/parts/actions");
     const input = (name: string, over: Record<string, unknown> = {}) => ({
       name, partNumber: "", type: "part" as const, categoryId, brandId: "", brandCustom: "", isUniversal: true, modelIds: [], unit: "nos" as const,
       hsnCode: "", taxRate: "1800", purchasePrice: "", sellingPrice: "100", mrp: "", reorderLevel: "", maxLevel: "", rack: "", shelf: "", openingStock: "", description: "", ...over,
     });
-    const prefix = `Zq${stamp}`.slice(0, 3).toUpperCase();
+    // "Auto part A" and "Auto part Again" share the initials APA, so they number in sequence.
     const a = await parts.createPart(input("Auto part A"));
-    const b = await parts.createPart(input("Auto part B"));
+    const b = await parts.createPart(input("Auto part Again"));
     const c = await parts.createPart(input("Auto part C", { categoryId: "" }));
-    expect(a.ok && a.message).toBe(`Auto part A added as ${prefix}-001.`);
-    expect(b.ok && b.message).toBe(`Auto part B added as ${prefix}-002.`);
-    expect(c.ok && c.message).toMatch(/^Auto part C added as PRT-\d{3}\.$/);
+    expect(a.ok && a.message).toBe("Auto part A added as APA-001.");
+    expect(b.ok && b.message).toBe("Auto part Again added as APA-002.");
+    expect(c.ok && c.message).toBe("Auto part C added as APC-001.");
 
     const id = a.ok ? a.data.id : "";
     expect((await parts.updatePart(id, input("Auto part A renamed"))).ok).toBe(true);
     const [kept] = await db.select().from(schema.part).where(eq(schema.part.id, id));
-    expect(kept).toMatchObject({ name: "Auto part A renamed", partNumber: `${prefix}-001` });
+    expect(kept).toMatchObject({ name: "Auto part A renamed", partNumber: "APA-001" });
   });
 
   it("blocks deleting an imported item for Admins; a Super Admin override keeps the garage's part", async () => {

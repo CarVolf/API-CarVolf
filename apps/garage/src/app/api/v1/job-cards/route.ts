@@ -1,8 +1,9 @@
-import { apiRoute, fromAction, ok, readJson } from "@/server/api/handler";
+import { apiRoute, ok, readJson } from "@/server/api/handler";
+import { createdFrom, overDefaults } from "@/server/api/forms";
 import { assertCan } from "@/server/auth/session";
+import { listFilters } from "@/features/job-sheets/api";
 import { createServiceOrder } from "@/features/job-sheets/actions";
 import type { CreateServiceOrderInput } from "@/features/job-sheets/create-schema";
-import { listFilters } from "@/features/job-sheets/api";
 import { listJobSheets } from "@/features/job-sheets/queries";
 import { parseListParams } from "@/lib/list-params";
 
@@ -18,8 +19,37 @@ export const GET = apiRoute(async (request) => {
   return ok({ rows, total, tabCounts, page: params.page, size: params.size });
 });
 
-/** POST /api/v1/job-cards creates a visit and job card; create permission is enforced by createServiceOrder. */
+/** Create Job Card's fields the app may leave out. Services, parts and charges are added on the web. */
+const BLANK: CreateServiceOrderInput = {
+  vehicleId: "",
+  odometerIn: "",
+  fuelIn: "",
+  source: "walk_in",
+  complaint: "",
+  advisorStaffId: "",
+  engineerStaffId: "",
+  expectedDate: "",
+  allowSecondOpenJob: false,
+  services: [],
+  parts: [],
+  charges: [],
+  discountMode: "amount",
+  discountValue: "",
+  withGst: true,
+  notes: "",
+};
+
+/**
+ * POST /api/v1/job-cards: Create Job Card, through the web's createServiceOrder (job_sheets/create).
+ * Opens the visit (Job ID) and its Job Card at the chosen branch: 201 { id, number, jobNumber }.
+ * When the vehicle already has an open job the answer is 200 { openJob: { jobNumber } } and nothing
+ * is created; send again with allowSecondOpenJob: true once the person confirms.
+ */
 export const POST = apiRoute(async (request) => {
-  const body = await readJson(request);
-  return fromAction(await createServiceOrder(body as CreateServiceOrderInput), 201);
+  await assertCan("job_sheets", "create");
+  const input = overDefaults(BLANK, await readJson(request));
+  // The app's form has no line editor: lines always start empty, so stock is never reserved from the phone.
+  const result = await createServiceOrder({ ...input, services: [], parts: [], charges: [], discountValue: "" });
+  if (result.ok && result.data && "openJob" in result.data) return ok(result.data);
+  return createdFrom(result);
 });

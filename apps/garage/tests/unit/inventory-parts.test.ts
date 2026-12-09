@@ -5,6 +5,7 @@ import {
   fitsLabel,
   formatAgo,
   partNumberPrefix,
+  partNumberPrefixFor,
   signedQty,
   stockStatusOf,
   suggestPartNumber,
@@ -63,6 +64,13 @@ describe("labels and suggestions", () => {
     expect(partNumberPrefix("Filters")).toBe("FIL");
     expect(partNumberPrefix("Body Parts")).toBe("BP");
     expect(partNumberPrefix(null)).toBe("PRT");
+  });
+  it("builds part number prefixes from name, brand, make and model", () => {
+    expect(partNumberPrefixFor({ name: "Brake pads — front", brand: "Bosch", make: "Maruti Suzuki", model: "Swift" })).toBe("BPF-BOS-MS-SWI");
+    expect(partNumberPrefixFor({ name: "Engine Oil", brand: "Castrol" })).toBe("EO-CAS");
+    expect(partNumberPrefixFor({ name: "Wiper", brand: "  ", make: null, model: "City" })).toBe("WIP-CIT");
+    expect(partNumberPrefixFor({ name: "", brand: "", make: "", model: "" })).toBe("");
+    expect(suggestPartNumber(partNumberPrefixFor({ name: "Air Filter", brand: "Bosch" }), ["AF-BOS-001", "AF-BOS-MS-SWI-007"])).toBe("AF-BOS-002");
   });
   it("suggests the next free number for a prefix", () => {
     expect(suggestPartNumber("FIL", [])).toBe("FIL-001");

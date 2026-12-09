@@ -1,13 +1,30 @@
-import { apiRoute, fromAction, readJson } from "@/server/api/handler";
+import { apiRoute, readJson } from "@/server/api/handler";
+import { createdFrom, overDefaults } from "@/server/api/forms";
+import { assertCan } from "@/server/auth/session";
 import { saveInvoice } from "@/features/invoices/actions";
 import type { InvoiceInput } from "@/features/invoices/schemas";
 
-/** POST /api/v1/invoices saves a new counter sale or job invoice draft, optionally issuing it. */
+const BLANK: InvoiceInput = {
+  customerId: "",
+  vehicleId: "",
+  jobInvoice: false,
+  customerGstin: "",
+  placeOfSupplyStateId: "",
+  withGst: true,
+  lines: [],
+  dueDate: "",
+  notes: "",
+  terms: "",
+  intent: "draft",
+};
+
+/**
+ * POST /api/v1/invoices: a counter sale (parts or services sold without a job card) at the chosen
+ * branch, through the web's saveInvoice (invoices/create; intent "issue" also needs invoices/edit).
+ * 201 { id, number }: number is null for a draft. Job invoices are drafted on the web when QC passes.
+ */
 export const POST = apiRoute(async (request) => {
-  const body = await readJson(request);
-  const invoiceId = body.invoiceId === undefined ? null : body.invoiceId;
-  if ((invoiceId !== null && typeof invoiceId !== "string") || !body.input || typeof body.input !== "object" || Array.isArray(body.input)) {
-    return fromAction({ ok: false, message: "Send invoice input and an optional invoiceId." });
-  }
-  return fromAction(await saveInvoice(invoiceId as string | null, body.input as InvoiceInput), 201);
+  await assertCan("invoices", "create");
+  const input = overDefaults(BLANK, await readJson(request));
+  return createdFrom(await saveInvoice(null, { ...input, jobInvoice: false }));
 });

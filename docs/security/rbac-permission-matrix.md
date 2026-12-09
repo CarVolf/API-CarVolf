@@ -414,6 +414,25 @@ Same rights as the web's Delivery list and `/delivery/gate`; no role, right or m
 
 The response's `actions` (which buttons the app shows) mirror `sheet-actions.tsx`; they never grant anything. Tests: `tests/unit/mobile-api-job-cards.test.ts`.
 
+#### Create endpoints: job cards, estimates, counter sales (9 Dec 2026, not released)
+
+Same rights as the web's Create Job Card, Create Estimate and Create Counter Sale pages; no role, right or module changes. Each create runs the web's own server action, so its guard, Zod schema and business rules apply unchanged. The route checks the create right first, so a refusal is a 403 before the action runs.
+
+| Endpoint | Check | Notes |
+|---|---|---|
+| `POST /api/v1/check-ins/vehicle-search` | `searchCheckInVehicles`: `check_in/create` or `job_sheets/create` | Search text in the body. |
+| `GET /api/v1/options/job-card` | `job_sheets/create` | Sources, fuel levels, active staff (id and name). |
+| `POST /api/v1/job-cards` | `job_sheets/create`, then `createServiceOrder` | Active branch. Lines are always sent empty, so the phone never reserves stock; services, parts and charges are added on the web. An open job on the vehicle answers 200 `{ openJob }` and creates nothing until `allowSecondOpenJob`. |
+| `GET /api/v1/estimates/open-jobs` | `estimates/view` and `estimates/create` | Active branch's open visits (`openJobsForEstimate`). |
+| `GET /api/v1/options/estimate?jobId=` | `estimates/create` | Job in this garage (404 otherwise) and not closed; active catalogue at the job's branch. `canSend` = `estimates/edit`. |
+| `POST /api/v1/estimates` | `estimates/create`, then `saveEstimate` | `intent: "send"` also needs `estimates/edit` (409 otherwise, as on the web). A job with an estimate already is refused (409). |
+| `POST /api/v1/invoices/customer-search` | `searchBillingCustomers`: `invoices/create` | Search text in the body. |
+| `GET /api/v1/invoices/customers/{id}` | `invoices/create`, then `getBillingCustomer` | Another garage's customer is 404. |
+| `GET /api/v1/options/invoice` | `invoices/view` and `invoices/create` | Active catalogue, states, default terms. `canIssue` = `invoices/edit`. |
+| `POST /api/v1/invoices` | `invoices/create`, then `saveInvoice(null, …)` | Counter sales only (`jobInvoice` is forced false); job invoices stay with QC on the web. `intent: "issue"` also needs `invoices/edit`. |
+
+Creating requests have no `Idempotency-Key` yet (design section 8): the app disables Save while a request is in flight and never retries a create on its own. Tests: `tests/unit/mobile-api-create.test.ts`.
+
 ### Console mobile API (released 8 Dec 2026; area reads, and approval and garage-status writes, added 9 Dec 2026)
 
 The CarVolf Console app (`com.carvolf.volfconsole`) signs in to `/api/console/v1`
@@ -444,11 +463,15 @@ right changes: a request runs the same DAL and `assertPlatform` checks as the co
 | `POST /garages/{id}/status` | `garages`, then the action's own check | `setGarageStatus`: activate, deactivate or suspend; a reason is required to block, as on the web |
 | `POST /approvals/search` | `approvals` | Read only: the queue as on `/admin/approvals`. The supporting file is named, never served |
 | `POST /approvals/{id}/approve`, `POST /approvals/{id}/reject` | `approvals`, then the action's own check | `approveChangeRequestAction` / `rejectChangeRequestAction`. A stale request is refused until `acknowledgeStale`; reject needs a note. Attaching a supporting file stays on the web |
+| `POST /features/garages/{id}`, `POST /features` | `features`, then the action's own check | `applyModuleStateAction`: turn modules on or off, or back to the plan, for one garage or (`allGarages: true` required) every garage. On and off need a reason, saved in each garage's activity log; always-on modules are refused |
 | `GET /plans`, `POST /plans/subscriptions/search` | `plans` | Read only. Plans, add-ons, totals and every subscription; no Super Admin needed to read, as on the web |
 | `GET /features`, `GET /features/garages/{id}` | `features` | Read only. Per-module counts, and one garage's modules; who changed an override is left out |
 | `POST /admins/search` | `admins` | Read only. Name, role, areas, department, status and who invited them: no email, phone, recovery email, personal details or sign-in set-up |
 | `GET /branding` | `branding` | Read only. Seal settings and the public brand image URLs; the preview garage's GSTIN and address are left out |
-| `POST /master/locations/search` | `locations` | Read only. States or cities |
+| `POST /master/locations/search` | `locations` | Read only. States or cities, with each row's raw values for the edit form |
+| `GET /master/locations/states` | `locations` | Read only. Every state's id and name, for the city form's picker |
+| `POST /master/locations/{states,cities}`, `PUT …/{states,cities}/{id}` | `locations`, then the action's own check | `saveState` / `saveCity`, with the web's own schema. Audited (`activity_log` and `console_api_write`) |
+| `DELETE /master/locations/{states,cities}/{id}` | Super Admin, then the action's own check | `deleteState` / `deleteCity`, never forced: anything in use is refused (409). Super Admin only as this matrix says, though the web's action asks only for the area unless forced. Force delete stays on the web |
 | `POST /master/vehicles/search` | `vehicle_master` | Read only. Makes, models or variants |
 | `POST /master/parts/search` | `parts_master` | Read only. Part categories, part brands or the inventory master |
 | `GET /master/services` | `service_master` | Read only. Service categories and facilities |

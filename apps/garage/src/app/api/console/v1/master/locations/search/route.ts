@@ -17,11 +17,11 @@ export const POST = consoleRoute({ area: "locations", read: true }, async (reque
   if (f.kind === "states") {
     const r = await listStates(params);
     total = r.total;
-    items = r.rows.map((s) => ({ id: s.id, name: s.name, detail: line(s.isUnionTerritory ? "Union Territory" : "State", `Code ${s.code}`, `GST ${s.gstCode}`), meta: counts([s.cities, "city", "cities"], [s.used, "garage"]), status: null }));
+    items = r.rows.map((s) => ({ id: s.id, name: s.name, detail: line(s.isUnionTerritory ? "Union Territory" : "State", `Code ${s.code}`, `GST ${s.gstCode}`), meta: counts([s.cities, "city", "cities"], [s.used, "garage"]), status: null, values: { name: s.name, code: s.code, gstCode: s.gstCode, isUnionTerritory: s.isUnionTerritory } }));
   } else {
     const r = await listCities(params);
     total = r.total;
-    items = r.rows.map((c) => ({ id: c.id, name: c.name, detail: c.stateName, meta: counts([c.used, "garage"]), status: null }));
+    items = r.rows.map((c) => ({ id: c.id, name: c.name, detail: c.stateName, meta: counts([c.used, "garage"]), status: null, values: { stateId: c.stateId, name: c.name } }));
   }
   const stats = f.withSummary
     ? await locationStats().then((s) => [{ label: "States", value: s.states }, { label: "Union Territories", value: s.territories }, { label: "Cities", value: s.cities }])
