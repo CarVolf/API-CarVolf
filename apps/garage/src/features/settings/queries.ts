@@ -1,12 +1,12 @@
 import "server-only";
 import { connection } from "next/server";
-import { and, asc, eq, inArray } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import { db } from "@/server/db";
-import { documentSequence, garage, taxRate } from "@bms-carvolf/database/schema";
-import { inGarage } from "@bms-carvolf/database/scope";
+import { documentSequence, garage } from "@bms-carvolf/database/schema";
 import { requireModule } from "@/server/auth/session";
 import { sequencePeriod } from "@/lib/numbering";
 import { numberPrefixes } from "@/server/db/sequence";
+import { cachedTaxRates } from "@/server/reference-cache";
 import { NUMBERING_SERIES, numberingRows } from "./numbering";
 import { pendingChanges } from "./change-requests";
 import { getAlertSettings, getDocumentSettings, getWorkflowSettings, workflowStepsInPlan } from "./settings-store";
@@ -23,11 +23,7 @@ export async function getSettingsData() {
       .select({ id: garage.id, code: garage.code, name: garage.name, legalName: garage.legalName, gstin: garage.gstin, pan: garage.pan, phone: garage.phone, email: garage.email, website: garage.website })
       .from(garage)
       .where(eq(garage.id, g)),
-    db
-      .select({ id: taxRate.id, category: taxRate.category, hsnSac: taxRate.hsnSac, rate: taxRate.rate, isDefault: taxRate.isDefault })
-      .from(taxRate)
-      .where(inGarage(taxRate, g))
-      .orderBy(asc(taxRate.category)),
+    cachedTaxRates(g),
     db
       .select({ kind: documentSequence.kind, period: documentSequence.period, nextValue: documentSequence.nextValue })
       .from(documentSequence)

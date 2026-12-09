@@ -3,6 +3,8 @@ import { drizzle } from "drizzle-orm/node-postgres";
 import { eq, inArray } from "drizzle-orm";
 import { Pool } from "pg";
 import * as schema from "@bms-carvolf/database/schema";
+// Cached readers run uncached here; tags are cleared as no-ops.
+vi.mock("next/cache", () => ({ revalidatePath: () => undefined, revalidateTag: () => undefined, updateTag: () => undefined, cacheLife: () => undefined, cacheTag: () => undefined }));
 
 const url = process.env.TEST_DATABASE_URL;
 

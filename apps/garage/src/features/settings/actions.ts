@@ -2,6 +2,7 @@
 
 import { and, eq, ne } from "drizzle-orm";
 import { db } from "@/server/db";
+import { updateGarageTags } from "@/server/cache-tags";
 import { garage, taxRate } from "@bms-carvolf/database/schema";
 import { logActivity } from "@/server/audit";
 import { assertCan, ForbiddenError } from "@/server/auth/session";
@@ -123,6 +124,7 @@ export async function saveTaxRate(id: string | null, input: TaxRateInput): Promi
     return row!;
   });
   if (!saved) return { ok: false, message: "This tax rate no longer exists." };
+  updateGarageTags(g, "tax");
   return { ok: true, data: saved, message: id ? "Tax rate updated." : "Tax rate added." };
 }
 
@@ -145,6 +147,7 @@ export async function deleteTaxRate(id: string): Promise<ActionResult> {
     return row;
   });
   if (!removed) return { ok: false, message: "This tax rate no longer exists." };
+  updateGarageTags(ctx.garage.id, "tax");
   return { ok: true, data: undefined, message: `${removed.category} removed.` };
 }
 
@@ -163,6 +166,7 @@ export async function saveDocumentSettings(input: DocumentSettingsInput): Promis
     await writeSetting(tx, ctx.garage.id, SETTING_KEYS.documents, v, ctx.user.id);
     await logActivity(tx, ctx, { action: "update", entityType: "garage_setting", entityId: SETTING_KEYS.documents, summary: "Updated document settings", ...diff(before, v) });
   });
+  updateGarageTags(ctx.garage.id, "settings");
   return { ok: true, data: undefined, message: "Document settings saved." };
 }
 
@@ -181,6 +185,7 @@ export async function saveAlertSettings(input: AlertSettings): Promise<ActionRes
     await writeSetting(tx, ctx.garage.id, SETTING_KEYS.alerts, v, ctx.user.id);
     await logActivity(tx, ctx, { action: "update", entityType: "garage_setting", entityId: SETTING_KEYS.alerts, summary: "Updated alert settings", ...diff(before, v) });
   });
+  updateGarageTags(ctx.garage.id, "settings");
   return { ok: true, data: undefined, message: "Alert settings saved." };
 }
 
@@ -207,5 +212,6 @@ export async function saveWorkflowSettings(input: WorkflowSettings): Promise<Act
     await writeSetting(tx, ctx.garage.id, SETTING_KEYS.workflow, v, ctx.user.id);
     await logActivity(tx, ctx, { action: "update", entityType: "garage_setting", entityId: SETTING_KEYS.workflow, summary: "Updated service workflow", ...diff(before, v) });
   });
+  updateGarageTags(ctx.garage.id, "settings");
   return { ok: true, data: undefined, message: "Service workflow saved." };
 }

@@ -8,3 +8,4 @@ export * from "./service";
 export * from "./inventory";
 export * from "./finance";
 export * from "./system";
+export * from "./backup";

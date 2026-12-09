@@ -4,11 +4,11 @@ import { letterhead } from "@/server/documents/letterhead";
 import { and, asc, count, desc, eq, ilike, inArray, isNull, max, notInArray, or, sql, type SQL } from "drizzle-orm";
 import { byLastActivity } from "@/features/jobs/last-activity";
 import { db } from "@/server/db";
+import { cachedServiceCatalogue, cachedBays } from "@/server/reference-cache";
 import {
   bay,
   customer,
   delivery,
-  garageService,
   inspection,
   invoice,
   job,
@@ -343,25 +343,14 @@ export async function jobSheetEditOptions(branchId: string) {
   const g = ctx.garage.id;
   if (!ctx.branches.some((b) => b.id === branchId)) return { bays: [], engineers: [], services: [], parts: [] };
   const [bays, engineers, services, parts] = await Promise.all([
-    db
-      .select({ value: bay.id, label: bay.name })
-      .from(bay)
-      .where(and(eq(bay.garageId, g), eq(bay.branchId, branchId), eq(bay.isActive, true)))
-      .orderBy(asc(bay.sortOrder), asc(bay.name)),
+    cachedBays(g, branchId).then((rows) => rows.filter((b) => b.isActive).map((b) => ({ value: b.id, label: b.name }))),
     engineerOptions(),
-    db
-      .select({
-        id: garageService.id,
-        name: garageService.name,
-        category: garageService.category,
-        price: garageService.price,
-        priceIncludesTax: garageService.priceIncludesTax,
-        taxRate: garageService.taxRate,
-        minutes: garageService.minutes,
-      })
-      .from(garageService)
-      .where(and(eq(garageService.garageId, g), eq(garageService.isActive, true), or(isNull(garageService.branchId), eq(garageService.branchId, branchId))))
-      .orderBy(asc(garageService.name)),
+    cachedServiceCatalogue(g, branchId).then((rows) =>
+      rows
+        .filter((s) => s.isActive)
+        .map(({ id, name, category, price, priceIncludesTax, taxRate, minutes }) => ({ id, name, category, price, priceIncludesTax, taxRate, minutes }))
+        .sort((a, b) => a.name.localeCompare(b.name)),
+    ),
     db
       .select({
         id: part.id,

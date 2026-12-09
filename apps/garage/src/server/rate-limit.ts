@@ -164,4 +164,7 @@ export const RATE_LIMITS = {
   consoleSignInIp: { max: 5, windowSec: 60 },
   consoleMfaIp: { max: 10, windowSec: 10 * 60 },
   consoleApiUser: { max: 120, windowSec: 60 },
+  /** Settings → Backups: Back Up Now per garage, and password attempts before a restore per person. */
+  backupNowGarage: { max: 3, windowSec: 10 * 60 },
+  restoreUser: { max: 5, windowSec: 15 * 60 },
 } satisfies Record<string, LimitRule>;

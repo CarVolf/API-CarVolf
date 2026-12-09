@@ -1,6 +1,7 @@
 import "server-only";
 import { and, eq, inArray } from "drizzle-orm";
 import { db } from "@/server/db";
+import { cachedSettingValue } from "@/server/reference-cache";
 import { garageModuleOverride, garageSetting, garageSubscription, planModule } from "@bms-carvolf/database/schema";
 import { enabledModules, WORKFLOW_MODULES, type WorkflowModule } from "@bms-carvolf/authorization/access";
 import { LIVE_SUBSCRIPTION_STATUSES } from "@/features/subscription/rules";
@@ -18,8 +19,13 @@ import { parseAlertSettings, parseDocumentSettings, parseWorkflowSettings, type 
 export const SETTING_KEYS = { documents: "documents", alerts: "alerts", workflow: "workflow", attendance: "attendance" } as const;
 export type SettingKey = (typeof SETTING_KEYS)[keyof typeof SETTING_KEYS];
 
-async function readSetting(garageId: string, key: SettingKey, tx: DbOrTx = db): Promise<unknown> {
-  const [row] = await tx
+/**
+ * Without a transaction (page reads), documents and alerts come from the garage's cache
+ * (src/server/reference-cache.ts); with one (write paths) every key is read fresh through `tx`.
+ */
+async function readSetting(garageId: string, key: Exclude<SettingKey, "attendance">, tx?: DbOrTx): Promise<unknown> {
+  if (!tx && (key === "documents" || key === "alerts")) return (await cachedSettingValue(garageId, key)) ?? undefined;
+  const [row] = await (tx ?? db)
     .select({ value: garageSetting.value })
     .from(garageSetting)
     .where(and(eq(garageSetting.garageId, garageId), eq(garageSetting.key, key)));

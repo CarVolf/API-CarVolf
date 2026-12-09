@@ -16,6 +16,10 @@ const NOT_AUDITED: Record<string, string> = {
     "its only direct write is the rate-limit counter; Better Auth stores the set-up and the auth hooks record it in security_event (mfa_enrolled)",
   "src/features/account/two-factor-actions.ts#disableMfa":
     "its only direct write is the rate-limit counter; Better Auth removes the set-up and the auth hook records it in security_event (mfa_disabled)",
+  "src/features/backup/actions.ts#listDriveBackups":
+    "reads Drive; its only write is driveSession's housekeeping on the Drive link (folder ids, last error), not business data",
+  "src/features/backup/actions.ts#previewBackupRestore":
+    "reads a backup to show what a restore would change; its only write is driveSession's housekeeping on the Drive link",
 };
 
 describe("audit coverage guardrail", () => {

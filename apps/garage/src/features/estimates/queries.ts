@@ -4,7 +4,8 @@ import { letterhead } from "@/server/documents/letterhead";
 import { and, asc, count, desc, eq, ilike, inArray, isNull, notInArray, or, sql, type SQL } from "drizzle-orm";
 import { byLastActivity } from "@/features/jobs/last-activity";
 import { db } from "@/server/db";
-import { activityLog, branch, customer, estimate, estimateLine, garage, garageService, job, part, partCompatibility, staff, stockLevel, vehicle, workOrder } from "@bms-carvolf/database/schema";
+import { cachedServiceCatalogue } from "@/server/reference-cache";
+import { activityLog, branch, customer, estimate, estimateLine, garage, job, part, partCompatibility, staff, stockLevel, vehicle, workOrder } from "@bms-carvolf/database/schema";
 import { requireModule, type GarageContext } from "@/server/auth/session";
 import { offsetOf, type ListParams } from "@/lib/list-params";
 import { CLOSED_STAGES } from "@/features/jobs/service";
@@ -245,21 +246,7 @@ export async function estimateFormOptions(branchId: string) {
  */
 export async function lineCatalogue(g: string, branchId: string) {
   const [services, parts, levels, fits] = await Promise.all([
-    db
-      .select({
-        id: garageService.id,
-        name: garageService.name,
-        category: garageService.category,
-        sacCode: garageService.sacCode,
-        price: garageService.price,
-        priceIncludesTax: garageService.priceIncludesTax,
-        minutes: garageService.minutes,
-        taxRate: garageService.taxRate,
-        isActive: garageService.isActive,
-      })
-      .from(garageService)
-      .where(and(eq(garageService.garageId, g), or(isNull(garageService.branchId), eq(garageService.branchId, branchId))))
-      .orderBy(asc(garageService.category), asc(garageService.name)),
+    cachedServiceCatalogue(g, branchId),
     db
       .select({ id: part.id, partNumber: part.partNumber, name: part.name, category: part.category, brand: part.brand, unit: part.unit, taxRate: part.taxRate, sellingPrice: part.sellingPrice, isActive: part.isActive, isUniversal: part.isUniversal })
       .from(part)
