@@ -15,8 +15,8 @@ const value = (v: DisplayValue) => ({ text: v.text, mono: v.mono ?? false, empty
 
 /**
  * POST /api/console/v1/approvals/search: the Pending Approvals queue, as on the web. Pending requests come oldest
- * first and show today's value beside the requested one; decided ones come newest first. Read only: approving and
- * rejecting stay on the web for now. The supporting file is named, not served.
+ * first and show today's value beside the requested one; decided ones come newest first. Approving and rejecting
+ * are approvals/{id}/approve and /reject. The supporting file is named, not served.
  */
 export const POST = consoleRoute({ area: "approvals", read: true }, async (request) => {
   const parsed = schema.safeParse(await readJson(request));
