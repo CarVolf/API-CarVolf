@@ -58,6 +58,22 @@ export function partNumberPrefix(categoryName: string | null | undefined): strin
     .join("");
 }
 
+/** One part-number segment: initials of up to 3 words, or the first 3 characters of a single word. Empty for empty input. */
+function partNumberSegment(text: string | null | undefined): string {
+  return (text ?? "").trim() ? partNumberPrefix(text) : "";
+}
+
+export type PartNumberSource = { name?: string | null; brand?: string | null; make?: string | null; model?: string | null };
+
+/**
+ * Part name, brand, car make and model → part number prefix, e.g.
+ * "Brake pads front", "Bosch", "Maruti Suzuki", "Swift" → "BPF-BOS-MS-SWI". Missing pieces are skipped;
+ * leave make and model out for a universal part. Empty when nothing is known yet.
+ */
+export function partNumberPrefixFor(source: PartNumberSource): string {
+  return [source.name, source.brand, source.make, source.model].map(partNumberSegment).filter(Boolean).join("-");
+}
+
 /** Next free "<PREFIX>-001" style number given the numbers already used. */
 export function suggestPartNumber(prefix: string, existing: string[]): string {
   const re = new RegExp(`^${prefix.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}-(\\d+)$`, "i");

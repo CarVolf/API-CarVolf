@@ -430,6 +430,59 @@ describe.skipIf(!url)("console app API: two-step sign-in and first reads (integr
     }
   });
 
+  it("switches a garage's features on, off and back to its plan; every garage only when asked outright", async () => {
+    const one = (await import("@/app/api/console/v1/features/garages/[id]/route")).POST as Handler;
+    const every = (await import("@/app/api/console/v1/features/route")).POST as Handler;
+    const { TOGGLEABLE } = await import("@/features/platform/features/queries");
+    const key = TOGGLEABLE[0]!;
+    const challenge = await challengeOf();
+    const token = (await send(routes.totp, { path: "/auth/two-factor/totp", body: { challenge, code: totp(secret) } })).json.data!.token as string;
+    const at = (id: string) => ({ path: `/features/garages/${id}`, token, params: { id } });
+    const override = async () =>
+      (await db.select().from(schema.garageModuleOverride).where(and(eq(schema.garageModuleOverride.garageId, garageId), eq(schema.garageModuleOverride.moduleKey, key))))[0];
+
+    // On and off need a reason; unknown and always-on modules are refused by the web's schema.
+    expect((await send(one, { ...at(garageId), body: { moduleKeys: [key], target: "off" } })).status).toBe(422);
+    expect((await send(one, { ...at(garageId), body: { moduleKeys: ["not_a_module"], target: "off", reason: "Console app test" } })).status).toBe(422);
+    expect((await send(one, { ...at(garageId), body: { moduleKeys: [], target: "plan" } })).status).toBe(422);
+    expect((await send(one, { ...at("not-a-garage"), body: { moduleKeys: [key], target: "plan" } })).status).toBe(404);
+
+    // Against the plan writes an override; back to what the plan gives removes it (as few overrides as possible).
+    const read = (await import("@/app/api/console/v1/features/garages/[id]/route")).GET as Handler;
+    const modules = (await send(read, { method: "GET", ...at(garageId) })).json.data!.modules as { key: string; planDefault: boolean }[];
+    const planOn = modules.find((m) => m.key === key)!.planDefault;
+    const against = planOn ? "off" : "on";
+    const changed = await send(one, { ...at(garageId), body: { moduleKeys: [key], target: against, reason: "Console app test" } });
+    expect(changed.status, JSON.stringify(changed.json)).toBe(200);
+    expect(await override()).toMatchObject({ enabled: !planOn, reason: "Console app test" });
+    expect(((await send(one, { ...at(garageId), body: { moduleKeys: [key], target: against, reason: "Console app test" } })).json as { message?: string }).message).toMatch(/Nothing to change/);
+    expect((await send(one, { ...at(garageId), body: { moduleKeys: [key], target: planOn ? "on" : "off", reason: "Console app test" } })).status).toBe(200);
+    expect(await override()).toBeUndefined();
+    expect((await send(one, { ...at(garageId), body: { moduleKeys: [key], target: against, reason: "Console app test" } })).status).toBe(200);
+    const plan = await send(one, { ...at(garageId), body: { moduleKeys: [key], target: "plan" } });
+    expect(plan.status, JSON.stringify(plan.json)).toBe(200);
+    expect(await override()).toBeUndefined();
+
+    // Every garage: refused unless allGarages is true, and validated like one garage. (The change itself is the
+    // web's action, tested there; running it here would touch other tests' garages.)
+    expect((await send(every, { path: "/features", token, body: { moduleKeys: [key], target: "off", reason: "Console app test" } })).status).toBe(400);
+    expect((await send(every, { path: "/features", token, body: { allGarages: "true", moduleKeys: [key], target: "plan" } })).status).toBe(400);
+    expect((await send(every, { path: "/features", token, body: { allGarages: true, moduleKeys: [key], target: "off" } })).status).toBe(422);
+
+    const writes = (await events()).filter((e) => e.event === "console_api_write").map((e) => e.detail as { route: string; status: number });
+    expect(writes).toEqual(expect.arrayContaining([expect.objectContaining({ route: "/features/garages/[id]", status: 200 })]));
+
+    // An Admin with only Plans can't switch features.
+    await db.update(schema.platformAdmin).set({ role: "admin", areas: ["plans"] }).where(eq(schema.platformAdmin.userId, userId));
+    try {
+      expect((await send(one, { ...at(garageId), body: { moduleKeys: [key], target: "off", reason: "Console app test" } })).status).toBe(403);
+      expect((await send(every, { path: "/features", token, body: { allGarages: true, moduleKeys: [key], target: "off", reason: "Console app test" } })).status).toBe(403);
+    } finally {
+      await db.update(schema.platformAdmin).set({ role: "super_admin", areas: [] }).where(eq(schema.platformAdmin.userId, userId));
+    }
+    expect(await override()).toBeUndefined();
+  });
+
   it("signs out this session only; the token stops working", async () => {
     const tokens: string[] = [];
     for (let i = 0; i < 2; i++) {

@@ -13,7 +13,8 @@ import { removePartsFromPurchaseOrders } from "@/features/inventory/purchase-ord
 import { fieldErrorsFrom, type ActionResult } from "@/lib/action";
 import { formatQty, fromMilli, toMilli } from "@/lib/quantity";
 import { adjustStockSchema, BULK_DELETE_LIMIT, CUSTOM_BRAND, partSchema, partToInput, STOCK_REASON_LABELS, type AdjustStockInput, type PartInput, type PartValues } from "./schemas";
-import { partNumberPrefix, suggestPartNumber } from "./stock-helpers";
+import { getVehicleMaster } from "@/features/master/vehicle-master";
+import { partNumberPrefix, partNumberPrefixFor, suggestPartNumber, type PartNumberSource } from "./stock-helpers";
 import { matchingPartIds, partNumbersWithPrefix, STOCK_FILTERS } from "./queries";
 import { isUuid, GONE_RESULT } from "@/lib/validation";
 
@@ -104,14 +105,24 @@ async function writeLocation(tx: Tx, ctx: GarageContext, partId: string, v: Part
   await setBinLocation(tx, { garageId: ctx.garage.id, branchId: ctx.branch.id, partId }, { rack: v.rack ?? null, shelf: v.shelf ?? null });
 }
 
+/** Make and model names of the first compatible model, for the part number; none for a universal part. */
+async function carFor(v: Pick<PartValues, "isUniversal" | "modelIds">): Promise<{ make: string | null; model: string | null }> {
+  const firstId = v.isUniversal ? undefined : v.modelIds[0];
+  if (!firstId) return { make: null, model: null };
+  const vehicles = await getVehicleMaster();
+  const model = vehicles.models.find((m) => m.id === firstId);
+  if (!model) return { make: null, model: null };
+  return { make: vehicles.makes.find((m) => m.id === model.makeId)?.name ?? null, model: model.name };
+}
+
 /**
- * Next free number for a new part left without one: the category's prefix and the next running
- * number (FIL-004; PRT-001 without a category). Archived parts' numbers count too, so a number is
- * never given out twice. The lock stops two saves at once picking the same number.
+ * Next free number for a new part left without one: a prefix from the part name, brand, car make and
+ * model, then the next running number (BPF-BOS-MS-SWI-004). Archived parts' numbers count too, so a
+ * number is never given out twice. The lock stops two saves at once picking the same number.
  */
-async function nextPartNumber(tx: Tx, garageId: string, categoryName: string | null) {
+async function nextPartNumber(tx: Tx, garageId: string, source: PartNumberSource, categoryName: string | null) {
   await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`part-number:${garageId}`}))`);
-  const prefix = partNumberPrefix(categoryName);
+  const prefix = partNumberPrefixFor(source) || partNumberPrefix(categoryName);
   const rows = await tx
     .select({ n: part.partNumber })
     .from(part)
@@ -134,11 +145,11 @@ export async function createPart(input: PartInput): Promise<ActionResult<{ id: s
   if (!parsed.success) return invalid(parsed.error);
   const v = parsed.data;
   if (v.partNumber && (await numberTaken(ctx.garage.id, v.partNumber))) return DUPLICATE_NUMBER;
-  const row = await toRow(ctx.garage.id, v);
+  const [row, car] = await Promise.all([toRow(ctx.garage.id, v), v.partNumber ? { make: null, model: null } : carFor(v)]);
 
   try {
     const created = await db.transaction(async (tx) => {
-      const partNumber = v.partNumber || (await nextPartNumber(tx, ctx.garage.id, row.category));
+      const partNumber = v.partNumber || (await nextPartNumber(tx, ctx.garage.id, { name: v.name, brand: row.brand, ...car }, row.category));
       const [p] = await tx.insert(part).values({ garageId: ctx.garage.id, ...row, partNumber }).returning({ id: part.id, partNumber: part.partNumber });
       await writeCompatibility(tx, p!.id, v);
       await writeLocation(tx, ctx, p!.id, v);
@@ -387,15 +398,25 @@ export async function adjustPartStock(input: AdjustStockInput): Promise<ActionRe
   }
 }
 
-/** Next free part number for a category, e.g. "EOF-004". */
-export async function suggestPartNumberFor(categoryName: string | null): Promise<ActionResult<{ partNumber: string }>> {
+const suggestionSchema = z.object({
+  name: z.string().max(160).nullish(),
+  brand: z.string().max(80).nullish(),
+  make: z.string().max(80).nullish(),
+  model: z.string().max(80).nullish(),
+});
+
+/** Next free part number from the part name, brand, car make and model, e.g. "BPF-BOS-MS-SWI-004". Empty when none are given. */
+export async function suggestPartNumberFor(source: PartNumberSource): Promise<ActionResult<{ partNumber: string }>> {
   let ctx;
   try {
     ctx = await assertCan("inventory", "create");
   } catch (err) {
     return forbidden(err);
   }
-  const prefix = partNumberPrefix(categoryName);
+  const parsed = suggestionSchema.safeParse(source);
+  if (!parsed.success) return { ok: false, message: "Check the part name, brand and model." };
+  const prefix = partNumberPrefixFor(parsed.data);
+  if (!prefix) return { ok: true, data: { partNumber: "" } };
   const existing = await partNumbersWithPrefix(ctx.garage.id, prefix);
   return { ok: true, data: { partNumber: suggestPartNumber(prefix, existing) } };
 }

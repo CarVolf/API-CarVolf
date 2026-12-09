@@ -3,7 +3,7 @@
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@bms-carvolf/ui/input-group";
 import { ScanPartNumberButton } from "./part-number-scanner";
 import { unitName } from "@/lib/quantity";
-import { useMemo, useRef, useState, useTransition } from "react";
+import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Controller, useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -74,7 +74,10 @@ function Rupees(props: React.ComponentProps<typeof Input>) {
 export function PartForm({ open, onOpenChange, options, partId, defaults, branchName }: Props) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
-  const lastSuggestion = useRef<string | null>(null);
+  // Part No. follows the name, brand and first model on a new part until someone types or scans their own.
+  // Clearing the field hands it back to the suggestion.
+  const manualPartNumber = useRef(Boolean(defaults?.partNumber));
+  const suggestionRequest = useRef(0);
   const form = useForm<PartInput>({
     resolver: zodResolver(partSchema, undefined, { raw: true }) as never,
     defaultValues: { ...EMPTY, ...defaults },
@@ -91,12 +94,16 @@ export function PartForm({ open, onOpenChange, options, partId, defaults, branch
       setValue("sellingPrice", next, { shouldDirty: true, shouldValidate: formState.isSubmitted });
     },
   });
+  const partNumberField = register("partNumber");
   const errors = formState.errors;
   const unsaved = useUnsavedChanges(open && formState.isDirty && !pending);
   const close = unsaved.guardOpenChange(onOpenChange);
   const brandId = useWatch({ control, name: "brandId" });
   const isUniversal = useWatch({ control, name: "isUniversal" });
   const modelIds = useWatch({ control, name: "modelIds" });
+  const name = useWatch({ control, name: "name" });
+  const brandCustom = useWatch({ control, name: "brandCustom" });
+  const partNumber = useWatch({ control, name: "partNumber" });
 
   const categoryOptions = useMemo(() => options.categories.map((c) => ({ value: c.id, label: c.name })), [options.categories]);
   const brandOptions = useMemo(
@@ -109,24 +116,32 @@ export function PartForm({ open, onOpenChange, options, partId, defaults, branch
     [options.models, modelIds],
   );
 
+  const brandName = brandId === CUSTOM_BRAND ? (brandCustom ?? "") : (options.brands.find((b) => b.id === brandId)?.name ?? "");
+  const firstModel = isUniversal ? undefined : options.models.find((m) => m.id === modelIds[0]);
+  const makeName = firstModel?.makeName ?? "";
+  const modelName = firstModel?.modelName ?? "";
+  const partNumberEmpty = !partNumber?.trim();
+
+  useEffect(() => {
+    if (partId || manualPartNumber.current) return;
+    const request = ++suggestionRequest.current;
+    const timer = setTimeout(() => {
+      void suggestPartNumberFor({ name, brand: brandName, make: makeName, model: modelName }).then((r) => {
+        // A later edit, or a number typed in meanwhile, wins over this answer.
+        if (!r.ok || request !== suggestionRequest.current || manualPartNumber.current) return;
+        if (getValues("partNumber") !== r.data.partNumber) setValue("partNumber", r.data.partNumber, { shouldDirty: true, shouldValidate: formState.isSubmitted });
+      });
+    }, 300);
+    return () => clearTimeout(timer);
+    // partNumberEmpty re-runs the suggestion when a typed number is cleared.
+  }, [partId, name, brandName, makeName, modelName, partNumberEmpty, getValues, setValue, formState.isSubmitted]);
+
   function onCategory(categoryId: string) {
     setValue("categoryId", categoryId, { shouldDirty: true });
     const cat = options.categories.find((c) => c.id === categoryId);
     if (!cat) return;
     if (cat.hsnCode) setValue("hsnCode", cat.hsnCode, { shouldDirty: true });
     if (cat.taxRate != null && (TAX_RATES as readonly number[]).includes(cat.taxRate)) setValue("taxRate", String(cat.taxRate), { shouldDirty: true });
-    // Suggest a part number on create while the field is empty or still holds our last suggestion.
-    const current = getValues("partNumber");
-    if (!partId && (!current || current === lastSuggestion.current)) {
-      void suggestPartNumberFor(cat.name).then((r) => {
-        if (!r.ok) return;
-        const now = getValues("partNumber");
-        if (!now || now === lastSuggestion.current) {
-          lastSuggestion.current = r.data.partNumber;
-          setValue("partNumber", r.data.partNumber, { shouldDirty: true });
-        }
-      });
-    }
   }
 
   function submit(values: PartInput) {
@@ -162,13 +177,24 @@ export function PartForm({ open, onOpenChange, options, partId, defaults, branch
               label="Part No."
               required={Boolean(partId)}
               error={errors.partNumber?.message}
-              help={partId ? undefined : "Enter the OEM number if you have one. Left empty, it's numbered from the category, like FIL-004."}
+              help={partId ? undefined : "Filled in from the part name, brand and first model, like BPF-BOS-MS-SWI-001. Type or scan the OEM number to keep your own."}
             >
               {(p) => (
                 <InputGroup>
-                  <InputGroupInput {...p} {...register("partNumber")} className="font-mono uppercase placeholder:font-sans placeholder:normal-case" autoComplete="off" placeholder={partId ? "BP-SW-1102" : "Numbered automatically"} />
+                  <InputGroupInput
+                    {...p}
+                    {...partNumberField}
+                    onChange={(e) => {
+                      manualPartNumber.current = e.target.value.trim() !== "";
+                      void partNumberField.onChange(e);
+                    }} className="font-mono uppercase placeholder:font-sans placeholder:normal-case" autoComplete="off" placeholder={partId ? "BP-SW-1102" : "Fills in from the part name"} />
                   <InputGroupAddon align="inline-end">
-                    <ScanPartNumberButton onScan={(no) => setValue("partNumber", no, { shouldDirty: true, shouldValidate: true })} />
+                    <ScanPartNumberButton
+                      onScan={(no) => {
+                        manualPartNumber.current = true;
+                        setValue("partNumber", no, { shouldDirty: true, shouldValidate: true });
+                      }}
+                    />
                   </InputGroupAddon>
                 </InputGroup>
               )}

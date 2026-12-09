@@ -217,7 +217,8 @@ export async function partFilterOptions() {
 export type PartFormOptions = {
   categories: { id: string; name: string; hsnCode: string | null; taxRate: number | null }[];
   brands: { id: string; name: string }[];
-  models: { id: string; label: string }[];
+  /** label is "Make Model"; makeName and modelName feed the suggested part number. */
+  models: { id: string; label: string; makeName: string; modelName: string }[];
 };
 
 /** The shared CarVolf lists plus the garage's own (Settings → Parts Master), merged by name. */
@@ -239,7 +240,10 @@ export async function partFormOptions(): Promise<PartFormOptions> {
   const brands = [...sharedBrands, ...ownBrands].sort(byName);
   const makeName = new Map(vehicles.makes.map((m) => [m.id, m.name]));
   const models = vehicles.models
-    .map((m) => ({ id: m.id, label: `${makeName.get(m.makeId) ?? ""} ${m.name}`.trim() }))
+    .map((m) => {
+      const make = makeName.get(m.makeId) ?? "";
+      return { id: m.id, label: `${make} ${m.name}`.trim(), makeName: make, modelName: m.name };
+    })
     .sort((a, b) => a.label.localeCompare(b.label));
   return { categories, brands, models };
 }

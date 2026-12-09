@@ -338,6 +338,9 @@ The app's code moved out of this repository on 4 Dec 2026, into the private repo
 | 3 Dec 2026 | `auth/sign-in`, `auth/sign-out`, `me` | Sign-in, Account tab (garage and branch switch, sign-out) |
 | 4 Dec 2026 | `GET /job-cards`, `GET /job-cards/{id}`, `POST /job-cards/{id}/start`, `/pause`, `/resume`, `/complete`, `PATCH /job-cards/{id}/tasks/{taskId}` | Jobs tab (My Jobs, All Open), job card screen with requested service, parts, inspection points and the workflow buttons |
 | 8 Dec 2026 | `GET /deliveries`, `POST /gate-passes/lookup`, `POST /gate-passes/verify-scan`, `POST /gate-passes/{id}/verify-otp` | Gate Pass list and the GP Scanner (camera QR scan, or pass number and OTP) |
+| 9 Dec 2026 | `POST /check-ins/vehicle-search`, `GET /options/job-card`, `POST /job-cards`, `GET /estimates/open-jobs`, `GET /options/estimate`, `POST /estimates`, `POST /invoices/customer-search`, `GET /invoices/customers/{id}`, `GET /options/invoice`, `POST /invoices` | Create Job Card (no lines), Create Estimate for an open job, Create Counter Sale; each shown only with the module's `create` right |
+
+The create endpoints run the web's own actions and answer `201` with the action's message. Create Job Card from the app has no lines: the app sends none and the route sends none, so a phone never reserves stock. `POST /job-cards` on a vehicle with an open job answers `200 { openJob }` and creates nothing until the app sends `allowSecondOpenJob: true`. `Idempotency-Key` (section 8) isn't built yet: the app disables Save while a create is in flight and doesn't retry it.
 
 The job card response is the workshop view: no prices or totals, and only the customer's name and phone. It carries `actions` (the buttons that apply, mirroring the web) and `qc` (whether completing sends the job card to QC).
 
