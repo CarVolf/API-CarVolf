@@ -45,8 +45,19 @@ export default async function PartPage({ params }: PageProps<"/inventory/parts/[
       <PageHeader back="/inventory/parts"
         title={p.name}
         description={[p.partNumber, p.category, p.brand].filter(Boolean).join(" · ")}
-        actions={
-          rights.edit || rights.delete ? (
+      />
+
+      {/* Stock status and the part's actions share one row: status left, buttons right. */}
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+        <div className="flex min-w-0 flex-wrap items-center gap-2 text-sm text-muted-foreground">
+          <StatusBadge tone={status.color}>{status.label}</StatusBadge>
+          <span className="tabular-nums">
+            {formatQty(available, p.unit)} available at {data.activeBranch.name}
+            {p.reorderLevel ? ` · reorder at ${formatQty(p.reorderLevel, p.unit)}` : ""}
+          </span>
+        </div>
+        {(rights.edit || rights.delete) && (
+          <div className="flex flex-wrap items-center justify-end gap-2">
             <PartDetailActions
               partId={p.id}
               name={p.name}
@@ -58,16 +69,8 @@ export default async function PartPage({ params }: PageProps<"/inventory/parts/[
               reserved={anyReserved}
               can={rights}
             />
-          ) : undefined
-        }
-      />
-
-      <div className="mb-4 flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
-        <StatusBadge tone={status.color}>{status.label}</StatusBadge>
-        <span className="tabular-nums">
-          {formatQty(available, p.unit)} available at {data.activeBranch.name}
-          {p.reorderLevel ? ` · reorder at ${formatQty(p.reorderLevel, p.unit)}` : ""}
-        </span>
+          </div>
+        )}
       </div>
 
       <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
