@@ -1,14 +1,13 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { Button } from "@bms-carvolf/ui/button";
 import { Input } from "@bms-carvolf/ui/input";
 import { Checkbox } from "@bms-carvolf/ui/checkbox";
 import { Label } from "@bms-carvolf/ui/label";
 import { InputOTP, InputOTPGroup, InputOTPSlot } from "@bms-carvolf/ui/input-otp";
 import { authClient, signIn } from "@/lib/auth-client";
-import { safeRedirectPath } from "@bms-carvolf/authorization/safe-redirect";
 
 
 export function AuthForm({
@@ -18,7 +17,6 @@ export function AuthForm({
   defaults?: { email: string; password: string };
 }) {
   const router = useRouter();
-  const params = useSearchParams();
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
   // Two-step sign-in (console): after the password, a code from the authenticator or a backup code.
@@ -29,9 +27,9 @@ export function AuthForm({
   const [trustDevice, setTrustDevice] = useState(false);
 
   function finish() {
-    // "/" routes each person to their home; an explicit ?next= wins.
-    // Same-site paths only (open-redirect guard, tested in packages/authorization).
-    router.replace(safeRedirectPath(params.get("next"), window.location.origin));
+    // Every sign-in starts on the person's home: Overview (the console's Overview on the console),
+    // or their first screen when their role has no Overview. Never the page they were on before.
+    router.replace("/");
     router.refresh();
   }
 

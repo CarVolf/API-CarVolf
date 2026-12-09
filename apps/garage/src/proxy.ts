@@ -18,10 +18,7 @@ export function proxy(request: NextRequest) {
   if (route.kind === "redirect") return NextResponse.redirect(new URL(route.to, request.url));
   // Each app has its own session cookie name (packages/authorization/src/session-policy.ts).
   if (!getSessionCookie(request, { cookiePrefix: sessionPolicy(appSurface()).cookiePrefix })) {
-    const url = new URL("/login", request.url);
-    // Keep the query too, so a scanned link (e.g. the gate pass QR) resumes after sign-in.
-    if (request.nextUrl.pathname !== "/") url.searchParams.set("next", request.nextUrl.pathname + request.nextUrl.search);
-    return NextResponse.redirect(url);
+    return NextResponse.redirect(new URL("/login", request.url));
   }
   return NextResponse.next();
 }

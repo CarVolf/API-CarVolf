@@ -34,4 +34,12 @@ describe("session cookie per app", () => {
     expect(visit("garage", "/overview", "__Secure-better-auth.session_token")).toBe("/login");
     expect(visit("console", "/admin")).toBe("/login");
   });
+
+  it("sends to plain /login without the page asked for: every sign-in starts on Overview", () => {
+    for (const [surface, path] of [["garage", "/inventory/parts?q=pads"], ["console", "/admin/garages?q=pune"]] as const) {
+      process.env.APP_SURFACE = surface;
+      const res = proxy(new NextRequest(new URL(path, "https://app.example.test")));
+      expect(res.headers.get("location")).toBe("https://app.example.test/login");
+    }
+  });
 });
