@@ -1,7 +1,7 @@
 import { readdirSync, statSync } from "node:fs";
 import path from "node:path";
 
-/** This app's root (apps/api). */
+/** This app's root (apps/carvolf-api). */
 export const ROOT = path.resolve(import.meta.dirname, "../..");
 /** packages/core: the server code the routes call. */
 export const CORE_ROOT = path.resolve(ROOT, "../../packages/core");

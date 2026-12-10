@@ -37,9 +37,9 @@ jobs:
             surface: console
             test_surface: console
             garage_app_url: http://localhost:3001
-          # apps/api: every /api/* endpoint, moved out of apps/garage. Same database and tests setup.
-          - app: api
-            package: api-carvolf
+          # apps/carvolf-api: every /api/* endpoint, moved out of apps/garage. Same database and tests setup.
+          - app: carvolf-api
+            package: carvolf-api
             surface: garage
             test_surface: all
             garage_app_url: ""
@@ -82,8 +82,8 @@ jobs:
       - run: pnpm typecheck
       - run: pnpm lint
       - run: pnpm check:design
-        # apps/api has no UI, so no design rules.
-        if: matrix.app != 'api'
+        # apps/carvolf-api has no UI, so no design rules.
+        if: matrix.app != 'carvolf-api'
       - name: Migrate test database
         run: pnpm exec drizzle-kit migrate
       - run: pnpm test

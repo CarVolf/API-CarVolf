@@ -1,16 +1,16 @@
 {
   "name": "bms-carvolf",
   "private": true,
-  "description": "CarVolf Business Management System: CVBMS Garage, CVBMS VolfConsole, the CarVolf API and their shared packages.",
+  "description": "CarVolf Business Management System: CVBMS Garage, CVBMS VolfConsole, CarVolf-API and their shared packages.",
   "packageManager": "pnpm@9.15.9",
   "engines": {
     "node": ">=22"
   },
   "scripts": {
     "dev": "turbo run dev",
-    "dev:garage": "turbo run dev --filter=garage-carvolf --filter=api-carvolf",
+    "dev:garage": "turbo run dev --filter=garage-carvolf --filter=carvolf-api",
     "dev:volfconsole": "turbo run dev --filter=volfconsole-carvolf",
-    "dev:api": "turbo run dev --filter=api-carvolf",
+    "dev:api": "turbo run dev --filter=carvolf-api",
     "build": "turbo run build",
     "typecheck": "turbo run typecheck",
     "lint": "turbo run lint",

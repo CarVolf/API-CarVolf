@@ -1,4 +1,4 @@
-# Netlify config for the API app (apps/api), a package in the BMS-CarVolf pnpm monorepo.
+# Netlify config for the API app (apps/carvolf-api), a package in the BMS-CarVolf pnpm monorepo.
 # Deploy it as TWO Netlify sites from this same config, one per surface:
 #   garage API   APP_SURFACE=garage   BETTER_AUTH_URL = the garage web app's origin (https://garage.carvolf.com)
 #   console API  APP_SURFACE=console  BETTER_AUTH_URL = the console web app's origin
@@ -8,7 +8,7 @@
 #
 # Site settings in the Netlify UI:
 #   Base directory      (empty: the repo root, so pnpm installs the whole workspace)
-#   Package directory   apps/api         (Netlify reads this file from here)
+#   Package directory   apps/carvolf-api         (Netlify reads this file from here)
 #   Functions region    Singapore (ap-southeast-1), next to the Neon database
 #
 # Variables in [build.environment] reach the BUILD only. Set every runtime variable (DATABASE_URL,
@@ -25,14 +25,14 @@
 #     Vercel crons keep calling /api/cron/* on the web host, which forwards here.
 
 [build]
-  command = "pnpm turbo run build --filter=api-carvolf"
-  publish = "apps/api/.next"
+  command = "pnpm turbo run build --filter=carvolf-api"
+  publish = "apps/carvolf-api/.next"
   ignore = """
     VERCEL_ENV="$( [ "$CONTEXT" = production ] && echo production || echo preview )" \
     VERCEL_GIT_COMMIT_REF="$BRANCH" \
     VERCEL_GIT_COMMIT_SHA="$COMMIT_REF" \
     VERCEL_GIT_PREVIOUS_SHA="$CACHED_COMMIT_REF" \
-    sh apps/api/scripts/ignore-build.sh
+    sh apps/carvolf-api/scripts/ignore-build.sh
   """
 
 [build.environment]

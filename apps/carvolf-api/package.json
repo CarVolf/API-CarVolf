@@ -1,8 +1,8 @@
 {
-  "name": "api-carvolf",
+  "name": "carvolf-api",
   "version": "0.1.0",
   "private": true,
-  "description": "CarVolf API: every /api/* endpoint (mobile /api/v1, console /api/console/v1, auth, notifications, backups, crons, health) as its own deployable Next.js app. Business logic comes from @bms-carvolf/core. Deployed once per surface (APP_SURFACE=garage, APP_SURFACE=console); the web apps forward /api/* here.",
+  "description": "CarVolf-API: every /api/* endpoint (mobile /api/v1, console /api/console/v1, auth, notifications, backups, crons, health) as its own deployable Next.js app. Business logic comes from @bms-carvolf/core. Deployed once per surface (APP_SURFACE=garage, APP_SURFACE=console); the web apps forward /api/* here.",
   "scripts": {
     "dev": "next dev --port 6003",
     "build": "next build",

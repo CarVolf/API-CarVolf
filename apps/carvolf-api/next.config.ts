@@ -2,7 +2,7 @@ import type { NextConfig } from "next";
 import { withSentryConfig } from "@sentry/nextjs/config";
 
 /*
- * The CarVolf API app: route handlers only, no pages. It answers JSON (and a few redirects and file
+ * CarVolf-API: route handlers only, no pages. It answers JSON (and a few redirects and file
  * downloads), so the Content Security Policy allows nothing at all. The web apps forward /api/* here
  * (their next.config.ts rewrites), so a browser sees these responses on the web app's own origin.
  */
