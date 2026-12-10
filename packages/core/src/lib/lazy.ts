@@ -11,7 +11,18 @@
  */
 export function lazyObject<T extends object>(create: () => T): T {
   let instance: T | undefined;
-  const real = (): T => (instance ??= create());
+  return proxyTo(() => (instance ??= create()));
+}
+
+/**
+ * An object that forwards every use to whatever `resolve` returns at that moment. For the auth
+ * instance, which depends on the current request's surface (packages/core/src/server/surface.ts).
+ */
+export function perCallObject<T extends object>(resolve: () => T): T {
+  return proxyTo(resolve);
+}
+
+function proxyTo<T extends object>(real: () => T): T {
   return new Proxy({} as T, {
     get(_, prop) {
       const target = real();

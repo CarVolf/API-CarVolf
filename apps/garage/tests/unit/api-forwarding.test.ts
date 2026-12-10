@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { apiOrigin } from "../../next.config";
+import { apiForwardPrefix, apiOrigin } from "../../next.config";
 
 /* Every /api/* endpoint lives in apps/carvolf-api; this app forwards /api/* to API_ORIGIN (next.config.ts). */
 describe("API_ORIGIN for the /api/* forwarding", () => {
@@ -18,5 +18,12 @@ describe("API_ORIGIN for the /api/* forwarding", () => {
     expect(() => apiOrigin({ API_ORIGIN: "https://api.example.test/api" }, true)).toThrow(/origin only/);
     expect(() => apiOrigin({ API_ORIGIN: "http://api.example.test" }, true)).toThrow(/https/);
     expect(apiOrigin({ API_ORIGIN: "http://localhost:6003" }, true)).toBe("http://localhost:6003");
+  });
+
+  it("forwards under the app's own prefix, so the one API deployment knows whose request it is", () => {
+    expect(apiForwardPrefix({ APP_SURFACE: "garage" })).toBe("/garage");
+    expect(apiForwardPrefix({ APP_SURFACE: " console " })).toBe("/console");
+    expect(apiForwardPrefix({})).toBe("");
+    expect(apiForwardPrefix({ APP_SURFACE: "all" })).toBe("");
   });
 });

@@ -1,6 +1,7 @@
 import { toNextJsHandler } from "better-auth/next-js";
 import { auth } from "@bms-carvolf/core/server/auth/auth";
 import { withoutSessionToken } from "@bms-carvolf/core/server/auth/bearer";
+import { surfaceRoute } from "@bms-carvolf/core/server/surface";
 
 const handler = toNextJsHandler(auth);
 
@@ -9,10 +10,13 @@ const handler = toNextJsHandler(auth);
  * as a readable `set-auth-token` header to every response that sets the session cookie; removing it
  * here keeps the token in the HttpOnly cookie only, out of reach of page scripts.
  */
-export async function GET(request: Request) {
+async function get(request: Request) {
   return withoutSessionToken(await handler.GET(request));
 }
 
-export async function POST(request: Request) {
+async function post(request: Request) {
   return withoutSessionToken(await handler.POST(request));
 }
+
+export const GET = surfaceRoute(get);
+export const POST = surfaceRoute(post);

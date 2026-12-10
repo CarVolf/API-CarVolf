@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { appSurface, GARAGE_ONLY, NO_GARAGE_ACCESS, routeFor, signInRefusal } from "@bms-carvolf/authorization/surface";
+import { apiRequestRoute, appSurface, GARAGE_ONLY, isApiDeployment, NO_GARAGE_ACCESS, parseSurface, routeFor, signInRefusal } from "@bms-carvolf/authorization/surface";
 
 describe("app surface", () => {
   it("reads APP_SURFACE, defaulting to both apps on one server", () => {
@@ -49,5 +49,43 @@ describe("app surface", () => {
     // A Garage Admin gets no console access from that alone.
     expect(signInRefusal("console", access(null, true))).toBe(GARAGE_ONLY);
     expect(signInRefusal("all", access(null, false))).toBeNull();
+  });
+});
+
+describe("CarVolf-API: one deployment, both surfaces", () => {
+  it("never answers 'all' for the API deployment", () => {
+    expect(() => appSurface({ APP_SURFACE: "api" })).toThrow(/currentSurface/);
+    expect(isApiDeployment({ APP_SURFACE: " api " })).toBe(true);
+    expect(isApiDeployment({ APP_SURFACE: "garage" })).toBe(false);
+  });
+
+  it("picks the surface from the path on the API deployment", () => {
+    const api = { APP_SURFACE: "api" };
+    expect(apiRequestRoute("/api/v1/me", api)).toEqual({ surface: "garage", path: "/api/v1/me" });
+    expect(apiRequestRoute("/api/auth/sign-in/email", api)).toEqual({ surface: "garage", path: "/api/auth/sign-in/email" });
+    expect(apiRequestRoute("/api/console/v1/me", api)).toEqual({ surface: "console", path: "/api/console/v1/me" });
+    expect(apiRequestRoute("/console/api/auth/sign-in/email", api)).toEqual({ surface: "console", path: "/api/auth/sign-in/email" });
+    expect(apiRequestRoute("/console/api/v1/me", api)).toEqual({ surface: "console", path: "/api/v1/me" });
+    expect(apiRequestRoute("/console", api)).toEqual({ surface: "console", path: "/" });
+    expect(apiRequestRoute("/garage/api/notifications", api)).toEqual({ surface: "garage", path: "/api/notifications" });
+    // The prefix wins: the console API can't be reached through the garage web app's forwarding.
+    expect(apiRequestRoute("/garage/api/console/v1/me", api)).toEqual({ surface: "garage", path: "/api/console/v1/me" });
+    // Look-alikes stay garage.
+    expect(apiRequestRoute("/garages/api/x", api)).toEqual({ surface: "garage", path: "/garages/api/x" });
+    expect(apiRequestRoute("/consoles/api/x", api)).toEqual({ surface: "garage", path: "/consoles/api/x" });
+    expect(apiRequestRoute("/api/consolex", api)).toEqual({ surface: "garage", path: "/api/consolex" });
+  });
+
+  it("keeps a single-surface deployment's own surface and only strips the prefix", () => {
+    expect(apiRequestRoute("/console/api/auth/x", { APP_SURFACE: "console" })).toEqual({ surface: "console", path: "/api/auth/x" });
+    expect(apiRequestRoute("/api/console/v1/me", { APP_SURFACE: "garage" })).toEqual({ surface: "garage", path: "/api/console/v1/me" });
+    expect(apiRequestRoute("/api/v1/me", {})).toEqual({ surface: "all", path: "/api/v1/me" });
+    expect(apiRequestRoute("/garage/api/v1/me", { APP_SURFACE: "garage" })).toEqual({ surface: "garage", path: "/api/v1/me" });
+  });
+
+  it("accepts only garage or console in the surface header", () => {
+    expect(parseSurface("garage")).toBe("garage");
+    expect(parseSurface("console")).toBe("console");
+    for (const v of ["all", "api", "", null, undefined, "Console"]) expect(parseSurface(v)).toBeNull();
   });
 });

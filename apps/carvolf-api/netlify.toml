@@ -1,20 +1,29 @@
-# Netlify config for the API app (apps/carvolf-api), a package in the BMS-CarVolf pnpm monorepo.
-# Deploy it as TWO Netlify sites from this same config, one per surface:
-#   garage API   APP_SURFACE=garage   BETTER_AUTH_URL = the garage web app's origin (https://garage.carvolf.com)
-#   console API  APP_SURFACE=console  BETTER_AUTH_URL = the console web app's origin
-# Each site uses the SAME BETTER_AUTH_SECRET, DATABASE_URL, LINK_SIGNING_SECRET, etc. as the web
-# deployment it serves: browsers reach it through that web app's /api/* forwarding (API_ORIGIN in
-# apps/garage/next.config.ts), so sessions, cookies and auth callbacks belong to the web origin.
+# Netlify config for CarVolf-API (apps/carvolf-api), a package in the BMS-CarVolf pnpm monorepo.
+# ONE Netlify site serves both apps' endpoints (APP_SURFACE=api). The web apps forward /api/* to it
+# under their own prefix (/garage/api/..., /console/api/...; API_ORIGIN in apps/garage/next.config.ts),
+# the console mobile app calls /api/console/v1 and the garage mobile app /api/v1 directly. Each request
+# runs with its own app's auth secret, sessions and rules (src/proxy.ts, packages/core/src/server/surface.ts).
+#
+# Runtime variables (Site configuration → Environment variables, scope "Functions"):
+#   APP_SURFACE                  api
+#   BETTER_AUTH_SECRET           a COPY of the garage web deployment's (garage-carvolf)
+#   BETTER_AUTH_URL              the garage web app's origin (https://garage.carvolf.com)
+#   CONSOLE_BETTER_AUTH_SECRET   a COPY of the console web deployment's (volfconsole-carvolf)
+#   CONSOLE_APP_URL              the console web app's origin
+#   LINK_SIGNING_SECRET          the value both web deployments share
+#   GARAGE_APP_URL               optional; the garage web app's origin (defaults to BETTER_AUTH_URL)
+#   DATABASE_URL, MOBILE_API_ENABLED / CONSOLE_API_ENABLED, CRON_SECRET, BACKUP_*, GOOGLE_OAUTH_*,
+#   BLOB_READ_WRITE_TOKEN, SENTRY_*: as on the web deployments. See .env.example.
+# Copies, not new values: sessions and mobile tokens already issued are signed with them.
+#
+# Rollback: APP_SURFACE=garage or console makes a site serve one app only, as before the merge.
 #
 # Site settings in the Netlify UI:
 #   Base directory      (empty: the repo root, so pnpm installs the whole workspace)
 #   Package directory   apps/carvolf-api         (Netlify reads this file from here)
 #   Functions region    Singapore (ap-southeast-1), next to the Neon database
 #
-# Variables in [build.environment] reach the BUILD only. Set every runtime variable (DATABASE_URL,
-# BETTER_AUTH_*, APP_SURFACE, MOBILE_API_ENABLED / CONSOLE_API_ENABLED, CRON_SECRET, BACKUP_*,
-# GOOGLE_OAUTH_*, BLOB_READ_WRITE_TOKEN, SENTRY_*) in Site configuration → Environment variables,
-# with "Functions" in its scopes. See .env.example.
+# Variables in [build.environment] reach the BUILD only; set runtime variables in the site settings.
 #
 # Not handled yet (see the plan's later phases):
 #   - Migrations stay with the garage web deploy (its vercel-build); this app never migrates.

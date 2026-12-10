@@ -1,5 +1,7 @@
 import { z } from "zod";
+import type { Surface } from "@bms-carvolf/authorization/surface";
 import { lazyObject } from "./lib/lazy";
+import { currentSurface } from "./server/surface";
 
 /**
  * Server-side environment. Import from server code only. Add new variables here so a
@@ -61,7 +63,14 @@ export const envSchema = z
      * Which app this deployment serves: garage, console, or all (local development and tests).
      * See src/lib/surface.ts. Production must choose garage or console.
      */
-    APP_SURFACE: optional.pipe(z.enum(["garage", "console", "all"]).optional()),
+    APP_SURFACE: optional.pipe(z.enum(["garage", "console", "all", "api"]).optional()),
+    /**
+     * CarVolf-API only (APP_SURFACE=api, both surfaces in one deployment): the console's own
+     * BETTER_AUTH_SECRET (a copy of the console web deployment's) and the console web app's origin.
+     * BETTER_AUTH_SECRET and BETTER_AUTH_URL are then the garage web app's.
+     */
+    CONSOLE_BETTER_AUTH_SECRET: optional.pipe(z.string().min(32, "Copy the console web deployment's BETTER_AUTH_SECRET").optional()),
+    CONSOLE_APP_URL: optional.pipe(z.url().optional()),
     /**
      * The garage app's public address, for links the console creates for garages (owner invites,
      * vehicle QR, gate pass). Required on the console deployment; defaults to BETTER_AUTH_URL elsewhere.
@@ -103,11 +112,20 @@ export const envSchema = z
     if (/replace-me|change-me/i.test(e.BETTER_AUTH_SECRET)) {
       ctx.addIssue({ code: "custom", path: ["BETTER_AUTH_SECRET"], message: "Still the example value. Generate with: openssl rand -base64 32" });
     }
-    if (e.APP_SURFACE !== "garage" && e.APP_SURFACE !== "console") {
-      ctx.addIssue({ code: "custom", path: ["APP_SURFACE"], message: "Set garage (the garage app) or console (the CarVolf console) in production." });
+    if (e.APP_SURFACE !== "garage" && e.APP_SURFACE !== "console" && e.APP_SURFACE !== "api") {
+      ctx.addIssue({ code: "custom", path: ["APP_SURFACE"], message: "Set garage (the garage app), console (the CarVolf console) or api (CarVolf-API) in production." });
     }
     if (e.APP_SURFACE === "console" && !e.GARAGE_APP_URL) {
       ctx.addIssue({ code: "custom", path: ["GARAGE_APP_URL"], message: "The console needs the garage app's address for garage links, e.g. https://garage.carvolf.com" });
+    }
+    if (e.APP_SURFACE === "api") {
+      if (!e.CONSOLE_BETTER_AUTH_SECRET) ctx.addIssue({ code: "custom", path: ["CONSOLE_BETTER_AUTH_SECRET"], message: "CarVolf-API needs the console's BETTER_AUTH_SECRET (a copy of the console web deployment's)." });
+      if (e.CONSOLE_BETTER_AUTH_SECRET && e.CONSOLE_BETTER_AUTH_SECRET === e.BETTER_AUTH_SECRET) ctx.addIssue({ code: "custom", path: ["CONSOLE_BETTER_AUTH_SECRET"], message: "Must differ from BETTER_AUTH_SECRET (the garage's)." });
+      const consoleUrl = e.CONSOLE_APP_URL && URL.canParse(e.CONSOLE_APP_URL) ? new URL(e.CONSOLE_APP_URL) : null;
+      if (!consoleUrl) ctx.addIssue({ code: "custom", path: ["CONSOLE_APP_URL"], message: "CarVolf-API needs the console web app's origin, e.g. https://volfconsole.carvolf.com" });
+      else if (consoleUrl.protocol !== "https:" && !LOCAL_HOSTS.has(consoleUrl.hostname)) ctx.addIssue({ code: "custom", path: ["CONSOLE_APP_URL"], message: "Must be an https:// URL in production (session cookies are Secure)." });
+      // Links one surface makes and the other checks can't fall back to a per-surface secret.
+      if (!e.LINK_SIGNING_SECRET) ctx.addIssue({ code: "custom", path: ["LINK_SIGNING_SECRET"], message: "CarVolf-API needs LINK_SIGNING_SECRET (the same value as both web deployments)." });
     }
     if (e.DEV_LOGIN_AUTOFILL === "true") {
       ctx.addIssue({ code: "custom", path: ["DEV_LOGIN_AUTOFILL"], message: "Development only. Remove it from the production environment." });
@@ -142,6 +160,26 @@ export function mobileApiEnabled(): boolean {
 }
 
 /** Key for links made in one app and checked in the other (see LINK_SIGNING_SECRET). */
+/**
+ * The auth base secret of the current request's surface: the console's on CarVolf-API for console
+ * requests (CONSOLE_BETTER_AUTH_SECRET), otherwise BETTER_AUTH_SECRET, as before.
+ */
+export function surfaceAuthSecret(surface: Surface = currentSurface()): string {
+  // Outside production a missing console secret falls back to the base one: authSecret() derives a
+  // separate key per app from it anyway. Production refuses to start without it (envSchema).
+  if (surface === "console" && env.APP_SURFACE === "api") return env.CONSOLE_BETTER_AUTH_SECRET ?? env.BETTER_AUTH_SECRET;
+  return env.BETTER_AUTH_SECRET;
+}
+
+/**
+ * The public origin people sign in on for the current request's surface: the console web app's on
+ * CarVolf-API for console requests (CONSOLE_APP_URL), otherwise BETTER_AUTH_URL, as before.
+ */
+export function surfaceAuthUrl(surface: Surface = currentSurface()): string {
+  if (surface === "console" && env.APP_SURFACE === "api") return env.CONSOLE_APP_URL ?? env.BETTER_AUTH_URL;
+  return env.BETTER_AUTH_URL;
+}
+
 export function linkSigningSecret(): string {
   return env.LINK_SIGNING_SECRET ?? env.BETTER_AUTH_SECRET;
 }
@@ -162,10 +200,10 @@ export function googleDriveEnabled(): boolean {
 }
 
 /**
- * This app's public origin: BETTER_AUTH_URL, where people sign in. Browsers reach /api/* through the
+ * The public origin people sign in on for this request's surface (surfaceAuthUrl). Browsers reach /api/* through the
  * web app's forwarding to the API app, so a URL meant for a browser (OAuth redirect URIs, redirects
  * back to a page) is built from this, never from the request's own host.
  */
 export function appOrigin(): string {
-  return new URL(env.BETTER_AUTH_URL).origin;
+  return new URL(surfaceAuthUrl()).origin;
 }

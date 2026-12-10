@@ -7,15 +7,16 @@ import { deleteSessionCookie } from "better-auth/cookies";
 import { nextCookies } from "better-auth/next-js";
 import { bearer, twoFactor } from "better-auth/plugins";
 import { and, eq, isNull } from "drizzle-orm";
-import { consoleApiEnabled, env } from "../../env";
-import { lazyObject } from "../../lib/lazy";
-import { appSurface, signInRefusal } from "@bms-carvolf/authorization/surface";
+import { consoleApiEnabled, env, surfaceAuthSecret, surfaceAuthUrl } from "../../env";
+import { perCallObject } from "../../lib/lazy";
+import { signInRefusal, type Surface } from "@bms-carvolf/authorization/surface";
 import { sessionPolicy } from "@bms-carvolf/authorization/session-policy";
 import { authSecret } from "@bms-carvolf/authorization/auth-secret";
 import { db } from "../db";
 import * as schema from "@bms-carvolf/database/schema";
 import { ipAddressHeaders, limit, RATE_LIMITS, tooManyMessage } from "../rate-limit";
 import { recordSecurityEventSafely } from "./security-events";
+import { currentSurface } from "../surface";
 
 /** The request headers inside a Better Auth hook (for the audit trail's IP network and browser). */
 const hookHeaders = (ctx: { headers?: HeadersInit; request?: Request }) => new Headers(ctx.headers ?? ctx.request?.headers);
@@ -27,13 +28,15 @@ const hookHeaders = (ctx: { headers?: HeadersInit; request?: Request }) => new H
 /** How long "Trust this device" skips the code on one browser. */
 export const TRUSTED_DEVICE_DAYS = 30;
 
-function createAuth() {
+function createAuth(surface: Surface) {
   const production = env.NODE_ENV === "production";
   // This app's own cookie name, signing key and session lifetime (G1, docs/security/rbac-permission-matrix.md).
-  const policy = sessionPolicy(appSurface());
+  const policy = sessionPolicy(surface);
+  // The surface's own public origin and base secret (CarVolf-API holds both surfaces' values).
+  const authUrl = surfaceAuthUrl(surface);
   return betterAuth({
-    baseURL: env.BETTER_AUTH_URL,
-    secret: authSecret(env.BETTER_AUTH_SECRET, policy.app),
+    baseURL: authUrl,
+    secret: authSecret(surfaceAuthSecret(surface), policy.app),
     database: drizzleAdapter(db, { provider: "pg", schema }),
     emailAndPassword: {
       enabled: true,
@@ -94,10 +97,10 @@ function createAuth() {
       // Client IP for rate limits: only headers the platform overwrites (see src/server/rate-limit.ts).
       ipAddress: { ipAddressHeaders: ipAddressHeaders() },
       // Session cookies are HttpOnly and SameSite=Lax (Better Auth defaults), and Secure with the
-      // __Secure- prefix whenever BETTER_AUTH_URL is https, which src/env.ts requires in production.
+      // __Secure- prefix whenever the surface's auth URL is https, which src/env.ts requires in production.
     },
-    // The app's own origin (BETTER_AUTH_URL) is trusted automatically; nothing else is.
-    trustedOrigins: [env.BETTER_AUTH_URL],
+    // The surface's own web origin (baseURL) is trusted automatically; nothing else is.
+    trustedOrigins: [authUrl],
     /*
      * Public routes the app never calls. Profile, password and account changes go through the
      * app's own server actions (validated, rate-limited and audited); leaving these open would let
@@ -182,7 +185,7 @@ function createAuth() {
           }
           // The code completes a sign-in: the app's access rule applies now, as after a password.
           if (path === "/two-factor/verify-backup-code") await recordSecurityEventSafely({ event: "mfa_backup_code_used", userId: created.user.id, headers: hookHeaders(ctx) });
-          await admitOrRefuse(ctx, created, { mfa: path === "/two-factor/verify-backup-code" ? "backup_code" : "totp" });
+          await admitOrRefuse(surface, ctx, created, { mfa: path === "/two-factor/verify-backup-code" ? "backup_code" : "totp" });
           if (ctx.body?.trustDevice === true) await recordSecurityEventSafely({ event: "mfa_device_trusted", userId: created.user.id, headers: hookHeaders(ctx), detail: { days: TRUSTED_DEVICE_DAYS } });
           return;
         }
@@ -205,11 +208,11 @@ function createAuth() {
           }
           // A device this person trusted with a code: the plugin keeps the session (and renews the
           // trust), so the access rule applies here, exactly as after a code.
-          await admitOrRefuse(ctx, created, { mfa: "trusted_device" });
+          await admitOrRefuse(surface, ctx, created, { mfa: "trusted_device" });
           return;
         }
         if (created) {
-          await admitOrRefuse(ctx, created, {});
+          await admitOrRefuse(surface, ctx, created, {});
           return;
         }
         if (failed) {
@@ -243,7 +246,7 @@ function createAuth() {
        * cookie-only. Tokens are handed out by the API's sign-in routes alone; the browser's auth
        * route strips the plugin's set-auth-token header, so page scripts never see a session token.
        */
-      ...(appSurface() === "console" && !consoleApiEnabled() ? [] : [bearer({ requireSignature: true })]),
+      ...(surface === "console" && !consoleApiEnabled() ? [] : [bearer({ requireSignature: true })]),
       nextCookies(), // must stay last
     ],
   });
@@ -287,8 +290,7 @@ type HookCtx = Parameters<Parameters<typeof createAuthMiddleware>[0]>[0];
  * session is deleted and its cookies cleared; the guards in session.ts apply the same rule on every
  * request.
  */
-async function admitOrRefuse(ctx: HookCtx, created: NewSession, detail: Record<string, unknown>): Promise<void> {
-  const surface = appSurface();
+async function admitOrRefuse(surface: Surface, ctx: HookCtx, created: NewSession, detail: Record<string, unknown>): Promise<void> {
   const userId = created.user.id;
   if (surface === "all") {
     await recordSecurityEventSafely({ event: "sign_in", userId, headers: hookHeaders(ctx), detail });
@@ -343,6 +345,24 @@ async function accountFor(email: string): Promise<{ userId: string | null; email
 }
 
 /** Created on first use, not at import, so `next build` needs no auth secret (see src/lib/lazy.ts). */
-export const auth: ReturnType<typeof createAuth> = lazyObject(createAuth);
+type Auth = ReturnType<typeof createAuth>;
+const instances = new Map<Surface, Auth>();
+
+/** The auth instance of one surface: its own cookie names, derived secret, session rules and origin. Created on first use. */
+export function authFor(surface: Surface): Auth {
+  let instance = instances.get(surface);
+  if (!instance) {
+    instance = createAuth(surface);
+    instances.set(surface, instance);
+  }
+  return instance;
+}
+
+/**
+ * The current request's auth instance (currentSurface()). A web deployment only ever has its own;
+ * CarVolf-API picks per request. Resolved on every use, never at import, so `next build` needs no
+ * auth secret (see src/lib/lazy.ts).
+ */
+export const auth: Auth = perCallObject(() => authFor(currentSurface()));
 
 export type Session = typeof auth.$Infer.Session;

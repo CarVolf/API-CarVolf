@@ -10,7 +10,7 @@ import type { ActionResult } from "../../lib/action";
 import { eq } from "drizzle-orm";
 import { db } from "../../server/db";
 import { platformAdmin, user } from "@bms-carvolf/database/schema";
-import { appSurface } from "@bms-carvolf/authorization/surface";
+import { currentSurface } from "../../server/surface";
 import { sessionPolicy } from "@bms-carvolf/authorization/session-policy";
 import type { AppContext } from "../../server/auth/session";
 
@@ -35,7 +35,7 @@ const NOT_YOURS = "Two-step sign-in is already set up for this account, or your 
 
 /** Whether two-step sign-in is the person's own choice here: optional on this app, not a console admin, not a support session. */
 async function optionalFor(ctx: AppContext): Promise<boolean> {
-  if (sessionPolicy(appSurface()).mfa !== "optional" || ctx.support) return false;
+  if (sessionPolicy(currentSurface()).mfa !== "optional" || ctx.support) return false;
   const [admin] = await db.select({ id: platformAdmin.id }).from(platformAdmin).where(eq(platformAdmin.userId, ctx.user.id)).limit(1);
   return !admin;
 }

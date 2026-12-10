@@ -2,7 +2,7 @@ import "server-only";
 import * as Sentry from "@sentry/nextjs";
 import { mobileApiEnabled } from "../../env";
 import type { ActionResult } from "../../lib/action";
-import { appSurface } from "@bms-carvolf/authorization/surface";
+import { currentSurface, surfaceRoute } from "../surface";
 import { isBearerRequest } from "../auth/bearer";
 import { ForbiddenError, getContext, type AppContext } from "../auth/session";
 import { log } from "../observability/logger";
@@ -82,12 +82,12 @@ type RouteHandler<P extends Params> = (request: Request, route: RouteContext<P>)
 
 /** For the sign-in route only: no session yet, so no token check. */
 export function publicApiRoute<P extends Params = Params>(handler: RouteHandler<P>): RouteHandler<P> {
-  return (request, route) => respond(request, null, () => handler(request, route));
+  return surfaceRoute((request: Request, route: RouteContext<P>) => respond(request, null, () => handler(request, route)));
 }
 
 /** Every other route: a signed-in, usable account behind a bearer token. */
 export function apiRoute<P extends Params = Params>(handler: (request: Request, ctx: AppContext, route: RouteContext<P>) => Promise<Response>): RouteHandler<P> {
-  return (request, route) =>
+  return surfaceRoute((request: Request, route: RouteContext<P>) =>
     respond(request, "user", async () => {
       // Cookies are never accepted here, so a browser can't be made to call the API (no CSRF).
       if (!isBearerRequest(request.headers)) throw new ApiError(401, "unauthenticated", "Sign in again.");
@@ -98,13 +98,13 @@ export function apiRoute<P extends Params = Params>(handler: (request: Request, 
       const limited = await limitByUser("mobile-api", ctx.user.id, RATE_LIMITS.mobileApiUser);
       if (!limited.allowed) return rateLimited(limited, "Too many requests. Wait a minute and try again.");
       return handler(request, ctx, route);
-    });
+    }));
 }
 
 async function respond(request: Request, kind: "user" | null, run: () => Promise<Response>): Promise<Response> {
   const started = Date.now();
   // Off (the default) or on the console deployment: the API doesn't exist.
-  if (!mobileApiEnabled() || appSurface() === "console") return apiError(404, "not_found", "Not found.");
+  if (!mobileApiEnabled() || currentSurface() === "console") return apiError(404, "not_found", "Not found.");
   let response: Response;
   try {
     response = await run();

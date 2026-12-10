@@ -21,7 +21,8 @@ import {
 import { can, garageModules, landingPath, staffPermissions, type Access } from "@bms-carvolf/authorization/access";
 import { parseWorkflowSettings } from "../../features/settings/settings-schemas";
 import { SUPPORT_STAFF_ID } from "../../lib/support";
-import { appSurface } from "@bms-carvolf/authorization/surface";
+import { currentSurface, runAsSurface } from "../surface";
+import type { Surface } from "@bms-carvolf/authorization/surface";
 import { MFA_SETUP_PATH, sessionPolicy, sessionUsable } from "@bms-carvolf/authorization/session-policy";
 import { isModuleKey, PLATFORM_AREAS, type ModuleKey, type PlatformArea, type Right } from "@bms-carvolf/config/modules";
 
@@ -170,9 +171,16 @@ function coversGarage(reads: GarageReads | null, garageId: string): reads is Gar
  * production; in development it is keyed by the request's cookies and headers, so two bearer
  * tokens never share a result. Returns plain data only, never the session token.
  */
-async function loadContext(): Promise<AppContext | null> {
+async function loadContext(surface: Surface): Promise<AppContext | null> {
   "use cache: private";
   cacheLife({ stale: 60 });
+  // A cache function runs outside the request's async context, so the request's surface comes in as
+  // an argument (part of the cache key) and is re-entered here for the auth instance and the rules
+  // below (packages/core/src/server/surface.ts).
+  return runAsSurface(surface, () => loadContextAs(surface));
+}
+
+async function loadContextAs(surface: Surface): Promise<AppContext | null> {
 
   const requestHeaders = await headers();
   // The mobile app (bearer token) is identified by its token alone, and names its garage and branch
@@ -187,7 +195,6 @@ async function loadContext(): Promise<AppContext | null> {
   // Each app loads only its own authorization context (G3): the garage app never reads console
   // roles, the console never reads garage memberships (it reaches a garage only in support mode).
   // Local development (all) plays both apps and loads both.
-  const surface = appSurface();
   const preferred = preference(GARAGE_COOKIE, GARAGE_HEADER);
   // Support mode exists only outside the garage app and only in a browser; its garage comes from
   // the grant, so it can't be guessed up front.
@@ -313,7 +320,7 @@ async function loadContext(): Promise<AppContext | null> {
   };
 }
 
-export const getContext = cache(loadContext);
+export const getContext = cache(() => loadContext(currentSurface()));
 
 export const CHANGE_PASSWORD_PATH = "/change-password";
 
@@ -324,7 +331,7 @@ export const CHANGE_PASSWORD_PATH = "/change-password";
  * /no-access.
  */
 function wrongSurface(ctx: AppContext): string | null {
-  if (appSurface() === "console" && !ctx.platform) return "/no-access?reason=garage-account";
+  if (currentSurface() === "console" && !ctx.platform) return "/no-access?reason=garage-account";
   return null;
 }
 
@@ -335,7 +342,7 @@ export function homeFor(ctx: AppContext): string {
   if (ctx.mustChangePassword) return CHANGE_PASSWORD_PATH;
   if (ctx.mustSetUpMfa) return MFA_SETUP_PATH;
   // The console opens on its overview; a garage opens there only in support mode.
-  if (appSurface() === "console" && !ctx.support) return "/admin";
+  if (currentSurface() === "console" && !ctx.support) return "/admin";
   if (ctx.garage) return landingPath(ctx.access) ?? (ctx.platform ? "/admin" : "/no-access?reason=setup");
   if (ctx.platform) return "/admin";
   return "/no-access";
@@ -356,7 +363,7 @@ export async function requireUser(): Promise<AppContext> {
 export async function requireGarage(): Promise<GarageContext> {
   const ctx = await requireUser();
   // On the console, garage pages open only in CarVolf support mode.
-  if (appSurface() === "console" && !ctx.support) redirect("/admin");
+  if (currentSurface() === "console" && !ctx.support) redirect("/admin");
   if (!ctx.garage) redirect(ctx.platform ? "/admin" : "/no-access");
   // CarVolf support can open a suspended or pending garage to fix it.
   if (!ctx.support && !USABLE_GARAGE.includes(ctx.garage.status)) redirect("/no-access?reason=garage");
@@ -385,7 +392,7 @@ const MFA_FIRST = "Set up two-step sign-in first. Until then, your account only 
 export async function assertGarage(): Promise<GarageContext> {
   const ctx = await getContext();
   if (ctx && wrongSurface(ctx)) throw new ForbiddenError();
-  if (ctx && appSurface() === "console" && !ctx.support) throw new ForbiddenError();
+  if (ctx && currentSurface() === "console" && !ctx.support) throw new ForbiddenError();
   if (ctx?.mustChangePassword) throw new ForbiddenError(TEMPORARY_PASSWORD);
   if (ctx?.mustSetUpMfa) throw new ForbiddenError(MFA_FIRST);
   if (!ctx?.garage || !ctx.staff || !ctx.branch || !ctx.access || (!ctx.support && !USABLE_GARAGE.includes(ctx.garage.status))) {
@@ -404,7 +411,7 @@ export async function assertCan(module: ModuleKey, right: Right): Promise<Garage
 /** Platform console: Super Admins see everything; Admins only their areas. */
 export async function requirePlatform(area?: PlatformArea): Promise<AppContext & { platform: NonNullable<AppContext["platform"]> }> {
   // The garage app doesn't serve the console at all.
-  if (appSurface() === "garage") notFound();
+  if (currentSurface() === "garage") notFound();
   const ctx = await requireUser();
   if (!ctx.platform) redirect(homeFor(ctx));
   if (area && !ctx.platform.areas.includes(area)) redirect("/admin");
@@ -415,7 +422,7 @@ export type PlatformContext = AppContext & { platform: NonNullable<AppContext["p
 
 /** Console server actions and route handlers: throw instead of redirecting. */
 export async function assertPlatform(area?: PlatformArea, opts: { superAdmin?: boolean } = {}): Promise<PlatformContext> {
-  if (appSurface() === "garage") throw new ForbiddenError();
+  if (currentSurface() === "garage") throw new ForbiddenError();
   const ctx = await getContext();
   if (ctx?.mustChangePassword) throw new ForbiddenError(TEMPORARY_PASSWORD);
   if (ctx?.mustSetUpMfa) throw new ForbiddenError(MFA_FIRST);

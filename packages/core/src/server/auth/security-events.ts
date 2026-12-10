@@ -2,7 +2,8 @@ import "server-only";
 import { AsyncLocalStorage } from "node:async_hooks";
 import { createHmac } from "node:crypto";
 import { securityEvent } from "@bms-carvolf/database/schema";
-import { appSurface } from "@bms-carvolf/authorization/surface";
+import { currentSurface } from "../surface";
+import { surfaceAuthSecret } from "../../env";
 import { sessionPolicy } from "@bms-carvolf/authorization/session-policy";
 import { ipPrefix, shortUserAgent, type SecurityEventKind } from "@bms-carvolf/authorization/security-event";
 import { db } from "../db";
@@ -26,9 +27,9 @@ export type SecurityEventInput = {
   detail?: Record<string, unknown>;
 };
 
-/** Keyed, so the table can't be matched against a list of known addresses. Same key in both apps. */
+/** Keyed, so the table can't be matched against a list of known addresses. Keyed by the request surface's own auth secret. */
 function emailHash(email: string): string {
-  const key = process.env.BETTER_AUTH_SECRET ?? "";
+  const key = surfaceAuthSecret();
   return createHmac("sha256", key).update(`security-event-email:${email.trim().toLowerCase()}`, "utf8").digest("hex").slice(0, 32);
 }
 
@@ -47,7 +48,7 @@ function row(e: SecurityEventInput) {
   const client = auditClient.getStore();
   return {
     event: e.event,
-    app: sessionPolicy(appSurface()).app,
+    app: sessionPolicy(currentSurface()).app,
     userId: e.userId ?? null,
     actorId: e.actorId ?? null,
     emailHash: e.email && !e.userId ? emailHash(e.email) : null,

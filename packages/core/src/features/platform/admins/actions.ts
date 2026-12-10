@@ -14,7 +14,7 @@ import { revokeAppSessions } from "../../../server/auth/revoke";
 import { recordSecurityEvent } from "../../../server/auth/security-events";
 import { logPlatformActivity } from "../../../server/platform-audit";
 import { fieldErrorsFrom, type ActionResult } from "../../../lib/action";
-import { env } from "../../../env";
+import { surfaceAuthUrl } from "../../../env";
 import { hashInviteToken, INVITE_TTL_MS, inviteIdentifier, newInviteToken, setPasswordUrl } from "../../staff/invite-token";
 import { adminChangeBlocked } from "./rules";
 import { ADMIN_ROLE_LABELS, inviteAdminSchema, SAME_AS_SIGN_IN, updateAdminSchema, type AdminStatus, type InviteAdminInput, type InviteLink, type UpdateAdminInput } from "./schemas";
@@ -136,7 +136,7 @@ export async function inviteAdmin(input: InviteAdminInput): Promise<ActionResult
   if (!outcome.token) {
     return { ok: true, data: { url: null, message: `${v.name} already has a CarVolf Garage login, so their console access is active. They sign in with their existing password.` } };
   }
-  const url = setPasswordUrl(env.BETTER_AUTH_URL, outcome.token, userId);
+  const url = setPasswordUrl(surfaceAuthUrl(), outcome.token, userId);
   const emailed = await emailInvite({ to: v.email, name: v.name, garageName: null, roleName: await consoleRoleName(v.role, v.platformRoleId), url });
   return { ok: true, data: { url, message: linkNote(emailed ? v.email : null) } };
 }
@@ -308,7 +308,7 @@ export async function resendAdminInvite(id: string): Promise<ActionResult<Invite
   });
   if (typeof outcome === "string") return { ok: false, message: outcome };
   if (!outcome.token) return { ok: true, data: { url: null, message: "They have already set a password, so their console access is now active." } };
-  const url = setPasswordUrl(env.BETTER_AUTH_URL, outcome.token, row.userId);
+  const url = setPasswordUrl(surfaceAuthUrl(), outcome.token, row.userId);
   const [who] = await db.select({ name: user.name, email: user.email }).from(user).where(eq(user.id, row.userId));
   const [adm] = await db.select({ role: platformAdmin.role, platformRoleId: platformAdmin.platformRoleId }).from(platformAdmin).where(eq(platformAdmin.id, id));
   const emailed = who ? await emailInvite({ to: who.email, name: who.name, garageName: null, roleName: await consoleRoleName(adm?.role ?? "admin", adm?.platformRoleId ?? null), url }) : false;

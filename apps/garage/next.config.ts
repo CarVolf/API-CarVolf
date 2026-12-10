@@ -1,3 +1,13 @@
+/**
+ * The path prefix /api/* is forwarded under, so CarVolf-API (one deployment for both apps) knows
+ * whose request it is: /garage/api/... or /console/api/... (apiRequestRoute in
+ * packages/authorization/src/surface.ts). None for local development (APP_SURFACE unset or "all").
+ */
+export function apiForwardPrefix(source: Record<string, string | undefined> = process.env): string {
+  const surface = source.APP_SURFACE?.trim();
+  return surface === "garage" || surface === "console" ? `/${surface}` : "";
+}
+
 import type { NextConfig } from "next";
 import { withSentryConfig } from "@sentry/nextjs/config";
 
@@ -112,7 +122,7 @@ const nextConfig: NextConfig = {
   },
   async rewrites() {
     // beforeFiles: forwarded before any route here could match (this app has no /api routes left).
-    return { beforeFiles: [{ source: "/api/:path*", destination: `${apiOrigin()}/api/:path*` }], afterFiles: [], fallback: [] };
+    return { beforeFiles: [{ source: "/api/:path*", destination: `${apiOrigin()}${apiForwardPrefix()}/api/:path*` }], afterFiles: [], fallback: [] };
   },
   async headers() {
     return [

@@ -4,6 +4,7 @@ import { db } from "@bms-carvolf/core/server/db";
 import { logActivity } from "@bms-carvolf/core/server/audit";
 import { assertCan, ForbiddenError } from "@bms-carvolf/core/server/auth/session";
 import { backupFileName } from "@bms-carvolf/core/server/backup/service";
+import { surfaceRoute } from "@bms-carvolf/core/server/surface";
 
 /*
  * Settings → Backups → Download: the encrypted backup file, for the garage's own records. Needs
@@ -13,7 +14,7 @@ import { backupFileName } from "@bms-carvolf/core/server/backup/service";
 
 const UUID = /^[0-9a-f-]{36}$/i;
 
-export async function GET(_request: Request, { params }: { params: Promise<{ id: string }> }) {
+async function get(_request: Request, { params }: { params: Promise<{ id: string }> }) {
   let ctx;
   try {
     ctx = await assertCan("settings", "export");
@@ -48,3 +49,5 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
     },
   });
 }
+
+export const GET = surfaceRoute(get);

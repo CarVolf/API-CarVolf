@@ -1,6 +1,6 @@
 import "server-only";
 import { consoleApiEnabled } from "../../env";
-import { appSurface } from "@bms-carvolf/authorization/surface";
+import { currentSurface, surfaceRoute } from "../surface";
 import type { PlatformArea } from "@bms-carvolf/config/modules";
 import { isBearerRequest } from "../auth/bearer";
 import { recordSecurityEventSafely, withAuditClient } from "../auth/security-events";
@@ -42,7 +42,7 @@ const NOT_AN_ADMIN = "This account isn't a CarVolf Console admin.";
 
 /** For sign-in and the code step only: no session yet, so no token check. */
 export function publicConsoleRoute<P extends Params = Params>(handler: RouteHandler<P>): RouteHandler<P> {
-  return (request, route) => respond(request, "none", () => handler(request, route));
+  return surfaceRoute((request: Request, route: RouteContext<P>) => respond(request, "none", () => handler(request, route)));
 }
 
 /** Every other route: an active console admin behind a bearer token, with the route's area. */
@@ -50,7 +50,7 @@ export function consoleRoute<P extends Params = Params>(
   options: ConsoleRouteOptions,
   handler: (request: Request, ctx: PlatformContext, route: RouteContext<P>) => Promise<Response>,
 ): RouteHandler<P> {
-  return (request, route) =>
+  return surfaceRoute((request: Request, route: RouteContext<P>) =>
     respond(request, "user", async () => {
       // Cookies are never accepted here, so a browser can't be made to call the API (no CSRF).
       if (!isBearerRequest(request.headers)) throw new ApiError(401, "unauthenticated", "Sign in again.");
@@ -82,7 +82,7 @@ export function consoleRoute<P extends Params = Params>(
         });
       }
       return response;
-    });
+    }));
 }
 
 const UUID = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i;
@@ -94,7 +94,7 @@ export function routePattern(pathname: string): string {
 
 /** Whether this deployment serves the console API: switched on, and the console (or local development). */
 export function consoleApiServed(): boolean {
-  const surface = appSurface();
+  const surface = currentSurface();
   return consoleApiEnabled() && (surface === "console" || surface === "all");
 }
 

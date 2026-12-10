@@ -58,10 +58,12 @@ describe.skipIf(!url)("notifications (integration)", () => {
   const roleIds: Record<string, string> = {};
   let vehicleSeq = 0;
 
+  /** The bell's request, as the web app forwards it (the handlers read the session from next/headers). */
+  const bell = (path: string) => new Request(`http://localhost:6003${path}`);
   let actions: typeof import("@bms-carvolf/core/features/notifications/actions");
   type Feed = import("@bms-carvolf/core/features/notifications/bell").BellFeed;
-  const getFeed = async (): Promise<Feed> => (await (await import("@/app/api/notifications/feed/route")).GET()).json();
-  const getUnread = async (): Promise<number> => ((await (await (await import("@/app/api/notifications/route")).GET()).json()) as { unread: number }).unread;
+  const getFeed = async (): Promise<Feed> => (await (await import("@/app/api/notifications/feed/route")).GET(bell("/api/notifications/feed"))).json();
+  const getUnread = async (): Promise<number> => ((await (await (await import("@/app/api/notifications/route")).GET(bell("/api/notifications"))).json()) as { unread: number }).unread;
   let alerts: typeof import("@bms-carvolf/core/features/notifications/alerts");
 
   const accessOf = (roleKey: string): Access => ({
@@ -360,7 +362,7 @@ describe.skipIf(!url)("notifications (integration)", () => {
     expect(techFeed.items[0]!.href).toMatch(/^\/inventory\/parts\//);
     auth.ctx = null;
     // Signed out: the routes refuse instead of redirecting.
-    const res = await (await import("@/app/api/notifications/route")).GET();
+    const res = await (await import("@/app/api/notifications/route")).GET(bell("/api/notifications"));
     expect(res.status).toBe(403);
   });
 });

@@ -9,6 +9,7 @@ import { encryptSecret } from "@bms-carvolf/core/server/backup/crypto";
 import { DRIVE_SCOPES, DriveError, exchangeCode, readState, revoke } from "@bms-carvolf/core/server/backup/google-drive";
 import { DRIVE_STATE_COOKIE, type DriveResult } from "@bms-carvolf/core/features/backup/constants";
 import { log } from "@bms-carvolf/core/server/observability/logger";
+import { surfaceRoute } from "@bms-carvolf/core/server/surface";
 
 /*
  * Google sends the owner back here after the consent screen (Settings → Backups → Connect Google
@@ -28,7 +29,7 @@ function back(result: DriveResult) {
   return res;
 }
 
-export async function GET(request: NextRequest) {
+async function get(request: NextRequest) {
   if (!googleDriveEnabled()) return back("not_set_up");
   const params = request.nextUrl.searchParams;
   const state = params.get("state") ?? "";
@@ -69,3 +70,5 @@ export async function GET(request: NextRequest) {
     return back("failed");
   }
 }
+
+export const GET = surfaceRoute(get);

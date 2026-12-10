@@ -3,6 +3,7 @@ import { probeAuthSchema, type SchemaProbe } from "@bms-carvolf/database/health"
 import { db } from "@bms-carvolf/core/server/db";
 import { log } from "@bms-carvolf/core/server/observability/logger";
 import { version as packageVersion } from "../../../../package.json";
+import { surfaceRoute } from "@bms-carvolf/core/server/surface";
 
 /**
  * GET /api/health: liveness plus a database round trip, for uptime checks and load balancers.
@@ -36,7 +37,7 @@ async function checkDb(): Promise<{ db: "ok" | "down"; schema: SchemaProbe | "un
   }
 }
 
-export async function GET() {
+async function get() {
   await connection();
   const { db: dbStatus, schema } = await checkDb();
   const ok = dbStatus === "ok" && schema === "ok";
@@ -45,3 +46,5 @@ export async function GET() {
     { status: ok ? 200 : 503, headers: { "cache-control": "no-store" } },
   );
 }
+
+export const GET = surfaceRoute(get);

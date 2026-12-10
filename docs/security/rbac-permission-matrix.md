@@ -433,10 +433,24 @@ Same rights as the web's Create Job Card, Create Estimate and Create Counter Sal
 
 Creating requests have no `Idempotency-Key` yet (design section 8): the app disables Save while a request is in flight and never retries a create on its own. Tests: `tests/unit/mobile-api-create.test.ts`.
 
+### CarVolf-API: one deployment for both apps (not released; 10 Dec 2026)
+
+Every `/api/*` endpoint moved to `apps/carvolf-api`, which serves the garage and the console from one
+deployment (`APP_SURFACE=api`). G1 and G3 hold per request instead of per host:
+
+| | How |
+|---|---|
+| Which app a request is for | `src/proxy.ts` reads the path (`apiRequestRoute`, `packages/authorization/src/surface.ts`): the web apps forward under `/garage/api/...` or `/console/api/...`, the console mobile API is `/api/console/...`, anything else is garage. The proxy **always overwrites** `x-carvolf-surface`; a request without it (one that bypassed the proxy) gets 404 |
+| Separate auth | One Better Auth instance per surface (`authFor` in `packages/core/src/server/auth/auth.ts`), each with its own base secret (`BETTER_AUTH_SECRET` garage, `CONSOLE_BETTER_AUTH_SECRET` console, copies of the web deployments' values), cookie name, lifetime and sign-in refusal. The route wrappers run each handler as its surface (`packages/core/src/server/surface.ts`) |
+| No crossing | A garage token or cookie never opens a console route and the reverse; the console API answers 404 to garage requests (so it can't be reached through the garage web app's domain) and the mobile API to console requests |
+| Enforced by | guardrail `apps/carvolf-api/tests/guardrails/surface.test.ts` (every route wrapped; only `server/surface.ts` reads `appSurface()`); `tests/unit/proxy.test.ts`; integration test `tests/integration/single-deployment.test.ts` |
+
+`APP_SURFACE=garage` or `console` on CarVolf-API still serves one app only, as before (rollback).
+
 ### Console mobile API (released 8 Dec 2026; area reads, and approval and garage-status writes, added 9 Dec 2026)
 
 The CarVolf Console app (`com.carvolf.volfconsole`) signs in to `/api/console/v1`
-(`docs/architecture/console-mobile-api.md`). It is served by `apps/garage` on the console surface,
+(`docs/architecture/console-mobile-api.md`). It is served by `apps/carvolf-api` (before 10 Dec 2026, `apps/garage`) on the console surface,
 the code production runs today, so the API applies the console's current rules. No role, area or
 right changes: a request runs the same DAL and `assertPlatform` checks as the console's pages.
 

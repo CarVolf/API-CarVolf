@@ -1,6 +1,6 @@
 import { timingSafeEqual } from "node:crypto";
 import { archiveInspectionPhotos } from "@bms-carvolf/core/features/job-sheets/photo-archive";
-import { appSurface } from "@bms-carvolf/authorization/surface";
+import { currentSurface, surfaceRoute } from "@bms-carvolf/core/server/surface";
 
 /*
  * Daily job (vercel.json → crons): moves inspection photos of job cards completed more than
@@ -18,10 +18,12 @@ function authorised(request: Request): boolean {
   return given.length === expected.length && timingSafeEqual(given, expected);
 }
 
-export async function GET(request: Request) {
+async function get(request: Request) {
   if (!authorised(request)) return Response.json({ error: "Unauthorised" }, { status: 401 });
-  if (appSurface() === "console") return Response.json({ skipped: "Runs on the garage app." });
+  if (currentSurface() === "console") return Response.json({ skipped: "Runs on the garage app." });
   const result = await archiveInspectionPhotos();
   console.info("[photo-archive]", JSON.stringify(result));
   return Response.json(result, { status: result.failed ? 500 : 200 });
 }
+
+export const GET = surfaceRoute(get);
