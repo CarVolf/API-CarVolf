@@ -1,5 +1,6 @@
 import "server-only";
 import { revalidateTag, updateTag } from "next/cache";
+import { inRouteHandler } from "./surface";
 
 /*
  * Cache tags for garage reference data (docs/architecture/garage-backup-and-caching.md → Part 1).
@@ -7,9 +8,17 @@ import { revalidateTag, updateTag } from "next/cache";
  * entries. Every cached entry also carries the umbrella tag `garage:<id>`, which a restore or a
  * platform erase clears in one call.
  *
- * Server actions call `updateGarageTags` (read-your-own-writes). Route handlers and crons can't call
- * updateTag, so they call `expireGarageTags`.
+ * Clear tags with `clearCacheTag` / `updateGarageTags`: Next's updateTag (read-your-own-writes) works
+ * only in Server Actions and throws in a route handler, after the write has committed. Actions are
+ * shared with CarVolf-API's route handlers, so these pick: updateTag in an action, an immediate
+ * expiry (revalidateTag with expire 0) in a route handler. `expireGarageTags` always expires.
  */
+
+/** Clears one cache tag after a write, from a Server Action or a route handler alike. */
+export function clearCacheTag(tag: string): void {
+  if (inRouteHandler()) revalidateTag(tag, { expire: 0 });
+  else updateTag(tag);
+}
 
 export type GarageCacheArea = "settings" | "tax" | "services" | "bays" | "roles" | "part-catalog" | "plan";
 
@@ -33,10 +42,10 @@ export function garageCacheTags(garageId: string, area: GarageCacheArea): [strin
   return [garageAreaTag(garageId, area), garageTag(garageId)];
 }
 
-/** From a server action, after the transaction commits. No areas = everything for the garage. */
+/** After the transaction commits (a Server Action or a route handler). No areas = everything for the garage. */
 export function updateGarageTags(garageId: string, ...areas: GarageCacheArea[]) {
-  if (areas.length === 0) updateTag(garageTag(garageId));
-  for (const area of areas) updateTag(garageAreaTag(garageId, area));
+  if (areas.length === 0) clearCacheTag(garageTag(garageId));
+  for (const area of areas) clearCacheTag(garageAreaTag(garageId, area));
 }
 
 /** From a route handler or cron, after the transaction commits. No areas = everything for the garage. */

@@ -1,11 +1,11 @@
 import "server-only";
 import { eq, sql } from "drizzle-orm";
 import type { AnyPgColumn, PgTable } from "drizzle-orm/pg-core";
-import { updateTag } from "next/cache";
 import { db } from "../../../server/db";
 import type { Tx } from "../../../server/db/types";
 import { ForbiddenError, type PlatformContext } from "../../../server/auth/session";
 import { logPlatformActivity } from "../../../server/platform-audit";
+import { clearCacheTag } from "../../../server/cache-tags";
 import type { ActionResult } from "../../../lib/action";
 
 /** Cache tags read by the garage-side master readers (src/features/master/*). */
@@ -126,7 +126,7 @@ export async function saveMaster(ctx: PlatformContext, spec: SaveSpec): Promise<
   if ("missing" in outcome) return { ok: false, message: `This ${spec.noun} no longer exists.` };
   if ("fieldErrors" in outcome) return { ok: false, message: "Check the highlighted fields.", fieldErrors: outcome.fieldErrors };
   if ("unchanged" in outcome) return { ok: true, data: { id: outcome.unchanged }, message: "No changes to save." };
-  if (spec.tag) updateTag(spec.tag);
+  if (spec.tag) clearCacheTag(spec.tag);
   const capital = spec.noun.charAt(0).toUpperCase() + spec.noun.slice(1);
   return "updated" in outcome
     ? { ok: true, data: { id: outcome.updated }, message: `${capital} updated.` }
@@ -183,7 +183,7 @@ export async function deleteMaster(
     throw err;
   }
   if (typeof outcome === "string") return { ok: false, message: outcome };
-  if (spec.tag) updateTag(spec.tag);
+  if (spec.tag) clearCacheTag(spec.tag);
   return { ok: true, data: undefined, message: `Deleted ${outcome.label}.${outcome.overridden ? " Garage records keep their own copy of the name." : ""}` };
 }
 

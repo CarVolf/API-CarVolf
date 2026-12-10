@@ -14,6 +14,13 @@ import { apiRequestRoute, appSurface, isApiDeployment, parseSurface, SURFACE_HEA
  */
 
 const store = new AsyncLocalStorage<Surface>();
+/** Set while a route handler runs (withRequestSurface): Next's updateTag works only in Server Actions. */
+const routeHandler = new AsyncLocalStorage<true>();
+
+/** Whether this code runs inside a route handler (as opposed to a Server Action or a page render). */
+export function inRouteHandler(): boolean {
+  return routeHandler.getStore() === true;
+}
 
 export function currentSurface(): Surface {
   const surface = store.getStore();
@@ -59,7 +66,7 @@ export function withRequestSurface<R extends Request>(request: R, run: (served: 
   const surface = requestSurface(request.headers);
   if (!surface) return Promise.resolve(Response.json({ error: { code: "not_found", message: "Not found." } }, { status: 404, headers: { "Cache-Control": "no-store" } }));
   const served = servedRequest(request);
-  return runAsSurface(surface, () => run(served));
+  return routeHandler.run(true, () => runAsSurface(surface, () => run(served)));
 }
 
 /** A route handler that runs as its request's surface (for routes outside apiRoute/consoleRoute). */
