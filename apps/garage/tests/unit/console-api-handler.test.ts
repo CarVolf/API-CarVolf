@@ -20,7 +20,7 @@ const state = vi.hoisted(() => ({
 }));
 
 vi.mock("@bms-carvolf/core/env", () => ({ consoleApiEnabled: () => state.enabled }));
-vi.mock("@bms-carvolf/core/server/surface", () => ({ currentSurface: () => state.surface, withRequestSurface: (_request: Request, run: () => Promise<Response>) => run() }));
+vi.mock("@bms-carvolf/core/server/surface", () => ({ currentSurface: () => state.surface, surfaceRoute: <H>(handler: H) => handler }));
 vi.mock("@bms-carvolf/core/server/rate-limit", () => ({
   limitByUser: async () => (state.limited ? { allowed: false, retryAfter: 30 } : { allowed: true }),
   RATE_LIMITS: { consoleApiUser: {} },

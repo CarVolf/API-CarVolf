@@ -131,6 +131,12 @@ describe.skipIf(!url)("CarVolf-API: one deployment, two surfaces kept apart (int
     expect(rows.map((r) => r.app)).toEqual(["garage"]);
   });
 
+  it("records both sign-ins in the audit trail (security events are written as the request's surface)", async () => {
+    const events = await db.select({ event: schema.securityEvent.event, app: schema.securityEvent.app }).from(schema.securityEvent).where(eq(schema.securityEvent.userId, userId));
+    expect(events).toContainEqual({ event: "sign_in", app: "garage" });
+    expect(events).toContainEqual({ event: "sign_in_refused", app: "console" });
+  });
+
   it("serves the web apps' forwarded paths as the plain path (handlers see the URL the client sent)", async () => {
     // Better Auth matches /api/auth/... on the request URL, so the /garage prefix must be gone.
     const web = await send(routes.auth, { surface: "garage", path: "/garage/api/auth/sign-in/email", body: { email, password } });

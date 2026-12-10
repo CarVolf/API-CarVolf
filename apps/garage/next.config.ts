@@ -1,13 +1,3 @@
-/**
- * The path prefix /api/* is forwarded under, so CarVolf-API (one deployment for both apps) knows
- * whose request it is: /garage/api/... or /console/api/... (apiRequestRoute in
- * packages/authorization/src/surface.ts). None for local development (APP_SURFACE unset or "all").
- */
-export function apiForwardPrefix(source: Record<string, string | undefined> = process.env): string {
-  const surface = source.APP_SURFACE?.trim();
-  return surface === "garage" || surface === "console" ? `/${surface}` : "";
-}
-
 import type { NextConfig } from "next";
 import { withSentryConfig } from "@sentry/nextjs/config";
 
@@ -97,6 +87,20 @@ export function apiOrigin(source: Record<string, string | undefined> = process.e
   if (url.pathname !== "/" || url.search || url.hash) throw new Error("API_ORIGIN must be an origin only, like https://api.carvolf.com.");
   if (prod && url.protocol !== "https:" && url.hostname !== "localhost" && url.hostname !== "127.0.0.1") throw new Error("API_ORIGIN must be https:// in production.");
   return url.origin;
+}
+
+/**
+ * The path prefix /api/* is forwarded under, so CarVolf-API (one deployment for both apps) knows
+ * whose request it is: /garage/api/... or /console/api/... (apiRequestRoute in
+ * packages/authorization/src/surface.ts). Fixed at build time like API_ORIGIN, so a production build
+ * needs APP_SURFACE too: without it the console's requests would reach the API as the garage's.
+ * None for local development (APP_SURFACE unset or "all").
+ */
+export function apiForwardPrefix(source: Record<string, string | undefined> = process.env, prod = isProd && !isTypegen): string {
+  const surface = source.APP_SURFACE?.trim();
+  if (surface === "garage" || surface === "console") return `/${surface}`;
+  if (prod) throw new Error("APP_SURFACE must be garage or console for a production build: /api/* is forwarded under it (next.config.ts).");
+  return "";
 }
 
 const nextConfig: NextConfig = {

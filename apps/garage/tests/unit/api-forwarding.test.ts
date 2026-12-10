@@ -21,9 +21,12 @@ describe("API_ORIGIN for the /api/* forwarding", () => {
   });
 
   it("forwards under the app's own prefix, so the one API deployment knows whose request it is", () => {
-    expect(apiForwardPrefix({ APP_SURFACE: "garage" })).toBe("/garage");
-    expect(apiForwardPrefix({ APP_SURFACE: " console " })).toBe("/console");
-    expect(apiForwardPrefix({})).toBe("");
-    expect(apiForwardPrefix({ APP_SURFACE: "all" })).toBe("");
+    expect(apiForwardPrefix({ APP_SURFACE: "garage" }, false)).toBe("/garage");
+    expect(apiForwardPrefix({ APP_SURFACE: " console " }, false)).toBe("/console");
+    expect(apiForwardPrefix({}, false)).toBe("");
+    expect(apiForwardPrefix({ APP_SURFACE: "all" }, false)).toBe("");
+    expect(() => apiForwardPrefix({}, true)).toThrow(/APP_SURFACE/);
+    expect(() => apiForwardPrefix({ APP_SURFACE: "api" }, true)).toThrow(/APP_SURFACE/);
+    expect(apiForwardPrefix({ APP_SURFACE: "console" }, true)).toBe("/console");
   });
 });
