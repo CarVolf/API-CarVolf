@@ -1,9 +1,9 @@
 import { z } from "zod";
-import { fieldErrorsFrom } from "@/lib/action";
-import { publicConsoleRoute } from "@/server/api/console-handler";
-import { CHALLENGE_MAX, codeStep } from "@/server/api/console-auth";
-import { ApiError, ok, rateLimited, readJson } from "@/server/api/handler";
-import { limitByIp, RATE_LIMITS } from "@/server/rate-limit";
+import { fieldErrorsFrom } from "@bms-carvolf/core/lib/action";
+import { publicConsoleRoute } from "@bms-carvolf/core/server/api/console-handler";
+import { CHALLENGE_MAX, codeStep } from "@bms-carvolf/core/server/api/console-auth";
+import { ApiError, ok, rateLimited, readJson } from "@bms-carvolf/core/server/api/handler";
+import { limitByIp, RATE_LIMITS } from "@bms-carvolf/core/server/rate-limit";
 
 /** The challenge goes back into a cookie header, so only the characters a signed cookie value uses. */
 const challenge = z.string().min(1, "Sign in again.").max(CHALLENGE_MAX).regex(/^[A-Za-z0-9%._~-]+$/, "Sign in again.");

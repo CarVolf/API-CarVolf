@@ -4,7 +4,7 @@ import { useMemo, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { useNextStep } from "@/features/jobs/use-next-step";
+import { useNextStep } from "@bms-carvolf/core/features/jobs/use-next-step";
 import { AlertTriangle, Check, CircleAlert, Plus, Printer, Trash2, Undo2, X } from "lucide-react";
 import { StatusBadge } from "@/components/carvolf/status-badge";
 import { Button } from "@bms-carvolf/ui/button";
@@ -22,17 +22,17 @@ import {
   INSPECTION_TYPES,
   type InspectionAction,
   type InspectionCondition,
-} from "@/config/checklists";
-import { inspectionResult, priorityTag, type TagColor, markerColor } from "@/config/status";
+} from "@bms-carvolf/core/config/checklists";
+import { inspectionResult, priorityTag, type TagColor, markerColor } from "@bms-carvolf/core/config/status";
 import { RwrDialog } from "@/features/check-in/rwr-dialog";
 import { formatINR } from "@bms-carvolf/utils/format";
-import { formatQty, toMilli } from "@/lib/quantity";
+import { formatQty, toMilli } from "@bms-carvolf/core/lib/quantity";
 import { cn } from "@bms-carvolf/ui/utils";
-import { finishInspection, markInspectionRwr, saveInspection } from "./actions";
-import { planJobSheet, planSummary, type PlanPart } from "./plan";
-import { RESULTS, type InspectionItemInput, type InspectionResult, type InspectionType, type Priority } from "./schemas";
-import type { InspectionPartOption } from "./queries";
-import { NEW_TAB } from "@/lib/new-tab";
+import { finishInspection, markInspectionRwr, saveInspection } from "@bms-carvolf/core/features/inspections/actions";
+import { planJobSheet, planSummary, type PlanPart } from "@bms-carvolf/core/features/inspections/plan";
+import { RESULTS, type InspectionItemInput, type InspectionResult, type InspectionType, type Priority } from "@bms-carvolf/core/features/inspections/schemas";
+import type { InspectionPartOption } from "@bms-carvolf/core/features/inspections/queries";
+import { NEW_TAB } from "@bms-carvolf/core/lib/new-tab";
 
 export type ChecklistItem = {
   section: string;

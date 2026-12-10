@@ -10,13 +10,13 @@ import { DayLegend } from "@/features/attendance/day-badge";
 import { MonthCalendar } from "@/features/attendance/month-calendar";
 import { MonthSwitcher } from "@/features/attendance/month-switcher";
 import { LeaveBalanceCard, MonthSummaryCard } from "@/features/attendance/person-summary";
-import { attendanceStaff, calendarFor, leaveBalances } from "@/features/attendance/queries";
-import { dayIST, leaveDays, monthLabel, monthParam } from "@/features/attendance/rules";
+import { attendanceStaff, calendarFor, leaveBalances } from "@bms-carvolf/core/features/attendance/queries";
+import { dayIST, leaveDays, monthLabel, monthParam } from "@bms-carvolf/core/features/attendance/rules";
 import { StaffPicker } from "@/features/attendance/staff-picker";
-import { attendanceTabs } from "@/features/attendance/tabs";
+import { attendanceTabs } from "@bms-carvolf/core/features/attendance/tabs";
 import { personMonth } from "@/features/attendance/view";
 import { can } from "@bms-carvolf/authorization/access";
-import { requireModule } from "@/server/auth/session";
+import { requireModule } from "@bms-carvolf/core/server/auth/session";
 
 export const metadata: Metadata = { title: "Staff Calendar" };
 

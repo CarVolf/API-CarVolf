@@ -14,15 +14,15 @@ import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, Di
 import { Input } from "@bms-carvolf/ui/input";
 import { Presence } from "@bms-carvolf/ui/presence";
 import { Textarea } from "@bms-carvolf/ui/textarea";
-import { garageStatus } from "@/config/status";
-import { GARAGE_STATUSES } from "@/features/platform/garages/schemas";
-import { countOwnerRecipients, previewOwnerEmail, sendOwnerEmail } from "./actions";
-import { PRESETS } from "./defaults";
+import { garageStatus } from "@bms-carvolf/core/config/status";
+import { GARAGE_STATUSES } from "@bms-carvolf/core/features/platform/garages/schemas";
+import { countOwnerRecipients, previewOwnerEmail, sendOwnerEmail } from "@bms-carvolf/core/features/platform/owner-emails/actions";
+import { PRESETS } from "@bms-carvolf/core/features/platform/owner-emails/defaults";
 import { EmailAddressInput } from "./email-address-input";
 import { SignatureBox, type SavedSignature } from "./signature-box";
 import { AttachmentsBox } from "./attachments-box";
-import type { Attachment } from "./attachments";
-import { MAX_TYPED_EMAILS, OWNER_EMAIL_KIND_LABELS, peopleLabel, type OwnerEmailInput, type OwnerEmailKindKey } from "./schemas";
+import type { Attachment } from "@bms-carvolf/core/features/platform/owner-emails/attachments";
+import { MAX_TYPED_EMAILS, OWNER_EMAIL_KIND_LABELS, peopleLabel, type OwnerEmailInput, type OwnerEmailKindKey } from "@bms-carvolf/core/features/platform/owner-emails/schemas";
 
 type Garage = { id: string; name: string; code: string; status: string };
 type Plan = { id: string; name: string };

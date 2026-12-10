@@ -1,10 +1,10 @@
-import { apiRoute, ApiError, ok } from "@/server/api/handler";
-import { assertCan } from "@/server/auth/session";
+import { apiRoute, ApiError, ok } from "@bms-carvolf/core/server/api/handler";
+import { assertCan } from "@bms-carvolf/core/server/auth/session";
 import { can } from "@bms-carvolf/authorization/access";
-import { idFromPath } from "@/features/job-sheets/api";
-import { getJobSummary } from "@/features/jobs/queries";
-import { CLOSED_STAGES } from "@/features/jobs/service";
-import { lineCatalogue } from "@/features/estimates/queries";
+import { idFromPath } from "@bms-carvolf/core/features/job-sheets/api";
+import { getJobSummary } from "@bms-carvolf/core/features/jobs/queries";
+import { CLOSED_STAGES } from "@bms-carvolf/core/features/jobs/service";
+import { lineCatalogue } from "@bms-carvolf/core/features/estimates/queries";
 
 /**
  * GET /api/v1/options/estimate?jobId=: the line catalogue Create Estimate offers for that job:

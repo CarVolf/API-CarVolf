@@ -1,7 +1,7 @@
-import { apiRoute, ApiError, fromAction, readJson } from "@/server/api/handler";
-import { assertCan } from "@/server/auth/session";
-import { scanBody } from "@/features/delivery/api";
-import { verifyScanAction } from "@/features/delivery/actions";
+import { apiRoute, ApiError, fromAction, readJson } from "@bms-carvolf/core/server/api/handler";
+import { assertCan } from "@bms-carvolf/core/server/auth/session";
+import { scanBody } from "@bms-carvolf/core/features/delivery/api";
+import { verifyScanAction } from "@bms-carvolf/core/features/delivery/actions";
 
 /**
  * POST /api/v1/gate-passes/verify-scan with { "token": "…" }: release the vehicle on the scanned QR.

@@ -12,9 +12,9 @@ import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetT
 import { FormField } from "@/components/forms/form-field";
 import { useUnsavedChanges } from "@/components/forms/use-unsaved-changes";
 import { FormCombobox, FormDatePicker, FormSelect } from "@/components/forms/fields";
-import { createStaff, updateStaff } from "./actions";
-import type { StaffFormOptions } from "./queries";
-import { EMPLOYMENT_TYPE_LABELS, EMPLOYMENT_TYPES, STAFF_STATUS_LABELS, STAFF_STATUSES, staffSchema, type LoginLink, type StaffInput } from "./schemas";
+import { createStaff, updateStaff } from "@bms-carvolf/core/features/staff/actions";
+import type { StaffFormOptions } from "@bms-carvolf/core/features/staff/queries";
+import { EMPLOYMENT_TYPE_LABELS, EMPLOYMENT_TYPES, STAFF_STATUS_LABELS, STAFF_STATUSES, staffSchema, type LoginLink, type StaffInput } from "@bms-carvolf/core/features/staff/schemas";
 
 export type StaffFormRights = {
   /** Staff settings right: salary, role changes, login access. */

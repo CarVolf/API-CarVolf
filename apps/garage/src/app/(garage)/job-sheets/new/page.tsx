@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
 import { PageHeader } from "@/components/layout/page-header";
-import { getVehicleOption } from "@/features/check-in/queries";
-import { lineCatalogue } from "@/features/estimates/queries";
-import { staffOptions } from "@/features/inspections/queries";
+import { getVehicleOption } from "@bms-carvolf/core/features/check-in/queries";
+import { lineCatalogue } from "@bms-carvolf/core/features/estimates/queries";
+import { staffOptions } from "@bms-carvolf/core/features/inspections/queries";
 import { CreateServiceOrderForm } from "@/features/job-sheets/create-service-order-form";
 import { can, hasFeature } from "@bms-carvolf/authorization/access";
-import { requireModule } from "@/server/auth/session";
+import { requireModule } from "@bms-carvolf/core/server/auth/session";
 
 export const metadata: Metadata = { title: "Create Job Card" };
 

@@ -5,20 +5,20 @@ import { connection } from "next/server";
 import { DetailList } from "@/components/layout/detail-list";
 import { PageHeader } from "@/components/layout/page-header";
 import { Card, CardContent, CardHeader, CardTitle } from "@bms-carvolf/ui/card";
-import { RWR_REASONS } from "@/config/checklists";
-import { CLOSED_STAGES } from "@/features/jobs/service";
+import { RWR_REASONS } from "@bms-carvolf/core/config/checklists";
+import { CLOSED_STAGES } from "@bms-carvolf/core/features/jobs/service";
 import { JobStrip } from "@/features/jobs/job-strip";
 import { EstimateDecisionButtons, EstimateHeaderActions } from "@/features/estimates/estimate-actions";
 import { EstimateLines } from "@/features/estimates/estimate-lines";
-import { getEstimate, issuerGstin } from "@/features/estimates/queries";
-import { bucketsOf, displayStatus, estimateLabel, isInterState, savedTotals } from "@/features/estimates/schemas";
+import { getEstimate, issuerGstin } from "@bms-carvolf/core/features/estimates/queries";
+import { bucketsOf, displayStatus, estimateLabel, isInterState, savedTotals } from "@bms-carvolf/core/features/estimates/schemas";
 import { EstimateStatusBadge } from "@/features/estimates/status-badge";
-import { getDocumentSettings } from "@/features/settings/settings-store";
+import { getDocumentSettings } from "@bms-carvolf/core/features/settings/settings-store";
 import { can } from "@bms-carvolf/authorization/access";
 import { formatDate, formatDateTime, formatINR, formatRelativeDate } from "@bms-carvolf/utils/format";
 import { SuperAdminDeleteButton } from "@/features/platform/support/erase-ui";
-import { requireModule } from "@/server/auth/session";
-import { NEW_TAB } from "@/lib/new-tab";
+import { requireModule } from "@bms-carvolf/core/server/auth/session";
+import { NEW_TAB } from "@bms-carvolf/core/lib/new-tab";
 
 export const metadata: Metadata = { title: "Estimate" };
 

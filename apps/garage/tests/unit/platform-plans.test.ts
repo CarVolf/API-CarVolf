@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { ALWAYS_ON } from "@bms-carvolf/config/modules";
-import { addonSchema, discountedYearlyInput, matchingYearlyDiscount, normalisePlanModules, paiseToInput, parseSubscriptionFilters, planFormSchema, planSchema, subscriptionMrr, type PlanInput } from "@/features/platform/plans/schemas";
+import { addonSchema, discountedYearlyInput, matchingYearlyDiscount, normalisePlanModules, paiseToInput, parseSubscriptionFilters, planFormSchema, planSchema, subscriptionMrr, type PlanInput } from "@bms-carvolf/core/features/platform/plans/schemas";
 
 const form = (over: Partial<PlanInput> = {}): PlanInput => ({
   code: "Growth",

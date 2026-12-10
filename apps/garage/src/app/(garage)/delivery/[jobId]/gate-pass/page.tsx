@@ -6,14 +6,14 @@ import { notFound } from "next/navigation";
 import { PageHeader } from "@/components/layout/page-header";
 import { PrintButton } from "@/components/layout/print-button";
 
-import { gateScanPath } from "@/features/delivery/otp";
-import { getGatePassForPrint } from "@/features/delivery/queries";
-import { ID_PROOF_LABELS, RELATION_LABELS } from "@/features/delivery/schemas";
-import { qrSvg } from "@/features/vehicles/qr";
-import { garageAppUrl } from "@/env";
+import { gateScanPath } from "@bms-carvolf/core/features/delivery/otp";
+import { getGatePassForPrint } from "@bms-carvolf/core/features/delivery/queries";
+import { ID_PROOF_LABELS, RELATION_LABELS } from "@bms-carvolf/core/features/delivery/schemas";
+import { qrSvg } from "@bms-carvolf/core/features/vehicles/qr";
+import { garageAppUrl } from "@bms-carvolf/core/env";
 import { formatDateTime, formatKm } from "@bms-carvolf/utils/format";
-import { formatMobile } from "@/lib/validation";
-import { requireModule } from "@/server/auth/session";
+import { formatMobile } from "@bms-carvolf/core/lib/validation";
+import { requireModule } from "@bms-carvolf/core/server/auth/session";
 
 export const metadata: Metadata = { title: "Print Gate Pass" };
 

@@ -12,9 +12,9 @@ import type { InventorySeed } from "./lib/masters";
 
 async function main() {
   const { and, eq } = await import("drizzle-orm");
-  const { db } = await import("@/server/db");
+  const { db } = await import("@bms-carvolf/core/server/db");
   const s = await import("@bms-carvolf/database/schema");
-  const { auth } = await import("@/server/auth/auth");
+  const { auth } = await import("@bms-carvolf/core/server/auth/auth");
   const { ROLE_TEMPLATES } = await import("@bms-carvolf/config/role-templates");
   const { loadMasters, loadSeedFile } = await import("./lib/masters");
 
@@ -135,7 +135,7 @@ async function main() {
     .onConflictDoNothing();
 
   // Demo inventory: parts with compatibility, opening stock through the stock service, suppliers.
-  const { adjustStock } = await import("@/server/inventory/stock");
+  const { adjustStock } = await import("@bms-carvolf/core/server/inventory/stock");
   const categoryRows = await db.select({ id: s.partCategoryMaster.id, name: s.partCategoryMaster.name }).from(s.partCategoryMaster);
   const brandRows = await db.select({ id: s.partBrandMaster.id, name: s.partBrandMaster.name }).from(s.partBrandMaster);
   const modelRows = await db.select({ id: s.vehicleModel.id, name: s.vehicleModel.name }).from(s.vehicleModel);

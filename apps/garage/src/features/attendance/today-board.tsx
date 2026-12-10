@@ -10,10 +10,10 @@ import { PresenceFor } from "@bms-carvolf/ui/presence-for";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@bms-carvolf/ui/table";
 import { ScrollRegion } from "@bms-carvolf/ui/scroll-region";
 import { EmptyState } from "@/components/layout/empty-state";
-import { checkInStaff, checkOutStaff } from "./actions";
+import { checkInStaff, checkOutStaff } from "@bms-carvolf/core/features/attendance/actions";
 import { DayBadge } from "./day-badge";
 import { MarkDayDialog, type MarkTarget } from "./mark-dialog";
-import type { DayKind } from "./rules";
+import type { DayKind } from "@bms-carvolf/core/features/attendance/rules";
 
 export type TodayRow = {
   staffId: string;

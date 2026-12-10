@@ -1,8 +1,8 @@
-import { partsForExport, STOCK_FILTERS } from "@/features/inventory/parts/queries";
-import { fitsLabel, stockStatusOf } from "@/features/inventory/parts/stock-helpers";
-import { stockStatus } from "@/config/status";
-import { formatQty } from "@/lib/quantity";
-import { exportCsv, param } from "@/server/export";
+import { partsForExport, STOCK_FILTERS } from "@bms-carvolf/core/features/inventory/parts/queries";
+import { fitsLabel, stockStatusOf } from "@bms-carvolf/core/features/inventory/parts/stock-helpers";
+import { stockStatus } from "@bms-carvolf/core/config/status";
+import { formatQty } from "@bms-carvolf/core/lib/quantity";
+import { exportCsv, param } from "@bms-carvolf/core/server/export";
 
 const rupees = (paise: number | null) => (paise == null ? "" : (paise / 100).toFixed(2));
 

@@ -4,7 +4,7 @@ import { Check, Circle, SkipForward, Undo2 } from "lucide-react";
 import { Button } from "@bms-carvolf/ui/button";
 import { formatDuration } from "@bms-carvolf/utils/format";
 import { cn } from "@bms-carvolf/ui/utils";
-import { updateTask } from "./actions";
+import { updateTask } from "@bms-carvolf/core/features/job-sheets/actions";
 import { useSheetAction } from "./sheet-actions";
 
 export type TaskItem = { id: string; title: string; action: string | null; status: "pending" | "in_progress" | "done" | "skipped"; estimatedMinutes: number | null };

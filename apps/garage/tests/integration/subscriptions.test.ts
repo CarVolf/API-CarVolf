@@ -4,10 +4,10 @@ import { drizzle } from "drizzle-orm/node-postgres";
 import { and, asc, eq, inArray, like } from "drizzle-orm";
 import { Pool } from "pg";
 import * as schema from "@bms-carvolf/database/schema";
-import type { Db } from "@/server/db";
-import type { GarageContext, PlatformContext } from "@/server/auth/session";
-import { provisionSchema } from "@/features/platform/garages/schemas";
-import type { LoginDirectory } from "@/features/platform/provision";
+import type { Db } from "@bms-carvolf/core/server/db";
+import type { GarageContext, PlatformContext } from "@bms-carvolf/core/server/auth/session";
+import { provisionSchema } from "@bms-carvolf/core/features/platform/garages/schemas";
+import type { LoginDirectory } from "@bms-carvolf/core/features/platform/provision";
 
 const url = process.env.TEST_DATABASE_URL;
 
@@ -23,7 +23,7 @@ describe.skipIf(!url)("subscriptions (integration)", () => {
   let big = "";
   let garageId = "";
   let stateId = "";
-  let subs: typeof import("@/features/platform/subscriptions");
+  let subs: typeof import("@bms-carvolf/core/features/platform/subscriptions");
 
   const directory: LoginDirectory = {
     async findByEmail(email) {
@@ -46,8 +46,8 @@ describe.skipIf(!url)("subscriptions (integration)", () => {
   };
 
   beforeAll(async () => {
-    subs = await import("@/features/platform/subscriptions");
-    const { createGarage } = await import("@/features/platform/provision");
+    subs = await import("@bms-carvolf/core/features/platform/subscriptions");
+    const { createGarage } = await import("@bms-carvolf/core/features/platform/provision");
     await db.insert(schema.user).values({ id: adminId, name: "CarVolf Admin", email: `${adminId}@example.test` });
     ctx = {
       user: { id: adminId, name: "CarVolf Admin", email: `${adminId}@example.test` },
@@ -145,7 +145,7 @@ describe.skipIf(!url)("subscriptions (integration)", () => {
     expect((await live()).live[0]!.planId).toBe(small); // nothing changes until CarVolf acts
 
     // Approved through the console's approvals flow, which calls changePlan for plan requests.
-    const { approveChangeRequest } = await import("@/features/platform/approvals/service");
+    const { approveChangeRequest } = await import("@bms-carvolf/core/features/platform/approvals/service");
     await db.transaction((tx) =>
       approveChangeRequest(tx, ctx, pending[0]!.id, {
         note: "Paid by bank transfer",

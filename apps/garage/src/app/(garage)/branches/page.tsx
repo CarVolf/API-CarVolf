@@ -7,12 +7,12 @@ import { PageTabs } from "@/components/layout/page-tabs";
 import { StatusBadge } from "@/components/carvolf/status-badge";
 import { Card } from "@bms-carvolf/ui/card";
 import { AddBranchButton } from "@/features/branches/add-branch-button";
-import { listBranches } from "@/features/branches/queries";
-import { getLocationOptions } from "@/features/master/locations";
+import { listBranches } from "@bms-carvolf/core/features/branches/queries";
+import { getLocationOptions } from "@bms-carvolf/core/features/master/locations";
 import { can } from "@bms-carvolf/authorization/access";
-import { formatMobile } from "@/lib/validation";
-import { requireModule } from "@/server/auth/session";
-import { markerColor, recordStatus } from "@/config/status";
+import { formatMobile } from "@bms-carvolf/core/lib/validation";
+import { requireModule } from "@bms-carvolf/core/server/auth/session";
+import { markerColor, recordStatus } from "@bms-carvolf/core/config/status";
 
 export const metadata: Metadata = { title: "Branches" };
 

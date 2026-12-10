@@ -12,14 +12,14 @@ import { FormSelect } from "@/components/forms/fields";
 import { Button } from "@bms-carvolf/ui/button";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@bms-carvolf/ui/dialog";
 import { Textarea } from "@bms-carvolf/ui/textarea";
-import { RWR_REASONS } from "@/config/checklists";
-import type { ActionResult } from "@/lib/action";
-import { forceCloseSheet, markCompletedWithoutQc, markWorkComplete, pauseWork, reopenSheet, resumeWork, returnWithoutRepairFromSheet, startWork } from "./actions";
-import { reasonSchema, reopenSchema, rwrSchema, type ReasonInput, type ReopenInput, type RwrInput, type WoStatus } from "./schemas";
+import { RWR_REASONS } from "@bms-carvolf/core/config/checklists";
+import type { ActionResult } from "@bms-carvolf/core/lib/action";
+import { forceCloseSheet, markCompletedWithoutQc, markWorkComplete, pauseWork, reopenSheet, resumeWork, returnWithoutRepairFromSheet, startWork } from "@bms-carvolf/core/features/job-sheets/actions";
+import { reasonSchema, reopenSchema, rwrSchema, type ReasonInput, type ReopenInput, type RwrInput, type WoStatus } from "@bms-carvolf/core/features/job-sheets/schemas";
 import { ReopenReasonFields } from "./reopen-reason-fields";
 import { Presence } from "@bms-carvolf/ui/presence";
-import { NEW_TAB } from "@/lib/new-tab";
-import { useNextStep } from "@/features/jobs/use-next-step";
+import { NEW_TAB } from "@bms-carvolf/core/lib/new-tab";
+import { useNextStep } from "@bms-carvolf/core/features/jobs/use-next-step";
 
 const RWR_OPTIONS = Object.entries(RWR_REASONS).map(([value, label]) => ({ value, label }));
 

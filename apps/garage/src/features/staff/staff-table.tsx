@@ -6,12 +6,12 @@ import { Users } from "lucide-react";
 import { StatusBadge } from "@/components/carvolf/status-badge";
 import { columnHelper, DataTable, type Columns } from "@/components/data-table/data-table";
 import { EmptyState } from "@/components/layout/empty-state";
-import { formatMobile } from "@/lib/validation";
-import type { StaffRow } from "./queries";
-import { loginState, markerColor, recordStatus } from "@/config/status";
+import { formatMobile } from "@bms-carvolf/core/lib/validation";
+import type { StaffRow } from "@bms-carvolf/core/features/staff/queries";
+import { loginState, markerColor, recordStatus } from "@bms-carvolf/core/config/status";
 import { ClearFiltersButton } from "@/components/data-table/clear-filters";
 import { DeleteDialog, RowActions } from "@/features/platform/masters/ui-kit";
-import { deleteStaff } from "./actions";
+import { deleteStaff } from "@bms-carvolf/core/features/staff/actions";
 
 const col = columnHelper<StaffRow>();
 

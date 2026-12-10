@@ -1,6 +1,6 @@
 import { toNextJsHandler } from "better-auth/next-js";
-import { auth } from "@/server/auth/auth";
-import { withoutSessionToken } from "@/server/auth/bearer";
+import { auth } from "@bms-carvolf/core/server/auth/auth";
+import { withoutSessionToken } from "@bms-carvolf/core/server/auth/bearer";
 
 const handler = toNextJsHandler(auth);
 

@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
-import { visibleReports } from "@/features/reports/reports";
-import { requireModule } from "@/server/auth/session";
+import { visibleReports } from "@bms-carvolf/core/features/reports/reports";
+import { requireModule } from "@bms-carvolf/core/server/auth/session";
 
 /** /reports opens the first report this person can see. */
 export default async function ReportsPage() {

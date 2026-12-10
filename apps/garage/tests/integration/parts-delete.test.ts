@@ -12,7 +12,7 @@ import * as schema from "@bms-carvolf/database/schema";
 const url = process.env.TEST_DATABASE_URL;
 
 const h = vi.hoisted(() => ({ ctx: null as unknown }));
-vi.mock("@/server/auth/session", () => {
+vi.mock("@bms-carvolf/core/server/auth/session", () => {
   class ForbiddenError extends Error {}
   const can = async (module: string, right: string) => {
     const c = h.ctx as { access?: { permissions: Record<string, string[]> } };
@@ -34,7 +34,7 @@ describe.skipIf(!url)("parts delete (integration)", () => {
   let poId = "";
   const ids: Record<string, string> = {};
 
-  let actions: typeof import("@/features/inventory/parts/actions");
+  let actions: typeof import("@bms-carvolf/core/features/inventory/parts/actions");
 
   const asGarage = (rights: string[]) => {
     h.ctx = {
@@ -106,7 +106,7 @@ describe.skipIf(!url)("parts delete (integration)", () => {
       taxableAmount: 50000,
       total: 50000,
     });
-    actions = await import("@/features/inventory/parts/actions");
+    actions = await import("@bms-carvolf/core/features/inventory/parts/actions");
   });
 
   afterAll(async () => {

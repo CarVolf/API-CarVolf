@@ -11,12 +11,12 @@ import { Input } from "@bms-carvolf/ui/input";
 import { Textarea } from "@bms-carvolf/ui/textarea";
 import { FormField } from "@/components/forms/form-field";
 import { FormCombobox, SelectInput } from "@/components/forms/fields";
-import { formatQty, isPositiveQty } from "@/lib/quantity";
+import { formatQty, isPositiveQty } from "@bms-carvolf/core/lib/quantity";
 import { cn } from "@bms-carvolf/ui/utils";
-import { adjustPartStock } from "./actions";
-import type { AdjustablePart } from "./queries";
-import { ADJUST_REASONS, adjustStockSchema, STOCK_REASON_LABELS, type AdjustStockInput } from "./schemas";
-import { availableOf } from "./stock-helpers";
+import { adjustPartStock } from "@bms-carvolf/core/features/inventory/parts/actions";
+import type { AdjustablePart } from "@bms-carvolf/core/features/inventory/parts/queries";
+import { ADJUST_REASONS, adjustStockSchema, STOCK_REASON_LABELS, type AdjustStockInput } from "@bms-carvolf/core/features/inventory/parts/schemas";
+import { availableOf } from "@bms-carvolf/core/features/inventory/parts/stock-helpers";
 
 type Props = {
   open: boolean;

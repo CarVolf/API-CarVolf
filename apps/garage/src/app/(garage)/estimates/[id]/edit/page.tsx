@@ -1,15 +1,15 @@
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { PageHeader } from "@/components/layout/page-header";
-import { CLOSED_STAGES } from "@/features/jobs/service";
+import { CLOSED_STAGES } from "@bms-carvolf/core/features/jobs/service";
 import { JobStrip } from "@/features/jobs/job-strip";
 import { EstimateForm } from "@/features/estimates/estimate-form";
-import { estimateToInput } from "@/features/estimates/form-defaults";
-import { estimateFormOptions, getEstimate, issuerGstin } from "@/features/estimates/queries";
-import { editCreatesVersion, estimateLabel, isInterState } from "@/features/estimates/schemas";
-import { getDocumentSettings } from "@/features/settings/settings-store";
+import { estimateToInput } from "@bms-carvolf/core/features/estimates/form-defaults";
+import { estimateFormOptions, getEstimate, issuerGstin } from "@bms-carvolf/core/features/estimates/queries";
+import { editCreatesVersion, estimateLabel, isInterState } from "@bms-carvolf/core/features/estimates/schemas";
+import { getDocumentSettings } from "@bms-carvolf/core/features/settings/settings-store";
 import { can } from "@bms-carvolf/authorization/access";
-import { requireModule } from "@/server/auth/session";
+import { requireModule } from "@bms-carvolf/core/server/auth/session";
 
 export const metadata: Metadata = { title: "Edit Estimate" };
 

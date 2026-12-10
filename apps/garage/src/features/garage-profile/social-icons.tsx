@@ -1,5 +1,5 @@
 import { MapPin } from "lucide-react";
-import type { SocialKey } from "./schemas";
+import type { SocialKey } from "@bms-carvolf/core/features/garage-profile/schemas";
 
 /*
  * Social site marks for the profile's Social Media row. Drawn inline (24×24, currentColor) so the

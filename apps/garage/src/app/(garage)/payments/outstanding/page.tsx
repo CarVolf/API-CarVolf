@@ -10,13 +10,13 @@ import { PageHeader } from "@/components/layout/page-header";
 import { StatCard } from "@/components/layout/stat-card";
 import { Card } from "@bms-carvolf/ui/card";
 import { OutstandingTable } from "@/features/payments/outstanding-table";
-import { AGE_BUCKET_LABELS, AGE_BUCKETS } from "@/features/payments/periods";
-import { listOutstanding, OUTSTANDING_SORT } from "@/features/payments/queries";
-import { REMIND_NOTE_ID } from "@/features/payments/schemas";
+import { AGE_BUCKET_LABELS, AGE_BUCKETS } from "@bms-carvolf/core/features/payments/periods";
+import { listOutstanding, OUTSTANDING_SORT } from "@bms-carvolf/core/features/payments/queries";
+import { REMIND_NOTE_ID } from "@bms-carvolf/core/features/payments/schemas";
 import { can } from "@bms-carvolf/authorization/access";
 import { formatINR, formatNumber } from "@bms-carvolf/utils/format";
-import { parseListParams } from "@/lib/list-params";
-import { requireModule, type GarageContext } from "@/server/auth/session";
+import { parseListParams } from "@bms-carvolf/core/lib/list-params";
+import { requireModule, type GarageContext } from "@bms-carvolf/core/server/auth/session";
 
 export const metadata: Metadata = { title: "Outstandings" };
 

@@ -19,14 +19,14 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSepara
 import { Input } from "@bms-carvolf/ui/input";
 import { PLATFORM_AREAS, type PlatformArea } from "@bms-carvolf/config/modules";
 import { formatDate } from "@bms-carvolf/utils/format";
-import { formatMobile } from "@/lib/validation";
-import { inviteAdmin, resendAdminInvite, setAdminStatus, updateAdmin } from "./actions";
+import { formatMobile } from "@bms-carvolf/core/lib/validation";
+import { inviteAdmin, resendAdminInvite, setAdminStatus, updateAdmin } from "@bms-carvolf/core/features/platform/admins/actions";
 import { ResetMfaDialog } from "./reset-mfa-dialog";
 import { PersonalFields } from "@/features/account/profile-forms";
-import { GENDERS } from "@/features/account/schemas";
-import type { AdminFormOptions, AdminRow } from "./queries";
-import { ADMIN_ROLE_LABELS, ADMIN_ROLES, AREA_LABELS, inviteAdminSchema, updateAdminSchema, type InviteAdminInput, type InviteLink, type UpdateAdminInput } from "./schemas";
-import { recordStatus, markerColor } from "@/config/status";
+import { GENDERS } from "@bms-carvolf/core/features/account/schemas";
+import type { AdminFormOptions, AdminRow } from "@bms-carvolf/core/features/platform/admins/queries";
+import { ADMIN_ROLE_LABELS, ADMIN_ROLES, AREA_LABELS, inviteAdminSchema, updateAdminSchema, type InviteAdminInput, type InviteLink, type UpdateAdminInput } from "@bms-carvolf/core/features/platform/admins/schemas";
+import { recordStatus, markerColor } from "@bms-carvolf/core/config/status";
 import { ClearFiltersButton } from "@/components/data-table/clear-filters";
 
 const ROLE_OPTIONS = ADMIN_ROLES.map((r) => ({ value: r, label: ADMIN_ROLE_LABELS[r] }));

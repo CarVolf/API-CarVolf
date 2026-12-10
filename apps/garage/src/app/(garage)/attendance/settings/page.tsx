@@ -4,11 +4,11 @@ import { PageHeader } from "@/components/layout/page-header";
 import { PageTabs } from "@/components/layout/page-tabs";
 import { HolidaysCard } from "@/features/attendance/holidays-card";
 import { QrCard } from "@/features/attendance/qr-card";
-import { getAttendanceSettings, listHolidays } from "@/features/attendance/queries";
-import { dayIST } from "@/features/attendance/rules";
+import { getAttendanceSettings, listHolidays } from "@bms-carvolf/core/features/attendance/queries";
+import { dayIST } from "@bms-carvolf/core/features/attendance/rules";
 import { AttendanceSettingsForm } from "@/features/attendance/settings-form";
-import { attendanceTabs } from "@/features/attendance/tabs";
-import { requireModule } from "@/server/auth/session";
+import { attendanceTabs } from "@bms-carvolf/core/features/attendance/tabs";
+import { requireModule } from "@bms-carvolf/core/server/auth/session";
 
 export const metadata: Metadata = { title: "Attendance Settings" };
 

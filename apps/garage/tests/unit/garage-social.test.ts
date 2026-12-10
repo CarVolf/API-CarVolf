@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { garageProfileSchema, socialHandle } from "@/features/garage-profile/schemas";
+import { garageProfileSchema, socialHandle } from "@bms-carvolf/core/features/garage-profile/schemas";
 
 const social = garageProfileSchema.shape.social;
 

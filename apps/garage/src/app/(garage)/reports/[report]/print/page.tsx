@@ -5,14 +5,14 @@ import { DocumentHeader, DocumentSheet, DocumentStyles } from "@/components/docu
 import { PageHeader } from "@/components/layout/page-header";
 import { PrintButton } from "@/components/layout/print-button";
 import { formatDate, formatDateTime, formatDuration, formatINR, formatNumber } from "@bms-carvolf/utils/format";
-import { loadReport, REPORT_SCREEN_ROWS, reportSetup, type LoadedReport } from "@/features/reports/load";
+import { loadReport, REPORT_SCREEN_ROWS, reportSetup, type LoadedReport } from "@bms-carvolf/core/features/reports/load";
 import { methodLabel } from "@/features/reports/report-view";
-import { GSTR1_SECTIONS, sectionRows, type GstReport, type InvoiceRow, type TaxFigures } from "@/features/reports/gstr1";
-import { canReport, isReportKey, reportDef, TURNAROUND_BUCKETS } from "@/features/reports/reports";
-import { formatRateBp } from "@/features/settings/settings-schemas";
-import { formatQty } from "@/lib/quantity";
-import { letterhead } from "@/server/documents/letterhead";
-import { requireModule } from "@/server/auth/session";
+import { GSTR1_SECTIONS, sectionRows, type GstReport, type InvoiceRow, type TaxFigures } from "@bms-carvolf/core/features/reports/gstr1";
+import { canReport, isReportKey, reportDef, TURNAROUND_BUCKETS } from "@bms-carvolf/core/features/reports/reports";
+import { formatRateBp } from "@bms-carvolf/core/features/settings/settings-schemas";
+import { formatQty } from "@bms-carvolf/core/lib/quantity";
+import { letterhead } from "@bms-carvolf/core/server/documents/letterhead";
+import { requireModule } from "@bms-carvolf/core/server/auth/session";
 
 export const metadata: Metadata = { title: "Print Report" };
 

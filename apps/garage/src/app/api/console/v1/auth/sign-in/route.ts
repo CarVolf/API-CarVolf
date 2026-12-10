@@ -1,9 +1,9 @@
 import { z } from "zod";
-import { fieldErrorsFrom } from "@/lib/action";
-import { publicConsoleRoute } from "@/server/api/console-handler";
-import { passwordStep } from "@/server/api/console-auth";
-import { ApiError, ok, rateLimited, readJson } from "@/server/api/handler";
-import { limitByIp, RATE_LIMITS } from "@/server/rate-limit";
+import { fieldErrorsFrom } from "@bms-carvolf/core/lib/action";
+import { publicConsoleRoute } from "@bms-carvolf/core/server/api/console-handler";
+import { passwordStep } from "@bms-carvolf/core/server/api/console-auth";
+import { ApiError, ok, rateLimited, readJson } from "@bms-carvolf/core/server/api/handler";
+import { limitByIp, RATE_LIMITS } from "@bms-carvolf/core/server/rate-limit";
 
 const schema = z.object({
   email: z.email("Enter your email address.").trim().toLowerCase().max(254),

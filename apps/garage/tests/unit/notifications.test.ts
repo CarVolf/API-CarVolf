@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { roleTemplate } from "@bms-carvolf/config/role-templates";
-import { DEFAULT_ALERT_SETTINGS, parseAlertSettings } from "@/features/settings/settings-schemas";
+import { DEFAULT_ALERT_SETTINGS, parseAlertSettings } from "@bms-carvolf/core/features/settings/settings-schemas";
 import {
   crossedReorderLevel,
   notificationHref,
@@ -9,7 +9,7 @@ import {
   selectRecipients,
   unreadLabel,
   type RecipientCandidate,
-} from "@/features/notifications/rules";
+} from "@bms-carvolf/core/features/notifications/rules";
 
 const perms = (key: string) => roleTemplate(key)!.permissions;
 const person = (userId: string, roleKey: string, branchIds: string[] = []): RecipientCandidate => ({ userId, roleKey, permissions: perms(roleKey), branchIds });

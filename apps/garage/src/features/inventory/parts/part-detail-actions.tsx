@@ -6,11 +6,11 @@ import { toast } from "sonner";
 import { Pencil, SlidersHorizontal, Trash2 } from "lucide-react";
 import { Button } from "@bms-carvolf/ui/button";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@bms-carvolf/ui/dialog";
-import { deletePart } from "./actions";
+import { deletePart } from "@bms-carvolf/core/features/inventory/parts/actions";
 import { AdjustStockDialog } from "./adjust-stock-dialog";
 import { PartForm } from "./part-form";
-import type { AdjustablePart, PartFormOptions } from "./queries";
-import type { PartInput } from "./schemas";
+import type { AdjustablePart, PartFormOptions } from "@bms-carvolf/core/features/inventory/parts/queries";
+import type { PartInput } from "@bms-carvolf/core/features/inventory/parts/schemas";
 import { Presence } from "@bms-carvolf/ui/presence";
 import { PresenceFor } from "@bms-carvolf/ui/presence-for";
 

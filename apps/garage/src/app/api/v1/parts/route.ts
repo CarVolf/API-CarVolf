@@ -1,7 +1,7 @@
-import { apiRoute, ok } from "@/server/api/handler";
-import { assertCan } from "@/server/auth/session";
-import { listParts, partFilterOptions, STOCK_FILTERS } from "@/features/inventory/parts/queries";
-import { parseListParams } from "@/lib/list-params";
+import { apiRoute, ok } from "@bms-carvolf/core/server/api/handler";
+import { assertCan } from "@bms-carvolf/core/server/auth/session";
+import { listParts, partFilterOptions, STOCK_FILTERS } from "@bms-carvolf/core/features/inventory/parts/queries";
+import { parseListParams } from "@bms-carvolf/core/lib/list-params";
 
 /**
  * GET /api/v1/parts?q=&stock=in_stock|low_stock|out_of_stock&category=&page=&size=

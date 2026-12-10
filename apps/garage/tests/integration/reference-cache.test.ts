@@ -21,8 +21,8 @@ const state = vi.hoisted(() => ({ ctx: null as unknown, memo: false, queries: 0 
 
 vi.mock("next/cache", () => ({ revalidatePath: () => undefined, revalidateTag: () => undefined, updateTag: () => undefined, cacheLife: () => undefined, cacheTag: () => undefined }));
 vi.mock("next/server", () => ({ connection: async () => undefined }));
-vi.mock("@/server/auth/session", () => ({ requireModule: async () => state.ctx, assertCan: async () => state.ctx }));
-vi.mock("@/server/reference-cache", async (importOriginal) => {
+vi.mock("@bms-carvolf/core/server/auth/session", () => ({ requireModule: async () => state.ctx, assertCan: async () => state.ctx }));
+vi.mock("@bms-carvolf/core/server/reference-cache", async (importOriginal) => {
   const real = await importOriginal<Record<string, (...args: unknown[]) => Promise<unknown>>>();
   const store = new Map<string, unknown>();
   const wrapped: Record<string, unknown> = { __clear: () => store.clear() };
@@ -97,7 +97,7 @@ describe.skipIf(!url)("reference data cache (integration)", () => {
   });
 
   it("returns only the garage it was asked for", async () => {
-    const c = await import("@/server/reference-cache");
+    const c = await import("@bms-carvolf/core/server/reference-cache");
     expect((await c.cachedTaxRates(ids.a)).map((r) => r.category)).toEqual(["Parts"]);
     expect((await c.cachedRoles(ids.b)).map((r) => r.name)).toEqual(["B Admin"]);
     expect((await c.cachedBays(ids.a, ids.aMain)).map((r) => r.name)).toEqual(["Lift 1"]);
@@ -119,12 +119,12 @@ describe.skipIf(!url)("reference data cache (integration)", () => {
       access: { modules: [], permissions: {} },
       support: false,
     };
-    const cache = (await import("@/server/reference-cache")) as unknown as { __clear: () => void };
-    const { getSettingsData } = await import("@/features/settings/queries");
-    const { jobSheetEditOptions } = await import("@/features/job-sheets/queries");
-    const { staffFormOptions } = await import("@/features/staff/queries");
-    const { getBranch } = await import("@/features/branches/queries");
-    const { lineCatalogue } = await import("@/features/estimates/queries");
+    const cache = (await import("@bms-carvolf/core/server/reference-cache")) as unknown as { __clear: () => void };
+    const { getSettingsData } = await import("@bms-carvolf/core/features/settings/queries");
+    const { jobSheetEditOptions } = await import("@bms-carvolf/core/features/job-sheets/queries");
+    const { staffFormOptions } = await import("@bms-carvolf/core/features/staff/queries");
+    const { getBranch } = await import("@bms-carvolf/core/features/branches/queries");
+    const { lineCatalogue } = await import("@bms-carvolf/core/features/estimates/queries");
     const pages: [string, () => Promise<unknown>][] = [
       ["Settings", () => getSettingsData()],
       ["Job card edit options", () => jobSheetEditOptions(ids.aMain)],

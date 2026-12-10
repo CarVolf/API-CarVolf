@@ -16,8 +16,8 @@ import { NAV_ICONS } from "@bms-carvolf/ui/module-icons";
 import { CURRENT_RELEASE, FEATURE_KEYS, type ModuleKey } from "@bms-carvolf/config/modules";
 import { formatDate, formatNumber } from "@bms-carvolf/utils/format";
 import { cn } from "@bms-carvolf/ui/utils";
-import { applyModuleStateAction } from "./actions";
-import { featureMenu } from "./menu-tree";
+import { applyModuleStateAction } from "@bms-carvolf/core/features/platform/features/actions";
+import { featureMenu } from "@bms-carvolf/core/features/platform/features/menu-tree";
 
 export type FeatureScope = { kind: "all"; garages: number } | { kind: "garage"; id: string; name: string; code: string; planName: string | null };
 

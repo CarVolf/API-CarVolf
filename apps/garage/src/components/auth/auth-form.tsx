@@ -7,7 +7,7 @@ import { Input } from "@bms-carvolf/ui/input";
 import { Checkbox } from "@bms-carvolf/ui/checkbox";
 import { Label } from "@bms-carvolf/ui/label";
 import { InputOTP, InputOTPGroup, InputOTPSlot } from "@bms-carvolf/ui/input-otp";
-import { authClient, signIn } from "@/lib/auth-client";
+import { authClient, signIn } from "@bms-carvolf/core/lib/auth-client";
 
 
 export function AuthForm({

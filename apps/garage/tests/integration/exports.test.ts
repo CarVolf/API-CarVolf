@@ -12,7 +12,7 @@ import * as schema from "@bms-carvolf/database/schema";
 const url = process.env.TEST_DATABASE_URL;
 
 const auth = vi.hoisted(() => ({ ctx: null as unknown, rights: new Set<string>() }));
-vi.mock("@/server/auth/session", () => {
+vi.mock("@bms-carvolf/core/server/auth/session", () => {
   class ForbiddenError extends Error {
     constructor(message = "You don't have permission to do that.") {
       super(message);
@@ -174,7 +174,7 @@ describe.skipIf(!url)("CSV exports (integration)", () => {
     });
 
     it("refuses without the export right and writes nothing", async () => {
-      const { exportCsv } = await import("@/server/export");
+      const { exportCsv } = await import("@bms-carvolf/core/server/export");
       await as(A, ["customers.view"]);
       const res = await exportCsv({ module: "customers", filename: () => "test", build });
       expect(res.status).toBe(403);
@@ -182,7 +182,7 @@ describe.skipIf(!url)("CSV exports (integration)", () => {
     });
 
     it("serves CSV with a dated file name, escapes formula cells and logs the export", async () => {
-      const { exportCsv } = await import("@/server/export");
+      const { exportCsv } = await import("@bms-carvolf/core/server/export");
       await as(A, ["customers.export"]);
       const res = await exportCsv({ module: "customers", request: new Request("http://localhost/x?q=1"), filename: (ctx) => `test-${ctx.garage.code}/..`, build });
       expect(res.status).toBe(200);
@@ -199,8 +199,8 @@ describe.skipIf(!url)("CSV exports (integration)", () => {
     });
 
     it("answers 429 with Retry-After once the per-user limit is used up", async () => {
-      const { exportCsv } = await import("@/server/export");
-      const { limitByUser, RATE_LIMITS } = await import("@/server/rate-limit");
+      const { exportCsv } = await import("@bms-carvolf/core/server/export");
+      const { limitByUser, RATE_LIMITS } = await import("@bms-carvolf/core/server/rate-limit");
       await as(A, ["customers.export"]);
       const userId = `${userPrefix}-A`;
       for (let i = 0; i < RATE_LIMITS.exportUser.max; i++) await limitByUser("export", userId, RATE_LIMITS.exportUser);

@@ -1,7 +1,7 @@
-import { garagesForExport } from "@/features/platform/garages/queries";
-import { parseGarageFilters } from "@/features/platform/garages/schemas";
-import { garageStatus } from "@/config/status";
-import { exportPlatformCsv } from "@/server/export";
+import { garagesForExport } from "@bms-carvolf/core/features/platform/garages/queries";
+import { parseGarageFilters } from "@bms-carvolf/core/features/platform/garages/schemas";
+import { garageStatus } from "@bms-carvolf/core/config/status";
+import { exportPlatformCsv } from "@bms-carvolf/core/server/export";
 
 /** GET /admin/garages/export: garages with the list's filters (?q=&status=&plan=&city=). Console users with the Garages area only. */
 export function GET(request: Request) {

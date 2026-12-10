@@ -10,7 +10,7 @@ import {
   optionalEmail,
   optionalPincode,
   pan,
-} from "@/lib/validation";
+} from "@bms-carvolf/core/lib/validation";
 
 describe("indianMobile", () => {
   it("normalises common formats to E.164", () => {

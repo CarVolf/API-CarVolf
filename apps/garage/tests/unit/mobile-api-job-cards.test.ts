@@ -8,9 +8,9 @@ import type { Access } from "@bms-carvolf/authorization/access";
  */
 const state = vi.hoisted(() => ({ access: null as null | Access }));
 
-vi.mock("@/env", () => ({ mobileApiEnabled: () => true }));
-vi.mock("@/server/rate-limit", () => ({ limitByUser: async () => ({ allowed: true }), RATE_LIMITS: { mobileApiUser: {} } }));
-vi.mock("@/server/auth/session", () => {
+vi.mock("@bms-carvolf/core/env", () => ({ mobileApiEnabled: () => true }));
+vi.mock("@bms-carvolf/core/server/rate-limit", () => ({ limitByUser: async () => ({ allowed: true }), RATE_LIMITS: { mobileApiUser: {} } }));
+vi.mock("@bms-carvolf/core/server/auth/session", () => {
   class ForbiddenError extends Error {}
   const ctx = () => ({
     user: { id: "u1", name: "Imran Shaikh", email: "imran@example.test" },
@@ -31,9 +31,9 @@ vi.mock("@/server/auth/session", () => {
   };
 });
 const queries = vi.hoisted(() => ({ listJobSheets: vi.fn(), getJobSheet: vi.fn() }));
-vi.mock("@/features/job-sheets/queries", () => queries);
+vi.mock("@bms-carvolf/core/features/job-sheets/queries", () => queries);
 const actions = vi.hoisted(() => ({ startWork: vi.fn(), pauseWork: vi.fn(), resumeWork: vi.fn(), markWorkComplete: vi.fn(), updateTask: vi.fn() }));
-vi.mock("@/features/job-sheets/actions", () => actions);
+vi.mock("@bms-carvolf/core/features/job-sheets/actions", () => actions);
 
 const technician: Access = { modules: ["job_sheets"], permissions: { job_sheets: ["view", "edit"] } };
 const viewer: Access = { modules: ["job_sheets"], permissions: { job_sheets: ["view"] } };

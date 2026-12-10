@@ -32,8 +32,8 @@ vi.mock("next/headers", () => ({
 }));
 vi.mock("next/cache", () => ({ cacheLife: () => undefined, cacheTag: () => undefined, updateTag: () => undefined, revalidateTag: () => undefined }));
 // A real, app-tagged session row: getContext reads it on every request (session-policy.ts).
-vi.mock("@/server/auth/auth", async () => {
-  const { db } = await import("@/server/db");
+vi.mock("@bms-carvolf/core/server/auth/auth", async () => {
+  const { db } = await import("@bms-carvolf/core/server/db");
   const s = await import("@bms-carvolf/database/schema");
   const { sessionPolicy } = await import("@bms-carvolf/authorization/session-policy");
   const { appSurface } = await import("@bms-carvolf/authorization/surface");
@@ -51,8 +51,8 @@ vi.mock("@/server/auth/auth", async () => {
   };
 });
 // Page guards return the context resolved once by the real getContext; getContext itself stays real.
-vi.mock("@/server/auth/session", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/server/auth/session")>();
+vi.mock("@bms-carvolf/core/server/auth/session", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@bms-carvolf/core/server/auth/session")>();
   const ctx = async () => state.ctx;
   return { ...actual, requireModule: ctx, requireGarage: ctx, assertCan: ctx, assertGarage: ctx, requireUser: ctx, requirePlatform: ctx, assertPlatform: ctx };
 });
@@ -143,7 +143,7 @@ describe.skipIf(!url)("performance: heaviest queries (perf DB only)", () => {
     );
     const { rows: [b1] } = await raw.query("select id from branch where garage_id = $1 and code = 'B1'", [garageId]);
 
-    const session = await import("@/server/auth/session");
+    const session = await import("@bms-carvolf/core/server/auth/session");
     state.user = admin;
     state.cookies = { cv_garage: garageId, cv_branch: b1.id };
     const ctx = (await session.getContext())!;
@@ -151,10 +151,10 @@ describe.skipIf(!url)("performance: heaviest queries (perf DB only)", () => {
     state.ctx = ctx;
     const branchId = ctx.branch!.id;
     const page = { page: 1, size: 25 };
-    const { todayIST } = await import("@/features/invoices/billing");
+    const { todayIST } = await import("@bms-carvolf/core/features/invoices/billing");
     const today = todayIST();
     const scope = { garageId, branchIds: ctx.branches.map((b) => b.id) };
-    const { overviewRange } = await import("@/features/overview/periods");
+    const { overviewRange } = await import("@bms-carvolf/core/features/overview/periods");
     const range = overviewRange("month", today);
 
     // Per request / per header render
@@ -167,13 +167,13 @@ describe.skipIf(!url)("performance: heaviest queries (perf DB only)", () => {
         state.user = admin;
       }
     });
-    const bell = await import("@/features/notifications/bell");
+    const bell = await import("@bms-carvolf/core/features/notifications/bell");
     await profile("bell summary (unread count)", () => bell.bellSummary(ctx as never));
     await profile("bell feed (feed + alerts)", () => bell.bellFeed(ctx as never));
-    const alerts = await import("@/features/notifications/alerts");
+    const alerts = await import("@bms-carvolf/core/features/notifications/alerts");
     await profile("business alerts", () => alerts.loadBusinessAlerts({ garageId, branchId, access: ctx.access! }));
-    const { notify } = await import("@/features/notifications/notify");
-    const { db } = await import("@/server/db");
+    const { notify } = await import("@bms-carvolf/core/features/notifications/notify");
+    const { db } = await import("@bms-carvolf/core/server/db");
     await profile("notify recipients (+insert, rolled back)", () =>
       db
         .transaction(async (tx) => {
@@ -184,7 +184,7 @@ describe.skipIf(!url)("performance: heaviest queries (perf DB only)", () => {
     );
 
     // Dashboard
-    const ov = await import("@/features/overview/queries");
+    const ov = await import("@bms-carvolf/core/features/overview/queries");
     await profile("overview headline", () => ov.headline(scope, range, today));
     await profile("overview revenue series", () => ov.revenueSeries(scope, today));
     await profile("overview pending queue", () => ov.pendingQueue(scope, today));
@@ -192,63 +192,63 @@ describe.skipIf(!url)("performance: heaviest queries (perf DB only)", () => {
     await profile("overview engineer performance", () => ov.engineerPerformance(scope, range));
 
     // Billing
-    const pay = await import("@/features/payments/queries");
+    const pay = await import("@bms-carvolf/core/features/payments/queries");
     await profile("payments collections (month)", () => pay.collectionsOverview("month"));
     await profile("payments collections (fy)", () => pay.collectionsOverview("fy"));
     await profile("payments outstanding + ageing", () => pay.listOutstanding(page));
-    const inv = await import("@/features/invoices/queries");
+    const inv = await import("@bms-carvolf/core/features/invoices/queries");
     await profile("invoices list", () => inv.listInvoices(page));
     await profile("invoices list (search name)", () => inv.listInvoices({ ...page, q: "Sharma" }));
     await profile("invoices stats", () => inv.invoiceStats());
 
     // Service journey
-    const ci = await import("@/features/check-in/queries");
+    const ci = await import("@bms-carvolf/core/features/check-in/queries");
     await profile("check-in list", () => ci.listCheckIns(garageId, branchId, page, "all"));
     await profile("check-in list (search)", () => ci.listCheckIns(garageId, branchId, { ...page, q: "Sharma" }, "all"));
     await profile("check-in stats", () => ci.checkInStats(garageId, branchId));
     await profile("check-in vehicle search", () => ci.searchVehicles(garageId, "1234"));
-    const ins = await import("@/features/inspections/queries");
+    const ins = await import("@bms-carvolf/core/features/inspections/queries");
     await profile("inspections list", () => ins.listInspections(garageId, branchId, page));
     await profile("inspections stats", () => ins.inspectionStats(garageId, branchId));
-    const est = await import("@/features/estimates/queries");
+    const est = await import("@bms-carvolf/core/features/estimates/queries");
     await profile("estimates list", () => est.listEstimates(page));
     await profile("estimates stats", () => est.estimateStats());
-    const js = await import("@/features/job-sheets/queries");
+    const js = await import("@bms-carvolf/core/features/job-sheets/queries");
     await profile("job cards list (all)", () => js.listJobSheets(page, { tab: "all" }));
     await profile("job cards list (in progress)", () => js.listJobSheets(page, { tab: "in_progress" }));
     await profile("job cards stats", () => js.jobSheetStats());
-    const qc = await import("@/features/qc/queries");
+    const qc = await import("@bms-carvolf/core/features/qc/queries");
     await profile("qc queue", () => qc.qcQueue());
     await profile("qc stats", () => qc.qcStats());
     await profile("qc history", () => qc.qcHistory(page));
-    const dl = await import("@/features/delivery/queries");
+    const dl = await import("@bms-carvolf/core/features/delivery/queries");
     await profile("delivery list (ready)", () => dl.listDeliveries(ctx as never, page, "ready"));
     await profile("delivery list (all)", () => dl.listDeliveries(ctx as never, page, "all"));
-    const cm = await import("@/features/completed/queries");
+    const cm = await import("@bms-carvolf/core/features/completed/queries");
     const year = Number(today.slice(0, 4));
     await profile("completed list", () => cm.listCompleted(garageId, branchId, { year }, page));
     await profile("completed stats", () => cm.completedStats(garageId, branchId, { year }));
     await profile("completed stats (all years)", () => cm.completedStats(garageId, branchId, { year: null }));
     await profile("completed filter options", () => cm.completedFilterOptions(garageId, branchId, year));
-    const rwr = await import("@/features/rwr/queries");
+    const rwr = await import("@bms-carvolf/core/features/rwr/queries");
     await profile("rwr stats (30d)", () => rwr.rwrStats(garageId, branchId, "30"));
     await profile("rwr stats (all)", () => rwr.rwrStats(garageId, branchId, "all"));
     await profile("rwr list", () => rwr.listRwrCases(garageId, branchId, { period: "all", tab: "all" }, page));
 
     // Inventory, CRM, console
-    const parts = await import("@/features/inventory/parts/queries");
+    const parts = await import("@bms-carvolf/core/features/inventory/parts/queries");
     await profile("inventory parts list", () => parts.listParts(page));
     const { rows: [busyPart] } = await raw.query("select part_id from stock_movement where garage_id = $1 group by part_id order by count(*) desc limit 1", [garageId]);
     await profile("inventory stock card (part detail)", () => parts.getPart(busyPart.part_id));
-    const cu = await import("@/features/customers/queries");
+    const cu = await import("@bms-carvolf/core/features/customers/queries");
     await profile("customers list", () => cu.listCustomers(page));
     await profile("customers list (search)", () => cu.listCustomers({ ...page, q: "Sharma" }));
     await profile("customers list (sort by visit)", () => cu.listCustomers({ ...page, sort: { field: "visit", dir: "desc" } }));
     await profile("customers stats", () => cu.customerStats());
-    const vh = await import("@/features/vehicles/queries");
+    const vh = await import("@bms-carvolf/core/features/vehicles/queries");
     await profile("vehicles list", () => vh.listVehicles(page));
     await profile("vehicles stats", () => vh.vehicleStats());
-    const pgq = await import("@/features/platform/garages/queries");
+    const pgq = await import("@bms-carvolf/core/features/platform/garages/queries");
     await profile("console garages list", () => pgq.listGarages(page, {} as never));
     await profile("console garage stats", () => pgq.garageStats());
 

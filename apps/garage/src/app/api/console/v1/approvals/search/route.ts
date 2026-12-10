@@ -1,9 +1,9 @@
 import { z } from "zod";
-import { fieldErrorsFrom } from "@/lib/action";
-import { consoleRoute } from "@/server/api/console-handler";
-import { ApiError, ok, readJson } from "@/server/api/handler";
-import { approvalCounts, listApprovals, type DisplayValue } from "@/features/platform/approvals/queries";
-import { CHANGE_STATUSES } from "@/features/platform/approvals/schemas";
+import { fieldErrorsFrom } from "@bms-carvolf/core/lib/action";
+import { consoleRoute } from "@bms-carvolf/core/server/api/console-handler";
+import { ApiError, ok, readJson } from "@bms-carvolf/core/server/api/handler";
+import { approvalCounts, listApprovals, type DisplayValue } from "@bms-carvolf/core/features/platform/approvals/queries";
+import { CHANGE_STATUSES } from "@bms-carvolf/core/features/platform/approvals/schemas";
 
 const schema = z.object({
   status: z.enum(CHANGE_STATUSES).default("pending"),

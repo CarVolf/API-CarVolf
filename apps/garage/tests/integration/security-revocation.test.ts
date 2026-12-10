@@ -14,7 +14,7 @@ import { roleTemplate } from "@bms-carvolf/config/role-templates";
 const current = vi.hoisted(() => ({ user: null as null | { id: string; name: string; email: string }, sessionId: "" }));
 vi.mock("next/headers", () => ({ headers: async () => new Headers(), cookies: async () => ({ get: () => undefined }) }));
 vi.mock("next/cache", () => ({ cacheLife: () => undefined, cacheTag: () => undefined, updateTag: () => undefined, revalidateTag: () => undefined, revalidatePath: () => undefined, refresh: () => undefined }));
-vi.mock("@/server/auth/auth", () => ({
+vi.mock("@bms-carvolf/core/server/auth/auth", () => ({
   auth: { api: { getSession: async () => (current.user ? { user: current.user, session: { id: current.sessionId } } : null) } },
 }));
 
@@ -106,7 +106,7 @@ describe.skipIf(!url)("session revocation (integration)", () => {
     await session(p.tech, "garage");
     await session(p.tech, "console");
     await actAs(p.owner, "garage");
-    const { setStaffStatus } = await import("@/features/staff/actions");
+    const { setStaffStatus } = await import("@bms-carvolf/core/features/staff/actions");
     expect(await setStaffStatus(staffIds[`RVA${stamp}:${p.tech}`]!, "disabled")).toMatchObject({ ok: true });
     expect(await sessionsOf(p.tech)).toEqual(["console"]);
     // The audit trail says whose sessions ended, in which app, why, and who did it (G6).
@@ -119,12 +119,12 @@ describe.skipIf(!url)("session revocation (integration)", () => {
   it("keeps the garage session of someone who still works at another garage", async () => {
     await session(p.twoGarages, "garage");
     await actAs(p.owner, "garage");
-    const { setStaffStatus } = await import("@/features/staff/actions");
+    const { setStaffStatus } = await import("@bms-carvolf/core/features/staff/actions");
     expect(await setStaffStatus(staffIds[`RVA${stamp}:${p.twoGarages}`]!, "disabled")).toMatchObject({ ok: true });
     expect(await sessionsOf(p.twoGarages)).toEqual(["garage"]);
     // Their context no longer offers the garage they lost.
     await actAs(p.twoGarages, "garage");
-    const { getContext } = await import("@/server/auth/session");
+    const { getContext } = await import("@bms-carvolf/core/server/auth/session");
     const ctx = await getContext();
     expect(ctx?.memberships.map((m) => m.garageName)).toEqual([`Garage RVB${stamp}`]);
   });
@@ -132,12 +132,12 @@ describe.skipIf(!url)("session revocation (integration)", () => {
   it("suspending a garage signs its people out, and a suspended garage can't act (case 8)", async () => {
     await session(p.owner, "garage");
     await actAs(p.superAdmin, "console");
-    const { setGarageStatus } = await import("@/features/platform/garages/actions");
+    const { setGarageStatus } = await import("@bms-carvolf/core/features/platform/garages/actions");
     expect(await setGarageStatus(garageIds[0]!, { status: "suspended", reason: "Unpaid for three months" })).toMatchObject({ ok: true });
     expect(await sessionsOf(p.owner)).toEqual([]);
     // Signing in again gets a session, but nothing in a suspended garage works.
     await actAs(p.owner, "garage");
-    const { assertCan, ForbiddenError } = await import("@/server/auth/session");
+    const { assertCan, ForbiddenError } = await import("@bms-carvolf/core/server/auth/session");
     await expect(assertCan("staff", "view")).rejects.toBeInstanceOf(ForbiddenError);
   });
 
@@ -145,7 +145,7 @@ describe.skipIf(!url)("session revocation (integration)", () => {
     await db.insert(schema.twoFactor).values({ id: `rv-2fa-${stamp}`, secret: "encrypted", backupCodes: "encrypted", userId: p.admin });
     await session(p.admin, "console");
     await session(p.admin, "garage");
-    const { resetAdminMfa } = await import("@/features/platform/admins/actions");
+    const { resetAdminMfa } = await import("@bms-carvolf/core/features/platform/admins/actions");
     const superRow = (await db.select({ id: schema.platformAdmin.id }).from(schema.platformAdmin).where(eq(schema.platformAdmin.userId, p.superAdmin)))[0]!.id;
 
     await actAs(p.superAdmin, "console");
@@ -166,7 +166,7 @@ describe.skipIf(!url)("session revocation (integration)", () => {
 
     // Signing in again, their password opens only set-up.
     await actAs(p.admin, "console");
-    const { getContext, homeFor } = await import("@/server/auth/session");
+    const { getContext, homeFor } = await import("@bms-carvolf/core/server/auth/session");
     const ctx = await getContext();
     expect(ctx?.mustSetUpMfa).toBe(true);
     expect(homeFor(ctx!)).toBe("/two-factor");
@@ -177,11 +177,11 @@ describe.skipIf(!url)("session revocation (integration)", () => {
   it("disabling a console admin ends their console session at once and keeps their garage one (case 9)", async () => {
     await session(p.admin, "garage");
     await actAs(p.admin, "console");
-    const { assertPlatform } = await import("@/server/auth/session");
+    const { assertPlatform } = await import("@bms-carvolf/core/server/auth/session");
     expect((await assertPlatform("garages")).platform.role).toBe("admin");
 
     await actAs(p.superAdmin, "console");
-    const { setAdminStatus } = await import("@/features/platform/admins/actions");
+    const { setAdminStatus } = await import("@bms-carvolf/core/features/platform/admins/actions");
     expect(await setAdminStatus(adminRowId, "disabled")).toMatchObject({ ok: true });
     expect(await sessionsOf(p.admin)).toEqual(["garage"]);
     const revoked = await db.select({ event: schema.securityEvent.event, detail: schema.securityEvent.detail }).from(schema.securityEvent).where(eq(schema.securityEvent.userId, p.admin));
@@ -192,7 +192,7 @@ describe.skipIf(!url)("session revocation (integration)", () => {
     // The revoked session id no longer opens anything.
     current.user = { id: p.admin, name: p.admin, email: `${p.admin}@example.test` };
     current.sessionId = sessionId(p.admin, "console");
-    const { getContext, assertPlatform: again, ForbiddenError } = await import("@/server/auth/session");
+    const { getContext, assertPlatform: again, ForbiddenError } = await import("@bms-carvolf/core/server/auth/session");
     expect(await getContext()).toBeNull();
     await expect(again()).rejects.toBeInstanceOf(ForbiddenError);
     expect(await db.select().from(schema.session).where(and(eq(schema.session.userId, p.admin), eq(schema.session.app, "console")))).toHaveLength(0);

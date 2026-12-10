@@ -8,7 +8,7 @@ import { Input } from "@bms-carvolf/ui/input";
 import { Label } from "@bms-carvolf/ui/label";
 import { FieldsDemo } from "./fields-demo";
 import { PageHeader } from "@/components/layout/page-header";
-import { workOrderStatus, stockStatus, invoiceStatus } from "@/config/status";
+import { workOrderStatus, stockStatus, invoiceStatus } from "@bms-carvolf/core/config/status";
 import { formatINR, formatKm } from "@bms-carvolf/utils/format";
 
 export const metadata: Metadata = { title: "Design System" };

@@ -3,14 +3,14 @@ import { drizzle } from "drizzle-orm/node-postgres";
 import { and, asc, eq, inArray } from "drizzle-orm";
 import { Pool } from "pg";
 import * as schema from "@bms-carvolf/database/schema";
-import { adjustStock } from "@/server/inventory/stock";
-import { toMilli } from "@/lib/quantity";
-import { checkInVehicle, type ServiceActor } from "@/features/jobs/service";
-import { addWorkOrderLines, createWorkOrder, syncWorkOrderLines } from "@/features/job-sheets/service";
-import { returnSheetWithoutRepair } from "@/features/job-sheets/workflow";
-import { placePurchaseOrder } from "@/features/inventory/purchase-orders/service";
-import { getVehicleOption } from "@/features/check-in/queries";
-import { lineCatalogue } from "@/features/estimates/queries";
+import { adjustStock } from "@bms-carvolf/core/server/inventory/stock";
+import { toMilli } from "@bms-carvolf/core/lib/quantity";
+import { checkInVehicle, type ServiceActor } from "@bms-carvolf/core/features/jobs/service";
+import { addWorkOrderLines, createWorkOrder, syncWorkOrderLines } from "@bms-carvolf/core/features/job-sheets/service";
+import { returnSheetWithoutRepair } from "@bms-carvolf/core/features/job-sheets/workflow";
+import { placePurchaseOrder } from "@bms-carvolf/core/features/inventory/purchase-orders/service";
+import { getVehicleOption } from "@bms-carvolf/core/features/check-in/queries";
+import { lineCatalogue } from "@bms-carvolf/core/features/estimates/queries";
 // Cached readers run uncached here; tags are cleared as no-ops.
 vi.mock("next/cache", () => ({ revalidatePath: () => undefined, revalidateTag: () => undefined, updateTag: () => undefined, cacheLife: () => undefined, cacheTag: () => undefined }));
 

@@ -8,9 +8,9 @@ import type { Access } from "@bms-carvolf/authorization/access";
  */
 const state = vi.hoisted(() => ({ access: null as null | Access }));
 
-vi.mock("@/env", () => ({ mobileApiEnabled: () => true }));
-vi.mock("@/server/rate-limit", () => ({ limitByUser: async () => ({ allowed: true }), RATE_LIMITS: { mobileApiUser: {} } }));
-vi.mock("@/server/auth/session", () => {
+vi.mock("@bms-carvolf/core/env", () => ({ mobileApiEnabled: () => true }));
+vi.mock("@bms-carvolf/core/server/rate-limit", () => ({ limitByUser: async () => ({ allowed: true }), RATE_LIMITS: { mobileApiUser: {} } }));
+vi.mock("@bms-carvolf/core/server/auth/session", () => {
   class ForbiddenError extends Error {}
   const ctx = () => ({
     user: { id: "u1", name: "Ravi Patil", email: "ravi@example.test" },
@@ -31,9 +31,9 @@ vi.mock("@/server/auth/session", () => {
   };
 });
 const queries = vi.hoisted(() => ({ listDeliveries: vi.fn(), findGatePassByToken: vi.fn(), findGatePassByNumber: vi.fn() }));
-vi.mock("@/features/delivery/queries", () => queries);
+vi.mock("@bms-carvolf/core/features/delivery/queries", () => queries);
 const actions = vi.hoisted(() => ({ verifyScanAction: vi.fn(), verifyOtpAction: vi.fn() }));
-vi.mock("@/features/delivery/actions", () => actions);
+vi.mock("@bms-carvolf/core/features/delivery/actions", () => actions);
 
 const gate: Access = { modules: ["delivery"], permissions: { delivery: ["view", "edit"] } };
 const viewer: Access = { modules: ["delivery"], permissions: { delivery: ["view"] } };

@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
 import { PageHeader } from "@/components/layout/page-header";
 import { PurchaseOrderForm } from "@/features/inventory/purchase-orders/po-form";
-import { purchaseOrderFormOptions } from "@/features/inventory/purchase-orders/queries";
-import { paiseToInput, suggestReorderQty, type PurchaseOrderInput } from "@/features/inventory/purchase-orders/schemas";
+import { purchaseOrderFormOptions } from "@bms-carvolf/core/features/inventory/purchase-orders/queries";
+import { paiseToInput, suggestReorderQty, type PurchaseOrderInput } from "@bms-carvolf/core/features/inventory/purchase-orders/schemas";
 import { can } from "@bms-carvolf/authorization/access";
-import { requireModule } from "@/server/auth/session";
+import { requireModule } from "@bms-carvolf/core/server/auth/session";
 
 export const metadata: Metadata = { title: "Create Purchase Order" };
 

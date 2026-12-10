@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addLineSchema } from "@/features/job-sheets/schemas";
+import { addLineSchema } from "@bms-carvolf/core/features/job-sheets/schemas";
 
 /* Add Part on an existing job card: an inventory part, or an outside part typed by name. */
 

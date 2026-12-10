@@ -1,7 +1,7 @@
-import { apiRoute, ApiError, ok, readJson } from "@/server/api/handler";
-import { assertCan } from "@/server/auth/session";
-import { gateLookupDto, lookupBody } from "@/features/delivery/api";
-import { findGatePassByNumber, findGatePassByToken } from "@/features/delivery/queries";
+import { apiRoute, ApiError, ok, readJson } from "@bms-carvolf/core/server/api/handler";
+import { assertCan } from "@bms-carvolf/core/server/auth/session";
+import { gateLookupDto, lookupBody } from "@bms-carvolf/core/features/delivery/api";
+import { findGatePassByNumber, findGatePassByToken } from "@bms-carvolf/core/features/delivery/queries";
 
 /**
  * POST /api/v1/gate-passes/lookup with { "token": "…" } (scanned QR) or { "number": "GP-0077" }.

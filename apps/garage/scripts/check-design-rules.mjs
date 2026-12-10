@@ -12,8 +12,8 @@ import { join, relative } from "node:path"
 import { fileURLToPath } from "node:url"
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url))
-// The app, plus the shared UI kit and design tokens it ships with.
-const SCAN = ["src", "../../packages/ui/src", "../../packages/design-tokens"]
+// The app, its server code in packages/core, plus the shared UI kit and design tokens it ships with.
+const SCAN = ["src", "../../packages/core/src", "../../packages/ui/src", "../../packages/design-tokens"]
 const SKIP_FILES = new Set(["../../packages/design-tokens/variants.css"])
 // CSS rules allowed to be circular (selector names in the generated style file).
 const CIRCLE_OK = new Set([".cn-radio-group-item", ".cn-radio-group-indicator-icon"])

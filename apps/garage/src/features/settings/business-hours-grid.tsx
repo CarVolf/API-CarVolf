@@ -2,7 +2,7 @@
 
 import { SelectInput } from "@/components/forms/fields";
 import { Switch } from "@bms-carvolf/ui/switch";
-import { DAY_LABELS, DAYS, type BusinessHours, type Day } from "./settings-schemas";
+import { DAY_LABELS, DAYS, type BusinessHours, type Day } from "@bms-carvolf/core/features/settings/settings-schemas";
 import { timeSlotOptions } from "./time-slots";
 
 type DayErrors = Partial<Record<Day, { from?: { message?: string }; to?: { message?: string } }>>;

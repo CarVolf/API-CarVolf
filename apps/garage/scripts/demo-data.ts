@@ -18,13 +18,13 @@
 import { config } from "dotenv";
 config({ path: [".env.local", ".env"] });
 
-import type { Tx } from "@/server/db/types";
-import type { ServiceActor } from "@/features/jobs/service";
-import type { EstimateLineDraft } from "@/features/estimates/schemas";
-import type { InspectionItemValues } from "@/features/inspections/schemas";
-import type { GatePassInput } from "@/features/delivery/schemas";
-import type { PaymentMethod } from "@/features/payments/service";
-import type { InvoiceLineDraft } from "@/features/invoices/schemas";
+import type { Tx } from "@bms-carvolf/core/server/db/types";
+import type { ServiceActor } from "@bms-carvolf/core/features/jobs/service";
+import type { EstimateLineDraft } from "@bms-carvolf/core/features/estimates/schemas";
+import type { InspectionItemValues } from "@bms-carvolf/core/features/inspections/schemas";
+import type { GatePassInput } from "@bms-carvolf/core/features/delivery/schemas";
+import type { PaymentMethod } from "@bms-carvolf/core/features/payments/service";
+import type { InvoiceLineDraft } from "@bms-carvolf/core/features/invoices/schemas";
 
 const MARKER = "demo_data_loaded";
 const IST = "+05:30";
@@ -207,26 +207,26 @@ type Win = { s: number; e: number; t: number };
 async function main() {
   assertSafeTarget();
   const { and, asc, eq, inArray, isNull, sql } = await import("drizzle-orm");
-  const { db } = await import("@/server/db");
+  const { db } = await import("@bms-carvolf/core/server/db");
   const s = await import("@bms-carvolf/database/schema");
-  const jobs = await import("@/features/jobs/service");
-  const est = await import("@/features/estimates/service");
-  const insp = await import("@/features/inspections/service");
-  const sheets = await import("@/features/job-sheets/workflow");
-  const qc = await import("@/features/qc/service");
-  const billing = await import("@/features/invoices/billing");
-  const drafts = await import("@/features/invoices/drafts");
-  const payments = await import("@/features/payments/service");
-  const dlv = await import("@/features/delivery/service");
-  const rwr = await import("@/features/rwr/service");
-  const po = await import("@/features/inventory/purchase-orders/service");
-  const { allocateNumber } = await import("@/server/db/sequence");
-  const { logActivity } = await import("@/server/audit");
-  const { registrationKey, financialYear } = await import("@/lib/numbering");
-  const { newQrToken } = await import("@/features/vehicles/qr-token");
-  const { gstinChecksumValid } = await import("@/lib/validation");
-  const { INSPECTION_SECTIONS, INSPECTION_CONDITIONS, QC_SECTIONS } = await import("@/config/checklists");
-  const { MANUAL_CHECK_KEYS } = await import("@/features/delivery/schemas");
+  const jobs = await import("@bms-carvolf/core/features/jobs/service");
+  const est = await import("@bms-carvolf/core/features/estimates/service");
+  const insp = await import("@bms-carvolf/core/features/inspections/service");
+  const sheets = await import("@bms-carvolf/core/features/job-sheets/workflow");
+  const qc = await import("@bms-carvolf/core/features/qc/service");
+  const billing = await import("@bms-carvolf/core/features/invoices/billing");
+  const drafts = await import("@bms-carvolf/core/features/invoices/drafts");
+  const payments = await import("@bms-carvolf/core/features/payments/service");
+  const dlv = await import("@bms-carvolf/core/features/delivery/service");
+  const rwr = await import("@bms-carvolf/core/features/rwr/service");
+  const po = await import("@bms-carvolf/core/features/inventory/purchase-orders/service");
+  const { allocateNumber } = await import("@bms-carvolf/core/server/db/sequence");
+  const { logActivity } = await import("@bms-carvolf/core/server/audit");
+  const { registrationKey, financialYear } = await import("@bms-carvolf/core/lib/numbering");
+  const { newQrToken } = await import("@bms-carvolf/core/features/vehicles/qr-token");
+  const { gstinChecksumValid } = await import("@bms-carvolf/core/lib/validation");
+  const { INSPECTION_SECTIONS, INSPECTION_CONDITIONS, QC_SECTIONS } = await import("@bms-carvolf/core/config/checklists");
+  const { MANUAL_CHECK_KEYS } = await import("@bms-carvolf/core/features/delivery/schemas");
   const { formatINR } = await import("@bms-carvolf/utils/format");
 
   // ---------- Garage, guard, actors ----------

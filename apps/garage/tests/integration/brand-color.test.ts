@@ -12,7 +12,7 @@ import * as schema from "@bms-carvolf/database/schema";
 const url = process.env.TEST_DATABASE_URL;
 
 const auth = vi.hoisted(() => ({ ctx: null as null | Record<string, unknown>, asked: [] as [string, string][] }));
-vi.mock("@/server/auth/session", () => {
+vi.mock("@bms-carvolf/core/server/auth/session", () => {
   class ForbiddenError extends Error {}
   return {
     ForbiddenError,
@@ -24,8 +24,8 @@ vi.mock("@/server/auth/session", () => {
     },
   };
 });
-vi.mock("@/server/api/handler", async (real) => ({
-  ...(await real<typeof import("@/server/api/handler")>()),
+vi.mock("@bms-carvolf/core/server/api/handler", async (real) => ({
+  ...(await real<typeof import("@bms-carvolf/core/server/api/handler")>()),
   apiRoute: (handler: (request: Request, ctx: unknown) => Promise<Response>) => (request: Request) => handler(request, auth.ctx),
 }));
 vi.mock("next/cache", () => ({ revalidatePath: () => undefined, cacheLife: () => undefined, cacheTag: () => undefined }));
@@ -89,7 +89,7 @@ describe.skipIf(!url)("garage brand colour (integration)", () => {
 
   it.each(["trialing", "past_due", "cancelled", "expired"] as const)("refuses to set a colour on a %s subscription", async (status) => {
     await setStatus(status);
-    const { updateBrandColor } = await import("@/features/garage-profile/actions");
+    const { updateBrandColor } = await import("@bms-carvolf/core/features/garage-profile/actions");
     const r = await updateBrandColor({ brandColor: "#E11D48" });
     expect(r.ok).toBe(false);
     if (!r.ok) expect(r.fieldErrors?.brandColor?.[0]).toMatch(/active subscription/);
@@ -99,7 +99,7 @@ describe.skipIf(!url)("garage brand colour (integration)", () => {
   it("needs Garage Profile edit rights", async () => {
     await setStatus("active");
     auth.ctx = ctxFor(["view"]);
-    const { updateBrandColor } = await import("@/features/garage-profile/actions");
+    const { updateBrandColor } = await import("@bms-carvolf/core/features/garage-profile/actions");
     expect((await updateBrandColor({ brandColor: "#E11D48" })).ok).toBe(false);
     expect(auth.asked).toEqual([["garage_profile", "edit"]]);
     expect(await saved()).toBeNull();
@@ -107,7 +107,7 @@ describe.skipIf(!url)("garage brand colour (integration)", () => {
 
   it("rejects a malformed colour", async () => {
     await setStatus("active");
-    const { updateBrandColor } = await import("@/features/garage-profile/actions");
+    const { updateBrandColor } = await import("@bms-carvolf/core/features/garage-profile/actions");
     const r = await updateBrandColor({ brandColor: "red" });
     expect(r.ok).toBe(false);
     if (!r.ok) expect(r.fieldErrors?.brandColor).toBeDefined();
@@ -115,7 +115,7 @@ describe.skipIf(!url)("garage brand colour (integration)", () => {
 
   it("saves the colour uppercase on an active subscription and logs it", async () => {
     await setStatus("active");
-    const { updateBrandColor } = await import("@/features/garage-profile/actions");
+    const { updateBrandColor } = await import("@bms-carvolf/core/features/garage-profile/actions");
     expect(await updateBrandColor({ brandColor: "#e11d48" })).toMatchObject({ ok: true, data: { brandColor: "#E11D48" } });
     expect(await saved()).toBe("#E11D48");
     const logs = await db.select().from(schema.activityLog).where(eq(schema.activityLog.garageId, garageId));
@@ -137,7 +137,7 @@ describe.skipIf(!url)("garage brand colour (integration)", () => {
 
   it("lets the owner reset to default even after the subscription lapses", async () => {
     await setStatus("past_due");
-    const { updateBrandColor } = await import("@/features/garage-profile/actions");
+    const { updateBrandColor } = await import("@bms-carvolf/core/features/garage-profile/actions");
     expect(await updateBrandColor({ brandColor: null })).toMatchObject({ ok: true, data: { brandColor: null } });
     expect(await saved()).toBeNull();
     await setStatus("active");

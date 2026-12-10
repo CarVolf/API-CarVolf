@@ -13,9 +13,9 @@ import { Switch } from "@bms-carvolf/ui/switch";
 import { FormField } from "@/components/forms/form-field";
 import { SelectInput } from "@/components/forms/fields";
 import { useUnsavedChanges } from "@/components/forms/use-unsaved-changes";
-import { saveAttendanceSettings } from "./actions";
-import { timeOptions } from "./rules";
-import { attendanceSettingsSchema, LEAVE_TYPE_LABELS, PAID_LEAVE_TYPES, WEEKDAYS, type AttendanceSettingsInput } from "./settings";
+import { saveAttendanceSettings } from "@bms-carvolf/core/features/attendance/actions";
+import { timeOptions } from "@bms-carvolf/core/features/attendance/rules";
+import { attendanceSettingsSchema, LEAVE_TYPE_LABELS, PAID_LEAVE_TYPES, WEEKDAYS, type AttendanceSettingsInput } from "@bms-carvolf/core/features/attendance/settings";
 
 const TIMES = timeOptions(30);
 

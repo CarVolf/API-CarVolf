@@ -1,8 +1,8 @@
 import { z } from "zod";
-import { consoleRoute } from "@/server/api/console-handler";
-import { ApiError, fromAction, readJson } from "@/server/api/handler";
-import { deleteState, saveState } from "@/features/platform/masters/location-actions";
-import type { StateInput } from "@/features/platform/masters/schemas";
+import { consoleRoute } from "@bms-carvolf/core/server/api/console-handler";
+import { ApiError, fromAction, readJson } from "@bms-carvolf/core/server/api/handler";
+import { deleteState, saveState } from "@bms-carvolf/core/features/platform/masters/location-actions";
+import type { StateInput } from "@bms-carvolf/core/features/platform/masters/schemas";
 
 const idOf = async (params: Promise<{ id: string }>) => {
   const { id } = await params;

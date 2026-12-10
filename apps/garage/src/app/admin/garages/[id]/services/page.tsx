@@ -4,9 +4,9 @@ import { EmptyState } from "@/components/layout/empty-state";
 import { StatusBadge } from "@/components/carvolf/status-badge";
 import { Card, CardDescription, CardHeader, CardTitle } from "@bms-carvolf/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@bms-carvolf/ui/table";
-import { getGarageServices } from "@/features/platform/garages/queries";
+import { getGarageServices } from "@bms-carvolf/core/features/platform/garages/queries";
 import { formatDuration, formatINR } from "@bms-carvolf/utils/format";
-import { visibilityState } from "@/config/status";
+import { visibilityState } from "@bms-carvolf/core/config/status";
 
 export const metadata: Metadata = { title: "Garage Services" };
 

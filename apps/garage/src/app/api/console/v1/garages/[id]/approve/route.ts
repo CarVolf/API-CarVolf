@@ -1,7 +1,7 @@
 import { z } from "zod";
-import { consoleRoute } from "@/server/api/console-handler";
-import { ApiError, fromAction } from "@/server/api/handler";
-import { approveGarage } from "@/features/platform/garages/actions";
+import { consoleRoute } from "@bms-carvolf/core/server/api/console-handler";
+import { ApiError, fromAction } from "@bms-carvolf/core/server/api/handler";
+import { approveGarage } from "@bms-carvolf/core/features/platform/garages/actions";
 
 /**
  * POST /api/console/v1/garages/{id}/approve: a garage waiting for approval goes to trial or active (matching its

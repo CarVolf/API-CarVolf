@@ -3,10 +3,10 @@ import { drizzle } from "drizzle-orm/node-postgres";
 import { asc, eq } from "drizzle-orm";
 import { Pool } from "pg";
 import * as schema from "@bms-carvolf/database/schema";
-import { adjustStock, readLevel } from "@/server/inventory/stock";
-import { toMilli } from "@/lib/quantity";
-import { checkInVehicle, JobError, lockJob, returnWithoutRepair, setJobStage, type ServiceActor } from "@/features/jobs/service";
-import { createWorkOrder, issueReservedParts, removeWorkOrderLine, retryPendingParts, syncWorkOrderLines, WorkOrderError } from "@/features/job-sheets/service";
+import { adjustStock, readLevel } from "@bms-carvolf/core/server/inventory/stock";
+import { toMilli } from "@bms-carvolf/core/lib/quantity";
+import { checkInVehicle, JobError, lockJob, returnWithoutRepair, setJobStage, type ServiceActor } from "@bms-carvolf/core/features/jobs/service";
+import { createWorkOrder, issueReservedParts, removeWorkOrderLine, retryPendingParts, syncWorkOrderLines, WorkOrderError } from "@bms-carvolf/core/features/job-sheets/service";
 
 const url = process.env.TEST_DATABASE_URL;
 

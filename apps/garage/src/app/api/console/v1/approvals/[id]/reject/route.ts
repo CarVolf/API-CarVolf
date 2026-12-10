@@ -1,7 +1,7 @@
 import { z } from "zod";
-import { consoleRoute } from "@/server/api/console-handler";
-import { ApiError, fromAction, readJson } from "@/server/api/handler";
-import { rejectChangeRequestAction } from "@/features/platform/approvals/actions";
+import { consoleRoute } from "@bms-carvolf/core/server/api/console-handler";
+import { ApiError, fromAction, readJson } from "@bms-carvolf/core/server/api/handler";
+import { rejectChangeRequestAction } from "@bms-carvolf/core/features/platform/approvals/actions";
 
 /**
  * POST /api/console/v1/approvals/{id}/reject with { note }: reject a garage's change request; the current value

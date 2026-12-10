@@ -1,6 +1,6 @@
-import { qcResult } from "@/config/status";
-import { QC_HISTORY_SORT, qcHistory } from "@/features/qc/queries";
-import { exportCsv, exportedCount, exportListParams, isoDateTimeIST, param } from "@/server/export";
+import { qcResult } from "@bms-carvolf/core/config/status";
+import { QC_HISTORY_SORT, qcHistory } from "@bms-carvolf/core/features/qc/queries";
+import { exportCsv, exportedCount, exportListParams, isoDateTimeIST, param } from "@bms-carvolf/core/server/export";
 
 /**
  * GET /qc/history/export: completed QC checks at the active branch with the list's search, result

@@ -1,9 +1,9 @@
 import { z } from "zod";
-import { fieldErrorsFrom } from "@/lib/action";
-import { consoleRoute } from "@/server/api/console-handler";
-import { ApiError, ok, readJson } from "@/server/api/handler";
-import { ADMIN_SORT, adminStats, listAdmins } from "@/features/platform/admins/queries";
-import { ADMIN_ROLES, ADMIN_STATUSES } from "@/features/platform/admins/schemas";
+import { fieldErrorsFrom } from "@bms-carvolf/core/lib/action";
+import { consoleRoute } from "@bms-carvolf/core/server/api/console-handler";
+import { ApiError, ok, readJson } from "@bms-carvolf/core/server/api/handler";
+import { ADMIN_SORT, adminStats, listAdmins } from "@bms-carvolf/core/features/platform/admins/queries";
+import { ADMIN_ROLES, ADMIN_STATUSES } from "@bms-carvolf/core/features/platform/admins/schemas";
 
 const schema = z.object({
   /** Name or email: in the body, so it never reaches a URL or a log. */

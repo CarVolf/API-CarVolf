@@ -12,11 +12,11 @@ import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, Di
 import { Textarea } from "@bms-carvolf/ui/textarea";
 import { FormField } from "@/components/forms/form-field";
 import { SelectInput } from "@/components/forms/fields";
-import { RWR_REASONS } from "@/config/checklists";
-import { approveCustomerEstimate, markEstimateSent, rejectCustomerEstimate } from "./actions";
-import { REJECT_REASONS, rejectSchema, type EstimateDisplayStatus, type RejectInput } from "./schemas";
+import { RWR_REASONS } from "@bms-carvolf/core/config/checklists";
+import { approveCustomerEstimate, markEstimateSent, rejectCustomerEstimate } from "@bms-carvolf/core/features/estimates/actions";
+import { REJECT_REASONS, rejectSchema, type EstimateDisplayStatus, type RejectInput } from "@bms-carvolf/core/features/estimates/schemas";
 import { Presence } from "@bms-carvolf/ui/presence";
-import { NEW_TAB } from "@/lib/new-tab";
+import { NEW_TAB } from "@bms-carvolf/core/lib/new-tab";
 
 /** Header actions. Draft: Print · Edit · Send. Sent, decided or expired: Print · Revise. Older versions: Print only. */
 export function EstimateHeaderActions({

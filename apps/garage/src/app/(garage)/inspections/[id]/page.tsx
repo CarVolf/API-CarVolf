@@ -1,13 +1,13 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { jobStage } from "@/config/status";
-import { CLOSED_STAGES } from "@/features/jobs/service";
+import { jobStage } from "@bms-carvolf/core/config/status";
+import { CLOSED_STAGES } from "@bms-carvolf/core/features/jobs/service";
 import { JobStrip } from "@/features/jobs/job-strip";
 import { InspectionChecklist } from "@/features/inspections/checklist";
-import { getInspection, partOptions } from "@/features/inspections/queries";
+import { getInspection, partOptions } from "@bms-carvolf/core/features/inspections/queries";
 import { can } from "@bms-carvolf/authorization/access";
 import { formatDateTime } from "@bms-carvolf/utils/format";
-import { requireModule } from "@/server/auth/session";
+import { requireModule } from "@bms-carvolf/core/server/auth/session";
 
 export const metadata: Metadata = { title: "Inspection" };
 

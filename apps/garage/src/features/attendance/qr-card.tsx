@@ -7,8 +7,8 @@ import { toast } from "sonner";
 import { Printer, RefreshCw } from "lucide-react";
 import { Button } from "@bms-carvolf/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@bms-carvolf/ui/card";
-import { NEW_TAB } from "@/lib/new-tab";
-import { regenerateQrCode } from "./actions";
+import { NEW_TAB } from "@bms-carvolf/core/lib/new-tab";
+import { regenerateQrCode } from "@bms-carvolf/core/features/attendance/actions";
 
 /** The code on the garage QR poster, with Print Poster and New Code. */
 export function QrCard({ code }: { code: string | null }) {

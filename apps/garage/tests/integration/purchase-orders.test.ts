@@ -3,7 +3,7 @@ import { drizzle } from "drizzle-orm/node-postgres";
 import { and, asc, eq } from "drizzle-orm";
 import { Pool } from "pg";
 import * as schema from "@bms-carvolf/database/schema";
-import { readLevel } from "@/server/inventory/stock";
+import { readLevel } from "@bms-carvolf/core/server/inventory/stock";
 import {
   cancelPurchaseOrder,
   createPurchaseOrder,
@@ -12,7 +12,7 @@ import {
   PurchaseOrderError,
   receivePurchaseOrder,
   type PoActor,
-} from "@/features/inventory/purchase-orders/service";
+} from "@bms-carvolf/core/features/inventory/purchase-orders/service";
 
 const url = process.env.TEST_DATABASE_URL;
 

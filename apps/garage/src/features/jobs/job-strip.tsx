@@ -1,10 +1,10 @@
 import Link from "next/link";
 import { StatusBadge } from "@/components/carvolf/status-badge";
-import { jobStage } from "@/config/status";
-import { FUEL_LEVELS } from "@/config/checklists";
+import { jobStage } from "@bms-carvolf/core/config/status";
+import { FUEL_LEVELS } from "@bms-carvolf/core/config/checklists";
 import { formatKm } from "@bms-carvolf/utils/format";
-import type { JobSummary } from "./queries";
-import { NEW_TAB } from "@/lib/new-tab";
+import type { JobSummary } from "@bms-carvolf/core/features/jobs/queries";
+import { NEW_TAB } from "@bms-carvolf/core/lib/new-tab";
 
 /**
  * One-line visit header shared by inspection, estimate and job card pages:

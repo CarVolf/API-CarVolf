@@ -14,13 +14,13 @@ import { Button } from "@bms-carvolf/ui/button";
 import { Checkbox } from "@bms-carvolf/ui/checkbox";
 import { Input } from "@bms-carvolf/ui/input";
 import { formatNumber } from "@bms-carvolf/utils/format";
-import { deleteCity, deleteState, saveCity, saveState } from "./location-actions";
-import type { CityRow, StateRow } from "./location-queries";
-import { citySchema, stateSchema, type CityInput, type StateInput } from "./schemas";
+import { deleteCity, deleteState, saveCity, saveState } from "@bms-carvolf/core/features/platform/masters/location-actions";
+import type { CityRow, StateRow } from "@bms-carvolf/core/features/platform/masters/location-queries";
+import { citySchema, stateSchema, type CityInput, type StateInput } from "@bms-carvolf/core/features/platform/masters/schemas";
 import { Presence } from "@bms-carvolf/ui/presence";
 import { PresenceFor } from "@bms-carvolf/ui/presence-for";
 import { DeleteDialog, FormDialog, RowActions, useEditing, useSave } from "./ui-kit";
-import { markerColor } from "@/config/status";
+import { markerColor } from "@bms-carvolf/core/config/status";
 import { ClearFiltersButton } from "@/components/data-table/clear-filters";
 
 type StateOption = { id: string; name: string };

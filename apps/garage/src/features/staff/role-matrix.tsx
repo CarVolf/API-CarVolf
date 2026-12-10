@@ -14,9 +14,9 @@ import { FormField } from "@/components/forms/form-field";
 import { useUnsavedChanges } from "@/components/forms/use-unsaved-changes";
 import { CURRENT_RELEASE, MODULE_GROUPS, MODULES, SCREEN_MODULES, RIGHTS, type ModuleKey, type Right } from "@bms-carvolf/config/modules";
 import type { Permissions } from "@bms-carvolf/config/role-templates";
-import { deleteRole, resetRoleToTemplate, saveRole } from "./role-actions";
-import { normalizePermissions } from "./rules";
-import { markerColor } from "@/config/status";
+import { deleteRole, resetRoleToTemplate, saveRole } from "@bms-carvolf/core/features/staff/role-actions";
+import { normalizePermissions } from "@bms-carvolf/core/features/staff/rules";
+import { markerColor } from "@bms-carvolf/core/config/status";
 import { useKept } from "@bms-carvolf/ui/presence-for";
 
 const RIGHT_LABELS: Record<Right, string> = { view: "View", create: "Create", edit: "Edit", delete: "Delete", export: "Export", settings: "Settings" };

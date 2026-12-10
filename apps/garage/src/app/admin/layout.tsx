@@ -3,7 +3,7 @@ import { Boxes, Building2, CircleGauge, ClipboardCheck, Database, Layers, Mail, 
 import { AppShell, type NavGroup } from "@/components/layout/app-shell";
 import { ShellFallback } from "@/components/layout/shell-fallback";
 import { PLATFORM_AREAS, type PlatformArea } from "@bms-carvolf/config/modules";
-import { requirePlatform } from "@/server/auth/session";
+import { requirePlatform } from "@bms-carvolf/core/server/auth/session";
 import { MASTER_TABS, PART_INVENTORY_TABS } from "@/features/platform/masters/master-tabs";
 import { SuperAdminProvider } from "@/features/platform/console-role";
 

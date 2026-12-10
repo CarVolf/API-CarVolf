@@ -7,8 +7,8 @@ import { Button } from "@bms-carvolf/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@bms-carvolf/ui/dialog";
 import { Input } from "@bms-carvolf/ui/input";
 import { PresenceFor } from "@bms-carvolf/ui/presence-for";
-import { NEW_TAB } from "@/lib/new-tab";
-import { emailRatingLink, getRatingShare, type RatingShare } from "./actions";
+import { NEW_TAB } from "@bms-carvolf/core/lib/new-tab";
+import { emailRatingLink, getRatingShare, type RatingShare } from "@bms-carvolf/core/features/ratings/actions";
 
 /**
  * Completed Jobs row: send the customer a thank-you with the rating link on WhatsApp or by email,

@@ -9,7 +9,7 @@ import * as schema from "@bms-carvolf/database/schema";
 const url = process.env.TEST_DATABASE_URL;
 
 const auth = vi.hoisted(() => ({ ctx: null as unknown }));
-vi.mock("@/server/auth/session", () => {
+vi.mock("@bms-carvolf/core/server/auth/session", () => {
   class ForbiddenError extends Error {}
   return {
     ForbiddenError,
@@ -61,7 +61,7 @@ describe.skipIf(!url)("workflow settings (integration)", () => {
 
   it("refuses a Garage Admin, even with the settings right", async () => {
     auth.ctx = ctx(false);
-    const { saveWorkflowSettings } = await import("@/features/settings/actions");
+    const { saveWorkflowSettings } = await import("@bms-carvolf/core/features/settings/actions");
     const r = await saveWorkflowSettings({ check_in: true, inspections: false, qc: true });
     expect(r).toMatchObject({ ok: false, message: expect.stringMatching(/Only CarVolf/) });
     expect(await stored()).toBeNull();
@@ -69,7 +69,7 @@ describe.skipIf(!url)("workflow settings (integration)", () => {
 
   it("saves in CarVolf support mode", async () => {
     auth.ctx = ctx(true);
-    const { saveWorkflowSettings } = await import("@/features/settings/actions");
+    const { saveWorkflowSettings } = await import("@bms-carvolf/core/features/settings/actions");
     const r = await saveWorkflowSettings({ check_in: true, inspections: false, qc: true });
     expect(r.ok).toBe(true);
     expect(await stored()).toMatchObject({ check_in: true, inspections: false, qc: true });

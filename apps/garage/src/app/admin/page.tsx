@@ -10,13 +10,13 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@bms-
 import { DonutChart, type DonutSlice } from "@bms-carvolf/ui/donut-chart";
 import { TrendChart } from "@bms-carvolf/ui/trend-chart";
 import { PLATFORM_AREAS, type PlatformArea } from "@bms-carvolf/config/modules";
-import { garageStatus } from "@/config/status";
-import { db } from "@/server/db";
+import { garageStatus } from "@bms-carvolf/core/config/status";
+import { db } from "@bms-carvolf/core/server/db";
 import { garage, garageChangeRequest, garageSubscription, plan, serviceMaster, vehicleMake } from "@bms-carvolf/database/schema";
-import { requirePlatform } from "@/server/auth/session";
+import { requirePlatform } from "@bms-carvolf/core/server/auth/session";
 import { formatINR, formatNumber } from "@bms-carvolf/utils/format";
-import { GARAGE_STATUSES, type GarageStatus } from "@/features/platform/garages/schemas";
-import { garageOverview, jobOverview, planOverview } from "@/features/platform/overview/queries";
+import { GARAGE_STATUSES, type GarageStatus } from "@bms-carvolf/core/features/platform/garages/schemas";
+import { garageOverview, jobOverview, planOverview } from "@bms-carvolf/core/features/platform/overview/queries";
 
 export const metadata: Metadata = { title: "Platform Console" };
 

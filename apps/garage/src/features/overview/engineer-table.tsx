@@ -16,7 +16,7 @@ import {
   type EngineerRow,
   type EngineerSort,
   type EngineerSortKey,
-} from "./periods";
+} from "@bms-carvolf/core/features/overview/periods";
 
 const COLUMNS: { key: EngineerSortKey; label: string; numeric?: boolean }[] = [
   { key: "name", label: "Engineer" },

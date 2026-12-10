@@ -19,17 +19,17 @@ const state = vi.hoisted(() => ({
   events: [] as { event: string; detail?: Record<string, unknown> }[],
 }));
 
-vi.mock("@/env", () => ({ consoleApiEnabled: () => state.enabled }));
+vi.mock("@bms-carvolf/core/env", () => ({ consoleApiEnabled: () => state.enabled }));
 vi.mock("@bms-carvolf/authorization/surface", () => ({ appSurface: () => state.surface }));
-vi.mock("@/server/rate-limit", () => ({
+vi.mock("@bms-carvolf/core/server/rate-limit", () => ({
   limitByUser: async () => (state.limited ? { allowed: false, retryAfter: 30 } : { allowed: true }),
   RATE_LIMITS: { consoleApiUser: {} },
 }));
-vi.mock("@/server/auth/security-events", () => ({
+vi.mock("@bms-carvolf/core/server/auth/security-events", () => ({
   withAuditClient: (_client: string, run: () => Promise<unknown>) => run(),
   recordSecurityEventSafely: async (e: { event: string; detail?: Record<string, unknown> }) => void state.events.push(e),
 }));
-vi.mock("@/server/auth/session", () => {
+vi.mock("@bms-carvolf/core/server/auth/session", () => {
   class ForbiddenError extends Error {}
   return {
     ForbiddenError,
@@ -44,11 +44,11 @@ vi.mock("@/server/auth/session", () => {
     },
   };
 });
-vi.mock("@/server/observability/logger", () => ({ log: { info: () => undefined, error: () => undefined } }));
+vi.mock("@bms-carvolf/core/server/observability/logger", () => ({ log: { info: () => undefined, error: () => undefined } }));
 vi.mock("@sentry/nextjs", () => ({ captureException: () => undefined }));
 
-const { consoleRoute, routePattern } = await import("@/server/api/console-handler");
-const { ok } = await import("@/server/api/handler");
+const { consoleRoute, routePattern } = await import("@bms-carvolf/core/server/api/console-handler");
+const { ok } = await import("@bms-carvolf/core/server/api/handler");
 
 const ID = "0190a3f0-0000-7000-8000-000000000001";
 const bearer = { authorization: "Bearer t.s" };

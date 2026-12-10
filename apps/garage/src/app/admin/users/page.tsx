@@ -6,11 +6,11 @@ import { PageHeader } from "@/components/layout/page-header";
 import { StatCard } from "@/components/layout/stat-card";
 import { Card } from "@bms-carvolf/ui/card";
 import { AdminsTable, InviteAdminButton } from "@/features/platform/admins/admins-ui";
-import { ADMIN_SORT, adminFormOptions, adminStats, listAdmins } from "@/features/platform/admins/queries";
-import { ADMIN_ROLE_LABELS, ADMIN_ROLES, ADMIN_STATUSES } from "@/features/platform/admins/schemas";
-import { parseListParams } from "@/lib/list-params";
-import { requirePlatform } from "@/server/auth/session";
-import { recordStatus } from "@/config/status";
+import { ADMIN_SORT, adminFormOptions, adminStats, listAdmins } from "@bms-carvolf/core/features/platform/admins/queries";
+import { ADMIN_ROLE_LABELS, ADMIN_ROLES, ADMIN_STATUSES } from "@bms-carvolf/core/features/platform/admins/schemas";
+import { parseListParams } from "@bms-carvolf/core/lib/list-params";
+import { requirePlatform } from "@bms-carvolf/core/server/auth/session";
+import { recordStatus } from "@bms-carvolf/core/config/status";
 
 export const metadata: Metadata = { title: "Admin Users" };
 

@@ -7,9 +7,9 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { Button } from "@bms-carvolf/ui/button";
 import { Input } from "@bms-carvolf/ui/input";
 import { FormField } from "@/components/forms/form-field";
-import { signOut } from "@/lib/auth-client";
-import { changeTemporaryPassword } from "./change-password-action";
-import { changePasswordSchema, type ChangePasswordInput } from "./schemas";
+import { signOut } from "@bms-carvolf/core/lib/auth-client";
+import { changeTemporaryPassword } from "@bms-carvolf/core/features/account/change-password-action";
+import { changePasswordSchema, type ChangePasswordInput } from "@bms-carvolf/core/features/account/schemas";
 
 const EMPTY: ChangePasswordInput = { current: "", password: "", confirm: "" };
 

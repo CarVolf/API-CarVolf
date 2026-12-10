@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { overviewCsv } from "@/features/overview/export";
+import { overviewCsv } from "@bms-carvolf/core/features/overview/export";
 import {
   addDays,
   DEFAULT_ENGINEER_SORT,
@@ -10,8 +10,8 @@ import {
   reworkRate,
   sortEngineers,
   type EngineerRow,
-} from "@/features/overview/periods";
-import { todayIST } from "@/features/invoices/billing";
+} from "@bms-carvolf/core/features/overview/periods";
+import { todayIST } from "@bms-carvolf/core/features/invoices/billing";
 
 describe("overview periods (India time)", () => {
   const today = "2026-11-14";

@@ -12,10 +12,10 @@ import { Button } from "@bms-carvolf/ui/button";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@bms-carvolf/ui/dialog";
 import { Input } from "@bms-carvolf/ui/input";
 import { Textarea } from "@bms-carvolf/ui/textarea";
-import { priorityTag } from "@/config/status";
+import { priorityTag } from "@bms-carvolf/core/config/status";
 import { formatDate, formatKm } from "@bms-carvolf/utils/format";
-import { addRecommendationToSheet, assignSheet, removeRecommendation, saveInstructions } from "./actions";
-import { assignSchema, recommendationSchema, type AssignInput, type RecommendationFormInput } from "./schemas";
+import { addRecommendationToSheet, assignSheet, removeRecommendation, saveInstructions } from "@bms-carvolf/core/features/job-sheets/actions";
+import { assignSchema, recommendationSchema, type AssignInput, type RecommendationFormInput } from "@bms-carvolf/core/features/job-sheets/schemas";
 import { useSheetAction } from "./sheet-actions";
 
 type Option = { value: string; label: string };

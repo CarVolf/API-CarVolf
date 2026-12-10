@@ -9,9 +9,9 @@ import type { Access } from "@bms-carvolf/authorization/access";
  */
 const state = vi.hoisted(() => ({ access: null as null | Access, seesAllBranches: true }));
 
-vi.mock("@/env", () => ({ mobileApiEnabled: () => true }));
-vi.mock("@/server/rate-limit", () => ({ limitByUser: async () => ({ allowed: true }), RATE_LIMITS: { mobileApiUser: {} } }));
-vi.mock("@/server/auth/session", () => {
+vi.mock("@bms-carvolf/core/env", () => ({ mobileApiEnabled: () => true }));
+vi.mock("@bms-carvolf/core/server/rate-limit", () => ({ limitByUser: async () => ({ allowed: true }), RATE_LIMITS: { mobileApiUser: {} } }));
+vi.mock("@bms-carvolf/core/server/auth/session", () => {
   class ForbiddenError extends Error {}
   const ctx = () => ({
     user: { id: "u1", name: "Neha Joshi", email: "neha@example.test" },
@@ -32,7 +32,7 @@ vi.mock("@/server/auth/session", () => {
     },
   };
 });
-vi.mock("@/features/invoices/billing", () => ({ todayIST: () => "2027-01-15" }));
+vi.mock("@bms-carvolf/core/features/invoices/billing", () => ({ todayIST: () => "2027-01-15" }));
 const overview = vi.hoisted(() => ({
   headline: vi.fn(),
   ratingSummary: vi.fn(),
@@ -41,11 +41,11 @@ const overview = vi.hoisted(() => ({
   pendingQueue: vi.fn(),
   recentActivity: vi.fn(),
 }));
-vi.mock("@/features/overview/queries", () => overview);
+vi.mock("@bms-carvolf/core/features/overview/queries", () => overview);
 const payments = vi.hoisted(() => ({ collectionsOverview: vi.fn(), listOutstanding: vi.fn() }));
-vi.mock("@/features/payments/queries", () => payments);
+vi.mock("@bms-carvolf/core/features/payments/queries", () => payments);
 const parts = vi.hoisted(() => ({ listParts: vi.fn(), partFilterOptions: vi.fn(), STOCK_FILTERS: ["in_stock", "low_stock", "out_of_stock"] }));
-vi.mock("@/features/inventory/parts/queries", () => parts);
+vi.mock("@bms-carvolf/core/features/inventory/parts/queries", () => parts);
 
 const manager: Access = {
   modules: ["dashboard", "payments", "inventory"],

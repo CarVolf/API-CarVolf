@@ -21,7 +21,7 @@ import { Textarea } from "@bms-carvolf/ui/textarea";
 import { FormField } from "@/components/forms/form-field";
 import { FormDatePicker, FormSelect } from "@/components/forms/fields";
 import { formatDate, formatINR } from "@bms-carvolf/utils/format";
-import { recordPaymentAction } from "./actions";
+import { recordPaymentAction } from "@bms-carvolf/core/features/payments/actions";
 import {
   allocateOldestFirst,
   paiseToRupeesInput,
@@ -31,8 +31,8 @@ import {
   recordPaymentSchema,
   type PayableInvoice,
   type RecordPaymentInput,
-} from "./schemas";
-import { openInNewTab } from "@/lib/new-tab";
+} from "@bms-carvolf/core/features/payments/schemas";
+import { openInNewTab } from "@bms-carvolf/core/lib/new-tab";
 
 const todayIST = () =>
   new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(

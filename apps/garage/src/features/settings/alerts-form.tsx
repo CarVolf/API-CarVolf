@@ -13,10 +13,10 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { FormSelect } from "@/components/forms/fields";
 import { FormField } from "@/components/forms/form-field";
 import { useUnsavedChanges } from "@/components/forms/use-unsaved-changes";
-import { saveAlertSettings } from "./actions";
-import type { ActionResult } from "@/lib/action";
+import { saveAlertSettings } from "@bms-carvolf/core/features/settings/actions";
+import type { ActionResult } from "@bms-carvolf/core/lib/action";
 import { timeSlotOptions } from "./time-slots";
-import { ALERT_CHANNEL_LABELS, ALERT_CHANNELS, ALERT_EVENT_LABELS, ALERT_EVENTS, alertSettingsSchema, type AlertSettings } from "./settings-schemas";
+import { ALERT_CHANNEL_LABELS, ALERT_CHANNELS, ALERT_EVENT_LABELS, ALERT_EVENTS, alertSettingsSchema, type AlertSettings } from "@bms-carvolf/core/features/settings/settings-schemas";
 
 /** `save`: the garage's own alerts by default; Console Settings passes its own action for the platform defaults. */
 export function AlertsForm({ defaults, canEdit, save = saveAlertSettings }: { defaults: AlertSettings; canEdit: boolean; save?: (v: AlertSettings) => Promise<ActionResult> }) {

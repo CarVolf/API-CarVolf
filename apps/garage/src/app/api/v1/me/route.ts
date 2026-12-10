@@ -1,6 +1,6 @@
-import { ok, apiRoute } from "@/server/api/handler";
-import { db } from "@/server/db";
-import { readBrandColor } from "@/features/garage-profile/brand-color-store";
+import { ok, apiRoute } from "@bms-carvolf/core/server/api/handler";
+import { db } from "@bms-carvolf/core/server/db";
+import { readBrandColor } from "@bms-carvolf/core/features/garage-profile/brand-color-store";
 
 /**
  * GET /api/v1/me: who is signed in, where they are working, and what they may do. The app shows or

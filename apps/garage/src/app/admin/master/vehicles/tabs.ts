@@ -1,4 +1,4 @@
-import type { VehicleMasterStats } from "@/features/platform/masters/vehicle-queries";
+import type { VehicleMasterStats } from "@bms-carvolf/core/features/platform/masters/vehicle-queries";
 import { formatNumber } from "@bms-carvolf/utils/format";
 
 export const VEHICLE_TABS = [

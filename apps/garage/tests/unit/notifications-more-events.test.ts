@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { notificationHref, notificationModule, pushEnabled } from "@/features/notifications/rules";
-import { DEFAULT_ALERT_SETTINGS, parseAlertSettings } from "@/features/settings/settings-schemas";
-import { gatePassSchema } from "@/features/delivery/schemas";
+import { notificationHref, notificationModule, pushEnabled } from "@bms-carvolf/core/features/notifications/rules";
+import { DEFAULT_ALERT_SETTINGS, parseAlertSettings } from "@bms-carvolf/core/features/settings/settings-schemas";
+import { gatePassSchema } from "@bms-carvolf/core/features/delivery/schemas";
 
 describe("more notification events", () => {
   it("opens each new event where its record lives", () => {

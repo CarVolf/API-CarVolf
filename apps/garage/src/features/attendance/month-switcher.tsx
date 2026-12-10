@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { Button } from "@bms-carvolf/ui/button";
-import { monthLabel, shiftMonth } from "./rules";
+import { monthLabel, shiftMonth } from "@bms-carvolf/core/features/attendance/rules";
 
 /** Previous / next month links that keep the page's other query params. */
 export function MonthSwitcher({ month, path, params = {}, maxMonth }: { month: string; path: string; params?: Record<string, string | undefined>; maxMonth?: string }) {

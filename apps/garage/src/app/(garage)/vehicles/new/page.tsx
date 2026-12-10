@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
 import { PageHeader } from "@/components/layout/page-header";
-import { getLocationOptions } from "@/features/master/locations";
-import { getVehicleMaster } from "@/features/master/vehicle-master";
+import { getLocationOptions } from "@bms-carvolf/core/features/master/locations";
+import { getVehicleMaster } from "@bms-carvolf/core/features/master/vehicle-master";
 import { CustomerVehiclePage } from "@/features/customers/customer-vehicle-shells";
-import { getOwnerOption } from "@/features/vehicles/queries";
+import { getOwnerOption } from "@bms-carvolf/core/features/vehicles/queries";
 import { can } from "@bms-carvolf/authorization/access";
-import { requireModule } from "@/server/auth/session";
+import { requireModule } from "@bms-carvolf/core/server/auth/session";
 
 export const metadata: Metadata = { title: "Add Customer & Vehicle" };
 

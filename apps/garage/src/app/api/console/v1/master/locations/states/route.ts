@@ -1,8 +1,8 @@
-import { consoleRoute } from "@/server/api/console-handler";
-import { fromAction, ok, readJson } from "@/server/api/handler";
-import { saveState } from "@/features/platform/masters/location-actions";
-import { statePicker } from "@/features/platform/masters/location-queries";
-import type { StateInput } from "@/features/platform/masters/schemas";
+import { consoleRoute } from "@bms-carvolf/core/server/api/console-handler";
+import { fromAction, ok, readJson } from "@bms-carvolf/core/server/api/handler";
+import { saveState } from "@bms-carvolf/core/features/platform/masters/location-actions";
+import { statePicker } from "@bms-carvolf/core/features/platform/masters/location-queries";
+import type { StateInput } from "@bms-carvolf/core/features/platform/masters/schemas";
 
 /** GET /api/console/v1/master/locations/states: every state, id and name, for the city form's picker. */
 export const GET = consoleRoute({ area: "locations" }, async () => ok({ items: await statePicker() }));

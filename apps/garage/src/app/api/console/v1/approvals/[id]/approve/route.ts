@@ -1,7 +1,7 @@
 import { z } from "zod";
-import { consoleRoute } from "@/server/api/console-handler";
-import { ApiError, fromAction, readJson } from "@/server/api/handler";
-import { approveChangeRequestAction } from "@/features/platform/approvals/actions";
+import { consoleRoute } from "@bms-carvolf/core/server/api/console-handler";
+import { ApiError, fromAction, readJson } from "@bms-carvolf/core/server/api/handler";
+import { approveChangeRequestAction } from "@bms-carvolf/core/features/platform/approvals/actions";
 
 /**
  * POST /api/console/v1/approvals/{id}/approve with { note?, acknowledgeStale? }: approve a garage's change

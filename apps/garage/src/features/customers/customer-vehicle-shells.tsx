@@ -8,12 +8,12 @@ import { Button } from "@bms-carvolf/ui/button";
 import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from "@bms-carvolf/ui/sheet";
 import { Skeleton } from "@bms-carvolf/ui/skeleton";
 import { useUnsavedChanges } from "@/components/forms/use-unsaved-changes";
-import type { VehicleMasterOptions } from "@/features/master/vehicle-master";
-import type { LocationOptions } from "@/features/master/locations";
-import type { OwnerOption } from "@/features/vehicles/schemas";
-import { customerVehicleFormOptions } from "./customer-vehicle-actions";
+import type { VehicleMasterOptions } from "@bms-carvolf/core/features/master/vehicle-master";
+import type { LocationOptions } from "@bms-carvolf/core/features/master/locations";
+import type { OwnerOption } from "@bms-carvolf/core/features/vehicles/schemas";
+import { customerVehicleFormOptions } from "@bms-carvolf/core/features/customers/customer-vehicle-actions";
 import { CustomerVehicleForm } from "./customer-vehicle-form";
-import type { CustomerVehicleResult } from "./customer-vehicle-schema";
+import type { CustomerVehicleResult } from "@bms-carvolf/core/features/customers/customer-vehicle-schema";
 
 /** Full page (/vehicles/new): saves, then opens the customer's profile. */
 export function CustomerVehiclePage(props: { master: VehicleMasterOptions; locations: LocationOptions; initialCustomer: OwnerOption | null; canCreateCustomer: boolean }) {

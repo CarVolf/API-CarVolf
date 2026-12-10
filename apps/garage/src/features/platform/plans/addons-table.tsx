@@ -17,9 +17,9 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { FormSelect } from "@/components/forms/fields";
 import { FormField } from "@/components/forms/form-field";
 import { formatINR, formatNumber } from "@bms-carvolf/utils/format";
-import { deleteAddonAction, saveAddonAction } from "./actions";
-import { ADDON_UNIT_LABELS, ADDON_UNITS, addonSchema, paiseToInput, type AddonInput } from "./schemas";
-import { activeState } from "@/config/status";
+import { deleteAddonAction, saveAddonAction } from "@bms-carvolf/core/features/platform/plans/actions";
+import { ADDON_UNIT_LABELS, ADDON_UNITS, addonSchema, paiseToInput, type AddonInput } from "@bms-carvolf/core/features/platform/plans/schemas";
+import { activeState } from "@bms-carvolf/core/config/status";
 
 export type AddonItem = { id: string; code: string; name: string; unit: string; price: number; isActive: boolean; garages: number };
 

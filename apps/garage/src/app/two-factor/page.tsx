@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { BrandLogo } from "@/components/brand/brand-logo";
 import { SignOutLink } from "@/features/account/change-password-form";
 import { TwoFactorSetup } from "@/features/account/two-factor-setup";
-import { getContext, homeFor } from "@/server/auth/session";
+import { getContext, homeFor } from "@bms-carvolf/core/server/auth/session";
 
 export const metadata: Metadata = { title: "Two-Step Sign-In", robots: { index: false, follow: false } };
 

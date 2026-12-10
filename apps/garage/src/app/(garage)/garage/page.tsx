@@ -5,15 +5,15 @@ import { PageTabs } from "@/components/layout/page-tabs";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@bms-carvolf/ui/tabs";
 import { EditGarageProfileButton } from "@/features/garage-profile/profile-form";
 import { BrandColorForm } from "@/features/garage-profile/brand-color-form";
-import { brandColorAllowed } from "@/features/garage-profile/brand-color";
+import { brandColorAllowed } from "@bms-carvolf/core/features/garage-profile/brand-color";
 import { ProfileHero, ProfileOverview, ProfilePreferences } from "@/features/garage-profile/profile-details";
-import { SOCIAL_LINKS, socialHandle, type SocialKey } from "@/features/garage-profile/schemas";
-import { garageStats, getGarageProfile, isStatRange, STAT_RANGES, type StatRange } from "@/features/garage-profile/queries";
-import { getBrandAssets } from "@/features/platform/branding/queries";
+import { SOCIAL_LINKS, socialHandle, type SocialKey } from "@bms-carvolf/core/features/garage-profile/schemas";
+import { garageStats, getGarageProfile, isStatRange, STAT_RANGES, type StatRange } from "@bms-carvolf/core/features/garage-profile/queries";
+import { getBrandAssets } from "@bms-carvolf/core/features/platform/branding/queries";
 import { can } from "@bms-carvolf/authorization/access";
-import { formatMobile } from "@/lib/validation";
-import { requireModule } from "@/server/auth/session";
-import { garageRatingStats } from "@/features/ratings/service";
+import { formatMobile } from "@bms-carvolf/core/lib/validation";
+import { requireModule } from "@bms-carvolf/core/server/auth/session";
+import { garageRatingStats } from "@bms-carvolf/core/features/ratings/service";
 
 export const metadata: Metadata = { title: "Garage Profile" };
 

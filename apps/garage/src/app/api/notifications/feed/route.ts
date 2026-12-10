@@ -1,6 +1,6 @@
-import { assertGarage, ForbiddenError } from "@/server/auth/session";
-import { limitByUser, RATE_LIMITS, tooManyResponse } from "@/server/rate-limit";
-import { bellFeed } from "@/features/notifications/bell";
+import { assertGarage, ForbiddenError } from "@bms-carvolf/core/server/auth/session";
+import { limitByUser, RATE_LIMITS, tooManyResponse } from "@bms-carvolf/core/server/rate-limit";
+import { bellFeed } from "@bms-carvolf/core/features/notifications/bell";
 
 /** GET /api/notifications/feed: the signed-in person's feed and business alerts. Never cached. */
 export async function GET() {

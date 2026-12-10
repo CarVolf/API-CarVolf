@@ -12,7 +12,7 @@ import * as schema from "@bms-carvolf/database/schema";
 const url = process.env.TEST_DATABASE_URL;
 
 const auth = vi.hoisted(() => ({ garage: null as unknown, platform: null as unknown }));
-vi.mock("@/server/auth/session", () => {
+vi.mock("@bms-carvolf/core/server/auth/session", () => {
   class ForbiddenError extends Error {}
   return {
     ForbiddenError,
@@ -81,7 +81,7 @@ describe.skipIf(!url)("brand and garage images (integration)", () => {
 
   it("lets a garage with profile Edit upload, replace and remove its icon", async () => {
     auth.garage = garageCtx(["view", "edit"]);
-    const { uploadGarageImage, removeGarageImage } = await import("@/features/garage-profile/image-actions");
+    const { uploadGarageImage, removeGarageImage } = await import("@bms-carvolf/core/features/garage-profile/image-actions");
     const form = new FormData();
     form.set("kind", "icon");
     form.set("file", png());
@@ -104,7 +104,7 @@ describe.skipIf(!url)("brand and garage images (integration)", () => {
 
   it("refuses without profile Edit, and refuses non-images", async () => {
     auth.garage = garageCtx(["view"]);
-    const { uploadGarageImage } = await import("@/features/garage-profile/image-actions");
+    const { uploadGarageImage } = await import("@bms-carvolf/core/features/garage-profile/image-actions");
     const form = new FormData();
     form.set("kind", "cover");
     form.set("file", png());
@@ -118,7 +118,7 @@ describe.skipIf(!url)("brand and garage images (integration)", () => {
   });
 
   it("lets only a Super Admin change brand assets", async () => {
-    const { uploadBrandAsset, removeBrandAsset } = await import("@/features/platform/branding/assets-actions");
+    const { uploadBrandAsset, removeBrandAsset } = await import("@bms-carvolf/core/features/platform/branding/assets-actions");
     const form = () => {
       const f = new FormData();
       f.set("slot", "garageIcon");

@@ -1,7 +1,7 @@
-import { apiRoute, fromAction, readJson } from "@/server/api/handler";
-import { assertCan } from "@/server/auth/session";
-import { passIdFromPath } from "@/features/delivery/api";
-import { verifyOtpAction } from "@/features/delivery/actions";
+import { apiRoute, fromAction, readJson } from "@bms-carvolf/core/server/api/handler";
+import { assertCan } from "@bms-carvolf/core/server/auth/session";
+import { passIdFromPath } from "@bms-carvolf/core/features/delivery/api";
+import { verifyOtpAction } from "@bms-carvolf/core/features/delivery/actions";
 
 /**
  * POST /api/v1/gate-passes/{id}/verify-otp with { "otp": "123456" }: release on the receiver's OTP.

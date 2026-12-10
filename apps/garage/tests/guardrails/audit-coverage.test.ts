@@ -8,17 +8,17 @@ import { ROOT, sourceFiles } from "./files";
  * list short: anything that changes business data belongs in the trail.
  */
 const NOT_AUDITED: Record<string, string> = {
-  "src/features/notifications/actions.ts#markNotificationReadAction": "marks the signed-in person's own notification read; not business data",
-  "src/features/notifications/actions.ts#markAllNotificationsReadAction": "marks the signed-in person's own notifications read; not business data",
-  "src/features/ratings/public-actions.ts#submitRating": "public rating link, no signed-in person; the rating is kept with its time on job_rating",
-  "src/features/platform/owner-emails/unsubscribe-actions.ts#unsubscribeGarage": "public link in an offer email, no signed-in person; the opt-out is kept with its time in garage_setting",
-  "src/features/account/two-factor-actions.ts#startMfaSetup":
+  "packages/core/src/features/notifications/actions.ts#markNotificationReadAction": "marks the signed-in person's own notification read; not business data",
+  "packages/core/src/features/notifications/actions.ts#markAllNotificationsReadAction": "marks the signed-in person's own notifications read; not business data",
+  "packages/core/src/features/ratings/public-actions.ts#submitRating": "public rating link, no signed-in person; the rating is kept with its time on job_rating",
+  "packages/core/src/features/platform/owner-emails/unsubscribe-actions.ts#unsubscribeGarage": "public link in an offer email, no signed-in person; the opt-out is kept with its time in garage_setting",
+  "packages/core/src/features/account/two-factor-actions.ts#startMfaSetup":
     "its only direct write is the rate-limit counter; Better Auth stores the set-up and the auth hooks record it in security_event (mfa_enrolled)",
-  "src/features/account/two-factor-actions.ts#disableMfa":
+  "packages/core/src/features/account/two-factor-actions.ts#disableMfa":
     "its only direct write is the rate-limit counter; Better Auth removes the set-up and the auth hook records it in security_event (mfa_disabled)",
-  "src/features/backup/actions.ts#listDriveBackups":
+  "packages/core/src/features/backup/actions.ts#listDriveBackups":
     "reads Drive; its only write is driveSession's housekeeping on the Drive link (folder ids, last error), not business data",
-  "src/features/backup/actions.ts#previewBackupRestore":
+  "packages/core/src/features/backup/actions.ts#previewBackupRestore":
     "reads a backup to show what a restore would change; its only write is driveSession's housekeeping on the Drive link",
 };
 

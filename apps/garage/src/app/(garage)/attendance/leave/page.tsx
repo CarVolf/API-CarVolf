@@ -10,12 +10,12 @@ import { TabsRow } from "@/components/layout/tabs-row";
 import { Card } from "@bms-carvolf/ui/card";
 import { ApplyLeaveButton } from "@/features/attendance/leave-form";
 import { LeaveTable } from "@/features/attendance/leave-table";
-import { attendanceStaff, LEAVE_FILTERS, leaveCounts, listLeaveRequests, type LeaveFilter } from "@/features/attendance/queries";
-import { dayIST } from "@/features/attendance/rules";
-import { attendanceTabs } from "@/features/attendance/tabs";
+import { attendanceStaff, LEAVE_FILTERS, leaveCounts, listLeaveRequests, type LeaveFilter } from "@bms-carvolf/core/features/attendance/queries";
+import { dayIST } from "@bms-carvolf/core/features/attendance/rules";
+import { attendanceTabs } from "@bms-carvolf/core/features/attendance/tabs";
 import { leaveTableRows } from "@/features/attendance/view";
 import { can } from "@bms-carvolf/authorization/access";
-import { requireModule } from "@/server/auth/session";
+import { requireModule } from "@bms-carvolf/core/server/auth/session";
 
 export const metadata: Metadata = { title: "Leave Requests" };
 

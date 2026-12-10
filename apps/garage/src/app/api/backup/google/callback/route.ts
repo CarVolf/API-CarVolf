@@ -1,14 +1,14 @@
 import { cookies } from "next/headers";
 import { NextResponse, type NextRequest } from "next/server";
 import { garageBackupConnection } from "@bms-carvolf/database/schema";
-import { googleDriveEnabled } from "@/env";
-import { db } from "@/server/db";
-import { logActivity } from "@/server/audit";
-import { assertCan, ForbiddenError } from "@/server/auth/session";
-import { encryptSecret } from "@/server/backup/crypto";
-import { DRIVE_SCOPES, DriveError, exchangeCode, readState, revoke } from "@/server/backup/google-drive";
-import { DRIVE_STATE_COOKIE, type DriveResult } from "@/features/backup/constants";
-import { log } from "@/server/observability/logger";
+import { googleDriveEnabled } from "@bms-carvolf/core/env";
+import { db } from "@bms-carvolf/core/server/db";
+import { logActivity } from "@bms-carvolf/core/server/audit";
+import { assertCan, ForbiddenError } from "@bms-carvolf/core/server/auth/session";
+import { encryptSecret } from "@bms-carvolf/core/server/backup/crypto";
+import { DRIVE_SCOPES, DriveError, exchangeCode, readState, revoke } from "@bms-carvolf/core/server/backup/google-drive";
+import { DRIVE_STATE_COOKIE, type DriveResult } from "@bms-carvolf/core/features/backup/constants";
+import { log } from "@bms-carvolf/core/server/observability/logger";
 
 /*
  * Google sends the owner back here after the consent screen (Settings → Backups → Connect Google

@@ -4,9 +4,9 @@ import { notFound } from "next/navigation";
 import { BrandLogo } from "@/components/brand/brand-logo";
 import { Skeleton } from "@bms-carvolf/ui/skeleton";
 import { RatingForm } from "@/features/ratings/rating-form";
-import { ratingPage } from "@/features/ratings/service";
+import { ratingPage } from "@bms-carvolf/core/features/ratings/service";
 import { formatDate } from "@bms-carvolf/utils/format";
-import { limitByIp, RATE_LIMITS, tooManyMessage } from "@/server/rate-limit";
+import { limitByIp, RATE_LIMITS, tooManyMessage } from "@bms-carvolf/core/server/rate-limit";
 
 export const metadata: Metadata = { title: "Rate Your Visit", robots: { index: false, follow: false } };
 

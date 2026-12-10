@@ -6,7 +6,7 @@ import { CatalogPicker } from "@/components/forms/catalog-picker";
 import { Button } from "@bms-carvolf/ui/button";
 import { formatNumber } from "@bms-carvolf/utils/format";
 import { cn } from "@bms-carvolf/ui/utils";
-import type { MatrixGarage } from "./queries";
+import type { MatrixGarage } from "@bms-carvolf/core/features/platform/features/queries";
 
 const STATUS_LABEL: Record<string, string> = { pending: "Pending", trial: "Trial", active: "Active", inactive: "Inactive", suspended: "Suspended" };
 

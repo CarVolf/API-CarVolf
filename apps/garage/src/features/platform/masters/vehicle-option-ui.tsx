@@ -14,10 +14,10 @@ import { Input } from "@bms-carvolf/ui/input";
 import { Presence } from "@bms-carvolf/ui/presence";
 import { PresenceFor } from "@bms-carvolf/ui/presence-for";
 import { formatNumber } from "@bms-carvolf/utils/format";
-import { masterStatus } from "@/config/status";
-import { deleteVehicleOption, saveVehicleOption } from "./vehicle-option-actions";
-import type { VehicleOptionRow } from "./vehicle-option-queries";
-import { vehicleOptionSchema, type VehicleOptionInput, type VehicleOptionKind } from "./schemas";
+import { masterStatus } from "@bms-carvolf/core/config/status";
+import { deleteVehicleOption, saveVehicleOption } from "@bms-carvolf/core/features/platform/masters/vehicle-option-actions";
+import type { VehicleOptionRow } from "@bms-carvolf/core/features/platform/masters/vehicle-option-queries";
+import { vehicleOptionSchema, type VehicleOptionInput, type VehicleOptionKind } from "@bms-carvolf/core/features/platform/masters/schemas";
 import { DeleteDialog, FormDialog, RowActions, useEditing, useSave } from "./ui-kit";
 
 /** Singular noun, placeholder and help per list. */

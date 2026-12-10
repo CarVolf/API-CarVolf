@@ -11,12 +11,12 @@ import { Button } from "@bms-carvolf/ui/button";
 import { Card, CardContent } from "@bms-carvolf/ui/card";
 import { Input } from "@bms-carvolf/ui/input";
 import { formatDateTime } from "@bms-carvolf/utils/format";
-import { formatMobile } from "@/lib/validation";
-import { verifyOtpAction, verifyScanAction } from "./actions";
+import { formatMobile } from "@bms-carvolf/core/lib/validation";
+import { verifyOtpAction, verifyScanAction } from "@bms-carvolf/core/features/delivery/actions";
 import { GateResult } from "./gate-result";
-import type { GateLookup } from "./queries";
-import { ID_PROOF_LABELS, MAX_OTP_ATTEMPTS, otpSchema, RELATION_LABELS, type OtpInput } from "./schemas";
-import type { GateOutcome } from "./service";
+import type { GateLookup } from "@bms-carvolf/core/features/delivery/queries";
+import { ID_PROOF_LABELS, MAX_OTP_ATTEMPTS, otpSchema, RELATION_LABELS, type OtpInput } from "@bms-carvolf/core/features/delivery/schemas";
+import type { GateOutcome } from "@bms-carvolf/core/features/delivery/service";
 
 const STATE_MESSAGE: Record<Exclude<GateLookup["state"], "active">, (p: GateLookup) => string> = {
   used: (p) => `${p.number} was already used${p.verifiedAt ? ` on ${formatDateTime(p.verifiedAt)}` : ""}.`,

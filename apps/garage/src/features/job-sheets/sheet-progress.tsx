@@ -1,6 +1,6 @@
 import { Check } from "lucide-react";
 import { cn } from "@bms-carvolf/ui/utils";
-import type { WoStatus } from "./schemas";
+import type { WoStatus } from "@bms-carvolf/core/features/job-sheets/schemas";
 
 type Step = "received" | "in_progress" | "quality_check" | "ready" | "delivered";
 const LABELS: Record<Step, string> = {

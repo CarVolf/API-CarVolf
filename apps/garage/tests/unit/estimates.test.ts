@@ -11,7 +11,7 @@ import {
   resolveDiscount,
   type EstimateInput,
   type EstimateLineDraft,
-} from "@/features/estimates/schemas";
+} from "@bms-carvolf/core/features/estimates/schemas";
 
 const line = (kind: EstimateLineDraft["kind"], unitPrice: number, taxRate = 1800, quantity = "1"): EstimateLineDraft => ({
   kind,

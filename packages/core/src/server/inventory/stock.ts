@@ -1,0 +1,235 @@
+import "server-only";
+import { and, eq, inArray, sql } from "drizzle-orm";
+import { stockLevel, stockMovement, part } from "@bms-carvolf/database/schema";
+import type { Tx } from "../db/types";
+import { formatQty, fromMilli, toMilli } from "../../lib/quantity";
+import { notify } from "../../features/notifications/notify";
+import { crossedReorderLevel } from "../../features/notifications/rules";
+
+/**
+ * The only way stock changes. Every function runs inside the caller's transaction, locks
+ * the (part, branch) stock row, writes an append-only stock_movement, and updates the
+ * stock_level cache, so ledger and levels can never disagree.
+ *
+ * Invariants: reserved ≥ 0. Ordinary removals keep on_hand ≥ reserved ≥ 0. The one exception is
+ * a job card force-closed with parts pending (issueShortStock): it issues what wasn't in stock,
+ * so on_hand (and available) can go negative until goods are received. Additions are always
+ * allowed, so a receipt pays the deficit back.
+ */
+
+export type StockReason = (typeof stockMovement.reason.enumValues)[number];
+
+export class StockError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "StockError";
+  }
+}
+
+type Scope = { garageId: string; branchId: string; partId: string; userId?: string | null };
+type Ref = { refType?: string; refId?: string; note?: string };
+export type Level = { onHand: string; reserved: string; available: string };
+
+type PartInfo = { id: string; name: string; partNumber: string; unit: string; reorderLevel: string | null; live: boolean };
+type Locked = { onHand: number; reserved: number; part: PartInfo };
+
+/** Ensure the row exists, then lock it for the rest of the transaction. */
+async function lockLevel(tx: Tx, s: Scope): Promise<Locked> {
+  const [owned] = await tx
+    .select({
+      id: part.id,
+      name: part.name,
+      partNumber: part.partNumber,
+      unit: part.unit,
+      reorderLevel: part.reorderLevel,
+      live: sql<boolean>`(${part.deletedAt} is null and ${part.isActive})`,
+    })
+    .from(part)
+    .where(and(eq(part.id, s.partId), eq(part.garageId, s.garageId)));
+  if (!owned) throw new StockError("Part not found in this garage.");
+  await tx.insert(stockLevel).values({ garageId: s.garageId, partId: s.partId, branchId: s.branchId }).onConflictDoNothing();
+  const [row] = await tx
+    .select({ onHand: stockLevel.onHand, reserved: stockLevel.reserved })
+    .from(stockLevel)
+    .where(and(eq(stockLevel.garageId, s.garageId), eq(stockLevel.partId, s.partId), eq(stockLevel.branchId, s.branchId)))
+    .for("update");
+  return { onHand: toMilli(row!.onHand), reserved: toMilli(row!.reserved), part: owned };
+}
+
+/**
+ * Low stock: when this change takes available from above the reorder level (none = 0) to at
+ * or below it, notify inventory viewers of the branch. Fires on the crossing only.
+ */
+async function alertOnCrossing(tx: Tx, s: Scope, before: Locked, onHand: number, reserved: number) {
+  const p = before.part;
+  if (!p.live) return;
+  const reorder = p.reorderLevel == null ? 0 : toMilli(p.reorderLevel);
+  const after = onHand - reserved;
+  if (!crossedReorderLevel(before.onHand - before.reserved, after, reorder)) return;
+  await notify(tx, { user: s.userId ? { id: s.userId } : null, garage: { id: s.garageId } }, {
+    event: "low_stock",
+    module: "inventory",
+    branchId: s.branchId,
+    severity: after <= 0 ? "critical" : "warning",
+    title: after <= 0 ? `Out of stock: ${p.name}` : `Low stock: ${p.name}`,
+    body: `${p.partNumber} · ${formatQty(fromMilli(after), p.unit)} available${p.reorderLevel ? `, reorder at ${formatQty(p.reorderLevel, p.unit)}` : ""}`,
+    entityType: "part",
+    entityId: p.id,
+  });
+}
+
+async function writeLevel(tx: Tx, s: Scope, onHand: number, reserved: number, before: Locked): Promise<Level> {
+  await tx
+    .update(stockLevel)
+    .set({ onHand: fromMilli(onHand), reserved: fromMilli(reserved), updatedAt: sql`now()` })
+    .where(and(eq(stockLevel.garageId, s.garageId), eq(stockLevel.partId, s.partId), eq(stockLevel.branchId, s.branchId)));
+  await alertOnCrossing(tx, s, before, onHand, reserved);
+  return { onHand: fromMilli(onHand), reserved: fromMilli(reserved), available: fromMilli(onHand - reserved) };
+}
+
+async function insertMovement(tx: Tx, s: Scope, quantityMilli: number, reason: StockReason, ref: Ref & { unitCost?: number | null }) {
+  await tx.insert(stockMovement).values({
+    garageId: s.garageId,
+    branchId: s.branchId,
+    partId: s.partId,
+    quantity: fromMilli(quantityMilli),
+    reason,
+    unitCost: ref.unitCost ?? null,
+    refType: ref.refType ?? null,
+    refId: ref.refId ?? null,
+    note: ref.note ?? null,
+    createdBy: s.userId ?? null,
+  });
+}
+
+const IN_REASONS: StockReason[] = ["opening", "purchase_receipt", "customer_return", "returned_from_service", "transfer_in", "correction"];
+const OUT_REASONS: StockReason[] = ["damaged", "transfer_out", "correction", "used_in_service", "counter_sale"];
+
+/**
+ * Add (+) or remove (−) stock on hand. Removals can't take on_hand below what's reserved
+ * for open job cards, and never below zero. Additions are always allowed, even when stock is
+ * negative after a force-closed job card.
+ */
+export async function adjustStock(
+  tx: Tx,
+  s: Scope,
+  change: { quantity: string; reason: StockReason; unitCost?: number | null } & Ref,
+): Promise<Level> {
+  const qty = toMilli(change.quantity);
+  if (qty === 0) throw new StockError("Quantity can't be zero.");
+  if (qty > 0 && !IN_REASONS.includes(change.reason)) throw new StockError(`"${change.reason}" can't add stock.`);
+  if (qty < 0 && !OUT_REASONS.includes(change.reason)) throw new StockError(`"${change.reason}" can't remove stock.`);
+  const level = await lockLevel(tx, s);
+  const onHand = level.onHand + qty;
+  if (qty < 0) {
+    if (onHand < 0) throw new StockError(`Only ${fromMilli(Math.max(level.onHand, 0))} in stock.`);
+    if (onHand < level.reserved) {
+      throw new StockError(`${fromMilli(level.reserved)} is reserved for open job cards; only ${fromMilli(Math.max(level.onHand - level.reserved, 0))} can be removed.`);
+    }
+  }
+  await insertMovement(tx, s, qty, change.reason, change);
+  return writeLevel(tx, s, onHand, level.reserved, level);
+}
+
+/** Receive goods against a purchase order line. */
+export async function receiveStock(tx: Tx, s: Scope, r: { quantity: string; unitCost?: number | null; purchaseOrderLineId: string; note?: string }): Promise<Level> {
+  return adjustStock(tx, s, {
+    quantity: r.quantity,
+    reason: "purchase_receipt",
+    unitCost: r.unitCost,
+    refType: "purchase_order_line",
+    refId: r.purchaseOrderLineId,
+    note: r.note,
+  });
+}
+
+/**
+ * Hold stock for a job card line. Reserves what's available and reports the shortfall
+ * (the line goes "pending" and can raise a purchase order). Reservations don't move stock,
+ * so no ledger row is written.
+ */
+export async function reserveStock(tx: Tx, s: Scope, quantity: string): Promise<Level & { reserved: string; short: string; heldNow: string }> {
+  const want = toMilli(quantity);
+  if (want <= 0) throw new StockError("Quantity must be more than zero.");
+  const level = await lockLevel(tx, s);
+  const hold = Math.min(want, Math.max(level.onHand - level.reserved, 0));
+  const result = await writeLevel(tx, s, level.onHand, level.reserved + hold, level);
+  return { ...result, heldNow: fromMilli(hold), short: fromMilli(want - hold) };
+}
+
+/** Give back a reservation (line removed, job cancelled or RWR). */
+export async function releaseStock(tx: Tx, s: Scope, quantity: string): Promise<Level> {
+  const qty = toMilli(quantity);
+  const level = await lockLevel(tx, s);
+  if (qty <= 0 || qty > level.reserved) throw new StockError(`Can't release ${fromMilli(qty)}; ${fromMilli(level.reserved)} is reserved.`);
+  return writeLevel(tx, s, level.onHand, level.reserved - qty, level);
+}
+
+/** Fit a reserved part: leaves the store (ledger: used_in_service). */
+export async function issueReservedStock(tx: Tx, s: Scope, i: { quantity: string; workOrderLineId: string }): Promise<Level> {
+  const qty = toMilli(i.quantity);
+  const level = await lockLevel(tx, s);
+  if (qty <= 0 || qty > level.reserved) throw new StockError(`Only ${fromMilli(level.reserved)} is reserved for this part.`);
+  await insertMovement(tx, s, -qty, "used_in_service", { refType: "work_order_line", refId: i.workOrderLineId });
+  return writeLevel(tx, s, level.onHand - qty, level.reserved - qty, level);
+}
+
+/**
+ * Fit a part line that is only partly reserved (job card force-closed with the part pending).
+ * The whole line quantity leaves the store in one used_in_service movement and the line's own
+ * reservation is released, so on_hand can go below zero or below other cards' reservations.
+ * Returns the quantity that was issued without stock to cover it.
+ */
+export async function issueShortStock(
+  tx: Tx,
+  s: Scope,
+  i: { quantity: string; reservedQuantity: string; workOrderLineId: string; note?: string },
+): Promise<Level & { issuedShort: string }> {
+  const qty = toMilli(i.quantity);
+  const held = toMilli(i.reservedQuantity);
+  if (qty <= 0) throw new StockError("Quantity must be more than zero.");
+  if (held < 0 || held > qty) throw new StockError(`Can't issue ${fromMilli(qty)} with ${fromMilli(held)} reserved.`);
+  const level = await lockLevel(tx, s);
+  if (held > level.reserved) throw new StockError(`Only ${fromMilli(level.reserved)} is reserved for this part.`);
+  const coveredBefore = Math.max(level.onHand - level.reserved, 0);
+  const onHand = level.onHand - qty;
+  await insertMovement(tx, s, -qty, "used_in_service", { refType: "work_order_line", refId: i.workOrderLineId, note: i.note });
+  const result = await writeLevel(tx, s, onHand, level.reserved - held, level);
+  // What the free stock couldn't cover: the line's own reservation plus whatever was free.
+  const short = Math.max(qty - held - coveredBefore, 0);
+  return { ...result, issuedShort: fromMilli(short) };
+}
+
+/** Current level without locking (for display). */
+export async function readLevel(tx: Tx, s: Omit<Scope, "userId">): Promise<Level> {
+  const [row] = await tx
+    .select({ onHand: stockLevel.onHand, reserved: stockLevel.reserved })
+    .from(stockLevel)
+    .where(and(eq(stockLevel.partId, s.partId), eq(stockLevel.branchId, s.branchId), eq(stockLevel.garageId, s.garageId)));
+  const onHand = row ? toMilli(row.onHand) : 0;
+  const reserved = row ? toMilli(row.reserved) : 0;
+  return { onHand: fromMilli(onHand), reserved: fromMilli(reserved), available: fromMilli(onHand - reserved) };
+}
+
+/** Where a part sits in a branch's store. Creates the level row if needed; never touches quantities. */
+export async function setBinLocation(tx: Tx, s: Omit<Scope, "userId">, bin: { rack: string | null; shelf: string | null }) {
+  await tx
+    .insert(stockLevel)
+    .values({ garageId: s.garageId, partId: s.partId, branchId: s.branchId, rack: bin.rack, shelf: bin.shelf })
+    .onConflictDoUpdate({ target: [stockLevel.partId, stockLevel.branchId], set: { rack: bin.rack, shelf: bin.shelf, updatedAt: sql`now()` } });
+}
+
+/**
+ * Erase deleted parts' stock: every movement in the ledger and every level, in all branches.
+ * Only for deleting a part outright (Parts Catalogue → Delete); the caller has already refused
+ * parts with stock reserved for job cards. Returns how many ledger entries went.
+ */
+export async function erasePartStock(tx: Tx, garageId: string, partIds: string[]): Promise<number> {
+  if (partIds.length === 0) return 0;
+  const gone = await tx
+    .delete(stockMovement)
+    .where(and(eq(stockMovement.garageId, garageId), inArray(stockMovement.partId, partIds)))
+    .returning({ id: stockMovement.id });
+  await tx.delete(stockLevel).where(and(eq(stockLevel.garageId, garageId), inArray(stockLevel.partId, partIds)));
+  return gone.length;
+}

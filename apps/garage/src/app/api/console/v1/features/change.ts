@@ -1,4 +1,4 @@
-import type { ApplyInput } from "@/features/platform/features/schemas";
+import type { ApplyInput } from "@bms-carvolf/core/features/platform/features/schemas";
 
 /** The body of a feature change, shaped for applyModuleStateAction; its schema checks every value. */
 export function changeOf(body: Record<string, unknown>): Omit<ApplyInput, "garageId"> {

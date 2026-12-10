@@ -9,9 +9,9 @@ import type { Access } from "@bms-carvolf/authorization/access";
  */
 const state = vi.hoisted(() => ({ access: null as null | Access }));
 
-vi.mock("@/env", () => ({ mobileApiEnabled: () => true }));
-vi.mock("@/server/rate-limit", () => ({ limitByUser: async () => ({ allowed: true }), RATE_LIMITS: { mobileApiUser: {} } }));
-vi.mock("@/server/auth/session", () => {
+vi.mock("@bms-carvolf/core/env", () => ({ mobileApiEnabled: () => true }));
+vi.mock("@bms-carvolf/core/server/rate-limit", () => ({ limitByUser: async () => ({ allowed: true }), RATE_LIMITS: { mobileApiUser: {} } }));
+vi.mock("@bms-carvolf/core/server/auth/session", () => {
   class ForbiddenError extends Error {}
   const ctx = () => ({
     user: { id: "u1", name: "Asha Rao", email: "asha@example.test" },
@@ -32,14 +32,14 @@ vi.mock("@/server/auth/session", () => {
   };
 });
 const jobActions = vi.hoisted(() => ({ createServiceOrder: vi.fn() }));
-vi.mock("@/features/job-sheets/actions", () => jobActions);
+vi.mock("@bms-carvolf/core/features/job-sheets/actions", () => jobActions);
 const checkIn = vi.hoisted(() => ({ searchCheckInVehicles: vi.fn() }));
-vi.mock("@/features/check-in/actions", () => checkIn);
-vi.mock("@/features/inspections/queries", () => ({ staffOptions: async () => [{ id: "s1", name: "Asha Rao" }, { id: "s2", name: "Imran Shaikh" }] }));
+vi.mock("@bms-carvolf/core/features/check-in/actions", () => checkIn);
+vi.mock("@bms-carvolf/core/features/inspections/queries", () => ({ staffOptions: async () => [{ id: "s1", name: "Asha Rao" }, { id: "s2", name: "Imran Shaikh" }] }));
 const estimates = vi.hoisted(() => ({ saveEstimate: vi.fn() }));
-vi.mock("@/features/estimates/actions", () => estimates);
+vi.mock("@bms-carvolf/core/features/estimates/actions", () => estimates);
 const invoices = vi.hoisted(() => ({ saveInvoice: vi.fn(), searchBillingCustomers: vi.fn(), getBillingCustomer: vi.fn() }));
-vi.mock("@/features/invoices/actions", () => invoices);
+vi.mock("@bms-carvolf/core/features/invoices/actions", () => invoices);
 
 const admin: Access = {
   modules: ["job_sheets", "estimates", "invoices"],

@@ -8,18 +8,18 @@ import { StatusBadge } from "@/components/carvolf/status-badge";
 import { Button } from "@bms-carvolf/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@bms-carvolf/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@bms-carvolf/ui/table";
-import { estimateStatus, inspectionStatus, invoiceStatus, workOrderStatus } from "@/config/status";
+import { estimateStatus, inspectionStatus, invoiceStatus, workOrderStatus } from "@bms-carvolf/core/config/status";
 import { LatePaymentButton } from "@/features/completed/late-payment-button";
-import { getCompletedJob, type CompletedJobDetail } from "@/features/completed/queries";
-import { isOverdue } from "@/features/invoices/billing";
+import { getCompletedJob, type CompletedJobDetail } from "@bms-carvolf/core/features/completed/queries";
+import { isOverdue } from "@bms-carvolf/core/features/invoices/billing";
 import { JobStrip } from "@/features/jobs/job-strip";
 import { JobTimeline } from "@/features/jobs/job-timeline";
-import { PAYMENT_METHOD_OPTIONS } from "@/features/payments/schemas";
+import { PAYMENT_METHOD_OPTIONS } from "@bms-carvolf/core/features/payments/schemas";
 import { can } from "@bms-carvolf/authorization/access";
 import { formatDate, formatDateTime, formatINR } from "@bms-carvolf/utils/format";
-import { formatQty } from "@/lib/quantity";
-import { requireModule } from "@/server/auth/session";
-import { NEW_TAB } from "@/lib/new-tab";
+import { formatQty } from "@bms-carvolf/core/lib/quantity";
+import { requireModule } from "@bms-carvolf/core/server/auth/session";
+import { NEW_TAB } from "@bms-carvolf/core/lib/new-tab";
 
 export const metadata: Metadata = { title: "Completed Job" };
 

@@ -1,7 +1,7 @@
-import { apiRoute, ok } from "@/server/api/handler";
-import { assertCan } from "@/server/auth/session";
-import { FUEL_LEVELS, JOB_SOURCES } from "@/config/checklists";
-import { staffOptions } from "@/features/inspections/queries";
+import { apiRoute, ok } from "@bms-carvolf/core/server/api/handler";
+import { assertCan } from "@bms-carvolf/core/server/auth/session";
+import { FUEL_LEVELS, JOB_SOURCES } from "@bms-carvolf/core/config/checklists";
+import { staffOptions } from "@bms-carvolf/core/features/inspections/queries";
 
 /**
  * GET /api/v1/options/job-card: what Create Job Card offers: visit sources, fuel levels and the

@@ -8,16 +8,16 @@ import { PageHeader } from "@/components/layout/page-header";
 import { StatusBadge } from "@/components/carvolf/status-badge";
 import { Button } from "@bms-carvolf/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@bms-carvolf/ui/card";
-import { QC_SECTIONS } from "@/config/checklists";
-import { qcResult, workOrderStatus } from "@/config/status";
+import { QC_SECTIONS } from "@bms-carvolf/core/config/checklists";
+import { qcResult, workOrderStatus } from "@bms-carvolf/core/config/status";
 import { JobStrip } from "@/features/jobs/job-strip";
 import { QcChecklist } from "@/features/qc/qc-checklist";
 import { QC_TABS } from "@/features/qc/qc-overview";
-import { getQcSheet } from "@/features/qc/queries";
+import { getQcSheet } from "@bms-carvolf/core/features/qc/queries";
 import { can } from "@bms-carvolf/authorization/access";
 import { formatDateTime } from "@bms-carvolf/utils/format";
-import { requireModule } from "@/server/auth/session";
-import { NEW_TAB } from "@/lib/new-tab";
+import { requireModule } from "@bms-carvolf/core/server/auth/session";
+import { NEW_TAB } from "@bms-carvolf/core/lib/new-tab";
 
 export const metadata: Metadata = { title: "QC Checklist" };
 

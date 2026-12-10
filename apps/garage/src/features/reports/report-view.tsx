@@ -8,13 +8,13 @@ import { Card, CardHeader, CardTitle } from "@bms-carvolf/ui/card";
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from "@bms-carvolf/ui/table";
 import { cn } from "@bms-carvolf/ui/utils";
 import { formatDate, formatDateTime, formatDuration, formatINR, formatNumber } from "@bms-carvolf/utils/format";
-import { PAYMENT_METHOD_OPTIONS } from "@/features/payments/schemas";
-import { formatRateBp } from "@/features/settings/settings-schemas";
-import { formatQty } from "@/lib/quantity";
-import { NEW_TAB } from "@/lib/new-tab";
-import { GSTR1_SECTIONS, sectionRows, type GstReport, type InvoiceRow, type TaxFigures } from "./gstr1";
-import type { LoadedReport } from "./load";
-import { TURNAROUND_BUCKETS } from "./reports";
+import { PAYMENT_METHOD_OPTIONS } from "@bms-carvolf/core/features/payments/schemas";
+import { formatRateBp } from "@bms-carvolf/core/features/settings/settings-schemas";
+import { formatQty } from "@bms-carvolf/core/lib/quantity";
+import { NEW_TAB } from "@bms-carvolf/core/lib/new-tab";
+import { GSTR1_SECTIONS, sectionRows, type GstReport, type InvoiceRow, type TaxFigures } from "@bms-carvolf/core/features/reports/gstr1";
+import type { LoadedReport } from "@bms-carvolf/core/features/reports/load";
+import { TURNAROUND_BUCKETS } from "@bms-carvolf/core/features/reports/reports";
 
 /*
  * On-screen reports: stat cards, then plain tables (rows already aggregated in SQL).

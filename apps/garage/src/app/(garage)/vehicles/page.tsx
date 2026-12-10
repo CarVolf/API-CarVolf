@@ -11,18 +11,18 @@ import { PageHeader } from "@/components/layout/page-header";
 import { StatCard } from "@/components/layout/stat-card";
 import { Card } from "@bms-carvolf/ui/card";
 import { OwnersTable } from "@/features/customers/owners-table";
-import { CUSTOMER_SORT, customerStats, listCustomers } from "@/features/customers/queries";
-import { CUSTOMER_TYPE_LABELS, CUSTOMER_TYPES } from "@/features/customers/schemas";
+import { CUSTOMER_SORT, customerStats, listCustomers } from "@bms-carvolf/core/features/customers/queries";
+import { CUSTOMER_TYPE_LABELS, CUSTOMER_TYPES } from "@bms-carvolf/core/features/customers/schemas";
 import { AddVehicleButton } from "@/features/vehicles/vehicle-actions-bar";
 import { VehiclesTable } from "@/features/vehicles/vehicles-table";
-import { listVehicles, VEHICLE_SORT, vehicleStats } from "@/features/vehicles/queries";
-import { VEHICLE_STATUSES } from "@/features/vehicles/schemas";
-import { getVehicleMaster } from "@/features/master/vehicle-master";
-import { optionChoices } from "@/features/vehicles/options";
+import { listVehicles, VEHICLE_SORT, vehicleStats } from "@bms-carvolf/core/features/vehicles/queries";
+import { VEHICLE_STATUSES } from "@bms-carvolf/core/features/vehicles/schemas";
+import { getVehicleMaster } from "@bms-carvolf/core/features/master/vehicle-master";
+import { optionChoices } from "@bms-carvolf/core/features/vehicles/options";
 import { can } from "@bms-carvolf/authorization/access";
-import { parseListParams } from "@/lib/list-params";
-import { requireGarage, type GarageContext } from "@/server/auth/session";
-import { vehicleStatus } from "@/config/status";
+import { parseListParams } from "@bms-carvolf/core/lib/list-params";
+import { requireGarage, type GarageContext } from "@bms-carvolf/core/server/auth/session";
+import { vehicleStatus } from "@bms-carvolf/core/config/status";
 
 export const metadata: Metadata = { title: "Vehicles & Customers" };
 

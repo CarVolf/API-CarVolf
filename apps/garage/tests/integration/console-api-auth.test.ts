@@ -18,8 +18,8 @@ vi.mock("next/headers", () => ({
   cookies: async () => ({ get: () => undefined, getAll: () => [], has: () => false, set: () => undefined, delete: (name: string) => void current.deleted.push(name) }),
 }));
 vi.mock("next/cache", () => ({ cacheLife: () => undefined, cacheTag: () => undefined, updateTag: () => undefined, revalidateTag: () => undefined, revalidatePath: () => undefined }));
-vi.mock("@/server/rate-limit", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@/server/rate-limit")>()),
+vi.mock("@bms-carvolf/core/server/rate-limit", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@bms-carvolf/core/server/rate-limit")>()),
   limitByIp: async () => ({ allowed: true }),
   limitByUser: async () => ({ allowed: true }),
 }));
@@ -55,7 +55,7 @@ describe.skipIf(!url)("console app API: two-step sign-in and first reads (integr
   let garageId = "";
   let secret = "";
   let backupCodes: string[] = [];
-  let auth: (typeof import("@/server/auth/auth"))["auth"];
+  let auth: (typeof import("@bms-carvolf/core/server/auth/auth"))["auth"];
   const routes = {} as Record<"signIn" | "totp" | "backup" | "signOut" | "me" | "overview" | "search" | "garage", Handler>;
 
   /** One request through a real route handler, as the phone sends it. */
@@ -83,7 +83,7 @@ describe.skipIf(!url)("console app API: two-step sign-in and first reads (integr
   beforeAll(async () => {
     process.env.APP_SURFACE = "console";
     process.env.CONSOLE_API_ENABLED = "true";
-    ({ auth } = await import("@/server/auth/auth"));
+    ({ auth } = await import("@bms-carvolf/core/server/auth/auth"));
     routes.signIn = (await import("@/app/api/console/v1/auth/sign-in/route")).POST as Handler;
     routes.totp = (await import("@/app/api/console/v1/auth/two-factor/totp/route")).POST as Handler;
     routes.backup = (await import("@/app/api/console/v1/auth/two-factor/backup-code/route")).POST as Handler;
@@ -433,7 +433,7 @@ describe.skipIf(!url)("console app API: two-step sign-in and first reads (integr
   it("switches a garage's features on, off and back to its plan; every garage only when asked outright", async () => {
     const one = (await import("@/app/api/console/v1/features/garages/[id]/route")).POST as Handler;
     const every = (await import("@/app/api/console/v1/features/route")).POST as Handler;
-    const { TOGGLEABLE } = await import("@/features/platform/features/queries");
+    const { TOGGLEABLE } = await import("@bms-carvolf/core/features/platform/features/queries");
     const key = TOGGLEABLE[0]!;
     const challenge = await challengeOf();
     const token = (await send(routes.totp, { path: "/auth/two-factor/totp", body: { challenge, code: totp(secret) } })).json.data!.token as string;

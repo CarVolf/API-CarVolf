@@ -1,7 +1,7 @@
-import { apiRoute, ok } from "@/server/api/handler";
-import { assertCan } from "@/server/auth/session";
-import { collectionsOverview } from "@/features/payments/queries";
-import { PERIODS, type Period } from "@/features/payments/periods";
+import { apiRoute, ok } from "@bms-carvolf/core/server/api/handler";
+import { assertCan } from "@bms-carvolf/core/server/auth/session";
+import { collectionsOverview } from "@bms-carvolf/core/features/payments/queries";
+import { PERIODS, type Period } from "@bms-carvolf/core/features/payments/periods";
 
 /**
  * GET /api/v1/payments?period=month|last_month|fy

@@ -1,9 +1,9 @@
 import { MODULES } from "@bms-carvolf/config/modules";
-import { consoleRoute } from "@/server/api/console-handler";
-import { ApiError, fromAction, ok, readJson } from "@/server/api/handler";
-import { applyModuleStateAction } from "@/features/platform/features/actions";
+import { consoleRoute } from "@bms-carvolf/core/server/api/console-handler";
+import { ApiError, fromAction, ok, readJson } from "@bms-carvolf/core/server/api/handler";
+import { applyModuleStateAction } from "@bms-carvolf/core/features/platform/features/actions";
 import { changeOf } from "@/app/api/console/v1/features/change";
-import { TOGGLEABLE, featureMatrix } from "@/features/platform/features/queries";
+import { TOGGLEABLE, featureMatrix } from "@bms-carvolf/core/features/platform/features/queries";
 
 /**
  * GET /api/console/v1/features: every switchable module, with how many garages have it on and how many have an

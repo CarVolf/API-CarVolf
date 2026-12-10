@@ -2,10 +2,10 @@ import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { PageHeader } from "@/components/layout/page-header";
 import { PurchaseOrderForm } from "@/features/inventory/purchase-orders/po-form";
-import { getPurchaseOrder, purchaseOrderFormOptions } from "@/features/inventory/purchase-orders/queries";
-import { paiseToInput, type PurchaseOrderInput } from "@/features/inventory/purchase-orders/schemas";
-import { fromMilli, toMilli } from "@/lib/quantity";
-import { requireModule } from "@/server/auth/session";
+import { getPurchaseOrder, purchaseOrderFormOptions } from "@bms-carvolf/core/features/inventory/purchase-orders/queries";
+import { paiseToInput, type PurchaseOrderInput } from "@bms-carvolf/core/features/inventory/purchase-orders/schemas";
+import { fromMilli, toMilli } from "@bms-carvolf/core/lib/quantity";
+import { requireModule } from "@bms-carvolf/core/server/auth/session";
 
 export const metadata: Metadata = { title: "Edit Purchase Order" };
 

@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { ROOT, sourceFiles } from "./files";
+import { CORE_ROOT, relPath, sourceFiles } from "./files";
 
 /*
  * Cached garage reference data (src/server/reference-cache.ts) must be cleared by every write.
@@ -22,18 +22,14 @@ const CACHED_TABLES: Record<string, string> = {
 };
 
 const NOT_INVALIDATED: Record<string, string> = {
-  "src/features/settings/settings-store.ts": "writeSetting is a helper that runs inside the caller's transaction; its callers clear the tag after commit",
-  "src/features/settings/numbering-actions.ts": "writes the numbering setting, which is not cached (allocateNumber and Settings read it fresh)",
-  "src/features/attendance/actions.ts": "writes the attendance setting, which is not cached: the QR token must always be read fresh",
-  "src/features/platform/owner-emails/unsubscribe-actions.ts": "writes the marketing opt-out setting, which is not cached",
-  "src/features/platform/provision.ts": "creates a new garage: nothing is cached for it yet",
-  "src/features/platform/masters/garage-sync.ts":
+  "packages/core/src/features/settings/settings-store.ts": "writeSetting is a helper that runs inside the caller's transaction; its callers clear the tag after commit",
+  "packages/core/src/features/settings/numbering-actions.ts": "writes the numbering setting, which is not cached (allocateNumber and Settings read it fresh)",
+  "packages/core/src/features/attendance/actions.ts": "writes the attendance setting, which is not cached: the QR token must always be read fresh",
+  "packages/core/src/features/platform/owner-emails/unsubscribe-actions.ts": "writes the marketing opt-out setting, which is not cached",
+  "packages/core/src/features/platform/provision.ts": "creates a new garage: nothing is cached for it yet",
+  "packages/core/src/features/platform/masters/garage-sync.ts":
     "console-only bulk sync across every garage inside the caller's transaction; garage_service entries expire on CONSOLE_CACHE_LIFE",
 };
-
-function rel(file: string) {
-  return path.relative(ROOT, file).split(path.sep).join("/");
-}
 
 function writesCachedTable(src: string): string[] {
   const hits = new Set<string>();
@@ -47,15 +43,15 @@ function writesCachedTable(src: string): string[] {
 
 describe("cache invalidation guardrail", () => {
   const files = sourceFiles()
-    .map((f) => ({ file: rel(f), src: readFileSync(f, "utf8") }))
-    .filter(({ file }) => !file.startsWith("src/server/backup/") && file !== "src/server/reference-cache.ts" && file !== "src/server/cache-tags.ts");
+    .map((f) => ({ file: relPath(f), src: readFileSync(f, "utf8") }))
+    .filter(({ file }) => !file.startsWith("packages/core/src/server/backup/") && file !== "packages/core/src/server/reference-cache.ts" && file !== "packages/core/src/server/cache-tags.ts");
   const writers = files.map((f) => ({ ...f, tables: writesCachedTable(f.src) })).filter((f) => f.tables.length > 0);
 
   it("finds the writers", () => {
     const names = writers.map((w) => w.file);
-    expect(names).toContain("src/features/settings/actions.ts");
-    expect(names).toContain("src/features/branches/actions.ts");
-    expect(names).toContain("src/features/staff/role-actions.ts");
+    expect(names).toContain("packages/core/src/features/settings/actions.ts");
+    expect(names).toContain("packages/core/src/features/branches/actions.ts");
+    expect(names).toContain("packages/core/src/features/staff/role-actions.ts");
   });
 
   it("every file that writes a cached table clears its cache tag", () => {
@@ -75,7 +71,7 @@ describe("cache invalidation guardrail", () => {
   });
 
   it("every cached reader is keyed and tagged by the garage", () => {
-    const src = readFileSync(path.join(ROOT, "src/server/reference-cache.ts"), "utf8");
+    const src = readFileSync(path.join(CORE_ROOT, "src/server/reference-cache.ts"), "utf8");
     const readers = [...src.matchAll(/export async function (\w+)\(([^)]*)\)[^{]*\{([\s\S]*?)\n\}/g)];
     expect(readers.length).toBeGreaterThanOrEqual(5);
     for (const [, name, params, body] of readers) {

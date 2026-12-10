@@ -9,7 +9,7 @@ import * as schema from "@bms-carvolf/database/schema";
 const url = process.env.TEST_DATABASE_URL;
 
 const auth = vi.hoisted(() => ({ ctx: null as unknown }));
-vi.mock("@/server/auth/session", () => {
+vi.mock("@bms-carvolf/core/server/auth/session", () => {
   class ForbiddenError extends Error {}
   return {
     ForbiddenError,
@@ -87,7 +87,7 @@ describe.skipIf(!url)("service parts (integration)", () => {
   });
 
   const resolve = async () => {
-    const { resolveServiceParts } = await import("@/features/service-parts/resolve");
+    const { resolveServiceParts } = await import("@bms-carvolf/core/features/service-parts/resolve");
     return (await resolveServiceParts(db, garageId, branchId, [serviceId])).get(serviceId)!;
   };
 
@@ -101,7 +101,7 @@ describe.skipIf(!url)("service parts (integration)", () => {
   });
 
   it("uses the garage's own parts when set, and its extra parts", async () => {
-    const { saveServiceParts } = await import("@/features/service-parts/actions");
+    const { saveServiceParts } = await import("@bms-carvolf/core/features/service-parts/actions");
     expect(await saveServiceParts(serviceId, { rows: [{ partId: ids.oilA, quantity: "3.5", masterPartId: ids.oilTypeRow }, { partId: ids.filter, quantity: "1", masterPartId: null }] })).toMatchObject({ ok: true });
     const r = await resolve();
     expect(r.parts.map((p) => [p.name, p.quantity, p.source])).toEqual([
@@ -120,7 +120,7 @@ describe.skipIf(!url)("service parts (integration)", () => {
   });
 
   it("refuses people without the Settings configure right", async () => {
-    const { saveServiceParts } = await import("@/features/service-parts/actions");
+    const { saveServiceParts } = await import("@bms-carvolf/core/features/service-parts/actions");
     const saved = auth.ctx;
     auth.ctx = { ...(saved as object), access: { modules: ["settings"], permissions: { settings: ["view", "edit"] } } };
     expect(await saveServiceParts(serviceId, { rows: [] })).toMatchObject({ ok: false });

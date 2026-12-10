@@ -1,7 +1,7 @@
-import { consoleRoute } from "@/server/api/console-handler";
-import { fromAction, readJson } from "@/server/api/handler";
-import { saveCity } from "@/features/platform/masters/location-actions";
-import type { CityInput } from "@/features/platform/masters/schemas";
+import { consoleRoute } from "@bms-carvolf/core/server/api/console-handler";
+import { fromAction, readJson } from "@bms-carvolf/core/server/api/handler";
+import { saveCity } from "@bms-carvolf/core/features/platform/masters/location-actions";
+import type { CityInput } from "@bms-carvolf/core/features/platform/masters/schemas";
 
 /** POST /api/console/v1/master/locations/cities with { stateId, name }: add a city, through the web's own action. */
 export const POST = consoleRoute({ area: "locations" }, async (request) => {

@@ -1,7 +1,7 @@
-import { apiRoute, ApiError, ok } from "@/server/api/handler";
-import { assertCan } from "@/server/auth/session";
-import { idFromPath } from "@/features/job-sheets/api";
-import { getBillingCustomer } from "@/features/invoices/actions";
+import { apiRoute, ApiError, ok } from "@bms-carvolf/core/server/api/handler";
+import { assertCan } from "@bms-carvolf/core/server/auth/session";
+import { idFromPath } from "@bms-carvolf/core/features/job-sheets/api";
+import { getBillingCustomer } from "@bms-carvolf/core/features/invoices/actions";
 
 /** GET /api/v1/invoices/customers/{id}: the picked customer's GSTIN, state and vehicles, for a counter sale (invoices/create). */
 export const GET = apiRoute<{ id: string }>(async (_request, _ctx, route) => {

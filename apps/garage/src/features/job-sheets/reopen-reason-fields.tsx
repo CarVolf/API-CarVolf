@@ -4,8 +4,8 @@ import type { UseFormReturn } from "react-hook-form";
 import { FormField } from "@/components/forms/form-field";
 import { FormSelect } from "@/components/forms/fields";
 import { Textarea } from "@bms-carvolf/ui/textarea";
-import { REOPEN_REASONS } from "@/config/checklists";
-import type { ReopenInput } from "./schemas";
+import { REOPEN_REASONS } from "@bms-carvolf/core/config/checklists";
+import type { ReopenInput } from "@bms-carvolf/core/features/job-sheets/schemas";
 
 const REOPEN_OPTIONS = Object.entries(REOPEN_REASONS).map(([value, label]) => ({ value, label }));
 

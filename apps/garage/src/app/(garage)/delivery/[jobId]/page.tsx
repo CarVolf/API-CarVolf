@@ -9,7 +9,7 @@ import { DeliveryWorkspace } from "@/features/delivery/delivery-workspace";
 import { getDeliveryView } from "@/features/delivery/view";
 import { JobTimeline } from "@/features/jobs/job-timeline";
 import { formatDateTime } from "@bms-carvolf/utils/format";
-import { requireModule } from "@/server/auth/session";
+import { requireModule } from "@bms-carvolf/core/server/auth/session";
 
 export const metadata: Metadata = { title: "Vehicle Delivery" };
 

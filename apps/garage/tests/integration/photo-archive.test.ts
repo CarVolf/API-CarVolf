@@ -6,7 +6,7 @@ import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:
 import { tmpdir } from "node:os";
 import path from "node:path";
 import * as schema from "@bms-carvolf/database/schema";
-import { archiveInspectionPhotos, backupFolder } from "@/features/job-sheets/photo-archive";
+import { archiveInspectionPhotos, backupFolder } from "@bms-carvolf/core/features/job-sheets/photo-archive";
 
 /*
  * Inspection photos move to backup/<garage code>/inspection/<year>/<month>/<job card>/ once the

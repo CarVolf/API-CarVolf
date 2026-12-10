@@ -1,9 +1,9 @@
 import { z } from "zod";
-import { consoleRoute } from "@/server/api/console-handler";
-import { ApiError, fromAction, ok, readJson } from "@/server/api/handler";
-import { applyModuleStateAction } from "@/features/platform/features/actions";
+import { consoleRoute } from "@bms-carvolf/core/server/api/console-handler";
+import { ApiError, fromAction, ok, readJson } from "@bms-carvolf/core/server/api/handler";
+import { applyModuleStateAction } from "@bms-carvolf/core/features/platform/features/actions";
 import { changeOf } from "@/app/api/console/v1/features/change";
-import { garageFeatures } from "@/features/platform/features/queries";
+import { garageFeatures } from "@bms-carvolf/core/features/platform/features/queries";
 
 /** GET /api/console/v1/features/garages/{id}: one garage's modules: plan default, override and the effect. */
 export const GET = consoleRoute<{ id: string }>({ area: "features" }, async (_request, _ctx, route) => {

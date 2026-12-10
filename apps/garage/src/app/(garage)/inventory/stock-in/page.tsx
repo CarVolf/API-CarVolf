@@ -4,10 +4,10 @@ import { Lock } from "lucide-react";
 import { EmptyState } from "@/components/layout/empty-state";
 import { PageHeader } from "@/components/layout/page-header";
 import { Card } from "@bms-carvolf/ui/card";
-import { purchaseOrderFormOptions, receivablePurchaseOrders } from "@/features/inventory/purchase-orders/queries";
+import { purchaseOrderFormOptions, receivablePurchaseOrders } from "@bms-carvolf/core/features/inventory/purchase-orders/queries";
 import { StockInMobile } from "@/features/inventory/stock-in/stock-in-mobile";
 import { can } from "@bms-carvolf/authorization/access";
-import { requireModule } from "@/server/auth/session";
+import { requireModule } from "@bms-carvolf/core/server/auth/session";
 
 export const metadata: Metadata = { title: "Stock In" };
 

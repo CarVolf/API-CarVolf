@@ -9,7 +9,7 @@ import * as schema from "@bms-carvolf/database/schema";
 const url = process.env.TEST_DATABASE_URL;
 
 const auth = vi.hoisted(() => ({ ctx: null as unknown }));
-vi.mock("@/server/auth/session", () => {
+vi.mock("@bms-carvolf/core/server/auth/session", () => {
   class ForbiddenError extends Error {}
   return {
     ForbiddenError,
@@ -70,19 +70,19 @@ describe.skipIf(!url)("delete staff (integration)", () => {
 
   it("needs the staff Delete right", async () => {
     auth.ctx = ctx(["view", "edit"]);
-    const { deleteStaff } = await import("@/features/staff/actions");
+    const { deleteStaff } = await import("@bms-carvolf/core/features/staff/actions");
     expect((await deleteStaff(memberId)).ok).toBe(false);
   });
 
   it("refuses to delete yourself", async () => {
     auth.ctx = ctx(["view", "edit", "delete", "settings"]);
-    const { deleteStaff } = await import("@/features/staff/actions");
+    const { deleteStaff } = await import("@bms-carvolf/core/features/staff/actions");
     expect((await deleteStaff(ownerId)).message).toMatch(/yourself/);
   });
 
   it("soft-deletes the person, detaches their login and logs it", async () => {
     auth.ctx = ctx(["view", "edit", "delete", "settings"]);
-    const { deleteStaff } = await import("@/features/staff/actions");
+    const { deleteStaff } = await import("@bms-carvolf/core/features/staff/actions");
     const r = await deleteStaff(memberId);
     expect(r.ok).toBe(true);
     const [row] = await db.select().from(schema.staff).where(eq(schema.staff.id, memberId));

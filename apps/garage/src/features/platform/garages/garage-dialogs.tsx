@@ -13,7 +13,7 @@ import { Textarea } from "@bms-carvolf/ui/textarea";
 import { FormField } from "@/components/forms/form-field";
 import { FormSelect } from "@/components/forms/fields";
 import { formatINR } from "@bms-carvolf/utils/format";
-import { CYCLE_LABELS, BILLING_CYCLES, monthlyEquivalent, periodPrice, type BillingCycle } from "@/features/subscription/rules";
+import { CYCLE_LABELS, BILLING_CYCLES, monthlyEquivalent, periodPrice, type BillingCycle } from "@bms-carvolf/core/features/subscription/rules";
 import {
   approveGarage,
   archiveGarageAction,
@@ -24,7 +24,7 @@ import {
   restoreGarageAction,
   setGarageStatus,
   type InviteLink,
-} from "./actions";
+} from "@bms-carvolf/core/features/platform/garages/actions";
 import {
   archiveGarageSchema,
   cancelSubscriptionSchema,
@@ -39,8 +39,8 @@ import {
   type ChangePlanInput,
   type ExtendTrialInput,
   type GarageStatusInput,
-} from "./schemas";
-import type { ConsolePlan } from "./queries";
+} from "@bms-carvolf/core/features/platform/garages/schemas";
+import type { ConsolePlan } from "@bms-carvolf/core/features/platform/garages/queries";
 import { useKept } from "@bms-carvolf/ui/presence-for";
 
 type Target = { id: string; name: string };

@@ -13,8 +13,8 @@ import { appSurface } from "@bms-carvolf/authorization/surface";
 const auth = vi.hoisted(() => ({ user: null as null | { id: string; name: string; email: string }, sessionId: "" }));
 vi.mock("next/headers", () => ({ headers: async () => new Headers(), cookies: async () => ({ get: () => undefined }) }));
 vi.mock("next/cache", () => ({ cacheLife: () => undefined, cacheTag: () => undefined }));
-vi.mock("@/server/auth/auth", async () => {
-  const { db } = await import("@/server/db");
+vi.mock("@bms-carvolf/core/server/auth/auth", async () => {
+  const { db } = await import("@bms-carvolf/core/server/db");
   const s = await import("@bms-carvolf/database/schema");
   const { eq: same } = await import("drizzle-orm");
   return {
@@ -64,12 +64,12 @@ describe.skipIf(!url)("my profile (integration)", () => {
     if (garageId) await db.delete(schema.garage).where(eq(schema.garage.id, garageId));
     await db.delete(schema.user).where(eq(schema.user.id, userId));
     await pool.end();
-    const real = await import("@/server/db");
+    const real = await import("@bms-carvolf/core/server/db");
     await real.db.$client.end();
   });
 
   it("updates the person's name and mobile, on their login and their staff record", async () => {
-    const { updateMyProfile } = await import("@/features/account/profile-actions");
+    const { updateMyProfile } = await import("@bms-carvolf/core/features/account/profile-actions");
     const r = await updateMyProfile({ name: "Ravi K Sharma", phone: "97000 12345" });
     expect(r).toMatchObject({ ok: true });
     const [u] = await db.select().from(schema.user).where(eq(schema.user.id, userId));
@@ -84,7 +84,7 @@ describe.skipIf(!url)("my profile (integration)", () => {
   });
 
   it("saves a recovery email that differs from the sign-in email", async () => {
-    const { updateMyProfile } = await import("@/features/account/profile-actions");
+    const { updateMyProfile } = await import("@bms-carvolf/core/features/account/profile-actions");
     const [me] = await db.select({ email: schema.user.email, name: schema.user.name, phone: schema.user.phone }).from(schema.user).where(eq(schema.user.id, userId));
     const same = await updateMyProfile({ name: me!.name, phone: "97000 12345", recoveryEmail: me!.email.toUpperCase() });
     expect(same.ok).toBe(false);
@@ -99,7 +99,7 @@ describe.skipIf(!url)("my profile (integration)", () => {
   });
 
   it("changes the password only with the current one, and signs out the other devices", async () => {
-    const { changeMyPassword } = await import("@/features/account/profile-actions");
+    const { changeMyPassword } = await import("@bms-carvolf/core/features/account/profile-actions");
     const wrong = await changeMyPassword({ current: "nope-nope-1", password: "new-password-2", confirm: "new-password-2" });
     expect(wrong.ok).toBe(false);
     if (!wrong.ok) expect(wrong.fieldErrors?.current?.[0]).toMatch(/current password/);
@@ -115,7 +115,7 @@ describe.skipIf(!url)("my profile (integration)", () => {
   it("signs out other devices and says when there are none", async () => {
     const exp = new Date(Date.now() + 86_400_000);
     await db.insert(schema.session).values({ id: `s4-${stamp}`, token: `t4-${stamp}`, userId, expiresAt: exp, app: APP });
-    const { signOutOtherDevices } = await import("@/features/account/profile-actions");
+    const { signOutOtherDevices } = await import("@bms-carvolf/core/features/account/profile-actions");
     expect(await signOutOtherDevices()).toMatchObject({ ok: true, message: "Signed out 1 other device." });
     expect(await signOutOtherDevices()).toMatchObject({ ok: true, message: "No other devices were signed in." });
     const logs = await db.select({ summary: schema.activityLog.summary }).from(schema.activityLog).where(eq(schema.activityLog.actorId, userId));

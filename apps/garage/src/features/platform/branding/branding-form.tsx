@@ -12,8 +12,8 @@ import { Button } from "@bms-carvolf/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@bms-carvolf/ui/card";
 import { Checkbox } from "@bms-carvolf/ui/checkbox";
 import { Input } from "@bms-carvolf/ui/input";
-import { saveBranding } from "./actions";
-import { brandingSchema, type BrandingInput } from "./schemas";
+import { saveBranding } from "@bms-carvolf/core/features/platform/branding/actions";
+import { brandingSchema, type BrandingInput } from "@bms-carvolf/core/features/platform/branding/schemas";
 
 /* "seal" (the old artwork option) prints like "wordmark" now: Powered by + the brand logo. */
 const STYLE_OPTIONS = [

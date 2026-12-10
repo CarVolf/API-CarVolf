@@ -12,10 +12,10 @@ import { FormField } from "@/components/forms/form-field";
 import { SelectInput } from "@/components/forms/fields";
 import { useUnsavedChanges } from "@/components/forms/use-unsaved-changes";
 import { formatDate } from "@bms-carvolf/utils/format";
-import { clearAttendance, markAttendance } from "./actions";
-import { timeOptions } from "./rules";
-import { MARK_STATUS_LABELS, MARK_STATUSES, markSchema, type MarkInput } from "./schemas";
-import { LEAVE_TYPE_LABELS, LEAVE_TYPES } from "./settings";
+import { clearAttendance, markAttendance } from "@bms-carvolf/core/features/attendance/actions";
+import { timeOptions } from "@bms-carvolf/core/features/attendance/rules";
+import { MARK_STATUS_LABELS, MARK_STATUSES, markSchema, type MarkInput } from "@bms-carvolf/core/features/attendance/schemas";
+import { LEAVE_TYPE_LABELS, LEAVE_TYPES } from "@bms-carvolf/core/features/attendance/settings";
 
 const STATUS_OPTIONS = MARK_STATUSES.map((s) => ({ value: s, label: MARK_STATUS_LABELS[s] }));
 const LEAVE_OPTIONS = LEAVE_TYPES.map((t) => ({ value: t, label: LEAVE_TYPE_LABELS[t] }));

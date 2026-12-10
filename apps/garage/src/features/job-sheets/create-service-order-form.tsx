@@ -17,12 +17,12 @@ import { PointsInput } from "@/components/forms/points-input";
 import { FormDatePicker, FormSelect } from "@/components/forms/fields";
 import { useUnsavedChanges } from "@/components/forms/use-unsaved-changes";
 import { SOURCE_OPTIONS, VehiclePicker, type Can } from "@/features/check-in/new-check-in";
-import type { CheckInVehicleOption } from "@/features/check-in/schemas";
+import type { CheckInVehicleOption } from "@bms-carvolf/core/features/check-in/schemas";
 import { LineCards, SummaryFields, type LinesForm } from "@/features/estimates/lines-editor";
-import type { EstimateFormOptions } from "@/features/estimates/queries";
-import { createServiceOrder } from "./actions";
-import { fittingCatalogue } from "./fitment";
-import { createServiceOrderSchema, type CreateServiceOrderInput } from "./create-schema";
+import type { EstimateFormOptions } from "@bms-carvolf/core/features/estimates/queries";
+import { createServiceOrder } from "@bms-carvolf/core/features/job-sheets/actions";
+import { fittingCatalogue } from "@bms-carvolf/core/features/job-sheets/fitment";
+import { createServiceOrderSchema, type CreateServiceOrderInput } from "@bms-carvolf/core/features/job-sheets/create-schema";
 
 type Staff = { id: string; name: string }[];
 

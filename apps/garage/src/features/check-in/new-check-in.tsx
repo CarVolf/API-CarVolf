@@ -14,11 +14,11 @@ import { Textarea } from "@bms-carvolf/ui/textarea";
 import { FormField } from "@/components/forms/form-field";
 import { useUnsavedChanges } from "@/components/forms/use-unsaved-changes";
 import { FormSelect } from "@/components/forms/fields";
-import { FUEL_LEVELS, JOB_SOURCES } from "@/config/checklists";
+import { FUEL_LEVELS, JOB_SOURCES } from "@bms-carvolf/core/config/checklists";
 import { CustomerVehicleSheet } from "@/features/customers/customer-vehicle-shells";
-import { formatMobile } from "@/lib/validation";
-import { checkIn, searchCheckInVehicles } from "./actions";
-import { checkInSchema, FUEL_KEYS, SOURCE_KEYS, type CheckInInput, type CheckInVehicleOption } from "./schemas";
+import { formatMobile } from "@bms-carvolf/core/lib/validation";
+import { checkIn, searchCheckInVehicles } from "@bms-carvolf/core/features/check-in/actions";
+import { checkInSchema, FUEL_KEYS, SOURCE_KEYS, type CheckInInput, type CheckInVehicleOption } from "@bms-carvolf/core/features/check-in/schemas";
 import { Presence } from "@bms-carvolf/ui/presence";
 
 export type Can = { createCustomer: boolean; createVehicle: boolean };

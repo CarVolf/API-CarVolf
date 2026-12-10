@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { ROOT, sourceFiles } from "./files";
+import { CORE_ROOT, ROOT, sourceFiles } from "./files";
 
 /*
  * Mobile API (docs/architecture/mobile-api-v1.md): every handler under /api/v1 is made by apiRoute
@@ -14,7 +14,7 @@ const V1 = path.join(ROOT, "src", "app", "api", "v1");
 const METHODS = ["GET", "POST", "PUT", "PATCH", "DELETE"];
 const PUBLIC_ROUTES = new Set([path.join(V1, "auth", "sign-in", "route.ts")]);
 /** Route factories that return apiRoute(...) themselves; each is checked below. */
-const FACTORIES: Record<string, string> = { jobCardStep: path.join(ROOT, "src", "features", "job-sheets", "api-actions.ts") };
+const FACTORIES: Record<string, string> = { jobCardStep: path.join(CORE_ROOT, "src", "features", "job-sheets", "api-actions.ts") };
 
 const routes = sourceFiles(V1).filter((f) => path.basename(f) === "route.ts");
 

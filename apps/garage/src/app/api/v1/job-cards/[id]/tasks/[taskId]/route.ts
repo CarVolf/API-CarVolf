@@ -1,9 +1,9 @@
 import { z } from "zod";
-import { apiRoute, ApiError, fromAction, readJson } from "@/server/api/handler";
-import { assertCan } from "@/server/auth/session";
-import { idFromPath } from "@/features/job-sheets/api";
-import { updateTask } from "@/features/job-sheets/actions";
-import { TASK_STATUSES } from "@/features/job-sheets/schemas";
+import { apiRoute, ApiError, fromAction, readJson } from "@bms-carvolf/core/server/api/handler";
+import { assertCan } from "@bms-carvolf/core/server/auth/session";
+import { idFromPath } from "@bms-carvolf/core/features/job-sheets/api";
+import { updateTask } from "@bms-carvolf/core/features/job-sheets/actions";
+import { TASK_STATUSES } from "@bms-carvolf/core/features/job-sheets/schemas";
 
 const body = z.object({ status: z.enum(TASK_STATUSES, { error: "Choose a task status." }) });
 

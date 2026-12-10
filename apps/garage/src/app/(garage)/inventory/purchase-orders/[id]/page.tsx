@@ -7,17 +7,17 @@ import { PageHeader } from "@/components/layout/page-header";
 import { Card, CardContent, CardHeader, CardTitle } from "@bms-carvolf/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@bms-carvolf/ui/table";
 import { PurchaseOrderActions } from "@/features/inventory/purchase-orders/po-actions";
-import { getPurchaseOrder } from "@/features/inventory/purchase-orders/queries";
-import { isInterState, lineGross, poTotals, remainingQty } from "@/features/inventory/purchase-orders/schemas";
+import { getPurchaseOrder } from "@bms-carvolf/core/features/inventory/purchase-orders/queries";
+import { isInterState, lineGross, poTotals, remainingQty } from "@bms-carvolf/core/features/inventory/purchase-orders/schemas";
 import { PoStatusBadge } from "@/features/inventory/purchase-orders/status-badge";
-import { paymentTermsLabel } from "@/features/inventory/suppliers/schemas";
-import { formatRateBp } from "@/features/settings/settings-schemas";
+import { paymentTermsLabel } from "@bms-carvolf/core/features/inventory/suppliers/schemas";
+import { formatRateBp } from "@bms-carvolf/core/features/settings/settings-schemas";
 import { can } from "@bms-carvolf/authorization/access";
 import { formatDate, formatINR, formatRelativeDate } from "@bms-carvolf/utils/format";
-import { formatQty, toMilli } from "@/lib/quantity";
+import { formatQty, toMilli } from "@bms-carvolf/core/lib/quantity";
 import { SuperAdminDeleteButton } from "@/features/platform/support/erase-ui";
-import { requireModule } from "@/server/auth/session";
-import { NEW_TAB } from "@/lib/new-tab";
+import { requireModule } from "@bms-carvolf/core/server/auth/session";
+import { NEW_TAB } from "@bms-carvolf/core/lib/new-tab";
 
 export const metadata: Metadata = { title: "Purchase Order" };
 

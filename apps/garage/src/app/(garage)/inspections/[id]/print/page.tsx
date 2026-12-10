@@ -6,13 +6,13 @@ import { DocumentHeader, DocumentParties, DocumentSheet, DocumentSignatures, Doc
 import { PageHeader } from "@/components/layout/page-header";
 import { PrintButton } from "@/components/layout/print-button";
 
-import { CUSTOM_SECTION, INSPECTION_ACTIONS, INSPECTION_CONDITIONS, INSPECTION_SECTIONS, INSPECTION_TYPES, inspectionSectionLabel, type InspectionAction, type InspectionCondition } from "@/config/checklists";
-import { inspectionResult, priorityTag } from "@/config/status";
-import { getInspection } from "@/features/inspections/queries";
-import { letterhead } from "@/server/documents/letterhead";
+import { CUSTOM_SECTION, INSPECTION_ACTIONS, INSPECTION_CONDITIONS, INSPECTION_SECTIONS, INSPECTION_TYPES, inspectionSectionLabel, type InspectionAction, type InspectionCondition } from "@bms-carvolf/core/config/checklists";
+import { inspectionResult, priorityTag } from "@bms-carvolf/core/config/status";
+import { getInspection } from "@bms-carvolf/core/features/inspections/queries";
+import { letterhead } from "@bms-carvolf/core/server/documents/letterhead";
 import { formatDate } from "@bms-carvolf/utils/format";
 
-import { requireModule } from "@/server/auth/session";
+import { requireModule } from "@bms-carvolf/core/server/auth/session";
 
 export const metadata: Metadata = { title: "Print Inspection Report" };
 

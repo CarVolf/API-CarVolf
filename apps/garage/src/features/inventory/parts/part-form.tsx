@@ -2,7 +2,7 @@
 
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@bms-carvolf/ui/input-group";
 import { ScanPartNumberButton } from "./part-number-scanner";
-import { unitName } from "@/lib/quantity";
+import { unitName } from "@bms-carvolf/core/lib/quantity";
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Controller, useForm, useWatch } from "react-hook-form";
@@ -17,9 +17,9 @@ import { Textarea } from "@bms-carvolf/ui/textarea";
 import { FormField } from "@/components/forms/form-field";
 import { useUnsavedChanges } from "@/components/forms/use-unsaved-changes";
 import { ComboboxInput, FormCombobox, FormSelect } from "@/components/forms/fields";
-import { createPart, suggestPartNumberFor, updatePart } from "./actions";
-import type { PartFormOptions } from "./queries";
-import { CUSTOM_BRAND, DEFAULT_MARKUP_PERCENT, PART_TYPE_LABELS, PART_TYPES, PART_UNITS, partSchema, suggestedSellingPrice, TAX_RATES, type PartInput } from "./schemas";
+import { createPart, suggestPartNumberFor, updatePart } from "@bms-carvolf/core/features/inventory/parts/actions";
+import type { PartFormOptions } from "@bms-carvolf/core/features/inventory/parts/queries";
+import { CUSTOM_BRAND, DEFAULT_MARKUP_PERCENT, PART_TYPE_LABELS, PART_TYPES, PART_UNITS, partSchema, suggestedSellingPrice, TAX_RATES, type PartInput } from "@bms-carvolf/core/features/inventory/parts/schemas";
 
 type Props = {
   open: boolean;

@@ -13,9 +13,9 @@ import * as schema from "@bms-carvolf/database/schema";
 const url = process.env.TEST_DATABASE_URL;
 process.env.BACKUP_ENCRYPTION_KEY ??= randomBytes(32).toString("base64");
 
-const { createBackup, readGarageRows } = await import("@/server/backup/create");
-const { openBackupFor, restoreBackup } = await import("@/server/backup/restore");
-const { backupPlan } = await import("@/server/backup/tables");
+const { createBackup, readGarageRows } = await import("@bms-carvolf/core/server/backup/create");
+const { openBackupFor, restoreBackup } = await import("@bms-carvolf/core/server/backup/restore");
+const { backupPlan } = await import("@bms-carvolf/core/server/backup/tables");
 
 describe.skipIf(!url || !process.env.BACKUP_SEED_CHECK)("garage backup on seeded data (opt-in)", () => {
   it("round-trips every garage exactly", async () => {

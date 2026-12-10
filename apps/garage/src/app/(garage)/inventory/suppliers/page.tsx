@@ -7,13 +7,13 @@ import { TableToolbar } from "@/components/data-table/table-toolbar";
 import { UrlSelectFilter } from "@/components/data-table/url-select-filter";
 import { PageHeader } from "@/components/layout/page-header";
 import { Card } from "@bms-carvolf/ui/card";
-import { listSuppliers, SUPPLIER_SORT } from "@/features/inventory/suppliers/queries";
+import { listSuppliers, SUPPLIER_SORT } from "@bms-carvolf/core/features/inventory/suppliers/queries";
 import { AddSupplierButton } from "@/features/inventory/suppliers/supplier-actions";
 import { SuppliersTable } from "@/features/inventory/suppliers/suppliers-table";
 import { can } from "@bms-carvolf/authorization/access";
-import { parseListParams } from "@/lib/list-params";
-import { requireModule } from "@/server/auth/session";
-import { INVENTORY_TABS } from "@/features/inventory/inventory-tabs";
+import { parseListParams } from "@bms-carvolf/core/lib/list-params";
+import { requireModule } from "@bms-carvolf/core/server/auth/session";
+import { INVENTORY_TABS } from "@bms-carvolf/core/features/inventory/inventory-tabs";
 
 export const metadata: Metadata = { title: "Suppliers" };
 

@@ -9,7 +9,7 @@ import * as schema from "@bms-carvolf/database/schema";
 const url = process.env.TEST_DATABASE_URL;
 
 const auth = vi.hoisted(() => ({ ctx: null as unknown }));
-vi.mock("@/server/auth/session", () => {
+vi.mock("@bms-carvolf/core/server/auth/session", () => {
   class ForbiddenError extends Error {}
   return {
     ForbiddenError,
@@ -81,21 +81,21 @@ describe.skipIf(!url)("delete supplier (integration)", () => {
 
   it("needs the inventory Delete right", async () => {
     auth.ctx = ctx(["view", "edit"]);
-    const { deleteSupplier } = await import("@/features/inventory/suppliers/actions");
+    const { deleteSupplier } = await import("@bms-carvolf/core/features/inventory/suppliers/actions");
     expect((await deleteSupplier(ids.fresh)).ok).toBe(false);
     expect(await row(ids.fresh)).toMatchObject({ deletedAt: null });
   });
 
   it("refuses while purchase orders are open", async () => {
     auth.ctx = ctx(["view", "delete"]);
-    const { deleteSupplier } = await import("@/features/inventory/suppliers/actions");
+    const { deleteSupplier } = await import("@bms-carvolf/core/features/inventory/suppliers/actions");
     expect((await deleteSupplier(ids.busy)).message).toMatch(/open purchase orders/);
     expect(await row(ids.busy)).toMatchObject({ deletedAt: null });
   });
 
   it("removes a supplier with no history, and keeps ones with past POs or Part In on record", async () => {
     auth.ctx = ctx(["view", "delete"]);
-    const { deleteSupplier } = await import("@/features/inventory/suppliers/actions");
+    const { deleteSupplier } = await import("@bms-carvolf/core/features/inventory/suppliers/actions");
     expect(await deleteSupplier(ids.fresh)).toMatchObject({ ok: true, message: "Fresh Spares deleted." });
     expect(await row(ids.fresh)).toBeUndefined();
     expect((await deleteSupplier(ids.used)).ok).toBe(true);

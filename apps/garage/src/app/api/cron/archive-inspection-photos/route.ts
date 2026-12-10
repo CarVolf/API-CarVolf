@@ -1,5 +1,5 @@
 import { timingSafeEqual } from "node:crypto";
-import { archiveInspectionPhotos } from "@/features/job-sheets/photo-archive";
+import { archiveInspectionPhotos } from "@bms-carvolf/core/features/job-sheets/photo-archive";
 import { appSurface } from "@bms-carvolf/authorization/surface";
 
 /*

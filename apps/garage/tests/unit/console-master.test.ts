@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
-const { counts, line, masterSearch } = await import("@/server/api/console-master");
+const { counts, line, masterSearch } = await import("@bms-carvolf/core/server/api/console-master");
 
 describe("console app master rows", () => {
   it("counts leave zeros out, and keep the first when every one is zero", () => {

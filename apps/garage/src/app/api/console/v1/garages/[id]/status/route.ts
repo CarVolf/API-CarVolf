@@ -1,7 +1,7 @@
 import { z } from "zod";
-import { consoleRoute } from "@/server/api/console-handler";
-import { ApiError, fromAction, readJson } from "@/server/api/handler";
-import { setGarageStatus } from "@/features/platform/garages/actions";
+import { consoleRoute } from "@bms-carvolf/core/server/api/console-handler";
+import { ApiError, fromAction, readJson } from "@bms-carvolf/core/server/api/handler";
+import { setGarageStatus } from "@bms-carvolf/core/features/platform/garages/actions";
 
 /**
  * POST /api/console/v1/garages/{id}/status with { status: "active" | "inactive" | "suspended", reason? }:

@@ -3,11 +3,11 @@ import { drizzle } from "drizzle-orm/node-postgres";
 import { eq } from "drizzle-orm";
 import { Pool } from "pg";
 import * as schema from "@bms-carvolf/database/schema";
-import { issueInvoice, todayIST } from "@/features/invoices/billing";
-import { PaymentError, recordPayment } from "@/features/payments/service";
-import { allocateOldestFirst } from "@/features/payments/schemas";
-import { outstandingForExport } from "@/features/payments/queries";
-import type { ServiceActor } from "@/features/jobs/service";
+import { issueInvoice, todayIST } from "@bms-carvolf/core/features/invoices/billing";
+import { PaymentError, recordPayment } from "@bms-carvolf/core/features/payments/service";
+import { allocateOldestFirst } from "@bms-carvolf/core/features/payments/schemas";
+import { outstandingForExport } from "@bms-carvolf/core/features/payments/queries";
+import type { ServiceActor } from "@bms-carvolf/core/features/jobs/service";
 
 const url = process.env.TEST_DATABASE_URL;
 

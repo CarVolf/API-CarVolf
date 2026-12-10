@@ -4,11 +4,11 @@ import { PageHeader } from "@/components/layout/page-header";
 import { StatCard } from "@/components/layout/stat-card";
 import { Card } from "@bms-carvolf/ui/card";
 import { MasterTabs } from "@/features/platform/masters/master-tabs";
-import { listCatalogue, listServiceCategories, partTypeOptions, serviceScopeSummary } from "@/features/platform/masters/service-queries";
+import { listCatalogue, listServiceCategories, partTypeOptions, serviceScopeSummary } from "@bms-carvolf/core/features/platform/masters/service-queries";
 import { CatalogueTable, CategoryList, ScopeFilters, type ScopeKind } from "@/features/platform/masters/service-master-ui";
 import { AddServiceButton } from "@/features/platform/masters/service-ui";
 import { formatNumber } from "@bms-carvolf/utils/format";
-import { requirePlatform } from "@/server/auth/session";
+import { requirePlatform } from "@bms-carvolf/core/server/auth/session";
 import { DeleteAllButton } from "@/features/platform/masters/delete-all-ui";
 import { ImportButton } from "@/features/platform/masters/import-ui";
 

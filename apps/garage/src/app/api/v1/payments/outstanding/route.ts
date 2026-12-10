@@ -1,8 +1,8 @@
-import { apiRoute, ok } from "@/server/api/handler";
-import { assertCan } from "@/server/auth/session";
-import { listOutstanding } from "@/features/payments/queries";
-import { AGE_BUCKETS, type AgeBucket } from "@/features/payments/periods";
-import { parseListParams } from "@/lib/list-params";
+import { apiRoute, ok } from "@bms-carvolf/core/server/api/handler";
+import { assertCan } from "@bms-carvolf/core/server/auth/session";
+import { listOutstanding } from "@bms-carvolf/core/features/payments/queries";
+import { AGE_BUCKETS, type AgeBucket } from "@bms-carvolf/core/features/payments/periods";
+import { parseListParams } from "@bms-carvolf/core/lib/list-params";
 
 /**
  * GET /api/v1/payments/outstanding?age=0-30|31-60|61-90|90+&page=&size=

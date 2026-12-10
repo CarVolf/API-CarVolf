@@ -7,11 +7,11 @@ import { AlertTriangle, Search, UserPlus, X } from "lucide-react";
 import { Button } from "@bms-carvolf/ui/button";
 import { Input } from "@bms-carvolf/ui/input";
 import { FormField } from "@/components/forms/form-field";
-import { createCustomer } from "@/features/customers/actions";
-import { formatMobile } from "@/lib/validation";
-import { searchOwners } from "./actions";
-import type { OwnerOption } from "./schemas";
-import { NEW_TAB } from "@/lib/new-tab";
+import { createCustomer } from "@bms-carvolf/core/features/customers/actions";
+import { formatMobile } from "@bms-carvolf/core/lib/validation";
+import { searchOwners } from "@bms-carvolf/core/features/vehicles/actions";
+import type { OwnerOption } from "@bms-carvolf/core/features/vehicles/schemas";
+import { NEW_TAB } from "@bms-carvolf/core/lib/new-tab";
 
 type Props = {
   value: OwnerOption | null;

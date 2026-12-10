@@ -1,18 +1,18 @@
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { PageHeader } from "@/components/layout/page-header";
-import { CLOSED_STAGES } from "@/features/jobs/service";
-import { getJobSummary } from "@/features/jobs/queries";
+import { CLOSED_STAGES } from "@bms-carvolf/core/features/jobs/service";
+import { getJobSummary } from "@bms-carvolf/core/features/jobs/queries";
 import { JobStrip } from "@/features/jobs/job-strip";
 import { EstimateForm } from "@/features/estimates/estimate-form";
-import { blankEstimateInput } from "@/features/estimates/form-defaults";
+import { blankEstimateInput } from "@bms-carvolf/core/features/estimates/form-defaults";
 import { JobPicker } from "@/features/estimates/job-picker";
-import { currentEstimateForJob, estimateFormOptions, issuerGstin, openJobsForEstimate } from "@/features/estimates/queries";
-import { isInterState } from "@/features/estimates/schemas";
-import { getDocumentSettings } from "@/features/settings/settings-store";
-import { jobStage } from "@/config/status";
+import { currentEstimateForJob, estimateFormOptions, issuerGstin, openJobsForEstimate } from "@bms-carvolf/core/features/estimates/queries";
+import { isInterState } from "@bms-carvolf/core/features/estimates/schemas";
+import { getDocumentSettings } from "@bms-carvolf/core/features/settings/settings-store";
+import { jobStage } from "@bms-carvolf/core/config/status";
 import { can } from "@bms-carvolf/authorization/access";
-import { requireModule } from "@/server/auth/session";
+import { requireModule } from "@bms-carvolf/core/server/auth/session";
 
 export const metadata: Metadata = { title: "Create Estimate" };
 

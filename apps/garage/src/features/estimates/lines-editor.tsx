@@ -10,9 +10,9 @@ import { Label } from "@bms-carvolf/ui/label";
 import { Switch } from "@bms-carvolf/ui/switch";
 import { SelectInput } from "@/components/forms/fields";
 import { CatalogPicker, type CatalogGroup } from "@/components/forms/catalog-picker";
-import { formatRateBp, TAX_RATE_OPTIONS } from "@/features/settings/settings-schemas";
+import { formatRateBp, TAX_RATE_OPTIONS } from "@bms-carvolf/core/features/settings/settings-schemas";
 import { formatDuration, formatINR, formatPricePaise } from "@bms-carvolf/utils/format";
-import { formatQty, fromMilli, toMilli, unitName } from "@/lib/quantity";
+import { formatQty, fromMilli, toMilli, unitName } from "@bms-carvolf/core/lib/quantity";
 import {
   CHARGE_KIND_LABELS,
   CHARGE_KINDS,
@@ -23,8 +23,8 @@ import {
   resolveDiscount,
   type EstimateInput,
   type EstimateLineDraft,
-} from "./schemas";
-import type { EstimateFormOptions } from "./queries";
+} from "@bms-carvolf/core/features/estimates/schemas";
+import type { EstimateFormOptions } from "@bms-carvolf/core/features/estimates/queries";
 
 /*
  * Services, Parts and Service & Other Charges cards plus the GST/discount summary, shared by the

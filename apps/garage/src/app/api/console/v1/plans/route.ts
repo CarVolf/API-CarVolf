@@ -1,6 +1,6 @@
-import { consoleRoute } from "@/server/api/console-handler";
-import { ok } from "@/server/api/handler";
-import { listAddons, listPlans, subscriptionTotals } from "@/features/platform/plans/queries";
+import { consoleRoute } from "@bms-carvolf/core/server/api/console-handler";
+import { ok } from "@bms-carvolf/core/server/api/handler";
+import { listAddons, listPlans, subscriptionTotals } from "@bms-carvolf/core/features/platform/plans/queries";
 
 /**
  * GET /api/console/v1/plans: the plans and add-ons garages can be on, with live usage, and the subscription

@@ -17,10 +17,10 @@ const COUNT = 24;
 async function main() {
   const { writeFileSync, mkdirSync } = await import("node:fs");
   const { and, eq } = await import("drizzle-orm");
-  const { db } = await import("@/server/db");
+  const { db } = await import("@bms-carvolf/core/server/db");
   const s = await import("@bms-carvolf/database/schema");
-  const { registrationKey } = await import("@/lib/numbering");
-  const { newQrToken } = await import("@/features/vehicles/qr-token");
+  const { registrationKey } = await import("@bms-carvolf/core/lib/numbering");
+  const { newQrToken } = await import("@bms-carvolf/core/features/vehicles/qr-token");
 
   if (!/:(\d+)\//.test(process.env.DATABASE_URL ?? "") || process.env.DATABASE_URL!.includes(":6006/")) {
     throw new Error("e2e-fixtures only runs against the E2E database.");
@@ -63,7 +63,7 @@ async function main() {
     fixtures.push({ customer: name, phone, registration });
   }
   // CarVolf Admin with only the Garages area.
-  const { auth } = await import("@/server/auth/auth");
+  const { auth } = await import("@bms-carvolf/core/server/auth/auth");
   const ctx = await auth.$context;
   const adminEmail = `e2e-admin@${process.env.SEED_OWNER_EMAIL!.split("@")[1]}`;
   const found = await ctx.internalAdapter.findUserByEmail(adminEmail);

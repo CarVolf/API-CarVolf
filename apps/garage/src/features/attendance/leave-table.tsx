@@ -9,7 +9,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { PresenceFor } from "@bms-carvolf/ui/presence-for";
 import { ScrollRegion } from "@bms-carvolf/ui/scroll-region";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@bms-carvolf/ui/table";
-import { cancelLeave, decideLeave } from "./actions";
+import { cancelLeave, decideLeave } from "@bms-carvolf/core/features/attendance/actions";
 import { LeaveStatusBadge } from "./day-badge";
 
 export type LeaveTableRow = {

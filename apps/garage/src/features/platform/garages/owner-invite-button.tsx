@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { KeyRound } from "lucide-react";
 import { Button } from "@bms-carvolf/ui/button";
-import { resendOwnerInvite, type InviteLink } from "./actions";
+import { resendOwnerInvite, type InviteLink } from "@bms-carvolf/core/features/platform/garages/actions";
 import { InviteLinksDialog } from "./garage-dialogs";
 
 /** Issues a fresh one-time set-password link for the owner; the old unused link stops working. */

@@ -6,11 +6,11 @@ import { BrandLogo } from "@/components/brand/brand-logo";
 import { PageHeader } from "@/components/layout/page-header";
 
 import { PrintButton } from "@/components/layout/print-button";
-import { publicVehicleUrl, qrSvg } from "@/features/vehicles/qr";
-import { getVehicle } from "@/features/vehicles/queries";
-import { vehicleTitle } from "@/features/vehicles/schemas";
+import { publicVehicleUrl, qrSvg } from "@bms-carvolf/core/features/vehicles/qr";
+import { getVehicle } from "@bms-carvolf/core/features/vehicles/queries";
+import { vehicleTitle } from "@bms-carvolf/core/features/vehicles/schemas";
 import { formatDate } from "@bms-carvolf/utils/format";
-import { requireModule } from "@/server/auth/session";
+import { requireModule } from "@bms-carvolf/core/server/auth/session";
 
 export const metadata: Metadata = { title: "QR Sticker" };
 

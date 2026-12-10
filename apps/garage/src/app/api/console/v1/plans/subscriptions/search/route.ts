@@ -1,9 +1,9 @@
 import { z } from "zod";
-import { fieldErrorsFrom } from "@/lib/action";
-import { consoleRoute } from "@/server/api/console-handler";
-import { ApiError, ok, readJson } from "@/server/api/handler";
-import { listSubscriptions } from "@/features/platform/plans/queries";
-import { SUBSCRIPTION_FILTERS } from "@/features/platform/plans/schemas";
+import { fieldErrorsFrom } from "@bms-carvolf/core/lib/action";
+import { consoleRoute } from "@bms-carvolf/core/server/api/console-handler";
+import { ApiError, ok, readJson } from "@bms-carvolf/core/server/api/handler";
+import { listSubscriptions } from "@bms-carvolf/core/features/platform/plans/queries";
+import { SUBSCRIPTION_FILTERS } from "@bms-carvolf/core/features/platform/plans/schemas";
 
 const schema = z.object({
   /** Garage name or code: in the body, so it never reaches a URL or a log. */

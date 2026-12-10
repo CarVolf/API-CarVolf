@@ -1,7 +1,7 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@bms-carvolf/ui/card";
-import type { LeaveBalance } from "./queries";
-import { durationLabel, type MonthSummary } from "./rules";
-import { LEAVE_TYPE_LABELS } from "./settings";
+import type { LeaveBalance } from "@bms-carvolf/core/features/attendance/queries";
+import { durationLabel, type MonthSummary } from "@bms-carvolf/core/features/attendance/rules";
+import { LEAVE_TYPE_LABELS } from "@bms-carvolf/core/features/attendance/settings";
 
 const fmt = (n: number) => (Number.isInteger(n) ? String(n) : n.toFixed(1));
 

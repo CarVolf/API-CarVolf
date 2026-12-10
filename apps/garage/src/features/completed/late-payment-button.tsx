@@ -4,7 +4,7 @@ import { useState } from "react";
 import { IndianRupee } from "lucide-react";
 import { Button } from "@bms-carvolf/ui/button";
 import { RecordPaymentDialog } from "@/features/payments/record-payment-dialog";
-import type { PayableInvoice } from "@/features/payments/schemas";
+import type { PayableInvoice } from "@bms-carvolf/core/features/payments/schemas";
 
 /** Record Late Payment against the job's open invoices (the dialog refreshes the page on success). */
 export function LatePaymentButton({

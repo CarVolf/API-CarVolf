@@ -3,8 +3,8 @@ import { drizzle } from "drizzle-orm/node-postgres";
 import { sql } from "drizzle-orm";
 import { Pool } from "pg";
 import * as schema from "@bms-carvolf/database/schema";
-import type { PlatformContext } from "@/server/auth/session";
-import type { Tx } from "@/server/db/types";
+import type { PlatformContext } from "@bms-carvolf/core/server/auth/session";
+import type { Tx } from "@bms-carvolf/core/server/db/types";
 
 vi.mock("next/cache", () => ({ updateTag: () => {}, revalidateTag: () => {}, cacheTag: () => {}, cacheLife: () => {} }));
 
@@ -45,21 +45,21 @@ describe.skipIf(!url)("master import (integration, rolled back)", () => {
   const userId = `mi-test-${Date.now().toString(36)}`;
   const ctx = { user: { id: userId, name: "Import Test", email: `${userId}@example.test` }, platform: { role: "super_admin", areas: [] } } as unknown as PlatformContext;
 
-  let engine: typeof import("@/features/platform/masters/import-engine");
-  let exporter: typeof import("@/features/platform/masters/import-export");
-  let format: typeof import("@/features/platform/masters/import-format");
-  let lists: typeof import("@/features/platform/masters/import-columns").IMPORT_LISTS;
-  let csv: typeof import("@/lib/csv");
-  let kinds: readonly import("@/features/platform/masters/import-columns").MasterListKind[];
+  let engine: typeof import("@bms-carvolf/core/features/platform/masters/import-engine");
+  let exporter: typeof import("@bms-carvolf/core/features/platform/masters/import-export");
+  let format: typeof import("@bms-carvolf/core/features/platform/masters/import-format");
+  let lists: typeof import("@bms-carvolf/core/features/platform/masters/import-columns").IMPORT_LISTS;
+  let csv: typeof import("@bms-carvolf/core/lib/csv");
+  let kinds: readonly import("@bms-carvolf/core/features/platform/masters/import-columns").MasterListKind[];
 
   beforeAll(async () => {
     await db.insert(schema.user).values({ id: userId, name: "Import Test", email: `${userId}@example.test` });
-    engine = await import("@/features/platform/masters/import-engine");
-    exporter = await import("@/features/platform/masters/import-export");
-    format = await import("@/features/platform/masters/import-format");
-    lists = (await import("@/features/platform/masters/import-columns")).IMPORT_LISTS;
-    csv = await import("@/lib/csv");
-    kinds = (await import("@/features/platform/masters/schemas")).DELETE_ALL_KINDS;
+    engine = await import("@bms-carvolf/core/features/platform/masters/import-engine");
+    exporter = await import("@bms-carvolf/core/features/platform/masters/import-export");
+    format = await import("@bms-carvolf/core/features/platform/masters/import-format");
+    lists = (await import("@bms-carvolf/core/features/platform/masters/import-columns")).IMPORT_LISTS;
+    csv = await import("@bms-carvolf/core/lib/csv");
+    kinds = (await import("@bms-carvolf/core/features/platform/masters/schemas")).DELETE_ALL_KINDS;
   });
   afterAll(async () => {
     await db.delete(schema.user).where(sql`${schema.user.id} = ${userId}`);

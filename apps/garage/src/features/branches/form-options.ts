@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 import type { Option } from "@/components/forms/fields";
-import { BAY_TYPE_LABELS, BAY_TYPES, BRANCH_TYPES } from "./schemas";
+import { BAY_TYPE_LABELS, BAY_TYPES, BRANCH_TYPES } from "@bms-carvolf/core/features/branches/schemas";
 
 export const BRANCH_TYPE_OPTIONS: Option[] = BRANCH_TYPES.map((t) => ({ value: t, label: t }));
 export const BAY_TYPE_OPTIONS: Option[] = BAY_TYPES.map((t) => ({ value: t, label: BAY_TYPE_LABELS[t] }));

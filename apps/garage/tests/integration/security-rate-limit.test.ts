@@ -10,7 +10,7 @@ describe.skipIf(!url)("app rate limiter (integration)", () => {
   const pool = new Pool({ connectionString: url, max: 1 });
   const db = drizzle(pool, { schema, casing: "snake_case" });
   const prefix = `app:test-${Date.now().toString(36)}`;
-  const load = () => import("@/server/rate-limit");
+  const load = () => import("@bms-carvolf/core/server/rate-limit");
 
   afterAll(async () => {
     await db.delete(schema.rateLimit).where(like(schema.rateLimit.key, `${prefix}%`));

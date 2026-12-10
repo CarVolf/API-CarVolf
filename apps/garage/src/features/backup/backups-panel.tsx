@@ -16,8 +16,8 @@ import { EmptyState } from "@/components/layout/empty-state";
 import { StatusBadge } from "@/components/carvolf/status-badge";
 import { SelectInput } from "@/components/forms/fields";
 import { FormField } from "@/components/forms/form-field";
-import { formatFileSize } from "@/lib/attachments";
-import { backupStatus } from "@/config/status";
+import { formatFileSize } from "@bms-carvolf/core/lib/attachments";
+import { backupStatus } from "@bms-carvolf/core/config/status";
 import {
   backUpNow,
   connectGoogleDrive,
@@ -28,10 +28,10 @@ import {
   restorePhotosFromDrive,
   saveBackupSchedule,
   type DriveBackup,
-} from "./actions";
-import { FREQUENCY_LABELS } from "./constants";
-import type { BackupRow, BackupsData } from "./queries";
-import type { RestorePreview } from "@/server/backup/restore";
+} from "@bms-carvolf/core/features/backup/actions";
+import { FREQUENCY_LABELS } from "@bms-carvolf/core/features/backup/constants";
+import type { BackupRow, BackupsData } from "@bms-carvolf/core/features/backup/queries";
+import type { RestorePreview } from "@bms-carvolf/core/server/backup/restore";
 
 const KIND_LABEL: Record<BackupRow["kind"], string> = { manual: "Manual", scheduled: "Scheduled", pre_restore: "Safety (before restore)" };
 const FREQUENCY_OPTIONS = (Object.keys(FREQUENCY_LABELS) as (keyof typeof FREQUENCY_LABELS)[]).map((value) => ({ value, label: FREQUENCY_LABELS[value] }));

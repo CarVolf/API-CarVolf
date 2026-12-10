@@ -3,7 +3,7 @@ import { drizzle } from "drizzle-orm/node-postgres";
 import { and, eq, sum } from "drizzle-orm";
 import { Pool } from "pg";
 import * as schema from "@bms-carvolf/database/schema";
-import { adjustStock, issueReservedStock, issueShortStock, readLevel, releaseStock, reserveStock, StockError } from "@/server/inventory/stock";
+import { adjustStock, issueReservedStock, issueShortStock, readLevel, releaseStock, reserveStock, StockError } from "@bms-carvolf/core/server/inventory/stock";
 
 const url = process.env.TEST_DATABASE_URL;
 

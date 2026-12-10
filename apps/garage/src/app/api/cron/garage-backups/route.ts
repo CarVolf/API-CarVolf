@@ -1,7 +1,7 @@
 import { timingSafeEqual } from "node:crypto";
 import { appSurface } from "@bms-carvolf/authorization/surface";
-import { backupsEnabled } from "@/env";
-import { runScheduledBackups } from "@/server/backup/service";
+import { backupsEnabled } from "@bms-carvolf/core/env";
+import { runScheduledBackups } from "@bms-carvolf/core/server/backup/service";
 
 /*
  * Daily job (vercel.json → crons, 02:30 India time): backs up every garage whose schedule (Daily or

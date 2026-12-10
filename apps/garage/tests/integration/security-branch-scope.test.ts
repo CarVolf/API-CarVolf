@@ -65,10 +65,10 @@ describe.skipIf(!url)("branch scope on changes (integration)", () => {
   });
 
   it("refuses a Branch A person every Branch B record, and lets Branch B and whole-garage scopes through", async () => {
-    const { lockJob } = await import("@/features/jobs/service");
-    const { lockWorkOrder } = await import("@/features/job-sheets/service");
-    const { lockInvoice } = await import("@/features/invoices/billing");
-    const { db: appDb } = await import("@/server/db");
+    const { lockJob } = await import("@bms-carvolf/core/features/jobs/service");
+    const { lockWorkOrder } = await import("@bms-carvolf/core/features/job-sheets/service");
+    const { lockInvoice } = await import("@bms-carvolf/core/features/invoices/billing");
+    const { db: appDb } = await import("@bms-carvolf/core/server/db");
     const onlyA = actor([ids.branchA]);
 
     await expect(appDb.transaction((tx) => lockJob(tx, onlyA, ids.jobB))).rejects.toThrow(/no longer exists/);
@@ -85,8 +85,8 @@ describe.skipIf(!url)("branch scope on changes (integration)", () => {
   });
 
   it("stops a real change: a Branch A person can't return a Branch B visit without repair", async () => {
-    const { db: appDb } = await import("@/server/db");
-    const jobs = await import("@/features/jobs/service");
+    const { db: appDb } = await import("@bms-carvolf/core/server/db");
+    const jobs = await import("@bms-carvolf/core/features/jobs/service");
     const reason = schema.rwrCase.reason.enumValues[0];
     const stage = async () => (await db.select({ stage: schema.job.stage }).from(schema.job).where(eq(schema.job.id, ids.jobB)))[0]!.stage;
     const before = await stage();

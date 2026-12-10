@@ -14,7 +14,7 @@ import * as schema from "@bms-carvolf/database/schema";
 const url = process.env.TEST_DATABASE_URL;
 
 const auth = vi.hoisted(() => ({ ctx: null as unknown }));
-vi.mock("@/server/auth/session", () => {
+vi.mock("@bms-carvolf/core/server/auth/session", () => {
   class ForbiddenError extends Error {}
   return {
     ForbiddenError,
@@ -120,8 +120,8 @@ describe.skipIf(!url)("privilege escalation (integration)", () => {
 
   it("refuses every route to Garage Admin for a non-admin with the staff settings right", async () => {
     auth.ctx = asLead();
-    const staff = await import("@/features/staff/actions");
-    const roles = await import("@/features/staff/role-actions");
+    const staff = await import("@bms-carvolf/core/features/staff/actions");
+    const roles = await import("@bms-carvolf/core/features/staff/role-actions");
     const before = await snapshot();
 
     // Promote themselves.
@@ -150,7 +150,7 @@ describe.skipIf(!url)("privilege escalation (integration)", () => {
 
   it("refuses a non-admin with the staff settings right any role or login wider than their own rights", async () => {
     auth.ctx = asLead();
-    const staff = await import("@/features/staff/actions");
+    const staff = await import("@bms-carvolf/core/features/staff/actions");
     const before = await snapshot();
     const users = async () => (await db.select({ id: schema.user.id }).from(schema.user)).length;
     const userCount = await users();
@@ -172,15 +172,15 @@ describe.skipIf(!url)("privilege escalation (integration)", () => {
 
   it("still lets the non-admin manage roles and people within their own rights", async () => {
     auth.ctx = asLead();
-    const staff = await import("@/features/staff/actions");
-    const roles = await import("@/features/staff/role-actions");
+    const staff = await import("@bms-carvolf/core/features/staff/actions");
+    const roles = await import("@bms-carvolf/core/features/staff/role-actions");
     expect((await roles.saveRole(ids.techRole, { permissions: { invoices: ["view"] } })).ok).toBe(true);
     expect((await staff.updateStaff(ids.tech, { ...form("Tech Kumar", ids.techRole, "9829012347") })).ok).toBe(true);
   });
 
   it("lets a Garage Admin do all of it", async () => {
     auth.ctx = asOwner();
-    const staff = await import("@/features/staff/actions");
+    const staff = await import("@bms-carvolf/core/features/staff/actions");
     expect((await staff.updateStaff(ids.tech, form("Tech Kumar", ids.adminRole, "9829012347"))).ok).toBe(true);
     expect((await staff.setStaffStatus(ids.tech, "disabled")).ok).toBe(true);
   });

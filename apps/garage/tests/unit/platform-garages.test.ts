@@ -11,9 +11,9 @@ import {
   periodPrice,
   yearlySavingPercent,
   type Usage,
-} from "@/features/subscription/rules";
-import { garageStatusSchema, parseGarageFilters, provisionSchema, type ProvisionInput } from "@/features/platform/garages/schemas";
-import { gstinChecksumValid } from "@/lib/validation";
+} from "@bms-carvolf/core/features/subscription/rules";
+import { garageStatusSchema, parseGarageFilters, provisionSchema, type ProvisionInput } from "@bms-carvolf/core/features/platform/garages/schemas";
+import { gstinChecksumValid } from "@bms-carvolf/core/lib/validation";
 
 const pro = { priceMonthly: 2999_00, priceYearly: 2490_00 };
 const business = { priceMonthly: 4999_00, priceYearly: 4150_00 };

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { temporaryPassword } from "@/lib/temporary-password";
+import { temporaryPassword } from "@bms-carvolf/core/lib/temporary-password";
 
 describe("temporaryPassword", () => {
   it("reads as three groups of four with no look-alike characters, and mixes case and digits", () => {

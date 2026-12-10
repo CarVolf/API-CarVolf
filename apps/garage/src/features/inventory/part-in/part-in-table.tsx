@@ -7,9 +7,9 @@ import { columnHelper, DataTable, type Columns } from "@/components/data-table/d
 import { ClearFiltersButton } from "@/components/data-table/clear-filters";
 import { EmptyState } from "@/components/layout/empty-state";
 import { formatDateTime, formatINR } from "@bms-carvolf/utils/format";
-import { formatQty } from "@/lib/quantity";
-import type { PartInRow } from "./queries";
-import { PART_IN_REASON_LABELS } from "./schemas";
+import { formatQty } from "@bms-carvolf/core/lib/quantity";
+import type { PartInRow } from "@bms-carvolf/core/features/inventory/part-in/queries";
+import { PART_IN_REASON_LABELS } from "@bms-carvolf/core/features/inventory/part-in/schemas";
 
 const col = columnHelper<PartInRow>();
 

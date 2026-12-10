@@ -6,7 +6,7 @@ import { Button } from "@bms-carvolf/ui/button";
 import { Input } from "@bms-carvolf/ui/input";
 import { InputOTP, InputOTPGroup, InputOTPSlot } from "@bms-carvolf/ui/input-otp";
 import { FormField } from "@/components/forms/form-field";
-import { confirmMfaSetup, startMfaSetup, type MfaSetup } from "./two-factor-actions";
+import { confirmMfaSetup, startMfaSetup, type MfaSetup } from "@bms-carvolf/core/features/account/two-factor-actions";
 
 /** Six digits from an authenticator app, as one field. */
 export function CodeInput({ id, value, onChange, disabled }: { id?: string; value: string; onChange: (v: string) => void; disabled?: boolean }) {

@@ -1,12 +1,12 @@
 import { eq } from "drizzle-orm";
 import { headers } from "next/headers";
 import { session as sessionTable } from "@bms-carvolf/database/schema";
-import { consoleRoute } from "@/server/api/console-handler";
-import { sessionTimes } from "@/server/api/console-auth";
-import { ok } from "@/server/api/handler";
-import { auth } from "@/server/auth/auth";
-import { withoutCookies } from "@/server/auth/bearer";
-import { db } from "@/server/db";
+import { consoleRoute } from "@bms-carvolf/core/server/api/console-handler";
+import { sessionTimes } from "@bms-carvolf/core/server/api/console-auth";
+import { ok } from "@bms-carvolf/core/server/api/handler";
+import { auth } from "@bms-carvolf/core/server/auth/auth";
+import { withoutCookies } from "@bms-carvolf/core/server/auth/bearer";
+import { db } from "@bms-carvolf/core/server/db";
 
 /**
  * GET /api/console/v1/me: the signed-in console admin, their role and areas, and when this session

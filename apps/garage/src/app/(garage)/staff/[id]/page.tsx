@@ -5,15 +5,15 @@ import { DetailList } from "@/components/layout/detail-list";
 import { PageHeader } from "@/components/layout/page-header";
 import { StatusBadge } from "@/components/carvolf/status-badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@bms-carvolf/ui/card";
-import { getStaff, staffFormOptions } from "@/features/staff/queries";
-import { ADMIN_ROLE_KEY, canManageRole } from "@/features/staff/rules";
-import { EMPLOYMENT_TYPE_LABELS } from "@/features/staff/schemas";
+import { getStaff, staffFormOptions } from "@bms-carvolf/core/features/staff/queries";
+import { ADMIN_ROLE_KEY, canManageRole } from "@bms-carvolf/core/features/staff/rules";
+import { EMPLOYMENT_TYPE_LABELS } from "@bms-carvolf/core/features/staff/schemas";
 import { StaffProfileActions } from "@/features/staff/staff-actions";
 import { can } from "@bms-carvolf/authorization/access";
 import { formatDate, formatINR, formatRelativeDate } from "@bms-carvolf/utils/format";
-import { formatMobile } from "@/lib/validation";
-import { requireModule } from "@/server/auth/session";
-import { loginState, recordStatus } from "@/config/status";
+import { formatMobile } from "@bms-carvolf/core/lib/validation";
+import { requireModule } from "@bms-carvolf/core/server/auth/session";
+import { loginState, recordStatus } from "@bms-carvolf/core/config/status";
 
 export const metadata: Metadata = { title: "Staff Member" };
 

@@ -20,11 +20,11 @@ import { PresenceFor } from "@bms-carvolf/ui/presence-for";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@bms-carvolf/ui/table";
 import { Textarea } from "@bms-carvolf/ui/textarea";
 import { PLATFORM_AREAS, type PlatformArea } from "@bms-carvolf/config/modules";
-import { formatRateBp, documentSettingsSchema, type DocumentSettings, type DocumentSettingsInput } from "@/features/settings/settings-schemas";
-import type { ActionResult } from "@/lib/action";
+import { formatRateBp, documentSettingsSchema, type DocumentSettings, type DocumentSettingsInput } from "@bms-carvolf/core/features/settings/settings-schemas";
+import type { ActionResult } from "@bms-carvolf/core/lib/action";
 import { formatNumber } from "@bms-carvolf/utils/format";
-import { deleteConsoleRole, saveConsoleRole, saveDocumentDefaults, saveTaxDefaults } from "./actions";
-import { consoleRoleSchema, TAX_RATE_OPTIONS, taxDefaultsSchema, type ConsoleRoleInput, type NameListInput, type TaxDefault, type TaxDefaultsInput } from "./schemas";
+import { deleteConsoleRole, saveConsoleRole, saveDocumentDefaults, saveTaxDefaults } from "@bms-carvolf/core/features/platform/console-settings/actions";
+import { consoleRoleSchema, TAX_RATE_OPTIONS, taxDefaultsSchema, type ConsoleRoleInput, type NameListInput, type TaxDefault, type TaxDefaultsInput } from "@bms-carvolf/core/features/platform/console-settings/schemas";
 
 /** Run a save, show the result, refresh. Field errors go back to the form. */
 function useSaver() {

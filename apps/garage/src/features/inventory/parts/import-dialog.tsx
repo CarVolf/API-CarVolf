@@ -9,10 +9,10 @@ import { Checkbox } from "@bms-carvolf/ui/checkbox";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@bms-carvolf/ui/dialog";
 import { Input } from "@bms-carvolf/ui/input";
 import { StatusBadge } from "@/components/carvolf/status-badge";
-import { markerColor } from "@/config/status";
+import { markerColor } from "@bms-carvolf/core/config/status";
 import { formatPricePaise } from "@bms-carvolf/utils/format";
-import { unitName } from "@/lib/quantity";
-import { importAllInventoryItems, importInventoryItems, searchInventoryMaster, type MasterItemOption } from "./import-actions";
+import { unitName } from "@bms-carvolf/core/lib/quantity";
+import { importAllInventoryItems, importInventoryItems, searchInventoryMaster, type MasterItemOption } from "@bms-carvolf/core/features/inventory/parts/import-actions";
 
 const STATE_LABEL: Record<Exclude<MasterItemOption["state"], "available">, string> = {
   imported: "In Catalogue",

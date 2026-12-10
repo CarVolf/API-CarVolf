@@ -8,10 +8,10 @@ import { Button } from "@bms-carvolf/ui/button";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@bms-carvolf/ui/dialog";
 import { FormField } from "@/components/forms/form-field";
 import { SelectInput } from "@/components/forms/fields";
-import { INSPECTION_TYPES } from "@/config/checklists";
-import { priorityTag } from "@/config/status";
-import { PRIORITIES, TYPE_KEYS, type StartInspectionInput } from "@/features/inspections/schemas";
-import { returnJobWithoutRepair, sendToEstimate, sendToInspection } from "./actions";
+import { INSPECTION_TYPES } from "@bms-carvolf/core/config/checklists";
+import { priorityTag } from "@bms-carvolf/core/config/status";
+import { PRIORITIES, TYPE_KEYS, type StartInspectionInput } from "@bms-carvolf/core/features/inspections/schemas";
+import { returnJobWithoutRepair, sendToEstimate, sendToInspection } from "@bms-carvolf/core/features/check-in/actions";
 import { RwrDialog } from "./rwr-dialog";
 import { Presence } from "@bms-carvolf/ui/presence";
 

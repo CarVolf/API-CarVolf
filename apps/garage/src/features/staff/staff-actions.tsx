@@ -8,9 +8,9 @@ import { Button } from "@bms-carvolf/ui/button";
 import { Presence } from "@bms-carvolf/ui/presence";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@bms-carvolf/ui/dialog";
 import { Input } from "@bms-carvolf/ui/input";
-import { deleteStaff, giveLoginAccess, setStaffStatus } from "./actions";
-import type { StaffFormOptions } from "./queries";
-import type { LoginLink, StaffInput } from "./schemas";
+import { deleteStaff, giveLoginAccess, setStaffStatus } from "@bms-carvolf/core/features/staff/actions";
+import type { StaffFormOptions } from "@bms-carvolf/core/features/staff/queries";
+import type { LoginLink, StaffInput } from "@bms-carvolf/core/features/staff/schemas";
 import { StaffForm, type StaffFormRights } from "./staff-form";
 import { useKept } from "@bms-carvolf/ui/presence-for";
 

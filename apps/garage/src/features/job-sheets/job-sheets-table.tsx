@@ -5,10 +5,10 @@ import { Wrench } from "lucide-react";
 import { columnHelper, DataTable, type Columns } from "@/components/data-table/data-table";
 import { EmptyState } from "@/components/layout/empty-state";
 import { StatusBadge } from "@/components/carvolf/status-badge";
-import { workOrderStatus } from "@/config/status";
+import { workOrderStatus } from "@bms-carvolf/core/config/status";
 import { formatDate, formatDateTime, formatINR } from "@bms-carvolf/utils/format";
-import { formatMobile } from "@/lib/validation";
-import type { JobSheetRow } from "./queries";
+import { formatMobile } from "@bms-carvolf/core/lib/validation";
+import type { JobSheetRow } from "@bms-carvolf/core/features/job-sheets/queries";
 import { ClearFiltersButton } from "@/components/data-table/clear-filters";
 
 const col = columnHelper<JobSheetRow>();

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { createServiceOrderSchema } from "@/features/job-sheets/create-schema";
-import { estimateSchema } from "@/features/estimates/schemas";
-import { invoiceSchema } from "@/features/invoices/schemas";
+import { createServiceOrderSchema } from "@bms-carvolf/core/features/job-sheets/create-schema";
+import { estimateSchema } from "@bms-carvolf/core/features/estimates/schemas";
+import { invoiceSchema } from "@bms-carvolf/core/features/invoices/schemas";
 
 /*
  * The bodies the app sends (CarVolf-BMS App, shared/.../api/CreateModels.kt), field for field, against the web's

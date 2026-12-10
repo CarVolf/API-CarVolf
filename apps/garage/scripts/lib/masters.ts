@@ -5,7 +5,7 @@
  */
 import { readFileSync } from "node:fs";
 import { and, eq } from "drizzle-orm";
-import type { Db } from "@/server/db";
+import type { Db } from "@bms-carvolf/core/server/db";
 import * as s from "@bms-carvolf/database/schema";
 import { PLAN_MODULE_DEFAULTS } from "@bms-carvolf/config/modules";
 

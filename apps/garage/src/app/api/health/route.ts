@@ -1,7 +1,7 @@
 import { connection } from "next/server";
 import { probeAuthSchema, type SchemaProbe } from "@bms-carvolf/database/health";
-import { db } from "@/server/db";
-import { log } from "@/server/observability/logger";
+import { db } from "@bms-carvolf/core/server/db";
+import { log } from "@bms-carvolf/core/server/observability/logger";
 import { version as packageVersion } from "../../../../package.json";
 
 /**

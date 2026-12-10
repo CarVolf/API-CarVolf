@@ -7,13 +7,13 @@ import { PageTabs } from "@/components/layout/page-tabs";
 import { StatCard } from "@/components/layout/stat-card";
 import { Button } from "@bms-carvolf/ui/button";
 import { Card } from "@bms-carvolf/ui/card";
-import { attendanceTabs } from "@/features/attendance/tabs";
+import { attendanceTabs } from "@bms-carvolf/core/features/attendance/tabs";
 import { TodayBoard } from "@/features/attendance/today-board";
 import { todayBoard } from "@/features/attendance/view";
 import { can } from "@bms-carvolf/authorization/access";
 import { formatDate } from "@bms-carvolf/utils/format";
-import { NEW_TAB } from "@/lib/new-tab";
-import { requireModule } from "@/server/auth/session";
+import { NEW_TAB } from "@bms-carvolf/core/lib/new-tab";
+import { requireModule } from "@bms-carvolf/core/server/auth/session";
 
 export const metadata: Metadata = { title: "Attendance" };
 

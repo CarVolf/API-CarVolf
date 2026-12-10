@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
-import { requirePlatform } from "@/server/auth/session";
+import { requirePlatform } from "@bms-carvolf/core/server/auth/session";
 import { PlanAccessMatrix } from "@/features/platform/plans/plan-access-matrix";
 import { PlansHeader } from "@/features/platform/plans/plans-nav";
-import { planAccessData } from "@/features/platform/plans/queries";
+import { planAccessData } from "@bms-carvolf/core/features/platform/plans/queries";
 
 export const metadata: Metadata = { title: "Plan Access" };
 

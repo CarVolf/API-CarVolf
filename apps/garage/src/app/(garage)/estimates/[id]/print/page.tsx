@@ -7,13 +7,13 @@ import { DocumentHeader, DocumentParties, DocumentSheet, DocumentSignatures, Doc
 import { PageHeader } from "@/components/layout/page-header";
 import { PrintButton } from "@/components/layout/print-button";
 
-import { estimatePrintContext, getEstimate, type EstimateLineRow } from "@/features/estimates/queries";
-import { CHARGE_KIND_LABELS, displayStatus, estimateLabel, isInterState, lineGross, savedTotals } from "@/features/estimates/schemas";
-import { formatRateBp } from "@/features/settings/settings-schemas";
+import { estimatePrintContext, getEstimate, type EstimateLineRow } from "@bms-carvolf/core/features/estimates/queries";
+import { CHARGE_KIND_LABELS, displayStatus, estimateLabel, isInterState, lineGross, savedTotals } from "@bms-carvolf/core/features/estimates/schemas";
+import { formatRateBp } from "@bms-carvolf/core/features/settings/settings-schemas";
 import { formatDate, formatDuration, formatINR } from "@bms-carvolf/utils/format";
-import { formatQty } from "@/lib/quantity";
+import { formatQty } from "@bms-carvolf/core/lib/quantity";
 
-import { requireModule } from "@/server/auth/session";
+import { requireModule } from "@bms-carvolf/core/server/auth/session";
 
 export const metadata: Metadata = { title: "Print Estimate" };
 

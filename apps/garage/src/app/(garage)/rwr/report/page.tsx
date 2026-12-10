@@ -3,14 +3,14 @@ import { connection } from "next/server";
 import { DocumentHeader, DocumentSheet, DocumentStyles } from "@/components/documents/document";
 import { PageHeader } from "@/components/layout/page-header";
 import { PrintButton } from "@/components/layout/print-button";
-import { RWR_REASONS } from "@/config/checklists";
-import { RWR_EXPORT_LIMIT, rwrCasesForExport, rwrStats } from "@/features/rwr/queries";
-import { letterhead } from "@/server/documents/letterhead";
+import { RWR_REASONS } from "@bms-carvolf/core/config/checklists";
+import { RWR_EXPORT_LIMIT, rwrCasesForExport, rwrStats } from "@bms-carvolf/core/features/rwr/queries";
+import { letterhead } from "@bms-carvolf/core/server/documents/letterhead";
 import { rwrHref } from "@/features/rwr/rwr-nav";
-import { FOLLOW_UP_LABELS, parseRwrFilters, periodLabel, RWR_STAGE_LABELS, RWR_TABS } from "@/features/rwr/schemas";
+import { FOLLOW_UP_LABELS, parseRwrFilters, periodLabel, RWR_STAGE_LABELS, RWR_TABS } from "@bms-carvolf/core/features/rwr/schemas";
 import { formatDate, formatDateTime } from "@bms-carvolf/utils/format";
-import { requireModule } from "@/server/auth/session";
-import { rwrCaseStatus } from "@/config/status";
+import { requireModule } from "@bms-carvolf/core/server/auth/session";
+import { rwrCaseStatus } from "@bms-carvolf/core/config/status";
 
 export const metadata: Metadata = { title: "RWR Report" };
 

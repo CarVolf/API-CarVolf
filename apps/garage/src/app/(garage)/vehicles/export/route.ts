@@ -1,7 +1,7 @@
-import { vehicleStatus } from "@/config/status";
-import { listVehicles, VEHICLE_SORT } from "@/features/vehicles/queries";
-import { formatMobile } from "@/lib/validation";
-import { exportCsv, exportedCount, exportListParams, isoDateIST, param } from "@/server/export";
+import { vehicleStatus } from "@bms-carvolf/core/config/status";
+import { listVehicles, VEHICLE_SORT } from "@bms-carvolf/core/features/vehicles/queries";
+import { formatMobile } from "@bms-carvolf/core/lib/validation";
+import { exportCsv, exportedCount, exportListParams, isoDateIST, param } from "@bms-carvolf/core/server/export";
 
 /**
  * GET /vehicles/export: the garage's vehicles with the list's search, filters and sort

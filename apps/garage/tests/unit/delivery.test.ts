@@ -1,6 +1,6 @@
 import { beforeAll, describe, expect, it } from "vitest";
-import { billStateOf, gatePassSchema, idLast4 } from "@/features/delivery/schemas";
-import { gateScanPath, hashOtp, newOtp, newScanToken, otpMatches } from "@/features/delivery/otp";
+import { billStateOf, gatePassSchema, idLast4 } from "@bms-carvolf/core/features/delivery/schemas";
+import { gateScanPath, hashOtp, newOtp, newScanToken, otpMatches } from "@bms-carvolf/core/features/delivery/otp";
 
 describe("gate pass form", () => {
   const base = { receiverName: "Ravi Sharma", receiverPhone: "98290 12345", relation: "owner", idProofType: "aadhaar", idProofLast4: "4821", odometerOut: "45,230" };

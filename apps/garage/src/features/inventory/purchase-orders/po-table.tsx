@@ -6,7 +6,7 @@ import { columnHelper, DataTable, type Columns } from "@/components/data-table/d
 import { EmptyState } from "@/components/layout/empty-state";
 import { formatDate, formatINR } from "@bms-carvolf/utils/format";
 import { PoStatusBadge } from "./status-badge";
-import type { PoRow } from "./queries";
+import type { PoRow } from "@bms-carvolf/core/features/inventory/purchase-orders/queries";
 import { ClearFiltersButton } from "@/components/data-table/clear-filters";
 import Link from "next/link";
 import { Button } from "@bms-carvolf/ui/button";

@@ -3,10 +3,10 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { BrandLogo } from "@/components/brand/brand-logo";
 import { Skeleton } from "@bms-carvolf/ui/skeleton";
-import { getPublicVehicle } from "@/features/vehicles/queries";
-import { vehicleTitle } from "@/features/vehicles/schemas";
+import { getPublicVehicle } from "@bms-carvolf/core/features/vehicles/queries";
+import { vehicleTitle } from "@bms-carvolf/core/features/vehicles/schemas";
 import { formatDate } from "@bms-carvolf/utils/format";
-import { limitByIp, RATE_LIMITS, tooManyMessage } from "@/server/rate-limit";
+import { limitByIp, RATE_LIMITS, tooManyMessage } from "@bms-carvolf/core/server/rate-limit";
 
 export const metadata: Metadata = { title: "Service History", robots: { index: false, follow: false } };
 

@@ -14,19 +14,19 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Input } from "@bms-carvolf/ui/input";
 import { Presence } from "@bms-carvolf/ui/presence";
 import { RecordPaymentDialog } from "@/features/payments/record-payment-dialog";
-import type { PayableInvoice } from "@/features/payments/schemas";
-import type { ActionResult } from "@/lib/action";
+import type { PayableInvoice } from "@bms-carvolf/core/features/payments/schemas";
+import type { ActionResult } from "@bms-carvolf/core/lib/action";
 import { formatDate, formatDateTime, formatINR, formatKm } from "@bms-carvolf/utils/format";
 import { cn } from "@bms-carvolf/ui/utils";
-import { formatMobile } from "@/lib/validation";
-import { issueInvoiceFromDelivery, setAllHandoverChecks, toggleHandoverCheck, verifyOtpAction } from "./actions";
+import { formatMobile } from "@bms-carvolf/core/lib/validation";
+import { issueInvoiceFromDelivery, setAllHandoverChecks, toggleHandoverCheck, verifyOtpAction } from "@bms-carvolf/core/features/delivery/actions";
 import { ReopenDialog, RwrDialog } from "./delivery-actions";
 import { GatePassForm, type FreshOtp } from "./delivery-panels";
 import { GateResult } from "./gate-result";
-import { ID_PROOF_LABELS, MANUAL_CHECKS, MAX_OTP_ATTEMPTS, otpSchema, RELATION_LABELS, type OtpInput } from "./schemas";
-import type { GateOutcome } from "./service";
+import { ID_PROOF_LABELS, MANUAL_CHECKS, MAX_OTP_ATTEMPTS, otpSchema, RELATION_LABELS, type OtpInput } from "@bms-carvolf/core/features/delivery/schemas";
+import type { GateOutcome } from "@bms-carvolf/core/features/delivery/service";
 import type { DeliveryView } from "./view";
-import { NEW_TAB } from "@/lib/new-tab";
+import { NEW_TAB } from "@bms-carvolf/core/lib/new-tab";
 
 /** The client half of DeliveryView: the timeline stays on the page. */
 export type DeliveryWorkspaceData = Omit<DeliveryView, "timeline" | "readyAt">;

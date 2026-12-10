@@ -22,7 +22,7 @@ vi.mock("next/headers", () => ({
   cookies: async () => ({ get: (name: string) => (name in current.cookies ? { name, value: current.cookies[name] } : undefined) }),
 }));
 vi.mock("next/cache", () => ({ cacheLife: () => undefined, cacheTag: () => undefined }));
-vi.mock("@/server/auth/auth", () => ({
+vi.mock("@bms-carvolf/core/server/auth/auth", () => ({
   auth: { api: { getSession: async () => (current.user ? { user: current.user, session: { id: current.sessionId } } : null) } },
 }));
 
@@ -44,7 +44,7 @@ describe.skipIf(!url)("getContext reads the garage in one round (integration)", 
     current.user = { id: person, name: person, email: `${person}@example.test` };
     current.sessionId = sessionId;
     current.cookies = cookies;
-    const { getContext } = await import("@/server/auth/session");
+    const { getContext } = await import("@bms-carvolf/core/server/auth/session");
     return getContext();
   }
 

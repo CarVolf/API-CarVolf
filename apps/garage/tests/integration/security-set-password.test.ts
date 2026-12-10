@@ -3,7 +3,7 @@ import { drizzle } from "drizzle-orm/node-postgres";
 import { and, eq, inArray, like } from "drizzle-orm";
 import { Pool } from "pg";
 import * as schema from "@bms-carvolf/database/schema";
-import { hashInviteToken, inviteIdentifier, newInviteToken } from "@/features/staff/invite-token";
+import { hashInviteToken, inviteIdentifier, newInviteToken } from "@bms-carvolf/core/features/staff/invite-token";
 
 /*
  * The public set-password link (G8, docs/security/rbac-permission-matrix.md): the one-time token is
@@ -22,7 +22,7 @@ describe.skipIf(!url)("set-password link (integration)", () => {
   const other = `sp-limit-${stamp}`;
   let garageId = "";
   let staffId = "";
-  let setPasswordFromInvite: (typeof import("@/features/staff/set-password-action"))["setPasswordFromInvite"];
+  let setPasswordFromInvite: (typeof import("@bms-carvolf/core/features/staff/set-password-action"))["setPasswordFromInvite"];
 
   async function invite(who: string, expiresInMs = 3_600_000) {
     const token = newInviteToken();
@@ -33,7 +33,7 @@ describe.skipIf(!url)("set-password link (integration)", () => {
   const submit = (who: string, token: string, password = "Garage-pass-2026") => setPasswordFromInvite({ uid: who, token, password, confirm: password });
 
   beforeAll(async () => {
-    ({ setPasswordFromInvite } = await import("@/features/staff/set-password-action"));
+    ({ setPasswordFromInvite } = await import("@bms-carvolf/core/features/staff/set-password-action"));
     await db.insert(schema.user).values([
       { id: uid, name: "Sunita Rao", email: `${uid}@example.test` },
       { id: other, name: "Limit Test", email: `${other}@example.test` },
@@ -78,7 +78,7 @@ describe.skipIf(!url)("set-password link (integration)", () => {
     await expect(submit(uid, token)).rejects.toThrow(/NEXT_REDIRECT/); // on to /login
 
     const [cred] = await db.select().from(schema.account).where(and(eq(schema.account.userId, uid), eq(schema.account.providerId, "credential")));
-    const { auth } = await import("@/server/auth/auth");
+    const { auth } = await import("@bms-carvolf/core/server/auth/auth");
     expect(await (await auth.$context).password.verify({ hash: cred!.password!, password: "Garage-pass-2026" })).toBe(true);
     expect(await db.select().from(schema.verification).where(eq(schema.verification.identifier, inviteIdentifier(uid)))).toHaveLength(0);
     expect(await db.select().from(schema.session).where(eq(schema.session.userId, uid))).toHaveLength(0);

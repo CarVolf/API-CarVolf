@@ -25,12 +25,12 @@ import {
   setPlanService,
   setPlanServices,
   offerAllServicesOnPlan,
-} from "./service-actions";
-import type { CategoryRow, OverrideRow, PlanColumn, ServiceRow } from "./service-queries";
-import { categorySchema, formatRate, GST_RATES, MASTER_STATUSES, paiseToRupeesInput, serviceSchema, timeForForm, toMinutes, type CategoryInput, type ServiceInput } from "./schemas";
+} from "@bms-carvolf/core/features/platform/masters/service-actions";
+import type { CategoryRow, OverrideRow, PlanColumn, ServiceRow } from "@bms-carvolf/core/features/platform/masters/service-queries";
+import { categorySchema, formatRate, GST_RATES, MASTER_STATUSES, paiseToRupeesInput, serviceSchema, timeForForm, toMinutes, type CategoryInput, type ServiceInput } from "@bms-carvolf/core/features/platform/masters/schemas";
 import { Presence } from "@bms-carvolf/ui/presence";
 import { FormDialog, useSave } from "./ui-kit";
-import { masterStatus, markerColor, priceSync } from "@/config/status";
+import { masterStatus, markerColor, priceSync } from "@bms-carvolf/core/config/status";
 import { ClearFiltersButton } from "@/components/data-table/clear-filters";
 
 const rupees = (paise: number) => formatINR(paise / 100);

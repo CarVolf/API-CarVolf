@@ -3,9 +3,9 @@ import { drizzle } from "drizzle-orm/node-postgres";
 import { sql } from "drizzle-orm";
 import { Pool } from "pg";
 import * as schema from "@bms-carvolf/database/schema";
-import { previewDeleteAllIn, runDeleteAllIn } from "@/features/platform/masters/delete-all";
-import { DELETE_ALL_KINDS, type DeleteAllKind } from "@/features/platform/masters/schemas";
-import type { Tx } from "@/server/db/types";
+import { previewDeleteAllIn, runDeleteAllIn } from "@bms-carvolf/core/features/platform/masters/delete-all";
+import { DELETE_ALL_KINDS, type DeleteAllKind } from "@bms-carvolf/core/features/platform/masters/schemas";
+import type { Tx } from "@bms-carvolf/core/server/db/types";
 
 const url = process.env.TEST_DATABASE_URL;
 

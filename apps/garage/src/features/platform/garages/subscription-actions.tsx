@@ -4,9 +4,9 @@ import { useState } from "react";
 import { Button } from "@bms-carvolf/ui/button";
 import { Presence } from "@bms-carvolf/ui/presence";
 import { PresenceFor } from "@bms-carvolf/ui/presence-for";
-import type { BillingCycle } from "@/features/subscription/rules";
+import type { BillingCycle } from "@bms-carvolf/core/features/subscription/rules";
 import { CancelSubscriptionDialog, ChangePlanDialog, ExtendTrialDialog } from "./garage-dialogs";
-import type { ConsolePlan } from "./queries";
+import type { ConsolePlan } from "@bms-carvolf/core/features/platform/garages/queries";
 
 /** Change Plan · Extend Trial (trials only) · Cancel (live plans only) on the Subscription tab. */
 export function SubscriptionActions({

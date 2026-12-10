@@ -1,10 +1,10 @@
-import { leaveStatus } from "@/config/status";
-import { LEAVE_FILTERS, listLeaveRequests, type LeaveFilter } from "@/features/attendance/queries";
-import { leaveDays } from "@/features/attendance/rules";
-import { LEAVE_TYPE_LABELS } from "@/features/attendance/settings";
-import { calendarFor, getAttendanceSettings } from "@/features/attendance/queries";
-import { dayIST } from "@/features/attendance/rules";
-import { exportCsv, isoDateIST, param, yesNo } from "@/server/export";
+import { leaveStatus } from "@bms-carvolf/core/config/status";
+import { LEAVE_FILTERS, listLeaveRequests, type LeaveFilter } from "@bms-carvolf/core/features/attendance/queries";
+import { leaveDays } from "@bms-carvolf/core/features/attendance/rules";
+import { LEAVE_TYPE_LABELS } from "@bms-carvolf/core/features/attendance/settings";
+import { calendarFor, getAttendanceSettings } from "@bms-carvolf/core/features/attendance/queries";
+import { dayIST } from "@bms-carvolf/core/features/attendance/rules";
+import { exportCsv, isoDateIST, param, yesNo } from "@bms-carvolf/core/server/export";
 
 /** GET /attendance/leave/export?tab=pending: leave requests for the status tab on screen. */
 export function GET(request: Request) {

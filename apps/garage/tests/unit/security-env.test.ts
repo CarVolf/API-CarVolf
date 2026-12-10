@@ -14,7 +14,7 @@ async function load(vars: Record<string, string | undefined>) {
   // (a developer's .env.local may hold development-only flags).
   const clean = { DEV_LOGIN_AUTOFILL: "", SEED_DEMO_USERS: "", GARAGE_APP_URL: "", TRUSTED_IP_HEADERS: "", SENTRY_DSN: "", NEXT_PUBLIC_SENTRY_DSN: "", SENTRY_TRACES_SAMPLE_RATE: "" };
   for (const [k, v] of Object.entries({ ...clean, ...base, ...vars })) vi.stubEnv(k, v as string);
-  const { parseEnv } = await import("@/env");
+  const { parseEnv } = await import("@bms-carvolf/core/env");
   return (overrides: Record<string, string | undefined> = {}) => parseEnv({ ...base, ...vars, ...overrides });
 }
 
@@ -66,7 +66,7 @@ describe("environment hardening", () => {
   it("imports without runtime secrets (next build) and fails loudly on first use", async () => {
     vi.resetModules();
     for (const k of ["DATABASE_URL", "BETTER_AUTH_SECRET", "BETTER_AUTH_URL"]) vi.stubEnv(k, undefined);
-    const { env } = await import("@/env");
+    const { env } = await import("@bms-carvolf/core/env");
     expect(() => env.DATABASE_URL).toThrow(/Invalid environment variables:[\s\S]*DATABASE_URL[\s\S]*BETTER_AUTH_SECRET[\s\S]*BETTER_AUTH_URL/);
     // Not cached as broken: once the variables exist, the next use validates and succeeds.
     for (const [k, v] of Object.entries(base)) vi.stubEnv(k, v);

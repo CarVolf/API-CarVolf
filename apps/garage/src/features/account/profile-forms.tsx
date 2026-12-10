@@ -12,10 +12,10 @@ import { FormField } from "@/components/forms/form-field";
 import { FormDatePicker, FormSelect } from "@/components/forms/fields";
 import { useImageUpload } from "@/components/forms/image-slot";
 import { Textarea } from "@bms-carvolf/ui/textarea";
-import { IMAGE_TYPES, UPLOAD_MAX_BYTES } from "@/lib/images";
+import { IMAGE_TYPES, UPLOAD_MAX_BYTES } from "@bms-carvolf/core/lib/images";
 import { useUnsavedChanges } from "@/components/forms/use-unsaved-changes";
-import { changeMyPassword, removeMyPhoto, signOutOtherDevices, updateMyProfile, uploadMyPhoto } from "./profile-actions";
-import { GENDER_LABELS, GENDERS, passwordChangeSchema, profileSchema, type PasswordChangeInput, type ProfileInput } from "./schemas";
+import { changeMyPassword, removeMyPhoto, signOutOtherDevices, updateMyProfile, uploadMyPhoto } from "@bms-carvolf/core/features/account/profile-actions";
+import { GENDER_LABELS, GENDERS, passwordChangeSchema, profileSchema, type PasswordChangeInput, type ProfileInput } from "@bms-carvolf/core/features/account/schemas";
 
 export const GENDER_OPTIONS = [{ value: "", label: "Not set" }, ...GENDERS.map((g) => ({ value: g, label: GENDER_LABELS[g] }))];
 

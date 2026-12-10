@@ -13,12 +13,12 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { BarList } from "@bms-carvolf/ui/bar-list";
 import { TrendChart } from "@bms-carvolf/ui/trend-chart";
 import { PeriodSelect } from "@/features/payments/period-select";
-import { monthLabel, PERIOD_LABELS, PERIODS, type Period } from "@/features/payments/periods";
-import { collectionsOverview } from "@/features/payments/queries";
-import { PAYMENT_METHODS } from "@/features/payments/service";
+import { monthLabel, PERIOD_LABELS, PERIODS, type Period } from "@bms-carvolf/core/features/payments/periods";
+import { collectionsOverview } from "@bms-carvolf/core/features/payments/queries";
+import { PAYMENT_METHODS } from "@bms-carvolf/core/features/payments/service";
 import { formatDateTime, formatINR, formatNumber } from "@bms-carvolf/utils/format";
-import { requireModule } from "@/server/auth/session";
-import { NEW_TAB } from "@/lib/new-tab";
+import { requireModule } from "@bms-carvolf/core/server/auth/session";
+import { NEW_TAB } from "@bms-carvolf/core/lib/new-tab";
 
 export const metadata: Metadata = { title: "Payments & Outstanding" };
 

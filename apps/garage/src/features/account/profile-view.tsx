@@ -2,16 +2,16 @@ import { PageHeader } from "@/components/layout/page-header";
 import { DetailList } from "@/components/layout/detail-list";
 import { StatusBadge } from "@/components/carvolf/status-badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@bms-carvolf/ui/card";
-import { markerColor } from "@/config/status";
+import { markerColor } from "@bms-carvolf/core/config/status";
 import { PLATFORM_AREAS } from "@bms-carvolf/config/modules";
 import { formatDate, formatDateTime } from "@bms-carvolf/utils/format";
-import { formatMobile } from "@/lib/validation";
-import { actingStaffId } from "@/lib/support";
-import type { AppContext } from "@/server/auth/session";
-import { myProfile } from "./queries";
-import { adminDepartments } from "@/features/platform/console-settings/store";
+import { formatMobile } from "@bms-carvolf/core/lib/validation";
+import { actingStaffId } from "@bms-carvolf/core/lib/support";
+import type { AppContext } from "@bms-carvolf/core/server/auth/session";
+import { myProfile } from "@bms-carvolf/core/features/account/queries";
+import { adminDepartments } from "@bms-carvolf/core/features/platform/console-settings/store";
 import { ChangePasswordForm, PersonalDetailsForm, ProfilePhoto, SignOutOthersButton } from "./profile-forms";
-import { GENDERS } from "./schemas";
+import { GENDERS } from "@bms-carvolf/core/features/account/schemas";
 import { TwoFactorCard } from "./two-factor-card";
 
 /**

@@ -1,11 +1,11 @@
 import { DocumentHeader, DocumentNotes, DocumentParties, DocumentScanToPay, DocumentSheet, DocumentSignatures, DocumentTotals, type DocumentIssuer } from "@/components/documents/document";
 import { customerRows, vehicleRows } from "@/components/documents/party-rows";
-import { formatRateBp } from "@/features/settings/settings-schemas";
-import { lineGross } from "@/features/estimates/schemas";
+import { formatRateBp } from "@bms-carvolf/core/features/settings/settings-schemas";
+import { lineGross } from "@bms-carvolf/core/features/estimates/schemas";
 import { formatDate, formatINR } from "@bms-carvolf/utils/format";
-import { formatQty } from "@/lib/quantity";
-import type { InvoiceDetail } from "./queries";
-import { invoiceLabel } from "./schemas";
+import { formatQty } from "@bms-carvolf/core/lib/quantity";
+import type { InvoiceDetail } from "@bms-carvolf/core/features/invoices/queries";
+import { invoiceLabel } from "@bms-carvolf/core/features/invoices/schemas";
 
 /*
  * The A4 Tax Invoice / Payment Memo, shared by the detail page and the print page. Server

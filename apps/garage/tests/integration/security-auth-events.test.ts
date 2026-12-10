@@ -23,7 +23,7 @@ describe.skipIf(!url)("sign-in audit trail (integration)", () => {
   const password = `Correct-horse-${stamp}`;
   let userId = "";
   let garageId = "";
-  let auth: (typeof import("@/server/auth/auth"))["auth"];
+  let auth: (typeof import("@bms-carvolf/core/server/auth/auth"))["auth"];
 
   const headers = () => new Headers({ "user-agent": "Vitest", "x-forwarded-for": "203.0.113.57" });
   const eventsFor = (id: string) => db.select().from(schema.securityEvent).where(eq(schema.securityEvent.userId, id));
@@ -40,7 +40,7 @@ describe.skipIf(!url)("sign-in audit trail (integration)", () => {
     // The garage app's policy; read when the auth instance is first created.
     process.env.APP_SURFACE = "garage";
     process.env.TRUSTED_IP_HEADERS = "x-forwarded-for";
-    ({ auth } = await import("@/server/auth/auth"));
+    ({ auth } = await import("@bms-carvolf/core/server/auth/auth"));
     const created = await auth.api.signUpEmail({ body: { email, password, name: "Audit Test" }, headers: headers() });
     userId = created.user.id;
     await db.delete(schema.session).where(eq(schema.session.userId, userId));

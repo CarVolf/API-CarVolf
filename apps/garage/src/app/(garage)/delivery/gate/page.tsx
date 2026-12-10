@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import { connection } from "next/server";
 import { PageHeader } from "@/components/layout/page-header";
 import { GateView } from "@/features/delivery/gate-view";
-import { findGatePassByNumber, findGatePassByToken } from "@/features/delivery/queries";
-import { requireModule } from "@/server/auth/session";
+import { findGatePassByNumber, findGatePassByToken } from "@bms-carvolf/core/features/delivery/queries";
+import { requireModule } from "@bms-carvolf/core/server/auth/session";
 
 export const metadata: Metadata = { title: "Gate" };
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { GONE_RESULT, isUuid } from "@/lib/validation";
+import { GONE_RESULT, isUuid } from "@bms-carvolf/core/lib/validation";
 
 /*
  * Actions that take a record id refuse a malformed one before any query (finding F-16): no Postgres
@@ -20,15 +20,15 @@ describe("actions refuse malformed ids before querying", () => {
   const add = (name: string, fn: (bad: string) => Promise<unknown>) => calls.push([name, () => fn(BAD[1]!)]);
 
   it("every guarded action answers 'no longer exists'", async () => {
-    const customers = await import("@/features/customers/actions");
-    const settings = await import("@/features/settings/actions");
-    const suppliers = await import("@/features/inventory/suppliers/actions");
-    const parts = await import("@/features/inventory/parts/actions");
-    const staff = await import("@/features/staff/actions");
-    const roles = await import("@/features/staff/role-actions");
-    const branches = await import("@/features/branches/actions");
-    const attendance = await import("@/features/attendance/actions");
-    const ratings = await import("@/features/ratings/actions");
+    const customers = await import("@bms-carvolf/core/features/customers/actions");
+    const settings = await import("@bms-carvolf/core/features/settings/actions");
+    const suppliers = await import("@bms-carvolf/core/features/inventory/suppliers/actions");
+    const parts = await import("@bms-carvolf/core/features/inventory/parts/actions");
+    const staff = await import("@bms-carvolf/core/features/staff/actions");
+    const roles = await import("@bms-carvolf/core/features/staff/role-actions");
+    const branches = await import("@bms-carvolf/core/features/branches/actions");
+    const attendance = await import("@bms-carvolf/core/features/attendance/actions");
+    const ratings = await import("@bms-carvolf/core/features/ratings/actions");
     const any = {} as never;
     add("archiveCustomer", (b) => customers.archiveCustomer(b));
     add("updateCustomer", (b) => customers.updateCustomer(b, any));

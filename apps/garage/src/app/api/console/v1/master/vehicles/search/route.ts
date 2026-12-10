@@ -1,9 +1,9 @@
-import { fieldErrorsFrom } from "@/lib/action";
-import { consoleRoute } from "@/server/api/console-handler";
-import { counts, line, masterSearch, type MasterRow } from "@/server/api/console-master";
-import { ApiError, ok, readJson } from "@/server/api/handler";
-import { bodyTypeLabel } from "@/features/platform/masters/schemas";
-import { listMakes, listModels, listVariants, vehicleMasterStats } from "@/features/platform/masters/vehicle-queries";
+import { fieldErrorsFrom } from "@bms-carvolf/core/lib/action";
+import { consoleRoute } from "@bms-carvolf/core/server/api/console-handler";
+import { counts, line, masterSearch, type MasterRow } from "@bms-carvolf/core/server/api/console-master";
+import { ApiError, ok, readJson } from "@bms-carvolf/core/server/api/handler";
+import { bodyTypeLabel } from "@bms-carvolf/core/features/platform/masters/schemas";
+import { listMakes, listModels, listVariants, vehicleMasterStats } from "@bms-carvolf/core/features/platform/masters/vehicle-queries";
 
 const schema = masterSearch(["makes", "models", "variants"] as const);
 

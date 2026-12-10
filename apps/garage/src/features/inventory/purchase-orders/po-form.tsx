@@ -14,12 +14,12 @@ import { Textarea } from "@bms-carvolf/ui/textarea";
 import { FormField } from "@/components/forms/form-field";
 import { useUnsavedChanges } from "@/components/forms/use-unsaved-changes";
 import { ComboboxInput, FormDatePicker, FormSelect, SelectInput } from "@/components/forms/fields";
-import { formatRateBp, TAX_RATE_OPTIONS } from "@/features/settings/settings-schemas";
-import { PAYMENT_TERM_OPTIONS } from "@/features/inventory/suppliers/schemas";
+import { formatRateBp, TAX_RATE_OPTIONS } from "@bms-carvolf/core/features/settings/settings-schemas";
+import { PAYMENT_TERM_OPTIONS } from "@bms-carvolf/core/features/inventory/suppliers/schemas";
 import { formatINR } from "@bms-carvolf/utils/format";
-import { savePurchaseOrder } from "./actions";
-import { lineGross, paiseToInput, poTotals, purchaseOrderSchema, type PoLineInput, type PurchaseOrderInput } from "./schemas";
-import type { PoFormOptions } from "./queries";
+import { savePurchaseOrder } from "@bms-carvolf/core/features/inventory/purchase-orders/actions";
+import { lineGross, paiseToInput, poTotals, purchaseOrderSchema, type PoLineInput, type PurchaseOrderInput } from "@bms-carvolf/core/features/inventory/purchase-orders/schemas";
+import type { PoFormOptions } from "@bms-carvolf/core/features/inventory/purchase-orders/queries";
 
 const TERM_OPTIONS = [{ value: "", label: "Not set" }, ...PAYMENT_TERM_OPTIONS];
 

@@ -9,7 +9,7 @@ const url = process.env.TEST_DATABASE_URL;
 
 // Console actions call assertPlatform; the test decides who is signed in (same rules as the DAL).
 const auth = vi.hoisted(() => ({ ctx: null as null | { user: { id: string; name: string; email: string }; platform: { role: "super_admin" | "admin"; areas: string[] } | null } }));
-vi.mock("@/server/auth/session", () => {
+vi.mock("@bms-carvolf/core/server/auth/session", () => {
   class ForbiddenError extends Error {
     constructor(message = "You don't have permission to do that.") {
       super(message);
@@ -40,11 +40,11 @@ describe.skipIf(!url)("platform plans and garage features (integration)", () => 
   let garageId = "";
   let addonId = "";
 
-  let plans: typeof import("@/features/platform/plans/actions");
-  let planQueries: typeof import("@/features/platform/plans/queries");
+  let plans: typeof import("@bms-carvolf/core/features/platform/plans/actions");
+  let planQueries: typeof import("@bms-carvolf/core/features/platform/plans/queries");
   let oldPlanId = "";
-  let features: typeof import("@/features/platform/features/actions");
-  let featureQueries: typeof import("@/features/platform/features/queries");
+  let features: typeof import("@bms-carvolf/core/features/platform/features/actions");
+  let featureQueries: typeof import("@bms-carvolf/core/features/platform/features/queries");
 
   const asSuper = () => (auth.ctx = { user: { id: superId, name: "Neha CarVolf", email: `${superId}@example.test` }, platform: { role: "super_admin", areas: ["plans", "features", "garages"] } });
   const asAdmin = () => (auth.ctx = { user: { id: adminId, name: "Arjun CarVolf", email: `${adminId}@example.test` }, platform: { role: "admin", areas: ["plans", "features"] } });
@@ -68,10 +68,10 @@ describe.skipIf(!url)("platform plans and garage features (integration)", () => 
   const planKeys = async () => (await db.select({ k: schema.planModule.moduleKey }).from(schema.planModule).where(eq(schema.planModule.planId, planId))).map((r) => r.k).sort();
 
   beforeAll(async () => {
-    plans = await import("@/features/platform/plans/actions");
-    planQueries = await import("@/features/platform/plans/queries");
-    features = await import("@/features/platform/features/actions");
-    featureQueries = await import("@/features/platform/features/queries");
+    plans = await import("@bms-carvolf/core/features/platform/plans/actions");
+    planQueries = await import("@bms-carvolf/core/features/platform/plans/queries");
+    features = await import("@bms-carvolf/core/features/platform/features/actions");
+    featureQueries = await import("@bms-carvolf/core/features/platform/features/queries");
     await db.insert(schema.user).values([
       { id: superId, name: "Neha CarVolf", email: `${superId}@example.test` },
       { id: adminId, name: "Arjun CarVolf", email: `${adminId}@example.test` },

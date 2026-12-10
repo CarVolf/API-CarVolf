@@ -1,6 +1,6 @@
-import { DAY_CODES, dayIST, monthParam } from "@/features/attendance/rules";
+import { DAY_CODES, dayIST, monthParam } from "@bms-carvolf/core/features/attendance/rules";
 import { monthRegister } from "@/features/attendance/view";
-import { exportCsv, param } from "@/server/export";
+import { exportCsv, param } from "@bms-carvolf/core/server/export";
 
 /**
  * GET /attendance/register/export?month=2026-12: the monthly register as on screen, one code per

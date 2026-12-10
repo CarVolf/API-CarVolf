@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { BrandLogo } from "@/components/brand/brand-logo";
 import { ChangePasswordForm, SignOutLink } from "@/features/account/change-password-form";
-import { getContext, homeFor } from "@/server/auth/session";
+import { getContext, homeFor } from "@bms-carvolf/core/server/auth/session";
 
 export const metadata: Metadata = { title: "Change Password", robots: { index: false, follow: false } };
 

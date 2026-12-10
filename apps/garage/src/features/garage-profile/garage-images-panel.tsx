@@ -1,8 +1,8 @@
 "use client";
 
 import { ImageSlot } from "@/components/forms/image-slot";
-import { IMAGE_TYPES, UPLOAD_MAX_BYTES } from "@/lib/images";
-import { removeGarageImage, uploadGarageImage } from "./image-actions";
+import { IMAGE_TYPES, UPLOAD_MAX_BYTES } from "@bms-carvolf/core/lib/images";
+import { removeGarageImage, uploadGarageImage } from "@bms-carvolf/core/features/garage-profile/image-actions";
 
 /** Garage Profile → icon. Without its own, the garage shows CarVolf's default icon. */
 export function GarageImagesPanel({ icon, defaultIcon, canEdit }: { icon: string | null; defaultIcon: string | null; canEdit: boolean }) {

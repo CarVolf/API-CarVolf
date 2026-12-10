@@ -4,10 +4,10 @@ import { EmptyState } from "@/components/layout/empty-state";
 import { StatusBadge } from "@/components/carvolf/status-badge";
 import { Button } from "@bms-carvolf/ui/button";
 import { Card } from "@bms-carvolf/ui/card";
-import { jobStage } from "@/config/status";
+import { jobStage } from "@bms-carvolf/core/config/status";
 import { formatDateTime } from "@bms-carvolf/utils/format";
-import { estimateLabel } from "./schemas";
-import type { PickerJob } from "./queries";
+import { estimateLabel } from "@bms-carvolf/core/features/estimates/schemas";
+import type { PickerJob } from "@bms-carvolf/core/features/estimates/queries";
 
 /** Open visits at the active branch. Each estimate belongs to one visit. */
 export function JobPicker({ jobs, branchName, canCheckIn }: { jobs: PickerJob[]; branchName: string; canCheckIn: boolean }) {

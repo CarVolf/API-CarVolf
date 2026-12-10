@@ -3,7 +3,7 @@ import { drizzle } from "drizzle-orm/node-postgres";
 import { eq } from "drizzle-orm";
 import { Pool } from "pg";
 import * as schema from "@bms-carvolf/database/schema";
-import { overviewRange } from "@/features/overview/periods";
+import { overviewRange } from "@bms-carvolf/core/features/overview/periods";
 
 const url = process.env.TEST_DATABASE_URL;
 
@@ -22,7 +22,7 @@ describe.skipIf(!url)("reports (integration)", () => {
   let customerId = "";
   let otherCustomerId = "";
   let seq = 0;
-  let q: typeof import("@/features/reports/queries");
+  let q: typeof import("@bms-carvolf/core/features/reports/queries");
 
   type Line = { kind: "service" | "part" | "labour" | "other"; taxable: number; rate?: number; hsn?: string | null; qty?: string; inter?: boolean };
 
@@ -98,7 +98,7 @@ describe.skipIf(!url)("reports (integration)", () => {
   }
 
   beforeAll(async () => {
-    q = await import("@/features/reports/queries");
+    q = await import("@bms-carvolf/core/features/reports/queries");
     const [g, other] = await db
       .insert(schema.garage)
       .values([

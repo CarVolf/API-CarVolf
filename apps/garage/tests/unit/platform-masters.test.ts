@@ -12,7 +12,7 @@ import {
   timeForForm,
   stateSchema,
   variantSchema,
-} from "@/features/platform/masters/schemas";
+} from "@bms-carvolf/core/features/platform/masters/schemas";
 
 const ID = "01968f1e-7a2b-7c3d-8e4f-5a6b7c8d9e0f";
 

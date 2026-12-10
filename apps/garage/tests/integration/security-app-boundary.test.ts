@@ -18,7 +18,7 @@ import { signInRefusal } from "@bms-carvolf/authorization/surface";
 const current = vi.hoisted(() => ({ user: null as null | { id: string; name: string; email: string }, sessionId: "" }));
 vi.mock("next/headers", () => ({ headers: async () => new Headers(), cookies: async () => ({ get: () => undefined }) }));
 vi.mock("next/cache", () => ({ cacheLife: () => undefined, cacheTag: () => undefined }));
-vi.mock("@/server/auth/auth", () => ({
+vi.mock("@bms-carvolf/core/server/auth/auth", () => ({
   auth: { api: { getSession: async () => (current.user ? { user: current.user, session: { id: current.sessionId } } : null) } },
 }));
 
@@ -48,7 +48,7 @@ describe.skipIf(!url)("app boundary: Garage and VolfConsole (integration)", () =
 
   async function as(surface: "garage" | "console") {
     process.env.APP_SURFACE = surface;
-    return import("@/server/auth/session");
+    return import("@bms-carvolf/core/server/auth/session");
   }
 
   beforeAll(async () => {

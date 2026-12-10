@@ -14,11 +14,11 @@ import { Label } from "@bms-carvolf/ui/label";
 import { PresenceFor } from "@bms-carvolf/ui/presence-for";
 import { Switch } from "@bms-carvolf/ui/switch";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@bms-carvolf/ui/table";
-import { masterStatus } from "@/config/status";
+import { masterStatus } from "@bms-carvolf/core/config/status";
 import { formatDuration, formatNumber, formatPricePaise } from "@bms-carvolf/utils/format";
 import { cn } from "@bms-carvolf/ui/utils";
-import { deleteService, deleteServiceCategory, moveService, moveServiceCategory, resetGarageOverrides, setCategoryActive } from "./service-actions";
-import type { CatalogueRow, CategoryRow, ScopeOption } from "./service-queries";
+import { deleteService, deleteServiceCategory, moveService, moveServiceCategory, resetGarageOverrides, setCategoryActive } from "@bms-carvolf/core/features/platform/masters/service-actions";
+import type { CatalogueRow, CategoryRow, ScopeOption } from "@bms-carvolf/core/features/platform/masters/service-queries";
 import { CategoryDialog, ServiceDialog, type PartTypeOption } from "./service-ui";
 import { DeleteDialog, useEditing } from "./ui-kit";
 

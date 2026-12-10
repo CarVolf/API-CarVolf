@@ -11,10 +11,10 @@ import { Card, CardContent, CardHeader, CardTitle } from "@bms-carvolf/ui/card";
 import { Textarea } from "@bms-carvolf/ui/textarea";
 import { FormField } from "@/components/forms/form-field";
 import { useUnsavedChanges } from "@/components/forms/use-unsaved-changes";
-import { saveEstimate } from "./actions";
+import { saveEstimate } from "@bms-carvolf/core/features/estimates/actions";
 import { LineCards, SummaryFields, type LinesForm } from "./lines-editor";
-import { estimateSchema, type EstimateInput } from "./schemas";
-import type { EstimateFormOptions } from "./queries";
+import { estimateSchema, type EstimateInput } from "@bms-carvolf/core/features/estimates/schemas";
+import type { EstimateFormOptions } from "@bms-carvolf/core/features/estimates/queries";
 
 export function EstimateForm({
   jobId,

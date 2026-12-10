@@ -13,7 +13,7 @@ async function signer(env: Record<string, string>) {
   vi.resetModules();
   for (const k of ["LINK_SIGNING_SECRET", "BETTER_AUTH_SECRET"]) delete process.env[k];
   Object.assign(process.env, BASE, env);
-  return import("@/server/email/unsubscribe");
+  return import("@bms-carvolf/core/server/email/unsubscribe");
 }
 
 afterEach(() => {

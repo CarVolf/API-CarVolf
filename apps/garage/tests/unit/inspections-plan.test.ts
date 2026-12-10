@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { planJobSheet, planSummary, type PlanPart } from "@/features/inspections/plan";
-import { saveInspectionSchema } from "@/features/inspections/schemas";
-import { rwrSchema, checkInSchema } from "@/features/check-in/schemas";
+import { planJobSheet, planSummary, type PlanPart } from "@bms-carvolf/core/features/inspections/plan";
+import { saveInspectionSchema } from "@bms-carvolf/core/features/inspections/schemas";
+import { rwrSchema, checkInSchema } from "@bms-carvolf/core/features/check-in/schemas";
 
 const pads: PlanPart = { id: "p1", name: "Brake pads — front", partNumber: "BP-1", unit: "set", sellingPrice: 1450_00, taxRate: 2800 };
 const parts = new Map([[pads.id, pads]]);

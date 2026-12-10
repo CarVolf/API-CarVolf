@@ -3,7 +3,7 @@ import { drizzle } from "drizzle-orm/node-postgres";
 import { eq } from "drizzle-orm";
 import { Pool } from "pg";
 import * as schema from "@bms-carvolf/database/schema";
-import { nextSequenceValue } from "@/server/db/sequence";
+import { nextSequenceValue } from "@bms-carvolf/core/server/db/sequence";
 
 /**
  * Runs against a real Postgres (TEST_DATABASE_URL, migrated). CI provides one; locally,

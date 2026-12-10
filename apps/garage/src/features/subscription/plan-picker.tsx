@@ -10,8 +10,8 @@ import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@bms-carvo
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@bms-carvolf/ui/dialog";
 import { formatINR } from "@bms-carvolf/utils/format";
 import { cn } from "@bms-carvolf/ui/utils";
-import { switchPlan } from "./actions";
-import type { PlanCard } from "./queries";
+import { switchPlan } from "@bms-carvolf/core/features/subscription/actions";
+import type { PlanCard } from "@bms-carvolf/core/features/subscription/queries";
 import {
   bestYearlySaving,
   classifySwitch,
@@ -24,8 +24,8 @@ import {
   type BillingCycle,
   type CurrentPlan,
   type Usage,
-} from "./rules";
-import { planBadge } from "@/config/status";
+} from "@bms-carvolf/core/features/subscription/rules";
+import { planBadge } from "@bms-carvolf/core/config/status";
 import { segmentedItem, segmentedItemActive, segmentedTrack } from "@bms-carvolf/ui/segmented";
 import { useKept } from "@bms-carvolf/ui/presence-for";
 

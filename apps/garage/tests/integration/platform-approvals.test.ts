@@ -8,7 +8,7 @@ const url = process.env.TEST_DATABASE_URL;
 
 // Console actions call assertPlatform; the test decides who is signed in (same rules as the DAL).
 const auth = vi.hoisted(() => ({ ctx: null as null | { user: { id: string; name: string; email: string }; platform: { role: "super_admin" | "admin"; areas: string[] } | null } }));
-vi.mock("@/server/auth/session", () => {
+vi.mock("@bms-carvolf/core/server/auth/session", () => {
   class ForbiddenError extends Error {
     constructor(message = "You don't have permission to do that.") {
       super(message);
@@ -36,9 +36,9 @@ describe.skipIf(!url)("platform approvals (integration)", () => {
   let garageId = "";
   let branchId = "";
 
-  let actions: typeof import("@/features/platform/approvals/actions");
-  let changes: typeof import("@/features/settings/change-requests");
-  let queries: typeof import("@/features/platform/approvals/queries");
+  let actions: typeof import("@bms-carvolf/core/features/platform/approvals/actions");
+  let changes: typeof import("@bms-carvolf/core/features/settings/change-requests");
+  let queries: typeof import("@bms-carvolf/core/features/platform/approvals/queries");
 
   const VALID = "27AAPFU0939F1ZV";
   const VALID_2 = "29AAGCB7383J1Z4"; // checksum-valid
@@ -64,9 +64,9 @@ describe.skipIf(!url)("platform approvals (integration)", () => {
   const request = async (id: string) => (await db.select().from(schema.garageChangeRequest).where(eq(schema.garageChangeRequest.id, id)))[0]!;
 
   beforeAll(async () => {
-    actions = await import("@/features/platform/approvals/actions");
-    changes = await import("@/features/settings/change-requests");
-    queries = await import("@/features/platform/approvals/queries");
+    actions = await import("@bms-carvolf/core/features/platform/approvals/actions");
+    changes = await import("@bms-carvolf/core/features/settings/change-requests");
+    queries = await import("@bms-carvolf/core/features/platform/approvals/queries");
     await db.insert(schema.user).values([
       { id: ownerId, name: "Ravi Sharma", email: `${ownerId}@example.test` },
       { id: adminId, name: "Neha CarVolf", email: `${adminId}@example.test` },
@@ -148,7 +148,7 @@ describe.skipIf(!url)("platform approvals (integration)", () => {
     expect(Buffer.from(stored!.data).toString()).toMatch(/^%PDF-/);
 
     // Listed with the decision (name and size only).
-    const q = await import("@/features/platform/approvals/queries");
+    const q = await import("@bms-carvolf/core/features/platform/approvals/queries");
     const { rows } = await q.listApprovals("rejected", 1, 50);
     expect(rows.find((r) => r.id === req.id)?.file).toEqual({ name: "GST certificate.pdf", size: stored!.size });
 

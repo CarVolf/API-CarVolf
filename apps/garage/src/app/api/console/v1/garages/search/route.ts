@@ -1,9 +1,9 @@
 import { z } from "zod";
-import { fieldErrorsFrom } from "@/lib/action";
-import { consoleRoute } from "@/server/api/console-handler";
-import { ApiError, ok, readJson } from "@/server/api/handler";
-import { garageFilterOptions, garageStats, listGarages } from "@/features/platform/garages/queries";
-import { GARAGE_STATUSES } from "@/features/platform/garages/schemas";
+import { fieldErrorsFrom } from "@bms-carvolf/core/lib/action";
+import { consoleRoute } from "@bms-carvolf/core/server/api/console-handler";
+import { ApiError, ok, readJson } from "@bms-carvolf/core/server/api/handler";
+import { garageFilterOptions, garageStats, listGarages } from "@bms-carvolf/core/features/platform/garages/queries";
+import { GARAGE_STATUSES } from "@bms-carvolf/core/features/platform/garages/schemas";
 
 const schema = z.object({
   /** Name, code, GSTIN or email: in the body, so it never reaches a URL or a log. */

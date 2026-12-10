@@ -7,9 +7,9 @@ import { toast } from "sonner";
 import { Pencil, Plus, Trash2 } from "lucide-react";
 import { Button } from "@bms-carvolf/ui/button";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@bms-carvolf/ui/dialog";
-import { deleteSupplier } from "./actions";
+import { deleteSupplier } from "@bms-carvolf/core/features/inventory/suppliers/actions";
 import { SupplierForm } from "./supplier-form";
-import type { SupplierInput } from "./schemas";
+import type { SupplierInput } from "@bms-carvolf/core/features/inventory/suppliers/schemas";
 import { Presence } from "@bms-carvolf/ui/presence";
 
 export function AddSupplierButton({ canEditBank, variant = "default" }: { canEditBank: boolean; variant?: "default" | "outline" }) {

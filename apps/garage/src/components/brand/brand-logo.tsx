@@ -1,5 +1,5 @@
 import { cn } from "@bms-carvolf/ui/utils";
-import { getBrandAssets } from "@/features/platform/branding/queries";
+import { getBrandAssets } from "@bms-carvolf/core/features/platform/branding/queries";
 import { Logo } from "./logo";
 
 /**

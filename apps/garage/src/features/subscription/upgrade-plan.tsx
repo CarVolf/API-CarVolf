@@ -6,8 +6,8 @@ import { Button } from "@bms-carvolf/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@bms-carvolf/ui/dialog";
 import { Presence } from "@bms-carvolf/ui/presence";
 import { PlanPicker } from "./plan-picker";
-import type { PlanCard } from "./queries";
-import type { CurrentPlan, Usage } from "./rules";
+import type { PlanCard } from "@bms-carvolf/core/features/subscription/queries";
+import type { CurrentPlan, Usage } from "@bms-carvolf/core/features/subscription/rules";
 
 /**
  * Subscription → Upgrade Plan: the page shows only the garage's own plan; the full plan list

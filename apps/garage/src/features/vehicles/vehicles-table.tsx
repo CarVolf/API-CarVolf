@@ -8,10 +8,10 @@ import { StatusBadge } from "@/components/carvolf/status-badge";
 import { columnHelper, DataTable, type Columns } from "@/components/data-table/data-table";
 import { EmptyState } from "@/components/layout/empty-state";
 import { formatRelativeDate } from "@bms-carvolf/utils/format";
-import { formatMobile } from "@/lib/validation";
-import { vehicleTitle } from "./schemas";
-import type { VehicleRow } from "./queries";
-import { vehicleStatus } from "@/config/status";
+import { formatMobile } from "@bms-carvolf/core/lib/validation";
+import { vehicleTitle } from "@bms-carvolf/core/features/vehicles/schemas";
+import type { VehicleRow } from "@bms-carvolf/core/features/vehicles/queries";
+import { vehicleStatus } from "@bms-carvolf/core/config/status";
 import { ClearFiltersButton } from "@/components/data-table/clear-filters";
 import { Button } from "@bms-carvolf/ui/button";
 

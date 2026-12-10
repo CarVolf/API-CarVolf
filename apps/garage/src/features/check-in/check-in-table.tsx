@@ -7,11 +7,11 @@ import { CarFront } from "lucide-react";
 import { StatusBadge } from "@/components/carvolf/status-badge";
 import { columnHelper, DataTable, type Columns } from "@/components/data-table/data-table";
 import { EmptyState } from "@/components/layout/empty-state";
-import { JOB_SOURCES } from "@/config/checklists";
-import { jobStage } from "@/config/status";
+import { JOB_SOURCES } from "@bms-carvolf/core/config/checklists";
+import { jobStage } from "@bms-carvolf/core/config/status";
 import { formatAgo } from "@bms-carvolf/utils/format";
 import { cn } from "@bms-carvolf/ui/utils";
-import type { CheckInRow } from "./queries";
+import type { CheckInRow } from "@bms-carvolf/core/features/check-in/queries";
 import { ClearFiltersButton } from "@/components/data-table/clear-filters";
 
 const col = columnHelper<CheckInRow>();

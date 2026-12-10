@@ -2,7 +2,7 @@
 
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { SelectInput } from "@/components/forms/fields";
-import { PERIOD_LABELS, PERIODS, type Period } from "./periods";
+import { PERIOD_LABELS, PERIODS, type Period } from "@bms-carvolf/core/features/payments/periods";
 
 /** Collections period bound to ?period= (This Month when absent). */
 export function PeriodSelect({ value }: { value: Period }) {

@@ -12,9 +12,9 @@ import { Input } from "@bms-carvolf/ui/input";
 import { Presence } from "@bms-carvolf/ui/presence";
 import { PresenceFor } from "@bms-carvolf/ui/presence-for";
 import { formatNumber } from "@bms-carvolf/utils/format";
-import { deleteFacility, saveFacility } from "./facility-actions";
-import type { FacilityRow } from "./facility-queries";
-import { facilitySchema, type FacilityInput } from "./schemas";
+import { deleteFacility, saveFacility } from "@bms-carvolf/core/features/platform/masters/facility-actions";
+import type { FacilityRow } from "@bms-carvolf/core/features/platform/masters/facility-queries";
+import { facilitySchema, type FacilityInput } from "@bms-carvolf/core/features/platform/masters/schemas";
 import { DeleteDialog, FormDialog, RowActions, useEditing, useSave } from "./ui-kit";
 
 function FacilityDialog({ row, open, onClose }: { row: FacilityRow | null; open: boolean; onClose: () => void }) {

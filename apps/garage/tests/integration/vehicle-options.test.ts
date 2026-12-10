@@ -8,7 +8,7 @@ const url = process.env.TEST_DATABASE_URL;
 
 // The console guard and cache tags: the test decides who is signed in.
 const h = vi.hoisted(() => ({ ctx: null as unknown, tags: [] as string[] }));
-vi.mock("@/server/auth/session", () => {
+vi.mock("@bms-carvolf/core/server/auth/session", () => {
   class ForbiddenError extends Error {
     constructor(message = "You don't have permission to do that.") {
       super(message);
@@ -39,8 +39,8 @@ describe.skipIf(!url)("vehicle option lists (integration)", () => {
   const T = (s: string) => `ZZ ${s} ${stamp}`;
   const optionName = `Zz Fuel ${stamp}`;
 
-  let vehicles: typeof import("@/features/platform/masters/vehicle-actions");
-  let options: typeof import("@/features/platform/masters/vehicle-option-actions");
+  let vehicles: typeof import("@bms-carvolf/core/features/platform/masters/vehicle-actions");
+  let options: typeof import("@bms-carvolf/core/features/platform/masters/vehicle-option-actions");
 
   const signIn = (role: "admin" | "super_admin") => {
     h.ctx = { user: { id: userId, name: "Test Console Admin", email: `${userId}@example.test` }, platform: { role, areas: ["vehicle_master"] }, garage: null, staff: null };
@@ -48,8 +48,8 @@ describe.skipIf(!url)("vehicle option lists (integration)", () => {
 
   beforeAll(async () => {
     await db.insert(schema.user).values({ id: userId, name: "Test Console Admin", email: `${userId}@example.test` });
-    vehicles = await import("@/features/platform/masters/vehicle-actions");
-    options = await import("@/features/platform/masters/vehicle-option-actions");
+    vehicles = await import("@bms-carvolf/core/features/platform/masters/vehicle-actions");
+    options = await import("@bms-carvolf/core/features/platform/masters/vehicle-option-actions");
   });
 
   afterAll(async () => {

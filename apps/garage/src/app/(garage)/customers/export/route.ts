@@ -1,8 +1,8 @@
-import { CUSTOMER_SORT, listCustomers } from "@/features/customers/queries";
-import { CUSTOMER_TYPE_LABELS } from "@/features/customers/schemas";
-import { paiseToCsv } from "@/lib/csv";
-import { formatMobile } from "@/lib/validation";
-import { exportCsv, exportedCount, exportListParams, isoDateIST, param } from "@/server/export";
+import { CUSTOMER_SORT, listCustomers } from "@bms-carvolf/core/features/customers/queries";
+import { CUSTOMER_TYPE_LABELS } from "@bms-carvolf/core/features/customers/schemas";
+import { paiseToCsv } from "@bms-carvolf/core/lib/csv";
+import { formatMobile } from "@bms-carvolf/core/lib/validation";
+import { exportCsv, exportedCount, exportListParams, isoDateIST, param } from "@bms-carvolf/core/server/export";
 
 /**
  * GET /customers/export: the garage's customers with the list's search, type filter and sort

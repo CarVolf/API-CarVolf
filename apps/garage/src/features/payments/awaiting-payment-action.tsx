@@ -5,13 +5,13 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
 import { Button } from "@bms-carvolf/ui/button";
 import { Presence } from "@bms-carvolf/ui/presence";
-import { issueInvoiceFromDelivery } from "@/features/delivery/actions";
+import { issueInvoiceFromDelivery } from "@bms-carvolf/core/features/delivery/actions";
 import { ReopenDialog } from "@/features/delivery/delivery-actions";
 import { RotateCcw } from "lucide-react";
-import { useNextStep } from "@/features/jobs/use-next-step";
+import { useNextStep } from "@bms-carvolf/core/features/jobs/use-next-step";
 import { RecordPaymentDialog } from "./record-payment-dialog";
-import type { AwaitingPaymentRow } from "./queries";
-import type { PayableInvoice } from "./schemas";
+import type { AwaitingPaymentRow } from "@bms-carvolf/core/features/payments/queries";
+import type { PayableInvoice } from "@bms-carvolf/core/features/payments/schemas";
 
 /**
  * Issue Invoice or Record Payment on a Job Cards → Payments row, right here instead of on the

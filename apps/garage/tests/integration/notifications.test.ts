@@ -4,24 +4,24 @@ import { and, asc, eq } from "drizzle-orm";
 import { Pool } from "pg";
 import * as schema from "@bms-carvolf/database/schema";
 import { ROLE_TEMPLATES } from "@bms-carvolf/config/role-templates";
-import { QC_SECTIONS } from "@/config/checklists";
+import { QC_SECTIONS } from "@bms-carvolf/core/config/checklists";
 import { enabledModules, sanitizePermissions, type Access } from "@bms-carvolf/authorization/access";
-import { ALERT_EVENTS } from "@/features/settings/settings-schemas";
-import { adjustStock, receiveStock, releaseStock, reserveStock } from "@/server/inventory/stock";
-import { checkInVehicle, returnWithoutRepair, type ServiceActor } from "@/features/jobs/service";
-import { createEstimate, sendEstimate } from "@/features/estimates/service";
-import { createWorkOrder } from "@/features/job-sheets/service";
-import { completeWork, setTaskStatus, startWorkOrder } from "@/features/job-sheets/workflow";
-import { submitQcCheck } from "@/features/qc/service";
-import { issueInvoice, todayIST } from "@/features/invoices/billing";
-import { recordPayment } from "@/features/payments/service";
-import { notify } from "@/features/notifications/notify";
+import { ALERT_EVENTS } from "@bms-carvolf/core/features/settings/settings-schemas";
+import { adjustStock, receiveStock, releaseStock, reserveStock } from "@bms-carvolf/core/server/inventory/stock";
+import { checkInVehicle, returnWithoutRepair, type ServiceActor } from "@bms-carvolf/core/features/jobs/service";
+import { createEstimate, sendEstimate } from "@bms-carvolf/core/features/estimates/service";
+import { createWorkOrder } from "@bms-carvolf/core/features/job-sheets/service";
+import { completeWork, setTaskStatus, startWorkOrder } from "@bms-carvolf/core/features/job-sheets/workflow";
+import { submitQcCheck } from "@bms-carvolf/core/features/qc/service";
+import { issueInvoice, todayIST } from "@bms-carvolf/core/features/invoices/billing";
+import { recordPayment } from "@bms-carvolf/core/features/payments/service";
+import { notify } from "@bms-carvolf/core/features/notifications/notify";
 
 const url = process.env.TEST_DATABASE_URL;
 
 // The bell's actions and GET routes resolve the person from the session; the test decides who is signed in.
 const auth = vi.hoisted(() => ({ ctx: null as unknown }));
-vi.mock("@/server/auth/session", () => {
+vi.mock("@bms-carvolf/core/server/auth/session", () => {
   class ForbiddenError extends Error {}
   return {
     ForbiddenError,
@@ -58,11 +58,11 @@ describe.skipIf(!url)("notifications (integration)", () => {
   const roleIds: Record<string, string> = {};
   let vehicleSeq = 0;
 
-  let actions: typeof import("@/features/notifications/actions");
-  type Feed = import("@/features/notifications/bell").BellFeed;
+  let actions: typeof import("@bms-carvolf/core/features/notifications/actions");
+  type Feed = import("@bms-carvolf/core/features/notifications/bell").BellFeed;
   const getFeed = async (): Promise<Feed> => (await (await import("@/app/api/notifications/feed/route")).GET()).json();
   const getUnread = async (): Promise<number> => ((await (await (await import("@/app/api/notifications/route")).GET()).json()) as { unread: number }).unread;
-  let alerts: typeof import("@/features/notifications/alerts");
+  let alerts: typeof import("@bms-carvolf/core/features/notifications/alerts");
 
   const accessOf = (roleKey: string): Access => ({
     modules: enabledModules(PLAN_MODULES),
@@ -103,8 +103,8 @@ describe.skipIf(!url)("notifications (integration)", () => {
   }
 
   beforeAll(async () => {
-    actions = await import("@/features/notifications/actions");
-    alerts = await import("@/features/notifications/alerts");
+    actions = await import("@bms-carvolf/core/features/notifications/actions");
+    alerts = await import("@bms-carvolf/core/features/notifications/alerts");
     await db.insert(schema.user).values(people.map((p) => ({ id: uid(p), name: p, email: `${uid(p)}@example.test` })));
     const [pl] = await db.insert(schema.plan).values({ code: `ntf-${stamp}`, name: "Test Plan", maxBranches: 2, maxStaff: 20, isPublic: false }).returning();
     planId = pl!.id;

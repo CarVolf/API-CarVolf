@@ -13,10 +13,10 @@ import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetT
 import { FormField } from "@/components/forms/form-field";
 import { ComboboxInput, FormSelect } from "@/components/forms/fields";
 import { useUnsavedChanges } from "@/components/forms/use-unsaved-changes";
-import { gstinChecksumValid } from "@/lib/validation";
-import type { LocationOptions } from "@/features/master/locations";
-import { saveGarageDetails } from "./actions";
-import { GARAGE_TYPE_LABELS, GARAGE_TYPES, garageDetailsSchema, type GarageDetailsInput } from "./schemas";
+import { gstinChecksumValid } from "@bms-carvolf/core/lib/validation";
+import type { LocationOptions } from "@bms-carvolf/core/features/master/locations";
+import { saveGarageDetails } from "@bms-carvolf/core/features/platform/garages/actions";
+import { GARAGE_TYPE_LABELS, GARAGE_TYPES, garageDetailsSchema, type GarageDetailsInput } from "@bms-carvolf/core/features/platform/garages/schemas";
 
 const TYPE_OPTIONS = GARAGE_TYPES.map((t) => ({ value: t, label: GARAGE_TYPE_LABELS[t] }));
 

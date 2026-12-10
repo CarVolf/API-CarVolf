@@ -12,17 +12,17 @@ import { StatusBadge } from "@/components/carvolf/status-badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@bms-carvolf/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@bms-carvolf/ui/table";
 import { Tabs, TabsContent } from "@bms-carvolf/ui/tabs";
-import { getVehicleMaster } from "@/features/master/vehicle-master";
-import { getVehicle } from "@/features/vehicles/queries";
-import { reminderTag, todayInIndia } from "@/features/vehicles/reminders";
-import { vehicleTitle } from "@/features/vehicles/schemas";
-import { optionLabel } from "@/features/vehicles/options";
+import { getVehicleMaster } from "@bms-carvolf/core/features/master/vehicle-master";
+import { getVehicle } from "@bms-carvolf/core/features/vehicles/queries";
+import { reminderTag, todayInIndia } from "@bms-carvolf/core/features/vehicles/reminders";
+import { vehicleTitle } from "@bms-carvolf/core/features/vehicles/schemas";
+import { optionLabel } from "@bms-carvolf/core/features/vehicles/options";
 import { VehicleProfileActions } from "@/features/vehicles/vehicle-actions-bar";
-import { jobStage, type TagColor, vehicleStatus } from "@/config/status";
+import { jobStage, type TagColor, vehicleStatus } from "@bms-carvolf/core/config/status";
 import { can } from "@bms-carvolf/authorization/access";
 import { formatDate, formatKm, formatRelativeDate } from "@bms-carvolf/utils/format";
-import { formatMobile } from "@/lib/validation";
-import { requireModule } from "@/server/auth/session";
+import { formatMobile } from "@bms-carvolf/core/lib/validation";
+import { requireModule } from "@bms-carvolf/core/server/auth/session";
 
 export const metadata: Metadata = { title: "Vehicle" };
 

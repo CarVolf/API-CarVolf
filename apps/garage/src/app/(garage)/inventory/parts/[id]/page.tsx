@@ -8,17 +8,17 @@ import { PageHeader } from "@/components/layout/page-header";
 import { StatusBadge } from "@/components/carvolf/status-badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@bms-carvolf/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@bms-carvolf/ui/table";
-import { stockStatus } from "@/config/status";
+import { stockStatus } from "@bms-carvolf/core/config/status";
 import { PartDetailActions } from "@/features/inventory/parts/part-detail-actions";
-import { getPart, partFormOptions } from "@/features/inventory/parts/queries";
-import { PART_TYPE_LABELS, partToInput, STOCK_REASON_LABELS } from "@/features/inventory/parts/schemas";
-import { formatDateTime, signedQty, stockStatusOf } from "@/features/inventory/parts/stock-helpers";
+import { getPart, partFormOptions } from "@bms-carvolf/core/features/inventory/parts/queries";
+import { PART_TYPE_LABELS, partToInput, STOCK_REASON_LABELS } from "@bms-carvolf/core/features/inventory/parts/schemas";
+import { formatDateTime, signedQty, stockStatusOf } from "@bms-carvolf/core/features/inventory/parts/stock-helpers";
 import { can } from "@bms-carvolf/authorization/access";
 import { formatDate, formatINR } from "@bms-carvolf/utils/format";
-import { unitName, formatQty, toMilli } from "@/lib/quantity";
+import { unitName, formatQty, toMilli } from "@bms-carvolf/core/lib/quantity";
 import { cn } from "@bms-carvolf/ui/utils";
-import { requireModule } from "@/server/auth/session";
-import { NEW_TAB } from "@/lib/new-tab";
+import { requireModule } from "@bms-carvolf/core/server/auth/session";
+import { NEW_TAB } from "@bms-carvolf/core/lib/new-tab";
 
 export const metadata: Metadata = { title: "Part" };
 

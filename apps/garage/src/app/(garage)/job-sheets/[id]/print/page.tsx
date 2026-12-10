@@ -14,15 +14,15 @@ import {
 import { PageHeader } from "@/components/layout/page-header";
 import { PrintButton } from "@/components/layout/print-button";
 
-import { inspectionResult, workOrderStatus } from "@/config/status";
-import { getJobSheetForPrint } from "@/features/job-sheets/queries";
-import { requestPoints } from "@/features/job-sheets/requests";
-import { formatRateBp } from "@/features/settings/settings-schemas";
+import { inspectionResult, workOrderStatus } from "@bms-carvolf/core/config/status";
+import { getJobSheetForPrint } from "@bms-carvolf/core/features/job-sheets/queries";
+import { requestPoints } from "@bms-carvolf/core/features/job-sheets/requests";
+import { formatRateBp } from "@bms-carvolf/core/features/settings/settings-schemas";
 import { formatDateTime, formatINR } from "@bms-carvolf/utils/format";
-import { documentTotals } from "@/lib/money";
-import { formatQty, toMilli } from "@/lib/quantity";
+import { documentTotals } from "@bms-carvolf/core/lib/money";
+import { formatQty, toMilli } from "@bms-carvolf/core/lib/quantity";
 
-import { requireModule } from "@/server/auth/session";
+import { requireModule } from "@bms-carvolf/core/server/auth/session";
 
 export const metadata: Metadata = { title: "Print Job Card" };
 

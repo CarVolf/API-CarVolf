@@ -1,6 +1,6 @@
-import { consoleRoute } from "@/server/api/console-handler";
-import { ApiError, ok } from "@/server/api/handler";
-import { getGarageHeader, getGarageOverview } from "@/features/platform/garages/queries";
+import { consoleRoute } from "@bms-carvolf/core/server/api/console-handler";
+import { ApiError, ok } from "@bms-carvolf/core/server/api/handler";
+import { getGarageHeader, getGarageOverview } from "@bms-carvolf/core/features/platform/garages/queries";
 
 /**
  * GET /api/console/v1/garages/{id}: one live garage's header and overview (details, branches, owner,

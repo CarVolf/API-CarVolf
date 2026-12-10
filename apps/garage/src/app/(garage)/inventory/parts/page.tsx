@@ -6,14 +6,14 @@ import { TableToolbar } from "@/components/data-table/table-toolbar";
 import { UrlSelectFilter } from "@/components/data-table/url-select-filter";
 import { PageHeader } from "@/components/layout/page-header";
 import { Card } from "@bms-carvolf/ui/card";
-import { stockStatus } from "@/config/status";
+import { stockStatus } from "@bms-carvolf/core/config/status";
 import { CarFilter } from "@/features/inventory/parts/car-filter";
 import { PartsHeaderActions, PartsTable } from "@/features/inventory/parts/parts-catalogue";
-import { adjustableParts, listParts, PART_SORT, partFilterOptions, partFormOptions, STOCK_FILTERS, type PartFilters } from "@/features/inventory/parts/queries";
+import { adjustableParts, listParts, PART_SORT, partFilterOptions, partFormOptions, STOCK_FILTERS, type PartFilters } from "@bms-carvolf/core/features/inventory/parts/queries";
 import { can } from "@bms-carvolf/authorization/access";
-import { parseListParams } from "@/lib/list-params";
-import { requireModule } from "@/server/auth/session";
-import { INVENTORY_TABS } from "@/features/inventory/inventory-tabs";
+import { parseListParams } from "@bms-carvolf/core/lib/list-params";
+import { requireModule } from "@bms-carvolf/core/server/auth/session";
+import { INVENTORY_TABS } from "@bms-carvolf/core/features/inventory/inventory-tabs";
 
 export const metadata: Metadata = { title: "Parts Catalogue" };
 

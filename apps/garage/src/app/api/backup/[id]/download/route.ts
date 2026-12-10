@@ -1,9 +1,9 @@
 import { and, eq } from "drizzle-orm";
 import { garage, garageBackup } from "@bms-carvolf/database/schema";
-import { db } from "@/server/db";
-import { logActivity } from "@/server/audit";
-import { assertCan, ForbiddenError } from "@/server/auth/session";
-import { backupFileName } from "@/server/backup/service";
+import { db } from "@bms-carvolf/core/server/db";
+import { logActivity } from "@bms-carvolf/core/server/audit";
+import { assertCan, ForbiddenError } from "@bms-carvolf/core/server/auth/session";
+import { backupFileName } from "@bms-carvolf/core/server/backup/service";
 
 /*
  * Settings → Backups → Download: the encrypted backup file, for the garage's own records. Needs

@@ -3,11 +3,11 @@ import { PageTabs } from "@/components/layout/page-tabs";
 import { PageHeader } from "@/components/layout/page-header";
 import { StatusBadge } from "@/components/carvolf/status-badge";
 import { GarageActionsMenu } from "@/features/platform/garages/garage-actions";
-import { getGarageHeader, plansForConsole } from "@/features/platform/garages/queries";
-import { requirePlatform } from "@/server/auth/session";
+import { getGarageHeader, plansForConsole } from "@bms-carvolf/core/features/platform/garages/queries";
+import { requirePlatform } from "@bms-carvolf/core/server/auth/session";
 import { OpenGarageButton } from "@/features/platform/support/support-ui";
-import { CYCLE_LABELS } from "@/features/subscription/rules";
-import { garageStatus } from "@/config/status";
+import { CYCLE_LABELS } from "@bms-carvolf/core/features/subscription/rules";
+import { garageStatus } from "@bms-carvolf/core/config/status";
 
 /**
  * Support view of one garage. R1 has no "open as the garage" (impersonation); CarVolf staff

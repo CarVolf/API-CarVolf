@@ -1,6 +1,6 @@
-import { consoleRoute } from "@/server/api/console-handler";
-import { ok } from "@/server/api/handler";
-import { garageOverview, jobOverview, planOverview } from "@/features/platform/overview/queries";
+import { consoleRoute } from "@bms-carvolf/core/server/api/console-handler";
+import { ok } from "@bms-carvolf/core/server/api/handler";
+import { garageOverview, jobOverview, planOverview } from "@bms-carvolf/core/features/platform/overview/queries";
 
 /**
  * GET /api/console/v1/overview: the console's opening figures, as the /admin page shows them. Each

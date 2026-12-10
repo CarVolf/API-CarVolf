@@ -1,7 +1,7 @@
-import { loginState, recordStatus } from "@/config/status";
-import { listStaff, STAFF_SORT } from "@/features/staff/queries";
-import { formatMobile } from "@/lib/validation";
-import { exportCsv, exportedCount, exportListParams, param, yesNo } from "@/server/export";
+import { loginState, recordStatus } from "@bms-carvolf/core/config/status";
+import { listStaff, STAFF_SORT } from "@bms-carvolf/core/features/staff/queries";
+import { formatMobile } from "@bms-carvolf/core/lib/validation";
+import { exportCsv, exportedCount, exportListParams, param, yesNo } from "@bms-carvolf/core/server/export";
 
 /**
  * GET /staff/export: the garage's staff with the list's search, filters and sort

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { CURRENT_RELEASE, MODULES } from "@bms-carvolf/config/modules";
 import { NAV_ENTRIES } from "@bms-carvolf/config/navigation";
-import { featureMenu } from "@/features/platform/features/menu-tree";
+import { featureMenu } from "@bms-carvolf/core/features/platform/features/menu-tree";
 
 const entries = () => featureMenu().flatMap((g) => g.entries);
 const entry = (key: string) => entries().find((e) => e.key === key)!;

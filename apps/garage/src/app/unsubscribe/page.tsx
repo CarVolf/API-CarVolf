@@ -3,9 +3,9 @@ import type { Metadata } from "next";
 import { eq } from "drizzle-orm";
 import { BrandLogo } from "@/components/brand/brand-logo";
 import { UnsubscribeButton } from "@/features/platform/owner-emails/unsubscribe-button";
-import { db } from "@/server/db";
+import { db } from "@bms-carvolf/core/server/db";
 import { garage } from "@bms-carvolf/database/schema";
-import { validUnsubscribe } from "@/server/email/unsubscribe";
+import { validUnsubscribe } from "@bms-carvolf/core/server/email/unsubscribe";
 
 export const metadata: Metadata = { title: "Unsubscribe", robots: { index: false, follow: false } };
 

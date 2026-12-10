@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { createVehicleSchema, displayStatus, vehicleSchema, vehicleTitle } from "@/features/vehicles/schemas";
-import { daysUntil, reminderTag, todayInIndia } from "@/features/vehicles/reminders";
-import { isQrToken, newQrToken } from "@/features/vehicles/qr-token";
+import { createVehicleSchema, displayStatus, vehicleSchema, vehicleTitle } from "@bms-carvolf/core/features/vehicles/schemas";
+import { daysUntil, reminderTag, todayInIndia } from "@bms-carvolf/core/features/vehicles/reminders";
+import { isQrToken, newQrToken } from "@bms-carvolf/core/features/vehicles/qr-token";
 
 const base = { registrationNo: "rj14cb7781", make: "Maruti Suzuki", model: "Swift" };
 

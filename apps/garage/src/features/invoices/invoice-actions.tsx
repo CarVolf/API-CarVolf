@@ -14,11 +14,11 @@ import { Textarea } from "@bms-carvolf/ui/textarea";
 import { FormField } from "@/components/forms/form-field";
 import { DatePickerInput } from "@/components/forms/fields";
 import { RecordPaymentDialog } from "@/features/payments/record-payment-dialog";
-import type { PayableInvoice } from "@/features/payments/schemas";
+import type { PayableInvoice } from "@bms-carvolf/core/features/payments/schemas";
 import { formatINR } from "@bms-carvolf/utils/format";
-import { issueInvoiceAction, reissueInvoiceAction, voidInvoiceAction } from "./actions";
-import { issueSchema, voidSchema, type IssueInput, type VoidInput } from "./schemas";
-import { NEW_TAB } from "@/lib/new-tab";
+import { issueInvoiceAction, reissueInvoiceAction, voidInvoiceAction } from "@bms-carvolf/core/features/invoices/actions";
+import { issueSchema, voidSchema, type IssueInput, type VoidInput } from "@bms-carvolf/core/features/invoices/schemas";
+import { NEW_TAB } from "@bms-carvolf/core/lib/new-tab";
 
 type Props = {
   invoiceId: string;

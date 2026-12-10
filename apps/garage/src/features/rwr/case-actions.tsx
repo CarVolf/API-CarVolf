@@ -8,8 +8,8 @@ import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, Di
 import { Textarea } from "@bms-carvolf/ui/textarea";
 import { FormField } from "@/components/forms/form-field";
 import { DatePickerInput, SelectInput } from "@/components/forms/fields";
-import { markRwrHandedBack, saveRwrFollowUp } from "./actions";
-import { FOLLOW_UP_LABELS, SETTABLE_FOLLOW_UPS } from "./schemas";
+import { markRwrHandedBack, saveRwrFollowUp } from "@bms-carvolf/core/features/rwr/actions";
+import { FOLLOW_UP_LABELS, SETTABLE_FOLLOW_UPS } from "@bms-carvolf/core/features/rwr/schemas";
 
 const OUTCOME_OPTIONS = SETTABLE_FOLLOW_UPS.map((k) => ({ value: k, label: FOLLOW_UP_LABELS[k] }));
 const todayIST = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(new Date());

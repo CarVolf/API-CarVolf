@@ -1,7 +1,7 @@
-import { apiRoute, ApiError, ok } from "@/server/api/handler";
-import { assertCan } from "@/server/auth/session";
-import { idFromPath, jobCardDetail } from "@/features/job-sheets/api";
-import { getJobSheet } from "@/features/job-sheets/queries";
+import { apiRoute, ApiError, ok } from "@bms-carvolf/core/server/api/handler";
+import { assertCan } from "@bms-carvolf/core/server/auth/session";
+import { idFromPath, jobCardDetail } from "@bms-carvolf/core/features/job-sheets/api";
+import { getJobSheet } from "@bms-carvolf/core/features/job-sheets/queries";
 
 /** GET /api/v1/job-cards/{id}: the workshop view of one job card, with the buttons that apply. */
 export const GET = apiRoute<{ id: string }>(async (_request, _session, route) => {

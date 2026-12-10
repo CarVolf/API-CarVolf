@@ -23,7 +23,7 @@ import {
   TableHeader,
   TableRow,
 } from "@bms-carvolf/ui/table";
-import { todayIST } from "@/features/invoices/billing";
+import { todayIST } from "@bms-carvolf/core/features/invoices/billing";
 import { EngineerTable } from "@/features/overview/engineer-table";
 import { OverviewFilters } from "@/features/overview/overview-filters";
 import {
@@ -35,7 +35,7 @@ import {
   parseEngineerSort,
   parseOverviewFilters,
   type OverviewPeriod,
-} from "@/features/overview/periods";
+} from "@bms-carvolf/core/features/overview/periods";
 import {
   engineerPerformance,
   headline,
@@ -45,15 +45,15 @@ import {
   revenueSeries,
   type Range,
   type Scope,
-} from "@/features/overview/queries";
+} from "@bms-carvolf/core/features/overview/queries";
 import { RevenueChart } from "@/features/overview/revenue-chart";
 import { WorkshopStatus } from "@/features/overview/workshop-status";
 import { can } from "@bms-carvolf/authorization/access";
 import { formatAgo, formatDate, formatINR, formatNumber } from "@bms-carvolf/utils/format";
-import { requireModule, type GarageContext } from "@/server/auth/session";
+import { requireModule, type GarageContext } from "@bms-carvolf/core/server/auth/session";
 import { PageTabs } from "@/components/layout/page-tabs";
 import { TabsRow } from "@/components/layout/tabs-row";
-import { NEW_TAB } from "@/lib/new-tab";
+import { NEW_TAB } from "@bms-carvolf/core/lib/new-tab";
 
 export const metadata: Metadata = { title: "Overview" };
 

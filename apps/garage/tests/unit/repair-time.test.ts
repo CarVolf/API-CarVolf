@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { repairTimes } from "@/features/job-sheets/repair-time";
+import { repairTimes } from "@bms-carvolf/core/features/job-sheets/repair-time";
 
 const now = new Date("2026-12-07T12:00:00+05:30");
 const base = { createdAt: "2026-12-07T09:00:00+05:30", completedAt: null, closedWithoutWork: false, readyAt: null, deliveredAt: null, stage: "in_service", now };
