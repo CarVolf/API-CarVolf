@@ -9,14 +9,16 @@ import { limitByIp, RATE_LIMITS } from "@/server/rate-limit";
 const challenge = z.string().min(1, "Sign in again.").max(CHALLENGE_MAX).regex(/^[A-Za-z0-9%._~-]+$/, "Sign in again.");
 
 const schemas = {
-  totp: z.object({ challenge, code: z.string().trim().regex(/^\d{6}$/, "Enter the 6-digit code from your authenticator app.") }),
+  // trustDevice: true asks for a device token with the session (an authenticator code only).
+  totp: z.object({ challenge, code: z.string().trim().regex(/^\d{6}$/, "Enter the 6-digit code from your authenticator app."), trustDevice: z.boolean().nullish() }),
   // Backup codes look like "AbCdE-fGhIj": sent as shown, dash included.
   backup_code: z.object({ challenge, code: z.string().trim().min(1, "Enter one of your backup codes.").max(32).regex(/^[A-Za-z0-9-]+$/, "Enter one of your backup codes.") }),
 };
 
 /**
- * The code step of the console app's sign-in, for both kinds of code: { challenge, code } →
- * { token, expiresAt, absoluteExpiresAt, user }. Shared by the two routes beside this file.
+ * The code step of the console app's sign-in, for both kinds of code: { challenge, code, trustDevice? }
+ * → { token, expiresAt, absoluteExpiresAt, user, deviceToken?, deviceTrustedUntil? }. Shared by the two
+ * routes beside this file. A backup code ignores trustDevice (console-auth.ts).
  */
 export function codeRoute(kind: "totp" | "backup_code") {
   return publicConsoleRoute(async (request) => {
@@ -29,6 +31,7 @@ export function codeRoute(kind: "totp" | "backup_code") {
       if (fields.challenge) throw new ApiError(401, "challenge_expired", "That sign-in has expired. Enter your email and password again.");
       throw new ApiError(422, "validation_failed", "Check the code.", fields);
     }
-    return ok(await codeStep(kind, parsed.data.challenge, parsed.data.code));
+    const trustDevice = "trustDevice" in parsed.data && parsed.data.trustDevice === true;
+    return ok(await codeStep(kind, parsed.data.challenge, parsed.data.code, trustDevice));
   });
 }

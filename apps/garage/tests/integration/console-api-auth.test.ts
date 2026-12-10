@@ -78,6 +78,7 @@ describe.skipIf(!url)("console app API: two-step sign-in and first reads (integr
     return res.json.data!.challenge as string;
   };
   const sessions = () => db.select({ id: schema.session.id, app: schema.session.app }).from(schema.session).where(eq(schema.session.userId, userId));
+  const trustRows = () => db.select({ id: schema.verification.id }).from(schema.verification).where(and(eq(schema.verification.value, userId), like(schema.verification.identifier, "trust-device-%")));
   const events = async () => db.select({ event: schema.securityEvent.event, detail: schema.securityEvent.detail }).from(schema.securityEvent).where(eq(schema.securityEvent.userId, userId));
 
   beforeAll(async () => {
@@ -110,6 +111,7 @@ describe.skipIf(!url)("console app API: two-step sign-in and first reads (integr
     await db.delete(schema.branch).where(eq(schema.branch.garageId, garageId));
     await db.delete(schema.garage).where(eq(schema.garage.id, garageId));
     await resetAccountLimit();
+    await db.delete(schema.verification).where(and(eq(schema.verification.value, userId), like(schema.verification.identifier, "trust-device-%")));
     for (const id of [userId, staffUserId]) {
       await db.delete(schema.securityEvent).where(eq(schema.securityEvent.userId, id));
       await db.delete(schema.platformAdmin).where(eq(schema.platformAdmin.userId, id));
@@ -161,7 +163,7 @@ describe.skipIf(!url)("console app API: two-step sign-in and first reads (integr
     expect(wrong.status).toBe(401);
     expect(wrong.json.error?.code).toBe("invalid_code");
 
-    const done = await send(routes.totp, { path: "/auth/two-factor/totp", body: { challenge: step.json.data!.challenge, code: totp(secret), trustDevice: true } });
+    const done = await send(routes.totp, { path: "/auth/two-factor/totp", body: { challenge: step.json.data!.challenge, code: totp(secret) } });
     expect(done.status, JSON.stringify(done.json)).toBe(200);
     const token = done.json.data!.token as string;
     expect(token).toMatch(/\./); // signed
@@ -181,8 +183,69 @@ describe.skipIf(!url)("console app API: two-step sign-in and first reads (integr
     expect(trail.some((e) => e.event === "sign_in" && (e.detail as { mfa?: string } | null)?.mfa === "totp")).toBe(true);
     // The refused sign-in before set-up is on the trail too.
     expect(trail.find((e) => e.event === "sign_in_refused")?.detail).toMatchObject({ reason: "mfa_setup_required", client: "console_app" });
-    // trustDevice in the body is ignored: no trusted device exists for this person.
-    expect(await db.select().from(schema.verification).where(and(eq(schema.verification.value, userId), like(schema.verification.identifier, "trust-device-%")))).toEqual([]);
+    // Not asked for, so this phone isn't trusted.
+    expect(done.json.data!.deviceToken).toBeUndefined();
+    expect(await trustRows()).toEqual([]);
+  });
+
+  it("trust this device: an authenticator code trusts the phone, and its token replaces the code until it is renewed or forgotten", async () => {
+    const done = await send(routes.totp, { path: "/auth/two-factor/totp", body: { challenge: await challengeOf(), code: totp(secret), trustDevice: true } });
+    expect(done.status, JSON.stringify(done.json)).toBe(200);
+    const first = done.json.data!.deviceToken as string;
+    expect(first).toMatch(/trust-device-/);
+    expect(Date.parse(done.json.data!.deviceTrustedUntil as string) - Date.now()).toBeGreaterThan(29 * 86_400_000);
+    expect(await trustRows()).toHaveLength(1);
+    expect((await events()).find((e) => e.event === "mfa_device_trusted")?.detail).toMatchObject({ days: 30, client: "console_app" });
+    // The trust cookie never leaves for a browser.
+    const trustCookie = (await auth.$context).createAuthCookie("trust_device").name;
+    expect(current.deleted).toContain(trustCookie);
+
+    // Only the body field counts: the same value as a cookie still asks for a code.
+    await resetAccountLimit();
+    const viaCookie = await send(routes.signIn, { path: "/auth/sign-in", body: { email, password }, headers: { cookie: `${trustCookie}=${first}` } });
+    expect(viaCookie.json.data).toMatchObject({ twoFactorRequired: true });
+
+    // A wrong password is refused whatever the token.
+    await resetAccountLimit();
+    const wrongPassword = await send(routes.signIn, { path: "/auth/sign-in", body: { email, password: "Not-the-password-1", deviceToken: first } });
+    expect(wrongPassword.json.error?.code).toBe("invalid_credentials");
+
+    // Password and token: a session straight away, and a new token.
+    await resetAccountLimit();
+    const trusted = await send(routes.signIn, { path: "/auth/sign-in", body: { email, password, deviceToken: first } });
+    expect(trusted.status, JSON.stringify(trusted.json)).toBe(200);
+    expect(trusted.json.data).toMatchObject({ twoFactorRequired: false, user: { id: userId, email } });
+    expect(trusted.json.data!.challenge).toBeUndefined();
+    const second = trusted.json.data!.deviceToken as string;
+    expect(second).toMatch(/trust-device-/);
+    expect(second).not.toBe(first);
+    expect(trusted.json.data!.token as string).toMatch(/\./); // signed
+    expect(current.deleted).toContain(trustCookie);
+    const me = await send(routes.me, { method: "GET", path: "/me", token: trusted.json.data!.token as string });
+    expect(me.status, JSON.stringify(me.json)).toBe(200);
+    expect((await events()).some((e) => e.event === "sign_in" && (e.detail as { mfa?: string } | null)?.mfa === "trusted_device")).toBe(true);
+    expect(await trustRows()).toHaveLength(1);
+
+    // The renewed-away token, a malformed one and a null all mean a code.
+    for (const deviceToken of [first, "x; better-auth.session_token=y", null]) {
+      await resetAccountLimit();
+      const res = await send(routes.signIn, { path: "/auth/sign-in", body: { email, password, deviceToken } });
+      expect(res.status, JSON.stringify(res.json)).toBe(200);
+      expect(res.json.data, String(deviceToken)).toMatchObject({ twoFactorRequired: true });
+    }
+
+    // A backup code never trusts the phone, whatever the app asks.
+    const backup = await send(routes.backup, { path: "/auth/two-factor/backup-code", body: { challenge: await challengeOf(), code: backupCodes[1]!, trustDevice: true } });
+    expect(backup.status, JSON.stringify(backup.json)).toBe(200);
+    expect(backup.json.data!.deviceToken).toBeUndefined();
+    expect(await trustRows()).toHaveLength(1);
+
+    // Losing the console (disabled, two-step reset, password change) forgets the phone: a code again.
+    const { forgetTrustedDevices } = await import("@/server/auth/revoke");
+    expect(await forgetTrustedDevices(db as never, [userId])).toBe(1);
+    await resetAccountLimit();
+    const forgotten = await send(routes.signIn, { path: "/auth/sign-in", body: { email, password, deviceToken: second } });
+    expect(forgotten.json.data).toMatchObject({ twoFactorRequired: true });
   });
 
   it("a challenge works once", async () => {
