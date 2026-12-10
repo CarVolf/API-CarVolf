@@ -105,9 +105,9 @@ runForPlatform<T>(key: string, fn: (u: UnitOfWork) => Promise<T>): Promise<T>;
 | Commit | End of the transaction callback | One `db.batch([...stmts, ...guards])` |
 
 **Where guards live.** On Postgres a guard is a `SELECT` checked at commit, and it needs no schema.
-On D1 it needs one table (`_guard`) and a trigger that calls `RAISE(ABORT, new.reason)`. Both are
-added as a D1-only custom migration (`drizzle-kit generate --custom`) in
-`apps/carvolf-api-cf/migrations`. They aren't in `packages/database`, so the schema drift check
+On D1 it needs one table (`_guard`) and a trigger that calls `RAISE(ABORT, new.reason)`. Phase 1
+adds both as a D1-only custom migration (`drizzle-kit generate --custom`) in
+`apps/carvolf-api-cf/migrations`. They aren't in `packages/database` and the schema drift check
 doesn't cover them, so a test in `apps/carvolf-api-cf` will assert that they exist.
 
 Staged writes are deferred on Postgres too. Code that reads its own staged writes then fails on
