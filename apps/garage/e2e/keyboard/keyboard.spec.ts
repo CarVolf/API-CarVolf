@@ -37,7 +37,7 @@ base("login: tab order is Email, Password, Sign In", async ({ page }) => {
   await page.goto("/login");
   await page.getByLabel("Email").focus();
   await page.keyboard.press("Tab");
-  await expect(page.getByLabel("Password")).toBeFocused();
+  await expect(page.getByLabel("Password", { exact: true })).toBeFocused();
   await page.keyboard.press("Tab");
   await expect(page.getByRole("button", { name: "Sign In" })).toBeFocused();
   await expectVisibleFocus(page);

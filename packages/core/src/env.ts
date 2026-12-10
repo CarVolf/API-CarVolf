@@ -160,3 +160,12 @@ export function backupsEnabled(): boolean {
 export function googleDriveEnabled(): boolean {
   return backupsEnabled() && Boolean(env.GOOGLE_OAUTH_CLIENT_ID && env.GOOGLE_OAUTH_CLIENT_SECRET);
 }
+
+/**
+ * This app's public origin: BETTER_AUTH_URL, where people sign in. Browsers reach /api/* through the
+ * web app's forwarding to the API app, so a URL meant for a browser (OAuth redirect URIs, redirects
+ * back to a page) is built from this, never from the request's own host.
+ */
+export function appOrigin(): string {
+  return new URL(env.BETTER_AUTH_URL).origin;
+}

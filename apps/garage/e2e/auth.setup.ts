@@ -11,7 +11,7 @@ async function signIn(page: Page, role: RoleKey) {
   // Better Auth allows 3 sign-ins per 10 s per client; honour its Retry-After instead of failing.
   for (let attempt = 0; attempt < 5; attempt++) {
     await page.getByLabel("Email").fill(email);
-    await page.getByLabel("Password").fill(password);
+    await page.getByLabel("Password", { exact: true }).fill(password);
     const [res] = await Promise.all([
       page.waitForResponse((r) => r.url().includes("/api/auth/sign-in") && r.request().method() === "POST"),
       page.getByRole("button", { name: "Sign In" }).click(),
@@ -29,7 +29,7 @@ for (const role of ROLES) {
       await signIn(page, role);
     } catch (err) {
       // Keep the password out of Playwright's failure snapshot.
-      await page.getByLabel("Password").fill("").catch(() => {});
+      await page.getByLabel("Password", { exact: true }).fill("").catch(() => {});
       throw err;
     }
     await expect(page.getByRole("main")).toBeVisible();

@@ -68,6 +68,27 @@ export function securityHeaders(opts: { dev: boolean; prod: boolean; https: bool
 
 const https = (process.env.BETTER_AUTH_URL ?? "").startsWith("https://");
 
+/*
+ * Every /api/* endpoint lives in the API app (apps/api). This app forwards /api/* there, so browsers
+ * (sign-in, the notification bell, backups) and existing mobile builds keep using this origin and
+ * its cookies. API_ORIGIN is the API deployment for this app's surface. Rewrites are fixed at build
+ * time, so a production build without it fails rather than shipping an app whose /api/* is gone.
+ */
+// `next typegen` loads this config as a production build too, but only generates route types.
+const isTypegen = process.argv.includes("typegen");
+
+export function apiOrigin(source: Record<string, string | undefined> = process.env, prod = isProd && !isTypegen): string {
+  const configured = source.API_ORIGIN?.trim();
+  if (!configured) {
+    if (prod) throw new Error("API_ORIGIN is not set: the API app's origin for this surface (e.g. https://api.carvolf.com). /api/* is forwarded there.");
+    return "http://localhost:6003";
+  }
+  const url = new URL(configured);
+  if (url.pathname !== "/" || url.search || url.hash) throw new Error("API_ORIGIN must be an origin only, like https://api.carvolf.com.");
+  if (prod && url.protocol !== "https:" && url.hostname !== "localhost" && url.hostname !== "127.0.0.1") throw new Error("API_ORIGIN must be https:// in production.");
+  return url.origin;
+}
+
 const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
@@ -88,6 +109,10 @@ const nextConfig: NextConfig = {
         as: "*.css",
       },
     },
+  },
+  async rewrites() {
+    // beforeFiles: forwarded before any route here could match (this app has no /api routes left).
+    return { beforeFiles: [{ source: "/api/:path*", destination: `${apiOrigin()}/api/:path*` }], afterFiles: [], fallback: [] };
   },
   async headers() {
     return [

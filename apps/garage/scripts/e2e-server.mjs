@@ -6,8 +6,10 @@
  *      on every run;
  *   2. migrations (drizzle-kit), the seed with demo logins, and E2E fixtures
  *      (scripts/e2e-fixtures.ts: customers and vehicles for the tests);
- *   3. a snapshot of the app in .data/e2e/app, served by `next dev` on E2E_APP_PORT
- *      (default 3100).
+ *   3. a snapshot of the API app (apps/api) in apps/api/.data/e2e/app, served by `next dev` on
+ *      E2E_API_PORT (default 3101): every /api/* endpoint lives there;
+ *   4. a snapshot of this app in .data/e2e/app, served by `next dev` on E2E_APP_PORT
+ *      (default 3100), forwarding /api/* to the API snapshot (API_ORIGIN).
  *
  * Why a snapshot: Next 16 holds a lock on <distDir>/dev, so a second `next dev` in the project
  * folder exits while the developer's server runs, and distDir lives in next.config.ts. The copy
@@ -34,6 +36,10 @@ const LOG = path.join(E2E_DIR, "server.log");
 const PIDS = path.join(E2E_DIR, "pids.json");
 const DB_PORT = Number(process.env.E2E_DB_PORT ?? 5434);
 const APP_PORT = Number(process.env.E2E_APP_PORT ?? 3100);
+const API_ROOT = path.resolve(ROOT, "..", "api");
+const API_APP_DIR = path.join(API_ROOT, ".data", "e2e", "app");
+const API_PORT = Number(process.env.E2E_API_PORT ?? 3101);
+const API_LOG = path.join(E2E_DIR, "api-server.log");
 const BIN = path.join(ROOT, "node_modules", ".bin");
 
 // .env.local supplies BETTER_AUTH_SECRET and the SEED_* values; the overrides below win.
@@ -46,6 +52,8 @@ const env = {
   DEV_LOGIN_AUTOFILL: "false",
   NEXT_TELEMETRY_DISABLED: "1",
   PORT: String(APP_PORT),
+  // This app forwards /api/* to the API snapshot; BETTER_AUTH_URL stays this app's origin for both.
+  API_ORIGIN: `http://localhost:${API_PORT}`,
 };
 delete env.NODE_ENV; // let each tool pick its own (next dev → development)
 
@@ -92,25 +100,40 @@ function stop(code = 0) {
 process.on("SIGTERM", () => stop(0));
 process.on("SIGINT", () => stop(0));
 
-/** Copy the app sources the dev server needs. Keeps .next (the compile cache) between runs. */
-function snapshotApp() {
-  mkdirSync(APP_DIR, { recursive: true });
+/** Copy an app's sources the dev server needs (this app or apps/api). Keeps .next (the compile cache) between runs. */
+function snapshotApp(root = ROOT, dir = APP_DIR) {
+  mkdirSync(dir, { recursive: true });
   for (const entry of ["src", "public"]) {
-    rmSync(path.join(APP_DIR, entry), { recursive: true, force: true });
-    cpSync(path.join(ROOT, entry), path.join(APP_DIR, entry), { recursive: true });
+    rmSync(path.join(dir, entry), { recursive: true, force: true });
+    if (existsSync(path.join(root, entry))) cpSync(path.join(root, entry), path.join(dir, entry), { recursive: true });
   }
   for (const file of ["next.config.ts", "tsconfig.json", "package.json", "components.json"]) {
-    if (existsSync(path.join(ROOT, file))) cpSync(path.join(ROOT, file), path.join(APP_DIR, file));
+    if (existsSync(path.join(root, file))) cpSync(path.join(root, file), path.join(dir, file));
   }
   // Instrumentation and other root-level Next files, if present.
-  for (const f of readdirSync(ROOT)) {
-    if (/^(instrumentation|instrumentation-client|sentry\.[a-z]+\.config)\.(ts|js|mjs)$/.test(f)) cpSync(path.join(ROOT, f), path.join(APP_DIR, f));
+  for (const f of readdirSync(root)) {
+    if (/^(instrumentation|instrumentation-client|sentry\.[a-z]+\.config)\.(ts|js|mjs)$/.test(f)) cpSync(path.join(root, f), path.join(dir, f));
   }
 }
 
+/** `next dev` for one snapshot, its output in a log file (and echoed). */
+function startNext(label, cwd, port, logFile) {
+  const out = createWriteStream(logFile, { flags: "w" });
+  const child = spawn(process.execPath, [path.join(ROOT, "node_modules", "next", "dist", "bin", "next"), "dev", "--port", String(port)], {
+    cwd,
+    env: { ...env, PORT: String(port) },
+    stdio: ["ignore", "pipe", "pipe"],
+  });
+  children.push(child);
+  child.stdout.on("data", (d) => (out.write(d), process.stdout.write(d)));
+  child.stderr.on("data", (d) => (out.write(d), process.stderr.write(d)));
+  child.on("exit", (code) => !stopping && (log(`${label} next dev exited (${code})`), stop(1)));
+  return child;
+}
+
 async function main() {
-  for (const [port, what] of [[DB_PORT, "E2E database"], [APP_PORT, "E2E app"]]) {
-    if (await portInUse(port)) throw new Error(`Port ${port} (${what}) is already in use. Stop the old E2E run or set E2E_DB_PORT / E2E_APP_PORT.`);
+  for (const [port, what] of [[DB_PORT, "E2E database"], [API_PORT, "E2E API"], [APP_PORT, "E2E app"]]) {
+    if (await portInUse(port)) throw new Error(`Port ${port} (${what}) is already in use. Stop the old E2E run or set E2E_DB_PORT / E2E_API_PORT / E2E_APP_PORT.`);
   }
   mkdirSync(E2E_DIR, { recursive: true });
   rmSync(DB_DIR, { recursive: true, force: true });
@@ -127,20 +150,17 @@ async function main() {
   await run(path.join(BIN, "tsx"), ["--conditions=react-server", "scripts/seed.ts"]);
   await run(path.join(BIN, "tsx"), ["--conditions=react-server", "scripts/e2e-fixtures.ts"]);
 
+  // The API snapshot sits under apps/api so it resolves apps/api's node_modules.
+  snapshotApp(API_ROOT, API_APP_DIR);
+  log(`starting the API's next dev on :${API_PORT} (log: .data/e2e/api-server.log)`);
+  const api = startNext("API", API_APP_DIR, API_PORT, API_LOG);
+  await waitForPort(API_PORT, 60_000);
+
   snapshotApp();
   log(`starting next dev on :${APP_PORT} (log: .data/e2e/server.log)`);
-  const out = createWriteStream(LOG, { flags: "w" });
-  const next = spawn(process.execPath, [path.join(ROOT, "node_modules", "next", "dist", "bin", "next"), "dev", "--port", String(APP_PORT)], {
-    cwd: APP_DIR,
-    env,
-    stdio: ["ignore", "pipe", "pipe"],
-  });
-  children.push(next);
-  next.stdout.on("data", (d) => (out.write(d), process.stdout.write(d)));
-  next.stderr.on("data", (d) => (out.write(d), process.stderr.write(d)));
-  next.on("exit", (code) => !stopping && (log(`next dev exited (${code})`), stop(1)));
+  const next = startNext("app", APP_DIR, APP_PORT, LOG);
   // Global teardown stops these if Playwright's own shutdown missed them.
-  writeFileSync(PIDS, JSON.stringify([process.pid, db.pid, next.pid]));
+  writeFileSync(PIDS, JSON.stringify([process.pid, db.pid, api.pid, next.pid]));
 }
 
 main().catch((err) => {

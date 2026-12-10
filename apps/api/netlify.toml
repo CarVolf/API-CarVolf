@@ -1,0 +1,43 @@
+# Netlify config for the API app (apps/api), a package in the BMS-CarVolf pnpm monorepo.
+# Deploy it as TWO Netlify sites from this same config, one per surface:
+#   garage API   APP_SURFACE=garage   BETTER_AUTH_URL = the garage web app's origin (https://garage.carvolf.com)
+#   console API  APP_SURFACE=console  BETTER_AUTH_URL = the console web app's origin
+# Each site uses the SAME BETTER_AUTH_SECRET, DATABASE_URL, LINK_SIGNING_SECRET, etc. as the web
+# deployment it serves: browsers reach it through that web app's /api/* forwarding (API_ORIGIN in
+# apps/garage/next.config.ts), so sessions, cookies and auth callbacks belong to the web origin.
+#
+# Site settings in the Netlify UI:
+#   Base directory      (empty: the repo root, so pnpm installs the whole workspace)
+#   Package directory   apps/api         (Netlify reads this file from here)
+#   Functions region    Singapore (ap-southeast-1), next to the Neon database
+#
+# Variables in [build.environment] reach the BUILD only. Set every runtime variable (DATABASE_URL,
+# BETTER_AUTH_*, APP_SURFACE, MOBILE_API_ENABLED / CONSOLE_API_ENABLED, CRON_SECRET, BACKUP_*,
+# GOOGLE_OAUTH_*, BLOB_READ_WRITE_TOKEN, SENTRY_*) in Site configuration → Environment variables,
+# with "Functions" in its scopes. See .env.example.
+#
+# Not handled yet (see the plan's later phases):
+#   - Migrations stay with the garage web deploy (its vercel-build); this app never migrates.
+#   - Client IP: core reads x-forwarded-for unless VERCEL is set. Behind the web app's forwarding
+#     and Netlify, set the trusted client-IP header before production (rate limits key on it).
+#   - Crons: Netlify has no HTTP cron, and /api/cron/garage-backups may run 300 s, longer than a
+#     Netlify synchronous function. Until scheduled/background functions exist, the web app's
+#     Vercel crons keep calling /api/cron/* on the web host, which forwards here.
+
+[build]
+  command = "pnpm turbo run build --filter=api-carvolf"
+  publish = "apps/api/.next"
+  ignore = """
+    VERCEL_ENV="$( [ "$CONTEXT" = production ] && echo production || echo preview )" \
+    VERCEL_GIT_COMMIT_REF="$BRANCH" \
+    VERCEL_GIT_COMMIT_SHA="$COMMIT_REF" \
+    VERCEL_GIT_PREVIOUS_SHA="$CACHED_COMMIT_REF" \
+    sh apps/api/scripts/ignore-build.sh
+  """
+
+[build.environment]
+  # Matches .nvmrc.
+  NODE_VERSION = "24"
+  NEXT_TELEMETRY_DISABLED = "1"
+
+# Netlify detects Next.js and installs its runtime on its own. Security headers come from next.config.ts.

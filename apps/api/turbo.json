@@ -1,0 +1,10 @@
+{
+  "$schema": "https://turborepo.com/schema.json",
+  "extends": ["//"],
+  "tasks": {
+    // Same as apps/garage: app tests need a migrated Postgres, which hosted CI builds don't provide. GitHub Actions runs them.
+    "test": {
+      "tags": ["!ci"]
+    }
+  }
+}

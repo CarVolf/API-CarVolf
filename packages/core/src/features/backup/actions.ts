@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { and, eq } from "drizzle-orm";
 import { z } from "zod";
 import { garageBackup, garageBackupConnection, garageSetting } from "@bms-carvolf/database/schema";
-import { backupsEnabled, googleDriveEnabled } from "../../env";
+import { appOrigin, backupsEnabled, googleDriveEnabled } from "../../env";
 import { db } from "../../server/db";
 import { auth } from "../../server/auth/auth";
 import { assertCan, ForbiddenError, type GarageContext } from "../../server/auth/session";
@@ -85,8 +85,8 @@ export async function connectGoogleDrive(): Promise<ActionResult> {
   const ctx = await guard("settings");
   if (failed(ctx)) return ctx;
   if (!googleDriveEnabled()) return { ok: false, message: "Google Drive isn't set up on this server yet. Ask CarVolf support." };
-  const h = await headers();
-  const origin = `${h.get("x-forwarded-proto") ?? "https"}://${h.get("host")}`;
+  // The callback (apps/api) builds the same redirect URI from appOrigin(); Google requires an exact match.
+  const origin = appOrigin();
   const state = makeState(ctx.garage.id, ctx.user.id);
   (await cookies()).set(DRIVE_STATE_COOKIE, state, { httpOnly: true, secure: origin.startsWith("https://"), sameSite: "lax", path: "/api/backup/google", maxAge: 600 });
   redirect(authUrl(origin, state));

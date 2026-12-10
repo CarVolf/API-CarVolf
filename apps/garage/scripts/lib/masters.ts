@@ -4,6 +4,7 @@
  * scripts/bootstrap-production.ts (first production setup). Contains no demo data.
  */
 import { readFileSync } from "node:fs";
+import path from "node:path";
 import { and, eq } from "drizzle-orm";
 import type { Db } from "@bms-carvolf/core/server/db";
 import * as s from "@bms-carvolf/database/schema";
@@ -47,7 +48,9 @@ function toMinutes(time: string): number {
   return 60;
 }
 
-export const loadSeedFile = <T,>(file: string): T => JSON.parse(readFileSync(`src/server/db/seed/data/${file}`, "utf8")) as T;
+// The seed data moved with the server code to packages/core. Scripts run from apps/garage, as before.
+const SEED_DATA = path.resolve(process.cwd(), "../../packages/core/src/server/db/seed/data");
+export const loadSeedFile = <T,>(file: string): T => JSON.parse(readFileSync(path.join(SEED_DATA, file), "utf8")) as T;
 
 export async function loadMasters(db: Db): Promise<void> {
   // ---------- Locations ----------
