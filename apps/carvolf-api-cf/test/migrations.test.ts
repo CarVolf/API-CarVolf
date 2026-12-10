@@ -1,0 +1,74 @@
+import { execFileSync } from "node:child_process";
+import { readFileSync, readdirSync } from "node:fs";
+import path from "node:path";
+import { DatabaseSync } from "node:sqlite";
+import { beforeEach, describe, expect, it } from "vitest";
+
+/*
+ * Applies migrations/*.sql to a real SQLite (D1 is SQLite) and checks that the Postgres rules we
+ * ported still hold: CHECK constraints, partial and expression unique indexes, epoch-ms defaults.
+ */
+const appDir = path.resolve(import.meta.dirname, "..");
+const migrationsDir = path.join(appDir, "migrations");
+
+function migrate(): DatabaseSync {
+  const db = new DatabaseSync(":memory:");
+  db.exec("PRAGMA foreign_keys = ON");
+  for (const f of readdirSync(migrationsDir).filter((f) => f.endsWith(".sql")).sort()) {
+    for (const stmt of readFileSync(path.join(migrationsDir, f), "utf8").split("--> statement-breakpoint")) {
+      if (stmt.trim()) db.exec(stmt);
+    }
+  }
+  return db;
+}
+
+describe("D1 schema", () => {
+  it("is generated from the current packages/database schema", () => {
+    expect(() => execFileSync("node", ["scripts/sync-schema.mjs", "--check"], { cwd: appDir, stdio: "pipe" })).not.toThrow();
+  });
+
+  describe("migrations", () => {
+    let db: DatabaseSync;
+    const garageId = "0193e0a0-0000-7000-8000-000000000001";
+
+    beforeEach(() => {
+      db = migrate();
+      db.prepare("insert into garage (id, code, name) values (?, ?, ?)").run(garageId, "G1", "Test Garage");
+    });
+
+    it("creates every table in the Postgres schema", () => {
+      const { n } = db.prepare("select count(*) as n from sqlite_master where type = 'table' and name not like 'sqlite_%'").get() as { n: number };
+      expect(n).toBe(96);
+    });
+
+    it("fills created_at with epoch milliseconds", () => {
+      const row = db.prepare("select created_at from garage where id = ?").get(garageId) as { created_at: number };
+      expect(Math.abs(row.created_at - Date.now())).toBeLessThan(60_000);
+    });
+
+    it("rejects a brand colour that isn't #RRGGBB", () => {
+      db.prepare("update garage set brand_color = '#1A2b3C' where id = ?").run(garageId);
+      expect(() => db.prepare("update garage set brand_color = 'red' where id = ?").run(garageId)).toThrow(/CHECK/);
+      expect(() => db.prepare("update garage set brand_color = '#1A2B3CD' where id = ?").run(garageId)).toThrow(/CHECK/);
+    });
+
+    it("allows one primary branch per garage, ignoring archived ones", () => {
+      const add = db.prepare("insert into branch (id, garage_id, code, name, is_primary, deleted_at) values (?, ?, ?, ?, ?, ?)");
+      add.run("b1", garageId, "B1", "Main", 1, null);
+      expect(() => add.run("b2", garageId, "B2", "Second", 1, null)).toThrow(/UNIQUE/);
+      add.run("b3", garageId, "B3", "Old main", 1, Date.now());
+    });
+
+    it("keeps supplier names unique per garage regardless of case", () => {
+      const add = db.prepare("insert into supplier (id, garage_id, name) values (?, ?, ?)");
+      add.run("s1", garageId, "Bosch");
+      expect(() => add.run("s2", garageId, "BOSCH")).toThrow(/UNIQUE/);
+    });
+
+    it("enforces foreign keys", () => {
+      expect(() =>
+        db.prepare("insert into branch (id, garage_id, code, name) values (?, ?, ?, ?)").run("bx", "missing", "BX", "Nowhere"),
+      ).toThrow(/FOREIGN KEY/);
+    });
+  });
+});

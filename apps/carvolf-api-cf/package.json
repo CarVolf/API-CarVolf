@@ -1,0 +1,31 @@
+{
+  "name": "carvolf-api-cf",
+  "version": "0.1.0",
+  "private": true,
+  "description": "CarVolf API on Cloudflare Workers with a D1 (SQLite) database. The D1 schema is generated from @bms-carvolf/database (scripts/sync-schema.mjs).",
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev --port 6004",
+    "db:sync": "node scripts/sync-schema.mjs",
+    "db:generate": "node scripts/sync-schema.mjs && drizzle-kit generate",
+    "db:migrate:local": "wrangler d1 migrations apply carvolf --local",
+    "db:migrate:remote": "wrangler d1 migrations apply carvolf --remote",
+    "deploy": "wrangler deploy",
+    "cf-typegen": "wrangler types",
+    "typecheck": "tsc --noEmit",
+    "lint": "node scripts/sync-schema.mjs --check",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "drizzle-orm": "^0.45.4",
+    "hono": "^5.0.0"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261208.1",
+    "@types/node": "^24.19.2",
+    "drizzle-kit": "^0.31.11",
+    "typescript": "^5.9.3",
+    "vitest": "^5.1.0",
+    "wrangler": "^4.172.1"
+  }
+}

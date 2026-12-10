@@ -1,0 +1,21 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "carvolf-api",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  // Buffer (bytea → BLOB columns) and node:crypto-style APIs.
+  "compatibility_flags": ["nodejs_compat"],
+  "observability": { "enabled": true },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "carvolf",
+      // Placeholder. A person runs `wrangler d1 create carvolf` once and pastes the id here.
+      "database_id": "00000000-0000-0000-0000-000000000000",
+      "migrations_dir": "migrations"
+    }
+  ],
+  "vars": {
+    "APP_ENV": "development"
+  }
+}
