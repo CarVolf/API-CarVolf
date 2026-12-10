@@ -15,6 +15,7 @@ here touches it.
 | `src/db/pg-shim.ts` | Maps the `drizzle-orm/pg-core` names onto SQLite types. |
 | `src/db/schema/*` | **Generated.** Do not edit. |
 | `scripts/sync-schema.mjs` | Generates `src/db/schema` from `packages/database/src/schema`. |
+| `scripts/classify-transactions.mjs` | Lists core's transactions by D1 port bucket (ADR 0002). |
 | `migrations/` | D1 SQL migrations (drizzle-kit), applied by wrangler. |
 | `wrangler.jsonc` | Worker and D1 binding config. |
 
@@ -38,7 +39,7 @@ on any Postgres-only construct it has no rewrite for, so a new pg feature cannot
 | `boolean` | INTEGER 0/1 | Read as boolean. |
 | `jsonb`, `text[]` | TEXT (JSON) | `->>` still works in SQL. No GIN indexes. |
 | `smallint`/`integer`/`bigint` | INTEGER | Money in paise fits in 2^53. |
-| `numeric(14,3)` | NUMERIC | Read as string, like pg. **Precision is not enforced.** |
+| `numeric(14,3)` | INTEGER thousandths | Read and written as decimal strings ("1.5"). SQLite NUMERIC would store REAL. In raw SQL, compare in thousandths. |
 | `bytea` | BLOB | |
 | `pgEnum` | TEXT | **The database doesn't reject unknown values.** Only Drizzle types and Zod do. |
 | `~` regex CHECK | `GLOB` | Hex colour check only. |
@@ -61,11 +62,12 @@ pnpm --filter carvolf-api-cf test
 
 ## Before this can replace the Postgres API
 
+The full plan is `docs/architecture/adr/0002-d1-port-plan.md`. In short:
+
 - **Transactions.** D1 has no interactive transactions and no `SELECT ... FOR UPDATE`.
-  `packages/core` uses `db.transaction` 179 times and row locks 62 times, mostly for stock, money
-  and document numbering. Each one has to be rewritten as a single `db.batch([...])` with
-  conditional writes (`UPDATE ... WHERE stock >= n`) and checked by row counts. This is the bulk of
-  the work, and it is correctness-critical.
+  `packages/core` has 178 transactions, and 115 of them reach a row lock, an advisory lock, stock or
+  numbering. The plan is to serialise each garage's writes in a Durable Object and commit one
+  guarded `db.batch([...])`. Run `node scripts/classify-transactions.mjs` for the current list.
 - **Auth.** Better Auth needs a D1 adapter and the session tables here. No route may read garage data
   until auth and `garageId` scoping are in place.
 - **Reference data.** The seed migrations in `packages/database/drizzle` (facilities, fuel and

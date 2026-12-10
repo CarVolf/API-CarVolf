@@ -1,7 +1,7 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "f9fdab7e-4345-4267-a733-32f126e0ca85",
+  "id": "e37e4e59-b12d-46d6-9b87-84ee467f6715",
   "prevId": "00000000-0000-0000-0000-000000000000",
   "tables": {
     "account": {
@@ -2199,7 +2199,7 @@
         },
         "quantity": {
           "name": "quantity",
-          "type": "numeric",
+          "type": "integer",
           "primaryKey": false,
           "notNull": true,
           "autoincrement": false,
@@ -6808,7 +6808,7 @@
         },
         "quantity": {
           "name": "quantity",
-          "type": "numeric",
+          "type": "integer",
           "primaryKey": false,
           "notNull": true,
           "autoincrement": false,
@@ -8890,7 +8890,7 @@
         },
         "reserved_quantity": {
           "name": "reserved_quantity",
-          "type": "numeric",
+          "type": "integer",
           "primaryKey": false,
           "notNull": true,
           "autoincrement": false,
@@ -8933,7 +8933,7 @@
         },
         "quantity": {
           "name": "quantity",
-          "type": "numeric",
+          "type": "integer",
           "primaryKey": false,
           "notNull": true,
           "autoincrement": false,
@@ -9545,7 +9545,7 @@
         },
         "quantity": {
           "name": "quantity",
-          "type": "numeric",
+          "type": "integer",
           "primaryKey": false,
           "notNull": true,
           "autoincrement": false,
@@ -9809,14 +9809,14 @@
         },
         "reorder_level": {
           "name": "reorder_level",
-          "type": "numeric",
+          "type": "integer",
           "primaryKey": false,
           "notNull": false,
           "autoincrement": false
         },
         "max_level": {
           "name": "max_level",
-          "type": "numeric",
+          "type": "integer",
           "primaryKey": false,
           "notNull": false,
           "autoincrement": false
@@ -10359,14 +10359,14 @@
         },
         "quantity_ordered": {
           "name": "quantity_ordered",
-          "type": "numeric",
+          "type": "integer",
           "primaryKey": false,
           "notNull": true,
           "autoincrement": false
         },
         "quantity_received": {
           "name": "quantity_received",
-          "type": "numeric",
+          "type": "integer",
           "primaryKey": false,
           "notNull": true,
           "autoincrement": false,
@@ -10468,7 +10468,7 @@
         },
         "on_hand": {
           "name": "on_hand",
-          "type": "numeric",
+          "type": "integer",
           "primaryKey": false,
           "notNull": true,
           "autoincrement": false,
@@ -10476,7 +10476,7 @@
         },
         "reserved": {
           "name": "reserved",
-          "type": "numeric",
+          "type": "integer",
           "primaryKey": false,
           "notNull": true,
           "autoincrement": false,
@@ -10606,7 +10606,7 @@
         },
         "quantity": {
           "name": "quantity",
-          "type": "numeric",
+          "type": "integer",
           "primaryKey": false,
           "notNull": true,
           "autoincrement": false
@@ -11447,7 +11447,7 @@
         },
         "quantity": {
           "name": "quantity",
-          "type": "numeric",
+          "type": "integer",
           "primaryKey": false,
           "notNull": true,
           "autoincrement": false,

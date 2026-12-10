@@ -65,6 +65,15 @@ describe("D1 schema", () => {
       expect(() => add.run("s2", garageId, "BOSCH")).toThrow(/UNIQUE/);
     });
 
+    it("stores quantities as integer thousandths", () => {
+      db.prepare("insert into branch (id, garage_id, code, name) values ('b1', ?, 'B1', 'Main')").run(garageId);
+      db.prepare("insert into part (id, garage_id, name, part_number, selling_price) values ('p1', ?, 'Oil Filter (Swift)', 'OF-SW', 45000)").run(garageId);
+      db.prepare("insert into stock_level (garage_id, part_id, branch_id, on_hand) values (?, 'p1', 'b1', 1500)").run(garageId);
+      const row = db.prepare("select on_hand, typeof(on_hand) as t, reserved from stock_level").get() as { on_hand: number; t: string; reserved: number };
+      expect(row).toEqual({ on_hand: 1500, t: "integer", reserved: 0 });
+      expect(() => db.prepare("update stock_level set reserved = -1").run()).toThrow(/CHECK/);
+    });
+
     it("enforces foreign keys", () => {
       expect(() =>
         db.prepare("insert into branch (id, garage_id, code, name) values (?, ?, ?, ?)").run("bx", "missing", "BX", "Nowhere"),

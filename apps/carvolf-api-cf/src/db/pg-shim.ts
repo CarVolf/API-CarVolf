@@ -9,15 +9,15 @@
  *   boolean                → INTEGER 0/1, read as boolean
  *   jsonb, text[]          → TEXT holding JSON
  *   smallint/integer/bigint→ INTEGER (money in paise fits easily in 2^53)
- *   numeric(p, s)          → NUMERIC, read as string (same as pg); precision is not enforced
+ *   numeric(14, 3)         → INTEGER thousandths, read as a decimal string (see milliQuantity)
  *   bytea                  → BLOB
  *   pgEnum                 → TEXT; values are checked by Drizzle's types, not by the database
  */
 import { sql } from "drizzle-orm";
 import {
   blob,
+  customType,
   integer as sqliteInteger,
-  numeric as sqliteNumeric,
   sqliteTable,
   text as sqliteText,
   type AnySQLiteColumn,
@@ -78,10 +78,38 @@ export function date(...args: Named<{ mode?: "string" }>) {
   return text(name);
 }
 
-/** pg numeric(precision, scale) → NUMERIC affinity, read as string like pg. */
+/*
+ * pg numeric(14, 3) quantities → INTEGER thousandths, read and written as decimal strings ("1.5").
+ * Not SQLite NUMERIC: that stores "1.500" as REAL 1.5, and SQL arithmetic on it is floating point
+ * (0.1 * 3 - 0.3 = 5.5e-17 on D1). In raw SQL, these columns hold thousandths: compare against
+ * thousandths and keep CHECKs to comparisons between quantity columns or against 0.
+ */
+const QTY_SCALE = 1000;
+function qtyToMilli(value: string | number): number {
+  const s = String(value).trim();
+  if (!/^-?\d+(\.\d{1,3})?$/.test(s)) throw new RangeError(`Not a quantity: ${value}`);
+  const [whole, frac = ""] = s.replace("-", "").split(".");
+  const milli = Number(whole) * QTY_SCALE + Number(frac.padEnd(3, "0"));
+  return s.startsWith("-") ? -milli : milli;
+}
+function qtyFromMilli(milli: number): string {
+  const sign = milli < 0 ? "-" : "";
+  const abs = Math.abs(milli);
+  const frac = String(abs % QTY_SCALE).padStart(3, "0").replace(/0+$/, "");
+  return `${sign}${Math.floor(abs / QTY_SCALE)}${frac ? `.${frac}` : ""}`;
+}
+const milliQuantity = customType<{ data: string; driverData: number }>({
+  dataType: () => "integer",
+  toDriver: qtyToMilli,
+  fromDriver: (v) => qtyFromMilli(Number(v)),
+});
+export const quantityCodec = { toMilli: qtyToMilli, fromMilli: qtyFromMilli };
+
+/** pg numeric(14, 3) → INTEGER thousandths (see milliQuantity). Only scale 3 exists in the schema. */
 export function numeric(...args: Named<{ precision?: number; scale?: number }>) {
-  const { name } = split(args);
-  return name ? sqliteNumeric(name) : sqliteNumeric();
+  const { name, opts } = split(args);
+  if (opts?.scale !== undefined && opts.scale !== 3) throw new Error(`numeric scale ${opts.scale} has no D1 mapping; only scale 3 does.`);
+  return name ? milliQuantity(name) : milliQuantity();
 }
 
 /** pg bytea customType → BLOB holding a Buffer (Workers: needs nodejs_compat). */
