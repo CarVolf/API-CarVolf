@@ -17,12 +17,13 @@ existing integration tests prove nothing changed. On D1, serialise each garage's
 Durable Object and commit each unit of work as one guarded `batch()`. Don't fork the business
 logic into the Worker.
 
-Read §9 before approving. The port is roughly 4–5 times the work of keeping Postgres behind
+Read §9 before approving. The port is roughly 5 times the work of keeping Postgres behind
 Hyperdrive, and the extra work buys no feature.
 
 ## 1. What D1 can't do that the code relies on
 
-Measured in `packages/core/src` on 2026-12-10:
+Measured on 2026-12-10. The first column is `packages/core/src`; the console app's own copied code is
+counted separately in the last row.
 
 | Blocker | Measured | Where it matters |
 |---|---|---|
@@ -33,6 +34,8 @@ Measured in `packages/core/src` on 2026-12-10:
 | Postgres-only SQL | `ilike(` 84, `::` casts 182, `now()` 117, `at time zone` 26, `date_trunc` 7, `to_char` 5, `hashtext` 8 | Queries, reports, IST day boundaries |
 | Next.js runtime | 29 files import `next/*`; 60 `"use server"` files | Sessions, cache tags, rate limit, email-after-response |
 | Node-only packages | `pg`, `@vercel/blob`, `sharp`, `@sentry/nextjs` | DB client, uploads, image resize, errors |
+| Raw SQL results | 252 typed `sql<T>` selects (23 `boolean`, 5 `Date`, the rest numbers and strings, some over quantity columns); 8 use `.mapWith` | On D1 these return raw stored values: thousandths, 0/1, epoch ms (§5) |
+| Outside core | `apps/volfconsole/src`: 39 transactions, 29 row locks, 2 advisory locks, 24 `ilike`; `apps/carvolf-api/src`: 2 transactions; `apps/garage/src`: none | The console's copied platform code (ADR 0001) is in the same position as core |
 
 Already portable, so not counted as work: `count(*) filter (where …)` (SQLite 3.30+),
 `onConflictDoNothing` / `onConflictDoUpdate`, `.returning()`, partial and expression indexes,
@@ -66,6 +69,10 @@ compiler and follows each transaction's helper calls transitively. The full list
 
 What the 115 reach (they overlap): row lock 102, numbering 25, stock 21, advisory lock 20, snapshot 1.
 
+The 39 transactions in `apps/volfconsole/src` are not in these buckets. The classifier only reads
+core. Either move that code into core first (ADR 0001 already plans to remove the copies), or
+classify it separately. The estimates in §7 assume it moves.
+
 The classifier is a heuristic. Same-named functions merge, and calls made through an object
 (`a.b()`) aren't followed. Each row is reviewed by hand when it is converted, not before.
 
@@ -97,6 +104,12 @@ runForPlatform<T>(key: string, fn: (u: UnitOfWork) => Promise<T>): Promise<T>;
 | `guard` | `SELECT` check at commit; throw → rollback | Trigger `RAISE(ABORT, reason)` inside the batch |
 | Commit | End of the transaction callback | One `db.batch([...stmts, ...guards])` |
 
+**Where guards live.** On Postgres a guard is a `SELECT` checked at commit, and it needs no schema.
+On D1 it needs one table (`_guard`) and a trigger that calls `RAISE(ABORT, new.reason)`. Both are
+added as a D1-only custom migration (`drizzle-kit generate --custom`) in
+`apps/carvolf-api-cf/migrations`. They aren't in `packages/database`, so the schema drift check
+doesn't cover them, so a test in `apps/carvolf-api-cf` will assert that they exist.
+
 Staged writes are deferred on Postgres too. Code that reads its own staged writes then fails on
 Postgres, where the integration tests run, instead of silently misbehaving on D1.
 
@@ -121,6 +134,12 @@ Postgres, where the integration tests run, instead of silently misbehaving on D1
   A writer that bypasses the DO breaks every guarantee. Guards (§4) are the backstop:
   - each stock and sequence update carries the value it read, as `WHERE on_hand = :seen`;
   - a guard aborts the batch when that row changed.
+- **Lock order.** A unit of work takes at most one platform lock and one garage lock, in that
+  order: platform first, then garage. It never takes them the other way round and never takes two
+  garage locks. A DO that holds its mutex never calls a DO that comes earlier in that order. Work
+  that touches several garages, such as plan changes applied to every garage on the plan, runs one
+  unit per garage, queued, without holding the platform lock across them. The same order applies
+  to the Postgres advisory locks in phases 1–2.
 - **Reads that don't decide a write** (lists, details, reports) go straight to D1 from the Worker,
   with no DO hop.
 - **Placement:** set the D1 location hint and the DO location hint to `apac`. Most traffic is in
@@ -193,6 +212,7 @@ for the backend in use, so the same query text runs on both:
 
 | Need | Postgres | D1 |
 |---|---|---|
+| Decoding `sql<T>` results | Driver returns pg types | Raw values: thousandths, 0/1, epoch ms. Add `.mapWith(column)` (or a `decode` helper in the dialect module) to every `sql<T>` over a quantity, boolean or timestamp column. `apps/carvolf-api-cf/test/d1.test.ts` shows both the bug and the fix. |
 | Case-insensitive search | `ilike` | `like` (ASCII case-insensitive; names are mostly ASCII) |
 | Now | `now()` | `NOW_MS` |
 | IST day start | `date_trunc('day', now() at time zone 'Asia/Kolkata') …` | `unixepoch(date('now', '+330 minutes')) * 1000 - 19800000` (IST is fixed at +05:30) |
@@ -230,12 +250,18 @@ Estimates are engineer-weeks for one engineer who knows the codebase. Each phase
 | Phase | Work | Exit criterion | Weeks |
 |---|---|---|---|
 | 0. Spikes | Bundle one real core service (`adjustStock`) into the Worker with the schema alias; Better Auth on D1; `GarageWriter` mutex under parallel load; backup-read time on the largest garage | All four work, or this ADR is revised | 1–1.5 |
-| 1. Foundations, on Postgres | `UnitOfWork`, `runForGarage`/`runForPlatform` (advisory lock implementation), the dialect module, guard errors mapped to the existing `StockError` and similar, an outbox for after-commit effects | Integration tests green; no behaviour change | 2–3 |
-| 2. Convert transactions, on Postgres | A1/A2 (21), then B (42), then C (115) by feature: stock and numbering first, then job sheets, invoices and payments, delivery, attendance, platform | `db.transaction` count 0 outside `UnitOfWork`; tests green after each feature | 6–9 |
+| 1. Foundations, on Postgres | `UnitOfWork`, `runForGarage`/`runForPlatform` (advisory lock implementation), the dialect module with `decode`, guard errors mapped to the existing `StockError` and similar, an outbox for after-commit effects, lock-wait logging | Integration tests green; lock waits measured in production | 2–3 |
+| 2. Convert transactions, on Postgres | Move the console's copied platform code into core (39 transactions). Then A1/A2 (21), B (42) and C (115) by feature: stock and numbering first, then job sheets, invoices and payments, delivery, attendance, platform. Add `.mapWith` to the 252 `sql<T>` selects as they are touched. | `db.transaction` count 0 outside `UnitOfWork` in core and the apps; tests green after each feature | 7.5–11 |
 | 3. Worker runtime | D1 `UnitOfWork`, the DOs, auth, R2, Images, Sentry, cache-tag port, the API routes on Hono | Mobile v1 endpoints answer on local D1 | 2–3 |
 | 4. Parity | Run core's integration suite against Miniflare D1 as well as Postgres; concurrency tests for stock, numbering and invoices; load test one busy garage | Same results on both; no lost updates under parallel load | 2 |
 | 5. Data move and cutover | Neon → D1 export and import script (quantities to thousandths, timestamps to ms, bytea to R2); seed data; row-count and checksum comparison; reverse D1 → Neon script; staged cutover | Dry run on a Neon branch copy matches; rollback rehearsed | 1.5–2 |
-| **Total** | | | **14.5–20.5** |
+| **Total** | | | **16–22.5** |
+
+**Phases 1 and 2 change production behaviour in one way.** The garage-wide advisory lock
+serialises every write in a garage, where today only writes to the same rows wait on each other.
+Ordinary actions take milliseconds, so this shouldn't be noticeable. A long import or restore,
+however, would block every other write in that garage until it finishes. Phase 1 logs lock-wait
+time in production. Long jobs move to queued units before the lock is widened to them.
 
 Phases 1 and 2 improve the code on Postgres whether or not the D1 cutover happens: explicit
 units of work, deferred side effects and guards. If the plan stops after phase 2, nothing is
@@ -254,7 +280,7 @@ wasted.
   - Rehearse the reverse script in phase 5. Without it, there is no rollback.
 - **Monitoring:**
   - D1 query duration and rows read (D1 analytics);
-  - DO mutex wait time per garage, logged;
+  - lock wait time per garage: the DO mutex on D1, the advisory lock on Postgres from phase 1;
   - guard aborts by reason (`stale_read`, `stock_changed`, `sequence_moved`), as a counter. Any
     nonzero rate means a writer is bypassing the DO;
   - batch failures;
@@ -265,11 +291,11 @@ wasted.
 | | D1 port (this plan) | Keep Neon, Workers + Hyperdrive |
 |---|---|---|
 | Schema | Generated copy, quantities and enums enforced less strictly (README) | Unchanged |
-| Business logic | 178 transactions restructured | Unchanged |
+| Business logic | 178 core + 39 console transactions restructured; 252 raw selects decoded | Unchanged |
 | Postgres-only SQL | Dialect module and tests | Unchanged |
 | Runtime (Next plumbing, Blob, sharp, Sentry) | Needed | Needed; same work as phase 3 minus the DOs |
 | Data migration | Needed, with a reverse script | None |
-| Estimate | 14.5–20.5 weeks | 3–4.5 weeks (phases 0, 3 and 4, slimmed) |
+| Estimate | 16–22.5 weeks | 3–4.5 weeks (phases 0, 3 and 4, slimmed) |
 | Limits | 10 GB per database; one writer per database | Neon plan limits; compute 0.25 CU on Free today |
 
 What D1 gives in exchange:
@@ -282,8 +308,9 @@ also removes it.
 
 ## 10. Open questions
 
-1. **Production database size and largest tables.** This was not measured: the read-only query was
-   not run in this session. If production is near 10 GB, or `garage_backup` holds most of it, the
+1. **Production database size and largest tables.** This was not measured. Run this in the Neon
+   console on `lucky-thunder-34174084`, branch `production`:
+   `select pg_size_pretty(pg_database_size(current_database())), relname, pg_size_pretty(pg_total_relation_size(relid)) from pg_stat_user_tables order by pg_total_relation_size(relid) desc limit 10;` If production is near 10 GB, or `garage_backup` holds most of it, the
    plan changes: either move backups to R2 first, or use one D1 database per garage.
 2. **Import sizes.** What is the largest inventory or master import? It decides whether §4.5 needs
    resumable jobs.
