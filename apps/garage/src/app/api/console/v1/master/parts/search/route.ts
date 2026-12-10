@@ -10,7 +10,10 @@ const schema = masterSearch(["categories", "brands", "inventory"] as const);
 
 const rupees = (paise: number | null) => (paise == null ? null : `MRP ₹${(paise / 100).toLocaleString("en-IN", { maximumFractionDigits: 2 })}`);
 
-/** POST /api/console/v1/master/parts/search: part categories, part brands, or the inventory master. */
+/**
+ * POST /api/console/v1/master/parts/search: part categories, part brands, or the inventory master. Category and brand
+ * rows carry `values` for the app's edit forms (the tax rate as the form sends it, a string of basis points).
+ */
 export const POST = consoleRoute({ area: "parts_master", read: true }, async (request) => {
   const parsed = schema.safeParse(await readJson(request));
   if (!parsed.success) throw new ApiError(422, "validation_failed", "Check the filters.", fieldErrorsFrom(parsed.error));
@@ -21,11 +24,11 @@ export const POST = consoleRoute({ area: "parts_master", read: true }, async (re
   if (f.kind === "categories") {
     const r = await listPartCategories(params);
     total = r.total;
-    items = r.rows.map((c) => ({ id: c.id, name: c.name, detail: line(c.hsnCode && `HSN ${c.hsnCode}`, c.defaultTaxRate != null && `GST ${formatRate(c.defaultTaxRate)}`), meta: counts([c.parts, "part"]), status: null }));
+    items = r.rows.map((c) => ({ id: c.id, name: c.name, detail: line(c.hsnCode && `HSN ${c.hsnCode}`, c.defaultTaxRate != null && `GST ${formatRate(c.defaultTaxRate)}`), meta: counts([c.parts, "part"]), status: null, values: { name: c.name, hsnCode: c.hsnCode, defaultTaxRate: c.defaultTaxRate == null ? null : String(c.defaultTaxRate) } }));
   } else if (f.kind === "brands") {
     const r = await listPartBrands(params);
     total = r.total;
-    items = r.rows.map((b) => ({ id: b.id, name: b.name, detail: b.isOem ? "OEM" : "Aftermarket", meta: counts([b.parts, "part"]), status: null }));
+    items = r.rows.map((b) => ({ id: b.id, name: b.name, detail: b.isOem ? "OEM" : "Aftermarket", meta: counts([b.parts, "part"]), status: null, values: { name: b.name, isOem: b.isOem } }));
   } else {
     const r = await listInventoryItems(params);
     total = r.total;

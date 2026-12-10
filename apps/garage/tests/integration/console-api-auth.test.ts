@@ -430,6 +430,77 @@ describe.skipIf(!url)("console app API: two-step sign-in and first reads (integr
     }
   });
 
+  it("adds, edits and deletes part categories and brands through the web's actions; deletes are Super Admin only", async () => {
+    const categories = (await import("@/app/api/console/v1/master/parts/categories/route")) as unknown as Record<string, Handler>;
+    const category = (await import("@/app/api/console/v1/master/parts/categories/[id]/route")) as unknown as Record<string, Handler>;
+    const brands = (await import("@/app/api/console/v1/master/parts/brands/route")) as unknown as Record<string, Handler>;
+    const brand = (await import("@/app/api/console/v1/master/parts/brands/[id]/route")) as unknown as Record<string, Handler>;
+    const search = (await import("@/app/api/console/v1/master/parts/search/route")).POST as Handler;
+    const challenge = await challengeOf();
+    const token = (await send(routes.totp, { path: "/auth/two-factor/totp", body: { challenge, code: totp(secret) } })).json.data!.token as string;
+    const C = "/master/parts/categories";
+    const B = "/master/parts/brands";
+    const at = (base: string, id: string, body?: unknown) => ({ path: `${base}/${id}`, token, params: { id }, body });
+    const partNumber = `TEST-PART-${stamp}`;
+    let categoryId = "";
+    let brandId = "";
+    try {
+      // Field errors come back under each field.
+      const bad = await send(categories.POST!, { path: C, token, body: { name: "", hsnCode: "12", defaultTaxRate: "1700" } });
+      expect(bad.status).toBe(422);
+      expect(Object.keys((bad.json.error as unknown as { fieldErrors: Record<string, string[]> }).fieldErrors)).toEqual(expect.arrayContaining(["name", "hsnCode", "defaultTaxRate"]));
+
+      const added = await send(categories.POST!, { path: C, token, body: { name: `Test Category ${stamp}`, hsnCode: "8708", defaultTaxRate: "1800" } });
+      expect(added.status, JSON.stringify(added.json)).toBe(201);
+      categoryId = (added.json.data as { id: string }).id;
+      expect((await send(categories.POST!, { path: C, token, body: { name: `Test Category ${stamp}`, hsnCode: "", defaultTaxRate: "" } })).status).not.toBe(201);
+      expect((await send(category.PUT!, at(C, categoryId, { name: `Test Filters ${stamp}`, hsnCode: "", defaultTaxRate: "2800" }))).status).toBe(200);
+
+      const addedBrand = await send(brands.POST!, { path: B, token, body: { name: `Test Brand ${stamp}`, isOem: false } });
+      expect(addedBrand.status, JSON.stringify(addedBrand.json)).toBe(201);
+      brandId = (addedBrand.json.data as { id: string }).id;
+      expect((await send(brand.PUT!, at(B, brandId, { name: `Test OEM ${stamp}`, isOem: true }))).status).toBe(200);
+
+      // The search gives the raw values an edit form needs, the tax rate as the form sends it.
+      const found = await send(search, { path: "/master/parts/search", token, body: { kind: "categories", q: `Test Filters ${stamp}` } });
+      expect(found.json.data!.items).toEqual([expect.objectContaining({ id: categoryId, values: { name: `Test Filters ${stamp}`, hsnCode: null, defaultTaxRate: "2800" } })]);
+      const foundBrand = await send(search, { path: "/master/parts/search", token, body: { kind: "brands", q: `Test OEM ${stamp}` } });
+      expect(foundBrand.json.data!.items).toEqual([expect.objectContaining({ id: brandId, values: { name: `Test OEM ${stamp}`, isOem: true } })]);
+
+      // An Admin with Parts adds and edits, but deleting is Super Admin only (the RBAC matrix).
+      await db.update(schema.platformAdmin).set({ role: "admin", areas: ["parts_master"] }).where(eq(schema.platformAdmin.userId, userId));
+      try {
+        expect((await send(brand.PUT!, at(B, brandId, { name: `Test OEM ${stamp}`, isOem: true }))).status).toBe(200);
+        expect((await send(brand.DELETE!, { ...at(B, brandId), method: "DELETE" })).status).toBe(403);
+        expect((await send(category.DELETE!, { ...at(C, categoryId), method: "DELETE" })).status).toBe(403);
+      } finally {
+        await db.update(schema.platformAdmin).set({ role: "super_admin", areas: [] }).where(eq(schema.platformAdmin.userId, userId));
+      }
+
+      // A garage's part uses both: refused with the action's reason. Force delete stays on the web.
+      await db.insert(schema.part).values({ garageId, partNumber, name: `Test Part ${stamp}`, sellingPrice: 0, categoryId, brandId });
+      const inUse = await send(category.DELETE!, { ...at(C, categoryId), method: "DELETE", body: { force: true } });
+      expect(inUse.status, JSON.stringify(inUse.json)).toBe(409);
+      expect(inUse.json.error?.message).toContain("so it stays");
+      expect((await send(brand.DELETE!, { ...at(B, brandId), method: "DELETE" })).status).toBe(409);
+      await db.delete(schema.part).where(eq(schema.part.partNumber, partNumber));
+
+      expect((await send(category.DELETE!, { ...at(C, categoryId), method: "DELETE" })).status).toBe(200);
+      expect((await send(category.DELETE!, { ...at(C, categoryId), method: "DELETE" })).status).toBe(409);
+      expect((await send(brand.DELETE!, { ...at(B, brandId), method: "DELETE" })).status).toBe(200);
+      expect((await send(category.PUT!, at(C, "not-a-category", {}))).status).toBe(404);
+      categoryId = "";
+      brandId = "";
+
+      const writes = (await events()).filter((e) => e.event === "console_api_write").map((e) => (e.detail as { route: string }).route);
+      expect(writes).toEqual(expect.arrayContaining(["/master/parts/categories", "/master/parts/categories/[id]", "/master/parts/brands", "/master/parts/brands/[id]"]));
+    } finally {
+      await db.delete(schema.part).where(eq(schema.part.partNumber, partNumber));
+      if (categoryId) await db.delete(schema.partCategoryMaster).where(eq(schema.partCategoryMaster.id, categoryId));
+      if (brandId) await db.delete(schema.partBrandMaster).where(eq(schema.partBrandMaster.id, brandId));
+    }
+  });
+
   it("switches a garage's features on, off and back to its plan; every garage only when asked outright", async () => {
     const one = (await import("@/app/api/console/v1/features/garages/[id]/route")).POST as Handler;
     const every = (await import("@/app/api/console/v1/features/route")).POST as Handler;
