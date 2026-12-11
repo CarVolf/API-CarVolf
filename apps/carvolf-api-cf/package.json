@@ -21,6 +21,7 @@
     "hono": "^5.0.0"
   },
   "devDependencies": {
+    "@bms-carvolf/core": "workspace:^",
     "@cloudflare/workers-types": "^5.20261208.1",
     "@types/node": "^24.19.2",
     "drizzle-kit": "^0.31.11",
