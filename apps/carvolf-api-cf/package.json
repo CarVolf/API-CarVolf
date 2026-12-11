@@ -15,7 +15,9 @@
     "typecheck": "tsc --noEmit",
     "lint": "node scripts/sync-schema.mjs --check",
     "test": "vitest run --exclude 'test/spikes.test.ts'",
-    "test:spikes": "vitest run test/spikes.test.ts"
+    "test:spikes": "vitest run test/spikes.test.ts",
+    "db:copy-reference": "tsx scripts/copy-from-postgres.ts",
+    "db:seed:local": "wrangler d1 execute carvolf --local --file seed/reference-data.sql"
   },
   "dependencies": {
     "drizzle-orm": "^0.45.4",
@@ -23,10 +25,14 @@
   },
   "devDependencies": {
     "@bms-carvolf/core": "workspace:^",
+    "@bms-carvolf/database": "workspace:^",
     "@cloudflare/workers-types": "^5.20261208.1",
     "@types/node": "^24.19.2",
+    "@types/pg": "^8.23.1",
     "better-auth": "1.7.22",
     "drizzle-kit": "^0.31.11",
+    "pg": "^8.23.1",
+    "tsx": "^4.23.15",
     "typescript": "^5.9.3",
     "vitest": "^5.1.0",
     "wrangler": "^4.172.1"

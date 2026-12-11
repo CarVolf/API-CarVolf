@@ -17,6 +17,8 @@ here touches it.
 | `scripts/sync-schema.mjs` | Generates `src/db/schema` from `packages/database/src/schema`. |
 | `scripts/classify-transactions.mjs` | Lists core's transactions by D1 port bucket (ADR 0002). |
 | `migrations/` | D1 SQL migrations (drizzle-kit), applied by wrangler. |
+| `seed/reference-data.sql` | **Generated.** Platform reference data for a fresh database, parents first (see Local database). |
+| `scripts/copy-from-postgres.ts` | Copies tables from Postgres into the local D1 through both schemas, and checks counts and checksums. |
 | `wrangler.jsonc` | Worker and D1 binding config. |
 | `spikes/`, `wrangler.spike-*.jsonc` | Phase 0 spike Workers (ADR 0002 §11). Local only; never deployed. |
 
@@ -55,12 +57,44 @@ pnpm --filter carvolf-api-cf test
 pnpm --filter carvolf-api-cf test:spikes   # phase 0 spikes (ADR 0002 §11); slower
 ```
 
-## First deploy (a person does this; it creates Cloudflare resources)
+## Local database
 
-1. Run `npx wrangler login`.
-2. Run `npx wrangler d1 create carvolf`, then paste the printed `database_id` into `wrangler.jsonc`.
-3. Run `pnpm --filter carvolf-api-cf db:migrate:remote`.
-4. Run `pnpm --filter carvolf-api-cf deploy`.
+The local D1 database is what `wrangler dev` uses. It lives in `.wrangler/state`, which git
+ignores, so it stays on this machine. It has the full schema (96 tables) and the platform
+reference data: 36 states and UTs, 228 cities, 4 plans, 36 makes, 261 models, 650 variants, 6
+service categories, 48 services, the parts taxonomy and 186 starter inventory items. It has no
+garages and no users.
+
+Build it from nothing:
+
+```bash
+pnpm --filter carvolf-api-cf db:migrate:local
+pnpm --filter carvolf-api-cf db:seed:local
+```
+
+`seed/reference-data.sql` is generated from the Postgres seed (`apps/garage/scripts/seed.ts`, with
+no demo users). When that data changes, rebuild the file:
+
+1. Seed an empty Postgres with `db:seed`, then run
+   `SOURCE_DATABASE_URL=… pnpm --filter carvolf-api-cf db:copy-reference --replace --export-sql seed/reference-data.sql`.
+2. The copier refuses a target that already has rows unless you pass `--replace`. It only writes to
+   the local D1.
+3. A test (`test/migrations.test.ts`) loads the file onto fresh migrations with foreign keys
+   enforced.
+
+## Hosting the database on Cloudflare (a person does this)
+
+This creates resources in your Cloudflare account, so run it yourself:
+
+1. `npx wrangler login`
+2. `npx wrangler d1 create carvolf --location apac`, then paste the printed `database_id` into
+   `wrangler.jsonc`.
+3. `pnpm --filter carvolf-api-cf db:migrate:remote`
+4. `npx wrangler d1 execute carvolf --remote --file seed/reference-data.sql`
+5. `pnpm --filter carvolf-api-cf deploy`, which serves only `/api/health` until auth exists (ADR 0002).
+
+Steps 3 and 4 were rehearsed on a throwaway local copy: 271 statements, then 1,619 rows. Garage
+data from Neon is a separate move (ADR 0002 phase 5), and the reference data here never includes it.
 
 ## Before this can replace the Postgres API
 

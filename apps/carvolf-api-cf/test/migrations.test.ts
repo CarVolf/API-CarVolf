@@ -74,6 +74,22 @@ describe("D1 schema", () => {
       expect(() => db.prepare("update stock_level set reserved = -1").run()).toThrow(/CHECK/);
     });
 
+    it("loads seed/reference-data.sql onto fresh migrations, with foreign keys on", () => {
+      const fresh = migrate();
+      const seedSql = readFileSync(path.join(appDir, "seed", "reference-data.sql"), "utf8");
+      fresh.exec(seedSql);
+      const count = (t: string) => (fresh.prepare(`select count(*) as n from ${t}`).get() as { n: number }).n;
+      expect({ state: count("state"), city: count("city"), plan: count("plan"), vehicle_variant: count("vehicle_variant"), inventory_master: count("inventory_master") }).toEqual({
+        state: 36,
+        city: 228,
+        plan: 4,
+        vehicle_variant: 650,
+        inventory_master: 186,
+      });
+      expect(fresh.prepare("pragma foreign_key_check").all()).toEqual([]);
+      expect(count("garage") + count("user")).toBe(0);
+    });
+
     it("enforces foreign keys", () => {
       expect(() =>
         db.prepare("insert into branch (id, garage_id, code, name) values (?, ?, ?, ?)").run("bx", "missing", "BX", "Nowhere"),
