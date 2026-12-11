@@ -20,6 +20,8 @@ import { NEW_TAB } from "@/lib/new-tab";
 import { cn } from "@bms-carvolf/ui/utils";
 import { addInspectionPointToSheet, removeInspectionPoint } from "./actions";
 import { INSPECTION_RESULTS } from "./schemas";
+import { compressImage } from "@bms-carvolf/utils/image-compress";
+import { PHOTO_MAX_BYTES } from "@bms-carvolf/utils/image-fit";
 
 export type InspectionPoint = {
   id: string;
@@ -185,8 +187,8 @@ type Errors = Partial<Record<"title" | "result" | "note" | "photo", string>>;
 
 /**
  * Title, condition, note and a photo. On a phone the photo button opens the camera. Photos are
- * scaled down in the browser (longest side 1600 px, JPEG) so a 12 MP shot uploads in a second
- * and stays under the 3 MB limit.
+ * made smaller in the browser (a JPEG of at most 1600 px and 256 KB) so a 12 MP shot uploads in
+ * a second; the server fits anything larger that still arrives.
  */
 export function InspectionPointForm({ woId, onSaved, large }: { woId: string; onSaved?: () => void; large?: boolean }) {
   const router = useRouter();
@@ -327,21 +329,8 @@ export function InspectionPointForm({ woId, onSaved, large }: { woId: string; on
   );
 }
 
-/** Scale a photo down to 1600 px on its longest side and re-encode as JPEG. */
+/** A photo as a JPEG of at most 1600 px and 256 KB, at the best quality that fits. The server re-checks it. */
 async function shrink(file: File): Promise<File> {
   if (!file.type.startsWith("image/")) throw new Error("not an image");
-  const bitmap = await createImageBitmap(file);
-  const scale = Math.min(1, 1600 / Math.max(bitmap.width, bitmap.height));
-  if (scale === 1 && file.size <= 1_500_000 && ["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
-    bitmap.close();
-    return file;
-  }
-  const canvas = document.createElement("canvas");
-  canvas.width = Math.round(bitmap.width * scale);
-  canvas.height = Math.round(bitmap.height * scale);
-  canvas.getContext("2d")!.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-  bitmap.close();
-  const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.82));
-  if (!blob) throw new Error("encode failed");
-  return new File([blob], "inspection.jpg", { type: "image/jpeg" });
+  return compressImage(file, { maxBytes: PHOTO_MAX_BYTES, sendLimit: UPLOAD_MAX_BYTES, convertTo: "image/jpeg" });
 }

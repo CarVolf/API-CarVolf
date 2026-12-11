@@ -6,13 +6,15 @@ import { toast } from "sonner";
 import { ImageIcon, RotateCcw, Upload } from "lucide-react";
 import { Button } from "@bms-carvolf/ui/button";
 import { cn } from "@bms-carvolf/ui/utils";
+import { compressImage } from "@bms-carvolf/utils/image-compress";
 import { imageProblem } from "@/lib/images";
 import type { ActionResult } from "@/lib/action";
 
 /**
  * One uploadable image: preview, Upload/Replace and Remove. `current` is the image in use
  * (custom or default); `custom` says whether it is this record's own upload. The server action
- * re-checks type and size; this only stops obvious mistakes before sending.
+ * re-checks type and size and fits the image to `fitBytes`; this shrinks it first (JPEG and WebP)
+ * and stops obvious mistakes. `maxBytes` is the largest file sent at all.
  */
 export function ImageSlot({
   title,
@@ -23,6 +25,7 @@ export function ImageSlot({
   dark = false,
   types,
   maxBytes,
+  fitBytes,
   canEdit,
   removeLabel = "Remove",
   upload,
@@ -38,6 +41,8 @@ export function ImageSlot({
   dark?: boolean;
   types: readonly string[];
   maxBytes: number;
+  /** The stored size (PHOTO_MAX_BYTES). */
+  fitBytes: number;
   canEdit: boolean;
   removeLabel?: string;
   upload: (form: FormData) => Promise<ActionResult<unknown>>;
@@ -50,14 +55,21 @@ export function ImageSlot({
   function onPick(file: File | undefined) {
     if (input.current) input.current.value = "";
     if (!file) return;
-    const problem = imageProblem(file, { maxBytes, types });
-    if (problem) {
-      toast.error(problem);
+    const wrongType = imageProblem(file, { maxBytes: Number.POSITIVE_INFINITY, types });
+    if (wrongType) {
+      toast.error(wrongType);
       return;
     }
-    const form = new FormData();
-    form.set("file", file);
     startTransition(async () => {
+      // If the browser can't read it, send it as it is: the server re-checks and fits it.
+      const small = await compressImage(file, { maxBytes: fitBytes, sendLimit: maxBytes }).catch(() => file);
+      const problem = imageProblem(small, { maxBytes, types });
+      if (problem) {
+        toast.error(problem);
+        return;
+      }
+      const form = new FormData();
+      form.set("file", small);
       const r = await upload(form);
       if (!r.ok) {
         toast.error(r.message ?? "Couldn't upload the image.");

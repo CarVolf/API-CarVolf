@@ -6,10 +6,11 @@ import { db } from "@/server/db";
 import { platformSetting } from "@bms-carvolf/database/schema";
 import { assertPlatform, ForbiddenError, type PlatformContext } from "@/server/auth/session";
 import { logPlatformActivity } from "@/server/platform-audit";
-import { deletePublicImage, putPublicImage, StorageNotConfiguredError } from "@/server/storage";
+import { deletePublicImage, putPublicImage, StorageNotConfiguredError, ImageTooLargeError } from "@/server/storage";
 import { UPLOAD_MAX_BYTES } from "@/lib/images";
 import type { ActionResult } from "@/lib/action";
 import { MAX_SIGNATURES, parseSignatures, signatureKey, SignatureImageError, signaturePng, type EmailSignature, type SignatureImage } from "./signature";
+import { PHOTO_MAX_BYTES } from "@bms-carvolf/utils/image-fit";
 
 /*
  * Emails → Signature: each Super Admin keeps up to 3 signatures (a sign-off and an image). Images
@@ -92,9 +93,9 @@ export async function uploadSignatureImage(form: FormData): Promise<ActionResult
   let image: SignatureImage;
   try {
     const { png, width, height } = await signaturePng(Buffer.from(await file.arrayBuffer()), file.type);
-    image = { url: await putPublicImage(`platform/signatures/${ctx.user.id}`, new File([new Uint8Array(png)], "signature.png", { type: "image/png" })), width, height };
+    image = { url: await putPublicImage(`platform/signatures/${ctx.user.id}`, new File([new Uint8Array(png)], "signature.png", { type: "image/png" }), PHOTO_MAX_BYTES), width, height };
   } catch (err) {
-    if (err instanceof SignatureImageError || err instanceof StorageNotConfiguredError) return { ok: false, message: err.message };
+    if (err instanceof SignatureImageError || err instanceof StorageNotConfiguredError || err instanceof ImageTooLargeError) return { ok: false, message: err.message };
     throw err;
   }
   const r = await run(ctx, (list) => upsert(list, id, id ? { image } : { text, image }), "Changed an email signature image", "Signature image saved.");

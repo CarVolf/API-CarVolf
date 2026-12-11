@@ -6,10 +6,11 @@ import { db } from "@/server/db";
 import { platformSetting } from "@bms-carvolf/database/schema";
 import { assertPlatform, ForbiddenError } from "@/server/auth/session";
 import { logPlatformActivity } from "@/server/platform-audit";
-import { deletePublicImage, ImageContentError, putPublicImage, StorageNotConfiguredError } from "@/server/storage";
+import { deletePublicImage, ImageContentError, putPublicImage, StorageNotConfiguredError, ImageTooLargeError } from "@/server/storage";
 import { BRAND_IMAGE_TYPES, IMAGE_TYPES, UPLOAD_MAX_BYTES, imageProblem } from "@/lib/images";
 import type { ActionResult } from "@/lib/action";
 import { BRAND_ASSET_LABELS, BRAND_ASSETS_KEY, BRAND_ASSETS_TAG, isBrandAssetSlot, readBrandAssets, type BrandAssetSlot } from "./assets";
+import { PHOTO_MAX_BYTES } from "@bms-carvolf/utils/image-fit";
 
 /*
  * Console → Branding → Brand Assets. Super Admin only: the CarVolf logo and the default garage
@@ -64,9 +65,9 @@ export async function uploadBrandAsset(form: FormData): Promise<ActionResult<{ u
 
   let url: string;
   try {
-    url = await putPublicImage(`platform/${slot}`, file);
+    url = await putPublicImage(`platform/${slot}`, file, PHOTO_MAX_BYTES);
   } catch (err) {
-    if (err instanceof StorageNotConfiguredError || err instanceof ImageContentError) return { ok: false, message: err.message };
+    if (err instanceof StorageNotConfiguredError || err instanceof ImageContentError || err instanceof ImageTooLargeError) return { ok: false, message: err.message };
     throw err;
   }
   const previous = await writeSlot(slot, url, g.ctx);
