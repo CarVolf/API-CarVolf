@@ -253,7 +253,7 @@ That's about 65 routes, including the three auth routes. Most are three-line wra
 
 Inspection-point photos go up as `multipart/form-data` to the endpoint that owns them. That endpoint builds the `FormData` the action already accepts, so `putPublicImage` and its content checks (`ImageContentError`) apply unchanged.
 
-The app compresses photos on the phone (longest side about 1600 px, JPEG, under 1 MB) and queues uploads in WorkManager. A photo taken in a bay with poor Wi-Fi is then retried rather than lost.
+The app compresses photos on the phone (JPEG, longest side at most 1600 px, under 256 KB at the best quality that fits; the server re-encodes anything larger, see `@bms-carvolf/utils/image-fit`) and queues uploads in WorkManager. A photo taken in a bay with poor Wi-Fi is then retried rather than lost.
 
 The 4.5 MB request body limit on Vercel is the hard ceiling. Direct-to-Blob client uploads are a v1.1 option if photos need to be larger.
 

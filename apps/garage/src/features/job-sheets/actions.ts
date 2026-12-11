@@ -12,7 +12,7 @@ import { StockError } from "@/server/inventory/stock";
 import { can, hasFeature } from "@bms-carvolf/authorization/access";
 import { fieldErrorsFrom, type ActionResult } from "@/lib/action";
 import { IMAGE_TYPES, imageProblem, UPLOAD_MAX_BYTES } from "@/lib/images";
-import { deletePublicImage, ImageContentError, putPublicImage, StorageNotConfiguredError } from "@/server/storage";
+import { deletePublicImage, ImageContentError, putPublicImage, StorageNotConfiguredError, ImageTooLargeError } from "@/server/storage";
 import type { ModuleKey, Right } from "@bms-carvolf/config/modules";
 import { addJobEvent, checkInVehicle, findOpenJob, JobError, lockJob, setJobStage } from "@/features/jobs/service";
 import { formLines, priceEstimate, resolveDiscount, subtotalOf } from "@/features/estimates/schemas";
@@ -41,6 +41,7 @@ import {
   updateInstructions,
   type TaskStatus,
 } from "./workflow";
+import { PHOTO_MAX_BYTES } from "@bms-carvolf/utils/image-fit";
 import {
   addLineSchema,
   assignSchema,
@@ -435,9 +436,9 @@ export async function addInspectionPointToSheet(id: string, form: FormData): Pro
     const problem = imageProblem(file, { maxBytes: UPLOAD_MAX_BYTES, types: IMAGE_TYPES });
     if (problem) return { ok: false, message: problem, fieldErrors: { photo: [problem] } };
     try {
-      photoUrl = await putPublicImage(`garages/${g.ctx.garage.id}/inspection`, file);
+      photoUrl = await putPublicImage(`garages/${g.ctx.garage.id}/inspection`, file, PHOTO_MAX_BYTES);
     } catch (err) {
-      if (err instanceof StorageNotConfiguredError || err instanceof ImageContentError) return { ok: false, message: err.message, fieldErrors: { photo: [err.message] } };
+      if (err instanceof StorageNotConfiguredError || err instanceof ImageContentError || err instanceof ImageTooLargeError) return { ok: false, message: err.message, fieldErrors: { photo: [err.message] } };
       throw err;
     }
   }
