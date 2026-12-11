@@ -6,6 +6,7 @@ import { logActivity } from "@/server/audit";
 import { adjustStock, StockError } from "@/server/inventory/stock";
 import type { GarageContext } from "@/server/auth/session";
 import { addJobEvent } from "@/features/jobs/events";
+import { fillWaitingSheets, lockSheetsWaitingFor } from "@/features/job-sheets/service";
 import { lineGross } from "@/features/estimates/schemas";
 import { formatINR } from "@bms-carvolf/utils/format";
 import { fromMilli, toMilli } from "@/lib/quantity";
@@ -243,14 +244,20 @@ export async function issueDraftInvoice(tx: Tx, ctx: Actor, id: string, opts: { 
   return r;
 }
 
-/** Void (billing.voidInvoice) and, for a counter sale, put its parts back in the branch store. */
+/**
+ * Void (billing.voidInvoice) and, for a counter sale, put its parts back in the branch store; open
+ * job cards at the branch waiting on those parts then get them reserved, oldest first.
+ */
 export async function voidAndRestock(tx: Tx, ctx: Actor, id: string, reason: string): Promise<{ number: string; restocked: number }> {
   const g = ctx.garage.id;
   const inv = await lockInvoice(tx, ctx, id);
   await voidInvoice(tx, ctx, id, reason);
   let restocked = 0;
   if (!inv.jobId) {
-    for (const l of await counterSaleParts(tx, id)) {
+    const parts = await counterSaleParts(tx, id);
+    // Lock the waiting job cards before stock moves (sheet → stock lock order).
+    const waiting = await lockSheetsWaitingFor(tx, g, inv.branchId, [...new Set(parts.flatMap((l) => (l.partId ? [l.partId] : [])))]);
+    for (const l of parts) {
       if (!l.partId) continue;
       await adjustStock(
         tx,
@@ -259,6 +266,7 @@ export async function voidAndRestock(tx: Tx, ctx: Actor, id: string, reason: str
       );
       restocked++;
     }
+    await fillWaitingSheets(tx, ctx, waiting, `voided ${inv.number}`);
   }
   return { number: inv.number ?? "", restocked };
 }
