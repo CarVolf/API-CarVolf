@@ -5,6 +5,8 @@ import { Pool } from "pg";
 import * as schema from "@bms-carvolf/database/schema";
 import { assertNotInUnit, BusyError, createUnitRunner, UnitOfWorkError, type UnitOfWork } from "@bms-carvolf/core/server/db/unit-of-work";
 import { StockError } from "@bms-carvolf/core/server/inventory/stock";
+import { dialect } from "@bms-carvolf/core/server/db/dialect";
+import type { Tx } from "@bms-carvolf/core/server/db/types";
 import { fromMilli, toMilli } from "@bms-carvolf/core/lib/quantity";
 
 /*
@@ -65,6 +67,7 @@ describe.skipIf(!url)("unit of work (integration)", () => {
       ),
     );
     concurrent = toMilli((await level())!.onHand) < 10_000;
+    if (!concurrent && process.env.CI) throw new Error("CI's test database runs transactions one at a time, so the unit-of-work concurrency tests would prove nothing. Use real Postgres.");
     if (!concurrent) console.warn("unit-of-work: this database runs transactions one at a time (PGlite?); concurrency tests are skipped. CI's Postgres runs them.");
   }, 60_000);
 
@@ -155,6 +158,18 @@ describe.skipIf(!url)("unit of work (integration)", () => {
       expect(ran).toEqual(["first", "second"]); // a failing effect is logged, and the next still runs
     });
 
+    it("lets u.read only read, even when cast to a transaction", async () => {
+      await setOnHand("1");
+      await expect(
+        runForGarage(garageId, async (u) => {
+          const tx = u.read as unknown as Tx; // what an unconverted helper would receive
+          await tx.update(schema.stockLevel).set({ onHand: "9" }).where(levelWhere());
+        }),
+      ).rejects.toBeInstanceOf(UnitOfWorkError);
+      await expect(runForGarage(garageId, async (u) => (u.read as unknown as Tx).execute(sql`select 1`))).rejects.toBeInstanceOf(UnitOfWorkError);
+      expect((await level())!.onHand).toBe("1.000");
+    });
+
     it("refuses nested units and transactions inside a unit", async () => {
       await expect(runForGarage(garageId, () => runForGarage(garageId, async () => 1))).rejects.toBeInstanceOf(UnitOfWorkError);
       await expect(runForGarage(garageId, async () => assertNotInUnit("db.transaction()"))).rejects.toBeInstanceOf(UnitOfWorkError);
@@ -192,7 +207,7 @@ describe.skipIf(!url)("unit of work (integration)", () => {
     if (qty < 0 && onHand < seen.reserved) throw new StockError(`Only ${fromMilli(Math.max(seen.onHand - seen.reserved, 0))} can be removed.`);
     // Backstop for writers that bypass the garage lock: the row must still hold what was read.
     u.guard(
-      sql`exists (select 1 from ${schema.stockLevel} where ${where} and ${schema.stockLevel.onHand} = ${fromMilli(seen.onHand)}::numeric and ${schema.stockLevel.reserved} = ${fromMilli(seen.reserved)}::numeric)`,
+      sql`exists (select 1 from ${schema.stockLevel} where ${where} and ${schema.stockLevel.onHand} = ${dialect().qty(fromMilli(seen.onHand))} and ${schema.stockLevel.reserved} = ${dialect().qty(fromMilli(seen.reserved))})`,
       () => new StockError("Stock changed while saving. Try again."),
     );
     u.stage(

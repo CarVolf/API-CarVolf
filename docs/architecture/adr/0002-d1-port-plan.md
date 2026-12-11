@@ -349,7 +349,7 @@ Built in `packages/core`, purely additive: nothing in production calls it yet.
 
 | Piece | Where | Notes |
 |---|---|---|
-| Unit of work | `server/db/unit-of-work.ts`, app runners in `server/db/units.ts` | The §3.1 contract. Staged writes are deferred, and **awaiting one throws**, so a function that would only work on Postgres fails in tests. Guards run in step order and throw the caller's error. After-commit effects are best effort and logged. Nested units, a second garage lock, and `db.transaction` inside a unit all throw `UnitOfWorkError`. |
+| Unit of work | `server/db/unit-of-work.ts`, app runners in `server/db/units.ts` | The §3.1 contract. `u.read` is read-only at run time, not just in its type, so an unconverted helper handed it can't write. Staged writes are deferred, and **awaiting one throws**, so a function that would only work on Postgres fails in tests. Guards run in step order and throw the caller's error. After-commit effects are best effort and logged. Nested units, a second garage lock, and `db.transaction` inside a unit all throw `UnitOfWorkError`. |
 | Garage and platform locks | same file | `pg_advisory_xact_lock(<space>, hashtext(key))`, the two-key form, whose key space doesn't overlap the existing single-key `hashtext` locks (Postgres docs). A per-process queue per key comes first, so units waiting on one garage don't each hold a pooled connection (`DB_POOL_MAX` is 10). Queue and database waits share one timeout (10 s default) that ends in `BusyError`, a "try again" message. Waits of 250 ms or more are logged as `uow.lock_wait`. |
 | Nesting check | `server/db/index.ts` | The app's `db.transaction` throws inside a unit. It is the only change on a production path, and it never fires outside a unit. |
 | Dialect | `server/db/dialect.ts` | `now`, `instant`, `istDate`, `qty`, `containsText`, `greatest`, `jsonArrayAgg`, `jsonObject`. The same 7 cases pass on Postgres (PGlite) and on local D1. |
@@ -374,6 +374,11 @@ behaviour: no overselling, consecutive numbers, and a rolled-back unit gives its
   GitHub Actions billing block. Run them on real Postgres before phase 2
   converts the first feature.
 - **Lock waits in production.** There are no callers until phase 2.
+- **How long a unit may run.** Nothing limits it yet. A unit stuck on a slow call inside its
+  function holds the garage lock and a pooled connection, and other instances get `BusyError`
+  every 10 s until it ends. Phase 2 adds a bound before the first conversion: a per-unit
+  `statement_timeout` and `idle_in_transaction_session_timeout`, or a JS deadline. Units should
+  also do no network calls; those belong in `afterCommit`.
 
 **Found while building:** raw SQL arithmetic on a quantity means different things on each database.
 On Postgres, `on_hand + 1500` adds 1500 units; on D1 it adds 1.5. Quantity literals in raw SQL go

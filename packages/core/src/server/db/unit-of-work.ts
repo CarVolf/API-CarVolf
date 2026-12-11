@@ -129,6 +129,25 @@ function poison<T extends object>(target: T): T {
 }
 
 /**
+ * `u.read` at run time, not only in its type: select, selectDistinct, query and $count work,
+ * anything else throws. So a helper not converted yet, handed u.read as a tx, can't write
+ * immediately on Postgres and pass tests that D1 would fail.
+ */
+const READ_METHODS = new Set<PropertyKey>(["select", "selectDistinct", "query", "$count"]);
+function readOnly(tx: Tx): UnitRead {
+  return new Proxy(tx, {
+    get(t, prop) {
+      if (READ_METHODS.has(prop)) {
+        const value = Reflect.get(t, prop, t);
+        return typeof value === "function" ? value.bind(t) : value;
+      }
+      if (typeof prop === "symbol" || prop === "then") return undefined;
+      throw new UnitOfWorkError(`u.read.${String(prop)} is not allowed: u.read only reads. Stage writes with u.write and u.stage().`);
+    },
+  }) as unknown as UnitRead;
+}
+
+/**
  * Per-process queue per lock key, so units waiting on one garage don't each hold a pooled
  * connection (DB_POOL_MAX is 10). Waiting here counts against the same lock timeout.
  */
@@ -209,7 +228,7 @@ export function createUnitRunner(database: Db) {
         let garageTaken: string | null = scope.kind === "garage" ? scope.key : null;
         let committing = false;
         const unit: PlatformUnitOfWork = {
-          read: tx,
+          read: readOnly(tx),
           write: poison({ insert: tx.insert.bind(tx), update: tx.update.bind(tx), delete: tx.delete.bind(tx) }) as UnitWrite,
           stage(...writes) {
             if (committing) throw new UnitOfWorkError("stage() after the unit returned.");
