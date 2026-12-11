@@ -3,13 +3,15 @@ import { sql } from "drizzle-orm";
 import { db } from "./db/client";
 import type { Env } from "./env";
 import { fail } from "./http";
+import { reference } from "./routes/reference";
 
 /*
  * CarVolf API on Cloudflare Workers + D1. Same conventions as /api/v1 in apps/carvolf-api
  * (docs/architecture/mobile-api-v1.md §4): JSON envelopes, error codes, no-store caching.
  *
- * Only unauthenticated, data-free routes exist so far. Every route that reads or writes garage data
- * needs auth (sessions/bearer) and garageId scoping first; don't add one without them.
+ * Routes so far need no login: health, and public platform reference data (routes/reference.ts).
+ * Every route that reads or writes garage data needs auth (sessions/bearer) and garageId scoping
+ * first; don't add one without them.
  */
 const app = new Hono<{ Bindings: Env }>();
 
@@ -32,6 +34,8 @@ app.get("/api/health", async (c) => {
     data: { status: "ok", env: c.env.APP_ENV, database: { latencyMs: Date.now() - started, migrations: migrations?.n ?? null } },
   });
 });
+
+app.route("/api/v1", reference);
 
 app.notFound((c) => fail(c, 404, "not_found", "Not found."));
 

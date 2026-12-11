@@ -21,6 +21,7 @@
     "db:reset:local": "node -e \"require('fs').rmSync('.wrangler/state/v3/d1',{recursive:true,force:true})\" && pnpm db:migrate:local && pnpm db:seed:local"
   },
   "dependencies": {
+    "@bms-carvolf/config": "workspace:^",
     "drizzle-orm": "^0.45.4",
     "hono": "^5.0.0"
   },

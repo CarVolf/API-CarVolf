@@ -10,7 +10,8 @@ here touches it.
 
 | Path | What |
 |---|---|
-| `src/index.ts` | Worker entry (Hono). `GET /api/health` only, for now. |
+| `src/index.ts` | Worker entry (Hono): `GET /api/health`, and mounts the routes below. |
+| `src/routes/reference.ts` | Public, read-only reference data: `GET /api/v1/states`, `GET /api/v1/plans`. |
 | `src/db/client.ts` | Drizzle over the `DB` binding. |
 | `src/db/pg-shim.ts` | Maps the `drizzle-orm/pg-core` names onto SQLite types. |
 | `src/db/schema/*` | **Generated.** Do not edit. |
