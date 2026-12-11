@@ -18,6 +18,7 @@ here touches it.
 | `scripts/classify-transactions.mjs` | Lists core's transactions by D1 port bucket (ADR 0002). |
 | `migrations/` | D1 SQL migrations (drizzle-kit), applied by wrangler. |
 | `wrangler.jsonc` | Worker and D1 binding config. |
+| `spikes/`, `wrangler.spike-*.jsonc` | Phase 0 spike Workers (ADR 0002 §11). Local only; never deployed. |
 
 ## One schema, two databases
 
@@ -51,6 +52,7 @@ on any Postgres-only construct it has no rewrite for, so a new pg feature cannot
 pnpm --filter carvolf-api-cf db:migrate:local
 pnpm --filter carvolf-api-cf dev   # http://localhost:6004/api/health
 pnpm --filter carvolf-api-cf test
+pnpm --filter carvolf-api-cf test:spikes   # phase 0 spikes (ADR 0002 §11); slower
 ```
 
 ## First deploy (a person does this; it creates Cloudflare resources)

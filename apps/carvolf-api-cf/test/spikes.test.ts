@@ -146,3 +146,61 @@ describe("spike 3: GarageWriter mutex under parallel load", () => {
     expect(stats.units).toBe(N);
   });
 });
+
+describe("spike 2: Better Auth on D1", () => {
+  const server = createTestHarness({ root: appDir, workers: [{ configPath: "./wrangler.spike-auth.jsonc" }] });
+  const person = { email: "ravi.kulkarni@example.in", password: "Brake-pads-2027", name: "Ravi Kulkarni" };
+  const post = (p: string, body: unknown, headers: Record<string, string> = {}) =>
+    server.fetch(p, { method: "POST", headers: { "content-type": "application/json", origin: "http://localhost", "cf-connecting-ip": "203.0.113.7", ...headers }, body: JSON.stringify(body) });
+  let token = "";
+
+  beforeAll(async () => {
+    await server.listen();
+    const res = await server.fetch("/setup", { method: "POST", body: JSON.stringify(migrationStatements()) });
+    expect(res.status).toBe(200);
+  }, 120_000);
+
+  afterAll(async () => {
+    await server.close();
+  });
+
+  it("signs up and signs in with email and password, and hands out a signed bearer token", async () => {
+    let t = Date.now();
+    const up = await post("/api/auth/sign-up/email", { ...person, phone: "+91 98220 41234" });
+    const signUpMs = Date.now() - t;
+    expect(up.status, await up.clone().text()).toBe(200);
+    t = Date.now();
+    const signIn = await post("/api/auth/sign-in/email", { email: person.email, password: person.password });
+    const signInMs = Date.now() - t;
+    expect(signIn.status, await signIn.clone().text()).toBe(200);
+    token = signIn.headers.get("set-auth-token") ?? "";
+    expect(token).toMatch(/\./); // signed: "<token>.<signature>"
+    console.log("spike 2 timings:", JSON.stringify({ signUpMs, signInMs }));
+  });
+
+  it("reads the session from the bearer token, with the app field and phone", async () => {
+    const res = await server.fetch("/api/auth/get-session", { headers: { authorization: `Bearer ${token}` } });
+    const body = (await res.json()) as { session: { app: string }; user: { email: string; phone: string } } | null;
+    expect(body?.user).toMatchObject({ email: person.email, phone: "+91 98220 41234" });
+    expect(body?.session.app).toBe("garage");
+  });
+
+  it("rejects an unsigned bearer token", async () => {
+    const res = await server.fetch("/api/auth/get-session", { headers: { authorization: `Bearer ${token.split(".")[0]}` } });
+    expect(await res.json()).toBeNull();
+  });
+
+  it("rate-limits sign-in in the database table", async () => {
+    const statuses = [];
+    for (let i = 0; i < 6; i++) statuses.push((await post("/api/auth/sign-in/email", { email: person.email, password: "wrong-password" }, { "cf-connecting-ip": "198.51.100.9" })).status);
+    expect(statuses.slice(0, 5).every((s) => s === 401)).toBe(true);
+    expect(statuses[5]).toBe(429);
+  });
+
+  it("signs out and the token stops working", async () => {
+    const out = await post("/api/auth/sign-out", {}, { authorization: `Bearer ${token}` });
+    expect(out.status).toBe(200);
+    const res = await server.fetch("/api/auth/get-session", { headers: { authorization: `Bearer ${token}` } });
+    expect(await res.json()).toBeNull();
+  });
+});

@@ -1,7 +1,7 @@
 # ADR 0002: Porting the backend to Cloudflare D1
 
-- Status: proposed. Groundwork done on branch `cloudflare-d1-api` (`apps/carvolf-api-cf`)
-- Date: 2026-12-10
+- Status: proposed. Groundwork and phase 0 spikes done on branch `cloudflare-d1-api` (`apps/carvolf-api-cf`); results in §11
+- Date: 2026-12-10, spikes 2026-12-11
 - Related: ADR 0001 (modular monolith), `docs/architecture/mobile-api-v1.md`, `apps/carvolf-api-cf/README.md`
 
 ## Decision asked for
@@ -31,7 +31,7 @@ counted separately in the last row.
 | Row locks | 62 `.for("update")` | Stock, job stage changes, platform rows |
 | Advisory locks | 8 `pg_advisory_xact_lock` | One invoice per job, part numbers, supplier names, garage codes, imports |
 | Snapshot read | 1 `repeatable read` | Garage backup |
-| Postgres-only SQL | `ilike(` 84, `::` casts 182, `now()` 117, `at time zone` 26, `date_trunc` 7, `to_char` 5, `hashtext` 8 | Queries, reports, IST day boundaries |
+| Postgres-only SQL | `ilike(` 84, `::` casts 182, `now()` 117, `at time zone` 26, `date_trunc` 7, `to_char` 5, `hashtext` 8, `array_agg` 11, `json_agg`/`jsonb_agg` 8, `json_build_object` 4, `greatest(` 5, `string_agg` 3, `::json` 15, `::text[]` 4 | Queries, reports, IST day boundaries, notification recipients |
 | Next.js runtime | 29 files import `next/*`; 60 `"use server"` files | Sessions, cache tags, rate limit, email-after-response |
 | Node-only packages | `pg`, `@vercel/blob`, `sharp`, `@sentry/nextjs` | DB client, uploads, image resize, errors |
 | Raw SQL results | 252 typed `sql<T>` selects (23 `boolean`, 5 `Date`, the rest numbers and strings, some over quantity columns); 8 use `.mapWith` | On D1 these return raw stored values: thousandths, 0/1, epoch ms (§5) |
@@ -219,6 +219,8 @@ for the backend in use, so the same query text runs on both:
 | Casts `::int`, `::date` | as is | `cast(… as integer)`, `date(…)` |
 | `to_char`, `extract` | as is | `strftime` |
 | `hashtext` locks | as is | removed; the garage lock replaces them |
+| `array_agg`, `json_agg`, `json_build_object`, `string_agg` | as is | `json_group_array`, `json_object`, `group_concat`; results come back as JSON text, so decode them |
+| `greatest(a, b)` | as is | `max(a, b)` (the two-argument scalar form) |
 
 Timestamps on D1 are epoch milliseconds. Any raw SQL comparing them with a date string has to
 convert first. Each such query needs a test.
@@ -231,16 +233,15 @@ convert first. Each such query needs a test.
   - `after()` becomes `ctx.waitUntil`.
 
   Services and queries are mostly clean: only 4 `queries.ts` files import `next/*`.
-- **Auth:** Better Auth on D1 needs a SQLite adapter and its session tables, which already exist in
-  the D1 schema. It also needs the same per-surface secrets. Spike this first: auth is the gate
-  for every data route.
+- **Auth:** Better Auth's drizzle adapter with `provider: "sqlite"` works on the D1 auth tables
+  without changes (spike 2, §11). Each surface still needs its own secret.
 - **`@vercel/blob` → R2**, and `sharp` → Cloudflare Images.
 - **`@sentry/nextjs` → `@sentry/cloudflare`.**
 - **Typing core against two schemas:** core is typed against the pg tables. The Worker bundle
   aliases `@bms-carvolf/database/schema` to the generated D1 schema, which has the same export
   names. Core still type-checks against pg, so D1 correctness rests on running the core
-  integration suite against D1 (phase 4). **Phase 0 proves this or replaces it.** It's a
-  type-unsafe seam and has to stay visible as debt.
+  integration suite against D1 (phase 4). Spike 1 (§11) showed the alias bundles and runs
+  unchanged core code in workerd. It's a type-unsafe seam and has to stay visible as debt.
 
 ## 7. Phases
 
@@ -318,6 +319,24 @@ also removes it.
    (cheap, recommended), or accept app-only validation.
 4. **Approval.** Proceed with phases 0–2 on Postgres now, which is useful either way, and decide on
    cutover after phase 0. Or reconsider the Hyperdrive path given §9.
+
+## 11. Phase 0 results (2026-12-11)
+
+Spikes 1–3 run locally with `pnpm --filter carvolf-api-cf test:spikes`, using wrangler's test
+harness: the same bundler, aliases and workerd as `wrangler dev`, with a fresh local D1 per spike.
+Nothing ran on a Cloudflare account.
+
+| Spike | Result | What it changes |
+|---|---|---|
+| 1. Core's stock code in the Worker (`spikes/stock-worker.ts`) | **Holds.** `server/inventory/stock.ts` bundles with the schema alias: 1.07 MB, 179 KB gzipped, with no pg driver and no Next.js. It runs in workerd. Each change uncovered the next Postgres-only call. First, `.for("update")` doesn't exist on D1 query builders. With that made a no-op, raw `now()` fails. With `now()` rewritten, `adjustStock` and `reserveStock` give correct levels (`5.5`, then `3.5` available, stored as `5500`/`2000`). The low-stock path in `notify()` then fails on `array_agg`, `json_agg`, `json_build_object` and `::text[]`. | Confirms §3 and §5. The first count of the aggregate functions was wrong (they read 0), so §1 and §5 now list them. Expect each converted function to uncover its Postgres-only calls one at a time. The phase 4 parity suite finds them, not a grep. |
+| 2. Better Auth on D1 (`spikes/auth-worker.ts`) | **Holds** with production's options. Email and password sign-up and sign-in work; `bearer({ requireSignature: true })` issues signed tokens and rejects unsigned ones; the session `app` field and `user.phone` are stored; the database rate limit returns 429 on the 6th failed sign-in; sign-out revokes the token. `twoFactor` loads and its table exists, but its TOTP enrolment and verification were **not exercised**. | Auth is not a blocker. Still open: run the two-factor flow; measure CPU per sign-in on a deployed Worker (password hashing; the Free plan allows 10 ms of CPU per request, the Paid plan 30 s by default); port the sign-in refusal and security-event hooks from `auth.ts`. |
+| 3. `GarageWriter` mutex (`spikes/writer-worker.ts`) | **Holds.** 30 parallel read-decide-write increments: direct with no protection, all 30 report success but only 1–2 apply. Direct with a guard (`_guard` table plus a `RAISE(ABORT)` trigger), 1 applies and 29 abort, so nothing is lost silently. Through the DO, all 30 apply with none aborted, stable over 3 runs. Locally a unit takes about 8 ms (including an artificial 5 ms gap), and the 30th waited 222 ms. | Confirms §3.2 and the guard design. Per-garage throughput is one unit at a time: about 1 / (D1 round trips per unit). Measure that on Cloudflare, where the DO and D1 may be in different places (location hints, §3.2). |
+| 4. Backup read time on the largest garage | **Not run.** It needs production-sized data, and the production size query (§10.1) hasn't been run. | Still open. It decides whether a backup can hold the garage lock (§4.4). |
+
+**Exit criterion (§7):** spikes 1–3 hold, and spike 4 is blocked on data. The design stands, and the
+estimates are unchanged. Before committing to phase 1, settle spike 4 and measure CPU per sign-in on
+a deployed Worker. Both need a person: one to run a query in the Neon console, one to deploy a
+spike Worker.
 
 ## Appendix: every transaction
 
