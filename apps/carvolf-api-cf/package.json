@@ -5,10 +5,10 @@
   "description": "CarVolf API on Cloudflare Workers with a D1 (SQLite) database. The D1 schema is generated from @bms-carvolf/database (scripts/sync-schema.mjs).",
   "type": "module",
   "scripts": {
-    "dev": "wrangler dev --port 6004",
+    "dev": "WRANGLER_SEND_METRICS=false wrangler dev --port 6004",
     "db:sync": "node scripts/sync-schema.mjs",
     "db:generate": "node scripts/sync-schema.mjs && drizzle-kit generate",
-    "db:migrate:local": "wrangler d1 migrations apply carvolf --local",
+    "db:migrate:local": "WRANGLER_SEND_METRICS=false wrangler d1 migrations apply carvolf --local",
     "db:migrate:remote": "wrangler d1 migrations apply carvolf --remote",
     "deploy": "wrangler deploy",
     "cf-typegen": "wrangler types",
@@ -17,7 +17,7 @@
     "test": "vitest run --exclude 'test/spikes.test.ts'",
     "test:spikes": "vitest run test/spikes.test.ts",
     "db:copy-reference": "tsx scripts/copy-from-postgres.ts",
-    "db:seed:local": "wrangler d1 execute carvolf --local --file seed/reference-data.sql"
+    "db:seed:local": "WRANGLER_SEND_METRICS=false wrangler d1 execute carvolf --local --file seed/reference-data.sql"
   },
   "dependencies": {
     "drizzle-orm": "^0.45.4",

@@ -10,8 +10,10 @@
     {
       "binding": "DB",
       "database_name": "carvolf",
-      // Created 2026-12-11 with `wrangler d1 create carvolf --location apac`.
-      "database_id": "3f4113f8-3ae8-476f-a912-fca3efd7bcb5",
+      // Local only for now: a placeholder, so `--remote` commands fail instead of reaching Cloudflare.
+      // The local database (`wrangler dev`, `db:*:local`) works with it. To host later, put the
+      // hosted database's id here (README → Hosting).
+      "database_id": "00000000-0000-0000-0000-000000000000",
       "migrations_dir": "migrations"
     }
   ],
