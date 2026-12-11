@@ -1,10 +1,12 @@
 import { readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
-import { and, eq, sql } from "drizzle-orm";
+import { and, eq, inArray, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
 import { getPlatformProxy } from "wrangler";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import * as schema from "../src/db/schema";
+import { quantityCodec } from "../src/db/pg-shim";
+import { sqliteDialect } from "@bms-carvolf/core/server/db/dialect";
 
 /*
  * Runs against Miniflare's D1 (the same engine wrangler dev uses) through drizzle-orm/d1, so the
@@ -70,5 +72,63 @@ describe("drizzle on local D1", () => {
     ).rejects.toThrow(/CHECK/);
     const [row] = await db.select({ onHand: schema.stockLevel.onHand }).from(schema.stockLevel).where(where);
     expect(row!.onHand).toBe("3.5");
+  });
+});
+
+/*
+ * D1 side of the dialect parity test (ADR 0002 §5). The same cases run on Postgres in
+ * apps/garage/tests/integration/dialect.test.ts; keep the two in step.
+ */
+describe("dialect: sqlite on local D1", () => {
+  const d = sqliteDialect;
+  const ids = [garageId, "0193e0a0-0000-7000-8000-000000000002"];
+  const one = async <T>(expr: ReturnType<typeof sql<T>>) => {
+    const [row] = await db.select({ v: expr }).from(schema.garage).where(eq(schema.garage.id, garageId));
+    return row!.v;
+  };
+
+  beforeAll(async () => {
+    await db.insert(schema.garage).values({ id: ids[1]!, code: "G2", name: "Flat 50% Off Tyres" });
+  });
+
+  it("now() is the current instant", async () => {
+    const v = await one(d.now());
+    expect(Math.abs(new Date(v as number).getTime() - Date.now())).toBeLessThan(60_000);
+  });
+
+  it("istDate() turns the day at IST midnight, not UTC", async () => {
+    expect(await one(d.istDate(d.instant(new Date("2026-12-10T18:00:00Z"))))).toBe("2026-12-10");
+    expect(await one(d.istDate(d.instant(new Date("2026-12-10T18:45:00Z"))))).toBe("2026-12-11");
+  });
+
+  it("containsText() ignores case and treats % and _ literally", async () => {
+    const match = async (text: string) =>
+      (await db.select({ id: schema.garage.id }).from(schema.garage).where(and(inArray(schema.garage.id, ids), d.containsText(schema.garage.name, text)))).length;
+    expect(await match("ganesh")).toBe(1);
+    expect(await match("50%")).toBe(1);
+    expect(await match("Shree_Ganesh")).toBe(0);
+  });
+
+  it("greatest() picks the larger value", async () => {
+    expect(Number(await one(d.greatest(3, 7)))).toBe(7);
+  });
+
+  it("jsonArrayAgg() returns a JS array, and [] for no rows", async () => {
+    const [all] = await db.select({ v: d.jsonArrayAgg<string>(schema.garage.name) }).from(schema.garage).where(inArray(schema.garage.id, ids));
+    expect([...all!.v].sort()).toEqual(["Flat 50% Off Tyres", "Shree Ganesh Motors"]);
+    const [none] = await db.select({ v: d.jsonArrayAgg<string>(schema.garage.name) }).from(schema.garage).where(eq(schema.garage.code, "NO-SUCH-GARAGE"));
+    expect(none!.v).toEqual([]);
+  });
+
+  it("jsonObject() returns a JS object", async () => {
+    expect(await one(d.jsonObject({ name: schema.garage.name, n: sql`1` }))).toEqual({ name: "Shree Ganesh Motors", n: 1 });
+  });
+
+  it("qty() adds a quantity in raw SQL in the column's own units", async () => {
+    const where = and(eq(schema.stockLevel.partId, "p1"), eq(schema.stockLevel.branchId, "b1"));
+    const [before] = await db.select({ onHand: schema.stockLevel.onHand }).from(schema.stockLevel).where(where);
+    await db.update(schema.stockLevel).set({ onHand: sql`${schema.stockLevel.onHand} + ${d.qty("1.5")}` }).where(where);
+    const [row] = await db.select({ onHand: schema.stockLevel.onHand }).from(schema.stockLevel).where(where);
+    expect(quantityCodec.toMilli(row!.onHand) - quantityCodec.toMilli(before!.onHand)).toBe(1500);
   });
 });
