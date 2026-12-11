@@ -1,6 +1,6 @@
 # ADR 0002: Porting the backend to Cloudflare D1
 
-- Status: proposed. Groundwork and phase 0 spikes done on branch `cloudflare-d1-api` (`apps/carvolf-api-cf`); results in §11
+- Status: proposed. Groundwork, phase 0 spikes (§11) and phase 1 foundations (§12) done on branch `cloudflare-d1-api`
 - Date: 2026-12-10, spikes 2026-12-11
 - Related: ADR 0001 (modular monolith), `docs/architecture/mobile-api-v1.md`, `apps/carvolf-api-cf/README.md`
 
@@ -254,7 +254,7 @@ Estimates are engineer-weeks for one engineer who knows the codebase. Each phase
 | Phase | Work | Exit criterion | Weeks |
 |---|---|---|---|
 | 0. Spikes | Bundle one real core service (`adjustStock`) into the Worker with the schema alias; Better Auth on D1; `GarageWriter` mutex under parallel load; backup-read time on the largest garage | All four work, or this ADR is revised | 1–1.5 |
-| 1. Foundations, on Postgres | `UnitOfWork`, `runForGarage`/`runForPlatform` (advisory lock implementation), the dialect module with `decode`, guard errors mapped to the existing `StockError` and similar, an outbox for after-commit effects, lock-wait logging | Integration tests green; lock waits measured in production | 2–3 |
+| 1. Foundations, on Postgres | `UnitOfWork`, `runForGarage`/`runForPlatform` (advisory lock implementation), the dialect module, guards that throw the caller's own errors (`StockError` and similar), best-effort after-commit effects (durable ones staged as `outbox_event` rows), lock-wait logging | Integration tests green, the concurrency tests included on real Postgres. Lock waits can only be measured once phase 2 has callers. | 2–3 |
 | 2. Convert transactions, on Postgres | Move the console's copied platform code into core (39 transactions). Then A1/A2 (21), B (42) and C (115) by feature: stock and numbering first, then job sheets, invoices and payments, delivery, attendance, platform. Add `.mapWith` to the 252 `sql<T>` selects as they are touched. | `db.transaction` count 0 outside `UnitOfWork` in core and the apps; tests green after each feature | 7.5–11 |
 | 3. Worker runtime | D1 `UnitOfWork`, the DOs, auth, R2, Images, Sentry, cache-tag port, the API routes on Hono | Mobile v1 endpoints answer on local D1 | 2–3 |
 | 4. Parity | Run core's integration suite against Miniflare D1 as well as Postgres; concurrency tests for stock, numbering and invoices; load test one busy garage | Same results on both; no lost updates under parallel load | 2 |
@@ -342,6 +342,42 @@ estimates stand. The extra Postgres-only calls (aggregates, `.execute`, `distinc
 range. Before committing to phase 1, settle spike 4 and measure CPU per sign-in on
 a deployed Worker. Both need a person: one to run a query in the Neon console, one to deploy a
 spike Worker.
+
+## 12. Phase 1 results (2026-12-11)
+
+Built in `packages/core`, purely additive: nothing in production calls it yet.
+
+| Piece | Where | Notes |
+|---|---|---|
+| Unit of work | `server/db/unit-of-work.ts`, app runners in `server/db/units.ts` | The §3.1 contract. Staged writes are deferred, and **awaiting one throws**, so a function that would only work on Postgres fails in tests. Guards run in step order and throw the caller's error. After-commit effects are best effort and logged. Nested units, a second garage lock, and `db.transaction` inside a unit all throw `UnitOfWorkError`. |
+| Garage and platform locks | same file | `pg_advisory_xact_lock(<space>, hashtext(key))`, the two-key form, whose key space doesn't overlap the existing single-key `hashtext` locks (Postgres docs). A per-process queue per key comes first, so units waiting on one garage don't each hold a pooled connection (`DB_POOL_MAX` is 10). Queue and database waits share one timeout (10 s default) that ends in `BusyError`, a "try again" message. Waits of 250 ms or more are logged as `uow.lock_wait`. |
+| Nesting check | `server/db/index.ts` | The app's `db.transaction` throws inside a unit. It is the only change on a production path, and it never fires outside a unit. |
+| Dialect | `server/db/dialect.ts` | `now`, `instant`, `istDate`, `qty`, `containsText`, `greatest`, `jsonArrayAgg`, `jsonObject`. The same 7 cases pass on Postgres (PGlite) and on local D1. |
+
+**How shared helpers convert (decides phase 2):**
+- `adjustStock`, `allocateNumber`, `notify` and `logActivity` each get a unit version beside the
+  current `tx` version, for example `adjustStockInUnit(u, …)`.
+- Then each feature's actions convert one at a time, calling only unit versions.
+- A `tx` version is deleted when its last caller goes.
+- A unit never joins an outer transaction. That would bring back immediate writes and break D1
+  parity.
+
+The integration test ports `adjustStock` and `nextSequenceValue` this way. The ports keep their
+behaviour: no overselling, consecutive numbers, and a rolled-back unit gives its number back.
+
+**What phase 1 has not shown:**
+- **Concurrency on real Postgres.** PGlite runs whole transactions one after another: 20 of 20
+  unlocked increments applied. So the 6 concurrency tests (serialising one garage, across two
+  instances, the database lock timeout, garages not waiting on each other, the ported stock and
+  numbering under load) detect that and skip there. They have not run anywhere yet. CI runs them on
+  Postgres, but its last 5 runs (to 10 Dec) failed before any job ran a step, which fits the
+  GitHub Actions billing block. Run them on real Postgres before phase 2
+  converts the first feature.
+- **Lock waits in production.** There are no callers until phase 2.
+
+**Found while building:** raw SQL arithmetic on a quantity means different things on each database.
+On Postgres, `on_hand + 1500` adds 1500 units; on D1 it adds 1.5. Quantity literals in raw SQL go
+through `dialect().qty()`.
 
 ## Appendix: every transaction
 
