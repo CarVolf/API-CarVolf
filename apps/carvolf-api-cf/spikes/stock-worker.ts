@@ -43,17 +43,19 @@ export default {
         : env.DB;
     const db = drizzle(d1, { schema, casing: "snake_case" });
     const tx = db as unknown as Parameters<typeof adjustStock>[0];
+    // Each step's result is kept, so a later failure still shows what succeeded before it.
+    const done: Record<string, unknown> = {};
     try {
-      const added = await adjustStock(tx, scope, { quantity: "5.5", reason: "opening" });
-      const reserved = await reserveStock(tx, scope, "2");
+      done.added = await adjustStock(tx, scope, { quantity: "5.5", reason: "opening" });
+      done.reserved = await reserveStock(tx, scope, "2");
+      const level = await env.DB.prepare("select on_hand, reserved from stock_level").first();
+      done.stored = level;
       // Takes available from 3.5 to 0: crosses the reorder level, so notify() runs its recipient query.
-      const damaged = await adjustStock(tx, scope, { quantity: "-3.5", reason: "damaged" });
-      const movements = await env.DB.prepare("select quantity, reason from stock_movement order by created_at, rowid").all();
-      const notifications = await env.DB.prepare("select event, severity, title from notification").all();
-      return Response.json({ ok: true, added, reserved, damaged, movements: movements.results, notifications: notifications.results });
+      done.damaged = await adjustStock(tx, scope, { quantity: "-3.5", reason: "damaged" });
+      return Response.json({ ok: true, ...done });
     } catch (err) {
       const e = err as Error;
-      return Response.json({ ok: false, name: e.name, message: e.message, at: e.stack?.split("\n").slice(1, 4).map((l) => l.trim()) });
+      return Response.json({ ok: false, ...done, name: e.name, message: e.message, at: e.stack?.split("\n").slice(1, 4).map((l) => l.trim()) });
     }
   },
 };

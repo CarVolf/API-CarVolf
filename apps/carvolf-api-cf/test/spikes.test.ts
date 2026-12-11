@@ -1,5 +1,6 @@
 import { readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
+import { hashPassword } from "better-auth/crypto";
 import { createTestHarness } from "wrangler";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
@@ -69,10 +70,15 @@ describe("spike 1: core stock code on D1", () => {
   });
 
   it("with now() rewritten too, runs the stock ledger unchanged until notify() hits array_agg/json_agg", async () => {
-    const r = (await run("dialect")) as { ok: boolean; message?: string };
+    const r = (await run("dialect")) as { ok: boolean; message?: string; [k: string]: unknown };
     // adjustStock(+5.5) and reserveStock(2) succeed; the -3.5 adjustment crosses the reorder level
     // and notify()'s recipient query uses array_agg, json_agg, json_build_object and ::text[].
     expect(r.ok).toBe(false);
+    expect(r).toMatchObject({
+      added: { onHand: "5.5", reserved: "0", available: "5.5" },
+      reserved: { onHand: "5.5", reserved: "2", available: "3.5", heldNow: "2", short: "0" },
+      stored: { on_hand: 5500, reserved: 2000 },
+    });
     expect(r.message).toMatch(/array_agg/);
     expect(r.message).toMatch(/json_build_object/);
   });
@@ -195,6 +201,22 @@ describe("spike 2: Better Auth on D1", () => {
     for (let i = 0; i < 6; i++) statuses.push((await post("/api/auth/sign-in/email", { email: person.email, password: "wrong-password" }, { "cf-connecting-ip": "198.51.100.9" })).status);
     expect(statuses.slice(0, 5).every((s) => s === 401)).toBe(true);
     expect(statuses[5]).toBe(429);
+  });
+
+  it("signs in a user whose password hash was made in Node, as migrated production rows would be", async () => {
+    const userId = "0193e0a0-0000-7000-8000-0000000000c1";
+    const hash = await hashPassword("Clutch-plate-2027");
+    const now = Date.now();
+    const setup = await server.fetch("/setup", {
+      method: "POST",
+      body: JSON.stringify([
+        { sql: "insert into user (id, name, email, email_verified, created_at, updated_at) values (?, 'Anita Deshpande', 'anita.deshpande@example.in', 1, ?, ?)", params: [userId, now, now] },
+        { sql: "insert into account (id, account_id, provider_id, user_id, password, created_at, updated_at) values (?, ?, 'credential', ?, ?, ?, ?)", params: ["0193e0a0-0000-7000-8000-0000000000c2", userId, userId, hash, now, now] },
+      ]),
+    });
+    expect(setup.status).toBe(200);
+    const signIn = await post("/api/auth/sign-in/email", { email: "anita.deshpande@example.in", password: "Clutch-plate-2027" }, { "cf-connecting-ip": "192.0.2.44" });
+    expect(signIn.status, await signIn.clone().text()).toBe(200);
   });
 
   it("signs out and the token stops working", async () => {
