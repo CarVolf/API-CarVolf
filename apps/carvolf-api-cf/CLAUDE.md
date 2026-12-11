@@ -6,4 +6,4 @@
 - No route may read or write garage data until auth and `garageId` scoping exist here.
 - Never run `wrangler login`, `wrangler d1 create`, `--remote` migrations or `wrangler deploy` yourself. They change the Cloudflare account, and a person runs them.
 - Quantities (`qty()` columns) are INTEGER thousandths on D1, read as decimal strings. In raw SQL, compare them in thousandths.
-- Checks: `pnpm --filter carvolf-api-cf typecheck lint test`. Here, lint is the schema drift check.
+- Checks: run `pnpm --filter carvolf-api-cf typecheck`, `lint` and `test` one at a time (one script per command). Here, lint is the schema drift check. `test:spikes` runs the phase 0 spikes.
