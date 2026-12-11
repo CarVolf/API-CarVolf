@@ -14,7 +14,8 @@
     "cf-typegen": "wrangler types",
     "typecheck": "tsc --noEmit",
     "lint": "node scripts/sync-schema.mjs --check",
-    "test": "vitest run"
+    "test": "vitest run --exclude 'test/spikes.test.ts'",
+    "test:spikes": "vitest run test/spikes.test.ts"
   },
   "dependencies": {
     "drizzle-orm": "^0.45.4",

@@ -77,3 +77,72 @@ describe("spike 1: core stock code on D1", () => {
     expect(r.message).toMatch(/json_build_object/);
   });
 });
+
+describe("spike 3: GarageWriter mutex under parallel load", () => {
+  const server = createTestHarness({ root: appDir, workers: [{ configPath: "./wrangler.spike-writer.jsonc" }] });
+  const N = 30;
+
+  beforeAll(async () => {
+    await server.listen();
+    const res = await server.fetch("/setup", {
+      method: "POST",
+      body: JSON.stringify([
+        ...migrationStatements(),
+        // The guard table and trigger ADR 0002 §3.1 adds as a D1-only migration.
+        { sql: "create table _guard (reason text not null)" },
+        { sql: "create trigger _guard_abort before insert on _guard begin select raise(abort, 'guard_failed'); end" },
+        { sql: "insert into garage (id, code, name) values (?, 'G1', 'Shree Ganesh Motors')", params: [scope.garageId] },
+        { sql: "insert into branch (id, garage_id, code, name) values (?, ?, 'B1', 'Main')", params: [scope.branchId, scope.garageId] },
+        { sql: "insert into part (id, garage_id, part_number, name, selling_price) values (?, ?, 'BP-F', 'Brake Pads (Front)', 120000)", params: [scope.partId, scope.garageId] },
+        { sql: "insert into stock_level (garage_id, part_id, branch_id) values (?, ?, ?)", params: [scope.garageId, scope.partId, scope.branchId] },
+      ]),
+    });
+    expect(res.status).toBe(200);
+  }, 120_000);
+
+  afterAll(async () => {
+    await server.close();
+  });
+
+  async function burst(via: "direct" | "do", guard: boolean) {
+    await server.fetch("/reset", { method: "POST" });
+    const started = Date.now();
+    const results = (await Promise.all(
+      Array.from({ length: N }, () => server.fetch(`/inc?via=${via}&guard=${guard ? 1 : 0}`, { method: "POST" }).then((r) => r.json())),
+    )) as { ok: boolean; error?: string }[];
+    const { on_hand } = (await (await server.fetch("/level")).json()) as { on_hand: number };
+    const out = {
+      via,
+      guard,
+      applied: on_hand / 1000,
+      committed: results.filter((r) => r.ok).length,
+      aborted: results.filter((r) => !r.ok).length,
+      errors: [...new Set(results.filter((r) => !r.ok).map((r) => r.error?.replace(/^D1_ERROR: /, "").slice(0, 40)))],
+      ms: Date.now() - started,
+    };
+    console.log("spike 3:", JSON.stringify(out));
+    return out;
+  }
+
+  it("without the DO or guards, parallel read-decide-write loses updates", async () => {
+    const r = await burst("direct", false);
+    expect(r.committed).toBe(N); // every request "succeeded"…
+    expect(r.applied).toBeLessThan(N); // …but increments were silently lost
+  });
+
+  it("guards turn lost updates into aborted batches, with nothing lost silently", async () => {
+    const r = await burst("direct", true);
+    expect(r.applied).toBe(r.committed);
+    expect(r.aborted).toBeGreaterThan(0);
+    expect(r.errors).toHaveLength(1);
+    expect(r.errors[0]).toMatch(/^guard_failed/);
+  });
+
+  it("through the GarageWriter DO, every unit commits and none are lost", async () => {
+    const r = await burst("do", true);
+    expect(r).toMatchObject({ applied: N, committed: N, aborted: 0 });
+    const stats = (await (await server.fetch("/stats")).json()) as { units: number; maxWaitMs: number; p50WaitMs: number };
+    console.log("spike 3 mutex waits:", JSON.stringify(stats));
+    expect(stats.units).toBe(N);
+  });
+});
