@@ -185,6 +185,16 @@ describe.skipIf(!url)("job cards workflow (integration)", () => {
     await expect(db.transaction((tx) => addRequestedService(tx, ctx, woId, "wiper blades replace"))).rejects.toThrow(/already in Requested Service/);
   });
 
+  it("adds and removes an other charge: one line, no task, no stock", async () => {
+    const taskCount = (await tasks()).length;
+    await db.transaction((tx) => addSheetLine(tx, ctx, woId, { kind: "other", description: "Towing", quantity: "1", unitPrice: 1500_00, taxRate: 0 }));
+    const towing = (await lines()).find((l) => l.description === "Towing")!;
+    expect(towing).toMatchObject({ kind: "other", partId: null, unitPrice: 1500_00, taxRate: 0 });
+    expect((await tasks()).length).toBe(taskCount);
+    await db.transaction((tx) => removeSheetLine(tx, ctx, woId, towing.id));
+    expect((await lines()).some((l) => l.description === "Towing")).toBe(false);
+  });
+
   it("blocks Work Complete while a part is pending or a task is open", async () => {
     await db.transaction((tx) => addSheetLine(tx, ctx, woId, { kind: "part", partId: oil, description: "Engine Oil 5W-30", quantity: "20", unitPrice: 520_00, taxRate: 1800 }));
     await expect(db.transaction((tx) => completeWork(tx, ctx, woId))).rejects.toThrow(/Waiting for a part: Engine Oil 5W-30/);

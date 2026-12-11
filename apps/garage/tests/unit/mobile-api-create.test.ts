@@ -68,11 +68,20 @@ describe("POST /api/v1/job-cards", () => {
     expect(input).not.toHaveProperty("garageId");
   });
 
-  it("never sends lines from the phone, so no stock is reserved", async () => {
+  it("passes the app's services, parts and charges on to createServiceOrder", async () => {
     jobActions.createServiceOrder.mockResolvedValue({ ok: true, data: { id: "w1", number: "N", jobNumber: "J" } });
     const { POST } = await import("@/app/api/v1/job-cards/route");
-    await POST(post("job-cards", { vehicleId: JOB, parts: [{ partId: JOB, description: "", quantity: "9", unitPrice: "1", taxRate: "1800" }] }), route({}));
-    expect(jobActions.createServiceOrder.mock.calls[0]![0]).toMatchObject({ services: [], parts: [], charges: [] });
+    const lines = {
+      services: [{ custom: false, garageServiceId: JOB, description: "Brake service", minutes: "45", unitPrice: "1200", taxRate: "1800" }],
+      parts: [{ partId: JOB, description: "Brake pads", quantity: "2", unitPrice: "1450", taxRate: "2800" }],
+      charges: [{ kind: "other", description: "Towing", unitPrice: "1500", taxRate: "0" }],
+      discountMode: "percent",
+      discountValue: "5",
+      withGst: false,
+      notes: "Customer waits",
+    };
+    await POST(post("job-cards", { vehicleId: JOB, ...lines }), route({}));
+    expect(jobActions.createServiceOrder.mock.calls[0]![0]).toMatchObject(lines);
   });
 
   it("answers 200 with the open job and creates nothing when the vehicle already has one", async () => {

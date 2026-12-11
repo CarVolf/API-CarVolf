@@ -19,7 +19,7 @@ export const GET = apiRoute(async (request) => {
   return ok({ rows, total, tabCounts, page: params.page, size: params.size });
 });
 
-/** Create Job Card's fields the app may leave out. Services, parts and charges are added on the web. */
+/** Create Job Card's fields the app may leave out: no lines, no discount, with GST. */
 const BLANK: CreateServiceOrderInput = {
   vehicleId: "",
   odometerIn: "",
@@ -41,15 +41,16 @@ const BLANK: CreateServiceOrderInput = {
 
 /**
  * POST /api/v1/job-cards: Create Job Card, through the web's createServiceOrder (job_sheets/create).
- * Opens the visit (Job ID) and its Job Card at the chosen branch: 201 { id, number, jobNumber }.
- * When the vehicle already has an open job the answer is 200 { openJob: { jobNumber } } and nothing
- * is created; send again with allowSecondOpenJob: true once the person confirms.
+ * Opens the visit (Job ID) and its Job Card at the chosen branch with the services, parts and
+ * charges sent (the web's create form fields: services, parts, charges, discountMode,
+ * discountValue, withGst, notes; amounts as rupee strings). Inventory parts reserve stock, as on
+ * the web. 201 { id, number, jobNumber }. When the vehicle already has an open job the answer is
+ * 200 { openJob: { jobNumber } } and nothing is created; send again with allowSecondOpenJob: true
+ * once the person confirms.
  */
 export const POST = apiRoute(async (request) => {
   await assertCan("job_sheets", "create");
-  const input = overDefaults(BLANK, await readJson(request));
-  // The app's form has no line editor: lines always start empty, so stock is never reserved from the phone.
-  const result = await createServiceOrder({ ...input, services: [], parts: [], charges: [], discountValue: "" });
+  const result = await createServiceOrder(overDefaults(BLANK, await readJson(request)));
   if (result.ok && result.data && "openJob" in result.data) return ok(result.data);
   return createdFrom(result);
 });

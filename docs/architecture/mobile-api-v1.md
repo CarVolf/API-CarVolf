@@ -176,6 +176,8 @@ For the app's Dashboard, Payments and Inventory tabs, at the chosen branch. Mone
 | `PATCH /job-cards/{id}/tasks/{taskId}` | `updateTask` | `job_sheets/edit` |
 | `POST /job-cards/{id}/assign` | `assignSheet` | `job_sheets/edit` |
 | `POST /job-cards/{id}/requests` | `addRequestToSheet` | `job_sheets/edit` |
+| `POST /job-cards/{id}/lines` | `addLine` (service, part, labour or other charge) | `job_sheets/edit` |
+| `DELETE /job-cards/{id}/lines/{lineId}` | `removeLine` | `job_sheets/edit` |
 | `POST /job-cards/{id}/inspection-points` | `addInspectionPointToSheet` (multipart, with photo) | `job_sheets/edit` |
 | `DELETE /job-cards/{id}/inspection-points/{pointId}` | `removeInspectionPoint` | `job_sheets/edit` |
 
@@ -239,10 +241,11 @@ The app reads the garage's attendance QR with CameraX and ML Kit and sends the c
 | Method and path | Source |
 |---|---|
 | `GET /options/customer-vehicle` | `customerVehicleFormOptions` (makes, models, variants, fuel types) |
-| `GET /options/job-card` | `jobSheetEditOptions` and `engineerOptions` |
+| `GET /options/job-card` | `staffOptions`, sources and fuel levels |
+| `GET /options/job-card-lines?jobCardId=` or `?vehicleId=` | `lineCatalogue`, cut to the parts that fit the car (`fittingCatalogue`) |
 | `GET /options/estimate` | `estimateFormOptions` and `lineCatalogue` |
 
-Archive and delete actions (`archiveCustomer`, `archiveVehicle`, `removeLine`) are left out of v1 on purpose. They stay on the web, where the confirmation dialogs already exist.
+Archive actions (`archiveCustomer`, `archiveVehicle`) are left out of v1 on purpose. They stay on the web, where the confirmation dialogs already exist. Removing a job card line or inspection point is in the API since 11 Dec 2026; the app must ask the person to confirm first.
 
 That's about 65 routes, including the three auth routes. Most are three-line wrappers.
 
@@ -341,9 +344,38 @@ The app's code moved out of this repository on 4 Dec 2026, into the private repo
 | 4 Dec 2026 | `GET /job-cards`, `GET /job-cards/{id}`, `POST /job-cards/{id}/start`, `/pause`, `/resume`, `/complete`, `PATCH /job-cards/{id}/tasks/{taskId}` | Jobs tab (My Jobs, All Open), job card screen with requested service, parts, inspection points and the workflow buttons |
 | 8 Dec 2026 | `GET /deliveries`, `POST /gate-passes/lookup`, `POST /gate-passes/verify-scan`, `POST /gate-passes/{id}/verify-otp` | Gate Pass list and the GP Scanner (camera QR scan, or pass number and OTP) |
 | 9 Dec 2026 | `POST /check-ins/vehicle-search`, `GET /options/job-card`, `POST /job-cards`, `GET /estimates/open-jobs`, `GET /options/estimate`, `POST /estimates`, `POST /invoices/customer-search`, `GET /invoices/customers/{id}`, `GET /options/invoice`, `POST /invoices` | Create Job Card (no lines), Create Estimate for an open job, Create Counter Sale; each shown only with the module's `create` right |
+| 11 Dec 2026 | `POST /job-cards` with lines, `POST /job-cards/{id}/requests`, `POST /job-cards/{id}/lines`, `DELETE /job-cards/{id}/lines/{lineId}`, `POST /job-cards/{id}/inspection-points`, `DELETE /job-cards/{id}/inspection-points/{pointId}`, `GET /options/job-card-lines` | Lines on Create Job Card; add requested services, lines and inspection points (with a photo) on the job card screen. Server only: the app doesn't use them yet |
 
-The create endpoints run the web's own actions and answer `201` with the action's message. Create Job Card from the app has no lines: the app sends none and the route sends none, so a phone never reserves stock. `POST /job-cards` on a vehicle with an open job answers `200 { openJob }` and creates nothing until the app sends `allowSecondOpenJob: true`. `Idempotency-Key` (section 8) isn't built yet: the app disables Save while a create is in flight and doesn't retry it.
+The create endpoints run the web's own actions and answer `201` with the action's message. Until 11 Dec 2026 Create Job Card from the app had no lines and the route dropped any it was sent; since then the route passes them to `createServiceOrder` (below). `POST /job-cards` on a vehicle with an open job answers `200 { openJob }` and creates nothing until the app sends `allowSecondOpenJob: true`. `Idempotency-Key` (section 8) isn't built yet: the app disables Save while a create is in flight and doesn't retry it.
 
 The job card response is the workshop view: no prices or totals, and only the customer's name and phone. It carries `actions` (the buttons that apply, mirroring the web) and `qc` (whether completing sends the job card to QC).
+
+### Job card lines, requests and inspection points (11 Dec 2026)
+
+| Endpoint | Body | Answer |
+|---|---|---|
+| `POST /job-cards` | As on 9 Dec, plus the web's line fields: `services`, `parts`, `charges`, `discountMode`, `discountValue`, `withGst`, `notes` (all optional) | `201 { id, number, jobNumber }` |
+| `POST /job-cards/{id}/requests` | `{ "text": "AC not cooling" }`, 2 to 160 characters | `200` with the action's message |
+| `POST /job-cards/{id}/lines` | One line, see below | `200` with the action's message |
+| `DELETE /job-cards/{id}/lines/{lineId}` | none | `200`; a reserved part goes back to stock |
+| `POST /job-cards/{id}/inspection-points` | `multipart/form-data`: `title`, `result` (`ok`, `attention` or `issue`), `note` (optional), `photo` (optional JPEG, PNG or WebP, up to 3 MB) | `201 { id }`; any other content type is `400` |
+| `DELETE /job-cards/{id}/inspection-points/{pointId}` | none | `200`; the photo is deleted too |
+| `GET /options/job-card-lines?jobCardId=` | none | The catalogue at the job card's branch, for its car |
+| `GET /options/job-card-lines?vehicleId=` | none | The catalogue at the chosen branch, for that car (Create Job Card) |
+
+Line bodies for `POST /job-cards/{id}/lines` are the web's Add Service / Add Part / Add Labour forms (`addLineSchema`). Amounts are rupee strings (`"1450"`, `"450.50"`), quantities decimal strings, `taxRate` a basis-point string (`"1800"`), `discount` an optional rupee string for the whole line:
+
+| `kind` | Fields | Effect |
+|---|---|---|
+| `service` | `garageServiceId`, `quantity`, `unitPrice`, `discount`, `parts` (optional `[{ partId, quantity }]`) | Adds the service and a Requested Service task; each part in `parts` goes on at its selling price and reserves stock. Refused (409) when the garage has services switched off (`servicesEnabled: false`). |
+| `part` | `partId`, `quantity`, `unitPrice`, `discount` | An inventory part: reserves stock at the job card's branch, or goes on as pending when there isn't enough. |
+| `part` | `partId: ""`, `description`, `quantity`, `unitPrice`, `taxRate`, `discount` | An outside part: billed, never taken from stock. |
+| `labour` or `other` | `description`, `unitPrice`, `taxRate`, `discount` | One price for the job, no task, no stock. `other` is any other charge (towing, diagnosis). |
+
+The `options/job-card-lines` answer is in the response format: prices in paise before GST, `taxRate` in basis points. It holds `servicesEnabled`, `services` (each with the `parts` it brings onto the job card), `parts` (with `available` stock at that branch), `chargeKinds` and `gstRates`. With `jobCardId` it needs `job_sheets/edit` and also returns `jobCard { id, number }`; without it, `job_sheets/create`.
+
+`actions` on `GET /job-cards/{id}` gains `editLines` (requests and lines: an open job card, paused included) and `inspect` (inspection points: any job card not closed or locked). The workflow re-checks both, so a stale screen gets `409` with the reason.
+
+Stock: an inventory part on `POST /job-cards` or `POST /job-cards/{id}/lines` reserves stock, as on the web. These are creating requests (section 8) and `Idempotency-Key` isn't built yet, so a retried request can add the line twice and reserve twice. Until it is, the app must disable Save while the request is in flight, never retry it on its own, and reload the job card after a network error before the person tries again.
 
 The gate endpoints mirror the web's `/delivery/gate`: look the pass up first (who may take which vehicle), then release. A refusal at the gate (used, cancelled, wrong OTP, expired, locked, unpaid) is `200` with `{ released: false, reason, message }`, as the web action returns it, so the wrong-OTP count commits. The scan token and the OTP only travel in request bodies; a lookup never returns the token. `GET /deliveries` takes no search, so names and plates stay out of URLs.

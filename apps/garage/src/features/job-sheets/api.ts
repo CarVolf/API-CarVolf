@@ -30,6 +30,7 @@ export function listFilters(url: URL): { tab: JobSheetTab; engineer?: string } {
 }
 
 const OPEN = ["received", "in_progress", "awaiting_parts", "paused"];
+const CLOSED = ["delivered", "rwr", "cancelled"];
 
 /** Which workflow buttons the app shows for this sheet and person. */
 export function allowedActions(status: string, isLocked: boolean, ctx: GarageContext) {
@@ -41,6 +42,10 @@ export function allowedActions(status: string, isLocked: boolean, ctx: GarageCon
     resume: edit && status === "paused",
     complete: edit && open && status !== "received" && status !== "paused",
     updateTasks: edit && open && status !== "paused",
+    /** Add or remove requested services and service, part, labour and other-charge lines (the workflow's assertOpen). */
+    editLines: edit && open,
+    /** Add or remove inspection points (the workflow's assertInspectable: not closed, not locked). */
+    inspect: edit && !isLocked && !CLOSED.includes(status),
   };
 }
 

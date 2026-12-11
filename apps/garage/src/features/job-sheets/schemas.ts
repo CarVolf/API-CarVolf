@@ -87,6 +87,14 @@ export const addLineSchema = z.discriminatedUnion("kind", [
     discount: optionalRupees,
     taxRate: gstRate,
   }),
+  // Any other charge (towing, diagnosis, consumables): one price, no task, no stock. Same "other" kind as on estimates.
+  z.object({
+    kind: z.literal("other"),
+    description: z.string().trim().min(2, "Describe the charge, e.g. Towing or Diagnosis.").max(160),
+    unitPrice: rupees,
+    discount: optionalRupees,
+    taxRate: gstRate,
+  }),
 ]);
 export type AddLineInput = z.input<typeof addLineSchema>;
 

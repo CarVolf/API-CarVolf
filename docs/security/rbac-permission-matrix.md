@@ -388,6 +388,22 @@ Same rights as the web's Job Cards pages; no role, right or module changes.
 | `POST /api/v1/job-cards/{id}/start`, `/pause`, `/resume`, `/complete` | `job_sheets/edit` (403 before the action runs), then the web's server action | The workflow's status rules answer 409 with their reason. |
 | `PATCH /api/v1/job-cards/{id}/tasks/{taskId}` | `job_sheets/edit`, then `updateTask` | |
 
+#### Job card line, request and inspection endpoints (11 Dec 2026, not released)
+
+Same rights as the job card page's Add Service, Add Part, Add Labour, Add Request and Inspection Points; no role, right or module changes. Each route checks `job_sheets/edit` first (403 before the action runs), then calls the web's server action, which checks the right again, validates the body and runs one transaction. The workflow locks the job card through `lockSheet` (garage and visible branches), so another garage's job card, or one at a branch the person can't see, is refused with 409 `rejected` ("This job card no longer exists."), as the start and pause routes are; a malformed id is 404.
+
+| Endpoint | Check | Notes |
+|---|---|---|
+| `POST /api/v1/job-cards/{id}/requests` | `job_sheets/edit`, then `addRequestToSheet` | Open job cards only (409 otherwise). |
+| `POST /api/v1/job-cards/{id}/lines` | `job_sheets/edit`, then `addLine` | Open job cards only. Services need the `job_services` feature; catalogue services and parts must be active in this garage. Inventory parts reserve stock through `stock.ts`. |
+| `DELETE /api/v1/job-cards/{id}/lines/{lineId}` | `job_sheets/edit`, then `removeLine` | Open job cards only; a reserved part is released back to stock. |
+| `POST /api/v1/job-cards/{id}/inspection-points` | `job_sheets/edit`, then `addInspectionPointToSheet` | `multipart/form-data` only. The photo is checked (type, size, content) and stored under the garage's own folder. Not on closed or locked job cards. |
+| `DELETE /api/v1/job-cards/{id}/inspection-points/{pointId}` | `job_sheets/edit`, then `removeInspectionPoint` | The point must belong to that job card in this garage; its photo is deleted after commit. |
+| `GET /api/v1/options/job-card-lines?jobCardId=` | `job_sheets/edit`, then `getJobSheet`'s visible-branch check (404 otherwise) | Catalogue at the job card's branch. Shows selling prices and available stock to anyone with Job Cards edit, as the web's Add Part does; the job card detail itself still leaves prices out. |
+| `GET /api/v1/options/job-card-lines?vehicleId=` | `job_sheets/create` | Catalogue at the person's chosen branch; the vehicle is used only for fitment, within this garage. |
+
+Every change writes `activity_log` in the same transaction, and all but removing an inspection point also add a `job_event` to the timeline, as on the web. Tests: `tests/unit/mobile-api-job-cards.test.ts`, `tests/unit/mobile-api-create.test.ts`, `tests/unit/mobile-api-create-contract.test.ts`.
+
 #### Dashboard endpoints (8 Dec 2026, not released)
 
 Same rights as the web's Overview, Payments and Parts Catalogue pages; no role, right or module changes. All read-only, active branch only.
@@ -422,7 +438,7 @@ Same rights as the web's Create Job Card, Create Estimate and Create Counter Sal
 |---|---|---|
 | `POST /api/v1/check-ins/vehicle-search` | `searchCheckInVehicles`: `check_in/create` or `job_sheets/create` | Search text in the body. |
 | `GET /api/v1/options/job-card` | `job_sheets/create` | Sources, fuel levels, active staff (id and name). |
-| `POST /api/v1/job-cards` | `job_sheets/create`, then `createServiceOrder` | Active branch. Lines are always sent empty, so the phone never reserves stock; services, parts and charges are added on the web. An open job on the vehicle answers 200 `{ openJob }` and creates nothing until `allowSecondOpenJob`. |
+| `POST /api/v1/job-cards` | `job_sheets/create`, then `createServiceOrder` | Active branch. Since 11 Dec 2026 the services, parts and charges sent are passed on (before that they were dropped): inventory parts reserve stock, as on the web, and services need the `job_services` feature. An open job on the vehicle answers 200 `{ openJob }` and creates nothing until `allowSecondOpenJob`. |
 | `GET /api/v1/estimates/open-jobs` | `estimates/view` and `estimates/create` | Active branch's open visits (`openJobsForEstimate`). |
 | `GET /api/v1/options/estimate?jobId=` | `estimates/create` | Job in this garage (404 otherwise) and not closed; active catalogue at the job's branch. `canSend` = `estimates/edit`. |
 | `POST /api/v1/estimates` | `estimates/create`, then `saveEstimate` | `intent: "send"` also needs `estimates/edit` (409 otherwise, as on the web). A job with an estimate already is refused (409). |

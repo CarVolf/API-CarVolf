@@ -357,7 +357,8 @@ export async function addLine(id: string, input: AddLineInput): Promise<ActionRe
         if (!p) throw new WorkOrderError("That part isn't in the catalogue.");
         line = { kind: "part", partId: p.id, description: p.name, quantity: v.quantity, unitPrice: v.unitPrice, discount: v.discount, taxRate: p.taxRate };
       } else {
-        line = { kind: "labour", description: v.description, quantity: "1", unitPrice: v.unitPrice, discount: v.discount, taxRate: v.taxRate, unit: null };
+        // Labour or another charge: one price for the job.
+        line = { kind: v.kind, description: v.description, quantity: "1", unitPrice: v.unitPrice, discount: v.discount, taxRate: v.taxRate, unit: null };
       }
       const added = await addSheetLine(tx, g.ctx, id, line);
       // A service's parts, as ticked in the form, go on in the same transaction.
