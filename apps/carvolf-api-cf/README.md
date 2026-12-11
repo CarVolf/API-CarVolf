@@ -65,11 +65,18 @@ reference data: 36 states and UTs, 228 cities, 4 plans, 36 makes, 261 models, 65
 service categories, 48 services, the parts taxonomy and 186 starter inventory items. It has no
 garages and no users.
 
-Build it from nothing:
+To build it on an empty local database (`db:seed:local` refuses to run twice: the rows are already there):
 
 ```bash
 pnpm --filter carvolf-api-cf db:migrate:local
 pnpm --filter carvolf-api-cf db:seed:local
+```
+
+To start over, stop `pnpm dev` first, then run the line below. It deletes the local database
+(`.wrangler/state/v3/d1`), including anything you added to it, and rebuilds it:
+
+```bash
+pnpm --filter carvolf-api-cf db:reset:local
 ```
 
 `seed/reference-data.sql` is generated from the Postgres seed (`apps/garage/scripts/seed.ts`, with

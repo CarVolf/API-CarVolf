@@ -17,7 +17,8 @@
     "test": "vitest run --exclude 'test/spikes.test.ts'",
     "test:spikes": "vitest run test/spikes.test.ts",
     "db:copy-reference": "tsx scripts/copy-from-postgres.ts",
-    "db:seed:local": "WRANGLER_SEND_METRICS=false wrangler d1 execute carvolf --local --file seed/reference-data.sql"
+    "db:seed:local": "WRANGLER_SEND_METRICS=false wrangler d1 execute carvolf --local --file seed/reference-data.sql",
+    "db:reset:local": "node -e \"require('fs').rmSync('.wrangler/state/v3/d1',{recursive:true,force:true})\" && pnpm db:migrate:local && pnpm db:seed:local"
   },
   "dependencies": {
     "drizzle-orm": "^0.45.4",
