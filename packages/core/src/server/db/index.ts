@@ -4,6 +4,7 @@ import { Pool } from "pg";
 import { env } from "../../env";
 import { lazyObject } from "../../lib/lazy";
 import * as schema from "@bms-carvolf/database/schema";
+import { assertNotInUnit } from "./unit-of-work";
 
 // Reuse the pool across hot reloads in dev to avoid exhausting connections.
 const globalForDb = globalThis as unknown as { pool?: Pool };
@@ -23,7 +24,15 @@ function createDb() {
     globalForDb.pool ??
     new Pool({ connectionString: strictSsl(env.DATABASE_APP_URL ?? env.DATABASE_URL), max: env.DB_POOL_MAX, idleTimeoutMillis: 10_000, connectionTimeoutMillis: 10_000 });
   if (env.NODE_ENV !== "production") globalForDb.pool = pool;
-  return drizzle(pool, { schema, casing: "snake_case" });
+  const database = drizzle(pool, { schema, casing: "snake_case" });
+  // A transaction opened inside a unit of work would use a second connection, which can wait on a
+  // lock the unit holds while the unit waits on it: a hang Postgres can't detect (unit-of-work.ts).
+  const transaction = database.transaction.bind(database);
+  database.transaction = ((...args: Parameters<typeof transaction>) => {
+    assertNotInUnit("db.transaction()");
+    return transaction(...args);
+  }) as typeof database.transaction;
+  return database;
 }
 
 export type Db = ReturnType<typeof createDb>;
