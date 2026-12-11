@@ -10,8 +10,8 @@
     {
       "binding": "DB",
       "database_name": "carvolf",
-      // Placeholder. A person runs `wrangler d1 create carvolf` once and pastes the id here.
-      "database_id": "00000000-0000-0000-0000-000000000000",
+      // Created 2026-12-11 with `wrangler d1 create carvolf --location apac`.
+      "database_id": "3f4113f8-3ae8-476f-a912-fca3efd7bcb5",
       "migrations_dir": "migrations"
     }
   ],
