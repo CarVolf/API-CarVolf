@@ -1,0 +1,1 @@
+ALTER TABLE "purchase_order" ALTER COLUMN "supplier_id" DROP NOT NULL;

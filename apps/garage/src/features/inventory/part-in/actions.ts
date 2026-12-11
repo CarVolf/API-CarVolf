@@ -10,14 +10,17 @@ import { assertCan, ForbiddenError } from "@/server/auth/session";
 import { StockError, adjustStock } from "@/server/inventory/stock";
 import { fieldErrorsFrom, type ActionResult } from "@/lib/action";
 import { formatQty } from "@/lib/quantity";
+import { fillWaitingSheets, lockSheetsWaitingFor } from "@/features/job-sheets/service";
 import { partInNote, recordPartInSchema, type RecordPartInInput } from "./schemas";
 
 /**
  * Record parts received without a purchase order (a walk-in purchase, a local shop's bill).
  * Each line adds stock at the active branch through the stock service (reason "purchase_receipt",
  * linked to the supplier when one is chosen), all in one transaction with one activity entry.
+ * Open job cards at the branch waiting on these parts then get their pending lines reserved,
+ * oldest card first, in the same transaction (as a PO receipt does).
  */
-export async function recordPartIn(input: RecordPartInInput): Promise<ActionResult<{ count: number }>> {
+export async function recordPartIn(input: RecordPartInInput): Promise<ActionResult<{ count: number; reservedForJobs: number }>> {
   let ctx;
   try {
     ctx = await assertCan("inventory", "edit");
@@ -45,8 +48,11 @@ export async function recordPartIn(input: RecordPartInInput): Promise<ActionResu
   if (missing >= 0) return { ok: false, message: "Check the highlighted fields.", fieldErrors: { [`lines.${missing}.partId`]: ["This part no longer exists."] } };
 
   const note = partInNote(v);
+  let reservedForJobs = 0;
   try {
-    await db.transaction(async (tx) => {
+    reservedForJobs = await db.transaction(async (tx) => {
+      // Lock the waiting job cards before stock moves (sheet → stock lock order).
+      const waiting = await lockSheetsWaitingFor(tx, g, ctx.branch.id, ids);
       for (const l of v.lines) {
         await adjustStock(
           tx,
@@ -73,6 +79,7 @@ export async function recordPartIn(input: RecordPartInInput): Promise<ActionResu
         entityType: v.lines.length === 1 ? "part" : "stock",
         entityId: v.lines.length === 1 ? v.lines[0]!.partId : ctx.branch.id,
       });
+      return fillWaitingSheets(tx, ctx, waiting, v.billNo ? `part in (bill ${v.billNo})` : "part in");
     });
   } catch (err) {
     if (err instanceof StockError) return { ok: false, message: err.message };
@@ -80,5 +87,11 @@ export async function recordPartIn(input: RecordPartInInput): Promise<ActionResu
   }
   revalidatePath("/inventory/part-in");
   revalidatePath("/inventory/parts");
-  return { ok: true, data: { count: v.lines.length }, message: v.lines.length === 1 ? "Part added to stock." : `${v.lines.length} parts added to stock.` };
+  revalidatePath("/job-sheets");
+  const held = reservedForJobs ? ` ${reservedForJobs} pending ${reservedForJobs === 1 ? "part" : "parts"} now reserved for job cards.` : "";
+  return {
+    ok: true,
+    data: { count: v.lines.length, reservedForJobs },
+    message: (v.lines.length === 1 ? "Part added to stock." : `${v.lines.length} parts added to stock.`) + held,
+  };
 }

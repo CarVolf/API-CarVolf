@@ -8,7 +8,8 @@ import { garagePartBrand, garagePartCategory, part, workOrder, workOrderLine, pa
 import type { Tx } from "@/server/db/types";
 import { logActivity } from "@/server/audit";
 import { assertCan, ForbiddenError, type GarageContext } from "@/server/auth/session";
-import { StockError, adjustStock, erasePartStock, setBinLocation } from "@/server/inventory/stock";
+import { fillWaitingSheets, lockSheetsWaitingFor } from "@/features/job-sheets/service";
+import { StockError, adjustStock, readLevel, erasePartStock, setBinLocation } from "@/server/inventory/stock";
 import { removePartsFromPurchaseOrders } from "@/features/inventory/purchase-orders/service";
 import { fieldErrorsFrom, type ActionResult } from "@/lib/action";
 import { formatQty, fromMilli, toMilli } from "@/lib/quantity";
@@ -363,7 +364,10 @@ export async function adjustPartStock(input: AdjustStockInput): Promise<ActionRe
   const milli = toMilli(v.quantity);
   const signed = fromMilli(v.direction === "remove" ? -milli : milli);
   try {
-    const level = await db.transaction(async (tx) => {
+    const result = await db.transaction(async (tx) => {
+      // Stock added: open job cards at this branch waiting on the part get it, oldest first.
+      // Locked before stock moves (sheet → stock lock order).
+      const waiting = v.direction === "add" ? await lockSheetsWaitingFor(tx, ctx.garage.id, ctx.branch.id, [v.partId]) : [];
       const l = await adjustStock(
         tx,
         { garageId: ctx.garage.id, branchId: ctx.branch.id, partId: v.partId, userId: ctx.user.id },
@@ -385,12 +389,17 @@ export async function adjustPartStock(input: AdjustStockInput): Promise<ActionRe
         entityType: "part",
         entityId: v.partId,
       });
-      return l;
+      const reservedForJobs = await fillWaitingSheets(tx, ctx, waiting, `stock added (${STOCK_REASON_LABELS[v.reason]})`);
+      // Re-read: reserving for job cards lowers what's available.
+      const level = reservedForJobs ? await readLevel(tx, { garageId: ctx.garage.id, branchId: ctx.branch.id, partId: v.partId }) : l;
+      return { level, reservedForJobs };
     });
+    const { level, reservedForJobs } = result;
+    const held = reservedForJobs ? ` ${reservedForJobs} pending job card ${reservedForJobs === 1 ? "line" : "lines"} now reserved.` : "";
     return {
       ok: true,
       data: { onHand: level.onHand, available: level.available },
-      message: `${p.name}: ${formatQty(level.onHand, p.unit)} on hand.`,
+      message: `${p.name}: ${formatQty(level.onHand, p.unit)} on hand.${held}`,
     };
   } catch (err) {
     if (err instanceof StockError) return { ok: false, message: err.message };
