@@ -5,7 +5,6 @@
  */
 import { readFileSync } from "node:fs";
 import path from "node:path";
-import { and, eq } from "drizzle-orm";
 import type { Db } from "@bms-carvolf/core/server/db";
 import * as s from "@bms-carvolf/database/schema";
 import { PLAN_MODULE_DEFAULTS } from "@bms-carvolf/config/modules";
@@ -52,50 +51,61 @@ function toMinutes(time: string): number {
 const SEED_DATA = path.resolve(process.cwd(), "../../packages/core/src/server/db/seed/data");
 export const loadSeedFile = <T,>(file: string): T => JSON.parse(readFileSync(path.join(SEED_DATA, file), "utf8")) as T;
 
+/** Key for a vehicle model: its make and name (unique together). */
+const modelKey = (makeId: string, name: string) => `${makeId}\u0000${name}`;
+
+/**
+ * One insert and at most one lookup per table, not per row: run from India against the
+ * Singapore database, the row-at-a-time version took minutes (about a thousand round trips).
+ * Every table here is a small global master, so each lookup reads the whole table.
+ */
 export async function loadMasters(db: Db): Promise<void> {
   // ---------- Locations ----------
   const locations = loadSeedFile<LocationSeed[]>("locations.json");
-  for (const st of locations) {
-    await db.insert(s.state).values({ name: st.name, code: st.code, gstCode: st.gstCode, isUnionTerritory: st.isUnionTerritory }).onConflictDoNothing();
-    const [row] = await db.select({ id: s.state.id }).from(s.state).where(eq(s.state.code, st.code));
-    if (st.cities.length) {
-      await db.insert(s.city).values(st.cities.map((name) => ({ stateId: row!.id, name }))).onConflictDoNothing();
-    }
-  }
+  await db.insert(s.state).values(locations.map((st) => ({ name: st.name, code: st.code, gstCode: st.gstCode, isUnionTerritory: st.isUnionTerritory }))).onConflictDoNothing();
+  const stateId = new Map((await db.select({ id: s.state.id, code: s.state.code }).from(s.state)).map((r) => [r.code, r.id]));
+  const cities = locations.flatMap((st) => st.cities.map((name) => ({ stateId: stateId.get(st.code)!, name })));
+  if (cities.length) await db.insert(s.city).values(cities).onConflictDoNothing();
   console.log(`Locations: ${locations.length} states/UTs`);
 
   // ---------- Vehicle master ----------
   const makes = loadSeedFile<VehicleSeed[]>("vehicle-master.json");
-  let variants = 0;
-  for (const mk of makes) {
-    await db.insert(s.vehicleMake).values({ name: mk.name, country: mk.country, segment: SEGMENT[mk.type ?? ""] ?? "other", status: mk.status === "Inactive" ? "inactive" : "active" }).onConflictDoNothing();
-    const [make] = await db.select({ id: s.vehicleMake.id }).from(s.vehicleMake).where(eq(s.vehicleMake.name, mk.name));
-    for (const md of mk.models) {
-      const status = md.status === "Upcoming" ? "upcoming" : md.status === "Inactive" ? "inactive" : "active";
-      await db.insert(s.vehicleModel).values({ makeId: make!.id, name: md.name, bodyType: md.body?.toLowerCase() ?? null, status }).onConflictDoNothing();
-      const [model] = await db.select({ id: s.vehicleModel.id }).from(s.vehicleModel).where(and(eq(s.vehicleModel.makeId, make!.id), eq(s.vehicleModel.name, md.name)));
-      const rows = md.variants.map((v) => {
+  await db
+    .insert(s.vehicleMake)
+    .values(makes.map((mk) => ({ name: mk.name, country: mk.country, segment: SEGMENT[mk.type ?? ""] ?? "other", status: mk.status === "Inactive" ? ("inactive" as const) : ("active" as const) })))
+    .onConflictDoNothing();
+  const makeId = new Map((await db.select({ id: s.vehicleMake.id, name: s.vehicleMake.name }).from(s.vehicleMake)).map((r) => [r.name, r.id]));
+  const models = makes.flatMap((mk) =>
+    mk.models.map((md) => ({
+      makeId: makeId.get(mk.name)!,
+      name: md.name,
+      bodyType: md.body?.toLowerCase() ?? null,
+      status: md.status === "Upcoming" ? ("upcoming" as const) : md.status === "Inactive" ? ("inactive" as const) : ("active" as const),
+    })),
+  );
+  if (models.length) await db.insert(s.vehicleModel).values(models).onConflictDoNothing();
+  const modelId = new Map(
+    (await db.select({ id: s.vehicleModel.id, makeId: s.vehicleModel.makeId, name: s.vehicleModel.name }).from(s.vehicleModel)).map((r) => [modelKey(r.makeId, r.name), r.id]),
+  );
+  const variantRows = makes.flatMap((mk) =>
+    mk.models.flatMap((md) =>
+      md.variants.map((v) => {
         const fuel = FUEL[v.fuel ?? "Petrol"] ?? "petrol";
-        return { modelId: model!.id, name: v.name, fuel, transmission: inferTransmission(v.name, fuel) };
-      });
-      if (rows.length) {
-        await db.insert(s.vehicleVariant).values(rows).onConflictDoNothing();
-        variants += rows.length;
-      }
-    }
-  }
-  console.log(`Vehicle master: ${makes.length} makes, ${variants} variants`);
+        return { modelId: modelId.get(modelKey(makeId.get(mk.name)!, md.name))!, name: v.name, fuel, transmission: inferTransmission(v.name, fuel) };
+      }),
+    ),
+  );
+  if (variantRows.length) await db.insert(s.vehicleVariant).values(variantRows).onConflictDoNothing();
+  console.log(`Vehicle master: ${makes.length} makes, ${variantRows.length} variants`);
 
   // ---------- Service master ----------
   const categories = loadSeedFile<ServiceSeed[]>("service-master.json");
-  for (const [i, cat] of categories.entries()) {
-    await db.insert(s.serviceCategory).values({ name: cat.name, sortOrder: i }).onConflictDoNothing();
-    const [c] = await db.select({ id: s.serviceCategory.id }).from(s.serviceCategory).where(eq(s.serviceCategory.name, cat.name));
-    await db
-      .insert(s.serviceMaster)
-      .values(cat.services.map((svc) => ({ categoryId: c!.id, name: svc.name, sacCode: "9987", defaultPrice: svc.price * 100, defaultMinutes: toMinutes(svc.time), taxRate: 1800 })))
-      .onConflictDoNothing();
-  }
+  await db.insert(s.serviceCategory).values(categories.map((cat, i) => ({ name: cat.name, sortOrder: i }))).onConflictDoNothing();
+  const categoryId = new Map((await db.select({ id: s.serviceCategory.id, name: s.serviceCategory.name }).from(s.serviceCategory)).map((r) => [r.name, r.id]));
+  const services = categories.flatMap((cat) =>
+    cat.services.map((svc) => ({ categoryId: categoryId.get(cat.name)!, name: svc.name, sacCode: "9987", defaultPrice: svc.price * 100, defaultMinutes: toMinutes(svc.time), taxRate: 1800 })),
+  );
+  if (services.length) await db.insert(s.serviceMaster).values(services).onConflictDoNothing();
   console.log(`Service master: ${categories.length} categories`);
 
   // ---------- Parts taxonomy (shared) ----------
@@ -111,10 +121,11 @@ export async function loadMasters(db: Db): Promise<void> {
     { code: "business", name: "Business", priceMonthly: 4999_00, priceYearly: 4150_00, maxBranches: 5, maxStaff: 50, maxVehiclesPerMonth: 2500, sortOrder: 2 },
     { code: "enterprise", name: "Enterprise", priceMonthly: null, priceYearly: null, maxBranches: null, maxStaff: null, maxVehiclesPerMonth: null, sortOrder: 3 },
   ];
-  for (const p of PLANS) {
-    await db.insert(s.plan).values(p).onConflictDoNothing();
-    const [row] = await db.select({ id: s.plan.id }).from(s.plan).where(eq(s.plan.code, p.code));
-    await db.insert(s.planModule).values(PLAN_MODULE_DEFAULTS[p.code]!.map((moduleKey) => ({ planId: row!.id, moduleKey }))).onConflictDoNothing();
-  }
+  await db.insert(s.plan).values(PLANS).onConflictDoNothing();
+  const planId = new Map((await db.select({ id: s.plan.id, code: s.plan.code }).from(s.plan)).map((r) => [r.code, r.id]));
+  await db
+    .insert(s.planModule)
+    .values(PLANS.flatMap((p) => PLAN_MODULE_DEFAULTS[p.code]!.map((moduleKey) => ({ planId: planId.get(p.code)!, moduleKey }))))
+    .onConflictDoNothing();
   console.log(`Plans: ${PLANS.map((p) => p.code).join(", ")}`);
 }
