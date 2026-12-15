@@ -4,19 +4,21 @@ import { and, desc, eq, isNull, sql } from "drizzle-orm";
 import { supportAccessCode } from "@bms-carvolf/database/schema";
 import { uuidv7 } from "@bms-carvolf/database/id";
 import type { Tx } from "../../../server/db/types";
+import { linkSigningSecret } from "../../../env";
 import { SUPPORT_CODE_MAX_ATTEMPTS, SUPPORT_CODE_MINUTES } from "./grant";
 
 /*
  * Support codes (docs/security/rbac-permission-matrix.md → G2). A Garage Admin issues a 6-digit
  * code and reads it to CarVolf support; Open Garage needs it. Only an HMAC-SHA256 of the code is
- * stored, keyed with the app secret and bound to the row id, so a database read never yields the
- * code. One live code per garage, single use, SUPPORT_CODE_MINUTES long, locked after
+ * stored, keyed with LINK_SIGNING_SECRET and bound to the row id, so a database read never yields the
+ * code. The garage app issues the code and the console checks it, so the key must be one both apps
+ * share: their BETTER_AUTH_SECRETs differ by design, and keying with it made every code "wrong". One live code per garage, single use, SUPPORT_CODE_MINUTES long, locked after
  * SUPPORT_CODE_MAX_ATTEMPTS wrong tries.
  */
 
 function key(): string {
-  const k = process.env.BETTER_AUTH_SECRET;
-  if (!k || k.length < 32) throw new Error("BETTER_AUTH_SECRET is not set; support codes can't be hashed.");
+  const k = linkSigningSecret();
+  if (!k || k.length < 32) throw new Error("LINK_SIGNING_SECRET (or BETTER_AUTH_SECRET) is not set; support codes can't be hashed.");
   return k;
 }
 

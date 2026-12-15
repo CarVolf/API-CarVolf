@@ -9,8 +9,9 @@ import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, Di
 import { Textarea } from "@bms-carvolf/ui/textarea";
 import { InputOTP, InputOTPGroup, InputOTPSlot } from "@bms-carvolf/ui/input-otp";
 import { FormField } from "@/components/forms/form-field";
+import { SelectInput } from "@/components/forms/fields";
 import { exitGarageSupport, openGarageAsSupport } from "@bms-carvolf/core/features/platform/support/actions";
-import { SUPPORT_GRANT_MINUTES } from "@bms-carvolf/core/features/platform/support/grant";
+import { SUPPORT_GRANT_MINUTES, SUPPORT_REASONS, supportReasonText } from "@bms-carvolf/core/features/platform/support/grant";
 
 /**
  * Console: open a garage in support mode (Super Admin only; the server checks too). Needs the
@@ -20,7 +21,8 @@ import { SUPPORT_GRANT_MINUTES } from "@bms-carvolf/core/features/platform/suppo
 export function OpenGarageButton({ garageId, garageName }: { garageId: string; garageName: string }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
-  const [reason, setReason] = useState("");
+  const [reasonKey, setReasonKey] = useState("");
+  const [details, setDetails] = useState("");
   const [code, setCode] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [codeError, setCodeError] = useState<string | null>(null);
@@ -31,7 +33,7 @@ export function OpenGarageButton({ garageId, garageName }: { garageId: string; g
     setError(null);
     setCodeError(null);
     startTransition(async () => {
-      const r = await openGarageAsSupport(garageId, { reason, code });
+      const r = await openGarageAsSupport(garageId, { reason: supportReasonText(reasonKey, details), code });
       if (!r.ok) {
         const codeMsg = r.fieldErrors?.code?.[0];
         const reasonMsg = r.fieldErrors?.reason?.[0];
@@ -42,7 +44,8 @@ export function OpenGarageButton({ garageId, garageName }: { garageId: string; g
         return;
       }
       setOpen(false);
-      setReason("");
+      setReasonKey("");
+      setDetails("");
       setCode("");
       toast.success(r.message);
       router.push(r.data.href);
@@ -60,7 +63,8 @@ export function OpenGarageButton({ garageId, garageName }: { garageId: string; g
         open={open}
         onOpenChange={(o) => {
           if (!o) {
-            setReason("");
+            setReasonKey("");
+            setDetails("");
             setCode("");
             setError(null);
             setCodeError(null);
@@ -89,14 +93,21 @@ export function OpenGarageButton({ garageId, garageName }: { garageId: string; g
               )}
             </FormField>
             <FormField label="Reason" required error={error ?? undefined} help="Saved with this access and in the garage's activity log.">
-              {(p) => <Textarea {...p} rows={3} value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Owner asked us to fix job card JC-0142 (ticket 2381)" />}
+              {(p) => <SelectInput {...p} value={reasonKey} onChange={setReasonKey} options={SUPPORT_REASONS.map((r) => ({ value: r.value, label: r.label }))} placeholder="Select a reason" />}
+            </FormField>
+            <FormField
+              label="Details"
+              required={reasonKey === "other"}
+              help={reasonKey === "other" ? "Say why you need to open this garage." : "Optional: the ticket, job card or invoice it's about."}
+            >
+              {(p) => <Textarea {...p} rows={2} value={details} onChange={(e) => setDetails(e.target.value)} placeholder="Job card JC-0142, ticket 2381" />}
             </FormField>
           </form>
           <DialogFooter>
             <DialogClose asChild>
               <Button variant="ghost">Cancel</Button>
             </DialogClose>
-            <Button type="submit" form="open-garage-form" disabled={pending || reason.trim().length < 5 || code.length !== 6}>
+            <Button type="submit" form="open-garage-form" disabled={pending || supportReasonText(reasonKey, details).length < 5 || code.length !== 6}>
               {pending ? "Opening…" : "Open Garage"}
             </Button>
           </DialogFooter>
