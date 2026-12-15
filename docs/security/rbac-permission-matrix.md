@@ -414,6 +414,7 @@ Same rights as the web's Overview, Payments and Parts Catalogue pages; no role, 
 | `GET /api/v1/payments` | `payments/view` | `collectionsOverview` runs `requireModule("payments")` again. |
 | `GET /api/v1/payments/outstanding` | `payments/view` | No search parameter; customer phone numbers and the payables list are left out. |
 | `GET /api/v1/parts` | `inventory/view` | Purchase price, HSN and tax rate are left out. |
+| `POST /api/v1/parts` | `inventory/create` | The web's Add Part action; opening stock goes to the active branch. |
 
 Tests: `tests/unit/mobile-api-dashboards.test.ts`.
 

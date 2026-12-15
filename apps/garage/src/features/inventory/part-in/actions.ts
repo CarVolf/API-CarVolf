@@ -8,6 +8,7 @@ import { part, supplier } from "@bms-carvolf/database/schema";
 import { logActivity } from "@/server/audit";
 import { assertCan, ForbiddenError } from "@/server/auth/session";
 import { StockError, adjustStock } from "@/server/inventory/stock";
+import { fillWaitingSheets, lockSheetsWaitingFor } from "@/features/job-sheets/service";
 import { fieldErrorsFrom, type ActionResult } from "@/lib/action";
 import { formatQty } from "@/lib/quantity";
 import { partInNote, recordPartInSchema, type RecordPartInInput } from "./schemas";
@@ -47,6 +48,8 @@ export async function recordPartIn(input: RecordPartInInput): Promise<ActionResu
   const note = partInNote(v);
   try {
     await db.transaction(async (tx) => {
+      // Job cards waiting on these parts, locked before the stock rows (sheet → stock order).
+      const waiting = await lockSheetsWaitingFor(tx, g, ctx.branch.id, ids);
       for (const l of v.lines) {
         await adjustStock(
           tx,
@@ -54,6 +57,7 @@ export async function recordPartIn(input: RecordPartInInput): Promise<ActionResu
           { quantity: l.quantity, reason: "purchase_receipt", unitCost: l.unitCost, refType: sup ? "supplier" : undefined, refId: sup?.id, note },
         );
       }
+      await fillWaitingSheets(tx, ctx, waiting, `Part In${v.billNo ? ` (bill ${v.billNo})` : ""}`);
       const first = byId.get(v.lines[0]!.partId)!;
       const what = v.lines.length === 1 ? `${formatQty(v.lines[0]!.quantity, first.unit)} ${first.name}` : `${v.lines.length} parts`;
       await logActivity(tx, ctx, {
