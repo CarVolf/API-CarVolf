@@ -15,11 +15,12 @@ import { CORE_ROOT, ROOT, sourceFiles } from "./files";
  *    packages/core/src/server/surface.ts, which falls back to it on single-surface deployments.
  */
 
-const API = path.join(ROOT, "src", "app", "api");
+// All of src/app: the /api endpoints plus the root route (src/app/route.ts).
+const APP = path.join(ROOT, "src", "app");
 const METHODS = ["GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS"];
 const WRAPPERS = /=\s*(surfaceRoute|apiRoute|publicApiRoute|consoleRoute|publicConsoleRoute|jobCardStep|codeRoute)(<[^>]*>)?\(/;
 
-const routes = sourceFiles(API).filter((f) => path.basename(f) === "route.ts");
+const routes = sourceFiles(APP).filter((f) => path.basename(f) === "route.ts");
 
 describe("guardrail: every CarVolf-API route runs as its request's surface", () => {
   it("finds the routes", () => {
