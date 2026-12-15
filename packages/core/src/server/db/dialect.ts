@@ -8,7 +8,7 @@ import { sql, type SQL, type SQLWrapper } from "drizzle-orm";
  * Only what phase 2's first features need is here (stock, numbering, notifications). Add a helper
  * when a converted function needs one, with a case in both parity tests:
  * apps/garage/tests/integration/dialect.test.ts (Postgres) and
- * apps/carvolf-api-cf/test/d1.test.ts (D1).
+ * apps/api-carvolf-edge/test/d1.test.ts (D1).
  *
  * No "server-only" import: this file is plain SQL builders, and the D1 tests import it.
  *

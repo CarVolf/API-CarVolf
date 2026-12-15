@@ -125,7 +125,7 @@ importers:
         specifier: 5.1.0
         version: 5.1.0(@opentelemetry/api@1.10.0)(@types/node@24.19.2)(vite@8.4.0(@types/node@24.19.2)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15))
 
-  apps/carvolf-api-cf:
+  apps/api-carvolf-edge:
     dependencies:
       '@bms-carvolf/config':
         specifier: workspace:^

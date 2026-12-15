@@ -8,7 +8,7 @@ import { toMilli } from "@bms-carvolf/core/lib/quantity";
 
 /*
  * Postgres side of the dialect parity test (ADR 0002 §5). The same cases run on D1 in
- * apps/carvolf-api-cf/test/d1.test.ts; keep the two in step.
+ * apps/api-carvolf-edge/test/d1.test.ts; keep the two in step.
  */
 const url = process.env.TEST_DATABASE_URL;
 

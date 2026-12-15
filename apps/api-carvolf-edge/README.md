@@ -1,4 +1,4 @@
-# carvolf-api-cf
+# api-carvolf-edge
 
 The CarVolf API on **Cloudflare Workers** (Hono) with a **D1** (SQLite) database.
 
@@ -28,10 +28,10 @@ here touches it.
 `packages/database/src/schema` stays the only place the schema is edited. To change it:
 
 1. Edit `packages/database/src/schema` and run `pnpm db:generate` at the root (Postgres migration).
-2. Run `pnpm --filter carvolf-api-cf db:generate` (regenerates `src/db/schema` and writes the D1 migration).
+2. Run `pnpm --filter api-carvolf-edge db:generate` (regenerates `src/db/schema` and writes the D1 migration).
 3. Commit both migrations.
 
-`pnpm --filter carvolf-api-cf lint` and the tests fail if `src/db/schema` is stale. The sync also fails
+`pnpm --filter api-carvolf-edge lint` and the tests fail if `src/db/schema` is stale. The sync also fails
 on any Postgres-only construct it has no rewrite for, so a new pg feature cannot slip into D1 unnoticed.
 
 ### Type mapping
@@ -52,10 +52,10 @@ on any Postgres-only construct it has no rewrite for, so a new pg feature cannot
 ## Run locally
 
 ```bash
-pnpm --filter carvolf-api-cf db:migrate:local
-pnpm --filter carvolf-api-cf dev   # http://localhost:6004/api/health
-pnpm --filter carvolf-api-cf test
-pnpm --filter carvolf-api-cf test:spikes   # phase 0 spikes (ADR 0002 §11); slower
+pnpm --filter api-carvolf-edge db:migrate:local
+pnpm --filter api-carvolf-edge dev   # http://localhost:6004/api/health
+pnpm --filter api-carvolf-edge test
+pnpm --filter api-carvolf-edge test:spikes   # phase 0 spikes (ADR 0002 §11); slower
 ```
 
 ## Local database
@@ -69,22 +69,22 @@ garages and no users.
 To build it on an empty local database (`db:seed:local` refuses to run twice: the rows are already there):
 
 ```bash
-pnpm --filter carvolf-api-cf db:migrate:local
-pnpm --filter carvolf-api-cf db:seed:local
+pnpm --filter api-carvolf-edge db:migrate:local
+pnpm --filter api-carvolf-edge db:seed:local
 ```
 
 To start over, stop `pnpm dev` first, then run the line below. It deletes the local database
 (`.wrangler/state/v3/d1`), including anything you added to it, and rebuilds it:
 
 ```bash
-pnpm --filter carvolf-api-cf db:reset:local
+pnpm --filter api-carvolf-edge db:reset:local
 ```
 
 `seed/reference-data.sql` is generated from the Postgres seed (`apps/garage/scripts/seed.ts`, with
 no demo users). When that data changes, rebuild the file:
 
 1. Seed an empty Postgres with `db:seed`, then run
-   `SOURCE_DATABASE_URL=… pnpm --filter carvolf-api-cf db:copy-reference --replace --export-sql seed/reference-data.sql`.
+   `SOURCE_DATABASE_URL=… pnpm --filter api-carvolf-edge db:copy-reference --replace --export-sql seed/reference-data.sql`.
 2. The copier refuses a target that already has rows unless you pass `--replace`. It only writes to
    the local D1.
 3. A test (`test/migrations.test.ts`) loads the file onto fresh migrations with foreign keys
@@ -97,9 +97,9 @@ This creates resources in your Cloudflare account, so run it yourself:
 1. `npx wrangler login`
 2. `npx wrangler d1 create carvolf --location apac`, then paste the printed `database_id` into
    `wrangler.jsonc`.
-3. `pnpm --filter carvolf-api-cf db:migrate:remote`
+3. `pnpm --filter api-carvolf-edge db:migrate:remote`
 4. `npx wrangler d1 execute carvolf --remote --file seed/reference-data.sql`
-5. `pnpm --filter carvolf-api-cf deploy`, which serves only `/api/health` until auth exists (ADR 0002).
+5. `pnpm --filter api-carvolf-edge deploy`, which serves only `/api/health` until auth exists (ADR 0002).
 
 Steps 3 and 4 were rehearsed on a throwaway local copy: 271 statements, then 1,619 rows. Garage
 data from Neon is a separate move (ADR 0002 phase 5), and the reference data here never includes it.

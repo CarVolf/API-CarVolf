@@ -1,5 +1,5 @@
 {
-  "name": "carvolf-api-cf",
+  "name": "api-carvolf-edge",
   "version": "0.1.0",
   "private": true,
   "description": "CarVolf API on Cloudflare Workers with a D1 (SQLite) database. The D1 schema is generated from @bms-carvolf/database (scripts/sync-schema.mjs).",
