@@ -1,42 +1,75 @@
 name: CI
 
+# Actions minutes are limited (2,000 a month on the free plan), so CI runs only what a change can break:
+# .github/scripts/ci-scope.sh picks the jobs. Documentation-only changes and draft pull requests run nothing.
 on:
   pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review]
+    paths-ignore: ["**/*.md", "docs/**", ".claude/**"]
   push:
     branches: [main]
+    paths-ignore: ["**/*.md", "docs/**", ".claude/**"]
+  schedule:
+    # Mondays 03:30 UTC: dependency audit only, for advisories published since the last change.
+    - cron: "30 3 * * 1"
+  workflow_dispatch:
 
 concurrency:
-  group: ci-${{ github.ref }}
+  # The weekly audit gets its own group so it never cancels a run on main.
+  group: ci-${{ github.ref }}-${{ github.event_name == 'schedule' && 'audit' || 'build' }}
   cancel-in-progress: true
 
 permissions:
   contents: read
+  # ci-scope.sh looks up whether a merged pull request already passed.
+  actions: read
 
 jobs:
+  changes:
+    name: what changed
+    if: github.event.pull_request.draft != true
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      matrix: ${{ steps.scope.outputs.matrix }}
+      apps: ${{ steps.scope.outputs.apps }}
+      packages: ${{ steps.scope.outputs.packages }}
+      audit: ${{ steps.scope.outputs.audit }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # Full history without file contents: enough to compare commits, small to fetch.
+          fetch-depth: 0
+          filter: blob:none
+      - id: scope
+        run: bash .github/scripts/ci-scope.sh
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+          GH_TOKEN: ${{ github.token }}
+          # The app matrix. test_surface matches each app's old CI: garage tests cover console paths
+          # too ("all"), console tests run as the console. Builds always use the production surface.
+          # garage_app_url is unset for the garage app: its links use BETTER_AUTH_URL, as its old CI did.
+          APPS: >-
+            [
+              {"app": "garage", "package": "garage-carvolf", "surface": "garage", "test_surface": "all", "garage_app_url": ""},
+              {"app": "volfconsole", "package": "volfconsole-carvolf", "surface": "console", "test_surface": "console", "garage_app_url": "http://localhost:3001"}
+            ]
+
   # One job per application, each with its own throwaway Postgres, so a garage failure never hides
   # a console one and either can be re-run alone. Secrets here are CI-only placeholders; real
   # secrets live in the Vercel environments and never in this repository.
   app:
     name: ${{ matrix.app }}
+    needs: changes
+    if: needs.changes.outputs.apps == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     strategy:
       fail-fast: false
-      matrix:
-        include:
-          # test_surface matches each app's old CI: garage tests cover console paths too ("all"),
-          # console tests run as the console. Builds always use the production surface.
-          - app: garage
-            package: garage-carvolf
-            surface: garage
-            test_surface: all
-            # Unset for the garage app: its links use BETTER_AUTH_URL, as its old CI did.
-            garage_app_url: ""
-          - app: volfconsole
-            package: volfconsole-carvolf
-            surface: console
-            test_surface: console
-            garage_app_url: http://localhost:3001
+      matrix: ${{ fromJSON(needs.changes.outputs.matrix) }}
     services:
       postgres:
         image: postgres:17
@@ -83,6 +116,8 @@ jobs:
 
   packages:
     name: shared packages
+    needs: changes
+    if: needs.changes.outputs.packages == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -111,6 +146,8 @@ jobs:
 
   audit:
     name: dependency audit
+    needs: changes
+    if: needs.changes.outputs.audit == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
