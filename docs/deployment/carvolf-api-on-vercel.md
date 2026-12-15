@@ -14,8 +14,9 @@ moved here from `apps/garage/vercel.json`.
 
 ## Set up (a person does this; never Claude)
 
-1. Create the project in team `xcarvolf`: name `api-carvolf`, the `XCarVolf/BMS-CarVolf` repository,
-   root directory `apps/carvolf-api`, "Include files outside the root directory" **on** (pnpm installs
+1. Create the project in team `xcarvolf`: name `api-carvolf`, the **`XCarVolf/API-CarVolf`**
+   repository (named `CarVolf-API` until 15 Dec 2026; used for this project only, local remote `api`;
+   the web projects stay on `XCarVolf/BMS-CarVolf`), root directory `apps/carvolf-api`, "Include files outside the root directory" **on** (pnpm installs
    the whole workspace). Framework Next.js; install and build commands auto-detected.
 2. Environment variables (Production). Several are **copies**, not new values: sessions and mobile
    tokens already issued are signed with them.
@@ -42,11 +43,11 @@ moved here from `apps/garage/vercel.json`.
 The ignored-build step skips CLI deploys with no branch, so builds come from `main`, or a dashboard
 Redeploy of a `main` commit.
 
-1. Steps 1–3 above, then merge the branch that adds `apps/carvolf-api` into `main`. `api-carvolf`
+1. Steps 1–3 above, then push `main` to `API-CarVolf` (`git push api main`). `api-carvolf`
    builds; check `https://api.carvolf.com/api/health`.
 2. Set `API_ORIGIN=https://api.carvolf.com` on `garage-carvolf` and `volfconsole-carvolf` (build and
    runtime; it is read at build time) and redeploy both. Their `/api/*` now forwards to `api-carvolf`.
-3. The same merge removes the crons from `garage-carvolf`, so they run once, on `api-carvolf`. Check
+3. Push the same `main` to `BMS-CarVolf`. It removes the crons from `garage-carvolf`, so they run once, on `api-carvolf`. Check
    the next 21:00 / 21:30 UTC runs in `api-carvolf` → Cron Jobs.
 
 Migrations stay with the `garage-carvolf` deploy (`vercel-build`); `api-carvolf` never migrates. A
