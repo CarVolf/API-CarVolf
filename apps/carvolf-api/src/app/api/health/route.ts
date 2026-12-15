@@ -14,7 +14,9 @@ import { surfaceRoute } from "@bms-carvolf/core/server/surface";
  * or error details; failures go to the server log.
  */
 
-const DB_TIMEOUT_MS = 2000;
+// Neon's Free plan suspends the compute after 5 idle minutes; waking it took ~2 s (measured
+// 15 Dec 2026), which a 2 s budget reported as a 503. 5 s covers the wake-up.
+const DB_TIMEOUT_MS = 5000;
 // Deployed commit on Vercel, else the package version.
 const version = process.env.VERCEL_GIT_COMMIT_SHA?.slice(0, 7) ?? packageVersion;
 
