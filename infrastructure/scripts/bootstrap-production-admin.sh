@@ -11,12 +11,13 @@
 # Connection: the direct (unpooled) URL of the production branch, from the Neon CLI (neonctl, signed
 # in to the account that owns the project). Vercel can't supply it: DATABASE_URL there is a Sensitive
 # variable, which `vercel env pull` returns as the placeholder "[SENSITIVE]". Override the target with
-# NEON_PROJECT_ID, NEON_BRANCH, NEON_ROLE and NEON_DATABASE.
+# NEON_PROJECT_ID, NEON_BRANCH, NEON_ROLE and NEON_DATABASE. Defaults: Neon db-carvolf (quiet-cherry-82250960,
+# Singapore), branch main, production since 15 Dec 2026.
 set -eu
 
 root=$(cd "$(dirname "$0")/../.." && pwd)
-project=${NEON_PROJECT_ID:-lucky-thunder-34174084}
-branch=${NEON_BRANCH:-production}
+project=${NEON_PROJECT_ID:-quiet-cherry-82250960}
+branch=${NEON_BRANCH:-main}
 role=${NEON_ROLE:-neondb_owner}
 database=${NEON_DATABASE:-neondb}
 
