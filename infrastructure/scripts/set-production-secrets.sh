@@ -1,18 +1,21 @@
 #!/bin/sh
 # Sets the secrets on the Vercel projects garage-carvolf and volfconsole-carvolf (team xcarvolf),
-# for production (branch main) and staging (Preview, branch staging).
+# for production (branch main) and staging (Preview, branch staging), and the production
+# DATABASE_URL on api-carvolf too (garage and console forward /api/* to it).
 # Run it yourself, once, from a trusted machine: nothing here is printed, logged or committed.
 #
 #   sh infrastructure/scripts/set-production-secrets.sh
 #
-# Asks for the two database URLs (Connect → pooled connection string: Neon project lucky-thunder-34174084 (Singapore),
-# branch production, for production; Neon project bms-carvolf, branch staging, for staging), then the Resend API key and sender
+# Asks for the two database URLs (Connect → pooled connection string: Neon project db-carvolf
+# (quiet-cherry-82250960, Singapore), branch main, for production; there is no staging database since
+# 15 Dec 2026, so press Enter to skip staging), then the Resend API key and sender
 # address. Leave the Resend key empty to keep email switched off. Generates fresh
 # BETTER_AUTH_SECRET (one per app and environment), LINK_SIGNING_SECRET (shared by the two apps,
 # one per environment) and CRON_SECRET (garage). Production and staging never share a value.
 # BLOB_READ_WRITE_TOKEN comes from connecting a Vercel Blob store and is not touched.
 # Every run replaces the auth and link secrets, which signs everyone out. To change only a database URL,
-# use `vercel env add` for that variable (docs/deployment/move-production-to-singapore.md, step 4).
+# use `vercel env add` with `--value` for that variable on all three projects (piping the value in can
+# hang at the prompt), then redeploy garage, console and api in that order.
 set -eu
 TEAM="${VERCEL_TEAM:-xcarvolf}"
 command -v vercel >/dev/null || { echo "vercel CLI not found"; exit 1; }
@@ -27,7 +30,7 @@ hidden() { printf '%s' "$1" >&2; stty -echo; read -r v; stty echo; echo >&2; pri
 # Neon's Connect dialog may copy `psql 'postgresql://…'`: keep only the URL.
 dburl() { printf '%s' "$1" | sed -E "s/^[[:space:]]*(psql[[:space:]]+)?['\"]?//; s/['\"]?[[:space:]]*$//"; }
 
-prod_db=$(dburl "$(hidden 'Production DATABASE_URL, Neon lucky-thunder-34174084 branch production (input hidden): ')")
+prod_db=$(dburl "$(hidden 'Production DATABASE_URL, Neon db-carvolf (quiet-cherry-82250960) branch main (input hidden): ')")
 case "$prod_db" in postgres*://*) ;; *) echo "The production URL doesn't start with postgresql://; nothing was set."; exit 1;; esac
 stag_db=$(dburl "$(hidden 'Staging DATABASE_URL, Neon branch staging (input hidden; Enter to skip staging): ')")
 case "$stag_db" in ""|postgres*://*) ;; *) echo "The staging URL doesn't start with postgresql://; nothing was set."; exit 1;; esac
@@ -35,6 +38,7 @@ case "$stag_db" in ""|postgres*://*) ;; *) echo "The staging URL doesn't start w
 
 echo "Production"
 both DATABASE_URL "$prod_db" production
+put api-carvolf DATABASE_URL "$prod_db" production
 put garage-carvolf BETTER_AUTH_SECRET "$(rand)" production
 put volfconsole-carvolf BETTER_AUTH_SECRET "$(rand)" production
 both LINK_SIGNING_SECRET "$(rand)" production

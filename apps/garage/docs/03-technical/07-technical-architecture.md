@@ -35,7 +35,7 @@ CarVolf Garage is a multi-tenant SaaS for Indian car workshops: each garage (ten
 | Shape | One full-stack Next.js 16 application (modular monolith): UI, server actions, route handlers and the domain layer in one deployable |
 | Tenancy | Shared database, shared schema; every operational row carries `garage_id`; every query filters by it |
 | Data | One PostgreSQL database for tenants, identity, operations, audit and rate-limit counters. No Redis, no queue |
-| Hosting | Vercel (Node runtime, projects `garage-carvolf` and `volfconsole-carvolf`, functions in `sin1`) and Neon Postgres (`lucky-thunder-34174084`, **Singapore**, since 8 Dec 2026); live at `garage.carvolf.com` and `volfconsole.carvolf.com`. Data in India is **not yet met** (TR-12) |
+| Hosting | Vercel (Node runtime, projects `garage-carvolf` and `volfconsole-carvolf`, functions in `sin1`) and Neon Postgres (`db-carvolf`, `quiet-cherry-82250960`, **Singapore**, since 15 Dec 2026; started empty); live at `garage.carvolf.com` and `volfconsole.carvolf.com`. Data in India is **not yet met** (TR-12) |
 | Scale today | Pilot: a handful of garages. Measured headroom: lists stay under ~100 ms on a synthetic 3.25-million-row garage set (performance.md) |
 | Codebase | 621 TypeScript files; 69 tables in 9 schema files; 13 SQL migrations; 20 route handlers; 43 server-action files |
 
@@ -344,7 +344,7 @@ Full permission catalogue: document 03.
 
 | Aspect | Existing design |
 | --- | --- |
-| Engine | PostgreSQL 18 on Neon, project `lucky-thunder-34174084` in **Singapore** (`aws-ap-southeast-1`), branch `production`; PGlite (Postgres in WebAssembly) locally |
+| Engine | PostgreSQL 18 on Neon, project `db-carvolf` (`quiet-cherry-82250960`) in **Singapore** (`aws-ap-southeast-1`), branch `main`; PGlite (Postgres in WebAssembly) locally |
 | Driver and pool | `pg` Pool per server instance: `max = DB_POOL_MAX` (default 10; 5 recommended on Vercel), idle 10 s, connect timeout 10 s; reused across hot reloads in development |
 | Connection path | Neon **pooled** endpoint (PgBouncer, transaction mode) for the app; **direct** endpoint for migrations, backups and drills. No session-level state is used, so transaction pooling is safe |
 | ORM | Drizzle with `casing: "snake_case"`; schema in 9 files (tenancy, auth, platform, crm, service, finance, inventory, system, enums) |
@@ -553,7 +553,7 @@ flowchart TD
 | --- | --- |
 | URL | `https://garage.carvolf.com` |
 | App | Vercel project `carvolf-crm` (team `carvolf`), built from `main` of GitHub `CarVolf/CVBMS-Garage`; Node runtime, Fluid compute; function region set in project settings (`vercel.json` does not pin it) [Confirm] |
-| Database | Neon project `lucky-thunder-34174084` in **Singapore**, Postgres 18, branch `production`; pooled endpoint for the app, unpooled endpoint for migrations (needs `NODE_OPTIONS=--network-family-autoselection-attempt-timeout=3000` from India); Free plan: 6 hours of PITR, scale to zero on, compute capped at 0.25 CU |
+| Database | Neon project `db-carvolf` (`quiet-cherry-82250960`) in **Singapore**, Postgres 18, branch `main` (since 15 Dec 2026; earlier data discarded on purpose); pooled endpoint for the app, unpooled endpoint for migrations (needs `NODE_OPTIONS=--network-family-autoselection-attempt-timeout=3000` from India); Free plan: 6 hours of PITR, scale to zero on, compute capped at 0.25 CU |
 | Files | Vercel Blob store linked to the project |
 | Errors | Sentry when DSNs are set [Confirm configured] |
 | Variables | `DATABASE_URL`, `DB_POOL_MAX`, `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`, `BLOB_READ_WRITE_TOKEN`, optional Sentry; development variables refused by `env.ts` |
