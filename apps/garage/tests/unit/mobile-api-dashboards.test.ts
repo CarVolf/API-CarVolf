@@ -46,6 +46,8 @@ const payments = vi.hoisted(() => ({ collectionsOverview: vi.fn(), listOutstandi
 vi.mock("@/features/payments/queries", () => payments);
 const parts = vi.hoisted(() => ({ listParts: vi.fn(), partFilterOptions: vi.fn(), STOCK_FILTERS: ["in_stock", "low_stock", "out_of_stock"] }));
 vi.mock("@/features/inventory/parts/queries", () => parts);
+const partActions = vi.hoisted(() => ({ createPart: vi.fn() }));
+vi.mock("@/features/inventory/parts/actions", () => partActions);
 
 const manager: Access = {
   modules: ["dashboard", "payments", "inventory"],
@@ -205,5 +207,27 @@ describe("GET /api/v1/parts", () => {
     const { GET } = await import("@/app/api/v1/parts/route");
     expect((await GET(get("parts"), none)).status).toBe(403);
     expect(parts.listParts).not.toHaveBeenCalled();
+  });
+});
+
+describe("POST /api/v1/parts", () => {
+  const post = (body: unknown) => new Request("http://x/api/v1/parts", { method: "POST", headers: { ...bearer, "content-type": "application/json" }, body: JSON.stringify(body) });
+  const form = { name: "Cabin filter", partNumber: "", type: "part", isUniversal: true, modelIds: [], unit: "nos", taxRate: "1800", sellingPrice: "450", openingStock: "4" };
+
+  it("adds the part through the web's action and answers 201 with its id", async () => {
+    partActions.createPart.mockResolvedValue({ ok: true, data: { id: "pt9" }, message: "Cabin filter added as CF-001." });
+    const { POST } = await import("@/app/api/v1/parts/route");
+    const res = await POST(post(form), none);
+    expect(res.status).toBe(201);
+    expect(partActions.createPart).toHaveBeenCalledWith(form);
+    expect((await res.json()).data).toEqual({ id: "pt9" });
+  });
+
+  it("passes the form's field errors back as 422", async () => {
+    partActions.createPart.mockResolvedValue({ ok: false, message: "Check the highlighted fields.", fieldErrors: { sellingPrice: ["Enter the selling price."] } });
+    const { POST } = await import("@/app/api/v1/parts/route");
+    const res = await POST(post({ ...form, sellingPrice: "" }), none);
+    expect(res.status).toBe(422);
+    expect(JSON.stringify(await res.json())).toContain("Enter the selling price.");
   });
 });
