@@ -1,6 +1,8 @@
 # Moving production to Singapore
 
-Status: **done on 8 Dec 2026, to a different project than planned.** Production now runs on Neon `lucky-thunder-34174084` (the Vercel store `neon-rose-cushion`, org `Vercel: JinCarVolf`), branch `production` (the default), with functions in `sin1`; commit `9aaf427`. `curly-unit-82079892` below was not used. `lucky-mouse-08622826` is read-only and kept as the rollback until 22 Dec 2026. Written 7 Dec 2026; the steps below are the original plan.
+Status: **superseded on 15 Dec 2026.** Production was rebuilt empty on Neon `quiet-cherry-82250960` (`db-carvolf`, Singapore), branch `main`; every project named below has been dropped. The rest of this page is the 8 Dec record.
+
+Previous status: **done on 8 Dec 2026, to a different project than planned.** Production now runs on Neon `lucky-thunder-34174084` (the Vercel store `neon-rose-cushion`, org `Vercel: JinCarVolf`), branch `production` (the default), with functions in `sin1`; commit `9aaf427`. `curly-unit-82079892` below was not used. `lucky-mouse-08622826` is read-only and kept as the rollback until 22 Dec 2026. Written 7 Dec 2026; the steps below are the original plan.
 
 What the cutover taught, for any future move:
 

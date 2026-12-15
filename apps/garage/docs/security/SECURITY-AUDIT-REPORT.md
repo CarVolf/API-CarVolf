@@ -106,7 +106,7 @@ The audit found **no critical vulnerability** and **no cross-tenant access**.
 
 ### SEC-06 · Production data outside India — High (compliance)
 
-The production Neon database was in **US East** at the time of this audit; since 8 Dec 2026 it is in **Singapore** (`lucky-thunder-34174084`), still outside India. No code vulnerability, but customer data residency and latency are affected, and the product's documents previously implied Mumbai. **Status:** Requires Manual Action (document 07, IMP-16; document 10, P-1). Make no data-residency claim until moved.
+The production Neon database was in **US East** at the time of this audit; since 8 Dec 2026 it is in **Singapore** (`quiet-cherry-82250960` since 15 Dec 2026), still outside India. No code vulnerability, but customer data residency and latency are affected, and the product's documents previously implied Mumbai. **Status:** Requires Manual Action (document 07, IMP-16; document 10, P-1). Make no data-residency claim until moved.
 
 ### SEC-07 · No database-level tenant enforcement — Medium
 

@@ -280,7 +280,7 @@ wasted.
   - Before unfreezing, rollback is a traffic switch back to Neon, with no data loss.
   - After unfreezing, new writes exist only in D1. Rollback then means running the reverse
     D1 → Neon script during a second freeze.
-  - Keep Neon read-only and intact for 30 days, as with `lucky-mouse` today.
+  - Keep Neon read-only and intact for 30 days, as was done with `lucky-mouse` on 8 Dec 2026.
   - Rehearse the reverse script in phase 5. Without it, there is no rollback.
 - **Monitoring:**
   - D1 query duration and rows read (D1 analytics);
@@ -313,7 +313,7 @@ also removes it.
 ## 10. Open questions
 
 1. **Production database size and largest tables.** This was not measured. Run this in the Neon
-   console on `lucky-thunder-34174084`, branch `production`:
+   console on `quiet-cherry-82250960` (`db-carvolf`), branch `main` (production was rebuilt empty on 15 Dec 2026, so measure once real data exists):
    `select pg_size_pretty(pg_database_size(current_database())), relname, pg_size_pretty(pg_total_relation_size(relid)) from pg_stat_user_tables order by pg_total_relation_size(relid) desc limit 10;` If production is near 10 GB, or `garage_backup` holds most of it, the
    plan changes: either move backups to R2 first, or use one D1 database per garage.
 2. **Import sizes.** What is the largest inventory or master import? It decides whether §4.5 needs

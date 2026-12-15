@@ -141,7 +141,7 @@ Postgres integration tests run when `TEST_DATABASE_URL` is set. Point it at a th
 
 | Branch | Environment | Host | Database |
 |---|---|---|---|
-| `main` | Production | Vercel (team `xcarvolf`): `garage-carvolf`, `volfconsole-carvolf` | Neon `lucky-mouse-08622826`, branch `production` |
+| `main` | Production | Vercel (team `xcarvolf`): `garage-carvolf`, `volfconsole-carvolf` | Neon `quiet-cherry-82250960` (`db-carvolf`, Singapore), branch `main` |
 | any other | Your machine (`pnpm dev`) and CI | not deployed | a local database |
 
 The workflow:
