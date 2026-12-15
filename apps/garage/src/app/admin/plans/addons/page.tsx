@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import { connection } from "next/server";
-import { requirePlatform } from "@/server/auth/session";
+import { requirePlatform } from "@bms-carvolf/core/server/auth/session";
 import { AddonsTable } from "@/features/platform/plans/addons-table";
 import { PlansHeader } from "@/features/platform/plans/plans-nav";
-import { listAddons } from "@/features/platform/plans/queries";
+import { listAddons } from "@bms-carvolf/core/features/platform/plans/queries";
 
 export const metadata: Metadata = { title: "Add-ons" };
 

@@ -18,10 +18,10 @@ import {
   summarize,
   type Calendar,
   type DayRecord,
-} from "@/features/attendance/rules";
-import { ATTENDANCE_DEFAULTS, attendanceSettingsSchema, newQrToken, parseAttendanceSettings } from "@/features/attendance/settings";
-import { leaveSchema, markSchema } from "@/features/attendance/schemas";
-import { attendanceTabs } from "@/features/attendance/tabs";
+} from "@bms-carvolf/core/features/attendance/rules";
+import { ATTENDANCE_DEFAULTS, attendanceSettingsSchema, newQrToken, parseAttendanceSettings } from "@bms-carvolf/core/features/attendance/settings";
+import { leaveSchema, markSchema } from "@bms-carvolf/core/features/attendance/schemas";
+import { attendanceTabs } from "@bms-carvolf/core/features/attendance/tabs";
 
 const rules = ATTENDANCE_DEFAULTS;
 

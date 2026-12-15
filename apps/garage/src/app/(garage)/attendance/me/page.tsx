@@ -13,14 +13,14 @@ import { LeaveTable } from "@/features/attendance/leave-table";
 import { MonthCalendar } from "@/features/attendance/month-calendar";
 import { MonthSwitcher } from "@/features/attendance/month-switcher";
 import { LeaveBalanceCard, MonthSummaryCard } from "@/features/attendance/person-summary";
-import { attendancePerson, calendarFor, leaveBalances, listLeaveRequests, recordsBetween } from "@/features/attendance/queries";
-import { dayIST, dayKind, durationLabel, leaveDays, monthLabel, monthParam, timeIST, workedMinutes } from "@/features/attendance/rules";
+import { attendancePerson, calendarFor, leaveBalances, listLeaveRequests, recordsBetween } from "@bms-carvolf/core/features/attendance/queries";
+import { dayIST, dayKind, durationLabel, leaveDays, monthLabel, monthParam, timeIST, workedMinutes } from "@bms-carvolf/core/features/attendance/rules";
 import { SelfCheckCard, type SelfCheckState } from "@/features/attendance/self-check-card";
-import { attendanceTabs } from "@/features/attendance/tabs";
+import { attendanceTabs } from "@bms-carvolf/core/features/attendance/tabs";
 import { dayLabel, leaveTableRows, personMonth } from "@/features/attendance/view";
 import { can, hasSelfAttendance } from "@bms-carvolf/authorization/access";
 import { formatDate } from "@bms-carvolf/utils/format";
-import { requireGarage } from "@/server/auth/session";
+import { requireGarage } from "@bms-carvolf/core/server/auth/session";
 
 export const metadata: Metadata = { title: "My Attendance" };
 

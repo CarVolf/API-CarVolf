@@ -15,12 +15,12 @@ process.env.BACKUP_ENCRYPTION_KEY ??= randomBytes(32).toString("base64");
 process.env.GOOGLE_OAUTH_CLIENT_ID = "test-client.apps.googleusercontent.com";
 process.env.GOOGLE_OAUTH_CLIENT_SECRET = "test-secret";
 
-const { encryptSecret } = await import("@/server/backup/crypto");
-const { makeState, readState } = await import("@/server/backup/google-drive");
-const { dueGarages, pruneBackups, runBackup, KEEP_ON_SERVER } = await import("@/server/backup/service");
-const { restoreMissingPhotos } = await import("@/server/backup/photos");
-const { openBackupFor } = await import("@/server/backup/restore");
-const { downloadFile } = await import("@/server/backup/google-drive");
+const { encryptSecret } = await import("@bms-carvolf/core/server/backup/crypto");
+const { makeState, readState } = await import("@bms-carvolf/core/server/backup/google-drive");
+const { dueGarages, pruneBackups, runBackup, KEEP_ON_SERVER } = await import("@bms-carvolf/core/server/backup/service");
+const { restoreMissingPhotos } = await import("@bms-carvolf/core/server/backup/photos");
+const { openBackupFor } = await import("@bms-carvolf/core/server/backup/restore");
+const { downloadFile } = await import("@bms-carvolf/core/server/backup/google-drive");
 
 /** An in-memory Google: OAuth token endpoint and the few Drive calls the app makes. */
 function fakeGoogle() {

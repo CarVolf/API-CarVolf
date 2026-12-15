@@ -1,6 +1,6 @@
 import { StatusBadge } from "@/components/carvolf/status-badge";
-import { type PoStatus } from "./schemas";
-import { purchaseOrderStatus } from "@/config/status";
+import { type PoStatus } from "@bms-carvolf/core/features/inventory/purchase-orders/schemas";
+import { purchaseOrderStatus } from "@bms-carvolf/core/config/status";
 
 export function PoStatusBadge({ status }: { status: PoStatus }) {
   const tag = purchaseOrderStatus[status];

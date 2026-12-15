@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { MODULE_KEYS, RIGHTS } from "@bms-carvolf/config/modules";
 import { roleTemplate, type Permissions } from "@bms-carvolf/config/role-templates";
-import { hashInviteToken, inviteIdentifier, newInviteToken, setPasswordUrl } from "@/features/staff/invite-token";
+import { hashInviteToken, inviteIdentifier, newInviteToken, setPasswordUrl } from "@bms-carvolf/core/features/staff/invite-token";
 import {
   ADMIN_ONLY,
   adminChangeRefusal,
@@ -15,8 +15,8 @@ import {
   removedRights,
   roleKeyFrom,
   type AdminCandidate,
-} from "@/features/staff/rules";
-import { staffSchema } from "@/features/staff/schemas";
+} from "@bms-carvolf/core/features/staff/rules";
+import { staffSchema } from "@bms-carvolf/core/features/staff/schemas";
 
 const admin = (id: string, over: Partial<AdminCandidate> = {}): AdminCandidate => ({ id, roleKey: "garage_admin", status: "active", hasLogin: true, ...over });
 

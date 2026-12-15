@@ -15,8 +15,8 @@ import { Textarea } from "@bms-carvolf/ui/textarea";
 import { FormField } from "@/components/forms/form-field";
 import { useUnsavedChanges } from "@/components/forms/use-unsaved-changes";
 import { ComboboxInput, FormDatePicker, FormSelect, SelectInput } from "@/components/forms/fields";
-import type { LocationOptions } from "@/features/master/locations";
-import { createCustomer, updateCustomer } from "./actions";
+import type { LocationOptions } from "@bms-carvolf/core/features/master/locations";
+import { createCustomer, updateCustomer } from "@bms-carvolf/core/features/customers/actions";
 import {
   CHANNEL_LABELS,
   CHANNELS,
@@ -26,8 +26,8 @@ import {
   GENDER_LABELS,
   GENDERS,
   type CustomerInput,
-} from "./schemas";
-import { NEW_TAB } from "@/lib/new-tab";
+} from "@bms-carvolf/core/features/customers/schemas";
+import { NEW_TAB } from "@bms-carvolf/core/lib/new-tab";
 
 type Props = {
   open: boolean;

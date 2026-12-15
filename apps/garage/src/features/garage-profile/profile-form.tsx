@@ -15,11 +15,11 @@ import { Switch } from "@bms-carvolf/ui/switch";
 import { Textarea } from "@bms-carvolf/ui/textarea";
 import { FormField } from "@/components/forms/form-field";
 import { FormSelect } from "@/components/forms/fields";
-import { GARAGE_TYPE_LABELS, GARAGE_TYPES } from "@/features/platform/garages/schemas";
+import { GARAGE_TYPE_LABELS, GARAGE_TYPES } from "@bms-carvolf/core/features/platform/garages/schemas";
 import { useUnsavedChanges } from "@/components/forms/use-unsaved-changes";
 import { PendingChangeNote } from "@/features/settings/pending-change";
-import { updateGarageProfile } from "./actions";
-import { garageProfileSchema, PREFERENCES, SOCIAL_LINKS, socialPrefix, type GarageProfileInput } from "./schemas";
+import { updateGarageProfile } from "@bms-carvolf/core/features/garage-profile/actions";
+import { garageProfileSchema, PREFERENCES, SOCIAL_LINKS, socialPrefix, type GarageProfileInput } from "@bms-carvolf/core/features/garage-profile/schemas";
 
 const TYPE_OPTIONS = GARAGE_TYPES.map((t) => ({ value: t, label: GARAGE_TYPE_LABELS[t] }));
 

@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { ProfileView } from "@/features/account/profile-view";
-import { requireGarage } from "@/server/auth/session";
+import { requireGarage } from "@bms-carvolf/core/server/auth/session";
 
 export const metadata: Metadata = { title: "My Profile" };
 

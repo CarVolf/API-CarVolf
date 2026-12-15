@@ -9,9 +9,9 @@ import { Button } from "@bms-carvolf/ui/button";
 import { Input } from "@bms-carvolf/ui/input";
 import { FormField } from "@/components/forms/form-field";
 import { useUnsavedChanges } from "@/components/forms/use-unsaved-changes";
-import { updateCompany } from "./actions";
+import { updateCompany } from "@bms-carvolf/core/features/settings/actions";
 import { PendingChangeNote } from "./pending-change";
-import { companySchema, type CompanyInput } from "./settings-schemas";
+import { companySchema, type CompanyInput } from "@bms-carvolf/core/features/settings/settings-schemas";
 
 export function CompanyForm({
   defaults,

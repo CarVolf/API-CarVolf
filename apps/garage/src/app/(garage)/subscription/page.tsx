@@ -8,13 +8,13 @@ import { StatusBadge } from "@/components/carvolf/status-badge";
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@bms-carvolf/ui/card";
 import { ALWAYS_ON, CURRENT_RELEASE, MODULES } from "@bms-carvolf/config/modules";
 import { UpgradePlanButton } from "@/features/subscription/upgrade-plan";
-import { getSubscriptionOverview } from "@/features/subscription/queries";
-import { CYCLE_LABELS, daysUntil, periodPrice } from "@/features/subscription/rules";
+import { getSubscriptionOverview } from "@bms-carvolf/core/features/subscription/queries";
+import { CYCLE_LABELS, daysUntil, periodPrice } from "@bms-carvolf/core/features/subscription/rules";
 import { UsageMeters } from "@/features/subscription/usage-meters";
 import { can } from "@bms-carvolf/authorization/access";
 import { formatDate, formatINR, formatNumber } from "@bms-carvolf/utils/format";
-import { requireModule } from "@/server/auth/session";
-import { subscriptionStatus, activeState } from "@/config/status";
+import { requireModule } from "@bms-carvolf/core/server/auth/session";
+import { subscriptionStatus, activeState } from "@bms-carvolf/core/config/status";
 
 export const metadata: Metadata = { title: "Plan Details" };
 

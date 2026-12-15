@@ -9,12 +9,12 @@ import { PageTabs } from "@/components/layout/page-tabs";
 import { TabsRow } from "@/components/layout/tabs-row";
 import { Button } from "@bms-carvolf/ui/button";
 import { can } from "@bms-carvolf/authorization/access";
-import { loadReport, REPORT_SCREEN_ROWS, reportSetup } from "@/features/reports/load";
+import { loadReport, REPORT_SCREEN_ROWS, reportSetup } from "@bms-carvolf/core/features/reports/load";
 import { ReportFilters } from "@/features/reports/report-filters";
 import { ReportView } from "@/features/reports/report-view";
-import { canReport, isReportKey, reportDef, reportQuery, visibleReports } from "@/features/reports/reports";
-import { NEW_TAB } from "@/lib/new-tab";
-import { requireModule } from "@/server/auth/session";
+import { canReport, isReportKey, reportDef, reportQuery, visibleReports } from "@bms-carvolf/core/features/reports/reports";
+import { NEW_TAB } from "@bms-carvolf/core/lib/new-tab";
+import { requireModule } from "@bms-carvolf/core/server/auth/session";
 
 type Props = {
   params: Promise<{ report: string }>;

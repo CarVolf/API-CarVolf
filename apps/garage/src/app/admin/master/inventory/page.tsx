@@ -7,11 +7,11 @@ import { UrlSelectFilter } from "@/components/data-table/url-select-filter";
 import { PageHeader } from "@/components/layout/page-header";
 import { Card } from "@bms-carvolf/ui/card";
 import { formatNumber } from "@bms-carvolf/utils/format";
-import { INVENTORY_SORT, inventoryFormOptions, inventoryMasterStats, listInventoryItems, type InventoryFilters } from "@/features/platform/masters/inventory-queries";
+import { INVENTORY_SORT, inventoryFormOptions, inventoryMasterStats, listInventoryItems, type InventoryFilters } from "@bms-carvolf/core/features/platform/masters/inventory-queries";
 import { AddInventoryItemButton, INVENTORY_TYPE_LABELS, InventoryItemsTable } from "@/features/platform/masters/inventory-ui";
-import { INVENTORY_TYPES } from "@/features/platform/masters/schemas";
-import { parseListParams } from "@/lib/list-params";
-import { requirePlatform } from "@/server/auth/session";
+import { INVENTORY_TYPES } from "@bms-carvolf/core/features/platform/masters/schemas";
+import { parseListParams } from "@bms-carvolf/core/lib/list-params";
+import { requirePlatform } from "@bms-carvolf/core/server/auth/session";
 import { DeleteAllButton } from "@/features/platform/masters/delete-all-ui";
 import { ImportButton } from "@/features/platform/masters/import-ui";
 

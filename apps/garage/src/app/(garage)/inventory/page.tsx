@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
-import { requireModule } from "@/server/auth/session";
+import { requireModule } from "@bms-carvolf/core/server/auth/session";
 
 /** Inventory opens on the parts list; old links to /inventory land there. */
 export default async function InventoryPage() {

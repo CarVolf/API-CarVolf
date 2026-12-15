@@ -7,10 +7,10 @@ import { Button } from "@bms-carvolf/ui/button";
 import { Presence } from "@bms-carvolf/ui/presence";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@bms-carvolf/ui/dropdown-menu";
 import { PresenceFor } from "@bms-carvolf/ui/presence-for";
-import type { BillingCycle } from "@/features/subscription/rules";
+import type { BillingCycle } from "@bms-carvolf/core/features/subscription/rules";
 import { ApproveDialog, ChangePlanDialog, GarageLifecycleDialog, StatusDialog, type LifecycleMode } from "./garage-dialogs";
-import type { ConsolePlan } from "./queries";
-import type { GarageStatus } from "./schemas";
+import type { ConsolePlan } from "@bms-carvolf/core/features/platform/garages/queries";
+import type { GarageStatus } from "@bms-carvolf/core/features/platform/garages/schemas";
 
 export type GarageMenuTarget = {
   id: string;

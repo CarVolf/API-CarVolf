@@ -2,7 +2,7 @@
 
 import { useMemo, useState, useTransition } from "react";
 import { toast } from "sonner";
-import { useNextStep } from "@/features/jobs/use-next-step";
+import { useNextStep } from "@bms-carvolf/core/features/jobs/use-next-step";
 import { Check, CheckCheck, X } from "lucide-react";
 import { FormField } from "@/components/forms/form-field";
 import { SelectInput } from "@/components/forms/fields";
@@ -25,9 +25,9 @@ import {
 } from "@bms-carvolf/ui/dialog";
 import { Input } from "@bms-carvolf/ui/input";
 import { Textarea } from "@bms-carvolf/ui/textarea";
-import type { QcSection } from "@/config/checklists";
+import type { QcSection } from "@bms-carvolf/core/config/checklists";
 import { cn } from "@bms-carvolf/ui/utils";
-import { submitQc } from "./actions";
+import { submitQc } from "@bms-carvolf/core/features/qc/actions";
 
 type Answer = { passed: boolean | null; remarks: string };
 const key = (section: string, item: string) => `${section}::${item}`;

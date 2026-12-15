@@ -12,10 +12,10 @@ import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetT
 import { FormCombobox, FormSelect } from "@/components/forms/fields";
 import { FormField } from "@/components/forms/form-field";
 import { useUnsavedChanges } from "@/components/forms/use-unsaved-changes";
-import type { LocationOptions } from "@/features/master/locations";
-import { createBranch } from "./actions";
+import type { LocationOptions } from "@bms-carvolf/core/features/master/locations";
+import { createBranch } from "@bms-carvolf/core/features/branches/actions";
 import { BRANCH_TYPE_OPTIONS, useCityReset } from "./form-options";
-import { newBranchSchema, type NewBranchInput } from "./schemas";
+import { newBranchSchema, type NewBranchInput } from "@bms-carvolf/core/features/branches/schemas";
 import { Presence } from "@bms-carvolf/ui/presence";
 
 /** "Add Branch": disabled with the plan's limit once it is reached. */

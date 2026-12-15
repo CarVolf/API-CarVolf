@@ -7,9 +7,9 @@ import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, Di
 import { Textarea } from "@bms-carvolf/ui/textarea";
 import { FormField } from "@/components/forms/form-field";
 import { SelectInput } from "@/components/forms/fields";
-import { RWR_REASONS } from "@/config/checklists";
-import type { ActionResult } from "@/lib/action";
-import { RWR_KEYS, type RwrInput } from "./schemas";
+import { RWR_REASONS } from "@bms-carvolf/core/config/checklists";
+import type { ActionResult } from "@bms-carvolf/core/lib/action";
+import { RWR_KEYS, type RwrInput } from "@bms-carvolf/core/features/check-in/schemas";
 
 const REASON_OPTIONS = RWR_KEYS.map((k) => ({ value: k, label: RWR_REASONS[k] }));
 

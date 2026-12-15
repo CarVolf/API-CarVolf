@@ -9,7 +9,7 @@ import * as schema from "@bms-carvolf/database/schema";
 const url = process.env.TEST_DATABASE_URL;
 
 const auth = vi.hoisted(() => ({ ctx: null as unknown }));
-vi.mock("@/server/auth/session", () => {
+vi.mock("@bms-carvolf/core/server/auth/session", () => {
   class ForbiddenError extends Error {}
   return { ForbiddenError, assertGarage: async () => auth.ctx };
 });
@@ -52,16 +52,16 @@ describe.skipIf(!url)("numbering settings (integration)", () => {
 
   it("is refused outside Super Admin support mode", async () => {
     auth.ctx = ctx(false);
-    const { saveNumberingSeries } = await import("@/features/settings/numbering-actions");
+    const { saveNumberingSeries } = await import("@bms-carvolf/core/features/settings/numbering-actions");
     expect((await saveNumberingSeries({ kind: "invoice", prefix: "TAX", next: 1 })).ok).toBe(false);
   });
 
   it("changes a prefix and next number, and the next document uses them", async () => {
     auth.ctx = ctx(true);
-    const { saveNumberingSeries } = await import("@/features/settings/numbering-actions");
+    const { saveNumberingSeries } = await import("@bms-carvolf/core/features/settings/numbering-actions");
     const r = await saveNumberingSeries({ kind: "invoice", prefix: "tax", next: 500 });
     expect(r).toMatchObject({ ok: true, data: { nextNumber: "TAX-0500" } });
-    const { allocateNumber } = await import("@/server/db/sequence");
+    const { allocateNumber } = await import("@bms-carvolf/core/server/db/sequence");
     expect(await db.transaction((tx) => allocateNumber(tx, { garageId, garageCode: code, kind: "invoice" }))).toBe("TAX-0500");
     const [seq] = await db.select().from(schema.documentSequence).where(and(eq(schema.documentSequence.garageId, garageId), eq(schema.documentSequence.kind, "invoice")));
     expect(seq!.nextValue).toBe(501);
@@ -69,7 +69,7 @@ describe.skipIf(!url)("numbering settings (integration)", () => {
 
   it("never lets a number be issued twice and keeps prefixes unique", async () => {
     auth.ctx = ctx(true);
-    const { saveNumberingSeries } = await import("@/features/settings/numbering-actions");
+    const { saveNumberingSeries } = await import("@bms-carvolf/core/features/settings/numbering-actions");
     const low = await saveNumberingSeries({ kind: "customer", next: 7 });
     expect(low.ok).toBe(false);
     if (!low.ok) expect(low.fieldErrors?.next?.[0]).toMatch(/CU-0007 is already used/);

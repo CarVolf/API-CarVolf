@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { NOT_SET_UP, sendEmail, sendEmailBatch, sendFailureReason } from "@/server/email/send";
+import { NOT_SET_UP, sendEmail, sendEmailBatch, sendFailureReason } from "@bms-carvolf/core/server/email/send";
 
 /* Why an email didn't go, in words a Super Admin can act on. fetch is mocked: nothing is sent. */
 

@@ -3,13 +3,13 @@ import { drizzle } from "drizzle-orm/node-postgres";
 import { and, asc, eq } from "drizzle-orm";
 import { Pool } from "pg";
 import * as schema from "@bms-carvolf/database/schema";
-import { adjustStock, readLevel } from "@/server/inventory/stock";
-import { toMilli } from "@/lib/quantity";
+import { adjustStock, readLevel } from "@bms-carvolf/core/server/inventory/stock";
+import { toMilli } from "@bms-carvolf/core/lib/quantity";
 import type { Access } from "@bms-carvolf/authorization/access";
-import { QC_SECTIONS } from "@/config/checklists";
-import { checkInVehicle, type ServiceActor } from "@/features/jobs/service";
-import { createWorkOrder, WorkOrderError } from "@/features/job-sheets/service";
-import { lineStockOf } from "@/features/job-sheets/line-stock";
+import { QC_SECTIONS } from "@bms-carvolf/core/config/checklists";
+import { checkInVehicle, type ServiceActor } from "@bms-carvolf/core/features/jobs/service";
+import { createWorkOrder, WorkOrderError } from "@bms-carvolf/core/features/job-sheets/service";
+import { lineStockOf } from "@bms-carvolf/core/features/job-sheets/line-stock";
 import {
   addRequestedService,
   addSheetLine,
@@ -22,9 +22,9 @@ import {
   resumeWorkOrder,
   setTaskStatus,
   startWorkOrder,
-} from "@/features/job-sheets/workflow";
-import { placePurchaseOrder, receivePurchaseOrder } from "@/features/inventory/purchase-orders/service";
-import { submitQcCheck } from "@/features/qc/service";
+} from "@bms-carvolf/core/features/job-sheets/workflow";
+import { placePurchaseOrder, receivePurchaseOrder } from "@bms-carvolf/core/features/inventory/purchase-orders/service";
+import { submitQcCheck } from "@bms-carvolf/core/features/qc/service";
 
 const url = process.env.TEST_DATABASE_URL;
 

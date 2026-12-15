@@ -10,10 +10,10 @@ import { Card, CardContent, CardHeader, CardTitle } from "@bms-carvolf/ui/card";
 import { Input } from "@bms-carvolf/ui/input";
 import { Label } from "@bms-carvolf/ui/label";
 import { ScanPartNumberButton } from "@/features/inventory/parts/part-number-scanner";
-import { recordPartIn } from "@/features/inventory/part-in/actions";
-import { receiveItems } from "@/features/inventory/purchase-orders/actions";
-import type { ReceivablePo } from "@/features/inventory/purchase-orders/queries";
-import { formatQty, fromMilli, toMilli, unitName } from "@/lib/quantity";
+import { recordPartIn } from "@bms-carvolf/core/features/inventory/part-in/actions";
+import { receiveItems } from "@bms-carvolf/core/features/inventory/purchase-orders/actions";
+import type { ReceivablePo } from "@bms-carvolf/core/features/inventory/purchase-orders/queries";
+import { formatQty, fromMilli, toMilli, unitName } from "@bms-carvolf/core/lib/quantity";
 import { cn } from "@bms-carvolf/ui/utils";
 
 /*

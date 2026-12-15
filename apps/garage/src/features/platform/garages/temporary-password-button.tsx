@@ -8,7 +8,7 @@ import { Button } from "@bms-carvolf/ui/button";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@bms-carvolf/ui/dialog";
 import { Input } from "@bms-carvolf/ui/input";
 import { useKept } from "@bms-carvolf/ui/presence-for";
-import { setOwnerTemporaryPasswordAction } from "./actions";
+import { setOwnerTemporaryPasswordAction } from "@bms-carvolf/core/features/platform/garages/actions";
 
 type Issued = { name: string; email: string; password: string };
 

@@ -6,11 +6,11 @@ import { ClipboardCheck, History } from "lucide-react";
 import { columnHelper, DataTable, type Columns } from "@/components/data-table/data-table";
 import { EmptyState } from "@/components/layout/empty-state";
 import { StatusBadge } from "@/components/carvolf/status-badge";
-import { qcResult } from "@/config/status";
+import { qcResult } from "@bms-carvolf/core/config/status";
 import { formatAgo, formatDateTime } from "@bms-carvolf/utils/format";
-import type { QcHistoryRow, QcQueueRow } from "./queries";
+import type { QcHistoryRow, QcQueueRow } from "@bms-carvolf/core/features/qc/queries";
 import { ClearFiltersButton } from "@/components/data-table/clear-filters";
-import { openInNewTab } from "@/lib/new-tab";
+import { openInNewTab } from "@bms-carvolf/core/lib/new-tab";
 
 const q = columnHelper<QcQueueRow>();
 

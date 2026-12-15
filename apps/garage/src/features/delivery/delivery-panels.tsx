@@ -10,11 +10,11 @@ import { FormSelect } from "@/components/forms/fields";
 import { Button } from "@bms-carvolf/ui/button";
 import { Input } from "@bms-carvolf/ui/input";
 import { Textarea } from "@bms-carvolf/ui/textarea";
-import { FUEL_LEVELS } from "@/config/checklists";
-import type { ActionResult } from "@/lib/action";
+import { FUEL_LEVELS } from "@bms-carvolf/core/config/checklists";
+import type { ActionResult } from "@bms-carvolf/core/lib/action";
 import { formatKm } from "@bms-carvolf/utils/format";
-import { issueGatePassAction } from "./actions";
-import { gatePassSchema, ID_PROOF_LABELS, ID_PROOF_OPTIONS, RELATION_LABELS, RELATION_OPTIONS, type GatePassFormInput } from "./schemas";
+import { issueGatePassAction } from "@bms-carvolf/core/features/delivery/actions";
+import { gatePassSchema, ID_PROOF_LABELS, ID_PROOF_OPTIONS, RELATION_LABELS, RELATION_OPTIONS, type GatePassFormInput } from "@bms-carvolf/core/features/delivery/schemas";
 
 /* Shared delivery pieces: the invoice and gate pass shapes, and the gate pass form. */
 

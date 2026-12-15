@@ -7,7 +7,7 @@ import { Pencil, Trash2 } from "lucide-react";
 import { Button } from "@bms-carvolf/ui/button";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@bms-carvolf/ui/dialog";
 import { Presence } from "@bms-carvolf/ui/presence";
-import { deletePlanAction } from "./actions";
+import { deletePlanAction } from "@bms-carvolf/core/features/platform/plans/actions";
 
 /**
  * Edit and Delete on a plans row (Super Admin). Edit opens the plan dialog through ?edit=.

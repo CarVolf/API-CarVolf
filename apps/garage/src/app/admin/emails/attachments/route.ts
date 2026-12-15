@@ -1,8 +1,8 @@
 import { handleUpload, type HandleUploadBody } from "@vercel/blob/client";
 import { NextResponse } from "next/server";
-import { ATTACHMENT_FOLDER, ATTACHMENT_TYPES, attachmentProblem, MAX_ATTACHMENT_BYTES, safeFileName } from "@/features/platform/owner-emails/attachments";
-import { assertPlatform, ForbiddenError } from "@/server/auth/session";
-import { blobStorageOn, putLocalFile, StorageNotConfiguredError } from "@/server/storage";
+import { ATTACHMENT_FOLDER, ATTACHMENT_TYPES, attachmentProblem, MAX_ATTACHMENT_BYTES, safeFileName } from "@bms-carvolf/core/features/platform/owner-emails/attachments";
+import { assertPlatform, ForbiddenError } from "@bms-carvolf/core/server/auth/session";
+import { blobStorageOn, putLocalFile, StorageNotConfiguredError } from "@bms-carvolf/core/server/storage";
 
 /*
  * POST /admin/emails/attachments: uploads for email attachments, Super Admins only.

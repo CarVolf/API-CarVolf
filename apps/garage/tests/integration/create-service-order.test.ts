@@ -3,13 +3,13 @@ import { drizzle } from "drizzle-orm/node-postgres";
 import { asc, eq } from "drizzle-orm";
 import { Pool } from "pg";
 import * as schema from "@bms-carvolf/database/schema";
-import { adjustStock, readLevel } from "@/server/inventory/stock";
-import { toMilli } from "@/lib/quantity";
-import { addInspectionPointToSheet, addLine, createServiceOrder, removeInspectionPoint } from "@/features/job-sheets/actions";
+import { adjustStock, readLevel } from "@bms-carvolf/core/server/inventory/stock";
+import { toMilli } from "@bms-carvolf/core/lib/quantity";
+import { addInspectionPointToSheet, addLine, createServiceOrder, removeInspectionPoint } from "@bms-carvolf/core/features/job-sheets/actions";
 import { existsSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import type { CreateServiceOrderInput } from "@/features/job-sheets/create-schema";
+import type { CreateServiceOrderInput } from "@bms-carvolf/core/features/job-sheets/create-schema";
 
 /*
  * Create Job Card (one page): the visit and its Job Card with lines in one
@@ -19,7 +19,7 @@ import type { CreateServiceOrderInput } from "@/features/job-sheets/create-schem
 const url = process.env.TEST_DATABASE_URL;
 
 const auth = vi.hoisted(() => ({ ctx: null as unknown, rights: new Set<string>() }));
-vi.mock("@/server/auth/session", () => {
+vi.mock("@bms-carvolf/core/server/auth/session", () => {
   class ForbiddenError extends Error {
     constructor(message = "You don't have permission to do that.") {
       super(message);
@@ -155,7 +155,7 @@ describe.skipIf(!url)("create job card (integration)", () => {
     // The km received becomes the vehicle's saved reading, and the next visit's picker starts from it.
     const [veh] = await db.select({ km: schema.vehicle.odometerKm }).from(schema.vehicle).where(eq(schema.vehicle.id, vehicleIds[0]!));
     expect(veh!.km).toBe(45_210);
-    const { getVehicleOption } = await import("@/features/check-in/queries");
+    const { getVehicleOption } = await import("@bms-carvolf/core/features/check-in/queries");
     expect((await getVehicleOption(garageId, vehicleIds[0]!))?.lastOdometerKm).toBe(45_210);
 
     const lines = await db.select().from(schema.workOrderLine).where(eq(schema.workOrderLine.workOrderId, wo!.id)).orderBy(asc(schema.workOrderLine.sortOrder));
@@ -221,7 +221,7 @@ describe.skipIf(!url)("create job card (integration)", () => {
     if (!r.ok || "openJob" in r.data) throw new Error(JSON.stringify(r));
     const woId = r.data.id;
     const [held] = await db.select().from(schema.stockLevel).where(eq(schema.stockLevel.partId, oil));
-    const { eraseServiceOrder } = await import("@/features/platform/support/erase-records");
+    const { eraseServiceOrder } = await import("@bms-carvolf/core/features/platform/support/erase-records");
     const gone = await db.transaction((tx) => eraseServiceOrder(tx, garageId, woId, userId));
     expect(gone.label).toBe("Job Card");
     expect(await db.select().from(schema.workOrder).where(eq(schema.workOrder.id, woId))).toHaveLength(0);

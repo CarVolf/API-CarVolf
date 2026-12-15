@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { Button } from "@bms-carvolf/ui/button";
-import { unsubscribeGarage } from "./unsubscribe-actions";
+import { unsubscribeGarage } from "@bms-carvolf/core/features/platform/owner-emails/unsubscribe-actions";
 
 export function UnsubscribeButton({ garageId, signature }: { garageId: string; signature: string }) {
   const [pending, start] = useTransition();

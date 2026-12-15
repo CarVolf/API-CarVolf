@@ -5,11 +5,11 @@ import { DetailList } from "@/components/layout/detail-list";
 import { StatusBadge } from "@/components/carvolf/status-badge";
 import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@bms-carvolf/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@bms-carvolf/ui/table";
-import { getGarageHeader, getGarageSubscription, plansForConsole } from "@/features/platform/garages/queries";
+import { getGarageHeader, getGarageSubscription, plansForConsole } from "@bms-carvolf/core/features/platform/garages/queries";
 import { SubscriptionActions } from "@/features/platform/garages/subscription-actions";
-import { CYCLE_LABELS, daysUntil } from "@/features/subscription/rules";
+import { CYCLE_LABELS, daysUntil } from "@bms-carvolf/core/features/subscription/rules";
 import { formatDate, formatINR } from "@bms-carvolf/utils/format";
-import { subscriptionStatus } from "@/config/status";
+import { subscriptionStatus } from "@bms-carvolf/core/config/status";
 
 export const metadata: Metadata = { title: "Garage Subscription" };
 

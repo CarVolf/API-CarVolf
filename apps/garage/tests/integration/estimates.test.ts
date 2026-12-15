@@ -3,11 +3,11 @@ import { drizzle } from "drizzle-orm/node-postgres";
 import { and, asc, eq, sql } from "drizzle-orm";
 import { Pool } from "pg";
 import * as schema from "@bms-carvolf/database/schema";
-import { adjustStock, readLevel } from "@/server/inventory/stock";
-import { toMilli } from "@/lib/quantity";
-import { checkInVehicle, type ServiceActor } from "@/features/jobs/service";
-import { approveEstimate, createEstimate, EstimateError, rejectEstimate, sendEstimate, updateEstimate, type EstimateDraftInput } from "@/features/estimates/service";
-import type { EstimateLineDraft } from "@/features/estimates/schemas";
+import { adjustStock, readLevel } from "@bms-carvolf/core/server/inventory/stock";
+import { toMilli } from "@bms-carvolf/core/lib/quantity";
+import { checkInVehicle, type ServiceActor } from "@bms-carvolf/core/features/jobs/service";
+import { approveEstimate, createEstimate, EstimateError, rejectEstimate, sendEstimate, updateEstimate, type EstimateDraftInput } from "@bms-carvolf/core/features/estimates/service";
+import type { EstimateLineDraft } from "@bms-carvolf/core/features/estimates/schemas";
 
 const url = process.env.TEST_DATABASE_URL;
 

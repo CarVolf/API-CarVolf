@@ -16,10 +16,10 @@ import { Switch } from "@bms-carvolf/ui/switch";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@bms-carvolf/ui/table";
 import { FormSelect } from "@/components/forms/fields";
 import { FormField } from "@/components/forms/form-field";
-import { deleteBay, saveBay } from "./actions";
+import { deleteBay, saveBay } from "@bms-carvolf/core/features/branches/actions";
 import { BAY_TYPE_OPTIONS } from "./form-options";
-import { BAY_TYPE_LABELS, baySchema, type BayInput, type BayType } from "./schemas";
-import { activeState } from "@/config/status";
+import { BAY_TYPE_LABELS, baySchema, type BayInput, type BayType } from "@bms-carvolf/core/features/branches/schemas";
+import { activeState } from "@bms-carvolf/core/config/status";
 
 export type BayRow = { id: string; name: string; type: BayType; isActive: boolean; sortOrder: number };
 

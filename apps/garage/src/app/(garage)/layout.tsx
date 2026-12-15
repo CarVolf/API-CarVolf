@@ -7,7 +7,7 @@ import { ShellFallback } from "@/components/layout/shell-fallback";
 import { NAV_ICONS } from "@bms-carvolf/ui/module-icons";
 import { buildNav } from "@bms-carvolf/config/navigation";
 import { navModules } from "@bms-carvolf/authorization/access";
-import { requireGarage } from "@/server/auth/session";
+import { requireGarage } from "@bms-carvolf/core/server/auth/session";
 import { SupportBanner } from "@/features/platform/support/support-ui";
 
 // The session is read at request time, so it streams in behind Suspense (Cache Components).

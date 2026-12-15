@@ -6,7 +6,7 @@ import { Send } from "lucide-react";
 import { Button } from "@bms-carvolf/ui/button";
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@bms-carvolf/ui/card";
 import { cn } from "@bms-carvolf/ui/utils";
-import { sendTestEmail } from "./actions";
+import { sendTestEmail } from "@bms-carvolf/core/features/platform/console-settings/actions";
 
 type Sample = { key: string; label: string; subject: string; html: string };
 

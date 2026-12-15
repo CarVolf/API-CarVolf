@@ -8,11 +8,11 @@ import * as schema from "@bms-carvolf/database/schema";
 const url = process.env.TEST_DATABASE_URL;
 process.env.BACKUP_ENCRYPTION_KEY ??= randomBytes(32).toString("base64");
 
-const { createBackup, readGarageRows } = await import("@/server/backup/create");
-const { openBackupFor, previewRestore, restoreBackup, RestoreError } = await import("@/server/backup/restore");
-const { BackupFileError, readManifest } = await import("@/server/backup/format");
-const { backupPlan } = await import("@/server/backup/tables");
-const { adjustStock } = await import("@/server/inventory/stock");
+const { createBackup, readGarageRows } = await import("@bms-carvolf/core/server/backup/create");
+const { openBackupFor, previewRestore, restoreBackup, RestoreError } = await import("@bms-carvolf/core/server/backup/restore");
+const { BackupFileError, readManifest } = await import("@bms-carvolf/core/server/backup/format");
+const { backupPlan } = await import("@bms-carvolf/core/server/backup/tables");
+const { adjustStock } = await import("@bms-carvolf/core/server/inventory/stock");
 
 describe.skipIf(!url)("garage backup and restore (integration)", () => {
   const pool = new Pool({ connectionString: url, max: 4 });

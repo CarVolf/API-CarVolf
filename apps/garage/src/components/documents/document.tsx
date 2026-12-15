@@ -1,9 +1,10 @@
 import type { ReactNode } from "react";
-import { getBrandAssets, getBrandingSettings } from "@/features/platform/branding/queries";
+import type { DocumentIssuer } from "@bms-carvolf/core/lib/document-issuer";
+import { getBrandAssets, getBrandingSettings } from "@bms-carvolf/core/features/platform/branding/queries";
 import { Logo } from "@/components/brand/logo";
 import { formatINR } from "@bms-carvolf/utils/format";
-import { amountInWords } from "@/lib/money";
-import { formatMobile } from "@/lib/validation";
+import { amountInWords } from "@bms-carvolf/core/lib/money";
+import { formatMobile } from "@bms-carvolf/core/lib/validation";
 
 /*
  * Shared A4 document layout for every printed document (invoice, estimate, job card,
@@ -118,19 +119,7 @@ export function DocumentSheet({
   );
 }
 
-export type DocumentIssuer = {
-  name: string;
-  legalName?: string | null;
-  /** Branch name, printed small under the garage name. */
-  branch?: string | null;
-  /** Garage icon for the letterhead; the built-in CarVolf logo when null. */
-  logoUrl?: string | null;
-  address?: string | null;
-  phone?: string | null;
-  email?: string | null;
-  website?: string | null;
-  gstin?: string | null;
-};
+export type { DocumentIssuer };
 
 const Bar = ({ w = 1.5, h = 12 }: { w?: number; h?: number }) => (
   <span

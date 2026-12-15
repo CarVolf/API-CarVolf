@@ -15,11 +15,11 @@ import { Textarea } from "@bms-carvolf/ui/textarea";
 import { FormField } from "@/components/forms/form-field";
 import { formatDateTime } from "@bms-carvolf/utils/format";
 import { cn } from "@bms-carvolf/ui/utils";
-import { NEW_TAB } from "@/lib/new-tab";
-import { ATTACHMENT_ACCEPT, attachmentProblem, formatFileSize } from "@/lib/attachments";
-import { approvalStatus } from "@/config/status";
-import { approveChangeRequestAction, rejectChangeRequestAction } from "./actions";
-import type { ApprovalCard as Card, DisplayValue } from "./queries";
+import { NEW_TAB } from "@bms-carvolf/core/lib/new-tab";
+import { ATTACHMENT_ACCEPT, attachmentProblem, formatFileSize } from "@bms-carvolf/core/lib/attachments";
+import { approvalStatus } from "@bms-carvolf/core/config/status";
+import { approveChangeRequestAction, rejectChangeRequestAction } from "@bms-carvolf/core/features/platform/approvals/actions";
+import type { ApprovalCard as Card, DisplayValue } from "@bms-carvolf/core/features/platform/approvals/queries";
 
 function Value({ v, strong }: { v: DisplayValue; strong?: boolean }) {
   return (

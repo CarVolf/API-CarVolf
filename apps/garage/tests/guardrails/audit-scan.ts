@@ -1,5 +1,6 @@
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
+import { CORE_ROOT, relPath } from "./files";
 import ts from "typescript";
 
 /**
@@ -37,6 +38,7 @@ class Project {
   resolveModule(from: string, spec: string): string | null {
     let base: string;
     if (spec.startsWith("@/")) base = path.join(this.root, "src", spec.slice(2));
+    else if (spec.startsWith("@bms-carvolf/core/")) base = path.join(CORE_ROOT, "src", spec.slice("@bms-carvolf/core/".length));
     else if (spec.startsWith(".")) base = path.resolve(path.dirname(from), spec);
     else return null;
     for (const c of [base, `${base}.ts`, `${base}.tsx`, path.join(base, "index.ts")]) if (existsSync(c) && c.match(/\.tsx?$/)) return c;
@@ -143,7 +145,7 @@ export function auditServerActions(root: string, actionFiles: string[]): ActionA
         const fn = project.findFunction(file, name);
         if (!fn) continue;
         const r = analyse(fn, 0, new Set());
-        out.push({ file: path.relative(root, file), name, writes: [...r.writes].sort(), audited: r.audited });
+        out.push({ file: relPath(file), name, writes: [...r.writes].sort(), audited: r.audited });
       }
     }
   }

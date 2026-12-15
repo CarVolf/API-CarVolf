@@ -3,13 +3,13 @@ import { drizzle } from "drizzle-orm/node-postgres";
 import { and, eq } from "drizzle-orm";
 import { Pool } from "pg";
 import * as schema from "@bms-carvolf/database/schema";
-import { overviewRange } from "@/features/overview/periods";
+import { overviewRange } from "@bms-carvolf/core/features/overview/periods";
 
 const url = process.env.TEST_DATABASE_URL;
 
 const auth = vi.hoisted(() => ({ ctx: null as unknown, rights: new Set<string>() }));
 
-vi.mock("@/server/auth/session", () => {
+vi.mock("@bms-carvolf/core/server/auth/session", () => {
   class ForbiddenError extends Error {
     constructor(message = "You don't have permission to do that.") {
       super(message);
@@ -43,7 +43,7 @@ describe.skipIf(!url)("overview dashboard (integration)", () => {
   let customerId = "";
   let seq = 0;
   const inv: Record<string, string> = {};
-  let q: typeof import("@/features/overview/queries");
+  let q: typeof import("@bms-carvolf/core/features/overview/queries");
 
   async function invoice(name: string, o: { total: number; paid?: number; issuedAt?: string; dueDate?: string | null; status?: "issued" | "void" | "draft"; branch?: string }) {
     const paid = o.paid ?? 0;
@@ -113,7 +113,7 @@ describe.skipIf(!url)("overview dashboard (integration)", () => {
   }
 
   beforeAll(async () => {
-    q = await import("@/features/overview/queries");
+    q = await import("@bms-carvolf/core/features/overview/queries");
     await db.insert(schema.user).values({ id: userId, name: "Owner", email: `${userId}@example.test` });
     const [g, other] = await db
       .insert(schema.garage)

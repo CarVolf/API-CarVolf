@@ -13,14 +13,14 @@ import { Card, CardContent, CardHeader, CardTitle } from "@bms-carvolf/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@bms-carvolf/ui/table";
 import { Tabs, TabsContent } from "@bms-carvolf/ui/tabs";
 import { CustomerProfileActions } from "@/features/customers/customer-actions-bar";
-import { getCustomer } from "@/features/customers/queries";
-import { CHANNEL_LABELS, CUSTOMER_TYPE_LABELS, GENDER_LABELS } from "@/features/customers/schemas";
-import { getLocationOptions } from "@/features/master/locations";
-import { jobStage, type TagColor, activeState, reminderStatus } from "@/config/status";
+import { getCustomer } from "@bms-carvolf/core/features/customers/queries";
+import { CHANNEL_LABELS, CUSTOMER_TYPE_LABELS, GENDER_LABELS } from "@bms-carvolf/core/features/customers/schemas";
+import { getLocationOptions } from "@bms-carvolf/core/features/master/locations";
+import { jobStage, type TagColor, activeState, reminderStatus } from "@bms-carvolf/core/config/status";
 import { can } from "@bms-carvolf/authorization/access";
 import { formatDate, formatINR, formatRelativeDate } from "@bms-carvolf/utils/format";
-import { formatMobile } from "@/lib/validation";
-import { requireModule } from "@/server/auth/session";
+import { formatMobile } from "@bms-carvolf/core/lib/validation";
+import { requireModule } from "@bms-carvolf/core/server/auth/session";
 
 export const metadata: Metadata = { title: "Customer" };
 

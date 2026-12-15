@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { BRAND_IMAGE_TYPES, contentMatchesType, UPLOAD_MAX_BYTES, IMAGE_TYPES, imageProblem } from "@/lib/images";
-import { readBrandAssets } from "@/features/platform/branding/assets";
+import { BRAND_IMAGE_TYPES, contentMatchesType, UPLOAD_MAX_BYTES, IMAGE_TYPES, imageProblem } from "@bms-carvolf/core/lib/images";
+import { readBrandAssets } from "@bms-carvolf/core/features/platform/branding/assets";
 
 describe("uploaded images", () => {
   it("accepts PNG, JPG and WebP within the size", () => {

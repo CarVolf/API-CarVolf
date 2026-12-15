@@ -7,7 +7,7 @@ import { Button } from "@bms-carvolf/ui/button";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@bms-carvolf/ui/dialog";
 import { Textarea } from "@bms-carvolf/ui/textarea";
 import { FormField } from "@/components/forms/form-field";
-import { resetAdminMfa } from "./actions";
+import { resetAdminMfa } from "@bms-carvolf/core/features/platform/admins/actions";
 
 /** Admin Users: reset someone's two-step sign-in after a lost phone (Super Admins; the server checks too). */
 export function ResetMfaDialog({ row, open, onClose }: { row: { id: string; name: string }; open: boolean; onClose: () => void }) {

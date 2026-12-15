@@ -1,6 +1,6 @@
 import { PageTabs } from "@/components/layout/page-tabs";
 import type { PlatformArea } from "@bms-carvolf/config/modules";
-import { requirePlatform } from "@/server/auth/session";
+import { requirePlatform } from "@bms-carvolf/core/server/auth/session";
 
 type MasterTab = { area: PlatformArea; href: string; label: string };
 

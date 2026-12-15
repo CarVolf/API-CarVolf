@@ -10,13 +10,13 @@ import { Card } from "@bms-carvolf/ui/card";
 import { CheckInPanel } from "@/features/check-in/check-in-panel";
 import { CheckInTable } from "@/features/check-in/check-in-table";
 import { NewCheckInButton } from "@/features/check-in/new-check-in";
-import { checkInStats, getCheckInPanel, getVehicleOption, listCheckIns } from "@/features/check-in/queries";
-import { CHECK_IN_TABS, type CheckInTab } from "@/features/check-in/schemas";
+import { checkInStats, getCheckInPanel, getVehicleOption, listCheckIns } from "@bms-carvolf/core/features/check-in/queries";
+import { CHECK_IN_TABS, type CheckInTab } from "@bms-carvolf/core/features/check-in/schemas";
 import { ListDetailWorkspace } from "@/components/layout/list-detail-workspace";
-import { staffOptions } from "@/features/inspections/queries";
+import { staffOptions } from "@bms-carvolf/core/features/inspections/queries";
 import { can } from "@bms-carvolf/authorization/access";
-import { parseListParams } from "@/lib/list-params";
-import { requireModule } from "@/server/auth/session";
+import { parseListParams } from "@bms-carvolf/core/lib/list-params";
+import { requireModule } from "@bms-carvolf/core/server/auth/session";
 import { TabsRow } from "@/components/layout/tabs-row";
 
 export const metadata: Metadata = { title: "Check-In" };

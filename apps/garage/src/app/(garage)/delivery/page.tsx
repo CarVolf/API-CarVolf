@@ -13,12 +13,12 @@ import { Card } from "@bms-carvolf/ui/card";
 import { DeliveryDialog, DeliveryDialogBody, DeliveryDialogLoading, DeliveryDialogMissing } from "@/features/delivery/delivery-dialog";
 import { DeliveryTable } from "@/features/delivery/delivery-table";
 import { getDeliveryView, workspaceData } from "@/features/delivery/view";
-import { DELIVERY_SORT, listDeliveries } from "@/features/delivery/queries";
-import { DELIVERY_TAB_LABELS, DELIVERY_TABS, type DeliveryTab } from "@/features/delivery/schemas";
+import { DELIVERY_SORT, listDeliveries } from "@bms-carvolf/core/features/delivery/queries";
+import { DELIVERY_TAB_LABELS, DELIVERY_TABS, type DeliveryTab } from "@bms-carvolf/core/features/delivery/schemas";
 import { QueryTabs } from "@/components/layout/query-tabs";
 import { can } from "@bms-carvolf/authorization/access";
-import { parseListParams } from "@/lib/list-params";
-import { requireModule, type GarageContext } from "@/server/auth/session";
+import { parseListParams } from "@bms-carvolf/core/lib/list-params";
+import { requireModule, type GarageContext } from "@bms-carvolf/core/server/auth/session";
 import { TabsRow } from "@/components/layout/tabs-row";
 
 export const metadata: Metadata = { title: "Ready to Deliver" };

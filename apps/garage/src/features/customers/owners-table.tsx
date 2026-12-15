@@ -9,12 +9,12 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { ClearFiltersButton } from "@/components/data-table/clear-filters";
 import { columnHelper, DataTable, type Columns } from "@/components/data-table/data-table";
 import { EmptyState } from "@/components/layout/empty-state";
-import { markerColor } from "@/config/status";
+import { markerColor } from "@bms-carvolf/core/config/status";
 import { formatINR, formatNumber } from "@bms-carvolf/utils/format";
-import { formatMobile } from "@/lib/validation";
-import { vehicleTitle } from "@/features/vehicles/schemas";
-import { CUSTOMER_TYPE_LABELS } from "./schemas";
-import type { CustomerRow, OwnedVehicle } from "./queries";
+import { formatMobile } from "@bms-carvolf/core/lib/validation";
+import { vehicleTitle } from "@bms-carvolf/core/features/vehicles/schemas";
+import { CUSTOMER_TYPE_LABELS } from "@bms-carvolf/core/features/customers/schemas";
+import type { CustomerRow, OwnedVehicle } from "@bms-carvolf/core/features/customers/queries";
 
 const col = columnHelper<CustomerRow>();
 

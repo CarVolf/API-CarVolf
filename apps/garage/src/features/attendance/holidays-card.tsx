@@ -10,8 +10,8 @@ import { Input } from "@bms-carvolf/ui/input";
 import { FormField } from "@/components/forms/form-field";
 import { DatePickerInput } from "@/components/forms/fields";
 import { formatDate } from "@bms-carvolf/utils/format";
-import { addHoliday, removeHoliday } from "./actions";
-import type { Holiday } from "./queries";
+import { addHoliday, removeHoliday } from "@bms-carvolf/core/features/attendance/actions";
+import type { Holiday } from "@bms-carvolf/core/features/attendance/queries";
 
 /** The year's holidays: add one, remove one. */
 export function HolidaysCard({ holidays, year, today }: { holidays: Holiday[]; year: number; today: string }) {

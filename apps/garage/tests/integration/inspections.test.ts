@@ -3,12 +3,12 @@ import { drizzle } from "drizzle-orm/node-postgres";
 import { and, asc, eq } from "drizzle-orm";
 import { Pool } from "pg";
 import * as schema from "@bms-carvolf/database/schema";
-import { adjustStock, readLevel } from "@/server/inventory/stock";
-import { toMilli } from "@/lib/quantity";
-import { INSPECTION_SECTIONS } from "@/config/checklists";
-import { checkInVehicle, returnWithoutRepair, type ServiceActor } from "@/features/jobs/service";
-import { completeInspection, InspectionError, saveInspectionDraft, startInspection } from "@/features/inspections/service";
-import { saveInspectionSchema, type InspectionItemInput } from "@/features/inspections/schemas";
+import { adjustStock, readLevel } from "@bms-carvolf/core/server/inventory/stock";
+import { toMilli } from "@bms-carvolf/core/lib/quantity";
+import { INSPECTION_SECTIONS } from "@bms-carvolf/core/config/checklists";
+import { checkInVehicle, returnWithoutRepair, type ServiceActor } from "@bms-carvolf/core/features/jobs/service";
+import { completeInspection, InspectionError, saveInspectionDraft, startInspection } from "@bms-carvolf/core/features/inspections/service";
+import { saveInspectionSchema, type InspectionItemInput } from "@bms-carvolf/core/features/inspections/schemas";
 
 const url = process.env.TEST_DATABASE_URL;
 

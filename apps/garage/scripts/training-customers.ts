@@ -141,12 +141,12 @@ async function main() {
   if (CUSTOMERS.length !== 30 || new Set(CUSTOMERS.map((c) => c.vehicle.reg)).size !== 30 || new Set(CUSTOMERS.map((c) => c.phone)).size !== 30) throw new Error("The list must hold 30 customers with distinct phones and registrations.");
 
   const { and, eq, inArray, isNull } = await import("drizzle-orm");
-  const { db } = await import("@/server/db");
+  const { db } = await import("@bms-carvolf/core/server/db");
   const s = await import("@bms-carvolf/database/schema");
-  const { allocateNumber } = await import("@/server/db/sequence");
-  const { logActivity } = await import("@/server/audit");
-  const { registrationKey } = await import("@/lib/numbering");
-  const { newQrToken } = await import("@/features/vehicles/qr-token");
+  const { allocateNumber } = await import("@bms-carvolf/core/server/db/sequence");
+  const { logActivity } = await import("@bms-carvolf/core/server/audit");
+  const { registrationKey } = await import("@bms-carvolf/core/lib/numbering");
+  const { newQrToken } = await import("@bms-carvolf/core/features/vehicles/qr-token");
 
   const [g] = await db.select().from(s.garage).where(and(eq(s.garage.code, garageCode), isNull(s.garage.deletedAt)));
   if (!g) throw new Error(`Garage ${garageCode} not found.`);

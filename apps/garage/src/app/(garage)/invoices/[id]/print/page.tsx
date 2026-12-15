@@ -6,10 +6,10 @@ import { PageHeader } from "@/components/layout/page-header";
 import { PrintButton } from "@/components/layout/print-button";
 
 import { InvoiceDocument } from "@/features/invoices/invoice-document";
-import { getInvoice, invoicePrintContext } from "@/features/invoices/queries";
-import { invoiceLabel } from "@/features/invoices/schemas";
-import { upiQrFor } from "@/features/invoices/upi";
-import { requireModule } from "@/server/auth/session";
+import { getInvoice, invoicePrintContext } from "@bms-carvolf/core/features/invoices/queries";
+import { invoiceLabel } from "@bms-carvolf/core/features/invoices/schemas";
+import { upiQrFor } from "@bms-carvolf/core/features/invoices/upi";
+import { requireModule } from "@bms-carvolf/core/server/auth/session";
 
 export const metadata: Metadata = { title: "Print Invoice" };
 

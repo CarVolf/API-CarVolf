@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import { PageHeader } from "@/components/layout/page-header";
-import { getLocationOptions } from "@/features/master/locations";
+import { getLocationOptions } from "@bms-carvolf/core/features/master/locations";
 import { GarageWizard } from "@/features/platform/garages/garage-wizard";
-import { plansForConsole, wizardServiceOptions } from "@/features/platform/garages/queries";
-import { requirePlatform } from "@/server/auth/session";
+import { plansForConsole, wizardServiceOptions } from "@bms-carvolf/core/features/platform/garages/queries";
+import { requirePlatform } from "@bms-carvolf/core/server/auth/session";
 
 export const metadata: Metadata = { title: "Add Garage" };
 

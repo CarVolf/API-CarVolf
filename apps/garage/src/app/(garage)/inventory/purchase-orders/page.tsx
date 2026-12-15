@@ -12,14 +12,14 @@ import { StatCard } from "@/components/layout/stat-card";
 import { Button } from "@bms-carvolf/ui/button";
 import { Card } from "@bms-carvolf/ui/card";
 import { PurchaseOrdersTable } from "@/features/inventory/purchase-orders/po-table";
-import { listPurchaseOrders, PO_SORT, purchaseOrderStats, supplierFilterOptions } from "@/features/inventory/purchase-orders/queries";
-import { PO_STATUSES } from "@/features/inventory/purchase-orders/schemas";
+import { listPurchaseOrders, PO_SORT, purchaseOrderStats, supplierFilterOptions } from "@bms-carvolf/core/features/inventory/purchase-orders/queries";
+import { PO_STATUSES } from "@bms-carvolf/core/features/inventory/purchase-orders/schemas";
 import { can } from "@bms-carvolf/authorization/access";
 import { formatINR } from "@bms-carvolf/utils/format";
-import { parseListParams } from "@/lib/list-params";
-import { requireModule } from "@/server/auth/session";
-import { PURCHASE_TABS } from "@/features/inventory/inventory-tabs";
-import { purchaseOrderStatus } from "@/config/status";
+import { parseListParams } from "@bms-carvolf/core/lib/list-params";
+import { requireModule } from "@bms-carvolf/core/server/auth/session";
+import { PURCHASE_TABS } from "@bms-carvolf/core/features/inventory/inventory-tabs";
+import { purchaseOrderStatus } from "@bms-carvolf/core/config/status";
 
 export const metadata: Metadata = { title: "Purchase Orders" };
 

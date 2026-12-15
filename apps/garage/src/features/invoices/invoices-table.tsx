@@ -6,7 +6,7 @@ import { columnHelper, DataTable, type Columns } from "@/components/data-table/d
 import { EmptyState } from "@/components/layout/empty-state";
 import { formatDate, formatINR } from "@bms-carvolf/utils/format";
 import { InvoiceStatusBadge } from "./status-badge";
-import type { InvoiceListRow } from "./queries";
+import type { InvoiceListRow } from "@bms-carvolf/core/features/invoices/queries";
 import { ClearFiltersButton } from "@/components/data-table/clear-filters";
 import Link from "next/link";
 import { Button } from "@bms-carvolf/ui/button";

@@ -6,7 +6,7 @@ import { visibleModules, type Access } from "@bms-carvolf/authorization/access";
 import { PageHeader } from "@/components/layout/page-header";
 import { StatCard } from "@/components/layout/stat-card";
 import { Card, CardDescription, CardHeader } from "@bms-carvolf/ui/card";
-import { qcStats } from "./queries";
+import { qcStats } from "@bms-carvolf/core/features/qc/queries";
 
 export const QC_TABS = [
   { href: "/qc", label: "Queue" },

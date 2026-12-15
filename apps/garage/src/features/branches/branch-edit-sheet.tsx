@@ -13,11 +13,11 @@ import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetT
 import { FormCombobox, FormSelect } from "@/components/forms/fields";
 import { FormField } from "@/components/forms/form-field";
 import { useUnsavedChanges } from "@/components/forms/use-unsaved-changes";
-import type { LocationOptions } from "@/features/master/locations";
+import type { LocationOptions } from "@bms-carvolf/core/features/master/locations";
 import { PendingChangeNote } from "@/features/settings/pending-change";
-import { updateBranch } from "./actions";
+import { updateBranch } from "@bms-carvolf/core/features/branches/actions";
 import { BRANCH_TYPE_OPTIONS, useCityReset } from "./form-options";
-import { branchSchema, type BranchInput } from "./schemas";
+import { branchSchema, type BranchInput } from "@bms-carvolf/core/features/branches/schemas";
 import { Presence } from "@bms-carvolf/ui/presence";
 
 export type PendingNote = { requested: string; since: Date } | null;

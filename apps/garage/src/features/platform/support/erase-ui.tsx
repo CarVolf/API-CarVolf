@@ -8,8 +8,8 @@ import { Button } from "@bms-carvolf/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@bms-carvolf/ui/dialog";
 import { Input } from "@bms-carvolf/ui/input";
 import { Presence } from "@bms-carvolf/ui/presence";
-import { eraseGarageRecord } from "./erase-actions";
-import type { EraseKind } from "./erase-records";
+import { eraseGarageRecord } from "@bms-carvolf/core/features/platform/support/erase-actions";
+import type { EraseKind } from "@bms-carvolf/core/features/platform/support/erase-records";
 
 const WHAT: Record<EraseKind, { label: string; effect: string }> = {
   service_order: { label: "Job Card", effect: "Its tasks, lines and QC checks go with it. Reserved parts go back to available stock; parts already fitted stay used." },

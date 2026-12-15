@@ -1,9 +1,9 @@
 "use client";
 
 import { ImageSlot } from "@/components/forms/image-slot";
-import { BRAND_IMAGE_TYPES, IMAGE_TYPES, UPLOAD_MAX_BYTES } from "@/lib/images";
-import { BRAND_ASSET_LABELS, BRAND_ASSET_SLOTS, type BrandAssets, type BrandAssetSlot } from "./assets";
-import { removeBrandAsset, uploadBrandAsset } from "./assets-actions";
+import { BRAND_IMAGE_TYPES, IMAGE_TYPES, UPLOAD_MAX_BYTES } from "@bms-carvolf/core/lib/images";
+import { BRAND_ASSET_LABELS, BRAND_ASSET_SLOTS, type BrandAssets, type BrandAssetSlot } from "@bms-carvolf/core/features/platform/branding/assets";
+import { removeBrandAsset, uploadBrandAsset } from "@bms-carvolf/core/features/platform/branding/assets-actions";
 import { PHOTO_MAX_BYTES } from "@bms-carvolf/utils/image-fit";
 
 /** Built-in artwork shown when a slot has no upload. */

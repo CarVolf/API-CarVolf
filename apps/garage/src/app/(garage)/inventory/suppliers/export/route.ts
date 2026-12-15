@@ -1,7 +1,7 @@
-import { activeState } from "@/config/status";
-import { listSuppliers, SUPPLIER_SORT } from "@/features/inventory/suppliers/queries";
-import { formatMobile } from "@/lib/validation";
-import { exportCsv, exportedCount, exportListParams, param, yesNo } from "@/server/export";
+import { activeState } from "@bms-carvolf/core/config/status";
+import { listSuppliers, SUPPLIER_SORT } from "@bms-carvolf/core/features/inventory/suppliers/queries";
+import { formatMobile } from "@bms-carvolf/core/lib/validation";
+import { exportCsv, exportedCount, exportListParams, param, yesNo } from "@bms-carvolf/core/server/export";
 
 /**
  * GET /inventory/suppliers/export: the garage's suppliers with the list's search, status filter

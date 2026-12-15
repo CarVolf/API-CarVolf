@@ -7,8 +7,8 @@ import { ImageIcon, RotateCcw, Upload } from "lucide-react";
 import { Button } from "@bms-carvolf/ui/button";
 import { cn } from "@bms-carvolf/ui/utils";
 import { compressImage } from "@bms-carvolf/utils/image-compress";
-import { imageProblem } from "@/lib/images";
-import type { ActionResult } from "@/lib/action";
+import { imageProblem } from "@bms-carvolf/core/lib/images";
+import type { ActionResult } from "@bms-carvolf/core/lib/action";
 
 /**
  * Pick, shrink, check, upload and remove one image: the shared logic behind ImageSlot and brand

@@ -3,8 +3,8 @@ import { connection } from "next/server";
 import { Card } from "@bms-carvolf/ui/card";
 import { QcOverview } from "@/features/qc/qc-overview";
 import { QcQueueTable } from "@/features/qc/qc-tables";
-import { qcQueue } from "@/features/qc/queries";
-import { requireModule } from "@/server/auth/session";
+import { qcQueue } from "@bms-carvolf/core/features/qc/queries";
+import { requireModule } from "@bms-carvolf/core/server/auth/session";
 
 export const metadata: Metadata = { title: "Quality Control" };
 

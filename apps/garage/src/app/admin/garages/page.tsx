@@ -10,11 +10,11 @@ import { ExportCsvButton } from "@/components/data-table/export-button";
 import { Button } from "@bms-carvolf/ui/button";
 import { Card } from "@bms-carvolf/ui/card";
 import { GaragesTable } from "@/features/platform/garages/garages-table";
-import { GARAGE_SORT, garageFilterOptions, garageStats, listGarages, plansForConsole } from "@/features/platform/garages/queries";
-import { ARCHIVED_FILTER, GARAGE_STATUSES, parseGarageFilters } from "@/features/platform/garages/schemas";
-import { parseListParams } from "@/lib/list-params";
-import { requirePlatform } from "@/server/auth/session";
-import { garageStatus } from "@/config/status";
+import { GARAGE_SORT, garageFilterOptions, garageStats, listGarages, plansForConsole } from "@bms-carvolf/core/features/platform/garages/queries";
+import { ARCHIVED_FILTER, GARAGE_STATUSES, parseGarageFilters } from "@bms-carvolf/core/features/platform/garages/schemas";
+import { parseListParams } from "@bms-carvolf/core/lib/list-params";
+import { requirePlatform } from "@bms-carvolf/core/server/auth/session";
+import { garageStatus } from "@bms-carvolf/core/config/status";
 
 export const metadata: Metadata = { title: "Garages" };
 

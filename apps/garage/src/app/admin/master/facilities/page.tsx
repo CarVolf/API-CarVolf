@@ -2,9 +2,9 @@ import type { Metadata } from "next";
 import { PageHeader } from "@/components/layout/page-header";
 import { Card } from "@bms-carvolf/ui/card";
 import { MasterTabs } from "@/features/platform/masters/master-tabs";
-import { listFacilities } from "@/features/platform/masters/facility-queries";
+import { listFacilities } from "@bms-carvolf/core/features/platform/masters/facility-queries";
 import { AddFacilityButton, FacilitiesTable } from "@/features/platform/masters/facility-ui";
-import { requirePlatform } from "@/server/auth/session";
+import { requirePlatform } from "@bms-carvolf/core/server/auth/session";
 import { DeleteAllButton } from "@/features/platform/masters/delete-all-ui";
 import { ImportButton } from "@/features/platform/masters/import-ui";
 

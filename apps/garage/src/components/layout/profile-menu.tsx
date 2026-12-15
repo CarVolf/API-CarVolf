@@ -11,7 +11,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@bms-carvolf/ui/dropdown-menu";
-import { signOut } from "@/lib/auth-client";
+import { signOut } from "@bms-carvolf/core/lib/auth-client";
 
 function initials(name: string) {
   return name

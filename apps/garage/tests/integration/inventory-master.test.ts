@@ -9,7 +9,7 @@ import * as schema from "@bms-carvolf/database/schema";
 const url = process.env.TEST_DATABASE_URL;
 
 const h = vi.hoisted(() => ({ ctx: null as unknown }));
-vi.mock("@/server/auth/session", () => {
+vi.mock("@bms-carvolf/core/server/auth/session", () => {
   class ForbiddenError extends Error {}
   const platform = async (area?: string, opts: { superAdmin?: boolean } = {}) => {
     const c = h.ctx as { platform: { role: string; areas: string[] } | null };
@@ -41,8 +41,8 @@ describe.skipIf(!url)("inventory master (integration)", () => {
   let makeId = "";
   let modelId = "";
 
-  let console_: typeof import("@/features/platform/masters/inventory-actions");
-  let garage: typeof import("@/features/inventory/parts/import-actions");
+  let console_: typeof import("@bms-carvolf/core/features/platform/masters/inventory-actions");
+  let garage: typeof import("@bms-carvolf/core/features/inventory/parts/import-actions");
 
   const asAdmin = (role: "admin" | "super_admin" = "admin") => {
     h.ctx = { user: { id: userId, name: "Console Admin", email: `${userId}@example.test` }, platform: { role, areas: ["parts_master"] }, garage: null, staff: null };
@@ -90,8 +90,8 @@ describe.skipIf(!url)("inventory master (integration)", () => {
     categoryId = cat!.id;
     const [md] = await db.insert(schema.vehicleModel).values({ makeId, name: "Swift" }).returning();
     modelId = md!.id;
-    console_ = await import("@/features/platform/masters/inventory-actions");
-    garage = await import("@/features/inventory/parts/import-actions");
+    console_ = await import("@bms-carvolf/core/features/platform/masters/inventory-actions");
+    garage = await import("@bms-carvolf/core/features/inventory/parts/import-actions");
   });
 
   afterAll(async () => {
@@ -224,7 +224,7 @@ describe.skipIf(!url)("inventory master (integration)", () => {
   // has a name, so its category no longer decides the number.
   it("numbers a garage part left without a part number from its name, and keeps it on edit", async () => {
     asGarage(garageId, ["view", "create", "edit"]);
-    const parts = await import("@/features/inventory/parts/actions");
+    const parts = await import("@bms-carvolf/core/features/inventory/parts/actions");
     const input = (name: string, over: Record<string, unknown> = {}) => ({
       name, partNumber: "", type: "part" as const, categoryId, brandId: "", brandCustom: "", isUniversal: true, modelIds: [], unit: "nos" as const,
       hsnCode: "", taxRate: "1800", purchasePrice: "", sellingPrice: "100", mrp: "", reorderLevel: "", maxLevel: "", rack: "", shelf: "", openingStock: "", description: "", ...over,

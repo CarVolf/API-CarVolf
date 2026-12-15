@@ -14,9 +14,9 @@ import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetT
 import { FormField } from "@/components/forms/form-field";
 import { ComboboxInput, FormSelect } from "@/components/forms/fields";
 import { useUnsavedChanges } from "@/components/forms/use-unsaved-changes";
-import type { LocationOptions } from "@/features/master/locations";
-import { saveGarageBranch, saveGarageMember } from "./actions";
-import { garageBranchSchema, garageMemberSchema, type GarageBranchInput, type GarageMemberInput } from "./schemas";
+import type { LocationOptions } from "@bms-carvolf/core/features/master/locations";
+import { saveGarageBranch, saveGarageMember } from "@bms-carvolf/core/features/platform/garages/actions";
+import { garageBranchSchema, garageMemberSchema, type GarageBranchInput, type GarageMemberInput } from "@bms-carvolf/core/features/platform/garages/schemas";
 
 type FieldErrors = Record<string, string[]> | undefined;
 

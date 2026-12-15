@@ -2,7 +2,7 @@
 
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { SelectInput } from "@/components/forms/fields";
-import { ALL_BRANCHES, DEFAULT_PERIOD, OVERVIEW_PERIOD_LABELS, OVERVIEW_PERIODS, type OverviewPeriod } from "@/features/overview/periods";
+import { ALL_BRANCHES, DEFAULT_PERIOD, OVERVIEW_PERIOD_LABELS, OVERVIEW_PERIODS, type OverviewPeriod } from "@bms-carvolf/core/features/overview/periods";
 
 /**
  * Period and branch for a report, bound to ?period= and ?branch=. Stock Valuation is a

@@ -5,8 +5,8 @@ import { toast } from "sonner";
 import { LifeBuoy } from "lucide-react";
 import { Button } from "@bms-carvolf/ui/button";
 import { Card, CardContent } from "@bms-carvolf/ui/card";
-import { SUPPORT_CODE_MINUTES } from "@/features/platform/support/grant";
-import { issueSupportCodeAction } from "./support-code-actions";
+import { SUPPORT_CODE_MINUTES } from "@bms-carvolf/core/features/platform/support/grant";
+import { issueSupportCodeAction } from "@bms-carvolf/core/features/settings/support-code-actions";
 
 function timeOfDay(iso: string) {
   return new Date(iso).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" });

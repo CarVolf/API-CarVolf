@@ -7,7 +7,7 @@ import { Button } from "@bms-carvolf/ui/button";
 import { Input } from "@bms-carvolf/ui/input";
 import { FormField } from "@/components/forms/form-field";
 import { TwoFactorSetup } from "./two-factor-setup";
-import { disableMfa } from "./two-factor-actions";
+import { disableMfa } from "@bms-carvolf/core/features/account/two-factor-actions";
 
 /**
  * My Profile in the garage app: two-step sign-in is optional here (F-21). Off: a button opens the

@@ -8,9 +8,9 @@ import { toast } from "sonner";
 import { Button } from "@bms-carvolf/ui/button";
 import { useUnsavedChanges } from "@/components/forms/use-unsaved-changes";
 import { BusinessHoursGrid } from "@/features/settings/business-hours-grid";
-import type { BusinessHours } from "@/features/settings/settings-schemas";
-import { saveBranchHours } from "./actions";
-import { hoursFormSchema, type HoursInput } from "./schemas";
+import type { BusinessHours } from "@bms-carvolf/core/features/settings/settings-schemas";
+import { saveBranchHours } from "@bms-carvolf/core/features/branches/actions";
+import { hoursFormSchema, type HoursInput } from "@bms-carvolf/core/features/branches/schemas";
 
 export function BranchHoursForm({ branchId, hours, canEdit }: { branchId: string; hours: BusinessHours; canEdit: boolean }) {
   const router = useRouter();

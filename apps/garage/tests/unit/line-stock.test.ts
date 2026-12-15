@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { lineStockOf } from "@/features/job-sheets/line-stock";
+import { lineStockOf } from "@bms-carvolf/core/features/job-sheets/line-stock";
 
 const line = (availability: "reserved" | "issued" | "pending" | null, quantity = "2", reservedQuantity = "2", partId: string | null = "p1") => ({ partId, availability, quantity, reservedQuantity });
 

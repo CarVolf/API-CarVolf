@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { amountInWords, documentTotals, lineAmounts, numberToIndianWords, rupeesToPaise, splitTax } from "@/lib/money";
+import { amountInWords, documentTotals, lineAmounts, numberToIndianWords, rupeesToPaise, splitTax } from "@bms-carvolf/core/lib/money";
 
 describe("lineAmounts", () => {
   it("applies 18% GST split into CGST and SGST", () => {

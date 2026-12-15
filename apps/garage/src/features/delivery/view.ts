@@ -1,11 +1,11 @@
 import "server-only";
-import { deliveryStatus, jobStage } from "@/config/status";
+import { deliveryStatus, jobStage } from "@bms-carvolf/core/config/status";
 import { can } from "@bms-carvolf/authorization/access";
-import { formatMobile } from "@/lib/validation";
-import type { GarageContext } from "@/server/auth/session";
+import { formatMobile } from "@bms-carvolf/core/lib/validation";
+import type { GarageContext } from "@bms-carvolf/core/server/auth/session";
 import type { BillInvoice, CurrentPass } from "./delivery-panels";
-import { getDeliveryDetail, type DeliveryDetail } from "./queries";
-import { billStateOf, MANUAL_CHECKS, type BillState } from "./schemas";
+import { getDeliveryDetail, type DeliveryDetail } from "@bms-carvolf/core/features/delivery/queries";
+import { billStateOf, MANUAL_CHECKS, type BillState } from "@bms-carvolf/core/features/delivery/schemas";
 
 type Tag = { label: string; color: (typeof deliveryStatus)[keyof typeof deliveryStatus]["color"] | (typeof jobStage)[keyof typeof jobStage]["color"] };
 

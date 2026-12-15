@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { adminChangeBlocked } from "@/features/platform/admins/rules";
-import { inviteAdminSchema, updateAdminSchema } from "@/features/platform/admins/schemas";
+import { adminChangeBlocked } from "@bms-carvolf/core/features/platform/admins/rules";
+import { inviteAdminSchema, updateAdminSchema } from "@bms-carvolf/core/features/platform/admins/schemas";
 
 const me = { userId: "me", role: "super_admin" as const, status: "active" as const };
 const other = { userId: "other", role: "super_admin" as const, status: "active" as const };

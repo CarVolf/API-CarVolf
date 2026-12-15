@@ -8,9 +8,9 @@ import { Button } from "@bms-carvolf/ui/button";
 import { Skeleton } from "@bms-carvolf/ui/skeleton";
 import { formatAgo } from "@bms-carvolf/utils/format";
 import { cn } from "@bms-carvolf/ui/utils";
-import type { BusinessAlert } from "./alerts";
-import type { FeedItem } from "./queries";
-import { severityTag } from "@/config/status";
+import type { BusinessAlert } from "@bms-carvolf/core/features/notifications/alerts";
+import type { FeedItem } from "@bms-carvolf/core/features/notifications/queries";
+import { severityTag } from "@bms-carvolf/core/config/status";
 
 /*
  * Bell popover bodies: the person's activity feed and the live business alerts.

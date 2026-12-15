@@ -9,12 +9,12 @@ import { StatusBadge } from "@/components/carvolf/status-badge";
 import { Card } from "@bms-carvolf/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@bms-carvolf/ui/table";
 import { Tabs, TabsContent } from "@bms-carvolf/ui/tabs";
-import { getRole } from "@/features/staff/queries";
+import { getRole } from "@bms-carvolf/core/features/staff/queries";
 import { RoleMatrix } from "@/features/staff/role-matrix";
-import { ADMIN_ROLE_KEY } from "@/features/staff/rules";
-import { LOGIN_STATE_LABELS } from "@/features/staff/schemas";
-import { requireModule } from "@/server/auth/session";
-import { recordStatus } from "@/config/status";
+import { ADMIN_ROLE_KEY } from "@bms-carvolf/core/features/staff/rules";
+import { LOGIN_STATE_LABELS } from "@bms-carvolf/core/features/staff/schemas";
+import { requireModule } from "@bms-carvolf/core/server/auth/session";
+import { recordStatus } from "@bms-carvolf/core/config/status";
 
 export const metadata: Metadata = { title: "Role" };
 

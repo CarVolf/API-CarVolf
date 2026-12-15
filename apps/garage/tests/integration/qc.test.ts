@@ -3,15 +3,15 @@ import { drizzle } from "drizzle-orm/node-postgres";
 import { and, asc, eq } from "drizzle-orm";
 import { Pool } from "pg";
 import * as schema from "@bms-carvolf/database/schema";
-import { adjustStock } from "@/server/inventory/stock";
-import { documentTotals } from "@/lib/money";
-import { toMilli } from "@/lib/quantity";
-import { QC_SECTIONS } from "@/config/checklists";
-import { checkInVehicle, type ServiceActor } from "@/features/jobs/service";
-import { createWorkOrder } from "@/features/job-sheets/service";
-import { completeWork, setTaskStatus, startWorkOrder } from "@/features/job-sheets/workflow";
-import { createDraftInvoiceFromWorkOrder, placeOfSupply } from "@/features/invoices/service";
-import { QcError, qcScore, submitQcCheck, type QcItemInput } from "@/features/qc/service";
+import { adjustStock } from "@bms-carvolf/core/server/inventory/stock";
+import { documentTotals } from "@bms-carvolf/core/lib/money";
+import { toMilli } from "@bms-carvolf/core/lib/quantity";
+import { QC_SECTIONS } from "@bms-carvolf/core/config/checklists";
+import { checkInVehicle, type ServiceActor } from "@bms-carvolf/core/features/jobs/service";
+import { createWorkOrder } from "@bms-carvolf/core/features/job-sheets/service";
+import { completeWork, setTaskStatus, startWorkOrder } from "@bms-carvolf/core/features/job-sheets/workflow";
+import { createDraftInvoiceFromWorkOrder, placeOfSupply } from "@bms-carvolf/core/features/invoices/service";
+import { QcError, qcScore, submitQcCheck, type QcItemInput } from "@bms-carvolf/core/features/qc/service";
 
 const url = process.env.TEST_DATABASE_URL;
 

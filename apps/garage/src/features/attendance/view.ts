@@ -1,11 +1,11 @@
 import "server-only";
 import type { MarkTarget } from "./mark-dialog";
 import type { LeaveTableRow } from "./leave-table";
-import { attendanceStaff, byStaffAndDay, calendarFor, getAttendanceSettings, recordsBetween, type AttendanceStaff, type LeaveRow, type StoredDay } from "./queries";
-import { attendanceDay } from "@/config/status";
+import { attendanceStaff, byStaffAndDay, calendarFor, getAttendanceSettings, recordsBetween, type AttendanceStaff, type LeaveRow, type StoredDay } from "@bms-carvolf/core/features/attendance/queries";
+import { attendanceDay } from "@bms-carvolf/core/config/status";
 import { formatDate } from "@bms-carvolf/utils/format";
-import { dayIST, dayKind, durationLabel, leaveDays, minutesIST, monthDays, parseShift, summarize, timeIST, toHHMM, weekday, workedMinutes, type DayKind } from "./rules";
-import { LEAVE_TYPE_LABELS, type AttendanceSettings } from "./settings";
+import { dayIST, dayKind, durationLabel, leaveDays, minutesIST, monthDays, parseShift, summarize, timeIST, toHHMM, weekday, workedMinutes, type DayKind } from "@bms-carvolf/core/features/attendance/rules";
+import { LEAVE_TYPE_LABELS, type AttendanceSettings } from "@bms-carvolf/core/features/attendance/settings";
 import type { TodayRow } from "./today-board";
 
 export const SOURCE_LABELS = { manager: "Manager", self: "Self Check-In", leave: "Leave Request" } as const;

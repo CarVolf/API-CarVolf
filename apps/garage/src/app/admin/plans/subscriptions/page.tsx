@@ -11,13 +11,13 @@ import { StatCard } from "@/components/layout/stat-card";
 import { StatusBadge } from "@/components/carvolf/status-badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@bms-carvolf/ui/table";
 import { formatDate, formatINR, formatNumber } from "@bms-carvolf/utils/format";
-import { parseListParams } from "@/lib/list-params";
+import { parseListParams } from "@bms-carvolf/core/lib/list-params";
 import { cn } from "@bms-carvolf/ui/utils";
-import { requirePlatform } from "@/server/auth/session";
+import { requirePlatform } from "@bms-carvolf/core/server/auth/session";
 import { PlansHeader } from "@/features/platform/plans/plans-nav";
-import { listPlans, listSubscriptions, subscriptionTotals } from "@/features/platform/plans/queries";
-import { parseSubscriptionFilters, SUBSCRIPTION_FILTERS, type SubscriptionFilters } from "@/features/platform/plans/schemas";
-import { subscriptionStatus } from "@/config/status";
+import { listPlans, listSubscriptions, subscriptionTotals } from "@bms-carvolf/core/features/platform/plans/queries";
+import { parseSubscriptionFilters, SUBSCRIPTION_FILTERS, type SubscriptionFilters } from "@bms-carvolf/core/features/platform/plans/schemas";
+import { subscriptionStatus } from "@bms-carvolf/core/config/status";
 import { ClearFiltersButton } from "@/components/data-table/clear-filters";
 
 export const metadata: Metadata = { title: "Subscriptions" };

@@ -13,8 +13,8 @@ import { Textarea } from "@bms-carvolf/ui/textarea";
 import { FormField } from "@/components/forms/form-field";
 import { useUnsavedChanges } from "@/components/forms/use-unsaved-changes";
 import { FormSelect } from "@/components/forms/fields";
-import { createSupplier, updateSupplier } from "./actions";
-import { PAYMENT_TERM_OPTIONS, SUPPLIER_TYPES, supplierSchema, type SupplierInput } from "./schemas";
+import { createSupplier, updateSupplier } from "@bms-carvolf/core/features/inventory/suppliers/actions";
+import { PAYMENT_TERM_OPTIONS, SUPPLIER_TYPES, supplierSchema, type SupplierInput } from "@bms-carvolf/core/features/inventory/suppliers/schemas";
 
 const TYPE_OPTIONS = [{ value: "", label: "Not specified" }, ...SUPPLIER_TYPES.map((t) => ({ value: t, label: t }))];
 const TERM_OPTIONS = [{ value: "", label: "Not set" }, ...PAYMENT_TERM_OPTIONS];

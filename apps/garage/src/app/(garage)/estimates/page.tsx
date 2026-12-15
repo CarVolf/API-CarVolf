@@ -13,13 +13,13 @@ import { StatCard } from "@/components/layout/stat-card";
 import { Button } from "@bms-carvolf/ui/button";
 import { Card } from "@bms-carvolf/ui/card";
 import { EstimatesTable } from "@/features/estimates/estimates-table";
-import { ESTIMATE_SORT, estimateStats, listEstimates } from "@/features/estimates/queries";
-import { ESTIMATE_FILTERS } from "@/features/estimates/schemas";
+import { ESTIMATE_SORT, estimateStats, listEstimates } from "@bms-carvolf/core/features/estimates/queries";
+import { ESTIMATE_FILTERS } from "@bms-carvolf/core/features/estimates/schemas";
 import { can } from "@bms-carvolf/authorization/access";
 import { formatINR } from "@bms-carvolf/utils/format";
-import { parseListParams } from "@/lib/list-params";
-import { requireModule } from "@/server/auth/session";
-import { estimateStatus } from "@/config/status";
+import { parseListParams } from "@bms-carvolf/core/lib/list-params";
+import { requireModule } from "@bms-carvolf/core/server/auth/session";
+import { estimateStatus } from "@bms-carvolf/core/config/status";
 
 export const metadata: Metadata = { title: "Estimates" };
 

@@ -13,7 +13,7 @@ import {
   DropdownMenuTrigger,
 } from "@bms-carvolf/ui/dropdown-menu";
 import { cn } from "@bms-carvolf/ui/utils";
-import { setActiveBranch } from "@/server/actions/context";
+import { setActiveBranch } from "@bms-carvolf/core/server/actions/context";
 
 type Branch = { id: string; name: string };
 

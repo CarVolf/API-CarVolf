@@ -8,9 +8,9 @@ import { Button } from "@bms-carvolf/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@bms-carvolf/ui/card";
 import { Input } from "@bms-carvolf/ui/input";
 import { FormField } from "@/components/forms/form-field";
-import { selfCheckIn, selfCheckOut } from "./actions";
+import { selfCheckIn, selfCheckOut } from "@bms-carvolf/core/features/attendance/actions";
 import { DayBadge } from "./day-badge";
-import type { DayKind } from "./rules";
+import type { DayKind } from "@bms-carvolf/core/features/attendance/rules";
 
 export type SelfCheckState = {
   dateLabel: string;

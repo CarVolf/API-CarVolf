@@ -10,11 +10,11 @@ import { Button } from "@bms-carvolf/ui/button";
 import { Checkbox } from "@bms-carvolf/ui/checkbox";
 import { Input } from "@bms-carvolf/ui/input";
 import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from "@bms-carvolf/ui/sheet";
-import { fieldErrorsFrom } from "@/lib/action";
+import { fieldErrorsFrom } from "@bms-carvolf/core/lib/action";
 import { formatDuration, formatPricePaise } from "@bms-carvolf/utils/format";
-import { formatQty, fromMilli, toMilli } from "@/lib/quantity";
-import { addLine } from "./actions";
-import { addLineSchema, GST_RATES, paiseToInput } from "./schemas";
+import { formatQty, fromMilli, toMilli } from "@bms-carvolf/core/lib/quantity";
+import { addLine } from "@bms-carvolf/core/features/job-sheets/actions";
+import { addLineSchema, GST_RATES, paiseToInput } from "@bms-carvolf/core/features/job-sheets/schemas";
 import { useSheetAction } from "./sheet-actions";
 
 export type ServicePartOption = { partId: string; name: string; unit: string; quantity: string; unitPrice: number; available: string; source: "garage" | "suggested"; typeName: string | null };

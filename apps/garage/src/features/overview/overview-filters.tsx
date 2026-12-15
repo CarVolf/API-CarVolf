@@ -2,7 +2,7 @@
 
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { SelectInput } from "@/components/forms/fields";
-import { ALL_BRANCHES, DEFAULT_PERIOD, OVERVIEW_PERIOD_LABELS, OVERVIEW_PERIODS, type OverviewPeriod } from "./periods";
+import { ALL_BRANCHES, DEFAULT_PERIOD, OVERVIEW_PERIOD_LABELS, OVERVIEW_PERIODS, type OverviewPeriod } from "@bms-carvolf/core/features/overview/periods";
 
 /**
  * Period and branch, bound to ?period= and ?branch=. The branch list is only the person's

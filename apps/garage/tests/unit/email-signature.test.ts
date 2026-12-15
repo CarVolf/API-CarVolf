@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import sharp from "sharp";
-import { shownSize } from "@/features/platform/owner-emails/schemas";
+import { shownSize } from "@bms-carvolf/core/features/platform/owner-emails/schemas";
 
 // The signature module reads console settings through the db module, which checks the app's env
 // on load. Placeholders only: nothing here connects.
@@ -15,7 +15,7 @@ const SVG = `<svg xmlns="http://www.w3.org/2000/svg" width="200" height="60" vie
 
 describe("email signature image", () => {
   it("draws an SVG to a PNG within 480 × 160, keeping its shape", async () => {
-    const { signaturePng } = await import("@/features/platform/owner-emails/signature");
+    const { signaturePng } = await import("@bms-carvolf/core/features/platform/owner-emails/signature");
     const r = await signaturePng(Buffer.from(SVG), "image/svg+xml");
     expect(r.png.subarray(1, 4).toString()).toBe("PNG");
     expect(r.width).toBeLessThanOrEqual(480);
@@ -24,7 +24,7 @@ describe("email signature image", () => {
   });
 
   it("keeps a small PNG at its size and shrinks a big one", async () => {
-    const { signaturePng } = await import("@/features/platform/owner-emails/signature");
+    const { signaturePng } = await import("@bms-carvolf/core/features/platform/owner-emails/signature");
     const small = await sharp({ create: { width: 120, height: 40, channels: 4, background: "#00000000" } }).png().toBuffer();
     expect((await signaturePng(small, "image/png")).width).toBe(120);
     const big = await sharp({ create: { width: 2000, height: 500, channels: 4, background: "#ffffff" } }).png().toBuffer();
@@ -33,7 +33,7 @@ describe("email signature image", () => {
   });
 
   it("refuses an SVG with script or outside links, and a file that isn't what it says", async () => {
-    const { signaturePng } = await import("@/features/platform/owner-emails/signature");
+    const { signaturePng } = await import("@bms-carvolf/core/features/platform/owner-emails/signature");
     await expect(signaturePng(Buffer.from(SVG.replace("<path", "<script>alert(1)</script><path")), "image/svg+xml")).rejects.toThrow(/valid image/);
     await expect(signaturePng(Buffer.from(SVG.replace("<path", '<image href="https://evil.example/x.png"/><path')), "image/svg+xml")).rejects.toThrow(/valid image/);
     await expect(signaturePng(Buffer.from(SVG), "image/png")).rejects.toThrow(/valid image/);
@@ -46,7 +46,7 @@ describe("email signature image", () => {
   });
 
   it("puts the sign-off and image under the message, in HTML and plain text", async () => {
-    const { ownerMessageEmail } = await import("@/server/email/templates");
+    const { ownerMessageEmail } = await import("@bms-carvolf/core/server/email/templates");
     const m = ownerMessageEmail({
       kind: "update",
       name: "Rakesh Agarwal",
@@ -64,7 +64,7 @@ describe("email signature image", () => {
   });
 
   it("keeps up to 3 signatures and reads the single one saved before", async () => {
-    const { parseSignatures } = await import("@/features/platform/owner-emails/signature");
+    const { parseSignatures } = await import("@bms-carvolf/core/features/platform/owner-emails/signature");
     const image = { url: "/uploads/s.png", width: 240, height: 80 };
     expect(parseSignatures({ text: "Regards,\nAnita", image })).toEqual([{ id: "sig-1", text: "Regards,\nAnita", image }]);
     const items = ["a", "b", "c", "d"].map((t) => ({ id: `id-${t}`, text: t, image: null }));

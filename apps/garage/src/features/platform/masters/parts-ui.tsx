@@ -13,13 +13,13 @@ import { Button } from "@bms-carvolf/ui/button";
 import { Checkbox } from "@bms-carvolf/ui/checkbox";
 import { Input } from "@bms-carvolf/ui/input";
 import { formatNumber } from "@bms-carvolf/utils/format";
-import { deletePartBrand, deletePartCategory, savePartBrand, savePartCategory } from "./parts-actions";
-import type { PartBrandRow, PartCategoryRow } from "./parts-queries";
-import { formatRate, GST_RATES, partBrandSchema, partCategorySchema, type PartBrandInput, type PartCategoryInput } from "./schemas";
+import { deletePartBrand, deletePartCategory, savePartBrand, savePartCategory } from "@bms-carvolf/core/features/platform/masters/parts-actions";
+import type { PartBrandRow, PartCategoryRow } from "@bms-carvolf/core/features/platform/masters/parts-queries";
+import { formatRate, GST_RATES, partBrandSchema, partCategorySchema, type PartBrandInput, type PartCategoryInput } from "@bms-carvolf/core/features/platform/masters/schemas";
 import { Presence } from "@bms-carvolf/ui/presence";
 import { PresenceFor } from "@bms-carvolf/ui/presence-for";
 import { DeleteDialog, FormDialog, RowActions, useEditing, useSave } from "./ui-kit";
-import { markerColor } from "@/config/status";
+import { markerColor } from "@bms-carvolf/core/config/status";
 import { ClearFiltersButton } from "@/components/data-table/clear-filters";
 
 const RATE_OPTIONS = [{ value: "", label: "Not set" }, ...GST_RATES.map((bp) => ({ value: String(bp), label: formatRate(bp) }))];

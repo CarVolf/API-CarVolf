@@ -7,9 +7,9 @@ import { CircleCheckBig } from "lucide-react";
 import { StatusBadge } from "@/components/carvolf/status-badge";
 import { columnHelper, DataTable, type Columns } from "@/components/data-table/data-table";
 import { EmptyState } from "@/components/layout/empty-state";
-import { invoiceStatus } from "@/config/status";
+import { invoiceStatus } from "@bms-carvolf/core/config/status";
 import { formatDate, formatINR } from "@bms-carvolf/utils/format";
-import type { CompletedRow } from "./queries";
+import type { CompletedRow } from "@bms-carvolf/core/features/completed/queries";
 import { RatingShareButtons } from "@/features/ratings/share-buttons";
 import { ClearFiltersButton } from "@/components/data-table/clear-filters";
 

@@ -3,7 +3,7 @@
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { SelectInput } from "@/components/forms/fields";
 import { UrlSelectFilter } from "@/components/data-table/url-select-filter";
-import { PAYMENT_STATES } from "./schemas";
+import { PAYMENT_STATES } from "@bms-carvolf/core/features/completed/schemas";
 
 /** Year (default this year, or All Years), technician and payment status, all in the URL. */
 export function CompletedFilters({

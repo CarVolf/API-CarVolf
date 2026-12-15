@@ -19,9 +19,9 @@ const { values: args } = parseArgs({ options: { apply: { type: "boolean", defaul
 
 async function main() {
   const { and, asc, eq, inArray, sql } = await import("drizzle-orm");
-  const { db } = await import("@/server/db");
+  const { db } = await import("@bms-carvolf/core/server/db");
   const s = await import("@bms-carvolf/database/schema");
-  const { OPEN_WO_STATUSES, fillWaitingSheets } = await import("@/features/job-sheets/service");
+  const { OPEN_WO_STATUSES, fillWaitingSheets } = await import("@bms-carvolf/core/features/job-sheets/service");
 
   // Open job cards with pending lines, and how much of each shortfall is now on the shelf.
   const rows = await db

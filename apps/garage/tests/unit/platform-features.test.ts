@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { enabledModules } from "@bms-carvolf/authorization/access";
-import { groupedModules, overrideSchema, resetSchema } from "@/features/platform/features/schemas";
+import { groupedModules, overrideSchema, resetSchema } from "@bms-carvolf/core/features/platform/features/schemas";
 import { MODULES } from "@bms-carvolf/config/modules";
 
 const GARAGE = "0190a3b4-0000-7000-8000-000000000010";

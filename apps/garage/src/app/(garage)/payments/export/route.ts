@@ -1,9 +1,9 @@
-import { todayIST } from "@/features/invoices/billing";
-import { paiseToCsv } from "@/lib/csv";
-import { AGE_BUCKET_LABELS } from "@/features/payments/periods";
-import { outstandingForExport } from "@/features/payments/queries";
-import { formatMobile } from "@/lib/validation";
-import { exportCsv } from "@/server/export";
+import { todayIST } from "@bms-carvolf/core/features/invoices/billing";
+import { paiseToCsv } from "@bms-carvolf/core/lib/csv";
+import { AGE_BUCKET_LABELS } from "@bms-carvolf/core/features/payments/periods";
+import { outstandingForExport } from "@bms-carvolf/core/features/payments/queries";
+import { formatMobile } from "@bms-carvolf/core/lib/validation";
+import { exportCsv } from "@bms-carvolf/core/server/export";
 
 /** GET /payments/export: the active branch's outstanding invoices as CSV (the Outstanding tab has no filters). */
 export function GET(request?: Request) {

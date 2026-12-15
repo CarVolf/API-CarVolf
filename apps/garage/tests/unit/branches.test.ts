@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { addressValue, bankSchema, baySchema, branchSchema, formatAddress, maskAccountNumber, maskBank, parseBranchDetails } from "@/features/branches/schemas";
-import { DEFAULT_HOURS } from "@/features/settings/settings-schemas";
-import { daysLeft, parseGarageProfile } from "@/features/garage-profile/schemas";
+import { addressValue, bankSchema, baySchema, branchSchema, formatAddress, maskAccountNumber, maskBank, parseBranchDetails } from "@bms-carvolf/core/features/branches/schemas";
+import { DEFAULT_HOURS } from "@bms-carvolf/core/features/settings/settings-schemas";
+import { daysLeft, parseGarageProfile } from "@bms-carvolf/core/features/garage-profile/schemas";
 
 describe("bank masking", () => {
   it("shows only the last four digits", () => {

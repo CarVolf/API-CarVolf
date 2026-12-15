@@ -14,13 +14,13 @@ import { Button } from "@bms-carvolf/ui/button";
 import { Card } from "@bms-carvolf/ui/card";
 import { DateRangeFilter } from "@/features/invoices/date-range-filter";
 import { InvoicesTable } from "@/features/invoices/invoices-table";
-import { INVOICE_SORT, invoiceStats, listInvoices } from "@/features/invoices/queries";
-import { INVOICE_FILTERS, INVOICE_KIND_LABELS, INVOICE_KINDS } from "@/features/invoices/schemas";
+import { INVOICE_SORT, invoiceStats, listInvoices } from "@bms-carvolf/core/features/invoices/queries";
+import { INVOICE_FILTERS, INVOICE_KIND_LABELS, INVOICE_KINDS } from "@bms-carvolf/core/features/invoices/schemas";
 import { can } from "@bms-carvolf/authorization/access";
 import { formatINR, formatNumber } from "@bms-carvolf/utils/format";
-import { parseListParams } from "@/lib/list-params";
-import { requireModule } from "@/server/auth/session";
-import { invoiceTag } from "@/config/status";
+import { parseListParams } from "@bms-carvolf/core/lib/list-params";
+import { requireModule } from "@bms-carvolf/core/server/auth/session";
+import { invoiceTag } from "@bms-carvolf/core/config/status";
 
 export const metadata: Metadata = { title: "Invoices" };
 

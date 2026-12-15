@@ -4,13 +4,13 @@ import { EmptyState } from "@/components/layout/empty-state";
 import { StatusBadge } from "@/components/carvolf/status-badge";
 import { Card, CardAction, CardDescription, CardHeader, CardTitle } from "@bms-carvolf/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@bms-carvolf/ui/table";
-import { getGarageRoles, getGarageTeam } from "@/features/platform/garages/queries";
+import { getGarageRoles, getGarageTeam } from "@bms-carvolf/core/features/platform/garages/queries";
 import { EditMemberButton } from "@/features/platform/garages/garage-editors";
 import { OwnerInviteButton } from "@/features/platform/garages/owner-invite-button";
 import { TemporaryPasswordButton } from "@/features/platform/garages/temporary-password-button";
-import { requirePlatform } from "@/server/auth/session";
-import { loginState, recordStatus } from "@/config/status";
-import { formatMobile } from "@/lib/validation";
+import { requirePlatform } from "@bms-carvolf/core/server/auth/session";
+import { loginState, recordStatus } from "@bms-carvolf/core/config/status";
+import { formatMobile } from "@bms-carvolf/core/lib/validation";
 
 export const metadata: Metadata = { title: "Garage Team" };
 

@@ -26,12 +26,12 @@ async function main() {
     throw new Error("SEED_DEMO_USERS=true is set. Unset it: production bootstrap never creates demo data.");
   }
   const { and, eq } = await import("drizzle-orm");
-  const { db } = await import("@/server/db");
-  const { env } = await import("@/env");
+  const { db } = await import("@bms-carvolf/core/server/db");
+  const { env } = await import("@bms-carvolf/core/env");
   const s = await import("@bms-carvolf/database/schema");
-  const { auth } = await import("@/server/auth/auth");
+  const { auth } = await import("@bms-carvolf/core/server/auth/auth");
   const { loadMasters } = await import("./lib/masters");
-  const { hashInviteToken, INVITE_TTL_MS, inviteIdentifier, newInviteToken, setPasswordUrl } = await import("@/features/staff/invite-token");
+  const { hashInviteToken, INVITE_TTL_MS, inviteIdentifier, newInviteToken, setPasswordUrl } = await import("@bms-carvolf/core/features/staff/invite-token");
 
   await loadMasters(db);
   if (args["masters-only"] || !args.email) {

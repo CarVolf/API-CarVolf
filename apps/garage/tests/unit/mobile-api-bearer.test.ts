@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isBearerRequest, withoutCookies, withoutSessionToken } from "@/server/auth/bearer";
+import { isBearerRequest, withoutCookies, withoutSessionToken } from "@bms-carvolf/core/server/auth/bearer";
 
 describe("bearer request helpers (mobile API)", () => {
   it("recognises only a non-empty Bearer authorization", () => {

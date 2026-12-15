@@ -2,11 +2,11 @@ import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { PageHeader } from "@/components/layout/page-header";
 import { InvoiceForm } from "@/features/invoices/invoice-form";
-import { billingCustomer, getInvoice, invoiceFormOptions } from "@/features/invoices/queries";
-import { linesToInput } from "@/features/invoices/schemas";
-import { getDocumentSettings } from "@/features/settings/settings-store";
+import { billingCustomer, getInvoice, invoiceFormOptions } from "@bms-carvolf/core/features/invoices/queries";
+import { linesToInput } from "@bms-carvolf/core/features/invoices/schemas";
+import { getDocumentSettings } from "@bms-carvolf/core/features/settings/settings-store";
 import { can } from "@bms-carvolf/authorization/access";
-import { requireModule } from "@/server/auth/session";
+import { requireModule } from "@bms-carvolf/core/server/auth/session";
 
 export const metadata: Metadata = { title: "Edit Draft Invoice" };
 

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { toCsv } from "@/lib/csv";
-import { cleanCell, gstToBp, headerKey, parseCsv, rupeesCell, yesNo } from "@/features/platform/masters/import-format";
+import { toCsv } from "@bms-carvolf/core/lib/csv";
+import { cleanCell, gstToBp, headerKey, parseCsv, rupeesCell, yesNo } from "@bms-carvolf/core/features/platform/masters/import-format";
 
 describe("master import file format", () => {
   it("parses quoted cells, escaped quotes, commas, newlines, CRLF and a BOM", () => {
@@ -32,7 +32,7 @@ describe("master import file format", () => {
 
 describe("trimGrid", () => {
   it("drops empty cells at the end of rows and empty rows at the end", async () => {
-    const { trimGrid } = await import("@/features/platform/masters/import-format");
+    const { trimGrid } = await import("@bms-carvolf/core/features/platform/masters/import-format");
     expect(trimGrid([["Name", "", " "], ["A", "", "B", ""], ["", ""], []])).toEqual([["Name"], ["A", "", "B"]]);
   });
 });

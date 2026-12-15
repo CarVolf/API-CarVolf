@@ -10,8 +10,8 @@ import { Checkbox } from "@bms-carvolf/ui/checkbox";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@bms-carvolf/ui/dialog";
 import { ALWAYS_ON, CURRENT_RELEASE, MODULE_GROUPS, MODULES, type ModuleKey } from "@bms-carvolf/config/modules";
 import { cn } from "@bms-carvolf/ui/utils";
-import { savePlanAccessAction } from "./actions";
-import type { PlanAccessData } from "./queries";
+import { savePlanAccessAction } from "@bms-carvolf/core/features/platform/plans/actions";
+import type { PlanAccessData } from "@bms-carvolf/core/features/platform/plans/queries";
 import { useKept } from "@bms-carvolf/ui/presence-for";
 
 type Plan = PlanAccessData["plans"][number];

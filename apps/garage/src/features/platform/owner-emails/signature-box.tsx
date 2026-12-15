@@ -6,10 +6,10 @@ import { ImageUp, Plus, Save, Trash2, X } from "lucide-react";
 import { FormField } from "@/components/forms/form-field";
 import { Button } from "@bms-carvolf/ui/button";
 import { Textarea } from "@bms-carvolf/ui/textarea";
-import { UPLOAD_MAX_BYTES } from "@/lib/images";
+import { UPLOAD_MAX_BYTES } from "@bms-carvolf/core/lib/images";
 import { cn } from "@bms-carvolf/ui/utils";
-import { shownSize } from "./schemas";
-import { deleteSignature, removeSignatureImage, saveSignature, uploadSignatureImage } from "./signature-actions";
+import { shownSize } from "@bms-carvolf/core/features/platform/owner-emails/schemas";
+import { deleteSignature, removeSignatureImage, saveSignature, uploadSignatureImage } from "@bms-carvolf/core/features/platform/owner-emails/signature-actions";
 
 export type SavedSignature = { id: string; text: string | null; image: { url: string; width: number; height: number } | null };
 

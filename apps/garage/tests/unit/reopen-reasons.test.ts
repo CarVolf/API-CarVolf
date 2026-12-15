@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { REOPEN_REASONS } from "@/config/checklists";
-import { reopenReasonText, reopenSchema } from "@/features/job-sheets/schemas";
+import { REOPEN_REASONS } from "@bms-carvolf/core/config/checklists";
+import { reopenReasonText, reopenSchema } from "@bms-carvolf/core/features/job-sheets/schemas";
 
 describe("reopen reasons", () => {
   it("offers five reasons, the last being Other", () => {

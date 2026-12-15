@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { suggestedSellingPrice } from "@/features/inventory/parts/schemas";
+import { suggestedSellingPrice } from "@bms-carvolf/core/features/inventory/parts/schemas";
 
 describe("selling price suggestion", () => {
   it("adds 25% to the purchase price, rounded to the paisa", () => {

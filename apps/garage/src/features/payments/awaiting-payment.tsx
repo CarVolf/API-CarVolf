@@ -4,12 +4,12 @@ import { StatCard } from "@/components/layout/stat-card";
 import { StatusBadge } from "@/components/carvolf/status-badge";
 import { Card, CardHeader, CardTitle } from "@bms-carvolf/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@bms-carvolf/ui/table";
-import { billState } from "@/config/status";
+import { billState } from "@bms-carvolf/core/config/status";
 import { can } from "@bms-carvolf/authorization/access";
 import { formatDateTime, formatINR, formatNumber } from "@bms-carvolf/utils/format";
-import type { GarageContext } from "@/server/auth/session";
+import type { GarageContext } from "@bms-carvolf/core/server/auth/session";
 import { AwaitingPaymentAction } from "./awaiting-payment-action";
-import { listAwaitingPayment, type AwaitingPaymentRow } from "./queries";
+import { listAwaitingPayment, type AwaitingPaymentRow } from "@bms-carvolf/core/features/payments/queries";
 
 function billOf(inv: AwaitingPaymentRow["invoice"]) {
   if (!inv || inv.status === "draft") return billState.not_issued;

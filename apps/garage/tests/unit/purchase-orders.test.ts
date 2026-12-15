@@ -9,8 +9,8 @@ import {
   statusAfterReceipt,
   suggestReorderQty,
   paiseToInput,
-} from "@/features/inventory/purchase-orders/schemas";
-import { maskAccountNumber, maskBankDetails, paymentTermsLabel, supplierSchema } from "@/features/inventory/suppliers/schemas";
+} from "@bms-carvolf/core/features/inventory/purchase-orders/schemas";
+import { maskAccountNumber, maskBankDetails, paymentTermsLabel, supplierSchema } from "@bms-carvolf/core/features/inventory/suppliers/schemas";
 
 const PART_A = "01a1d566-0000-7000-8000-00000000000a";
 const PART_B = "01a1d566-0000-7000-8000-00000000000b";

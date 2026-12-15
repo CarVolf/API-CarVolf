@@ -8,8 +8,8 @@ import { PageTabs } from "@/components/layout/page-tabs";
 import { StatCard } from "@/components/layout/stat-card";
 import { TabsRow } from "@/components/layout/tabs-row";
 import { Card } from "@bms-carvolf/ui/card";
-import { PURCHASE_TABS } from "@/features/inventory/inventory-tabs";
-import { listPartIn, partInStats } from "@/features/inventory/part-in/queries";
+import { PURCHASE_TABS } from "@bms-carvolf/core/features/inventory/inventory-tabs";
+import { listPartIn, partInStats } from "@bms-carvolf/core/features/inventory/part-in/queries";
 import { RecordPartInButton } from "@/features/inventory/part-in/record-part-in";
 import { PartInTable } from "@/features/inventory/part-in/part-in-table";
 import {
@@ -17,15 +17,15 @@ import {
   PART_IN_REASON_LABELS,
   PART_IN_REASONS,
   parsePartInFilters,
-} from "@/features/inventory/part-in/schemas";
-import { purchaseOrderFormOptions } from "@/features/inventory/purchase-orders/queries";
+} from "@bms-carvolf/core/features/inventory/part-in/schemas";
+import { purchaseOrderFormOptions } from "@bms-carvolf/core/features/inventory/purchase-orders/queries";
 import { can } from "@bms-carvolf/authorization/access";
 import { formatINR, formatNumber } from "@bms-carvolf/utils/format";
-import { parseListParams } from "@/lib/list-params";
-import { requireModule } from "@/server/auth/session";
+import { parseListParams } from "@bms-carvolf/core/lib/list-params";
+import { requireModule } from "@bms-carvolf/core/server/auth/session";
 import { StockInQrButton } from "@/features/inventory/stock-in/stock-in-qr";
-import { qrSvg } from "@/features/vehicles/qr";
-import { garageAppUrl } from "@/env";
+import { qrSvg } from "@bms-carvolf/core/features/vehicles/qr";
+import { garageAppUrl } from "@bms-carvolf/core/env";
 
 export const metadata: Metadata = { title: "Part In" };
 

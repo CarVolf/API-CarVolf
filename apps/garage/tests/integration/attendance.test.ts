@@ -3,14 +3,14 @@ import { drizzle } from "drizzle-orm/node-postgres";
 import { and, eq } from "drizzle-orm";
 import { Pool } from "pg";
 import * as schema from "@bms-carvolf/database/schema";
-import { addDays, dayIST, weekday } from "@/features/attendance/rules";
+import { addDays, dayIST, weekday } from "@bms-carvolf/core/features/attendance/rules";
 
 /* Attendance actions: rights, self-service, the garage QR check, leave from request to register. */
 
 const url = process.env.TEST_DATABASE_URL;
 
 const auth = vi.hoisted(() => ({ ctx: null as unknown }));
-vi.mock("@/server/auth/session", () => {
+vi.mock("@bms-carvolf/core/server/auth/session", () => {
   class ForbiddenError extends Error {}
   const garageCtx = () => auth.ctx as { access: { modules: string[]; permissions: Record<string, string[]> } };
   return {
@@ -90,7 +90,7 @@ describe.skipIf(!url)("attendance (integration)", () => {
 
   it("marks a day and works out lateness from the shift", async () => {
     auth.ctx = ctx("owner");
-    const { markAttendance } = await import("@/features/attendance/actions");
+    const { markAttendance } = await import("@bms-carvolf/core/features/attendance/actions");
     const yesterday = addDays(today, -1);
     const r = await markAttendance({ staffId: techStaff, day: yesterday, status: "present", checkIn: "09:40", checkOut: "18:00" });
     expect(r.ok).toBe(true);
@@ -99,7 +99,7 @@ describe.skipIf(!url)("attendance (integration)", () => {
 
   it("won't mark a working day ahead, or someone from another garage", async () => {
     auth.ctx = ctx("owner");
-    const { markAttendance } = await import("@/features/attendance/actions");
+    const { markAttendance } = await import("@bms-carvolf/core/features/attendance/actions");
     expect(await markAttendance({ staffId: techStaff, day: addDays(today, 2), status: "absent" })).toMatchObject({ ok: false });
     expect(await markAttendance({ staffId: outsider, day: today, status: "absent" })).toMatchObject({ ok: false, message: expect.stringMatching(/isn't in this garage/) });
     expect(await dayRow(outsider, today)).toBeNull();
@@ -107,7 +107,7 @@ describe.skipIf(!url)("attendance (integration)", () => {
 
   it("keeps technicians off the board but lets them check themselves in with the garage code", async () => {
     auth.ctx = ctx("tech");
-    const { checkInStaff, selfCheckIn, selfCheckOut } = await import("@/features/attendance/actions");
+    const { checkInStaff, selfCheckIn, selfCheckOut } = await import("@bms-carvolf/core/features/attendance/actions");
     expect(await checkInStaff(techStaff)).toMatchObject({ ok: false });
     expect(await selfCheckIn({ code: "WRONG123" })).toMatchObject({ ok: false, fieldErrors: { code: [expect.any(String)] } });
     expect(await dayRow(techStaff, today)).toBeNull();
@@ -120,13 +120,13 @@ describe.skipIf(!url)("attendance (integration)", () => {
 
   it("refuses self check-in where the garage doesn't have Attendance", async () => {
     auth.ctx = ctx("tech", { modules: ["job_sheets"] });
-    const { selfCheckIn } = await import("@/features/attendance/actions");
+    const { selfCheckIn } = await import("@bms-carvolf/core/features/attendance/actions");
     expect(await selfCheckIn({ code: "ABCD2345" })).toMatchObject({ ok: false, message: expect.stringMatching(/isn't switched on/) });
   });
 
   it("takes leave from request to register and back", async () => {
     auth.ctx = ctx("tech");
-    const { applyLeave, cancelLeave, decideLeave } = await import("@/features/attendance/actions");
+    const { applyLeave, cancelLeave, decideLeave } = await import("@bms-carvolf/core/features/attendance/actions");
     // Quota is 2 casual days: three are refused, two are fine, and an overlapping request is refused.
     expect(await applyLeave({ type: "casual", fromDay: leaveFrom, toDay: addDays(leaveTo, 1), halfDay: false, reason: "Family function" })).toMatchObject({ ok: false });
     const applied = await applyLeave({ type: "casual", fromDay: leaveFrom, toDay: leaveTo, halfDay: false, reason: "Family function" });
@@ -161,8 +161,8 @@ describe.skipIf(!url)("attendance (integration)", () => {
 
   it("saves settings without dropping the QR code, and only with the settings right", async () => {
     auth.ctx = ctx("tech");
-    const { saveAttendanceSettings, addHoliday } = await import("@/features/attendance/actions");
-    const { ATTENDANCE_DEFAULTS } = await import("@/features/attendance/settings");
+    const { saveAttendanceSettings, addHoliday } = await import("@bms-carvolf/core/features/attendance/actions");
+    const { ATTENDANCE_DEFAULTS } = await import("@bms-carvolf/core/features/attendance/settings");
     const { qrToken: _, ...rules } = ATTENDANCE_DEFAULTS;
     void _;
     expect(await saveAttendanceSettings({ ...rules, graceMinutes: 10 })).toMatchObject({ ok: false });

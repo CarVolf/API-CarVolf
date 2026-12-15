@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { decodeVin } from "@/lib/vin";
+import { decodeVin } from "@bms-carvolf/core/lib/vin";
 
 describe("decodeVin", () => {
   const now = new Date("2026-11-20");

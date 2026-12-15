@@ -3,8 +3,8 @@ import { drizzle } from "drizzle-orm/node-postgres";
 import { and, count, eq } from "drizzle-orm";
 import { Pool } from "pg";
 import * as schema from "@bms-carvolf/database/schema";
-import type { ServiceActor } from "@/features/jobs/service";
-import type { GatePassInput } from "@/features/delivery/schemas";
+import type { ServiceActor } from "@bms-carvolf/core/features/jobs/service";
+import type { GatePassInput } from "@bms-carvolf/core/features/delivery/schemas";
 
 /*
  * Tenant isolation: garage B's context handed garage A's ids must behave as "not found" and
@@ -15,7 +15,7 @@ const url = process.env.TEST_DATABASE_URL;
 
 // Server actions call assertCan; here it always returns garage B's context with every right.
 const auth = vi.hoisted(() => ({ ctx: null as unknown }));
-vi.mock("@/server/auth/session", () => {
+vi.mock("@bms-carvolf/core/server/auth/session", () => {
   class ForbiddenError extends Error {}
   return { ForbiddenError, assertCan: async () => auth.ctx, assertGarage: async () => auth.ctx };
 });
@@ -35,14 +35,14 @@ describe.skipIf(!url)("cross-tenant isolation (integration)", () => {
   let branchB = "";
   let customerB = "";
 
-  let jobs: typeof import("@/features/jobs/service");
-  let estimates: typeof import("@/features/estimates/service");
-  let billing: typeof import("@/features/invoices/billing");
-  let payments: typeof import("@/features/payments/service");
-  let delivery: typeof import("@/features/delivery/service");
-  let customerActions: typeof import("@/features/customers/actions");
-  let vehicleActions: typeof import("@/features/vehicles/actions");
-  let deliveryActions: typeof import("@/features/delivery/actions");
+  let jobs: typeof import("@bms-carvolf/core/features/jobs/service");
+  let estimates: typeof import("@bms-carvolf/core/features/estimates/service");
+  let billing: typeof import("@bms-carvolf/core/features/invoices/billing");
+  let payments: typeof import("@bms-carvolf/core/features/payments/service");
+  let delivery: typeof import("@bms-carvolf/core/features/delivery/service");
+  let customerActions: typeof import("@bms-carvolf/core/features/customers/actions");
+  let vehicleActions: typeof import("@bms-carvolf/core/features/vehicles/actions");
+  let deliveryActions: typeof import("@bms-carvolf/core/features/delivery/actions");
 
   const pass: GatePassInput = {
     receiverName: "Ravi Sharma",
@@ -91,14 +91,14 @@ describe.skipIf(!url)("cross-tenant isolation (integration)", () => {
   };
 
   beforeAll(async () => {
-    jobs = await import("@/features/jobs/service");
-    estimates = await import("@/features/estimates/service");
-    billing = await import("@/features/invoices/billing");
-    payments = await import("@/features/payments/service");
-    delivery = await import("@/features/delivery/service");
-    customerActions = await import("@/features/customers/actions");
-    vehicleActions = await import("@/features/vehicles/actions");
-    deliveryActions = await import("@/features/delivery/actions");
+    jobs = await import("@bms-carvolf/core/features/jobs/service");
+    estimates = await import("@bms-carvolf/core/features/estimates/service");
+    billing = await import("@bms-carvolf/core/features/invoices/billing");
+    payments = await import("@bms-carvolf/core/features/payments/service");
+    delivery = await import("@bms-carvolf/core/features/delivery/service");
+    customerActions = await import("@bms-carvolf/core/features/customers/actions");
+    vehicleActions = await import("@bms-carvolf/core/features/vehicles/actions");
+    deliveryActions = await import("@bms-carvolf/core/features/delivery/actions");
 
     await db.insert(schema.user).values([
       { id: userA, name: "Advisor A", email: `${userA}@example.test` },
@@ -168,7 +168,7 @@ describe.skipIf(!url)("cross-tenant isolation (integration)", () => {
     await db.insert(schema.invoiceLine).values({ invoiceId: a.issuedInvoice, kind: "labour", description: "General service labour", unitPrice: 2500_00, taxableAmount: 2500_00, total: 2500_00 });
     await db.transaction((tx) => billing.issueInvoice(tx, ctxA, a.issuedInvoice));
     await db.transaction((tx) => payments.recordPayment(tx, ctxA, { customerId: a.customer, method: "upi", amount: 2500_00, allocations: [{ invoiceId: a.issuedInvoice, amount: 2500_00 }] }));
-    const { MANUAL_CHECK_KEYS } = await import("@/features/delivery/schemas");
+    const { MANUAL_CHECK_KEYS } = await import("@bms-carvolf/core/features/delivery/schemas");
     for (const k of MANUAL_CHECK_KEYS) await db.transaction((tx) => delivery.setChecklistItem(tx, ctxA, j!.id, k, true));
     const gp = await db.transaction((tx) => delivery.issueGatePass(tx, ctxA, j!.id, pass));
     a.gatePass = gp.id;
@@ -230,7 +230,7 @@ describe.skipIf(!url)("cross-tenant isolation (integration)", () => {
     const saved = auth.ctx;
     auth.ctx = { ...ctxB, access: { modules: ["inventory"], permissions: { inventory: ["view", "create", "edit"] } }, branches: [{ ...ctxB.branch, isPrimary: true }], memberships: [], platform: null };
     try {
-      const poActions = await import("@/features/inventory/purchase-orders/actions");
+      const poActions = await import("@bms-carvolf/core/features/inventory/purchase-orders/actions");
       const draft = (branchId: string) => ({
         intent: "draft" as const,
         supplierId: crypto.randomUUID(),

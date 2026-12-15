@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
-import { db } from "@/server/db";
+import { db } from "@bms-carvolf/core/server/db";
 import { changeRequestFile } from "@bms-carvolf/database/schema";
-import { assertPlatform, ForbiddenError } from "@/server/auth/session";
+import { assertPlatform, ForbiddenError } from "@bms-carvolf/core/server/auth/session";
 
 /**
  * The supporting file on an approval decision, for console users with the approvals area only.

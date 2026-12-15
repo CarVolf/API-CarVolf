@@ -3,10 +3,10 @@ import { printOnlyCss } from "@/components/documents/document";
 import { BrandLogo } from "@/components/brand/brand-logo";
 import { PageHeader } from "@/components/layout/page-header";
 import { PrintButton } from "@/components/layout/print-button";
-import { getAttendanceSettings } from "@/features/attendance/queries";
-import { qrSvg } from "@/features/vehicles/qr";
-import { garageAppUrl } from "@/env";
-import { requireModule } from "@/server/auth/session";
+import { getAttendanceSettings } from "@bms-carvolf/core/features/attendance/queries";
+import { qrSvg } from "@bms-carvolf/core/features/vehicles/qr";
+import { garageAppUrl } from "@bms-carvolf/core/env";
+import { requireModule } from "@bms-carvolf/core/server/auth/session";
 import { redirect } from "next/navigation";
 
 export const metadata: Metadata = { title: "Attendance QR Poster" };

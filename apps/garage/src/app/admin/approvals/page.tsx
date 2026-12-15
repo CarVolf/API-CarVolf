@@ -6,11 +6,11 @@ import { EmptyState } from "@/components/layout/empty-state";
 import { PageHeader } from "@/components/layout/page-header";
 import { QueryTabs } from "@/components/layout/query-tabs";
 import { TabsRow } from "@/components/layout/tabs-row";
-import { parseListParams } from "@/lib/list-params";
-import { requirePlatform } from "@/server/auth/session";
+import { parseListParams } from "@bms-carvolf/core/lib/list-params";
+import { requirePlatform } from "@bms-carvolf/core/server/auth/session";
 import { ApprovalCard } from "@/features/platform/approvals/approval-card";
-import { approvalCounts, listApprovals } from "@/features/platform/approvals/queries";
-import { CHANGE_STATUS_LABELS, CHANGE_STATUSES, parseChangeStatus } from "@/features/platform/approvals/schemas";
+import { approvalCounts, listApprovals } from "@bms-carvolf/core/features/platform/approvals/queries";
+import { CHANGE_STATUS_LABELS, CHANGE_STATUSES, parseChangeStatus } from "@bms-carvolf/core/features/platform/approvals/schemas";
 
 export const metadata: Metadata = { title: "Pending Approvals" };
 

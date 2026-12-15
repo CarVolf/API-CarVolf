@@ -9,8 +9,8 @@ import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, Di
 import { Textarea } from "@bms-carvolf/ui/textarea";
 import { InputOTP, InputOTPGroup, InputOTPSlot } from "@bms-carvolf/ui/input-otp";
 import { FormField } from "@/components/forms/form-field";
-import { exitGarageSupport, openGarageAsSupport } from "./actions";
-import { SUPPORT_GRANT_MINUTES } from "./grant";
+import { exitGarageSupport, openGarageAsSupport } from "@bms-carvolf/core/features/platform/support/actions";
+import { SUPPORT_GRANT_MINUTES } from "@bms-carvolf/core/features/platform/support/grant";
 
 /**
  * Console: open a garage in support mode (Super Admin only; the server checks too). Needs the

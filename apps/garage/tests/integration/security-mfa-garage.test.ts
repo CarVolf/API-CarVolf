@@ -57,7 +57,7 @@ describe.skipIf(!url)("optional two-step sign-in on the garage app (integration)
     admin: { email: `g-mfa-admin-${stamp}@example.test`, password: `Garage-admin-${stamp}`, id: "" },
   };
   let garageId = "";
-  let auth: (typeof import("@/server/auth/auth"))["auth"];
+  let auth: (typeof import("@bms-carvolf/core/server/auth/auth"))["auth"];
 
   const flag = async (id: string) => (await db.select({ on: schema.user.twoFactorEnabled }).from(schema.user).where(eq(schema.user.id, id)))[0]!.on;
   const events = async (id: string) => (await db.select({ event: schema.securityEvent.event }).from(schema.securityEvent).where(eq(schema.securityEvent.userId, id)).orderBy(desc(schema.securityEvent.createdAt))).map((e) => e.event);
@@ -69,7 +69,7 @@ describe.skipIf(!url)("optional two-step sign-in on the garage app (integration)
 
   beforeAll(async () => {
     process.env.APP_SURFACE = "garage";
-    ({ auth } = await import("@/server/auth/auth"));
+    ({ auth } = await import("@bms-carvolf/core/server/auth/auth"));
     const [g] = await db.insert(schema.garage).values({ code: `GM${stamp}`, name: "Two-Step Garage", status: "active" }).returning();
     garageId = g!.id;
     const [role] = await db.insert(schema.role).values({ garageId, key: "advisor", name: "Service Advisor", permissions: {} }).returning();

@@ -9,17 +9,17 @@ import { Tabs, TabsContent } from "@bms-carvolf/ui/tabs";
 import { BaysTable } from "@/features/branches/bays-table";
 import { BranchEditButton } from "@/features/branches/branch-edit-sheet";
 import { BranchFacilitiesForm } from "@/features/branches/branch-facilities-form";
-import { facilityNames } from "@/features/platform/masters/facility-queries";
-import { paymentMethods } from "@/features/platform/console-settings/store";
+import { facilityNames } from "@bms-carvolf/core/features/platform/masters/facility-queries";
+import { paymentMethods } from "@bms-carvolf/core/features/platform/console-settings/store";
 import { BranchHoursForm } from "@/features/branches/branch-hours-form";
-import { getBranch } from "@/features/branches/queries";
-import { formatAddress, maskAccountNumber, type AddressValue } from "@/features/branches/schemas";
-import { getLocationOptions } from "@/features/master/locations";
+import { getBranch } from "@bms-carvolf/core/features/branches/queries";
+import { formatAddress, maskAccountNumber, type AddressValue } from "@bms-carvolf/core/features/branches/schemas";
+import { getLocationOptions } from "@bms-carvolf/core/features/master/locations";
 import { PendingChangeNote } from "@/features/settings/pending-change";
 import { can } from "@bms-carvolf/authorization/access";
-import { formatMobile } from "@/lib/validation";
-import { requireModule } from "@/server/auth/session";
-import { markerColor, recordStatus } from "@/config/status";
+import { formatMobile } from "@bms-carvolf/core/lib/validation";
+import { requireModule } from "@bms-carvolf/core/server/auth/session";
+import { markerColor, recordStatus } from "@bms-carvolf/core/config/status";
 
 export const metadata: Metadata = { title: "Branch" };
 

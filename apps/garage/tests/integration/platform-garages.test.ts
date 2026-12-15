@@ -4,15 +4,15 @@ import { drizzle } from "drizzle-orm/node-postgres";
 import { and, eq, inArray, like } from "drizzle-orm";
 import { Pool } from "pg";
 import * as schema from "@bms-carvolf/database/schema";
-import type { Db } from "@/server/db";
-import type { PlatformContext } from "@/server/auth/session";
+import type { Db } from "@bms-carvolf/core/server/db";
+import type { PlatformContext } from "@bms-carvolf/core/server/auth/session";
 import { can, enabledModules, landingPath, sanitizePermissions } from "@bms-carvolf/authorization/access";
-import { gstinChecksumValid } from "@/lib/validation";
+import { gstinChecksumValid } from "@bms-carvolf/core/lib/validation";
 import { PLAN_MODULE_DEFAULTS } from "@bms-carvolf/config/modules";
 import { ROLE_TEMPLATES } from "@bms-carvolf/config/role-templates";
-import { hashInviteToken, inviteIdentifier } from "@/features/staff/invite-token";
-import { provisionSchema, type ProvisionInput } from "@/features/platform/garages/schemas";
-import type { LoginDirectory } from "@/features/platform/provision";
+import { hashInviteToken, inviteIdentifier } from "@bms-carvolf/core/features/staff/invite-token";
+import { provisionSchema, type ProvisionInput } from "@bms-carvolf/core/features/platform/garages/schemas";
+import type { LoginDirectory } from "@bms-carvolf/core/features/platform/provision";
 
 /*
  * The route handler test runs the real DAL (assertPlatform → getContext). Only the edges are
@@ -34,8 +34,8 @@ vi.mock("next/cache", () => ({ cacheLife: () => undefined, cacheTag: () => undef
  * Created once only: when the code under test revokes it (deletes the row), it stays revoked.
  */
 const signedIn = vi.hoisted(() => new Set<string>());
-vi.mock("@/server/auth/auth", async () => {
-  const { db } = await import("@/server/db");
+vi.mock("@bms-carvolf/core/server/auth/auth", async () => {
+  const { db } = await import("@bms-carvolf/core/server/db");
   const s = await import("@bms-carvolf/database/schema");
   const { sessionPolicy } = await import("@bms-carvolf/authorization/session-policy");
   const { appSurface } = await import("@bms-carvolf/authorization/surface");
@@ -77,8 +77,8 @@ describe.skipIf(!url)("platform garages (integration)", () => {
   let planId = "";
   let categoryId = "";
   const garageIds: string[] = [];
-  let provision: typeof import("@/features/platform/provision");
-  let service: typeof import("@/features/platform/garages/service");
+  let provision: typeof import("@bms-carvolf/core/features/platform/provision");
+  let service: typeof import("@bms-carvolf/core/features/platform/garages/service");
 
   /** Better Auth's adapter, faked on the test database (users without passwords). */
   const directory: LoginDirectory = {
@@ -127,8 +127,8 @@ describe.skipIf(!url)("platform garages (integration)", () => {
   };
 
   beforeAll(async () => {
-    provision = await import("@/features/platform/provision");
-    service = await import("@/features/platform/garages/service");
+    provision = await import("@bms-carvolf/core/features/platform/provision");
+    service = await import("@bms-carvolf/core/features/platform/garages/service");
     await db.insert(schema.user).values([
       { id: adminId, name: "CarVolf Admin", email: `${adminId}@example.test` },
       { id: outsiderId, name: "Garage Person", email: `${outsiderId}@example.test` },
@@ -188,7 +188,7 @@ describe.skipIf(!url)("platform garages (integration)", () => {
     await db.delete(schema.securityEvent).where(inArray(schema.securityEvent.userId, [adminId, outsiderId]));
     await db.delete(schema.user).where(inArray(schema.user.id, [adminId, outsiderId]));
     await pool.end();
-    const real = await import("@/server/db");
+    const real = await import("@bms-carvolf/core/server/db");
     await real.db.$client.end();
   });
 
@@ -321,7 +321,7 @@ describe.skipIf(!url)("platform garages (integration)", () => {
       .where(and(eq(schema.staff.garageId, id), like(schema.staff.employeeCode, "%_0001")));
     const [u] = await db.select().from(schema.user).where(eq(schema.user.id, owner!.userId!));
     session.user = { id: u!.id, name: u!.name, email: u!.email };
-    const { assertGarage, getContext, ForbiddenError } = await import("@/server/auth/session");
+    const { assertGarage, getContext, ForbiddenError } = await import("@bms-carvolf/core/server/auth/session");
     const seen = await getContext();
     expect(seen?.garage?.id).toBe(id);
     expect(seen?.garage?.status).toBe("inactive");
@@ -356,7 +356,7 @@ describe.skipIf(!url)("platform garages (integration)", () => {
     const r = await create(input({ owner: "edit" }));
     if (!r.ok) throw new Error(JSON.stringify(r));
     const id = r.result.garageId;
-    const { garageDetailsSchema } = await import("@/features/platform/garages/schemas");
+    const { garageDetailsSchema } = await import("@bms-carvolf/core/features/platform/garages/schemas");
     const [before] = await db.select().from(schema.garage).where(eq(schema.garage.id, id));
     const details = (over: Record<string, string> = {}) =>
       garageDetailsSchema.parse({
@@ -410,7 +410,7 @@ describe.skipIf(!url)("platform garages (integration)", () => {
     });
 
     // Locked details print on tax invoices: an Admin with the Garages area can't change them.
-    const actions = await import("@/features/platform/garages/actions");
+    const actions = await import("@bms-carvolf/core/features/platform/garages/actions");
     session.user = { id: adminId, name: "CarVolf Admin", email: `${adminId}@example.test` };
     await db.update(schema.platformAdmin).set({ role: "admin", areas: ["garages"] }).where(eq(schema.platformAdmin.userId, adminId));
     try {
@@ -430,7 +430,7 @@ describe.skipIf(!url)("platform garages (integration)", () => {
     const r = await create(input({ owner: "link" }));
     if (!r.ok) throw new Error(JSON.stringify(r));
     const id = r.result.garageId;
-    const actions = await import("@/features/platform/garages/actions");
+    const actions = await import("@bms-carvolf/core/features/platform/garages/actions");
     session.user = { id: adminId, name: "CarVolf Admin", email: `${adminId}@example.test` };
     await db.update(schema.platformAdmin).set({ role: "admin", areas: ["garages"] }).where(eq(schema.platformAdmin.userId, adminId));
     try {
@@ -461,11 +461,11 @@ describe.skipIf(!url)("platform garages (integration)", () => {
     const [owner] = await db.select({ userId: schema.staff.userId }).from(schema.staff).where(and(eq(schema.staff.garageId, id), like(schema.staff.employeeCode, "%_0001")));
     const [u] = await db.select().from(schema.user).where(eq(schema.user.id, owner!.userId!));
     session.user = { id: u!.id, name: u!.name, email: u!.email };
-    const { getContext } = await import("@/server/auth/session");
+    const { getContext } = await import("@bms-carvolf/core/server/auth/session");
     expect((await getContext())?.garage).toBeNull();
     session.user = null;
 
-    const { listGarages } = await import("@/features/platform/garages/queries");
+    const { listGarages } = await import("@bms-carvolf/core/features/platform/garages/queries");
     session.user = { id: adminId, name: "CarVolf Admin", email: `${adminId}@example.test` };
     const live = await listGarages({ page: 1, size: 100, sort: undefined }, { q: code, status: undefined, archived: false, planId: undefined, cityId: undefined });
     const archived = await listGarages({ page: 1, size: 100, sort: undefined }, { q: code, status: undefined, archived: true, planId: undefined, cityId: undefined });
@@ -506,7 +506,7 @@ describe.skipIf(!url)("platform garages (integration)", () => {
     const [pay] = await db.insert(schema.payment).values({ garageId: id, branchId, customerId: c!.id, receiptNumber: `RCT-${stamp}`, method: "cash", amount: 1000_00 }).returning();
     await db.insert(schema.paymentAllocation).values({ paymentId: pay!.id, invoiceId: inv!.id, amount: 1000_00 });
     const [p] = await db.insert(schema.part).values({ garageId: id, partNumber: "EO-5W30", name: "Engine Oil 5W-30", unit: "litre", sellingPrice: 500_00, purchasePrice: 400_00, taxRate: 1800 }).returning();
-    const { adjustStock } = await import("@/server/inventory/stock");
+    const { adjustStock } = await import("@bms-carvolf/core/server/inventory/stock");
     await db.transaction((tx) => adjustStock(tx, { garageId: id, branchId, partId: p!.id, userId: adminId }, { quantity: "10", reason: "opening" }));
 
     await db.transaction((tx) => service.archiveGarage(tx, ctx, id, code, "Garage closed; owner asked for erasure"));
@@ -548,7 +548,7 @@ describe.skipIf(!url)("platform garages (integration)", () => {
 
     // Signed in with it: the garage resolves, but every guard refuses until the password is changed.
     session.user = { id: ownerId, name: u!.name, email: u!.email };
-    const { assertGarage, assertCan, getContext, homeFor, ForbiddenError } = await import("@/server/auth/session");
+    const { assertGarage, assertCan, getContext, homeFor, ForbiddenError } = await import("@bms-carvolf/core/server/auth/session");
     const seen = await getContext();
     expect(seen?.mustChangePassword).toBe(true);
     expect(homeFor(seen!)).toBe("/change-password");
@@ -564,8 +564,8 @@ describe.skipIf(!url)("platform garages (integration)", () => {
 
   it("opens a garage in support mode for a Super Admin only, with the garage's Garage Admin rights", async () => {
     const id = garageIds[0]!;
-    const { getContext, assertCan, SUPPORT_COOKIE } = await import("@/server/auth/session");
-    const { SUPPORT_STAFF_ID, actingStaffId } = await import("@/lib/support");
+    const { getContext, assertCan, SUPPORT_COOKIE } = await import("@bms-carvolf/core/server/auth/session");
+    const { SUPPORT_STAFF_ID, actingStaffId } = await import("@bms-carvolf/core/lib/support");
     session.user = { id: adminId, name: "CarVolf Admin", email: `${adminId}@example.test` };
 
     // The old cookie (a bare garage id) opens nothing: only a support grant does (G2).
@@ -608,9 +608,9 @@ describe.skipIf(!url)("platform garages (integration)", () => {
 
   it("Open Garage needs a reason, keeps one garage at a time, and Exit ends the grant on record", async () => {
     const [first, second] = [garageIds[0]!, garageIds[1] ?? garageIds[0]!];
-    const { getContext, SUPPORT_COOKIE } = await import("@/server/auth/session");
-    const { openGarageAsSupport, exitGarageSupport } = await import("@/features/platform/support/actions");
-    const { issueSupportCode } = await import("@/features/platform/support/code");
+    const { getContext, SUPPORT_COOKIE } = await import("@bms-carvolf/core/server/auth/session");
+    const { openGarageAsSupport, exitGarageSupport } = await import("@bms-carvolf/core/features/platform/support/actions");
+    const { issueSupportCode } = await import("@bms-carvolf/core/features/platform/support/code");
     const codeFor = async (garageId: string) => (await db.transaction((tx) => issueSupportCode(tx, garageId, adminId))).code;
     session.user = { id: adminId, name: "CarVolf Admin", email: `${adminId}@example.test` };
 
@@ -644,10 +644,10 @@ describe.skipIf(!url)("platform garages (integration)", () => {
 
   it("Open Garage needs the garage's own support code: single use, expiring, locked after 5 wrong tries", async () => {
     const id = garageIds[0]!;
-    const { SUPPORT_COOKIE, getContext } = await import("@/server/auth/session");
-    const { openGarageAsSupport, exitGarageSupport } = await import("@/features/platform/support/actions");
-    const { issueSupportCode } = await import("@/features/platform/support/code");
-    const { issueSupportCodeAction } = await import("@/features/settings/support-code-actions");
+    const { SUPPORT_COOKIE, getContext } = await import("@bms-carvolf/core/server/auth/session");
+    const { openGarageAsSupport, exitGarageSupport } = await import("@bms-carvolf/core/features/platform/support/actions");
+    const { issueSupportCode } = await import("@bms-carvolf/core/features/platform/support/code");
+    const { issueSupportCodeAction } = await import("@bms-carvolf/core/features/settings/support-code-actions");
     const issue = () => db.transaction((tx) => issueSupportCode(tx, id, adminId));
     const open = (code: string) => openGarageAsSupport(id, { reason: "Owner asked for help with job cards", code });
     const wrong = (code: string) => String((Number(code) + 1) % 1_000_000).padStart(6, "0");
@@ -715,7 +715,7 @@ describe.skipIf(!url)("platform garages (integration)", () => {
     const ravi = team[1]!;
     // The owner needs a password to count as a working Garage Admin.
     await db.insert(schema.account).values({ id: `acc-${stamp}`, accountId: owner.userId!, providerId: "credential", userId: owner.userId!, password: "x" });
-    const { garageMemberSchema } = await import("@/features/platform/garages/schemas");
+    const { garageMemberSchema } = await import("@bms-carvolf/core/features/platform/garages/schemas");
     const [technician] = await db.select({ id: schema.role.id }).from(schema.role).where(and(eq(schema.role.garageId, id), eq(schema.role.key, "technician")));
     const values = (over: Record<string, string> = {}) =>
       garageMemberSchema.parse({ name: "Mahesh Sharma", phone: "98290 12345", email: `owner2@${emailDomain}`, roleId: owner.roleId!, status: "active", ...over });
@@ -740,7 +740,7 @@ describe.skipIf(!url)("platform garages (integration)", () => {
   it("edits a branch's details from the console and checks the GSTIN against the state", async () => {
     const id = garageIds[garageIds.length - 1]!;
     const [b] = await db.select().from(schema.branch).where(eq(schema.branch.garageId, id));
-    const { garageBranchSchema } = await import("@/features/platform/garages/schemas");
+    const { garageBranchSchema } = await import("@bms-carvolf/core/features/platform/garages/schemas");
     const values = (over: Record<string, string> = {}) =>
       garageBranchSchema.parse({ name: "Main Branch · Malviya Nagar", phone: "0141 2345678", email: "", gstin: "", addressLine1: "Plot 22, Malviya Nagar", addressLine2: "", stateId, cityId: "", pincode: "302017", ...over });
     await db.transaction((tx) => service.updateGarageBranch(tx, ctx, id, b!.id, values()));

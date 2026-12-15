@@ -6,12 +6,12 @@ import { Search, X } from "lucide-react";
 import { Button } from "@bms-carvolf/ui/button";
 import { Input } from "@bms-carvolf/ui/input";
 import { FormField } from "@/components/forms/form-field";
-import type { OwnerOption } from "@/features/vehicles/schemas";
-import { formatMobile } from "@/lib/validation";
+import type { OwnerOption } from "@bms-carvolf/core/features/vehicles/schemas";
+import { formatMobile } from "@bms-carvolf/core/lib/validation";
 import { Presence } from "@bms-carvolf/ui/presence";
 import { CustomerVehicleSheet } from "@/features/customers/customer-vehicle-shells";
-import { getBillingCustomer, searchBillingCustomers } from "./actions";
-import type { BillingCustomer } from "./queries";
+import { getBillingCustomer, searchBillingCustomers } from "@bms-carvolf/core/features/invoices/actions";
+import type { BillingCustomer } from "@bms-carvolf/core/features/invoices/queries";
 
 /**
  * Counter-sale customer: search by name, mobile or code, then load the customer's GSTIN,

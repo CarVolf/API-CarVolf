@@ -3,12 +3,12 @@ import { notFound } from "next/navigation";
 import { DocumentHeader, DocumentParties, DocumentSheet, DocumentSignatures, DocumentStyles } from "@/components/documents/document";
 import { PageHeader } from "@/components/layout/page-header";
 import { PrintButton } from "@/components/layout/print-button";
-import { getReceipt } from "@/features/payments/queries";
-import { PAYMENT_METHODS } from "@/features/payments/service";
+import { getReceipt } from "@bms-carvolf/core/features/payments/queries";
+import { PAYMENT_METHODS } from "@bms-carvolf/core/features/payments/service";
 import { formatDate, formatDateTime, formatINR } from "@bms-carvolf/utils/format";
-import { amountInWords } from "@/lib/money";
-import { formatMobile } from "@/lib/validation";
-import { requireModule } from "@/server/auth/session";
+import { amountInWords } from "@bms-carvolf/core/lib/money";
+import { formatMobile } from "@bms-carvolf/core/lib/validation";
+import { requireModule } from "@bms-carvolf/core/server/auth/session";
 
 export const metadata: Metadata = { title: "Payment Receipt" };
 

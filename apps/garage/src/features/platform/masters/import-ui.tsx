@@ -9,10 +9,10 @@ import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, Di
 import { Presence } from "@bms-carvolf/ui/presence";
 import { formatNumber } from "@bms-carvolf/utils/format";
 import { useIsSuperAdmin } from "../console-role";
-import { previewImport, runImport } from "./import-actions";
-import { IMPORT_LISTS, type MasterListKind } from "./import-columns";
-import type { ImportReport } from "./import-engine";
-import { IMPORT_REQUEST_LIMIT, IMPORT_ROW_LIMIT, parseCsv, trimGrid } from "./import-format";
+import { previewImport, runImport } from "@bms-carvolf/core/features/platform/masters/import-actions";
+import { IMPORT_LISTS, type MasterListKind } from "@bms-carvolf/core/features/platform/masters/import-columns";
+import type { ImportReport } from "@bms-carvolf/core/features/platform/masters/import-engine";
+import { IMPORT_REQUEST_LIMIT, IMPORT_ROW_LIMIT, parseCsv, trimGrid } from "@bms-carvolf/core/features/platform/masters/import-format";
 
 /** Files bigger than this are refused before reading (2,000 rows fit well under it). */
 const MAX_FILE_BYTES = 5 * 1024 * 1024;

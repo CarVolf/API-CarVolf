@@ -26,7 +26,7 @@ vi.mock("next/headers", () => ({
   cookies: async () => ({ get: (name: string) => (name in current.cookies ? { name, value: current.cookies[name] } : undefined) }),
 }));
 vi.mock("next/cache", () => ({ cacheLife: () => undefined, cacheTag: () => undefined }));
-vi.mock("@/server/auth/auth", () => ({
+vi.mock("@bms-carvolf/core/server/auth/auth", () => ({
   auth: {
     api: {
       getSession: async ({ headers }: { headers: Headers }) => {
@@ -57,7 +57,7 @@ describe.skipIf(!url)("mobile API: garage and branch from headers (integration)"
     current.sessionId = `mob-s-${stamp}`;
     current.headers = new Headers({ ...(request.bearer ? { authorization: "Bearer token.signature" } : {}), ...(request.cookies ? { cookie: "cvbms-local.session_token=x" } : {}), ...request.headers });
     current.cookies = request.cookies ?? {};
-    const { getContext } = await import("@/server/auth/session");
+    const { getContext } = await import("@bms-carvolf/core/server/auth/session");
     return getContext();
   }
 

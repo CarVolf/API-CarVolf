@@ -8,7 +8,7 @@ import { Pencil, Trash2 } from "lucide-react";
 import { ComboboxInput, type Option } from "@/components/forms/fields";
 import { Button } from "@bms-carvolf/ui/button";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@bms-carvolf/ui/dialog";
-import type { ActionResult } from "@/lib/action";
+import type { ActionResult } from "@bms-carvolf/core/lib/action";
 import { useKept } from "@bms-carvolf/ui/presence-for";
 import { useIsSuperAdmin } from "../console-role";
 

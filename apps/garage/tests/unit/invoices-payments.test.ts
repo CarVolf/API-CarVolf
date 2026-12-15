@@ -2,15 +2,15 @@ import { describe, expect, it, vi } from "vitest";
 import { can } from "@bms-carvolf/authorization/access";
 import { roleTemplate } from "@bms-carvolf/config/role-templates";
 import { MODULE_KEYS } from "@bms-carvolf/config/modules";
-import { invoiceDisplay, invoiceSchema, priceInvoice, taxBySlab, upiPayUrl, type InvoiceInput } from "@/features/invoices/schemas";
-import { csvCell, paiseToCsv, toCsv } from "@/lib/csv";
-import { addMonths, ageBucket, daysPastDue, lastMonths, periodRange } from "@/features/payments/periods";
-import { PAYMENT_METHOD_OPTIONS, recordPaymentSchema, referenceField } from "@/features/payments/schemas";
+import { invoiceDisplay, invoiceSchema, priceInvoice, taxBySlab, upiPayUrl, type InvoiceInput } from "@bms-carvolf/core/features/invoices/schemas";
+import { csvCell, paiseToCsv, toCsv } from "@bms-carvolf/core/lib/csv";
+import { addMonths, ageBucket, daysPastDue, lastMonths, periodRange } from "@bms-carvolf/core/features/payments/periods";
+import { PAYMENT_METHOD_OPTIONS, recordPaymentSchema, referenceField } from "@bms-carvolf/core/features/payments/schemas";
 
 // The export route's dependencies: a stand-in DAL whose guard we control, and no real database.
 // A plain function rather than vi.fn(): the guard rejects, and the handler must catch that itself.
 const session = vi.hoisted(() => ({ calls: [] as unknown[][] }));
-vi.mock("@/server/auth/session", () => {
+vi.mock("@bms-carvolf/core/server/auth/session", () => {
   class ForbiddenError extends Error {}
   return {
     ForbiddenError,
@@ -21,8 +21,8 @@ vi.mock("@/server/auth/session", () => {
     },
   };
 });
-vi.mock("@/server/db", () => ({ db: {} }));
-vi.mock("@/server/audit", () => ({ logActivity: vi.fn() }));
+vi.mock("@bms-carvolf/core/server/db", () => ({ db: {} }));
+vi.mock("@bms-carvolf/core/server/audit", () => ({ logActivity: vi.fn() }));
 
 describe("invoice schema", () => {
   const base: InvoiceInput = {

@@ -8,7 +8,7 @@ import * as schema from "@bms-carvolf/database/schema";
 const url = process.env.TEST_DATABASE_URL;
 
 const h = vi.hoisted(() => ({ ctx: null as unknown }));
-vi.mock("@/server/auth/session", () => {
+vi.mock("@bms-carvolf/core/server/auth/session", () => {
   class ForbiddenError extends Error {
     constructor(message = "You don't have permission to do that.") {
       super(message);
@@ -37,9 +37,9 @@ describe.skipIf(!url)("platform admins (integration)", () => {
   const superId = `pa-super-${stamp}`;
   let superRowId = "";
 
-  let actions: typeof import("@/features/platform/admins/actions");
-  let activation: typeof import("@/features/platform/admins/activation");
-  let authModule: typeof import("@/server/auth/auth");
+  let actions: typeof import("@bms-carvolf/core/features/platform/admins/actions");
+  let activation: typeof import("@bms-carvolf/core/features/platform/admins/activation");
+  let authModule: typeof import("@bms-carvolf/core/server/auth/auth");
 
   const asSuper = () => {
     h.ctx = { user: { id: superId, name: "Test Super Admin", email: `super@${domain}` }, platform: { role: "super_admin", areas: ALL_AREAS }, garage: null, staff: null };
@@ -56,9 +56,9 @@ describe.skipIf(!url)("platform admins (integration)", () => {
     await db.insert(schema.user).values({ id: superId, name: "Test Super Admin", email: `super@${domain}` });
     const [row] = await db.insert(schema.platformAdmin).values({ userId: superId, role: "super_admin", status: "active" }).returning();
     superRowId = row!.id;
-    actions = await import("@/features/platform/admins/actions");
-    activation = await import("@/features/platform/admins/activation");
-    authModule = await import("@/server/auth/auth");
+    actions = await import("@bms-carvolf/core/features/platform/admins/actions");
+    activation = await import("@bms-carvolf/core/features/platform/admins/activation");
+    authModule = await import("@bms-carvolf/core/server/auth/auth");
   });
 
   afterAll(async () => {
@@ -170,7 +170,7 @@ describe.skipIf(!url)("platform admins (integration)", () => {
 
   it("lists admins with password state, inviter and stats", async () => {
     asSuper();
-    const q = await import("@/features/platform/admins/queries");
+    const q = await import("@bms-carvolf/core/features/platform/admins/queries");
     const { rows, total } = await q.listAdmins({ page: 1, size: 25, q: domain, sort: { field: "added", dir: "asc" } });
     expect(total).toBe(4);
     const byEmail = Object.fromEntries(rows.map((r) => [r.email, r]));

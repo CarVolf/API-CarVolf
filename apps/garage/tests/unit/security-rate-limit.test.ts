@@ -1,9 +1,9 @@
 import { describe, expect, it, vi } from "vitest";
 
-vi.mock("@/server/db", () => ({ db: {} }));
+vi.mock("@bms-carvolf/core/server/db", () => ({ db: {} }));
 vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
 
-const { clientIpFrom, ipAddressHeaders, tooManyMessage, tooManyResponse } = await import("@/server/rate-limit");
+const { clientIpFrom, ipAddressHeaders, tooManyMessage, tooManyResponse } = await import("@bms-carvolf/core/server/rate-limit");
 
 describe("rate limit helpers", () => {
   it("reads the client IP only from trusted single-value headers", () => {

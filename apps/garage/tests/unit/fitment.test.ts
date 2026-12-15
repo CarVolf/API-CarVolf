@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { fittingCatalogue, partFits } from "@/features/job-sheets/fitment";
+import { fittingCatalogue, partFits } from "@bms-carvolf/core/features/job-sheets/fitment";
 
 const swift = "m-swift";
 const creta = "m-creta";

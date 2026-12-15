@@ -5,11 +5,11 @@ import { EmptyState } from "@/components/layout/empty-state";
 import { PageHeader } from "@/components/layout/page-header";
 import { StatusBadge } from "@/components/carvolf/status-badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@bms-carvolf/ui/card";
-import { workOrderStatus } from "@/config/status";
+import { workOrderStatus } from "@bms-carvolf/core/config/status";
 import { InspectionPointForm, InspectionPointList } from "@/features/job-sheets/inspection-points";
-import { getJobSheet } from "@/features/job-sheets/queries";
+import { getJobSheet } from "@bms-carvolf/core/features/job-sheets/queries";
 import { can } from "@bms-carvolf/authorization/access";
-import { requireModule } from "@/server/auth/session";
+import { requireModule } from "@bms-carvolf/core/server/auth/session";
 
 export const metadata: Metadata = { title: "Inspection" };
 

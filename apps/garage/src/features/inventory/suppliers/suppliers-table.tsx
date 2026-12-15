@@ -8,13 +8,13 @@ import { StatusBadge } from "@/components/carvolf/status-badge";
 import { Button } from "@bms-carvolf/ui/button";
 import { columnHelper, DataTable, type Columns } from "@/components/data-table/data-table";
 import { EmptyState } from "@/components/layout/empty-state";
-import { formatMobile } from "@/lib/validation";
-import { paymentTermsLabel } from "./schemas";
-import type { SupplierRow } from "./queries";
-import { activeState, markerColor } from "@/config/status";
+import { formatMobile } from "@bms-carvolf/core/lib/validation";
+import { paymentTermsLabel } from "@bms-carvolf/core/features/inventory/suppliers/schemas";
+import type { SupplierRow } from "@bms-carvolf/core/features/inventory/suppliers/queries";
+import { activeState, markerColor } from "@bms-carvolf/core/config/status";
 import { ClearFiltersButton } from "@/components/data-table/clear-filters";
 import { DeleteDialog, RowActions } from "@/features/platform/masters/ui-kit";
-import { deleteSupplier } from "./actions";
+import { deleteSupplier } from "@bms-carvolf/core/features/inventory/suppliers/actions";
 
 const col = columnHelper<SupplierRow>();
 

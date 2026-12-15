@@ -19,11 +19,11 @@ import { useUnsavedChanges } from "@/components/forms/use-unsaved-changes";
 import { Presence } from "@bms-carvolf/ui/presence";
 import { PresenceFor } from "@bms-carvolf/ui/presence-for";
 import { formatNumber, formatPricePaise } from "@bms-carvolf/utils/format";
-import { activeState } from "@/config/status";
-import { unitName } from "@/lib/quantity";
-import { deleteInventoryItem, saveInventoryItem } from "./inventory-actions";
-import type { InventoryFormOptions, InventoryItemRow } from "./inventory-queries";
-import { formatRate, GST_RATES, INVENTORY_TYPES, INVENTORY_UNITS, inventoryItemSchema, type InventoryItemInput } from "./schemas";
+import { activeState } from "@bms-carvolf/core/config/status";
+import { unitName } from "@bms-carvolf/core/lib/quantity";
+import { deleteInventoryItem, saveInventoryItem } from "@bms-carvolf/core/features/platform/masters/inventory-actions";
+import type { InventoryFormOptions, InventoryItemRow } from "@bms-carvolf/core/features/platform/masters/inventory-queries";
+import { formatRate, GST_RATES, INVENTORY_TYPES, INVENTORY_UNITS, inventoryItemSchema, type InventoryItemInput } from "@bms-carvolf/core/features/platform/masters/schemas";
 import { DeleteDialog, RowActions, useEditing, useSave } from "./ui-kit";
 
 export const INVENTORY_TYPE_LABELS: Record<(typeof INVENTORY_TYPES)[number], string> = {

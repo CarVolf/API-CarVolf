@@ -1,10 +1,9 @@
 import { readFileSync } from "node:fs";
-import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { getTableColumns, is } from "drizzle-orm";
 import { PgTable } from "drizzle-orm/pg-core";
 import * as schema from "@bms-carvolf/database/schema";
-import { ROOT, sourceFiles } from "./files";
+import { relPath, sourceFiles } from "./files";
 import { scanSource } from "./tenant-scan";
 
 const garageTables = new Set(
@@ -46,7 +45,7 @@ describe("tenant scoping guardrail", () => {
   });
 
   it("every query on a garage-owned table filters by garageId or says why not", () => {
-    const findings = sourceFiles().flatMap((f) => scanSource(path.relative(ROOT, f), readFileSync(f, "utf8"), garageTables));
+    const findings = sourceFiles().flatMap((f) => scanSource(relPath(f), readFileSync(f, "utf8"), garageTables));
     const report = findings.map((f) => `${f.file}:${f.line} ${f.op}(${f.table}) ${f.snippet}`).join("\n");
     expect(findings, `Unscoped queries. Filter by garageId (inGarage/liveInGarage) or add "// tenant-scope: <reason>":\n${report}`).toEqual([]);
     // Parses every source file with the TypeScript compiler: seconds, and growing with the codebase.

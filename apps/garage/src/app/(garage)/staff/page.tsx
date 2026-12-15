@@ -7,16 +7,16 @@ import { UrlSelectFilter } from "@/components/data-table/url-select-filter";
 import { PageHeader } from "@/components/layout/page-header";
 import { PageTabs } from "@/components/layout/page-tabs";
 import { TabsRow } from "@/components/layout/tabs-row";
-import { staffTabs } from "@/features/staff/staff-tabs";
+import { staffTabs } from "@bms-carvolf/core/features/staff/staff-tabs";
 import { Card } from "@bms-carvolf/ui/card";
-import { getStaffHeadcount, listStaff, STAFF_SORT, staffFormOptions } from "@/features/staff/queries";
-import { ADMIN_ROLE_KEY, atStaffLimit, canManageRole } from "@/features/staff/rules";
-import { LOGIN_STATE_LABELS, LOGIN_STATES, STAFF_STATUS_LABELS, STAFF_STATUSES } from "@/features/staff/schemas";
+import { getStaffHeadcount, listStaff, STAFF_SORT, staffFormOptions } from "@bms-carvolf/core/features/staff/queries";
+import { ADMIN_ROLE_KEY, atStaffLimit, canManageRole } from "@bms-carvolf/core/features/staff/rules";
+import { LOGIN_STATE_LABELS, LOGIN_STATES, STAFF_STATUS_LABELS, STAFF_STATUSES } from "@bms-carvolf/core/features/staff/schemas";
 import { AddStaffButton } from "@/features/staff/staff-actions";
 import { StaffTable } from "@/features/staff/staff-table";
 import { can } from "@bms-carvolf/authorization/access";
-import { parseListParams } from "@/lib/list-params";
-import { requireModule } from "@/server/auth/session";
+import { parseListParams } from "@bms-carvolf/core/lib/list-params";
+import { requireModule } from "@bms-carvolf/core/server/auth/session";
 
 export const metadata: Metadata = { title: "Staff" };
 

@@ -1,23 +1,23 @@
 import { NumberingForm } from "@/features/settings/numbering-form";
 import { PageTabs } from "@/components/layout/page-tabs";
 import type { Metadata } from "next";
-import { formatMobile } from "@/lib/validation";
+import { formatMobile } from "@bms-carvolf/core/lib/validation";
 import { PageHeader } from "@/components/layout/page-header";
 import { Card, CardContent } from "@bms-carvolf/ui/card";
 
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@bms-carvolf/ui/tabs";
 import { AlertsForm } from "@/features/settings/alerts-form";
 import { CompanyForm } from "@/features/settings/company-form";
-import { getSettingsData } from "@/features/settings/queries";
+import { getSettingsData } from "@bms-carvolf/core/features/settings/queries";
 import { TaxRatesTable } from "@/features/settings/tax-rates";
 import { WorkflowForm } from "@/features/settings/workflow-form";
 import { can } from "@bms-carvolf/authorization/access";
-import { requireModule } from "@/server/auth/session";
-import { listRoles } from "@/features/staff/queries";
+import { requireModule } from "@bms-carvolf/core/server/auth/session";
+import { listRoles } from "@bms-carvolf/core/features/staff/queries";
 import { NewRoleButton, RolesTable } from "@/features/staff/roles-table";
 import { BackupsPanel } from "@/features/backup/backups-panel";
-import { getBackupsData } from "@/features/backup/queries";
-import { DRIVE_RESULTS } from "@/features/backup/constants";
+import { getBackupsData } from "@bms-carvolf/core/features/backup/queries";
+import { DRIVE_RESULTS } from "@bms-carvolf/core/features/backup/constants";
 import { SupportCodeCard } from "@/features/settings/support-code-card";
 
 export const metadata: Metadata = { title: "Settings" };

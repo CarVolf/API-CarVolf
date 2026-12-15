@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { adjustStockSchema, partSchema, partToInput, type PartInput } from "@/features/inventory/parts/schemas";
+import { adjustStockSchema, partSchema, partToInput, type PartInput } from "@bms-carvolf/core/features/inventory/parts/schemas";
 import {
   availableOf,
   fitsLabel,
@@ -11,7 +11,7 @@ import {
   suggestPartNumber,
   toCsv,
   withRunningBalance,
-} from "@/features/inventory/parts/stock-helpers";
+} from "@bms-carvolf/core/features/inventory/parts/stock-helpers";
 
 describe("stockStatusOf", () => {
   it("is out of stock at or below zero available", () => {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatQty, fromMilli, isPositiveQty, toMilli } from "@/lib/quantity";
+import { formatQty, fromMilli, isPositiveQty, toMilli } from "@bms-carvolf/core/lib/quantity";
 
 describe("quantities", () => {
   it("parses decimals exactly", () => {

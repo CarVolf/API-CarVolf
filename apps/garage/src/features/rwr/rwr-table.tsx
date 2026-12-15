@@ -7,12 +7,12 @@ import { Undo2 } from "lucide-react";
 import { StatusBadge } from "@/components/carvolf/status-badge";
 import { columnHelper, DataTable, type Columns } from "@/components/data-table/data-table";
 import { EmptyState } from "@/components/layout/empty-state";
-import { RWR_REASONS } from "@/config/checklists";
+import { RWR_REASONS } from "@bms-carvolf/core/config/checklists";
 import { formatAgo, formatDate } from "@bms-carvolf/utils/format";
 import { cn } from "@bms-carvolf/ui/utils";
-import type { RwrRow } from "./queries";
-import { FOLLOW_UP_LABELS, RWR_STAGE_LABELS } from "./schemas";
-import { rwrCaseStatus } from "@/config/status";
+import type { RwrRow } from "@bms-carvolf/core/features/rwr/queries";
+import { FOLLOW_UP_LABELS, RWR_STAGE_LABELS } from "@bms-carvolf/core/features/rwr/schemas";
+import { rwrCaseStatus } from "@bms-carvolf/core/config/status";
 import { ClearFiltersButton } from "@/components/data-table/clear-filters";
 
 const col = columnHelper<RwrRow>();

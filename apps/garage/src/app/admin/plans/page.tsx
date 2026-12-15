@@ -6,12 +6,12 @@ import { StatusBadge } from "@/components/carvolf/status-badge";
 import { Button } from "@bms-carvolf/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@bms-carvolf/ui/table";
 import { formatINR, formatNumber } from "@bms-carvolf/utils/format";
-import { requirePlatform } from "@/server/auth/session";
+import { requirePlatform } from "@bms-carvolf/core/server/auth/session";
 import { PlanDialogHost } from "@/features/platform/plans/plan-dialog";
 import { PlanRowMenu } from "@/features/platform/plans/plan-row-menu";
 import { PlansHeader } from "@/features/platform/plans/plans-nav";
-import { listAddons, listPlans } from "@/features/platform/plans/queries";
-import { activeState, planBadge, visibilityState } from "@/config/status";
+import { listAddons, listPlans } from "@bms-carvolf/core/features/platform/plans/queries";
+import { activeState, planBadge, visibilityState } from "@bms-carvolf/core/config/status";
 
 export const metadata: Metadata = { title: "Plans" };
 

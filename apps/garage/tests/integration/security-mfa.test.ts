@@ -55,7 +55,7 @@ describe.skipIf(!url)("two-step sign-in on the console (integration)", () => {
   let userId = "";
   let secret = "";
   let backupCodes: string[] = [];
-  let auth: (typeof import("@/server/auth/auth"))["auth"];
+  let auth: (typeof import("@bms-carvolf/core/server/auth/auth"))["auth"];
 
   const events = async () => (await db.select({ event: schema.securityEvent.event }).from(schema.securityEvent).where(eq(schema.securityEvent.userId, userId))).map((e) => e.event);
   const sessions = () => db.select({ app: schema.session.app }).from(schema.session).where(eq(schema.session.userId, userId));
@@ -67,7 +67,7 @@ describe.skipIf(!url)("two-step sign-in on the console (integration)", () => {
 
   beforeAll(async () => {
     process.env.APP_SURFACE = "console";
-    ({ auth } = await import("@/server/auth/auth"));
+    ({ auth } = await import("@bms-carvolf/core/server/auth/auth"));
     const created = await auth.api.signUpEmail({ body: { email, password, name: "Console Admin" }, headers: new Headers() });
     userId = created.user.id;
     await db.delete(schema.session).where(eq(schema.session.userId, userId));
@@ -155,7 +155,7 @@ describe.skipIf(!url)("two-step sign-in on the console (integration)", () => {
     await db.update(schema.platformAdmin).set({ status: "active" }).where(eq(schema.platformAdmin.userId, userId));
 
     // Losing the console (disable, two-step reset) forgets the device: the code is asked again.
-    const { revokeAppSessions } = await import("@/server/auth/revoke");
+    const { revokeAppSessions } = await import("@bms-carvolf/core/server/auth/revoke");
     await revokeAppSessions(db, [userId], "console", { reason: "test" });
     expect((await passwordStep(trusted)).body.twoFactorRedirect).toBe(true);
   });

@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { esc, renderEmail } from "@/server/email/layout";
-import { documentEmail, inviteEmail } from "@/server/email/templates";
-import { sendEmail } from "@/server/email/send";
+import { esc, renderEmail } from "@bms-carvolf/core/server/email/layout";
+import { documentEmail, inviteEmail } from "@bms-carvolf/core/server/email/templates";
+import { sendEmail } from "@bms-carvolf/core/server/email/send";
 
 /*
  * Email layout, templates and the Resend call. Nothing here reaches the network: fetch is mocked.

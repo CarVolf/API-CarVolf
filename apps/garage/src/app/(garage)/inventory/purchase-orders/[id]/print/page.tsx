@@ -5,16 +5,16 @@ import { DocumentHeader, DocumentParties, DocumentSheet, DocumentSignatures, Doc
 import { PageHeader } from "@/components/layout/page-header";
 import { PrintButton } from "@/components/layout/print-button";
 
-import { getPurchaseOrder } from "@/features/inventory/purchase-orders/queries";
-import { isInterState, lineGross, poTotals } from "@/features/inventory/purchase-orders/schemas";
-import { paymentTermsLabel } from "@/features/inventory/suppliers/schemas";
-import { formatRateBp } from "@/features/settings/settings-schemas";
+import { getPurchaseOrder } from "@bms-carvolf/core/features/inventory/purchase-orders/queries";
+import { isInterState, lineGross, poTotals } from "@bms-carvolf/core/features/inventory/purchase-orders/schemas";
+import { paymentTermsLabel } from "@bms-carvolf/core/features/inventory/suppliers/schemas";
+import { formatRateBp } from "@bms-carvolf/core/features/settings/settings-schemas";
 import { formatDate, formatINR } from "@bms-carvolf/utils/format";
-import { amountInWords } from "@/lib/money";
-import { formatQty } from "@/lib/quantity";
-import { formatMobile } from "@/lib/validation";
-import { requireModule } from "@/server/auth/session";
-import { letterhead } from "@/server/documents/letterhead";
+import { amountInWords } from "@bms-carvolf/core/lib/money";
+import { formatQty } from "@bms-carvolf/core/lib/quantity";
+import { formatMobile } from "@bms-carvolf/core/lib/validation";
+import { requireModule } from "@bms-carvolf/core/server/auth/session";
+import { letterhead } from "@bms-carvolf/core/server/documents/letterhead";
 
 export const metadata: Metadata = { title: "Print Purchase Order" };
 

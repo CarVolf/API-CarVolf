@@ -9,10 +9,10 @@ import { StatusBadge } from "@/components/carvolf/status-badge";
 import { Button } from "@bms-carvolf/ui/button";
 import { Switch } from "@bms-carvolf/ui/switch";
 import { useUnsavedChanges } from "@/components/forms/use-unsaved-changes";
-import { markerColor } from "@/config/status";
+import { markerColor } from "@bms-carvolf/core/config/status";
 import type { WorkflowModule } from "@bms-carvolf/authorization/access";
-import { saveWorkflowSettings } from "./actions";
-import { workflowSettingsSchema, type WorkflowSettings } from "./settings-schemas";
+import { saveWorkflowSettings } from "@bms-carvolf/core/features/settings/actions";
+import { workflowSettingsSchema, type WorkflowSettings } from "@bms-carvolf/core/features/settings/settings-schemas";
 
 const STEPS: { key: WorkflowModule; label: string; on: string; off: string }[] = [
   {

@@ -5,9 +5,9 @@ import Link from "next/link";
 import { ClipboardList, Trash2 } from "lucide-react";
 import { Button } from "@bms-carvolf/ui/button";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@bms-carvolf/ui/dialog";
-import { createPoForShortages, removeLine } from "./actions";
+import { createPoForShortages, removeLine } from "@bms-carvolf/core/features/job-sheets/actions";
 import { useSheetAction } from "./sheet-actions";
-import { NEW_TAB } from "@/lib/new-tab";
+import { NEW_TAB } from "@bms-carvolf/core/lib/new-tab";
 
 /** Row action: remove an un-fitted line (its reservation goes back to stock). */
 export function RemoveLineButton({ woId, lineId, description }: { woId: string; lineId: string; description: string }) {

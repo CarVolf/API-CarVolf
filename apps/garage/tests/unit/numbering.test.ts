@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { defaultGarageCode, financialYear, formatDocumentNumber, GARAGE_CODE_PATTERN, parsePrefixes, registrationKey, sequencePeriod } from "@/lib/numbering";
+import { defaultGarageCode, financialYear, formatDocumentNumber, GARAGE_CODE_PATTERN, parsePrefixes, registrationKey, sequencePeriod } from "@bms-carvolf/core/lib/numbering";
 
 describe("financialYear", () => {
   it("runs April to March", () => {

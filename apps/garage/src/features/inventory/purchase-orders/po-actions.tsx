@@ -11,11 +11,11 @@ import { Button } from "@bms-carvolf/ui/button";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@bms-carvolf/ui/dialog";
 import { Input } from "@bms-carvolf/ui/input";
 import { formatINR } from "@bms-carvolf/utils/format";
-import { formatQty, toMilli } from "@/lib/quantity";
-import { cancelOrder, placeOrder, receiveItems } from "./actions";
-import { receiveSchema, type PoStatus, type ReceiveInput } from "./schemas";
+import { formatQty, toMilli } from "@bms-carvolf/core/lib/quantity";
+import { cancelOrder, placeOrder, receiveItems } from "@bms-carvolf/core/features/inventory/purchase-orders/actions";
+import { receiveSchema, type PoStatus, type ReceiveInput } from "@bms-carvolf/core/features/inventory/purchase-orders/schemas";
 import { Presence } from "@bms-carvolf/ui/presence";
-import { NEW_TAB } from "@/lib/new-tab";
+import { NEW_TAB } from "@bms-carvolf/core/lib/new-tab";
 
 export type ReceivableLine = {
   id: string;

@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { audienceLabel, MAX_TYPED_EMAILS, ownerEmailSchema, parseEmailList } from "@/features/platform/owner-emails/schemas";
-import { ownerMessageEmail } from "@/server/email/templates";
+import { audienceLabel, MAX_TYPED_EMAILS, ownerEmailSchema, parseEmailList } from "@bms-carvolf/core/features/platform/owner-emails/schemas";
+import { ownerMessageEmail } from "@bms-carvolf/core/server/email/templates";
 
 const base = { subject: "What's new", heading: "What's new this month", message: "Faster job cards." };
 const typed = (emails: string[]) => ({ type: "emails" as const, emails, statuses: [], planIds: [], garageIds: [] });

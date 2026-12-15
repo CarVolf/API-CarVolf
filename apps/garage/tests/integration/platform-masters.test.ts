@@ -8,7 +8,7 @@ const url = process.env.TEST_DATABASE_URL;
 
 // The console guard and cache tags: the test decides who is signed in.
 const h = vi.hoisted(() => ({ ctx: null as unknown, tags: [] as string[] }));
-vi.mock("@/server/auth/session", () => {
+vi.mock("@bms-carvolf/core/server/auth/session", () => {
   class ForbiddenError extends Error {
     constructor(message = "You don't have permission to do that.") {
       super(message);
@@ -41,10 +41,10 @@ describe.skipIf(!url)("platform masters (integration)", () => {
   const T = (s: string) => `ZZ ${s} ${stamp}`; // test-owned names, easy to clean up
   const created = { garages: [] as string[], plans: [] as string[] };
 
-  let vehicles: typeof import("@/features/platform/masters/vehicle-actions");
-  let services: typeof import("@/features/platform/masters/service-actions");
-  let locations: typeof import("@/features/platform/masters/location-actions");
-  let parts: typeof import("@/features/platform/masters/parts-actions");
+  let vehicles: typeof import("@bms-carvolf/core/features/platform/masters/vehicle-actions");
+  let services: typeof import("@bms-carvolf/core/features/platform/masters/service-actions");
+  let locations: typeof import("@bms-carvolf/core/features/platform/masters/location-actions");
+  let parts: typeof import("@bms-carvolf/core/features/platform/masters/parts-actions");
 
   const signIn = (areas = ALL_MASTERS, role: "admin" | "super_admin" = "admin") => {
     h.ctx = { user: { id: userId, name: "Test Console Admin", email: `${userId}@example.test` }, platform: { role, areas }, garage: null, staff: null };
@@ -58,10 +58,10 @@ describe.skipIf(!url)("platform masters (integration)", () => {
 
   beforeAll(async () => {
     await db.insert(schema.user).values({ id: userId, name: "Test Console Admin", email: `${userId}@example.test` });
-    vehicles = await import("@/features/platform/masters/vehicle-actions");
-    services = await import("@/features/platform/masters/service-actions");
-    locations = await import("@/features/platform/masters/location-actions");
-    parts = await import("@/features/platform/masters/parts-actions");
+    vehicles = await import("@bms-carvolf/core/features/platform/masters/vehicle-actions");
+    services = await import("@bms-carvolf/core/features/platform/masters/service-actions");
+    locations = await import("@bms-carvolf/core/features/platform/masters/location-actions");
+    parts = await import("@bms-carvolf/core/features/platform/masters/parts-actions");
   });
 
   afterAll(async () => {
@@ -313,7 +313,7 @@ describe.skipIf(!url)("platform masters (integration)", () => {
     expect(ra!.minutes).toBe(90);
 
     // The read-only overrides view: C still differs, A and B match the master now.
-    const q = await import("@/features/platform/masters/service-queries");
+    const q = await import("@bms-carvolf/core/features/platform/masters/service-queries");
     const list = { page: 1, size: 25 } as const;
     const detail = await q.getService(svc!.id);
     expect(detail).toMatchObject({ garages: 3, overrides: 1 });
@@ -350,7 +350,7 @@ describe.skipIf(!url)("platform masters (integration)", () => {
     expect((await services.moveService(ac!.id, 99)).ok).toBe(true); // past the end: last
     expect(await order()).toEqual([T("Brake Pads Front"), T("Wheel Alignment"), T("AC Gas Top-Up")]);
 
-    const q = await import("@/features/platform/masters/service-queries");
+    const q = await import("@bms-carvolf/core/features/platform/masters/service-queries");
     const alpha = async () => (await q.listServiceCategories()).find((c) => c.id === cat!.id)!;
 
     // Garage scope: the garage's own price and time beside the master; pending garages aren't onboarded.
@@ -465,14 +465,14 @@ describe.skipIf(!url)("platform masters (integration)", () => {
     const [narrow] = await db.insert(schema.plan).values({ code: `sync2-${stamp}`, name: T("Sync Narrow") }).returning();
     created.plans.push(narrow!.id);
     await db.insert(schema.planService).values({ planId: narrow!.id, serviceId: other.ok ? other.data.id : "" });
-    const subs = await import("@/features/platform/subscriptions");
+    const subs = await import("@bms-carvolf/core/features/platform/subscriptions");
     await db.transaction((tx) => subs.changePlan(tx, { kind: "platform", ctx: h.ctx as never }, garageA, narrow!.id, "monthly"));
     by = await copies();
     expect([by[garageA]!.isActive, by[garageB]!.isActive]).toEqual([false, true]);
   });
 
   it("Facility Master: Super Admin only; renames and deletes carry into branches", async () => {
-    const fac = await import("@/features/platform/masters/facility-actions");
+    const fac = await import("@bms-carvolf/core/features/platform/masters/facility-actions");
     const garageId = await newGarage("Facility Garage");
     const name = T("Valet Desk");
 
@@ -554,7 +554,7 @@ describe.skipIf(!url)("platform masters (integration)", () => {
   it("lists every master with counts, filters and sorting", async () => {
     signIn();
     const list = { page: 1, size: 10 } as const;
-    const vq = await import("@/features/platform/masters/vehicle-queries");
+    const vq = await import("@bms-carvolf/core/features/platform/masters/vehicle-queries");
     const makes = await vq.listMakes({ ...list, q: `motors ${stamp}`, sort: { field: "vehicles", dir: "desc" } });
     expect(makes.rows[0]).toMatchObject({ name: T("Motors"), models: 1, variants: 1, vehicles: 1 });
     const models = await vq.listModels({ ...list, sort: { field: "variants", dir: "desc" } }, { makeId: makes.rows[0]!.id });
@@ -565,17 +565,17 @@ describe.skipIf(!url)("platform masters (integration)", () => {
     expect((await vq.vehicleMasterStats()).makes).toBeGreaterThan(0);
     expect((await vq.vehicleMasterPickers()).models.some((m) => m.makeId === makes.rows[0]!.id)).toBe(true);
 
-    const lq = await import("@/features/platform/masters/location-queries");
+    const lq = await import("@bms-carvolf/core/features/platform/masters/location-queries");
     expect((await lq.listStates({ ...list, sort: { field: "cities", dir: "desc" } }, { kind: "state" })).total).toBeGreaterThanOrEqual(0);
     expect((await lq.listCities({ ...list, q: "a", sort: { field: "used", dir: "desc" } })).rows.length).toBeLessThanOrEqual(10);
     expect(await lq.locationStats()).toHaveProperty("cities");
 
-    const pq = await import("@/features/platform/masters/parts-queries");
+    const pq = await import("@bms-carvolf/core/features/platform/masters/parts-queries");
     expect((await pq.listPartBrands({ ...list, q: `bosch ${stamp}`, sort: { field: "parts", dir: "desc" } }, { oem: "aftermarket" })).rows[0]).toMatchObject({ name: T("Bosch"), parts: 1 });
     expect((await pq.listPartCategories({ ...list, sort: { field: "rate", dir: "asc" } })).rows.length).toBeLessThanOrEqual(10);
     expect(await pq.partsMasterStats()).toHaveProperty("oem");
 
-    const sq = await import("@/features/platform/masters/service-queries");
+    const sq = await import("@bms-carvolf/core/features/platform/masters/service-queries");
     expect((await sq.listServiceCategories()).some((c) => c.name === T("Alpha") && c.services === 3 && c.active === 3)).toBe(true);
     expect(Array.isArray(await sq.listPlanColumns())).toBe(true);
   });

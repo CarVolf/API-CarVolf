@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { MODULE_KEYS, PLAN_MODULE_DEFAULTS } from "@bms-carvolf/config/modules";
 import { roleTemplate } from "@bms-carvolf/config/role-templates";
-import { collectionsCsv, gstCsv, salesCsv, stockCsv, turnaroundCsv, type CsvHeader } from "@/features/reports/export";
-import { B2CL_LIMIT, buildGstr1, docSeries, type GstLine } from "@/features/reports/gstr1";
-import { gstDate, gstr1SectionCsv } from "@/features/reports/export";
-import { canReport, isReportKey, reportQuery, visibleReports } from "@/features/reports/reports";
+import { collectionsCsv, gstCsv, salesCsv, stockCsv, turnaroundCsv, type CsvHeader } from "@bms-carvolf/core/features/reports/export";
+import { B2CL_LIMIT, buildGstr1, docSeries, type GstLine } from "@bms-carvolf/core/features/reports/gstr1";
+import { gstDate, gstr1SectionCsv } from "@bms-carvolf/core/features/reports/export";
+import { canReport, isReportKey, reportQuery, visibleReports } from "@bms-carvolf/core/features/reports/reports";
 
 const access = (key: string, modules: readonly string[] = MODULE_KEYS) => ({ modules: modules as typeof MODULE_KEYS, permissions: roleTemplate(key)!.permissions });
 const keys = (key: string, modules?: readonly string[]) => visibleReports(access(key, modules)).map((r) => r.key);

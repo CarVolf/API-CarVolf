@@ -3,13 +3,13 @@ import { ArrowRight, History } from "lucide-react";
 import { StatusBadge } from "@/components/carvolf/status-badge";
 import { Button } from "@bms-carvolf/ui/button";
 import { DetailList } from "@/components/layout/detail-list";
-import { FUEL_LEVELS, JOB_SOURCES, RWR_REASONS } from "@/config/checklists";
-import { inspectionStatus, jobStage } from "@/config/status";
+import { FUEL_LEVELS, JOB_SOURCES, RWR_REASONS } from "@bms-carvolf/core/config/checklists";
+import { inspectionStatus, jobStage } from "@bms-carvolf/core/config/status";
 import { JobTimeline } from "@/features/jobs/job-timeline";
 import { formatAgo, formatDateTime, formatKm } from "@bms-carvolf/utils/format";
-import { formatMobile } from "@/lib/validation";
+import { formatMobile } from "@bms-carvolf/core/lib/validation";
 import { DecisionActions } from "./decision-actions";
-import type { getCheckInPanel } from "./queries";
+import type { getCheckInPanel } from "@bms-carvolf/core/features/check-in/queries";
 
 type PanelData = NonNullable<Awaited<ReturnType<typeof getCheckInPanel>>>;
 

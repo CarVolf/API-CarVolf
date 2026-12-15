@@ -14,10 +14,10 @@ import { Input } from "@bms-carvolf/ui/input";
 import { EmptyState } from "@/components/layout/empty-state";
 import { FormField } from "@/components/forms/form-field";
 import { FormSelect } from "@/components/forms/fields";
-import type { RoleRow } from "./queries";
-import { createRole, duplicateRole } from "./role-actions";
-import { roleCreateSchema, type RoleCreateInput } from "./schemas";
-import { roleType } from "@/config/status";
+import type { RoleRow } from "@bms-carvolf/core/features/staff/queries";
+import { createRole, duplicateRole } from "@bms-carvolf/core/features/staff/role-actions";
+import { roleCreateSchema, type RoleCreateInput } from "@bms-carvolf/core/features/staff/schemas";
+import { roleType } from "@bms-carvolf/core/config/status";
 
 const col = columnHelper<RoleRow>();
 

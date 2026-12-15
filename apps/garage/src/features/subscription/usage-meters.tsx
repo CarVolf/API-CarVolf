@@ -1,6 +1,6 @@
 import { formatNumber } from "@bms-carvolf/utils/format";
 import { cn } from "@bms-carvolf/ui/utils";
-import type { PlanLimits, Usage } from "./rules";
+import type { PlanLimits, Usage } from "@bms-carvolf/core/features/subscription/rules";
 
 type Row = { label: string; used: number; limit?: number | null; note?: string };
 

@@ -5,15 +5,15 @@ import { DetailList } from "@/components/layout/detail-list";
 import { EmptyState } from "@/components/layout/empty-state";
 import { StatusBadge } from "@/components/carvolf/status-badge";
 import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@bms-carvolf/ui/card";
-import { getLocationOptions } from "@/features/master/locations";
+import { getLocationOptions } from "@bms-carvolf/core/features/master/locations";
 import { EditGarageDetailsButton } from "@/features/platform/garages/garage-details-sheet";
 import { EditBranchButton } from "@/features/platform/garages/garage-editors";
-import { getGarageOverview } from "@/features/platform/garages/queries";
-import { GARAGE_TYPE_LABELS } from "@/features/platform/garages/schemas";
+import { getGarageOverview } from "@bms-carvolf/core/features/platform/garages/queries";
+import { GARAGE_TYPE_LABELS } from "@bms-carvolf/core/features/platform/garages/schemas";
 import { formatDate, formatDateTime } from "@bms-carvolf/utils/format";
-import { formatMobile } from "@/lib/validation";
-import { requirePlatform } from "@/server/auth/session";
-import { markerColor, recordStatus } from "@/config/status";
+import { formatMobile } from "@bms-carvolf/core/lib/validation";
+import { requirePlatform } from "@bms-carvolf/core/server/auth/session";
+import { markerColor, recordStatus } from "@bms-carvolf/core/config/status";
 
 export const metadata: Metadata = { title: "Garage" };
 

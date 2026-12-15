@@ -6,10 +6,10 @@ import { toast } from "sonner";
 import { Archive, MessageCircle, Pencil, Plus } from "lucide-react";
 import { Button } from "@bms-carvolf/ui/button";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@bms-carvolf/ui/dialog";
-import type { LocationOptions } from "@/features/master/locations";
-import { archiveCustomer } from "./actions";
+import type { LocationOptions } from "@bms-carvolf/core/features/master/locations";
+import { archiveCustomer } from "@bms-carvolf/core/features/customers/actions";
 import { CustomerForm } from "./customer-form";
-import type { CustomerInput } from "./schemas";
+import type { CustomerInput } from "@bms-carvolf/core/features/customers/schemas";
 import { Presence } from "@bms-carvolf/ui/presence";
 
 /** Profile header actions: WhatsApp, Edit, Add Vehicle, Archive — each shown only with the right. */

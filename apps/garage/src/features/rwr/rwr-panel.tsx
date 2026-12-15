@@ -3,14 +3,14 @@ import { ArrowRight, CheckCircle2, History } from "lucide-react";
 import { StatusBadge } from "@/components/carvolf/status-badge";
 import { Button } from "@bms-carvolf/ui/button";
 import { DetailList } from "@/components/layout/detail-list";
-import { RWR_REASONS } from "@/config/checklists";
+import { RWR_REASONS } from "@bms-carvolf/core/config/checklists";
 import { JobTimeline } from "@/features/jobs/job-timeline";
 import { formatDate, formatDateTime, formatKm } from "@bms-carvolf/utils/format";
-import { formatMobile } from "@/lib/validation";
+import { formatMobile } from "@bms-carvolf/core/lib/validation";
 import { FollowUpForm, HandOverButton } from "./case-actions";
-import type { RwrCaseDetail } from "./queries";
-import { FOLLOW_UP_LABELS, RWR_STAGE_LABELS } from "./schemas";
-import { rwrCaseStatus } from "@/config/status";
+import type { RwrCaseDetail } from "@bms-carvolf/core/features/rwr/queries";
+import { FOLLOW_UP_LABELS, RWR_STAGE_LABELS } from "@bms-carvolf/core/features/rwr/schemas";
+import { rwrCaseStatus } from "@bms-carvolf/core/config/status";
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (

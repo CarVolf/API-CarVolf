@@ -1,8 +1,8 @@
 "use client";
 
 import { ImageSlot } from "@/components/forms/image-slot";
-import { IMAGE_TYPES, UPLOAD_MAX_BYTES } from "@/lib/images";
-import { removeGarageImage, uploadGarageImage } from "./image-actions";
+import { IMAGE_TYPES, UPLOAD_MAX_BYTES } from "@bms-carvolf/core/lib/images";
+import { removeGarageImage, uploadGarageImage } from "@bms-carvolf/core/features/garage-profile/image-actions";
 import { LOGO_MAX_BYTES } from "@bms-carvolf/utils/image-fit";
 
 /** Garage Profile → icon. Without its own, the garage shows CarVolf's default icon. */

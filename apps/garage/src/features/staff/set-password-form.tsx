@@ -6,8 +6,8 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { Button } from "@bms-carvolf/ui/button";
 import { Input } from "@bms-carvolf/ui/input";
 import { FormField } from "@/components/forms/form-field";
-import { setPasswordFromInvite } from "./set-password-action";
-import { setPasswordSchema, type SetPasswordInput } from "./schemas";
+import { setPasswordFromInvite } from "@bms-carvolf/core/features/staff/set-password-action";
+import { setPasswordSchema, type SetPasswordInput } from "@bms-carvolf/core/features/staff/schemas";
 
 export function SetPasswordForm({ uid, token }: { uid: string; token: string }) {
   const [pending, startTransition] = useTransition();

@@ -6,20 +6,20 @@ import { DocumentStyles } from "@/components/documents/document";
 import { DetailList } from "@/components/layout/detail-list";
 import { PageHeader } from "@/components/layout/page-header";
 import { Card, CardContent, CardHeader, CardTitle } from "@bms-carvolf/ui/card";
-import { isOverdue, todayIST } from "@/features/invoices/billing";
+import { isOverdue, todayIST } from "@bms-carvolf/core/features/invoices/billing";
 import { InvoiceHeaderActions } from "@/features/invoices/invoice-actions";
 import { InvoiceDocument } from "@/features/invoices/invoice-document";
-import { getInvoice, invoicePrintContext, payableInvoicesFor } from "@/features/invoices/queries";
-import { INVOICE_KIND_LABELS, invoiceDisplay, invoiceLabel } from "@/features/invoices/schemas";
+import { getInvoice, invoicePrintContext, payableInvoicesFor } from "@bms-carvolf/core/features/invoices/queries";
+import { INVOICE_KIND_LABELS, invoiceDisplay, invoiceLabel } from "@bms-carvolf/core/features/invoices/schemas";
 import { InvoiceStatusBadge } from "@/features/invoices/status-badge";
-import { upiQrFor } from "@/features/invoices/upi";
-import { PAYMENT_METHODS } from "@/features/payments/service";
-import { daysPastDue } from "@/features/payments/periods";
+import { upiQrFor } from "@bms-carvolf/core/features/invoices/upi";
+import { PAYMENT_METHODS } from "@bms-carvolf/core/features/payments/service";
+import { daysPastDue } from "@bms-carvolf/core/features/payments/periods";
 import { can } from "@bms-carvolf/authorization/access";
 import { formatDate, formatDateTime, formatINR, formatRelativeDate } from "@bms-carvolf/utils/format";
 import { SuperAdminDeleteButton } from "@/features/platform/support/erase-ui";
-import { requireModule } from "@/server/auth/session";
-import { NEW_TAB } from "@/lib/new-tab";
+import { requireModule } from "@bms-carvolf/core/server/auth/session";
+import { NEW_TAB } from "@bms-carvolf/core/lib/new-tab";
 
 export const metadata: Metadata = { title: "Invoice" };
 

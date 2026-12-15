@@ -9,15 +9,15 @@ import { StatusBadge } from "@/components/carvolf/status-badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@bms-carvolf/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@bms-carvolf/ui/table";
 import { PoStatusBadge } from "@/features/inventory/purchase-orders/status-badge";
-import { getSupplier } from "@/features/inventory/suppliers/queries";
-import { paymentTermsLabel, SUPPLIER_TYPES } from "@/features/inventory/suppliers/schemas";
+import { getSupplier } from "@bms-carvolf/core/features/inventory/suppliers/queries";
+import { paymentTermsLabel, SUPPLIER_TYPES } from "@bms-carvolf/core/features/inventory/suppliers/schemas";
 import { SupplierProfileActions } from "@/features/inventory/suppliers/supplier-actions";
 import { can } from "@bms-carvolf/authorization/access";
 import { formatDate, formatINR } from "@bms-carvolf/utils/format";
-import { formatMobile } from "@/lib/validation";
-import { requireModule } from "@/server/auth/session";
-import { activeState } from "@/config/status";
-import { NEW_TAB } from "@/lib/new-tab";
+import { formatMobile } from "@bms-carvolf/core/lib/validation";
+import { requireModule } from "@bms-carvolf/core/server/auth/session";
+import { activeState } from "@bms-carvolf/core/config/status";
+import { NEW_TAB } from "@bms-carvolf/core/lib/new-tab";
 
 export const metadata: Metadata = { title: "Supplier" };
 

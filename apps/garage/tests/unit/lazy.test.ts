@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { lazyObject } from "@/lib/lazy";
+import { lazyObject } from "@bms-carvolf/core/lib/lazy";
 
 class Counter {
   #n = 0;

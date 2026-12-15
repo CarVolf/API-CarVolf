@@ -1,0 +1,55 @@
+{
+  "name": "@bms-carvolf/core",
+  "version": "0.0.0",
+  "private": true,
+  "description": "CVBMS server code shared by the apps: features (actions, queries, schemas, services), auth, db access, API helpers, env and lib. Moved out of apps/garage so a separate API app can use it. Files marked server-only stay server-only.",
+  "exports": {
+    "./server/db": "./src/server/db/index.ts",
+    "./*.json": "./src/*.json",
+    "./*": "./src/*.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint"
+  },
+  "dependencies": {
+    "@bms-carvolf/authorization": "workspace:*",
+    "@bms-carvolf/config": "workspace:*",
+    "@bms-carvolf/database": "workspace:*",
+    "@bms-carvolf/utils": "workspace:*",
+    "server-only": "^0.0.1"
+  },
+  "peerDependencies": {
+    "@sentry/nextjs": "^11.12.0",
+    "@vercel/blob": "^2.9.0",
+    "better-auth": "^1.7.22",
+    "date-fns": "^4.4.0",
+    "drizzle-orm": "^0.45.4",
+    "next": "16.4.6",
+    "pg": "^8.23.1",
+    "qrcode": "^1.5.4",
+    "react": "19.3.0",
+    "sharp": "^0.35.5",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@sentry/nextjs": "^11.12.0",
+    "@vercel/blob": "^2.9.0",
+    "better-auth": "^1.7.22",
+    "date-fns": "^4.4.0",
+    "drizzle-orm": "^0.45.4",
+    "next": "16.4.6",
+    "pg": "^8.23.1",
+    "qrcode": "^1.5.4",
+    "react": "19.3.0",
+    "sharp": "^0.35.5",
+    "zod": "^4.6.7",
+    "@types/node": "^24.19.2",
+    "@types/pg": "^8.23.1",
+    "@types/qrcode": "^1.5.6",
+    "@types/react": "^19",
+    "typescript": "^5",
+    "eslint": "^9",
+    "eslint-config-next": "16.4.6"
+  }
+}

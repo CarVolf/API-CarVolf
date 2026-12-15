@@ -11,8 +11,8 @@ import {
   parseDocumentSettings,
   parseHours,
   taxRateSchema,
-} from "@/features/settings/settings-schemas";
-import { numberingRows } from "@/features/settings/numbering";
+} from "@bms-carvolf/core/features/settings/settings-schemas";
+import { numberingRows } from "@bms-carvolf/core/features/settings/numbering";
 
 describe("document settings", () => {
   it("defaults to 15-day estimates and 30-minute gate pass OTPs", () => {

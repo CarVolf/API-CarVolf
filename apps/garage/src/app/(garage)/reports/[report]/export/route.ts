@@ -1,11 +1,11 @@
 import { formatDateTime } from "@bms-carvolf/utils/format";
-import { addDays } from "@/features/overview/periods";
-import { collectionsCsv, gstCsv, gstr1SectionCsv, salesCsv, stockCsv, turnaroundCsv, type CsvHeader } from "@/features/reports/export";
-import { GSTR1_SECTIONS, isGstr1Section } from "@/features/reports/gstr1";
-import { EXPORT_ROW_LIMIT, loadReport, reportSetup } from "@/features/reports/load";
-import { isReportKey, reportDef } from "@/features/reports/reports";
-import { assertCan, ForbiddenError } from "@/server/auth/session";
-import { exportCsv } from "@/server/export";
+import { addDays } from "@bms-carvolf/core/features/overview/periods";
+import { collectionsCsv, gstCsv, gstr1SectionCsv, salesCsv, stockCsv, turnaroundCsv, type CsvHeader } from "@bms-carvolf/core/features/reports/export";
+import { GSTR1_SECTIONS, isGstr1Section } from "@bms-carvolf/core/features/reports/gstr1";
+import { EXPORT_ROW_LIMIT, loadReport, reportSetup } from "@bms-carvolf/core/features/reports/load";
+import { isReportKey, reportDef } from "@bms-carvolf/core/features/reports/reports";
+import { assertCan, ForbiddenError } from "@bms-carvolf/core/server/auth/session";
+import { exportCsv } from "@bms-carvolf/core/server/export";
 
 type Props = { params: Promise<{ report: string }> };
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { inOurBlobStore } from "@/server/storage";
+import { inOurBlobStore } from "@bms-carvolf/core/server/storage";
 
 /* Stored-file checks accept only this project's Blob store, not any Vercel Blob store (finding F-13). */
 const token = "vercel_blob_rw_AbC123xyz_notarealsecret";

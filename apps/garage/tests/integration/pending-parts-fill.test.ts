@@ -13,7 +13,7 @@ import * as schema from "@bms-carvolf/database/schema";
 const url = process.env.TEST_DATABASE_URL;
 
 const auth = vi.hoisted(() => ({ ctx: null as unknown }));
-vi.mock("@/server/auth/session", () => {
+vi.mock("@bms-carvolf/core/server/auth/session", () => {
   class ForbiddenError extends Error {}
   const check = async (module: string, right: string) => {
     const c = auth.ctx as { access: { permissions: Record<string, string[]> } };
@@ -33,7 +33,7 @@ describe.skipIf(!url)("pending parts fill from any stock (integration)", () => {
   let branchId = "";
   let customerId = "";
   let n = 0;
-  type Ctx = Parameters<typeof import("@/features/job-sheets/workflow").addSheetLine>[1];
+  type Ctx = Parameters<typeof import("@bms-carvolf/core/features/job-sheets/workflow").addSheetLine>[1];
   let ctx: Ctx;
 
   const newPart = async (name: string) => {
@@ -42,8 +42,8 @@ describe.skipIf(!url)("pending parts fill from any stock (integration)", () => {
   };
   /** A checked-in visit with an empty job card. */
   const newCard = async () => {
-    const { checkInVehicle } = await import("@/features/jobs/service");
-    const { createWorkOrder } = await import("@/features/job-sheets/service");
+    const { checkInVehicle } = await import("@bms-carvolf/core/features/jobs/service");
+    const { createWorkOrder } = await import("@bms-carvolf/core/features/job-sheets/service");
     const i = ++n;
     const [v] = await db
       .insert(schema.vehicle)
@@ -54,7 +54,7 @@ describe.skipIf(!url)("pending parts fill from any stock (integration)", () => {
     return { woId: wo.id, jobId: j.id };
   };
   const addPart = async (woId: string, partId: string, quantity: string) => {
-    const { addSheetLine } = await import("@/features/job-sheets/workflow");
+    const { addSheetLine } = await import("@bms-carvolf/core/features/job-sheets/workflow");
     await db.transaction((tx) => addSheetLine(tx, ctx, woId, { kind: "part", partId, description: "Part", quantity, unitPrice: 500_00, taxRate: 1800 }));
     const [l] = await db.select().from(schema.workOrderLine).where(and(eq(schema.workOrderLine.workOrderId, woId), eq(schema.workOrderLine.partId, partId)));
     return l!;
@@ -64,7 +64,7 @@ describe.skipIf(!url)("pending parts fill from any stock (integration)", () => {
   const reservedEvents = async (jobId: string) =>
     db.select().from(schema.jobEvent).where(and(eq(schema.jobEvent.jobId, jobId), eq(schema.jobEvent.type, "part_reserved")));
   const stockIn = async (partId: string, quantity: string) => {
-    const { adjustStock } = await import("@/server/inventory/stock");
+    const { adjustStock } = await import("@bms-carvolf/core/server/inventory/stock");
     await db.transaction((tx) => adjustStock(tx, { garageId, branchId, partId, userId }, { quantity, reason: "opening" }));
   };
 
@@ -113,7 +113,7 @@ describe.skipIf(!url)("pending parts fill from any stock (integration)", () => {
     expect(l.availability).toBe("pending");
     expect(await status(woId)).toBe("awaiting_parts");
 
-    const { recordPartIn } = await import("@/features/inventory/part-in/actions");
+    const { recordPartIn } = await import("@bms-carvolf/core/features/inventory/part-in/actions");
     expect((await recordPartIn({ billNo: "77", lines: [{ partId, quantity: "2" }] })).ok).toBe(true);
 
     expect(await line(l.id)).toMatchObject({ availability: "reserved", reservedQuantity: "2.000" });
@@ -129,7 +129,7 @@ describe.skipIf(!url)("pending parts fill from any stock (integration)", () => {
     const l = await addPart(woId, partId, "3");
     expect(l).toMatchObject({ availability: "pending", reservedQuantity: "1.000" });
 
-    const { adjustPartStock } = await import("@/features/inventory/parts/actions");
+    const { adjustPartStock } = await import("@bms-carvolf/core/features/inventory/parts/actions");
     expect((await adjustPartStock({ partId, direction: "add", quantity: "5", reason: "correction" })).ok).toBe(true);
 
     expect(await line(l.id)).toMatchObject({ availability: "reserved", reservedQuantity: "3.000" });
@@ -147,7 +147,7 @@ describe.skipIf(!url)("pending parts fill from any stock (integration)", () => {
     const waiting = await addPart(second.woId, partId, "1");
     expect(waiting.availability).toBe("pending");
 
-    const { removeSheetLine } = await import("@/features/job-sheets/workflow");
+    const { removeSheetLine } = await import("@bms-carvolf/core/features/job-sheets/workflow");
     await db.transaction((tx) => removeSheetLine(tx, ctx, first.woId, held.id));
 
     expect(await line(waiting.id)).toMatchObject({ availability: "reserved", reservedQuantity: "1.000" });
@@ -163,7 +163,7 @@ describe.skipIf(!url)("pending parts fill from any stock (integration)", () => {
     const waiting = await addPart(second.woId, partId, "1");
     expect(waiting.availability).toBe("pending");
 
-    const { releaseWorkOrderReservations } = await import("@/features/job-sheets/service");
+    const { releaseWorkOrderReservations } = await import("@bms-carvolf/core/features/job-sheets/service");
     await db.transaction((tx) => releaseWorkOrderReservations(tx, ctx, first.jobId, "cancelled"));
 
     expect(await line(waiting.id)).toMatchObject({ availability: "reserved" });
@@ -177,7 +177,7 @@ describe.skipIf(!url)("pending parts fill from any stock (integration)", () => {
     const l = await addPart(woId, partId, "5");
     expect(l).toMatchObject({ availability: "pending", reservedQuantity: "2.000" });
 
-    const { adjustPartStock } = await import("@/features/inventory/parts/actions");
+    const { adjustPartStock } = await import("@bms-carvolf/core/features/inventory/parts/actions");
     const r = await adjustPartStock({ partId, direction: "remove", quantity: "1", reason: "damaged" });
     expect(r.ok).toBe(false);
     expect(await line(l.id)).toMatchObject({ availability: "pending", reservedQuantity: "2.000" });

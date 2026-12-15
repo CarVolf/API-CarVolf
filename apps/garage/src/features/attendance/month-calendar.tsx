@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { PresenceFor } from "@bms-carvolf/ui/presence-for";
 import { statusToneText } from "@/components/carvolf/status-badge";
-import { attendanceDay } from "@/config/status";
+import { attendanceDay } from "@bms-carvolf/core/config/status";
 import { cn } from "@bms-carvolf/ui/utils";
 import { MarkDayDialog, type MarkTarget } from "./mark-dialog";
 import type { CalendarCell } from "./view";

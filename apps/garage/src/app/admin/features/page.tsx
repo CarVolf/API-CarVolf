@@ -3,10 +3,10 @@ import { Building2 } from "lucide-react";
 import { EmptyState } from "@/components/layout/empty-state";
 import { PageHeader } from "@/components/layout/page-header";
 import { MODULES } from "@bms-carvolf/config/modules";
-import { requirePlatform } from "@/server/auth/session";
+import { requirePlatform } from "@bms-carvolf/core/server/auth/session";
 import { FeaturesPanel, type FeatureItem } from "@/features/platform/features/features-panel";
 import { GaragePicker } from "@/features/platform/features/garage-list";
-import { featureMatrix, garageFeatures, TOGGLEABLE } from "@/features/platform/features/queries";
+import { featureMatrix, garageFeatures, TOGGLEABLE } from "@bms-carvolf/core/features/platform/features/queries";
 
 export const metadata: Metadata = { title: "Garage Features" };
 

@@ -7,12 +7,12 @@ import { columnHelper, DataTable, type Columns } from "@/components/data-table/d
 import { EmptyState } from "@/components/layout/empty-state";
 import { StatusBadge } from "@/components/carvolf/status-badge";
 import { formatDateTime, formatINR } from "@bms-carvolf/utils/format";
-import { type DeliveryTab } from "./schemas";
-import type { DeliveryRow } from "./queries";
-import { billState, deliveryStatus } from "@/config/status";
+import { type DeliveryTab } from "@bms-carvolf/core/features/delivery/schemas";
+import type { DeliveryRow } from "@bms-carvolf/core/features/delivery/queries";
+import { billState, deliveryStatus } from "@bms-carvolf/core/config/status";
 import { ClearFiltersButton } from "@/components/data-table/clear-filters";
 import { Button } from "@bms-carvolf/ui/button";
-import { NEW_TAB } from "@/lib/new-tab";
+import { NEW_TAB } from "@bms-carvolf/core/lib/new-tab";
 
 const col = columnHelper<DeliveryRow>();
 

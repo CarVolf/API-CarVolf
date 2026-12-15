@@ -7,7 +7,7 @@ import { FormField } from "@/components/forms/form-field";
 import { Input } from "@bms-carvolf/ui/input";
 import { Textarea } from "@bms-carvolf/ui/textarea";
 import { cn } from "@bms-carvolf/ui/utils";
-import { submitRating } from "./public-actions";
+import { submitRating } from "@bms-carvolf/core/features/ratings/public-actions";
 
 const WORDS = ["", "Poor", "Fair", "Good", "Very good", "Excellent"];
 

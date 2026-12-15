@@ -1,6 +1,6 @@
-import { exportFileName, IMPORT_LISTS, type MasterListKind } from "@/features/platform/masters/import-columns";
-import { masterExport } from "@/features/platform/masters/import-export";
-import { exportPlatformCsv } from "@/server/export";
+import { exportFileName, IMPORT_LISTS, type MasterListKind } from "@bms-carvolf/core/features/platform/masters/import-columns";
+import { masterExport } from "@bms-carvolf/core/features/platform/masters/import-export";
+import { exportPlatformCsv } from "@bms-carvolf/core/server/export";
 
 /**
  * GET /admin/master/export/<kind>: the whole master list in its import columns, to edit and import

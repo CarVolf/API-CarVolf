@@ -5,9 +5,9 @@ import { ClipboardCheck } from "lucide-react";
 import { StatusBadge } from "@/components/carvolf/status-badge";
 import { columnHelper, DataTable, type Columns } from "@/components/data-table/data-table";
 import { EmptyState } from "@/components/layout/empty-state";
-import { INSPECTION_TYPES } from "@/config/checklists";
-import { inspectionStatus, priorityTag } from "@/config/status";
-import type { InspectionListRow } from "./queries";
+import { INSPECTION_TYPES } from "@bms-carvolf/core/config/checklists";
+import { inspectionStatus, priorityTag } from "@bms-carvolf/core/config/status";
+import type { InspectionListRow } from "@bms-carvolf/core/features/inspections/queries";
 import { ClearFiltersButton } from "@/components/data-table/clear-filters";
 
 const col = columnHelper<InspectionListRow>();

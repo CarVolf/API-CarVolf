@@ -12,6 +12,8 @@ One repository holds two independently deployed Next.js apps and the packages th
 |---|---|---|---|
 | `apps/garage` | `garage-carvolf` | CVBMS Garage, the garage ERP. Its deploy applies database migrations. | garage.carvolf.com |
 | `apps/volfconsole` | `volfconsole-carvolf` | CVBMS VolfConsole, the platform console for CarVolf staff | volfconsole.carvolf.com (see [Deployment](#deployment)) |
+| `apps/carvolf-api` | `carvolf-api` | CarVolf-API: every `/api/*` endpoint (mobile `/api/v1`, console `/api/console/v1`, auth, notifications, backups, crons, health). Route handlers only, over `packages/core`. One deployment for both apps (`APP_SURFACE=api`); the web apps forward `/api/*` to it (`API_ORIGIN`) under `/garage` or `/console`. Vercel project `api-carvolf`; see `docs/deployment/carvolf-api-on-vercel.md` | api.carvolf.com (planned) |
+| `packages/core` | `@bms-carvolf/core` | Server code moved out of `apps/garage` so a separate API app can share it: features (actions, queries, schemas, services), auth, db, API helpers, env, lib, config. Same layout as the app's `src`; import `@bms-carvolf/core/<path>` | n/a |
 | `packages/database` | `@bms-carvolf/database` | Schema, migrations, tenant scoping (see its README) | n/a |
 | `packages/config` | `@bms-carvolf/config` | Modules, rights, plan defaults, role templates, navigation, platform areas | n/a |
 | `packages/authorization` | `@bms-carvolf/authorization` | Pure access rules (`can`, role rights ∩ garage modules) and app-surface rules | n/a |
@@ -172,7 +174,7 @@ Vercel also runs the Turborepo `ci`-tagged checks on its builds.
 
 - Shared code lives in `packages/`; import it as `@bms-carvolf/<package>/<entry>`. A new dependency goes into the app or package that imports it.
 - Schema and migrations change only in `packages/database`. Run `pnpm db:generate` and commit the SQL; never edit an applied migration.
-- Some code is still copied in both apps: `src/server/auth`, `src/app/globals.css`, `src/config/status.ts`, and the layout, forms and data-table components. Change it in `apps/garage`, then port it to `apps/volfconsole` in the same commit.
+- Some code is still copied in both apps: `src/server/auth` and `src/config/status.ts` (the garage side now in `packages/core/src`), `src/app/globals.css`, and the layout, forms and data-table components. Change it in `apps/garage`, then port it to `apps/volfconsole` in the same commit.
 - Authorization changes update `docs/security/rbac-permission-matrix.md` in the same change.
 - Use `pnpm` only; never add a `package-lock.json`.
 

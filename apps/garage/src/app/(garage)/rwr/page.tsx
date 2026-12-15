@@ -11,18 +11,18 @@ import { ExportCsvButton } from "@/components/data-table/export-button";
 import { Button } from "@bms-carvolf/ui/button";
 import { QueryTabs } from "@/components/layout/query-tabs";
 import { Card } from "@bms-carvolf/ui/card";
-import { RWR_REASONS } from "@/config/checklists";
+import { RWR_REASONS } from "@bms-carvolf/core/config/checklists";
 import { ListDetailWorkspace } from "@/components/layout/list-detail-workspace";
-import { getRwrCase, listRwrCases, rwrStats } from "@/features/rwr/queries";
+import { getRwrCase, listRwrCases, rwrStats } from "@bms-carvolf/core/features/rwr/queries";
 import { RwrPanel } from "@/features/rwr/rwr-panel";
 import { RwrTable } from "@/features/rwr/rwr-table";
-import { DEFAULT_RWR_PERIOD, DEFAULT_RWR_TAB, parseRwrFilters, periodLabel, rwrFilterQuery, RWR_PERIODS, RWR_TABS } from "@/features/rwr/schemas";
+import { DEFAULT_RWR_PERIOD, DEFAULT_RWR_TAB, parseRwrFilters, periodLabel, rwrFilterQuery, RWR_PERIODS, RWR_TABS } from "@bms-carvolf/core/features/rwr/schemas";
 import { can } from "@bms-carvolf/authorization/access";
-import { parseListParams } from "@/lib/list-params";
-import { requireModule } from "@/server/auth/session";
+import { parseListParams } from "@bms-carvolf/core/lib/list-params";
+import { requireModule } from "@bms-carvolf/core/server/auth/session";
 import { PageTabs } from "@/components/layout/page-tabs";
 import { TabsRow } from "@/components/layout/tabs-row";
-import { NEW_TAB } from "@/lib/new-tab";
+import { NEW_TAB } from "@bms-carvolf/core/lib/new-tab";
 
 export const metadata: Metadata = { title: "Return Without Repair" };
 

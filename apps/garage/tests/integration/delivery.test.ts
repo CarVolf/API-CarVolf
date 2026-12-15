@@ -3,13 +3,13 @@ import { drizzle } from "drizzle-orm/node-postgres";
 import { and, eq } from "drizzle-orm";
 import { Pool } from "pg";
 import * as schema from "@bms-carvolf/database/schema";
-import { issueInvoice, setPayLater, todayIST } from "@/features/invoices/billing";
-import { recordPayment } from "@/features/payments/service";
-import { returnWithoutRepair, type ServiceActor } from "@/features/jobs/service";
-import { listDeliveries } from "@/features/delivery/queries";
-import { DeliveryError, issueGatePass, reopenFromDelivery, returnWithoutRepairAtDelivery, setChecklistItem, verifyAtGate } from "@/features/delivery/service";
+import { issueInvoice, setPayLater, todayIST } from "@bms-carvolf/core/features/invoices/billing";
+import { recordPayment } from "@bms-carvolf/core/features/payments/service";
+import { returnWithoutRepair, type ServiceActor } from "@bms-carvolf/core/features/jobs/service";
+import { listDeliveries } from "@bms-carvolf/core/features/delivery/queries";
+import { DeliveryError, issueGatePass, reopenFromDelivery, returnWithoutRepairAtDelivery, setChecklistItem, verifyAtGate } from "@bms-carvolf/core/features/delivery/service";
 import type { Access } from "@bms-carvolf/authorization/access";
-import { MANUAL_CHECK_KEYS, type GatePassInput } from "@/features/delivery/schemas";
+import { MANUAL_CHECK_KEYS, type GatePassInput } from "@bms-carvolf/core/features/delivery/schemas";
 
 const url = process.env.TEST_DATABASE_URL;
 

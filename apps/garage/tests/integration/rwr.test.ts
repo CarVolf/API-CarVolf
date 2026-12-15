@@ -3,14 +3,14 @@ import { drizzle } from "drizzle-orm/node-postgres";
 import { and, eq, sql } from "drizzle-orm";
 import { Pool } from "pg";
 import * as schema from "@bms-carvolf/database/schema";
-import { checkInVehicle, returnWithoutRepair, type ServiceActor } from "@/features/jobs/service";
-import { parseRwrFilters, rwrFilterQuery, type RwrFilters } from "@/features/rwr/schemas";
+import { checkInVehicle, returnWithoutRepair, type ServiceActor } from "@bms-carvolf/core/features/jobs/service";
+import { parseRwrFilters, rwrFilterQuery, type RwrFilters } from "@bms-carvolf/core/features/rwr/schemas";
 
 const url = process.env.TEST_DATABASE_URL;
 
 // Route handlers call assertCan; the test decides which rights the caller holds.
 const auth = vi.hoisted(() => ({ ctx: null as unknown, rights: new Set<string>() }));
-vi.mock("@/server/auth/session", () => {
+vi.mock("@bms-carvolf/core/server/auth/session", () => {
   class ForbiddenError extends Error {
     constructor(message = "You don't have permission to do that.") {
       super(message);
@@ -52,8 +52,8 @@ describe.skipIf(!url)("rwr (integration)", () => {
   const cases: Record<string, { caseId: string; jobId: string; vehicleId: string }> = {};
 
   // Loaded after env is in place (they import the app's db module).
-  let q: typeof import("@/features/rwr/queries");
-  let svc: typeof import("@/features/rwr/service");
+  let q: typeof import("@bms-carvolf/core/features/rwr/queries");
+  let svc: typeof import("@bms-carvolf/core/features/rwr/service");
 
   async function addVehicle(reg: string) {
     const [v] = await db
@@ -88,8 +88,8 @@ describe.skipIf(!url)("rwr (integration)", () => {
   const all = (period: RwrFilters["period"], extra: Partial<RwrFilters> = {}): RwrFilters => ({ period, tab: "all", ...extra });
 
   beforeAll(async () => {
-    q = await import("@/features/rwr/queries");
-    svc = await import("@/features/rwr/service");
+    q = await import("@bms-carvolf/core/features/rwr/queries");
+    svc = await import("@bms-carvolf/core/features/rwr/service");
     await db.insert(schema.user).values({ id: userId, name: "Advisor", email: `${userId}@example.test` });
     const [g] = await db.insert(schema.garage).values({ code: `RWT${stamp}`, name: "RWR Test Garage" }).returning();
     garageId = g!.id;

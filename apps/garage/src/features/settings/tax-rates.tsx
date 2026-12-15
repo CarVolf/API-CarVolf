@@ -16,9 +16,9 @@ import { Input } from "@bms-carvolf/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@bms-carvolf/ui/table";
 import { FormSelect } from "@/components/forms/fields";
 import { FormField } from "@/components/forms/form-field";
-import { deleteTaxRate, saveTaxRate } from "./actions";
-import { formatRateBp, TAX_RATE_OPTIONS, taxRateSchema, type TaxRateInput } from "./settings-schemas";
-import { markerColor } from "@/config/status";
+import { deleteTaxRate, saveTaxRate } from "@bms-carvolf/core/features/settings/actions";
+import { formatRateBp, TAX_RATE_OPTIONS, taxRateSchema, type TaxRateInput } from "@bms-carvolf/core/features/settings/settings-schemas";
+import { markerColor } from "@bms-carvolf/core/config/status";
 
 export type TaxRateRow = { id: string; category: string; hsnSac: string | null; rate: number; isDefault: boolean };
 

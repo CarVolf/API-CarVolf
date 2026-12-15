@@ -4,9 +4,9 @@ import { MasterTabs } from "@/features/platform/masters/master-tabs";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@bms-carvolf/ui/card";
 import { BrandingForm } from "@/features/platform/branding/branding-form";
 import { BrandAssetsPanel } from "@/features/platform/branding/brand-assets-panel";
-import { brandingForConsole, brandingPreviewGarage, getBrandAssets } from "@/features/platform/branding/queries";
+import { brandingForConsole, brandingPreviewGarage, getBrandAssets } from "@bms-carvolf/core/features/platform/branding/queries";
 import { formatDateTime } from "@bms-carvolf/utils/format";
-import { requirePlatform } from "@/server/auth/session";
+import { requirePlatform } from "@bms-carvolf/core/server/auth/session";
 
 export const metadata: Metadata = { title: "Platform Branding" };
 

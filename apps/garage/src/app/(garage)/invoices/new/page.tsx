@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
 import { PageHeader } from "@/components/layout/page-header";
 import { InvoiceForm } from "@/features/invoices/invoice-form";
-import { invoiceFormOptions } from "@/features/invoices/queries";
-import { blankLine } from "@/features/invoices/schemas";
-import { getDocumentSettings } from "@/features/settings/settings-store";
+import { invoiceFormOptions } from "@bms-carvolf/core/features/invoices/queries";
+import { blankLine } from "@bms-carvolf/core/features/invoices/schemas";
+import { getDocumentSettings } from "@bms-carvolf/core/features/settings/settings-store";
 import { can } from "@bms-carvolf/authorization/access";
-import { requireModule } from "@/server/auth/session";
+import { requireModule } from "@bms-carvolf/core/server/auth/session";
 
 export const metadata: Metadata = { title: "Create Counter Sale" };
 

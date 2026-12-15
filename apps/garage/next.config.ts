@@ -68,12 +68,47 @@ export function securityHeaders(opts: { dev: boolean; prod: boolean; https: bool
 
 const https = (process.env.BETTER_AUTH_URL ?? "").startsWith("https://");
 
+/*
+ * Every /api/* endpoint lives in the API app (apps/carvolf-api). This app forwards /api/* there, so browsers
+ * (sign-in, the notification bell, backups) and existing mobile builds keep using this origin and
+ * its cookies. API_ORIGIN is the API deployment for this app's surface. Rewrites are fixed at build
+ * time, so a production build without it fails rather than shipping an app whose /api/* is gone.
+ */
+// `next typegen` loads this config as a production build too, but only generates route types.
+const isTypegen = process.argv.includes("typegen");
+
+export function apiOrigin(source: Record<string, string | undefined> = process.env, prod = isProd && !isTypegen): string {
+  const configured = source.API_ORIGIN?.trim();
+  if (!configured) {
+    if (prod) throw new Error("API_ORIGIN is not set: the API app's origin for this surface (e.g. https://api.carvolf.com). /api/* is forwarded there.");
+    return "http://localhost:6003";
+  }
+  const url = new URL(configured);
+  if (url.pathname !== "/" || url.search || url.hash) throw new Error("API_ORIGIN must be an origin only, like https://api.carvolf.com.");
+  if (prod && url.protocol !== "https:" && url.hostname !== "localhost" && url.hostname !== "127.0.0.1") throw new Error("API_ORIGIN must be https:// in production.");
+  return url.origin;
+}
+
+/**
+ * The path prefix /api/* is forwarded under, so CarVolf-API (one deployment for both apps) knows
+ * whose request it is: /garage/api/... or /console/api/... (apiRequestRoute in
+ * packages/authorization/src/surface.ts). Fixed at build time like API_ORIGIN, so a production build
+ * needs APP_SURFACE too: without it the console's requests would reach the API as the garage's.
+ * None for local development (APP_SURFACE unset or "all").
+ */
+export function apiForwardPrefix(source: Record<string, string | undefined> = process.env, prod = isProd && !isTypegen): string {
+  const surface = source.APP_SURFACE?.trim();
+  if (surface === "garage" || surface === "console") return `/${surface}`;
+  if (prod) throw new Error("APP_SURFACE must be garage or console for a production build: /api/* is forwarded under it (next.config.ts).");
+  return "";
+}
+
 const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
   poweredByHeader: false,
   // Workspace packages ship TypeScript source; Next compiles them with the app.
-  transpilePackages: ["@bms-carvolf/authorization", "@bms-carvolf/config", "@bms-carvolf/database", "@bms-carvolf/ui", "@bms-carvolf/utils"],
+  transpilePackages: ["@bms-carvolf/authorization", "@bms-carvolf/config", "@bms-carvolf/core", "@bms-carvolf/database", "@bms-carvolf/ui", "@bms-carvolf/utils"],
   experimental: {
     // Image uploads go through server actions (up to 3 MB each, src/lib/images.ts; under Vercel's 4.5 MB body limit).
     serverActions: { bodySizeLimit: "4mb" },
@@ -88,6 +123,10 @@ const nextConfig: NextConfig = {
         as: "*.css",
       },
     },
+  },
+  async rewrites() {
+    // beforeFiles: forwarded before any route here could match (this app has no /api routes left).
+    return { beforeFiles: [{ source: "/api/:path*", destination: `${apiOrigin()}${apiForwardPrefix()}/api/:path*` }], afterFiles: [], fallback: [] };
   },
   async headers() {
     return [

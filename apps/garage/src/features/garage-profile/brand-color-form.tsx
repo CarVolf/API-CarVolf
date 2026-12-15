@@ -10,8 +10,8 @@ import { Field, FieldDescription, FieldError, FieldLabel } from "@bms-carvolf/ui
 import { Input } from "@bms-carvolf/ui/input";
 import { cn } from "@bms-carvolf/ui/utils";
 import { useUnsavedChanges } from "@/components/forms/use-unsaved-changes";
-import { updateBrandColor } from "./actions";
-import { BRAND_COLOR_NEEDS_ACTIVE, BRAND_COLOR_PATTERN } from "./brand-color";
+import { updateBrandColor } from "@bms-carvolf/core/features/garage-profile/actions";
+import { BRAND_COLOR_NEEDS_ACTIVE, BRAND_COLOR_PATTERN } from "@bms-carvolf/core/features/garage-profile/brand-color";
 
 /**
  * Brand Colour on the Garage Profile. The staff app uses it in place of CarVolf blue for buttons,

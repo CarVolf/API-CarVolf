@@ -1,6 +1,6 @@
-import { GENDER_LABELS } from "@/features/customers/schemas";
+import { GENDER_LABELS } from "@bms-carvolf/core/features/customers/schemas";
 import { formatKm } from "@bms-carvolf/utils/format";
-import { formatMobile } from "@/lib/validation";
+import { formatMobile } from "@bms-carvolf/core/lib/validation";
 
 /* Label/value rows for the Customer Details and Vehicle Details cards on printed documents. */
 

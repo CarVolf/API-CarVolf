@@ -3,7 +3,7 @@ import { PageTabs } from "@/components/layout/page-tabs";
 import { connection } from "next/server";
 import { PageHeader } from "@/components/layout/page-header";
 import { AwaitingPayment } from "@/features/payments/awaiting-payment";
-import { requireModule } from "@/server/auth/session";
+import { requireModule } from "@bms-carvolf/core/server/auth/session";
 
 export const metadata: Metadata = { title: "Payments" };
 

@@ -1,6 +1,6 @@
 import { StatusBadge } from "@/components/carvolf/status-badge";
-import { type InvoiceDisplay } from "./schemas";
-import { invoiceTag } from "@/config/status";
+import { type InvoiceDisplay } from "@bms-carvolf/core/features/invoices/schemas";
+import { invoiceTag } from "@bms-carvolf/core/config/status";
 
 /** Payment status (or Draft / Void), plus an Overdue tag when an issued invoice is past its due date. */
 export function InvoiceStatusBadge({ status, overdue = false, payLater = false }: { status: InvoiceDisplay; overdue?: boolean; payLater?: boolean }) {

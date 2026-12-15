@@ -8,8 +8,8 @@ import { toast } from "sonner";
 import { Button } from "@bms-carvolf/ui/button";
 import { Checkbox } from "@bms-carvolf/ui/checkbox";
 import { useUnsavedChanges } from "@/components/forms/use-unsaved-changes";
-import { saveBranchFacilities } from "./actions";
-import { facilitiesSchema, type FacilitiesInput } from "./schemas";
+import { saveBranchFacilities } from "@bms-carvolf/core/features/branches/actions";
+import { facilitiesSchema, type FacilitiesInput } from "@bms-carvolf/core/features/branches/schemas";
 
 /** `facilities`: Facility Master; `methods`: Console Settings → Payment Methods. Both managed by Super Admins. */
 export function BranchFacilitiesForm({ branchId, defaults, facilities, methods, canEdit }: { branchId: string; defaults: FacilitiesInput; facilities: string[]; methods: string[]; canEdit: boolean }) {

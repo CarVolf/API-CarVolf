@@ -1,7 +1,7 @@
-import { completedCsv } from "@/features/completed/export";
-import { completedForExport } from "@/features/completed/queries";
-import { parseCompletedFilters } from "@/features/completed/schemas";
-import { exportCsv } from "@/server/export";
+import { completedCsv } from "@bms-carvolf/core/features/completed/export";
+import { completedForExport } from "@bms-carvolf/core/features/completed/queries";
+import { parseCompletedFilters } from "@bms-carvolf/core/features/completed/schemas";
+import { exportCsv } from "@bms-carvolf/core/server/export";
 
 /**
  * GET /completed/export: completed jobs for the active branch with the list's filters

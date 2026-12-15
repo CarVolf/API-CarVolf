@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { X } from "lucide-react";
 import { Input } from "@bms-carvolf/ui/input";
-import { MAX_TYPED_EMAILS, parseEmailList } from "./schemas";
+import { MAX_TYPED_EMAILS, parseEmailList } from "@bms-carvolf/core/features/platform/owner-emails/schemas";
 
 /**
  * Addresses typed or pasted one after another: Enter, comma, semicolon or space adds what's typed;

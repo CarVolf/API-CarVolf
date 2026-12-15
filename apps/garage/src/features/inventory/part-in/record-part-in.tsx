@@ -13,8 +13,8 @@ import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetT
 import { FormField } from "@/components/forms/form-field";
 import { ComboboxInput, FormCombobox } from "@/components/forms/fields";
 import { useUnsavedChanges } from "@/components/forms/use-unsaved-changes";
-import { recordPartIn } from "./actions";
-import { recordPartInSchema, type RecordPartInInput } from "./schemas";
+import { recordPartIn } from "@bms-carvolf/core/features/inventory/part-in/actions";
+import { recordPartInSchema, type RecordPartInInput } from "@bms-carvolf/core/features/inventory/part-in/schemas";
 
 export type PartInOptions = {
   parts: { id: string; name: string; partNumber: string; category: string | null; unit: string; purchasePrice: number | null }[];

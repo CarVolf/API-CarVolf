@@ -1,9 +1,9 @@
-import { todayIST } from "@/features/invoices/billing";
-import { overviewCsv } from "@/features/overview/export";
-import { ALL_BRANCHES, OVERVIEW_PERIOD_LABELS, overviewRange, parseOverviewFilters } from "@/features/overview/periods";
-import { headline, revenueSeries } from "@/features/overview/queries";
-import type { GarageContext } from "@/server/auth/session";
-import { exportCsv } from "@/server/export";
+import { todayIST } from "@bms-carvolf/core/features/invoices/billing";
+import { overviewCsv } from "@bms-carvolf/core/features/overview/export";
+import { ALL_BRANCHES, OVERVIEW_PERIOD_LABELS, overviewRange, parseOverviewFilters } from "@bms-carvolf/core/features/overview/periods";
+import { headline, revenueSeries } from "@bms-carvolf/core/features/overview/queries";
+import type { GarageContext } from "@bms-carvolf/core/server/auth/session";
+import { exportCsv } from "@bms-carvolf/core/server/export";
 
 /**
  * GET /overview/export?period=&branch=: headline numbers and the six-month series as CSV.

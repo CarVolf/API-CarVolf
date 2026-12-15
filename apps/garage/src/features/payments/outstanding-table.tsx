@@ -10,11 +10,11 @@ import { StatusBadge } from "@/components/carvolf/status-badge";
 import { Button } from "@bms-carvolf/ui/button";
 import { PresenceFor } from "@bms-carvolf/ui/presence-for";
 import { formatDate, formatINR } from "@bms-carvolf/utils/format";
-import { formatMobile } from "@/lib/validation";
+import { formatMobile } from "@bms-carvolf/core/lib/validation";
 import { RecordPaymentDialog } from "./record-payment-dialog";
-import type { OutstandingRow } from "./queries";
-import { REMIND_NOTE_ID, type PayableInvoice } from "./schemas";
-import { invoiceTag } from "@/config/status";
+import type { OutstandingRow } from "@bms-carvolf/core/features/payments/queries";
+import { REMIND_NOTE_ID, type PayableInvoice } from "@bms-carvolf/core/features/payments/schemas";
+import { invoiceTag } from "@bms-carvolf/core/config/status";
 import { ClearFiltersButton } from "@/components/data-table/clear-filters";
 
 const col = columnHelper<OutstandingRow>();

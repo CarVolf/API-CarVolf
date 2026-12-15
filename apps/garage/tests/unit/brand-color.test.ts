@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { brandColorAllowed, brandColorInputSchema, brandColorSchema, effectiveBrandColor } from "@/features/garage-profile/brand-color";
+import { brandColorAllowed, brandColorInputSchema, brandColorSchema, effectiveBrandColor } from "@bms-carvolf/core/features/garage-profile/brand-color";
 
 describe("brand colour format", () => {
   it("accepts # and six hex digits, trimmed and stored uppercase", () => {

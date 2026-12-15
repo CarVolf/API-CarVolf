@@ -1,5 +1,5 @@
 import { formatDateTime } from "@bms-carvolf/utils/format";
-import type { JobEventRow } from "./queries";
+import type { JobEventRow } from "@bms-carvolf/core/features/jobs/queries";
 
 /** The visit timeline (job_event), newest first. */
 export function JobTimeline({ events }: { events: JobEventRow[] }) {

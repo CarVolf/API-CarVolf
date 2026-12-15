@@ -7,13 +7,13 @@ import { toast } from "sonner";
 import { Archive, ClipboardPlus, Pencil, Plus, Power, QrCode, UserRoundPen } from "lucide-react";
 import { Button } from "@bms-carvolf/ui/button";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@bms-carvolf/ui/dialog";
-import type { VehicleMasterOptions } from "@/features/master/vehicle-master";
-import { archiveVehicle, changeVehicleOwner, setVehicleStatus } from "./actions";
+import type { VehicleMasterOptions } from "@bms-carvolf/core/features/master/vehicle-master";
+import { archiveVehicle, changeVehicleOwner, setVehicleStatus } from "@bms-carvolf/core/features/vehicles/actions";
 import { OwnerPicker } from "./owner-picker";
 import { EditVehicleSheet } from "./vehicle-form";
-import type { OwnerOption, VehicleInput } from "./schemas";
+import type { OwnerOption, VehicleInput } from "@bms-carvolf/core/features/vehicles/schemas";
 import { Presence } from "@bms-carvolf/ui/presence";
-import { NEW_TAB } from "@/lib/new-tab";
+import { NEW_TAB } from "@bms-carvolf/core/lib/new-tab";
 
 /** The list page's primary action: a customer always comes in with their vehicle. */
 export function AddVehicleButton() {

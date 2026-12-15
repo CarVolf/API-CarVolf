@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import Image from "next/image";
 import { redirect } from "next/navigation";
-import { getContext, homeFor } from "@/server/auth/session";
+import { getContext, homeFor } from "@bms-carvolf/core/server/auth/session";
 import { BrandLogo } from "@/components/brand/brand-logo";
 import banner from "../../../public/brand/login-banner.jpg";
 

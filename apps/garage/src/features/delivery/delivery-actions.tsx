@@ -10,11 +10,11 @@ import { FormSelect } from "@/components/forms/fields";
 import { Button } from "@bms-carvolf/ui/button";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@bms-carvolf/ui/dialog";
 import { Textarea } from "@bms-carvolf/ui/textarea";
-import { RWR_REASONS } from "@/config/checklists";
-import { reopenSchema, rwrSchema, type ReopenInput, type RwrInput } from "@/features/job-sheets/schemas";
+import { RWR_REASONS } from "@bms-carvolf/core/config/checklists";
+import { reopenSchema, rwrSchema, type ReopenInput, type RwrInput } from "@bms-carvolf/core/features/job-sheets/schemas";
 import { ReopenReasonFields } from "@/features/job-sheets/reopen-reason-fields";
-import type { ActionResult } from "@/lib/action";
-import { reopenFromDeliveryAction, returnWithoutRepairFromDelivery } from "./actions";
+import type { ActionResult } from "@bms-carvolf/core/lib/action";
+import { reopenFromDeliveryAction, returnWithoutRepairFromDelivery } from "@bms-carvolf/core/features/delivery/actions";
 
 const RWR_OPTIONS = Object.entries(RWR_REASONS).map(([value, label]) => ({ value, label }));
 

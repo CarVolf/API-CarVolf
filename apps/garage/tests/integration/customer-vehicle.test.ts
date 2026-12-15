@@ -3,14 +3,14 @@ import { drizzle } from "drizzle-orm/node-postgres";
 import { and, eq, inArray } from "drizzle-orm";
 import { Pool } from "pg";
 import * as schema from "@bms-carvolf/database/schema";
-import type { CustomerVehicleInput } from "@/features/customers/customer-vehicle-schema";
+import type { CustomerVehicleInput } from "@bms-carvolf/core/features/customers/customer-vehicle-schema";
 
 /* Add Customer & Vehicle: one save creates both, or adds a vehicle to an existing customer. */
 
 const url = process.env.TEST_DATABASE_URL;
 
 const auth = vi.hoisted(() => ({ ctx: null as unknown, rights: new Set<string>() }));
-vi.mock("@/server/auth/session", () => {
+vi.mock("@bms-carvolf/core/server/auth/session", () => {
   class ForbiddenError extends Error {
     constructor(message = "You don't have permission to do that.") {
       super(message);
@@ -104,7 +104,7 @@ describe.skipIf(!url)("add customer & vehicle (integration)", () => {
 
   it("creates the customer and the vehicle together, with ownership and both log entries", async () => {
     auth.rights = new Set(["vehicles.create", "customers.create"]);
-    const { createCustomerWithVehicle } = await import("@/features/customers/customer-vehicle-actions");
+    const { createCustomerWithVehicle } = await import("@bms-carvolf/core/features/customers/customer-vehicle-actions");
     const r = await createCustomerWithVehicle(input());
     if (!r.ok || !("vehicleId" in r.data)) throw new Error(JSON.stringify(r));
     expect(r.data).toMatchObject({ customerName: "Karan Patil", customerCode: "CU-0001", registrationNo: "MH-12-AB-3456", make: "Hyundai" });
@@ -120,7 +120,7 @@ describe.skipIf(!url)("add customer & vehicle (integration)", () => {
 
   it("warns about a mobile number already in use, then adds on confirmation; refuses a duplicate registration", async () => {
     auth.rights = new Set(["vehicles.create", "customers.create"]);
-    const { createCustomerWithVehicle } = await import("@/features/customers/customer-vehicle-actions");
+    const { createCustomerWithVehicle } = await import("@bms-carvolf/core/features/customers/customer-vehicle-actions");
     const dup = await createCustomerWithVehicle(input({ name: "Sneha Patil" }, { registrationNo: "MH 12 CD 1111", vin: "" }));
     expect(dup.ok && "duplicates" in dup.data).toBe(true);
     const ok = await createCustomerWithVehicle({ ...input({ name: "Sneha Patil" }, { registrationNo: "MH 12 CD 1111", vin: "" }), allowDuplicatePhone: true });
@@ -132,7 +132,7 @@ describe.skipIf(!url)("add customer & vehicle (integration)", () => {
 
   it("adds a vehicle to an existing customer without touching the customer", async () => {
     auth.rights = new Set(["vehicles.create"]);
-    const { createCustomerWithVehicle } = await import("@/features/customers/customer-vehicle-actions");
+    const { createCustomerWithVehicle } = await import("@bms-carvolf/core/features/customers/customer-vehicle-actions");
     const [karan] = await db.select().from(schema.customer).where(and(eq(schema.customer.garageId, garageId), eq(schema.customer.name, "Karan Patil")));
     const r = await createCustomerWithVehicle({ ...input({ name: "" }, { registrationNo: "MH 12 EF 2222", vin: "" }), existingCustomerId: karan!.id, customer: {} as never });
     if (!r.ok || !("vehicleId" in r.data)) throw new Error(JSON.stringify(r));
@@ -142,7 +142,7 @@ describe.skipIf(!url)("add customer & vehicle (integration)", () => {
   });
 
   it("needs both rights for a new customer, and checks the city is in the state and the required fields", async () => {
-    const { createCustomerWithVehicle } = await import("@/features/customers/customer-vehicle-actions");
+    const { createCustomerWithVehicle } = await import("@bms-carvolf/core/features/customers/customer-vehicle-actions");
     auth.rights = new Set(["vehicles.create"]);
     expect((await createCustomerWithVehicle(input({ phone: "96000 22222" }, { registrationNo: "MH 12 GH 3333", vin: "" }))).ok).toBe(false);
 

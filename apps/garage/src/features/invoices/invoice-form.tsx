@@ -17,16 +17,16 @@ import { Textarea } from "@bms-carvolf/ui/textarea";
 import { FormField } from "@/components/forms/form-field";
 import { useUnsavedChanges } from "@/components/forms/use-unsaved-changes";
 import { ComboboxInput, DatePickerInput, SelectInput } from "@/components/forms/fields";
-import { formatRateBp, TAX_RATE_OPTIONS } from "@/features/settings/settings-schemas";
-import { paiseToInput } from "@/features/estimates/schemas";
-import { parseRupees } from "@/features/payments/schemas";
+import { formatRateBp, TAX_RATE_OPTIONS } from "@bms-carvolf/core/features/settings/settings-schemas";
+import { paiseToInput } from "@bms-carvolf/core/features/estimates/schemas";
+import { parseRupees } from "@bms-carvolf/core/features/payments/schemas";
 import { formatINR, formatPricePaise } from "@bms-carvolf/utils/format";
-import { formatQty, toMilli, unitName } from "@/lib/quantity";
-import { gstinChecksumValid } from "@/lib/validation";
+import { formatQty, toMilli, unitName } from "@bms-carvolf/core/lib/quantity";
+import { gstinChecksumValid } from "@bms-carvolf/core/lib/validation";
 import { CustomerPicker } from "./customer-picker";
-import { saveInvoice } from "./actions";
-import { blankLine, invoiceSchema, LINE_KIND_LABELS, priceInvoice, type InvoiceInput, type InvoiceLineInput } from "./schemas";
-import type { BillingCustomer, InvoiceFormOptions } from "./queries";
+import { saveInvoice } from "@bms-carvolf/core/features/invoices/actions";
+import { blankLine, invoiceSchema, LINE_KIND_LABELS, priceInvoice, type InvoiceInput, type InvoiceLineInput } from "@bms-carvolf/core/features/invoices/schemas";
+import type { BillingCustomer, InvoiceFormOptions } from "@bms-carvolf/core/features/invoices/queries";
 
 const COLS = "2xl:grid-cols-[minmax(0,1fr)_96px_88px_112px_96px_96px_112px_32px]";
 

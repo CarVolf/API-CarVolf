@@ -10,9 +10,9 @@ import { Input } from "@bms-carvolf/ui/input";
 import { Label } from "@bms-carvolf/ui/label";
 import { Presence } from "@bms-carvolf/ui/presence";
 import { useIsSuperAdmin } from "../console-role";
-import type { DeleteAllPreview } from "./delete-all";
-import { deleteAllMaster, previewDeleteAll } from "./delete-all-actions";
-import { DELETE_ALL_PHRASE, type DeleteAllKind } from "./schemas";
+import type { DeleteAllPreview } from "@bms-carvolf/core/features/platform/masters/delete-all";
+import { deleteAllMaster, previewDeleteAll } from "@bms-carvolf/core/features/platform/masters/delete-all-actions";
+import { DELETE_ALL_PHRASE, type DeleteAllKind } from "@bms-carvolf/core/features/platform/masters/schemas";
 
 /** "Delete All" for one master list. Super Admins only; renders nothing for Admins (the server re-checks). */
 export function DeleteAllButton({ kind }: { kind: DeleteAllKind }) {

@@ -13,13 +13,13 @@ import { Presence } from "@bms-carvolf/ui/presence";
 import { PresenceFor } from "@bms-carvolf/ui/presence-for";
 import { segmentedItem, segmentedItemActive, segmentedTrack } from "@bms-carvolf/ui/segmented";
 import { Textarea } from "@bms-carvolf/ui/textarea";
-import { inspectionResult } from "@/config/status";
+import { inspectionResult } from "@bms-carvolf/core/config/status";
 import { formatDateTime } from "@bms-carvolf/utils/format";
-import { UPLOAD_MAX_BYTES } from "@/lib/images";
-import { NEW_TAB } from "@/lib/new-tab";
+import { UPLOAD_MAX_BYTES } from "@bms-carvolf/core/lib/images";
+import { NEW_TAB } from "@bms-carvolf/core/lib/new-tab";
 import { cn } from "@bms-carvolf/ui/utils";
-import { addInspectionPointToSheet, removeInspectionPoint } from "./actions";
-import { INSPECTION_RESULTS } from "./schemas";
+import { addInspectionPointToSheet, removeInspectionPoint } from "@bms-carvolf/core/features/job-sheets/actions";
+import { INSPECTION_RESULTS } from "@bms-carvolf/core/features/job-sheets/schemas";
 import { compressImage } from "@bms-carvolf/utils/image-compress";
 import { PHOTO_MAX_BYTES } from "@bms-carvolf/utils/image-fit";
 

@@ -4,7 +4,7 @@ import { Cell, Pie, PieChart } from "recharts";
 import { ChartContainer, type ChartConfig } from "@bms-carvolf/ui/chart";
 import { useChartMotion } from "@bms-carvolf/ui/chart-motion";
 import { formatNumber } from "@bms-carvolf/utils/format";
-import type { WorkshopStage } from "./queries";
+import type { WorkshopStage } from "@bms-carvolf/core/features/overview/queries";
 
 /**
  * Four groups a front desk thinks in (a donut stays readable at ≤ 5 slices), in journey order.

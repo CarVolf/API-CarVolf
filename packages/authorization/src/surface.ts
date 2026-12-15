@@ -6,8 +6,11 @@
  *   console  the CarVolf console: /admin and its sign-in. Garage pages open only in support mode;
  *            garage staff can't sign in.
  *   all      local development and tests: both apps on one server (the old behaviour).
+ *   api      CarVolf-API (apps/carvolf-api) serving BOTH surfaces from one deployment. "api" is not a
+ *            surface: each request belongs to garage or console (apiRequestRoute), and the server code
+ *            reads it per request (currentSurface in packages/core). appSurface() refuses to answer.
  *
- * Production must set garage or console (src/env.ts). Pure, so the proxy, the auth hooks and the
+ * Production must set garage, console or api (packages/core/src/env.ts). Pure, so the proxy, the auth hooks and the
  * page guards share one set of rules, and tests cover them directly.
  */
 export const SURFACES = ["garage", "console", "all"] as const;
@@ -15,7 +18,56 @@ export type Surface = (typeof SURFACES)[number];
 
 export function appSurface(source: Record<string, string | undefined> = process.env): Surface {
   const v = source.APP_SURFACE?.trim();
+  // Never fall back to "all" (local development: no sign-in restrictions) on the API deployment.
+  if (v === "api") throw new Error("APP_SURFACE=api serves both surfaces: read the request's surface (currentSurface in @bms-carvolf/core), not the deployment's.");
   return v === "garage" || v === "console" ? v : "all";
+}
+
+/** Whether this deployment is CarVolf-API serving both surfaces (APP_SURFACE=api). */
+export function isApiDeployment(source: Record<string, string | undefined> = process.env): boolean {
+  return source.APP_SURFACE?.trim() === "api";
+}
+
+/**
+ * The request header that carries a request's surface inside CarVolf-API. Only the API app's proxy
+ * sets it, always overwriting whatever the client sent; route wrappers read it.
+ */
+export const SURFACE_HEADER = "x-carvolf-surface";
+
+/**
+ * The path prefixes the web apps forward /api/* under (garage: /garage/api/..., console:
+ * /console/api/...), so CarVolf-API knows whose request it is whatever the path below says.
+ */
+export const SURFACE_PREFIXES = { garage: "/garage", console: "/console" } as const;
+
+/**
+ * For CarVolf-API: which surface a request belongs to, and the path to serve.
+ *
+ *   /garage/api/...        garage  (the garage web app's forwarding); served as /api/...
+ *   /console/api/...       console (the console web app's forwarding); served as /api/...
+ *   /api/console/...       console (the console mobile API, called directly)
+ *   anything else          garage  (the garage mobile API, crons, health)
+ *
+ * A prefix always wins: /garage/api/console/v1 is a garage request, so the console API can't be
+ * reached through the garage web app's domain (the console handler answers it 404).
+ * On a single-surface deployment (garage, console, all) the surface is the deployment's and only the
+ * prefix is removed, so the web apps forward the same way to either kind of deployment.
+ */
+export function apiRequestRoute(path: string, source: Record<string, string | undefined> = process.env): { surface: Surface; path: string } {
+  const strip = (prefix: string) => (path === prefix || path.startsWith(`${prefix}/`) ? path.slice(prefix.length) || "/" : null);
+  const garage = strip(SURFACE_PREFIXES.garage);
+  const consolePath = strip(SURFACE_PREFIXES.console);
+  const inner = garage ?? consolePath ?? path;
+  if (!isApiDeployment(source)) return { surface: appSurface(source), path: inner };
+  if (garage !== null) return { surface: "garage", path: inner };
+  if (consolePath !== null) return { surface: "console", path: inner };
+  const console = inner === "/api/console" || inner.startsWith("/api/console/");
+  return { surface: console ? "console" : "garage", path: inner };
+}
+
+/** A surface header's value, or null if it isn't garage or console. */
+export function parseSurface(value: string | null | undefined): "garage" | "console" | null {
+  return value === "garage" || value === "console" ? value : null;
 }
 
 export const isConsolePath = (path: string) => path === "/admin" || path.startsWith("/admin/");

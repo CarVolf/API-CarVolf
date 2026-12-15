@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { ErrorEvent } from "@sentry/nextjs";
-import { scrubBreadcrumb, scrubEvent, scrubText, scrubUrl, sentryEnabled, sentryOrigin } from "@/server/observability/scrub";
-import { garageIdFromHeaders } from "@/server/observability/sentry";
+import { scrubBreadcrumb, scrubEvent, scrubText, scrubUrl, sentryEnabled, sentryOrigin } from "@bms-carvolf/core/server/observability/scrub";
+import { garageIdFromHeaders } from "@bms-carvolf/core/server/observability/sentry";
 
 describe("Sentry PII scrubbing", () => {
   it("strips credentials from URLs", () => {

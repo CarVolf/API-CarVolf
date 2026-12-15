@@ -7,11 +7,11 @@ import { UrlSelectFilter } from "@/components/data-table/url-select-filter";
 import { PageHeader } from "@/components/layout/page-header";
 import { StatCard } from "@/components/layout/stat-card";
 import { Card } from "@bms-carvolf/ui/card";
-import { inspectionStatus } from "@/config/status";
+import { inspectionStatus } from "@bms-carvolf/core/config/status";
 import { InspectionsTable } from "@/features/inspections/inspections-table";
-import { INSPECTION_SORT, INSPECTION_STATUSES, inspectionStats, listInspections } from "@/features/inspections/queries";
-import { parseListParams } from "@/lib/list-params";
-import { requireModule } from "@/server/auth/session";
+import { INSPECTION_SORT, INSPECTION_STATUSES, inspectionStats, listInspections } from "@bms-carvolf/core/features/inspections/queries";
+import { parseListParams } from "@bms-carvolf/core/lib/list-params";
+import { requireModule } from "@bms-carvolf/core/server/auth/session";
 
 export const metadata: Metadata = { title: "Inspections" };
 

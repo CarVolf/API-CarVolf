@@ -3,12 +3,12 @@ import { drizzle } from "drizzle-orm/node-postgres";
 import { eq } from "drizzle-orm";
 import { Pool } from "pg";
 import * as schema from "@bms-carvolf/database/schema";
-import { completedFilterQuery, parseCompletedFilters, type CompletedFilters } from "@/features/completed/schemas";
+import { completedFilterQuery, parseCompletedFilters, type CompletedFilters } from "@bms-carvolf/core/features/completed/schemas";
 
 const url = process.env.TEST_DATABASE_URL;
 
 const auth = vi.hoisted(() => ({ ctx: null as unknown, rights: new Set<string>() }));
-vi.mock("@/server/auth/session", () => {
+vi.mock("@bms-carvolf/core/server/auth/session", () => {
   class ForbiddenError extends Error {
     constructor(message = "You don't have permission to do that.") {
       super(message);
@@ -50,7 +50,7 @@ describe.skipIf(!url)("completed jobs (integration)", () => {
   let seq = 0;
   const jobs: Record<string, string> = {};
   const invoices: Record<string, string> = {};
-  let q: typeof import("@/features/completed/queries");
+  let q: typeof import("@bms-carvolf/core/features/completed/queries");
 
   async function customer(name: string) {
     const [c] = await db.insert(schema.customer).values({ garageId, code: `CU-${++seq}`, name, phone: `+9198290${String(10000 + seq)}` }).returning();
@@ -122,7 +122,7 @@ describe.skipIf(!url)("completed jobs (integration)", () => {
   const f = (extra: Partial<CompletedFilters> = {}): CompletedFilters => ({ year: 2026, ...extra });
 
   beforeAll(async () => {
-    q = await import("@/features/completed/queries");
+    q = await import("@bms-carvolf/core/features/completed/queries");
     await db.insert(schema.user).values({ id: userId, name: "Accountant", email: `${userId}@example.test` });
     const [g] = await db.insert(schema.garage).values({ code: `CMP${stamp}`, name: "Completed Test Garage" }).returning();
     garageId = g!.id;

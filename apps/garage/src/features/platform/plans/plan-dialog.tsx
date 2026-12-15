@@ -14,9 +14,9 @@ import { formatINR } from "@bms-carvolf/utils/format";
 import { FormField } from "@/components/forms/form-field";
 import { SelectInput } from "@/components/forms/fields";
 import { PresenceFor } from "@bms-carvolf/ui/presence-for";
-import { savePlanAction } from "./actions";
-import { ADDON_UNIT_LABELS, discountedYearlyInput, matchingYearlyDiscount, paiseToInput, planFormSchema, YEARLY_DISCOUNTS, type PlanInput } from "./schemas";
-import type { PlanRow } from "./queries";
+import { savePlanAction } from "@bms-carvolf/core/features/platform/plans/actions";
+import { ADDON_UNIT_LABELS, discountedYearlyInput, matchingYearlyDiscount, paiseToInput, planFormSchema, YEARLY_DISCOUNTS, type PlanInput } from "@bms-carvolf/core/features/platform/plans/schemas";
+import type { PlanRow } from "@bms-carvolf/core/features/platform/plans/queries";
 
 export type EditablePlan = Pick<
   PlanRow,

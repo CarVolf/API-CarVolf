@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { approveSchema, fieldDef, parseChangeStatus, rejectSchema, sameValue, validateRequestedValue } from "@/features/platform/approvals/schemas";
-import { currentMatchesFiled } from "@/features/platform/approvals/service";
+import { approveSchema, fieldDef, parseChangeStatus, rejectSchema, sameValue, validateRequestedValue } from "@bms-carvolf/core/features/platform/approvals/schemas";
+import { currentMatchesFiled } from "@bms-carvolf/core/features/platform/approvals/service";
 
 const STATE = "0190a3b4-0000-7000-8000-000000000001";
 const CITY = "0190a3b4-0000-7000-8000-000000000002";

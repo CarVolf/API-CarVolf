@@ -14,7 +14,7 @@ const url = process.env.TEST_DATABASE_URL;
  */
 
 const h = vi.hoisted(() => ({ ctx: null as unknown }));
-vi.mock("@/server/auth/session", () => {
+vi.mock("@bms-carvolf/core/server/auth/session", () => {
   class ForbiddenError extends Error {
     constructor(message = "You don't have permission to do that.") {
       super(message);
@@ -39,7 +39,7 @@ describe.skipIf(!url)("console settings (integration)", () => {
   const otherUser = `cs-admin-${stamp}`;
   const roleIds: string[] = [];
   let garageId = "";
-  let settings: typeof import("@/features/platform/console-settings/actions");
+  let settings: typeof import("@bms-carvolf/core/features/platform/console-settings/actions");
 
   const signIn = (role: "admin" | "super_admin") => {
     h.ctx = { user: { id: userId, name: "Console Tester", email: `${userId}@example.test` }, platform: { role, areas: ["admins"] }, garage: null, staff: null };
@@ -52,7 +52,7 @@ describe.skipIf(!url)("console settings (integration)", () => {
     ]);
     const [g] = await db.insert(schema.garage).values({ code: `CS${stamp.toUpperCase()}`, name: `ZZ Console ${stamp}` }).returning();
     garageId = g!.id;
-    settings = await import("@/features/platform/console-settings/actions");
+    settings = await import("@bms-carvolf/core/features/platform/console-settings/actions");
   });
 
   afterAll(async () => {
@@ -91,7 +91,7 @@ describe.skipIf(!url)("console settings (integration)", () => {
 
   it("document terms reach garages without their own; tax rates need exactly one default", async () => {
     signIn("super_admin");
-    const { getDocumentSettings } = await import("@/features/settings/settings-store");
+    const { getDocumentSettings } = await import("@bms-carvolf/core/features/settings/settings-store");
     try {
       const saved = await settings.saveDocumentDefaults({ estimateValidityDays: "21", gatePassOtpMinutes: "30", invoiceTerms: "Subject to Jaipur jurisdiction.", estimateTerms: "", footerLine: "" });
       expect(saved.ok).toBe(true);

@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { getTableConfig } from "drizzle-orm/pg-core";
-import { BACKUP_TABLES, backupPlan, schemaTables, sqlName } from "@/server/backup/tables";
+import { BACKUP_TABLES, backupPlan, schemaTables, sqlName } from "@bms-carvolf/core/server/backup/tables";
 
 /*
  * Garage backups must keep up with the schema (docs/architecture/garage-backup-and-caching.md).
- * A new table has to be classified in src/server/backup/tables.ts before this passes.
+ * A new table has to be classified in packages/core/src/server/backup/tables.ts before this passes.
  */
 
 describe("garage backup table registry", () => {
@@ -13,7 +13,7 @@ describe("garage backup table registry", () => {
   it("classifies every table in the schema, and only those", () => {
     const missing = [...tables.keys()].filter((t) => !(t in BACKUP_TABLES));
     const stale = Object.keys(BACKUP_TABLES).filter((t) => !tables.has(t));
-    expect(missing, "Add these tables to BACKUP_TABLES (restore, reference or skip) in src/server/backup/tables.ts").toEqual([]);
+    expect(missing, "Add these tables to BACKUP_TABLES (restore, reference or skip) in packages/core/src/server/backup/tables.ts").toEqual([]);
     expect(stale, "These BACKUP_TABLES entries are no longer in the schema").toEqual([]);
   });
 

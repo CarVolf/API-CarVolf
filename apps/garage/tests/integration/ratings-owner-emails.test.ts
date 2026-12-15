@@ -7,7 +7,7 @@ import * as schema from "@bms-carvolf/database/schema";
 const url = process.env.TEST_DATABASE_URL;
 
 // The rating page reads CarVolf's brand assets through "use cache", which needs a Next.js server.
-vi.mock("@/features/platform/branding/queries", () => ({ getBrandAssets: async () => ({}) }));
+vi.mock("@bms-carvolf/core/features/platform/branding/queries", () => ({ getBrandAssets: async () => ({}) }));
 
 /*
  * Customer ratings (link, mobile check, one rating per visit) and who CarVolf's owner emails
@@ -58,7 +58,7 @@ describe.skipIf(!url)("ratings and owner emails (integration)", () => {
   });
 
   it("makes one rating link per finished visit; the mobile's last 4 digits confirm the rating, once", async () => {
-    const { ratingLinkFor, saveRating, garageRatingStats } = await import("@/features/ratings/service");
+    const { ratingLinkFor, saveRating, garageRatingStats } = await import("@bms-carvolf/core/features/ratings/service");
     expect(await ratingLinkFor(garageId, openJobId)).toBeNull(); // still in service
 
     const first = await ratingLinkFor(garageId, jobId);
@@ -76,7 +76,7 @@ describe.skipIf(!url)("ratings and owner emails (integration)", () => {
   });
 
   it("closes a rating link after a day or 10 wrong mobile numbers; sharing again gives a new link (F-18)", async () => {
-    const { ratingLinkFor, ratingPage, saveRating, RATING_MAX_WRONG } = await import("@/features/ratings/service");
+    const { ratingLinkFor, ratingPage, saveRating, RATING_MAX_WRONG } = await import("@bms-carvolf/core/features/ratings/service");
     const tokenOf = (url: string) => new URL(url).pathname.split("/").pop()!;
     const rating = (phoneLast4: string) => ({ phoneLast4, serviceRating: 4, garageRating: 4, comment: null });
     const row = async () => (await db.select().from(schema.jobRating).where(eq(schema.jobRating.jobId, lateJobId)))[0]!;
@@ -120,7 +120,7 @@ describe.skipIf(!url)("ratings and owner emails (integration)", () => {
   });
 
   it("owner emails reach Garage Admins only; offers skip garages that unsubscribed", async () => {
-    const { ownerRecipients, MARKETING_KEY } = await import("@/features/platform/owner-emails/service");
+    const { ownerRecipients, MARKETING_KEY } = await import("@bms-carvolf/core/features/platform/owner-emails/service");
     const audience = { type: "garages" as const, garageIds: [garageId], statuses: [], planIds: [] };
     const people = await ownerRecipients(audience, { offer: true });
     expect(people.map((p) => p.name)).toEqual(["Owner One"]);
@@ -129,7 +129,7 @@ describe.skipIf(!url)("ratings and owner emails (integration)", () => {
     expect(await ownerRecipients(audience, { offer: true })).toHaveLength(0);
     expect(await ownerRecipients(audience, { offer: false })).toHaveLength(1); // updates still go
 
-    const { unsubscribeUrl, validUnsubscribe } = await import("@/server/email/unsubscribe");
+    const { unsubscribeUrl, validUnsubscribe } = await import("@bms-carvolf/core/server/email/unsubscribe");
     const u = new URL(unsubscribeUrl(garageId));
     expect(validUnsubscribe(garageId, u.searchParams.get("s")!)).toBe(true);
     expect(validUnsubscribe(garageId, "forged-signature-forged-signatur")).toBe(false);

@@ -3,12 +3,12 @@ import { Pagination } from "@/components/data-table/pagination";
 import { TableToolbar } from "@/components/data-table/table-toolbar";
 import { TabsRow } from "@/components/layout/tabs-row";
 import { Card } from "@bms-carvolf/ui/card";
-import { listPlanColumns, listPlanMatrix, listServiceCategories } from "@/features/platform/masters/service-queries";
+import { listPlanColumns, listPlanMatrix, listServiceCategories } from "@bms-carvolf/core/features/platform/masters/service-queries";
 import { PlanMatrix } from "@/features/platform/masters/service-ui";
 import { UrlComboboxFilter } from "@/features/platform/masters/ui-kit";
 import { PlansHeader } from "@/features/platform/plans/plans-nav";
-import { parseListParams } from "@/lib/list-params";
-import { requirePlatform } from "@/server/auth/session";
+import { parseListParams } from "@bms-carvolf/core/lib/list-params";
+import { requirePlatform } from "@bms-carvolf/core/server/auth/session";
 
 export const metadata: Metadata = { title: "Plan Services" };
 

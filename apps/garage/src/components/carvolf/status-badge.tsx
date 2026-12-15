@@ -3,8 +3,9 @@ import * as React from "react"
 import { Badge } from "@bms-carvolf/ui/badge"
 import { cn } from "@bms-carvolf/ui/utils"
 
-/** Ghost-UI status tones. The same status always uses the same tone across modules. */
-export type StatusTone = "success" | "warning" | "error" | "info" | "pending" | "neutral"
+import type { StatusTone } from "@bms-carvolf/core/config/status"
+
+export type { StatusTone }
 
 /** Subtle background + readable text for a tone (badges, chips, pills of status). */
 export const statusToneClass: Record<StatusTone, string> = {

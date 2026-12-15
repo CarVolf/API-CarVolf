@@ -9,7 +9,7 @@ import * as schema from "@bms-carvolf/database/schema";
 const url = process.env.TEST_DATABASE_URL;
 
 const auth = vi.hoisted(() => ({ ctx: null as unknown }));
-vi.mock("@/server/auth/session", () => {
+vi.mock("@bms-carvolf/core/server/auth/session", () => {
   class ForbiddenError extends Error {}
   const check = async (module: string, right: string) => {
     const c = auth.ctx as { access: { permissions: Record<string, string[]> } };
@@ -81,13 +81,13 @@ describe.skipIf(!url)("part in (integration)", () => {
 
   it("needs the inventory Edit right", async () => {
     auth.ctx = ctx(["view"]);
-    const { recordPartIn } = await import("@/features/inventory/part-in/actions");
+    const { recordPartIn } = await import("@bms-carvolf/core/features/inventory/part-in/actions");
     expect((await recordPartIn({ lines: [{ partId: oilId, quantity: "1" }] })).ok).toBe(false);
   });
 
   it("adds stock for each line, linked to the supplier and bill, and lists it", async () => {
     auth.ctx = ctx(["view", "edit"]);
-    const { recordPartIn } = await import("@/features/inventory/part-in/actions");
+    const { recordPartIn } = await import("@bms-carvolf/core/features/inventory/part-in/actions");
     const r = await recordPartIn({
       supplierId,
       billNo: "1042",
@@ -101,7 +101,7 @@ describe.skipIf(!url)("part in (integration)", () => {
     const [lvl] = await db.select().from(schema.stockLevel).where(and(eq(schema.stockLevel.partId, oilId), eq(schema.stockLevel.branchId, branchId)));
     expect(Number(lvl!.onHand)).toBe(4.5);
 
-    const { listPartIn } = await import("@/features/inventory/part-in/queries");
+    const { listPartIn } = await import("@bms-carvolf/core/features/inventory/part-in/queries");
     const { rows, total } = await listPartIn({ page: 1, size: 25 }, {});
     expect(total).toBe(2);
     const oil = rows.find((x) => x.partId === oilId)!;
@@ -113,7 +113,7 @@ describe.skipIf(!url)("part in (integration)", () => {
 
   it("refuses another garage's supplier and nonsense quantities", async () => {
     auth.ctx = ctx(["view", "edit"]);
-    const { recordPartIn } = await import("@/features/inventory/part-in/actions");
+    const { recordPartIn } = await import("@bms-carvolf/core/features/inventory/part-in/actions");
     const foreign = await recordPartIn({ supplierId: otherSupplierId, lines: [{ partId: oilId, quantity: "1" }] });
     expect(foreign.ok).toBe(false);
     if (!foreign.ok) expect(foreign.fieldErrors?.supplierId?.[0]).toMatch(/no longer exists/);
