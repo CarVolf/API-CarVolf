@@ -14,9 +14,9 @@ moved here from `apps/garage/vercel.json`.
 
 ## Set up (a person does this; never Claude)
 
-1. Create the project in team `xcarvolf`: name `api-carvolf`, the **`XCarVolf/API-CarVolf`**
-   repository (named `CarVolf-API` until 15 Dec 2026; used for this project only, local remote `api`;
-   the web projects stay on `XCarVolf/BMS-CarVolf`), root directory `apps/carvolf-api`, "Include files outside the root directory" **on** (pnpm installs
+1. Create the project in team `xcarvolf`: name `api-carvolf`, the **`CarVolf-BMS/API-CarVolf`**
+   repository (named `XCarVolf/CarVolf-API` until 15 Dec 2026, then moved to the `CarVolf-BMS` organization; used for this project only, local remote `api`;
+   the web projects stay on `CarVolf-BMS/BMS-CarVolf`), root directory `apps/carvolf-api`, "Include files outside the root directory" **on** (pnpm installs
    the whole workspace). Framework Next.js; install and build commands auto-detected.
 2. Environment variables (Production). Several are **copies**, not new values: sessions and mobile
    tokens already issued are signed with them.
