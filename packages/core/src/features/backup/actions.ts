@@ -2,7 +2,7 @@
 
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { and, eq } from "drizzle-orm";
+import { and, desc, eq, isNotNull } from "drizzle-orm";
 import { z } from "zod";
 import { garageBackup, garageBackupConnection, garageSetting } from "@bms-carvolf/database/schema";
 import { appOrigin, backupsEnabled, googleDriveEnabled } from "../../env";
@@ -19,7 +19,7 @@ import { BackupFileError } from "../../server/backup/format";
 import { authUrl, DriveError, downloadFile, fileInfo, listFiles, makeState, revoke } from "../../server/backup/google-drive";
 import { restoreMissingPhotos, type PhotoRestoreResult } from "../../server/backup/photos";
 import { openBackupFor, previewRestore, restoreBackup, RestoreError, type RestorePreview, type RestoreResult } from "../../server/backup/restore";
-import { BACKUP_SETTING_KEY, driveSession, FREQUENCIES, runBackup, type Frequency, type RunResult } from "../../server/backup/service";
+import { BACKUP_SETTING_KEY, backupFileName, driveSession, FREQUENCIES, runBackup, type Frequency, type RunResult } from "../../server/backup/service";
 import { createBackup } from "../../server/backup/create";
 import { DRIVE_STATE_COOKIE } from "./constants";
 
@@ -234,4 +234,24 @@ export async function restorePhotosFromDrive(): Promise<ActionResult<PhotoRestor
     if (p) return p;
     throw err;
   }
+}
+
+export type LocalCopyTarget = { id: string; fileName: string; createdAt: string; garageCode: string };
+
+/**
+ * Settings → Backups → This Computer: the newest backup kept on CarVolf, for the browser to save
+ * into the folder the garage picked. Needs settings:export (the same right as Download); never in
+ * support mode. Read-only: the file itself comes from api/backup/[id]/download, which logs it.
+ */
+export async function latestBackupForLocalCopy(): Promise<ActionResult<LocalCopyTarget | null>> {
+  const ctx = await guard("export");
+  if (failed(ctx)) return ctx;
+  const [row] = await db
+    .select({ id: garageBackup.id, createdAt: garageBackup.createdAt })
+    .from(garageBackup)
+    .where(and(eq(garageBackup.garageId, ctx.garage.id), eq(garageBackup.status, "ready"), isNotNull(garageBackup.data)))
+    .orderBy(desc(garageBackup.createdAt))
+    .limit(1);
+  if (!row) return { ok: true, data: null };
+  return { ok: true, data: { id: row.id, fileName: backupFileName(ctx.garage.code, row.createdAt), createdAt: row.createdAt.toISOString(), garageCode: ctx.garage.code } };
 }

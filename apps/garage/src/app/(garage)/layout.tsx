@@ -9,6 +9,9 @@ import { buildNav } from "@bms-carvolf/config/navigation";
 import { navModules } from "@bms-carvolf/authorization/access";
 import { requireGarage } from "@bms-carvolf/core/server/auth/session";
 import { SupportBanner } from "@/features/platform/support/support-ui";
+import { LocalBackupAutoSave } from "@/features/backup/local-backup";
+import { can } from "@bms-carvolf/authorization/access";
+import { backupsEnabled } from "@bms-carvolf/core/env";
 
 // The session is read at request time, so it streams in behind Suspense (Cache Components).
 export default function GarageLayout({ children }: LayoutProps<"/">) {
@@ -39,6 +42,8 @@ async function GarageShell({ children }: { children: React.ReactNode }) {
       notifications={<NotificationsBell tone="sidebar" />}
       banner={ctx.support ? <SupportBanner garageName={ctx.garage.name} expiresAt={ctx.supportGrant?.expiresAt ?? null} /> : undefined}
     >
+      {/* Saves the newest backup to the folder this computer chose (Settings → Backups → This Computer). */}
+      {backupsEnabled() && !ctx.support && can(ctx.access, "settings", "export") && <LocalBackupAutoSave garageId={ctx.garage.id} />}
       {children}
     </AppShell>
   );

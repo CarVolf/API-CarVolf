@@ -103,6 +103,7 @@ export default async function SettingsPage({ searchParams }: PageProps<"/setting
         <BackupsPanel
           data={backups}
           notice={typeof sp.drive === "string" && sp.drive in DRIVE_RESULTS ? DRIVE_RESULTS[sp.drive as keyof typeof DRIVE_RESULTS] : null}
+          garageId={ctx.garage.id}
           garageCode={ctx.garage.code}
           canChange={!ctx.support}
           canDownload={!ctx.support && can(ctx.access, "settings", "export")}

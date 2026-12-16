@@ -15,3 +15,12 @@ export const DRIVE_RESULTS = {
   failed: { ok: false, message: "Google Drive wasn't connected. Try again." },
 } as const;
 export type DriveResult = keyof typeof DRIVE_RESULTS;
+
+/** This Computer: how many of the garage's backup files the chosen folder keeps. */
+export const KEEP_LOCAL = 7;
+
+/** This garage's backup files among a folder's file names, newest first (the names sort by date). */
+export function ownBackupFiles(names: string[], garageCode: string): string[] {
+  const prefix = `carvolf-${garageCode.replace(/[^A-Za-z0-9_-]/g, "-")}-`;
+  return names.filter((n) => n.startsWith(prefix) && n.endsWith(".cvbak")).sort().reverse();
+}
