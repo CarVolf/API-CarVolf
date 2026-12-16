@@ -9,11 +9,11 @@ import { Switch } from "@bms-carvolf/ui/switch";
 import { saveInventorySettings } from "@bms-carvolf/core/features/settings/actions";
 
 /**
- * Track Inventory, on the left of the Parts Catalogue filter row. Shown only to people who
+ * Track Inventory, in Settings → Sync With CarVolf. Shown only to people who
  * may change garage settings (Settings S); each change is confirmed first, because it re-syncs
  * open job cards (features/settings/stock-tracking.ts).
  */
-export function StockTrackingSwitch({ trackQuantity }: { trackQuantity: boolean }) {
+export function TrackInventorySwitch({ trackQuantity }: { trackQuantity: boolean }) {
   const router = useRouter();
   // The asked-for state stays set while the dialog animates out, so its text doesn't flip.
   const [next, setNext] = useState(!trackQuantity);
@@ -35,13 +35,14 @@ export function StockTrackingSwitch({ trackQuantity }: { trackQuantity: boolean 
 
   return (
     <>
-      <label className="flex h-10 shrink-0 self-center items-center gap-2 rounded-lg border border-border bg-card px-3 text-sm font-medium whitespace-nowrap text-foreground">
-        Track Inventory
-        <Switch checked={trackQuantity} onCheckedChange={(v) => {
-            setNext(v);
-            setOpen(true);
-          }} aria-label={`Track Inventory: ${trackQuantity ? "on" : "off"}`} />
-      </label>
+      <Switch
+        checked={trackQuantity}
+        onCheckedChange={(v) => {
+          setNext(v);
+          setOpen(true);
+        }}
+        aria-label={`Track Inventory: ${trackQuantity ? "on" : "off"}`}
+      />
       <Dialog open={open} onOpenChange={(o) => !o && !pending && setOpen(false)}>
         <DialogContent>
           <DialogHeader>
