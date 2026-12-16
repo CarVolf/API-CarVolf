@@ -8,7 +8,7 @@ const url = process.env.TEST_DATABASE_URL;
 
 // The console guard and cache tags: the test decides who is signed in.
 const h = vi.hoisted(() => ({ ctx: null as unknown, tags: [] as string[] }));
-vi.mock("@/server/auth/session", () => {
+vi.mock("@bms-carvolf/core/server/auth/session", () => {
   class ForbiddenError extends Error {
     constructor(message = "You don't have permission to do that.") {
       super(message);
@@ -41,13 +41,13 @@ describe.skipIf(!url)("platform masters (integration)", () => {
   const T = (s: string) => `ZZ ${s} ${stamp}`; // test-owned names, easy to clean up
   const created = { garages: [] as string[], plans: [] as string[] };
 
-  let vehicles: typeof import("@/features/platform/masters/vehicle-actions");
-  let services: typeof import("@/features/platform/masters/service-actions");
-  let locations: typeof import("@/features/platform/masters/location-actions");
-  let parts: typeof import("@/features/platform/masters/parts-actions");
+  let vehicles: typeof import("@bms-carvolf/core/features/platform/masters/vehicle-actions");
+  let services: typeof import("@bms-carvolf/core/features/platform/masters/service-actions");
+  let locations: typeof import("@bms-carvolf/core/features/platform/masters/location-actions");
+  let parts: typeof import("@bms-carvolf/core/features/platform/masters/parts-actions");
 
-  const signIn = (areas = ALL_MASTERS) => {
-    h.ctx = { user: { id: userId, name: "Test Console Admin", email: `${userId}@example.test` }, platform: { role: "admin", areas }, garage: null, staff: null };
+  const signIn = (areas = ALL_MASTERS, role: "admin" | "super_admin" = "admin") => {
+    h.ctx = { user: { id: userId, name: "Test Console Admin", email: `${userId}@example.test` }, platform: { role, areas }, garage: null, staff: null };
   };
 
   async function newGarage(label: string) {
@@ -58,10 +58,10 @@ describe.skipIf(!url)("platform masters (integration)", () => {
 
   beforeAll(async () => {
     await db.insert(schema.user).values({ id: userId, name: "Test Console Admin", email: `${userId}@example.test` });
-    vehicles = await import("@/features/platform/masters/vehicle-actions");
-    services = await import("@/features/platform/masters/service-actions");
-    locations = await import("@/features/platform/masters/location-actions");
-    parts = await import("@/features/platform/masters/parts-actions");
+    vehicles = await import("@bms-carvolf/core/features/platform/masters/vehicle-actions");
+    services = await import("@bms-carvolf/core/features/platform/masters/service-actions");
+    locations = await import("@bms-carvolf/core/features/platform/masters/location-actions");
+    parts = await import("@bms-carvolf/core/features/platform/masters/parts-actions");
   });
 
   afterAll(async () => {
@@ -147,14 +147,14 @@ describe.skipIf(!url)("platform masters (integration)", () => {
       .from(schema.vehicleVariant)
       .where(and(eq(schema.vehicleVariant.modelId, model!.id), eq(schema.vehicleVariant.fuel, "petrol")));
 
-    const blockedMake = await vehicles.deleteMake(make!.id);
-    expect(blockedMake.ok).toBe(false);
-    if (!blockedMake.ok) expect(blockedMake.message).toMatch(/Set it to Inactive/);
-
-    // A garage vehicle linked to the variant keeps it alive.
+    // A garage vehicle linked to a variant keeps the variant, its model and its make alive.
     const garageId = await newGarage("Masters Garage");
     const [c] = await db.insert(schema.customer).values({ garageId, code: "CU-0001", name: "Ravi Sharma", phone: "+919829012345" }).returning();
     await db.insert(schema.vehicle).values({ garageId, customerId: c!.id, variantId: variant!.id, make: "Test", model: "Swift", registrationNo: "RJ-14-CB-7781", registrationKey: `RJ14CB${stamp}`, qrToken: `qr-pm-${stamp}` });
+    const blockedMake = await vehicles.deleteMake(make!.id);
+    expect(blockedMake).toMatchObject({ ok: false, message: expect.stringMatching(/1 vehicle across garages use its models\. Set it to Inactive/) });
+    const blockedModel = await vehicles.deleteModel(model!.id);
+    expect(blockedModel).toMatchObject({ ok: false, message: expect.stringMatching(/1 vehicle across garages use its variants/) });
     const blockedVariant = await vehicles.deleteVariant(variant!.id);
     expect(blockedVariant.ok).toBe(false);
     if (!blockedVariant.ok) expect(blockedVariant.message).toMatch(/1 vehicle across garages/);
@@ -166,6 +166,18 @@ describe.skipIf(!url)("platform masters (integration)", () => {
     expect((await vehicles.deleteVariant(cng!.id)).ok).toBe(true);
     const deleted = await db.select().from(schema.activityLog).where(and(eq(schema.activityLog.entityId, cng!.id), eq(schema.activityLog.action, "delete")));
     expect(deleted).toHaveLength(1);
+
+    // Nothing in a garage uses this make: it goes with its models and variants, in one audited delete.
+    const [spare] = await db.insert(schema.vehicleMake).values({ name: T("Spare Motors"), segment: "mass_market" }).returning();
+    const [m1] = await db.insert(schema.vehicleModel).values({ makeId: spare!.id, name: "Alto" }).returning();
+    await db.insert(schema.vehicleModel).values({ makeId: spare!.id, name: "Celerio" });
+    await db.insert(schema.vehicleVariant).values([{ modelId: m1!.id, name: "LXi", fuel: "petrol", transmission: "manual" }, { modelId: m1!.id, name: "VXi", fuel: "petrol", transmission: "manual" }]);
+    const gone = await vehicles.deleteMake(spare!.id);
+    expect(gone).toMatchObject({ ok: true, message: `Deleted ${T("Spare Motors")} with 2 models and 2 variants.` });
+    expect(await db.select().from(schema.vehicleModel).where(eq(schema.vehicleModel.makeId, spare!.id))).toHaveLength(0);
+    expect(await db.select().from(schema.vehicleVariant).where(eq(schema.vehicleVariant.modelId, m1!.id))).toHaveLength(0);
+    const [audit] = await db.select().from(schema.activityLog).where(and(eq(schema.activityLog.entityId, spare!.id), eq(schema.activityLog.action, "delete")));
+    expect(audit!.summary).toBe(`Deleted manufacturer ${T("Spare Motors")} with 2 models and 2 variants`);
   });
 
   it("appends new categories and reorders them with up/down", async () => {
@@ -205,11 +217,71 @@ describe.skipIf(!url)("platform masters (integration)", () => {
 
     const [p] = await db.insert(schema.plan).values({ code: `pm-${stamp}`, name: T("Plan") }).returning();
     created.plans.push(p!.id);
+    // Plans → Plan Services: Super Admin with the Plans area only.
+    expect((await services.setPlanService(svc!.id, p!.id, true)).ok).toBe(false);
+    signIn([...ALL_MASTERS, "plans"], "super_admin");
+    // A second active service, in its own category so the other tests' counts stay put.
+    const beta = await services.saveServiceCategory(null, { name: T("Beta") });
+    expect(beta.ok).toBe(true);
+    expect((await services.saveService(null, { categoryId: beta.ok ? beta.data.id : "", name: T("Wheel Balancing"), description: "", sacCode: "9987", price: "399", minutes: "30", taxRate: "1800", status: "active" })).ok).toBe(true);
+    const listed = async () => (await db.select({ id: schema.planService.serviceId }).from(schema.planService).where(eq(schema.planService.planId, p!.id))).map((r) => r.id);
+    const activeCount = (await db.select({ id: schema.serviceMaster.id }).from(schema.serviceMaster).where(eq(schema.serviceMaster.status, "active"))).length;
+
+    // A new plan has no list: it offers every active service, so ticking one changes nothing.
     expect((await services.setPlanService(svc!.id, p!.id, true)).ok).toBe(true);
+    expect(await listed()).toHaveLength(0);
+    // Unticking one gives the plan its own list: every active service except that one.
+    expect(await services.setPlanService(svc!.id, p!.id, false)).toMatchObject({ ok: true });
+    expect((await listed()).length).toBe(activeCount - 1);
+    expect(await listed()).not.toContain(svc!.id);
+    expect((await services.setPlanService(svc!.id, p!.id, true)).ok).toBe(true);
+    expect(await listed()).toContain(svc!.id);
     expect((await services.setPlanService(svc!.id, p!.id, true)).ok).toBe(true); // idempotent
-    expect(await db.select().from(schema.planService).where(eq(schema.planService.planId, p!.id))).toHaveLength(1);
-    expect((await services.setPlanService(svc!.id, p!.id, false)).ok).toBe(true);
-    expect(await db.select().from(schema.planService).where(eq(schema.planService.planId, p!.id))).toHaveLength(0);
+    expect((await listed()).length).toBe(activeCount);
+    // Back to following Service Master.
+    expect(await services.offerAllServicesOnPlan(p!.id)).toMatchObject({ ok: true });
+    expect(await listed()).toHaveLength(0);
+    // The last service on a list can't go: an empty list would mean every service again.
+    await db.insert(schema.planService).values({ planId: p!.id, serviceId: svc!.id });
+    expect(await services.setPlanService(svc!.id, p!.id, false)).toMatchObject({ ok: false, message: expect.stringMatching(/only service/) });
+    expect(await listed()).toEqual([svc!.id]);
+    signIn();
+  });
+
+  it("ticks or clears a column of the plan matrix at once", async () => {
+    const [p] = await db.insert(schema.plan).values({ code: `pmb-${stamp}`, name: T("Bulk Plan") }).returning();
+    created.plans.push(p!.id);
+    const [brake] = await db.select().from(schema.serviceMaster).where(eq(schema.serviceMaster.name, T("Brake Pads Front")));
+    const [wheel] = await db.select().from(schema.serviceMaster).where(eq(schema.serviceMaster.name, T("Wheel Balancing")));
+    const both = [brake!.id, wheel!.id];
+    const listed = async () => (await db.select({ id: schema.planService.serviceId }).from(schema.planService).where(eq(schema.planService.planId, p!.id))).map((r) => r.id);
+
+    // Super Admin with the Plans area only.
+    signIn([...ALL_MASTERS, "plans"]);
+    expect((await services.setPlanServices({ planId: p!.id, serviceIds: both, enabled: false })).ok).toBe(false);
+    signIn([...ALL_MASTERS, "plans"], "super_admin");
+    // A third active service, so clearing the first two leaves the plan something.
+    expect((await services.saveService(null, { categoryId: wheel!.categoryId, name: T("Tyre Rotation"), description: "", sacCode: "9987", price: "599", minutes: "45", taxRate: "1800", status: "active" })).ok).toBe(true);
+
+    // No list yet: ticking changes nothing, clearing gives the plan every other active service.
+    const activeCount = (await db.select({ id: schema.serviceMaster.id }).from(schema.serviceMaster).where(eq(schema.serviceMaster.status, "active"))).length;
+    expect(await services.setPlanServices({ planId: p!.id, serviceIds: both, enabled: true })).toMatchObject({ ok: true, data: { changed: 0 } });
+    expect(await listed()).toHaveLength(0);
+    expect(await services.setPlanServices({ planId: p!.id, serviceIds: both, enabled: false })).toMatchObject({ ok: true, data: { changed: 2 } });
+    expect((await listed()).length).toBe(activeCount - 2);
+    expect(await listed()).not.toContain(brake!.id);
+
+    // Ticking adds them back; repeating it is a no-op.
+    expect(await services.setPlanServices({ planId: p!.id, serviceIds: both, enabled: true })).toMatchObject({ ok: true, data: { changed: 2 } });
+    expect((await listed()).length).toBe(activeCount);
+    expect(await services.setPlanServices({ planId: p!.id, serviceIds: both, enabled: true })).toMatchObject({ ok: true, data: { changed: 0 } });
+
+    // Clearing every service on the list is refused: an empty list would mean every service again.
+    await db.delete(schema.planService).where(eq(schema.planService.planId, p!.id));
+    await db.insert(schema.planService).values(both.map((serviceId) => ({ planId: p!.id, serviceId })));
+    expect(await services.setPlanServices({ planId: p!.id, serviceIds: both, enabled: false })).toMatchObject({ ok: false, message: expect.stringMatching(/no services/) });
+    expect((await listed()).sort()).toEqual([...both].sort());
+    signIn();
   });
 
   it("bulk reset writes only the selected garages and logs one entry per garage", async () => {
@@ -241,7 +313,7 @@ describe.skipIf(!url)("platform masters (integration)", () => {
     expect(ra!.minutes).toBe(90);
 
     // The read-only overrides view: C still differs, A and B match the master now.
-    const q = await import("@/features/platform/masters/service-queries");
+    const q = await import("@bms-carvolf/core/features/platform/masters/service-queries");
     const list = { page: 1, size: 25 } as const;
     const detail = await q.getService(svc!.id);
     expect(detail).toMatchObject({ garages: 3, overrides: 1 });
@@ -257,6 +329,47 @@ describe.skipIf(!url)("platform masters (integration)", () => {
     const del = await services.deleteService(svc!.id);
     expect(del.ok).toBe(false);
     expect((await services.resetGarageOverrides({ serviceId: svc!.id, garageIds: [], fields: ["price"] })).ok).toBe(false);
+  });
+
+  it("orders services by drag, switches a category on and off, and scopes the catalogue to a garage", async () => {
+    signIn();
+    const [cat] = await db.select().from(schema.serviceCategory).where(eq(schema.serviceCategory.name, T("Alpha")));
+    const base = { categoryId: cat!.id, description: "", sacCode: "9987", price: "500", minutes: "30", taxRate: "1800", status: "active" as const };
+    expect((await services.saveService(null, { ...base, name: T("Wheel Alignment") })).ok).toBe(true);
+    expect((await services.saveService(null, { ...base, name: T("AC Gas Top-Up") })).ok).toBe(true);
+    const order = async () =>
+      (await db.select({ name: schema.serviceMaster.name, sortOrder: schema.serviceMaster.sortOrder }).from(schema.serviceMaster).where(eq(schema.serviceMaster.categoryId, cat!.id)))
+        .sort((x, y) => x.sortOrder - y.sortOrder)
+        .map((x) => x.name);
+    // New services go to the end, in the order they were added.
+    expect(await order()).toEqual([T("Brake Pads Front"), T("Wheel Alignment"), T("AC Gas Top-Up")]);
+
+    const [ac] = await db.select().from(schema.serviceMaster).where(eq(schema.serviceMaster.name, T("AC Gas Top-Up")));
+    expect((await services.moveService(ac!.id, 0)).ok).toBe(true);
+    expect(await order()).toEqual([T("AC Gas Top-Up"), T("Brake Pads Front"), T("Wheel Alignment")]);
+    expect((await services.moveService(ac!.id, 99)).ok).toBe(true); // past the end: last
+    expect(await order()).toEqual([T("Brake Pads Front"), T("Wheel Alignment"), T("AC Gas Top-Up")]);
+
+    const q = await import("@bms-carvolf/core/features/platform/masters/service-queries");
+    const alpha = async () => (await q.listServiceCategories()).find((c) => c.id === cat!.id)!;
+
+    // Garage scope: the garage's own price and time beside the master; pending garages aren't onboarded.
+    const [c] = await db.select({ id: schema.garage.id }).from(schema.garage).where(eq(schema.garage.name, T("Reset C")));
+    await db.update(schema.garage).set({ status: "active" }).where(eq(schema.garage.id, c!.id));
+    const rows = await q.listCatalogue({ categoryId: cat!.id }, { garageId: c!.id });
+    expect(rows.map((r) => r.name)).toEqual([T("Brake Pads Front"), T("Wheel Alignment"), T("AC Gas Top-Up")]);
+    expect(rows[0]).toMatchObject({ defaultPrice: 149950, garagePrice: 2100_00, garageMinutes: 60 });
+    expect(rows[1]).toMatchObject({ garagePrice: null }); // not offered there
+    expect(await q.serviceScopeSummary({ garageId: c!.id })).toMatchObject({ garageCount: 1, customised: 1, garage: { value: c!.id, code: expect.any(String) } });
+    const searched = await q.listCatalogue({ q: `wheel alignment ${stamp}` }, {});
+    expect(searched.map((r) => r.name)).toEqual([T("Wheel Alignment")]);
+
+    // The category switch syncs garages too, so the customised copy goes back to the master price.
+    expect(await services.setCategoryActive(cat!.id, false)).toMatchObject({ ok: true });
+    expect(await alpha()).toMatchObject({ services: 3, active: 0 });
+    expect(await services.setCategoryActive(cat!.id, true)).toMatchObject({ ok: true });
+    expect(await alpha()).toMatchObject({ services: 3, active: 3 });
+    expect((await q.listCatalogue({ categoryId: cat!.id }, { garageId: c!.id }))[0]).toMatchObject({ garagePrice: 149950 });
   });
 
   it("validates states and cities, keeps them unique and protects ones in use", async () => {
@@ -281,16 +394,144 @@ describe.skipIf(!url)("platform masters (integration)", () => {
     expect((await locations.saveCity(null, { stateId, name: "TESTPUR" })).ok).toBe(false);
     const cityId = city.ok ? city.data.id : "";
 
-    expect((await locations.deleteState(stateId)).ok).toBe(false); // has a city
+    // A customer in one of its cities keeps the city and the state.
     const garageId = await newGarage("Location Garage");
-    await db.insert(schema.customer).values({ garageId, code: "CU-0002", name: "Neha Joshi", phone: "+919829000002", cityId, stateId });
+    await db.insert(schema.customer).values({ garageId, code: "CU-0002", name: "Neha Joshi", phone: "+919829000002", cityId });
     const usedCity = await locations.deleteCity(cityId);
     expect(usedCity.ok).toBe(false);
     if (!usedCity.ok) expect(usedCity.message).toMatch(/customers use it/);
+    expect(await locations.deleteState(stateId)).toMatchObject({ ok: false, message: expect.stringMatching(/use it or its cities/) });
 
+    // Once nothing uses them, the state goes with its cities.
     await db.delete(schema.customer).where(eq(schema.customer.garageId, garageId));
-    expect((await locations.deleteCity(cityId)).ok).toBe(true);
-    expect((await locations.deleteState(stateId)).ok).toBe(true);
+    expect((await locations.saveCity(null, { stateId, name: "Second Testpur" })).ok).toBe(true);
+    expect(await locations.deleteState(stateId)).toMatchObject({ ok: true, message: `Deleted ${T("Pradesh")} with 2 cities.` });
+    expect(await db.select().from(schema.city).where(eq(schema.city.stateId, stateId))).toHaveLength(0);
+  });
+
+  it("keeps every garage's copy in line with Service Master and its plans", async () => {
+    signIn([...ALL_MASTERS, "plans"], "super_admin");
+    const garageA = await newGarage("Sync A");
+    const garageB = await newGarage("Sync B");
+    const [p] = await db.insert(schema.plan).values({ code: `sync-${stamp}`, name: T("Sync Plan") }).returning();
+    created.plans.push(p!.id);
+    const now = new Date();
+    await db.insert(schema.garageSubscription).values([garageA, garageB].map((garageId) => ({ garageId, planId: p!.id, status: "active" as const, currentPeriodStart: now, currentPeriodEnd: new Date(now.getTime() + 864e5) })));
+    const gamma = await services.saveServiceCategory(null, { name: T("Gamma") });
+    const base = { categoryId: gamma.ok ? gamma.data.id : "", description: "", sacCode: "9987", price: "500", minutes: "60", taxRate: "1800", status: "active" as const };
+
+    // New active service: both garages on the plan (no service list = everything) get it.
+    const made = await services.saveService(null, { ...base, name: T("Nitrogen Fill") });
+    const sid = made.ok ? made.data.id : "";
+    const copies = async () => Object.fromEntries((await db.select().from(schema.garageService).where(eq(schema.garageService.serviceMasterId, sid))).map((c) => [c.garageId, c]));
+    expect(Object.keys(await copies()).sort()).toEqual([garageA, garageB].sort());
+
+    // A copy left out of step (older data) follows the next master edit like the rest.
+    await db.update(schema.garageService).set({ price: 450_00, name: "Old name" }).where(and(eq(schema.garageService.serviceMasterId, sid), eq(schema.garageService.garageId, garageB)));
+    expect((await services.saveService(sid, { ...base, name: T("Nitrogen Tyre Fill"), price: "600", minutes: "45" })).ok).toBe(true);
+    let by = await copies();
+    for (const g of [garageA, garageB]) expect(by[g]).toMatchObject({ name: T("Nitrogen Tyre Fill"), price: 600_00, minutes: 45, isActive: true });
+
+    // Inactive in the master: hidden in every garage; active again: back, with no duplicates.
+    expect((await services.saveService(sid, { ...base, name: T("Nitrogen Tyre Fill"), price: "600", minutes: "45", status: "inactive" })).ok).toBe(true);
+    by = await copies();
+    expect([by[garageA]!.isActive, by[garageB]!.isActive]).toEqual([false, false]);
+    expect((await services.saveService(sid, { ...base, name: T("Nitrogen Tyre Fill"), price: "600", minutes: "45" })).ok).toBe(true);
+    by = await copies();
+    expect(Object.keys(by)).toHaveLength(2);
+    expect([by[garageA]!.isActive, by[garageB]!.isActive]).toEqual([true, true]);
+
+    // Taken off the plan: hidden for its garages; offered again: back.
+    expect((await services.setPlanService(sid, p!.id, false)).ok).toBe(true);
+    by = await copies();
+    expect([by[garageA]!.isActive, by[garageB]!.isActive]).toEqual([false, false]);
+    expect((await services.offerAllServicesOnPlan(p!.id)).ok).toBe(true);
+    expect((await copies())[garageA]!.isActive).toBe(true);
+
+    // A category rename and the category switch reach every garage on save.
+    const gammaId = gamma.ok ? gamma.data.id : "";
+    expect((await services.saveServiceCategory(gammaId, { name: T("Gamma Care") })).ok).toBe(true);
+    by = await copies();
+    expect([by[garageA]!.category, by[garageB]!.category]).toEqual([T("Gamma Care"), T("Gamma Care")]);
+    expect((await services.setCategoryActive(gammaId, false)).ok).toBe(true);
+    by = await copies();
+    expect([by[garageA]!.isActive, by[garageB]!.isActive]).toEqual([false, false]);
+    expect((await services.setCategoryActive(gammaId, true)).ok).toBe(true);
+    by = await copies();
+    expect([by[garageA]!.isActive, by[garageB]!.isActive]).toEqual([true, true]);
+
+    // A garage moved to a plan that doesn't offer the service loses it; the other garage keeps it.
+    const other = await services.saveService(null, { ...base, name: T("Wheel Wash") });
+    const [narrow] = await db.insert(schema.plan).values({ code: `sync2-${stamp}`, name: T("Sync Narrow") }).returning();
+    created.plans.push(narrow!.id);
+    await db.insert(schema.planService).values({ planId: narrow!.id, serviceId: other.ok ? other.data.id : "" });
+    const subs = await import("@bms-carvolf/core/features/platform/subscriptions");
+    await db.transaction((tx) => subs.changePlan(tx, { kind: "platform", ctx: h.ctx as never }, garageA, narrow!.id, "monthly"));
+    by = await copies();
+    expect([by[garageA]!.isActive, by[garageB]!.isActive]).toEqual([false, true]);
+  });
+
+  it("Facility Master: Super Admin only; renames and deletes carry into branches", async () => {
+    const fac = await import("@bms-carvolf/core/features/platform/masters/facility-actions");
+    const garageId = await newGarage("Facility Garage");
+    const name = T("Valet Desk");
+
+    signIn();
+    expect((await fac.saveFacility(null, { name })).ok).toBe(false); // an Admin can't
+
+    signIn(ALL_MASTERS, "super_admin");
+    const made = await fac.saveFacility(null, { name });
+    if (!made.ok) throw new Error(made.message);
+    expect((await fac.saveFacility(null, { name: name.toUpperCase() })).ok).toBe(false); // duplicate, any case
+
+    const [br] = await db.insert(schema.branch).values({ garageId, code: "FAC", name: "Main", details: { facilities: ["Car Wash", name] } }).returning();
+    const facilitiesOf = async () => ((await db.select({ d: schema.branch.details }).from(schema.branch).where(eq(schema.branch.id, br!.id)))[0]!.d as { facilities: string[] }).facilities;
+
+    const renamed = T("Valet Parking");
+    expect((await fac.saveFacility(made.data.id, { name: renamed })).ok).toBe(true);
+    expect(await facilitiesOf()).toEqual(["Car Wash", renamed]);
+
+    expect((await fac.deleteFacility(made.data.id)).ok).toBe(true);
+    expect(await facilitiesOf()).toEqual(["Car Wash"]);
+  });
+
+  it("lets a Super Admin delete in-use masters; garage records keep their copy, invoices keep their state", async () => {
+    signIn();
+    const garageId = await newGarage("Override Garage");
+    const [make] = await db.insert(schema.vehicleMake).values({ name: T("Override Motors"), segment: "mass_market" }).returning();
+    const [model] = await db.insert(schema.vehicleModel).values({ makeId: make!.id, name: "Dzire" }).returning();
+    const [variant] = await db.insert(schema.vehicleVariant).values({ modelId: model!.id, name: "ZXi", fuel: "petrol", transmission: "manual" }).returning();
+    const [cust] = await db.insert(schema.customer).values({ garageId, code: "CU-0009", name: "Arjun Mehta", phone: "+919829000009" }).returning();
+    const [veh] = await db
+      .insert(schema.vehicle)
+      .values({ garageId, customerId: cust!.id, variantId: variant!.id, make: "Override Motors", model: "Dzire", registrationNo: "RJ-14-OV-1001", registrationKey: `RJ14OV${stamp}`, qrToken: `qr-ov-${stamp}` })
+      .returning();
+
+    // An Admin can't override; the in-use reason stands.
+    expect(await vehicles.deleteMake(make!.id, true)).toMatchObject({ ok: false, message: expect.stringMatching(/Super Admin/) });
+    expect(await vehicles.deleteMake(make!.id)).toMatchObject({ ok: false, message: expect.stringMatching(/1 vehicle across garages/) });
+
+    // A Super Admin can: the vehicle keeps its make and model text and loses the variant link.
+    signIn(ALL_MASTERS, "super_admin");
+    expect(await vehicles.deleteMake(make!.id, true)).toMatchObject({ ok: true, message: expect.stringMatching(/with 1 model and 1 variant\. Garage records keep their own copy/) });
+    const [after] = await db.select().from(schema.vehicle).where(eq(schema.vehicle.id, veh!.id));
+    expect(after).toMatchObject({ variantId: null, make: "Override Motors", model: "Dzire" });
+    const [audit] = await db.select().from(schema.activityLog).where(and(eq(schema.activityLog.entityId, make!.id), eq(schema.activityLog.action, "delete")));
+    expect(audit!.summary).toMatch(/Super Admin override: 1 vehicle across garages use its models/);
+
+    // A state on an issued invoice stays, even for a Super Admin.
+    const st = await locations.saveState(null, { name: T("Taxland"), code: "TX", gstCode: "97", isUnionTerritory: false });
+    const stateId = st.ok ? st.data.id : "";
+    const [br] = await db.insert(schema.branch).values({ garageId, code: "MAIN", name: "Main", stateId }).returning();
+    const [inv] = await db.insert(schema.invoice).values({ garageId, branchId: br!.id, customerId: cust!.id, customerName: "Arjun Mehta", placeOfSupplyStateId: stateId }).returning();
+    expect(await locations.deleteState(stateId, true)).toMatchObject({ ok: false, message: expect.stringMatching(/tax records/) });
+    await db.delete(schema.invoice).where(eq(schema.invoice.id, inv!.id));
+    // Without invoices, the override goes through and the branch keeps its address without the state.
+    expect(await locations.deleteState(stateId)).toMatchObject({ ok: false, message: expect.stringMatching(/branches or customers use it/) });
+    expect((await locations.deleteState(stateId, true)).ok).toBe(true);
+    const [b] = await db.select().from(schema.branch).where(eq(schema.branch.id, br!.id));
+    expect(b!.stateId).toBeNull();
+    signIn();
   });
 
   it("keeps part categories and brands unique and protects ones garages use", async () => {
@@ -313,7 +554,7 @@ describe.skipIf(!url)("platform masters (integration)", () => {
   it("lists every master with counts, filters and sorting", async () => {
     signIn();
     const list = { page: 1, size: 10 } as const;
-    const vq = await import("@/features/platform/masters/vehicle-queries");
+    const vq = await import("@bms-carvolf/core/features/platform/masters/vehicle-queries");
     const makes = await vq.listMakes({ ...list, q: `motors ${stamp}`, sort: { field: "vehicles", dir: "desc" } });
     expect(makes.rows[0]).toMatchObject({ name: T("Motors"), models: 1, variants: 1, vehicles: 1 });
     const models = await vq.listModels({ ...list, sort: { field: "variants", dir: "desc" } }, { makeId: makes.rows[0]!.id });
@@ -324,18 +565,18 @@ describe.skipIf(!url)("platform masters (integration)", () => {
     expect((await vq.vehicleMasterStats()).makes).toBeGreaterThan(0);
     expect((await vq.vehicleMasterPickers()).models.some((m) => m.makeId === makes.rows[0]!.id)).toBe(true);
 
-    const lq = await import("@/features/platform/masters/location-queries");
+    const lq = await import("@bms-carvolf/core/features/platform/masters/location-queries");
     expect((await lq.listStates({ ...list, sort: { field: "cities", dir: "desc" } }, { kind: "state" })).total).toBeGreaterThanOrEqual(0);
     expect((await lq.listCities({ ...list, q: "a", sort: { field: "used", dir: "desc" } })).rows.length).toBeLessThanOrEqual(10);
     expect(await lq.locationStats()).toHaveProperty("cities");
 
-    const pq = await import("@/features/platform/masters/parts-queries");
+    const pq = await import("@bms-carvolf/core/features/platform/masters/parts-queries");
     expect((await pq.listPartBrands({ ...list, q: `bosch ${stamp}`, sort: { field: "parts", dir: "desc" } }, { oem: "aftermarket" })).rows[0]).toMatchObject({ name: T("Bosch"), parts: 1 });
     expect((await pq.listPartCategories({ ...list, sort: { field: "rate", dir: "asc" } })).rows.length).toBeLessThanOrEqual(10);
     expect(await pq.partsMasterStats()).toHaveProperty("oem");
 
-    const sq = await import("@/features/platform/masters/service-queries");
-    expect((await sq.listServiceCategories()).some((c) => c.name === T("Alpha") && c.services === 1)).toBe(true);
+    const sq = await import("@bms-carvolf/core/features/platform/masters/service-queries");
+    expect((await sq.listServiceCategories()).some((c) => c.name === T("Alpha") && c.services === 3 && c.active === 3)).toBe(true);
     expect(Array.isArray(await sq.listPlanColumns())).toBe(true);
   });
 });

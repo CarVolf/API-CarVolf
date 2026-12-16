@@ -103,6 +103,7 @@ export function ComboboxInput({
   onBlur,
   onCreate,
   createLabel = addLabel,
+  autoOpen,
   ...a11y
 }: A11y & {
   value: string | undefined | null;
@@ -116,6 +117,8 @@ export function ComboboxInput({
   /** Lets the user keep what they typed when it isn't in the list: the last option becomes "Add “…”". */
   onCreate?: (text: string) => void;
   createLabel?: (text: string) => string;
+  /** Grouped lists only (they use CatalogPicker): open with the cursor in the search box on mount. */
+  autoOpen?: boolean;
 }) {
   const grouped = options.some((o) => o.group || o.sub);
   const groups = useMemo(() => {
@@ -151,11 +154,14 @@ export function ComboboxInput({
         searchPlaceholder={placeholder}
         emptyText={emptyText}
         className={className}
+        autoOpen={autoOpen}
       />
     );
   }
   return (
     <Combobox
+      // Typing highlights the first match, so Enter picks it.
+      autoHighlight
       items={items}
       value={value ? value : null}
       onValueChange={(v) => {

@@ -8,8 +8,9 @@ import { Pencil, Trash2 } from "lucide-react";
 import { ComboboxInput, type Option } from "@/components/forms/fields";
 import { Button } from "@bms-carvolf/ui/button";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@bms-carvolf/ui/dialog";
-import type { ActionResult } from "@/lib/action";
+import type { ActionResult } from "@bms-carvolf/core/lib/action";
 import { useKept } from "@bms-carvolf/ui/presence-for";
+import { useIsSuperAdmin } from "../console-role";
 
 /** Edit and delete at the end of a row. Delete is left out when the caller passes no handler. */
 export function RowActions({ label, onEdit, onDelete }: { label: string; onEdit?: () => void; onDelete?: () => void }) {
@@ -30,6 +31,15 @@ export function RowActions({ label, onEdit, onDelete }: { label: string; onEdit?
 }
 
 /** Confirm a delete that names the object; the server re-checks that nothing uses it. */
+/**
+ * What a row's Delete opens: `description` overrides the dialog's text (say what goes with it);
+ * `blocked` says why it can't be deleted, and the dialog then offers no delete button.
+ */
+/** `final`: the block can't be overridden, even by a Super Admin (the database refuses it). */
+export type RemoveTarget = { id: string; label: string; description?: string; blocked?: string; final?: boolean };
+
+const OVERRIDE_NOTE = "As Super Admin you can delete it anyway. Garage records keep their own copy of the name but lose the link to it. This can't be undone.";
+
 export function DeleteDialog({
   target,
   noun,
@@ -37,34 +47,36 @@ export function DeleteDialog({
   onClose,
   action,
 }: {
-  target: { id: string; label: string } | null;
+  target: RemoveTarget | null;
   noun: string;
   description: string;
   onClose: () => void;
-  action: (id: string) => Promise<ActionResult>;
+  action: (id: string, force?: boolean) => Promise<ActionResult>;
 }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
+  const superAdmin = useIsSuperAdmin();
   // Keep the name on screen while the dialog fades out after `target` is cleared.
   const shown = useKept(target);
+  // In use: Admins can only close; a Super Admin may override (the server re-checks the role).
+  const force = Boolean(shown?.blocked) && superAdmin && !shown?.final;
   return (
     <Dialog open={Boolean(target)} onOpenChange={(o) => !o && onClose()}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>
-            Delete {noun} {shown?.label}?
-          </DialogTitle>
-          <DialogDescription>{description}</DialogDescription>
+          <DialogTitle>{force ? `${shown?.label} is in use` : shown?.blocked ? `${shown.label} can't be deleted` : `Delete ${noun} ${shown?.label ?? ""}?`}</DialogTitle>
+          <DialogDescription>{shown?.blocked ?? shown?.description ?? description}</DialogDescription>
         </DialogHeader>
+        {force && <p className="rounded-md border border-error/30 bg-error-subtle px-3 py-2 text-sm text-error-text">{OVERRIDE_NOTE}</p>}
         <DialogFooter>
-          <DialogClose asChild><Button variant="ghost">Cancel</Button></DialogClose>
-          <Button
+          <DialogClose asChild><Button variant="ghost">{shown?.blocked && !force ? "Close" : "Cancel"}</Button></DialogClose>
+          {(!shown?.blocked || force) && <Button
             variant="destructive"
             disabled={pending}
             onClick={() =>
               target &&
               startTransition(async () => {
-                const r = await action(target.id);
+                const r = await action(target.id, force || undefined);
                 if (!r.ok) {
                   toast.error(r.message);
                   return;
@@ -75,8 +87,8 @@ export function DeleteDialog({
               })
             }
           >
-            {pending ? "Deleting…" : `Delete ${noun.replace(/\b\w/g, (c) => c.toUpperCase())}`}
-          </Button>
+            {pending ? "Deleting…" : force ? "Delete Anyway" : `Delete ${noun.replace(/\b\w/g, (c) => c.toUpperCase())}`}
+          </Button>}
         </DialogFooter>
       </DialogContent>
     </Dialog>
@@ -176,6 +188,6 @@ export function UrlComboboxFilter({ param, label, options, resets = [] }: { para
 /** Local open/close state for "add" and "edit" dialogs keyed by row. */
 export function useEditing<T>() {
   const [editing, setEditing] = useState<T | "new" | null>(null);
-  const [removing, setRemoving] = useState<{ id: string; label: string } | null>(null);
+  const [removing, setRemoving] = useState<RemoveTarget | null>(null);
   return { editing, setEditing, removing, setRemoving };
 }

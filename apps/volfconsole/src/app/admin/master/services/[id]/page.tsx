@@ -7,13 +7,13 @@ import { DetailList } from "@/components/layout/detail-list";
 import { PageHeader } from "@/components/layout/page-header";
 import { StatusBadge } from "@/components/carvolf/status-badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@bms-carvolf/ui/card";
-import { formatRate } from "@/features/platform/masters/schemas";
-import { getService, listGarageOverrides, listPlanColumns, listServiceCategories, OVERRIDE_SORT } from "@/features/platform/masters/service-queries";
+import { formatRate } from "@bms-carvolf/core/features/platform/masters/schemas";
+import { getService, listGarageOverrides, listPlanColumns, listServiceCategories, OVERRIDE_SORT, partTypeOptions } from "@bms-carvolf/core/features/platform/masters/service-queries";
 import { EditServiceButton, GarageOverrides } from "@/features/platform/masters/service-ui";
 import { formatDuration, formatINR, formatNumber } from "@bms-carvolf/utils/format";
-import { parseListParams } from "@/lib/list-params";
-import { requirePlatform } from "@/server/auth/session";
-import { masterStatus } from "@/config/status";
+import { parseListParams } from "@bms-carvolf/core/lib/list-params";
+import { requirePlatform } from "@bms-carvolf/core/server/auth/session";
+import { masterStatus } from "@bms-carvolf/core/config/status";
 
 export const metadata: Metadata = { title: "Master Service" };
 
@@ -24,10 +24,11 @@ export default async function MasterServicePage({ params, searchParams }: PagePr
   if (!service) notFound();
   const list = parseListParams(sp, OVERRIDE_SORT);
   const changedOnly = sp.changed === "1";
-  const [{ rows, total }, plans, categories] = await Promise.all([
+  const [{ rows, total }, plans, categories, partTypes] = await Promise.all([
     listGarageOverrides(service, list, { changedOnly }),
     listPlanColumns(),
     listServiceCategories(),
+    partTypeOptions(),
   ]);
   const inPlans = plans.filter((p) => service.planIds.includes(p.id)).map((p) => p.name);
 
@@ -38,7 +39,7 @@ export default async function MasterServicePage({ params, searchParams }: PagePr
         description={service.categoryName}
         actions={
           <>
-            <EditServiceButton row={service} categories={categories} />
+            <EditServiceButton row={service} categories={categories} partTypes={partTypes} />
           </>
         }
       />

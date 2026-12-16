@@ -13,14 +13,14 @@ import { StatusBadge } from "@/components/carvolf/status-badge";
 import { Button } from "@bms-carvolf/ui/button";
 import { Input } from "@bms-carvolf/ui/input";
 import { formatNumber } from "@bms-carvolf/utils/format";
-import { deleteMake, deleteModel, deleteVariant, saveMake, saveModel, saveVariant } from "./vehicle-actions";
-import type { MakeRow, ModelRow, VariantRow, VehicleMasterPickers } from "./vehicle-queries";
-import { optionChoices } from "@/features/vehicles/options";
-import { BODY_TYPES, bodyTypeLabel, makeSchema, MASTER_STATUSES, modelSchema, variantSchema, type MakeInput, type ModelInput, type VariantInput } from "./schemas";
+import { deleteMake, deleteModel, deleteVariant, saveMake, saveModel, saveVariant } from "@bms-carvolf/core/features/platform/masters/vehicle-actions";
+import type { MakeRow, ModelRow, VariantRow, VehicleMasterPickers } from "@bms-carvolf/core/features/platform/masters/vehicle-queries";
+import { optionChoices } from "@bms-carvolf/core/features/vehicles/options";
+import { BODY_TYPES, bodyTypeLabel, makeSchema, MASTER_STATUSES, modelSchema, variantSchema, type MakeInput, type ModelInput, type VariantInput } from "@bms-carvolf/core/features/platform/masters/schemas";
 import { Presence } from "@bms-carvolf/ui/presence";
 import { PresenceFor } from "@bms-carvolf/ui/presence-for";
-import { DeleteDialog, FormDialog, RowActions, useEditing, useSave } from "./ui-kit";
-import { masterStatus } from "@/config/status";
+import { DeleteDialog, FormDialog, RowActions, useEditing, useSave, type RemoveTarget } from "./ui-kit";
+import { masterStatus } from "@bms-carvolf/core/config/status";
 import { ClearFiltersButton } from "@/components/data-table/clear-filters";
 
 const STATUS_OPTIONS = MASTER_STATUSES.map((s) => ({ value: s, label: masterStatus[s].label }));
@@ -193,6 +193,24 @@ export function AddVehicleMasterButton({
 // ---------- Tables ----------
 
 const makeCol = columnHelper<MakeRow>();
+const counted = (n: number, one: string, many = `${one}s`) => `${formatNumber(n)} ${n === 1 ? one : many}`;
+
+/** Delete on a manufacturer: its models and variants go with it unless garage vehicles use them. */
+function makeRemoval(r: MakeRow): RemoveTarget {
+  const label = r.name;
+  if (r.vehicles > 0) return { id: r.id, label, blocked: `${counted(r.vehicles, "vehicle")} across garages use its models. Set it to Inactive instead; it then stops appearing for new vehicles.` };
+  const under = [r.models && counted(r.models, "model"), r.variants && counted(r.variants, "variant")].filter(Boolean).join(" and ");
+  return { id: r.id, label, description: under ? `Its ${under} are deleted with it. No garage vehicle uses them. This can't be undone.` : "It has no models, so nothing else changes. This can't be undone." };
+}
+
+/** Delete on a model: its variants go with it unless garage vehicles or part fits use it. */
+function modelRemoval(r: ModelRow): RemoveTarget {
+  const label = `${r.makeName} ${r.name}`;
+  if (r.vehicles > 0) return { id: r.id, label, blocked: `${counted(r.vehicles, "vehicle")} across garages use its variants. Set it to Inactive instead.` };
+  if (r.parts > 0) return { id: r.id, label, blocked: `Garages list it as a fit for ${counted(r.parts, "part")}. Set it to Inactive instead.` };
+  return { id: r.id, label, description: r.variants ? `Its ${counted(r.variants, "variant")} are deleted with it. No garage vehicle uses them. This can't be undone.` : "It has no variants and no part fits, so nothing else changes. This can't be undone." };
+}
+
 export function MakesTable({ rows, filtered, pickers }: { rows: MakeRow[]; filtered: boolean; pickers: VehicleMasterPickers }) {
   const { editing, setEditing, removing, setRemoving } = useEditing<MakeRow>();
   const columns = useMemo<Columns<MakeRow>>(
@@ -211,7 +229,7 @@ export function MakesTable({ rows, filtered, pickers }: { rows: MakeRow[]; filte
           <RowActions
             label={row.original.name}
             onEdit={() => setEditing(row.original)}
-            onDelete={row.original.models === 0 ? () => setRemoving({ id: row.original.id, label: row.original.name }) : undefined}
+            onDelete={() => setRemoving(makeRemoval(row.original))}
           />
         ),
       }),
@@ -279,7 +297,7 @@ export function ModelsTable({ rows, filtered, pickers }: { rows: ModelRow[]; fil
           <RowActions
             label={`${row.original.makeName} ${row.original.name}`}
             onEdit={() => setEditing(row.original)}
-            onDelete={row.original.variants === 0 && row.original.parts === 0 ? () => setRemoving({ id: row.original.id, label: `${row.original.makeName} ${row.original.name}` }) : undefined}
+            onDelete={() => setRemoving(modelRemoval(row.original))}
           />
         ),
       }),
@@ -350,7 +368,13 @@ export function VariantsTable({ rows, filtered, pickers }: { rows: VariantRow[];
             <RowActions
               label={label}
               onEdit={() => setEditing(row.original)}
-              onDelete={row.original.vehicles === 0 ? () => setRemoving({ id: row.original.id, label }) : undefined}
+              onDelete={() =>
+                setRemoving(
+                  row.original.vehicles > 0
+                    ? { id: row.original.id, label, blocked: `${counted(row.original.vehicles, "vehicle")} across garages use it. Set it to Inactive instead.` }
+                    : { id: row.original.id, label },
+                )
+              }
             />
           );
         },

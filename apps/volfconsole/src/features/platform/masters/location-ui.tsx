@@ -14,13 +14,13 @@ import { Button } from "@bms-carvolf/ui/button";
 import { Checkbox } from "@bms-carvolf/ui/checkbox";
 import { Input } from "@bms-carvolf/ui/input";
 import { formatNumber } from "@bms-carvolf/utils/format";
-import { deleteCity, deleteState, saveCity, saveState } from "./location-actions";
-import type { CityRow, StateRow } from "./location-queries";
-import { citySchema, stateSchema, type CityInput, type StateInput } from "./schemas";
+import { deleteCity, deleteState, saveCity, saveState } from "@bms-carvolf/core/features/platform/masters/location-actions";
+import type { CityRow, StateRow } from "@bms-carvolf/core/features/platform/masters/location-queries";
+import { citySchema, stateSchema, type CityInput, type StateInput } from "@bms-carvolf/core/features/platform/masters/schemas";
 import { Presence } from "@bms-carvolf/ui/presence";
 import { PresenceFor } from "@bms-carvolf/ui/presence-for";
 import { DeleteDialog, FormDialog, RowActions, useEditing, useSave } from "./ui-kit";
-import { markerColor } from "@/config/status";
+import { markerColor } from "@bms-carvolf/core/config/status";
 import { ClearFiltersButton } from "@/components/data-table/clear-filters";
 
 type StateOption = { id: string; name: string };
@@ -142,7 +142,19 @@ export function StatesTable({ rows, filtered }: { rows: StateRow[]; filtered: bo
           <RowActions
             label={row.original.name}
             onEdit={() => setEditing(row.original)}
-            onDelete={row.original.cities === 0 && row.original.used === 0 ? () => setRemoving({ id: row.original.id, label: row.original.name }) : undefined}
+            onDelete={() =>
+              setRemoving(
+                row.original.used > 0
+                  ? { id: row.original.id, label: row.original.name, blocked: `Garage branches, customers or invoices use it or its cities (${formatNumber(row.original.used)} ${row.original.used === 1 ? "record" : "records"}), so it stays.` }
+                  : {
+                      id: row.original.id,
+                      label: row.original.name,
+                      description: row.original.cities
+                        ? `Its ${formatNumber(row.original.cities)} ${row.original.cities === 1 ? "city is" : "cities are"} deleted with it. No branch, customer or invoice uses them. This can't be undone.`
+                        : "No city or record uses it. This can't be undone.",
+                    },
+              )
+            }
           />
         ),
       }),
@@ -193,7 +205,13 @@ export function CitiesTable({ rows, filtered, states }: { rows: CityRow[]; filte
           <RowActions
             label={row.original.name}
             onEdit={() => setEditing(row.original)}
-            onDelete={row.original.used === 0 ? () => setRemoving({ id: row.original.id, label: row.original.name }) : undefined}
+            onDelete={() =>
+              setRemoving(
+                row.original.used > 0
+                  ? { id: row.original.id, label: row.original.name, blocked: `Garage branches or customers use it (${formatNumber(row.original.used)} ${row.original.used === 1 ? "record" : "records"}), so it stays.` }
+                  : { id: row.original.id, label: row.original.name },
+              )
+            }
           />
         ),
       }),

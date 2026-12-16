@@ -1,4 +1,4 @@
-import type { LocationStats } from "@/features/platform/masters/location-queries";
+import type { LocationStats } from "@bms-carvolf/core/features/platform/masters/location-queries";
 import { formatNumber } from "@bms-carvolf/utils/format";
 
 export const LOCATION_TABS = [

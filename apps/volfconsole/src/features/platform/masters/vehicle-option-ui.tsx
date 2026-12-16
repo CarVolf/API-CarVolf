@@ -14,10 +14,10 @@ import { Input } from "@bms-carvolf/ui/input";
 import { Presence } from "@bms-carvolf/ui/presence";
 import { PresenceFor } from "@bms-carvolf/ui/presence-for";
 import { formatNumber } from "@bms-carvolf/utils/format";
-import { masterStatus } from "@/config/status";
-import { deleteVehicleOption, saveVehicleOption } from "./vehicle-option-actions";
-import type { VehicleOptionRow } from "./vehicle-option-queries";
-import { vehicleOptionSchema, type VehicleOptionInput, type VehicleOptionKind } from "./schemas";
+import { masterStatus } from "@bms-carvolf/core/config/status";
+import { deleteVehicleOption, saveVehicleOption } from "@bms-carvolf/core/features/platform/masters/vehicle-option-actions";
+import type { VehicleOptionRow } from "@bms-carvolf/core/features/platform/masters/vehicle-option-queries";
+import { vehicleOptionSchema, type VehicleOptionInput, type VehicleOptionKind } from "@bms-carvolf/core/features/platform/masters/schemas";
 import { DeleteDialog, FormDialog, RowActions, useEditing, useSave } from "./ui-kit";
 
 /** Singular noun, placeholder and help per list. */
@@ -91,8 +91,18 @@ export function VehicleOptionsTable({ kind, rows, canEdit }: { kind: VehicleOpti
                 <RowActions
                   label={row.original.name}
                   onEdit={() => setEditing(row.original)}
-                  // In use: the server refuses the delete (the code is a foreign key), so don't offer it.
-                  onDelete={row.original.uses > 0 ? undefined : () => setRemoving({ id: row.original.id, label: row.original.name })}
+                  onDelete={() =>
+                    setRemoving(
+                      row.original.uses > 0
+                        ? {
+                            id: row.original.id,
+                            label: row.original.name,
+                            final: true,
+                            blocked: `${formatNumber(row.original.uses)} ${row.original.uses === 1 ? "record uses" : "records use"} it. Set it to Inactive instead; it then stops appearing for new entries.`,
+                          }
+                        : { id: row.original.id, label: row.original.name, description: `No ${copy.usedBy} use it. This can't be undone.` },
+                    )
+                  }
                 />
               ),
             }),
@@ -115,7 +125,7 @@ export function VehicleOptionsTable({ kind, rows, canEdit }: { kind: VehicleOpti
       <DeleteDialog
         target={removing}
         noun={copy.one.toLowerCase()}
-        description={`No ${copy.usedBy} use it. This can't be undone.`}
+        description="This can't be undone."
         onClose={() => setRemoving(null)}
         action={(id) => deleteVehicleOption(kind, id)}
       />

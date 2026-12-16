@@ -1,14 +1,12 @@
 "use client";
 
 import { useMemo, useState, useTransition } from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useForm } from "react-hook-form";
+import { useFieldArray, useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "sonner";
-import { ArrowDown, ArrowUp, Building2, Pencil, Plus, RotateCcw, Trash2, Wrench } from "lucide-react";
-import { columnHelper, DataTable, type Columns } from "@/components/data-table/data-table";
-import { FormSelect } from "@/components/forms/fields";
+import { Building2, Pencil, Plus, RotateCcw, Wrench, X } from "lucide-react";
+import { FormCombobox, FormSelect } from "@/components/forms/fields";
 import { FormField } from "@/components/forms/form-field";
 import { EmptyState } from "@/components/layout/empty-state";
 import { StatusBadge } from "@/components/carvolf/status-badge";
@@ -21,29 +19,31 @@ import { Textarea } from "@bms-carvolf/ui/textarea";
 import { formatDuration, formatINR, formatNumber } from "@bms-carvolf/utils/format";
 import { cn } from "@bms-carvolf/ui/utils";
 import {
-  deleteService,
-  deleteServiceCategory,
-  moveServiceCategory,
   resetGarageOverrides,
   saveService,
   saveServiceCategory,
   setPlanService,
-} from "./service-actions";
-import type { CategoryRow, OverrideRow, PlanColumn, ServiceRow } from "./service-queries";
-import { categorySchema, formatRate, GST_RATES, MASTER_STATUSES, paiseToRupeesInput, serviceSchema, type CategoryInput, type ServiceInput } from "./schemas";
+  setPlanServices,
+  offerAllServicesOnPlan,
+} from "@bms-carvolf/core/features/platform/masters/service-actions";
+import type { CategoryRow, OverrideRow, PlanColumn, ServiceRow } from "@bms-carvolf/core/features/platform/masters/service-queries";
+import { categorySchema, formatRate, GST_RATES, MASTER_STATUSES, paiseToRupeesInput, serviceSchema, timeForForm, toMinutes, type CategoryInput, type ServiceInput } from "@bms-carvolf/core/features/platform/masters/schemas";
 import { Presence } from "@bms-carvolf/ui/presence";
-import { PresenceFor } from "@bms-carvolf/ui/presence-for";
-import { DeleteDialog, FormDialog, RowActions, useEditing, useSave } from "./ui-kit";
-import { masterStatus, markerColor, priceSync } from "@/config/status";
+import { FormDialog, useSave } from "./ui-kit";
+import { masterStatus, markerColor, priceSync } from "@bms-carvolf/core/config/status";
 import { ClearFiltersButton } from "@/components/data-table/clear-filters";
 
 const rupees = (paise: number) => formatINR(paise / 100);
 const STATUS_OPTIONS = MASTER_STATUSES.map((s) => ({ value: s, label: masterStatus[s].label }));
 const GST_OPTIONS = GST_RATES.map((bp) => ({ value: String(bp), label: formatRate(bp) }));
+const TIME_UNIT_OPTIONS = [
+  { value: "min", label: "Minutes" },
+  { value: "hr", label: "Hours" },
+];
 
 // ---------- Categories ----------
 
-function CategoryDialog({ row, open, onClose }: { row: CategoryRow | null; open: boolean; onClose: () => void }) {
+export function CategoryDialog({ row, open, onClose }: { row: CategoryRow | null; open: boolean; onClose: () => void }) {
   const { register, handleSubmit, formState, setError } = useForm<CategoryInput>({
     resolver: zodResolver(categorySchema, undefined, { raw: true }) as never,
     defaultValues: { name: row?.name ?? "" },
@@ -66,91 +66,25 @@ function CategoryDialog({ row, open, onClose }: { row: CategoryRow | null; open:
   );
 }
 
-/** Category list with keyboard-reachable up/down buttons instead of drag and drop. */
-export function CategoryPanel({ categories, activeId }: { categories: CategoryRow[]; activeId?: string }) {
-  const router = useRouter();
-  const { editing, setEditing, removing, setRemoving } = useEditing<CategoryRow>();
-  const [pending, startTransition] = useTransition();
-  const [announce, setAnnounce] = useState("");
-  const total = categories.reduce((n, c) => n + c.services, 0);
-
-  function move(c: CategoryRow, direction: "up" | "down") {
-    startTransition(async () => {
-      const r = await moveServiceCategory(c.id, direction);
-      if (!r.ok) {
-        toast.error(r.message);
-        return;
-      }
-      const i = categories.findIndex((x) => x.id === c.id) + (direction === "up" ? 0 : 2);
-      setAnnounce(`${c.name} moved to position ${i}.`);
-      router.refresh();
-    });
-  }
-
-  const itemClass = (active: boolean) =>
-    cn(
-      "flex min-w-0 flex-1 items-center justify-between gap-2 rounded-md px-2 py-2 text-sm text-muted-foreground hover:bg-accent hover:text-foreground",
-      active && "bg-info-subtle text-foreground",
-    );
-
-  return (
-    <div className="flex flex-col gap-2">
-      <div className="flex items-center justify-between gap-2 px-1">
-        <h2 className="text-sm font-medium text-muted-foreground">Categories</h2>
-        <Button size="sm" variant="ghost" onClick={() => setEditing("new")}>
-          <Plus />
-          Add Category
-        </Button>
-      </div>
-      <ol className="flex flex-col gap-0.5">
-        <li>
-          <Link href="/admin/master/services" className={itemClass(!activeId)} aria-current={!activeId ? "page" : undefined}>
-            <span>All Services</span>
-            <span className="tabular-nums text-sm">{formatNumber(total)}</span>
-          </Link>
-        </li>
-        {categories.map((c, i) => (
-          <li key={c.id} className="group flex items-center gap-0.5">
-            <Link href={`/admin/master/services?category=${c.id}`} className={itemClass(activeId === c.id)} aria-current={activeId === c.id ? "page" : undefined}>
-              <span className="truncate">{c.name}</span>
-              <span className="tabular-nums text-sm">{formatNumber(c.services)}</span>
-            </Link>
-            <Button size="icon-sm" variant="ghost" aria-label={`Move ${c.name} up`} disabled={pending || i === 0} onClick={() => move(c, "up")}>
-              <ArrowUp />
-            </Button>
-            <Button size="icon-sm" variant="ghost" aria-label={`Move ${c.name} down`} disabled={pending || i === categories.length - 1} onClick={() => move(c, "down")}>
-              <ArrowDown />
-            </Button>
-            <Button size="icon-sm" variant="ghost" aria-label={`Rename ${c.name}`} onClick={() => setEditing(c)}>
-              <Pencil />
-            </Button>
-            {c.services === 0 && (
-              <Button size="icon-sm" variant="ghost" aria-label={`Delete ${c.name}`} onClick={() => setRemoving({ id: c.id, label: c.name })}>
-                <Trash2 />
-              </Button>
-            )}
-          </li>
-        ))}
-      </ol>
-      {categories.length === 0 && <p className="px-1 text-sm text-muted-foreground">No categories yet. Add one to start the catalogue.</p>}
-      <p className="sr-only" aria-live="polite">
-        {announce}
-      </p>
-      <PresenceFor value={editing}>{(row, o) => <CategoryDialog row={row === "new" ? null : row} open={o} onClose={() => setEditing(null)} />}</PresenceFor>
-      <DeleteDialog
-        target={removing}
-        noun="category"
-        description="It has no services, so nothing else changes. This can't be undone."
-        onClose={() => setRemoving(null)}
-        action={deleteServiceCategory}
-      />
-    </div>
-  );
-}
-
 // ---------- Services ----------
 
-function ServiceDialog({ row, categories, defaultCategoryId, open, onClose }: { row: ServiceRow | null; categories: CategoryRow[]; defaultCategoryId?: string; open: boolean; onClose: () => void }) {
+export type PartTypeOption = { value: string; label: string };
+
+export function ServiceDialog({
+  row,
+  categories,
+  partTypes,
+  defaultCategoryId,
+  open,
+  onClose,
+}: {
+  row: ServiceRow | null;
+  categories: CategoryRow[];
+  partTypes: PartTypeOption[];
+  defaultCategoryId?: string;
+  open: boolean;
+  onClose: () => void;
+}) {
   const categoryOptions = useMemo(() => categories.map((c) => ({ value: c.id, label: c.name })), [categories]);
   const { register, handleSubmit, control, formState, setError } = useForm<ServiceInput>({
     resolver: zodResolver(serviceSchema, undefined, { raw: true }) as never,
@@ -161,14 +95,19 @@ function ServiceDialog({ row, categories, defaultCategoryId, open, onClose }: { 
           description: row.description ?? "",
           sacCode: row.sacCode ?? "",
           price: paiseToRupeesInput(row.defaultPrice),
-          minutes: String(row.defaultMinutes),
+          ...timeForForm(row.defaultMinutes),
           taxRate: String(row.taxRate),
           status: row.status,
+          parts: row.parts.map((p) => ({ partCategoryId: p.partCategoryId, quantity: p.quantity.replace(/\.?0+$/, "") || "1" })),
         }
-      : { categoryId: defaultCategoryId ?? "", name: "", description: "", sacCode: "9987", price: "", minutes: "60", taxRate: "1800", status: "active" },
+      : { categoryId: defaultCategoryId ?? "", name: "", description: "", sacCode: "9987", price: "", minutes: "1", timeUnit: "hr", taxRate: "1800", status: "active", parts: [] },
   });
+  const partRows = useFieldArray({ control, name: "parts" });
   const e = formState.errors;
   const { pending, run } = useSave(setError, onClose);
+  const [typed, unit] = useWatch({ control, name: ["minutes", "timeUnit"] });
+  const total = toMinutes(typed ?? "", unit ?? "min");
+  const timeHelp = total && total >= 5 ? `= ${formatDuration(total)}` : undefined;
   return (
     <FormDialog
       wide
@@ -199,8 +138,15 @@ function ServiceDialog({ row, categories, defaultCategoryId, open, onClose }: { 
         <FormField label="Default Price (₹)" required error={e.price?.message} help="Before GST">
           {(p) => <Input {...p} {...register("price")} inputMode="decimal" placeholder="1499" className="tabular-nums" />}
         </FormField>
-        <FormField label="Time (minutes)" required error={e.minutes?.message}>
-          {(p) => <Input {...p} {...register("minutes")} inputMode="numeric" placeholder="60" className="tabular-nums" />}
+        <FormField label="Time" required error={e.minutes?.message} help={timeHelp}>
+          {(p) => (
+            <div className="flex gap-2">
+              <Input {...p} {...register("minutes")} inputMode="decimal" placeholder={unit === "hr" ? "1.5" : "45"} className="min-w-0 flex-1 tabular-nums" />
+              <div className="w-32 shrink-0">
+                <FormSelect control={control} name="timeUnit" options={TIME_UNIT_OPTIONS} aria-label="Time unit" />
+              </div>
+            </div>
+          )}
         </FormField>
         <FormField label="SAC" error={e.sacCode?.message}>
           {(p) => <Input {...p} {...register("sacCode")} inputMode="numeric" maxLength={8} placeholder="9987" className="font-mono" />}
@@ -209,11 +155,36 @@ function ServiceDialog({ row, categories, defaultCategoryId, open, onClose }: { 
           {(p) => <FormSelect {...p} control={control} name="taxRate" options={GST_OPTIONS} />}
         </FormField>
       </div>
+      <fieldset className="flex flex-col gap-3 rounded-lg border border-border p-4">
+        <legend className="px-1 text-sm font-medium">Parts Used</legend>
+        <p className="-mt-1 text-xs text-muted-foreground">
+          Part types and how many. Each garage picks its own stock part for each type; a job card adds them with the service.
+        </p>
+        {partRows.fields.map((f, i) => (
+          <div key={f.id} className="grid grid-cols-[minmax(0,1fr)_7rem_auto] items-start gap-2">
+            <FormField label={`Part type ${i + 1}`} hideLabel error={e.parts?.[i]?.partCategoryId?.message}>
+              {(p) => <FormCombobox {...p} control={control} name={`parts.${i}.partCategoryId`} options={partTypes} placeholder="Choose part type" emptyText="No part type with that name." />}
+            </FormField>
+            <FormField label={`Quantity ${i + 1}`} hideLabel error={e.parts?.[i]?.quantity?.message}>
+              {(p) => <Input {...p} {...register(`parts.${i}.quantity`)} inputMode="decimal" placeholder="Qty" className="tabular-nums" />}
+            </FormField>
+            <Button type="button" variant="ghost" size="icon-sm" className="mt-1.5" aria-label={`Remove part type ${i + 1}`} onClick={() => partRows.remove(i)}>
+              <X />
+            </Button>
+          </div>
+        ))}
+        {e.parts?.message && <p className="text-sm text-destructive">{e.parts.message}</p>}
+        <Button type="button" variant="outline" size="sm" className="self-start" disabled={partTypes.length === 0} onClick={() => partRows.append({ partCategoryId: "", quantity: "1" })}>
+          <Plus />
+          Add Part Type
+        </Button>
+        {partTypes.length === 0 && <p className="text-xs text-muted-foreground">Add part categories in Parts Master first.</p>}
+      </fieldset>
     </FormDialog>
   );
 }
 
-export function AddServiceButton({ categories, defaultCategoryId }: { categories: CategoryRow[]; defaultCategoryId?: string }) {
+export function AddServiceButton({ categories, partTypes, defaultCategoryId }: { categories: CategoryRow[]; partTypes: PartTypeOption[]; defaultCategoryId?: string }) {
   const [open, setOpen] = useState(false);
   return (
     <>
@@ -221,12 +192,12 @@ export function AddServiceButton({ categories, defaultCategoryId }: { categories
         <Plus />
         Add Service
       </Button>
-      <Presence open={open}>{(o) => <ServiceDialog row={null} categories={categories} defaultCategoryId={defaultCategoryId} open={o} onClose={() => setOpen(false)} />}</Presence>
+      <Presence open={open}>{(o) => <ServiceDialog row={null} categories={categories} partTypes={partTypes} defaultCategoryId={defaultCategoryId} open={o} onClose={() => setOpen(false)} />}</Presence>
     </>
   );
 }
 
-export function EditServiceButton({ row, categories }: { row: ServiceRow; categories: CategoryRow[] }) {
+export function EditServiceButton({ row, categories, partTypes }: { row: ServiceRow; categories: CategoryRow[]; partTypes: PartTypeOption[] }) {
   const [open, setOpen] = useState(false);
   return (
     <>
@@ -234,92 +205,7 @@ export function EditServiceButton({ row, categories }: { row: ServiceRow; catego
         <Pencil />
         Edit Service
       </Button>
-      <Presence open={open}>{(o) => <ServiceDialog row={row} categories={categories} open={o} onClose={() => setOpen(false)} />}</Presence>
-    </>
-  );
-}
-
-const StatusTag = ({ status }: { status: ServiceRow["status"] }) => <StatusBadge tone={masterStatus[status].color}>{masterStatus[status].label}</StatusBadge>;
-const svcCol = columnHelper<ServiceRow>();
-
-export function ServicesTable({ rows, filtered, categories }: { rows: ServiceRow[]; filtered: boolean; categories: CategoryRow[] }) {
-  const router = useRouter();
-  const { editing, setEditing, removing, setRemoving } = useEditing<ServiceRow>();
-  const columns = useMemo<Columns<ServiceRow>>(
-    () => [
-      svcCol.accessor("name", {
-        header: "Service",
-        cell: ({ row }) => (
-          <div>
-            <div className="text-sm font-medium">{row.original.name}</div>
-            <div className="text-xs text-muted-foreground">{row.original.categoryName}</div>
-          </div>
-        ),
-      }),
-      svcCol.accessor("sacCode", { header: "SAC", cell: ({ row }) => <span className="font-mono">{row.original.sacCode ?? "—"}</span> }),
-      svcCol.accessor("taxRate", { header: "GST", cell: ({ row }) => formatRate(row.original.taxRate) }),
-      svcCol.accessor("defaultPrice", { header: "Default Price", cell: ({ row }) => rupees(row.original.defaultPrice) }),
-      svcCol.accessor("defaultMinutes", { header: "Time", cell: ({ row }) => formatDuration(row.original.defaultMinutes) }),
-      svcCol.accessor("garages", { header: "Garages", cell: ({ row }) => formatNumber(row.original.garages) }),
-      svcCol.accessor("overrides", {
-        header: "Overrides",
-        cell: ({ row }) =>
-          row.original.overrides > 0 ? (
-            <Link href={`/admin/master/services/${row.original.id}?changed=1`} className="text-primary hover:underline">
-              {formatNumber(row.original.overrides)}
-            </Link>
-          ) : (
-            <span className="text-muted-foreground">0</span>
-          ),
-      }),
-      svcCol.accessor("status", { header: "Status", cell: ({ row }) => <StatusTag status={row.original.status} /> }),
-      svcCol.display({
-        id: "actions",
-        header: () => <span className="sr-only">Actions</span>,
-        cell: ({ row }) => (
-          <RowActions
-            label={row.original.name}
-            onEdit={() => setEditing(row.original)}
-            onDelete={row.original.garages === 0 ? () => setRemoving({ id: row.original.id, label: row.original.name }) : undefined}
-          />
-        ),
-      }),
-    ],
-    [setEditing, setRemoving],
-  );
-  return (
-    <>
-      <DataTable
-        columns={columns}
-        data={rows}
-        getRowId={(r) => r.id}
-        onRowClick={(r) => router.push(`/admin/master/services/${r.id}`)}
-        caption="Master services"
-        meta={{
-          name: { sortKey: "name" },
-          defaultPrice: { sortKey: "price", align: "right" },
-          defaultMinutes: { sortKey: "minutes", align: "right" },
-          garages: { sortKey: "garages", align: "right" },
-          overrides: { sortKey: "overrides", align: "right" },
-          status: { sortKey: "status" },
-          actions: { className: "w-24" },
-        }}
-        empty={
-          filtered ? (
-            <EmptyState icon={Wrench} title="No services match" description="Try another name or SAC, or clear the filters." action={<ClearFiltersButton />} />
-          ) : (
-            <EmptyState icon={Wrench} title="No services in this category" description="Add a service with its default price and time." />
-          )
-        }
-      />
-      <PresenceFor value={editing}>{(row, o) => <ServiceDialog row={row === "new" ? null : row} categories={categories} open={o} onClose={() => setEditing(null)} />}</PresenceFor>
-      <DeleteDialog
-        target={removing}
-        noun="service"
-        description="No garage offers it. Plan availability for it is removed too. This can't be undone."
-        onClose={() => setRemoving(null)}
-        action={deleteService}
-      />
+      <Presence open={open}>{(o) => <ServiceDialog row={row} categories={categories} partTypes={partTypes} open={o} onClose={() => setOpen(false)} />}</Presence>
     </>
   );
 }
@@ -327,7 +213,7 @@ export function ServicesTable({ rows, filtered, categories }: { rows: ServiceRow
 // ---------- Plan availability ----------
 
 /** Services × plans. A ticked cell means the plan includes the service by default (plan_service). */
-export function PlanMatrix({ rows, plans, filtered }: { rows: ServiceRow[]; plans: PlanColumn[]; filtered: boolean }) {
+export function PlanMatrix({ rows, plans, filtered, canEdit }: { rows: ServiceRow[]; plans: PlanColumn[]; filtered: boolean; canEdit: boolean }) {
   const router = useRouter();
   const [busy, setBusy] = useState<string | null>(null);
   const [, startTransition] = useTransition();
@@ -346,11 +232,41 @@ export function PlanMatrix({ rows, plans, filtered }: { rows: ServiceRow[]; plan
     });
   }
 
+  // No list of its own: the plan offers every active service.
+  const offers = (s: ServiceRow, p: PlanColumn) => (p.allServices ? s.status === "active" : s.planIds.includes(p.id));
+
+  /** Ticks or clears every service on this page for one plan. */
+  function toggleColumn(p: PlanColumn, enabled: boolean) {
+    setBusy(`*:${p.id}`);
+    startTransition(async () => {
+      const r = await setPlanServices({ planId: p.id, serviceIds: rows.map((s) => s.id), enabled });
+      setBusy(null);
+      if (!r.ok) {
+        toast.error(r.message);
+        return;
+      }
+      if (r.message) toast.success(r.message);
+      router.refresh();
+    });
+  }
+
+  function offerAll(p: PlanColumn) {
+    startTransition(async () => {
+      const r = await offerAllServicesOnPlan(p.id);
+      if (!r.ok) {
+        toast.error(r.message);
+        return;
+      }
+      if (r.message) toast.success(r.message);
+      router.refresh();
+    });
+  }
+
   if (rows.length === 0) {
     return filtered ? (
       <EmptyState icon={Wrench} title="No services match" description="Try another name or SAC, or clear the filters." action={<ClearFiltersButton />} />
     ) : (
-      <EmptyState icon={Wrench} title="No services yet" description="Add services in the Services tab first." />
+      <EmptyState icon={Wrench} title="No services yet" description="Add services in Master DB → Service Master first." />
     );
   }
   if (plans.length === 0) return <EmptyState icon={Wrench} title="No plans yet" description="Plans are created in the Plans area." />;
@@ -361,12 +277,32 @@ export function PlanMatrix({ rows, plans, filtered }: { rows: ServiceRow[]; plan
       <TableHeader>
         <TableRow>
           <TableHead>Service</TableHead>
-          {plans.map((p) => (
-            <TableHead key={p.id} className="text-center">
-              {p.name}
-              {!p.isActive && <span className="block text-xs text-muted-foreground">Inactive</span>}
-            </TableHead>
-          ))}
+          {plans.map((p) => {
+            const ticked = rows.filter((s) => offers(s, p)).length;
+            return (
+              <TableHead key={p.id} className="text-center align-top">
+                {p.name}
+                {!p.isActive && <span className="block text-xs font-normal text-muted-foreground">Inactive</span>}
+                {p.allServices ? (
+                  <span className="block text-xs font-normal text-muted-foreground">All active services</span>
+                ) : canEdit ? (
+                  <button type="button" className="block w-full text-xs font-normal text-primary hover:underline" onClick={() => offerAll(p)}>
+                    Use All Services
+                  </button>
+                ) : (
+                  <span className="block text-xs font-normal text-muted-foreground">Own list</span>
+                )}
+                <span className="mt-1 inline-flex size-10 items-center justify-center">
+                  <Checkbox
+                    checked={ticked === rows.length ? true : ticked === 0 ? false : "indeterminate"}
+                    disabled={!canEdit || busy !== null}
+                    onCheckedChange={(v) => toggleColumn(p, v === true)}
+                    aria-label={`All services on this page in the ${p.name} plan`}
+                  />
+                </span>
+              </TableHead>
+            );
+          })}
         </TableRow>
       </TableHeader>
       <TableBody>
@@ -377,13 +313,13 @@ export function PlanMatrix({ rows, plans, filtered }: { rows: ServiceRow[]; plan
               <div className="text-xs text-muted-foreground">{s.categoryName}</div>
             </th>
             {plans.map((p) => {
-              const on = s.planIds.includes(p.id);
+              const on = offers(s, p);
               return (
                 <TableCell key={p.id} className="text-center [&:has([role=checkbox])]:pr-4">
                   <span className="inline-flex size-10 items-center justify-center">
                     <Checkbox
                       checked={on}
-                      disabled={busy === `${s.id}:${p.id}`}
+                      disabled={!canEdit || busy === `${s.id}:${p.id}` || busy === `*:${p.id}`}
                       onCheckedChange={(v) => toggle(s, p, Boolean(v))}
                       aria-label={`${s.name} in the ${p.name} plan`}
                     />
