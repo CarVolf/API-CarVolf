@@ -114,6 +114,9 @@ function ItemDialog({ row, options, open, onClose }: { row: InventoryItemRow | n
           className="flex flex-col gap-5 px-6 pb-6"
           noValidate
         >
+      <FormField label="Part Name" required error={e.name?.message}>
+        {(p) => <Input {...p} {...register("name")} placeholder="Brake pads, front" autoComplete="off" />}
+      </FormField>
       <div className="grid gap-4 sm:grid-cols-2">
         <FormField
           label="Part Number"
@@ -135,9 +138,6 @@ function ItemDialog({ row, options, open, onClose }: { row: InventoryItemRow | n
           {(p) => <FormSelect {...p} control={control} name="type" options={TYPE_OPTIONS} />}
         </FormField>
       </div>
-      <FormField label="Name" required error={e.name?.message}>
-        {(p) => <Input {...p} {...register("name")} placeholder="Brake pads, front" autoComplete="off" />}
-      </FormField>
       <div className="grid gap-4 sm:grid-cols-2">
         <FormField label="Category" error={e.categoryId?.message}>
           {(p) => (
