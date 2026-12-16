@@ -206,13 +206,12 @@ export function mdToHtml(md) {
 const CSS = `
 :root {
   /* Layout: one reading column with a contents rail on wide screens; tables scroll inside it. */
-  /* Brand palette (13 · Brand and Marketing Guide, 5.2): Ink, Steel Grey, Silver, Studio Grey, CarVolf Blue. */
-  --bg: #f6f8f9; --paper: #ffffff; --ink: #09090b; --muted: #71717a; --line: #c3cbd6;
-  --accent: #1c70d4; --navy: #09090b; --code-bg: #f6f8f9; --red: #ff1619;
+  --bg: #f6f8fb; --paper: #ffffff; --ink: #14202e; --muted: #5a6b80; --line: #d9e1ea;
+  --accent: #1c70d4; --navy: #081a3c; --code-bg: #eef2f7;
   --ok-bg: #e5f4ea; --ok-fg: #1d6b3a; --plan-bg: #e6effb; --plan-fg: #1652a0;
   --warn-bg: #fdf1dc; --warn-fg: #8a5300; --opp-bg: #efeafb; --opp-fg: #5b3aa6;
   --off-bg: #eef1f4; --off-fg: #536274; --confirm-bg: #fde8e8; --confirm-fg: #a42323;
-  --font-body: "SJ Pro", "Google Sans Flex", "Google Sans", Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-body: "Google Sans Flex", "Google Sans", Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 @media (prefers-color-scheme: dark) {
@@ -240,7 +239,7 @@ nav.toc { display: none; }
 @media (min-width: 1024px) {
   nav.toc { display: block; position: sticky; top: calc(24px + env(safe-area-inset-top, 0px)); align-self: start; max-height: calc(100vh - 48px); overflow: auto; font-size: 13px; }
 }
-nav.toc .brand { font-weight: 500; letter-spacing: 0.3em; text-transform: uppercase; font-size: 11px; color: var(--accent); margin-bottom: 12px; }
+nav.toc .brand { font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; font-size: 11px; color: var(--accent); margin-bottom: 12px; }
 nav.toc ol { list-style: none; padding: 0; margin: 0; display: grid; gap: 2px; }
 nav.toc a { display: block; padding: 5px 10px; border-radius: 6px; color: var(--muted); text-decoration: none; }
 nav.toc a:hover { background: var(--paper); color: var(--ink); }
@@ -331,14 +330,14 @@ nav.toc .brand img { width: 128px; height: auto; margin: 0 0 4px 10px; }
 .doc-brand img { width: 136px; height: auto; }
 .doc-brand span { font-size: 12px; color: var(--muted); }
 .cover { display: none; flex-direction: column; height: 255mm; break-after: page; page-break-after: always; }
-.cover-band { background: #202020; border-radius: 16px; padding: 18mm 14mm; }
+.cover-band { background: #363636; border-radius: 16px; padding: 18mm 14mm; }
 .cover-band img { width: 62mm; height: auto; display: block; }
 .cover-body { flex: 1; display: flex; flex-direction: column; justify-content: center; padding: 0 4mm; }
-.cover-kicker { font-size: 10pt; font-weight: 500; letter-spacing: 0.3em; text-transform: uppercase; color: #1c70d4; margin: 0 0 6mm; }
-.cover-title { font-size: 30pt; line-height: 1.15; font-weight: 700; letter-spacing: -0.01em; color: #09090b; margin: 0 0 6mm; border: 0; padding: 0; }
-.cover-meta { font-size: 11pt; color: #71717a; margin: 0; }
-.cover-rule { height: 4px; width: 24mm; background: #ff1619; margin: 10mm 0 0; }
-.cover-foot { display: flex; justify-content: space-between; font-size: 9pt; color: #71717a; border-top: 1px solid #c3cbd6; padding: 5mm 4mm 0; }
+.cover-kicker { font-size: 10pt; font-weight: 650; letter-spacing: 0.08em; text-transform: uppercase; color: #1c70d4; margin: 0 0 6mm; }
+.cover-title { font-size: 30pt; line-height: 1.15; font-weight: 700; color: #081a3c; margin: 0 0 6mm; border: 0; padding: 0; }
+.cover-meta { font-size: 11pt; color: #5a6b80; margin: 0; }
+.cover-rule { height: 4px; width: 40mm; background: #1c70d4; margin: 10mm 0 0; }
+.cover-foot { display: flex; justify-content: space-between; font-size: 9pt; color: #5a6b80; border-top: 1px solid #d9e1ea; padding: 5mm 4mm 0; }
 @media print { .doc-brand { display: none; } .cover { display: flex; } }
 `;
 
@@ -369,7 +368,7 @@ const root = document.documentElement;
 try {
   const { default: mermaid } = await import("https://cdn.jsdelivr.net/npm/mermaid@11.4.1/dist/mermaid.esm.min.mjs");
   const dark = matchMedia("(prefers-color-scheme: dark)").matches;
-  mermaid.initialize({ startOnLoad: false, securityLevel: "strict", theme: dark ? "dark" : "neutral", fontFamily: "SJ Pro, Google Sans Flex, system-ui, sans-serif", flowchart: { htmlLabels: true } });
+  mermaid.initialize({ startOnLoad: false, securityLevel: "strict", theme: dark ? "dark" : "neutral", fontFamily: "Google Sans Flex, system-ui, sans-serif", flowchart: { htmlLabels: true } });
   await mermaid.run({ querySelector: "pre.mermaid" });
   root.dataset.diagrams = "done";
 } catch (err) {
@@ -379,7 +378,7 @@ try {
 </script>`;
 
 const SJ_WEIGHTS = { Light: 300, Regular: 400, Medium: 500, SemiBold: 600, Bold: 700 };
-/** SJ Pro (the brand typeface) from src/app/fonts, linked relative to the exported page. */
+/** SJ Pro from src/app/fonts, linked relative to the exported page (only when a ```type block uses it). */
 const sjFontFaces = (fontDir) =>
   `<style>${Object.entries(SJ_WEIGHTS).map(([n, w]) => `@font-face{font-family:"SJ Pro";src:url("${fontDir}/SJPro-${n}.otf") format("opentype");font-weight:${w};font-style:normal;font-display:block}`).join("")}</style>`;
 
@@ -390,7 +389,7 @@ function page({ toc, body, title: rawTitle }, { fragment, docTitle, source, meta
   const withLegend = firstH1 >= 0 ? body.slice(0, firstH1 + 5) + legend + body.slice(firstH1 + 5) : legend + body;
   const brand = `<div class="doc-brand">${logoPair}<span>${[meta.number, meta.date].filter(Boolean).map(inline).join(" · ")}</span></div>`;
   const main = `<div class="wrap">${nav}<article>${cover(rawTitle || docTitle, meta)}${brand}${withLegend}<p class="foot">Source: ${esc(source)}. Exported from the Markdown in this repository; edit the Markdown, then run <code>node scripts/docs-export.mjs</code>.</p></article></div>`;
-  const fonts = `<link rel="preconnect" href="https://fonts.googleapis.com" /><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Google+Sans+Flex:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Geist+Mono:wght@400;500&display=swap" />${sjFontFaces(fontDir)}`;
+  const fonts = `<link rel="preconnect" href="https://fonts.googleapis.com" /><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Google+Sans+Flex:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Geist+Mono:wght@400;500&display=swap" />${body.includes('class="ty-list"') ? sjFontFaces(fontDir) : ""}`;
   const diagrams = body.includes('class="diagram mermaid"') ? MERMAID : "";
   if (fragment) {
     return `<title>${esc(docTitle)}</title>\n<meta name="claude:viewport-fit-sides" content="cover">\n${fonts}\n<style>${CSS}</style>\n${main}\n${diagrams}\n`;
@@ -445,7 +444,7 @@ async function main() {
       printBackground: true,
       displayHeaderFooter: true,
       headerTemplate: "<span></span>",
-      footerTemplate: `<div style="font-size:8px;width:100%;padding:0 14mm;color:#71717a;display:flex;justify-content:space-between;font-family:'SJ Pro',system-ui,sans-serif"><span><b style="color:#1c70d4">CarVolf</b> · ${esc(docTitle.replace(/^CarVolf\s+/, ""))}</span><span>Page <span class="pageNumber"></span> of <span class="totalPages"></span></span></div>`,
+      footerTemplate: `<div style="font-size:8px;width:100%;padding:0 14mm;color:#5a6b80;display:flex;justify-content:space-between;font-family:system-ui,sans-serif"><span><b style="color:#1c70d4">CarVolf</b> · ${esc(docTitle.replace(/^CarVolf\s+/, ""))}</span><span>Page <span class="pageNumber"></span> of <span class="totalPages"></span></span></div>`,
       margin: { top: "16mm", bottom: "18mm", left: "14mm", right: "14mm" },
     });
     await tab.close();
