@@ -32,7 +32,7 @@ export default async function RolePage({ params, searchParams }: PageProps<"/set
   return (
     <>
       <PageHeader
-        back="/settings?tab=roles"
+        back="/settings?tab=sync&section=roles"
         title={role.name}
         description={[role.isSystem ? "System role" : "Custom role", `${assigned.length} assigned`, role.description].filter(Boolean).join(" · ")}
       />
