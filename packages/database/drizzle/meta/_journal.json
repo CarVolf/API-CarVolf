@@ -309,6 +309,13 @@
       "when": 1797401955018,
       "tag": "0043_part_is_available",
       "breakpoints": true
+    },
+    {
+      "idx": 44,
+      "version": "7",
+      "when": 1797402994614,
+      "tag": "0044_inventory_tracking_existing_garages",
+      "breakpoints": true
     }
   ]
 }
