@@ -17,6 +17,7 @@
     "@bms-carvolf/config": "workspace:*",
     "@bms-carvolf/database": "workspace:*",
     "@bms-carvolf/utils": "workspace:*",
+    "fflate": "0.8.4",
     "server-only": "^0.0.1"
   },
   "peerDependencies": {

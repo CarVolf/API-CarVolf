@@ -3,7 +3,7 @@
 import { useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { Download, FileUp, Upload } from "lucide-react";
+import { Download, FileSpreadsheet, FileUp, Upload } from "lucide-react";
 import { Button } from "@bms-carvolf/ui/button";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@bms-carvolf/ui/dialog";
 import { Presence } from "@bms-carvolf/ui/presence";
@@ -13,6 +13,9 @@ import { previewImport, runImport } from "@bms-carvolf/core/features/platform/ma
 import { IMPORT_LISTS, type MasterListKind } from "@bms-carvolf/core/features/platform/masters/import-columns";
 import type { ImportReport } from "@bms-carvolf/core/features/platform/masters/import-engine";
 import { IMPORT_REQUEST_LIMIT, IMPORT_ROW_LIMIT, parseCsv, trimGrid } from "@bms-carvolf/core/features/platform/masters/import-format";
+
+/** Lists with a Super Admin template (.xlsx with dropdowns), and where it downloads from. */
+const TEMPLATES: Partial<Record<MasterListKind, string>> = { inventory: "/admin/master/inventory/template" };
 
 /** Files bigger than this are refused before reading (2,000 rows fit well under it). */
 const MAX_FILE_BYTES = 5 * 1024 * 1024;
@@ -68,6 +71,7 @@ async function readGrid(file: File): Promise<string[][]> {
 
 function ImportDialog({ kind, open, onClose }: { kind: MasterListKind; open: boolean; onClose: () => void }) {
   const list = IMPORT_LISTS[kind];
+  const template = useIsSuperAdmin() ? TEMPLATES[kind] : undefined;
   const router = useRouter();
   const input = useRef<HTMLInputElement>(null);
   const [loaded, setLoaded] = useState<Loaded | null>(null);
@@ -144,6 +148,14 @@ function ImportDialog({ kind, open, onClose }: { kind: MasterListKind; open: boo
                   Download Current List
                 </a>
               </Button>
+              {template && (
+                <Button variant="ghost" asChild>
+                  <a href={template} download>
+                    <FileSpreadsheet />
+                    Download Template
+                  </a>
+                </Button>
+              )}
             </div>
             {error && <p className="rounded-md border border-error/30 bg-error-subtle px-3 py-2 text-error-text">{error}</p>}
             <div>
@@ -158,7 +170,8 @@ function ImportDialog({ kind, open, onClose }: { kind: MasterListKind; open: boo
                 ))}
               </ul>
               <p className="mt-2 text-muted-foreground">
-                The file needs every column, in any order. A blank cell clears that field on a row it updates. Start from Download Current List, edit it and import it back. At most {formatNumber(IMPORT_ROW_LIMIT)} rows per file.
+                The file needs every column, in any order. A blank cell clears that field on a row it updates. Start from Download Current List, edit it and import it back.
+                {template ? " Or fill in Download Template: an Excel file whose Category and Brand columns are dropdowns of the Parts Master." : ""} At most {formatNumber(IMPORT_ROW_LIMIT)} rows per file.
               </p>
             </div>
           </div>

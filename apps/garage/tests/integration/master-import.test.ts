@@ -124,6 +124,40 @@ describe.skipIf(!url)("master import (integration, rolled back)", () => {
     });
   });
 
+  it("inventory: imports the Super Admin template filled from its dropdowns, and checks brand and category against the database", async () => {
+    const tpl = await import("@bms-carvolf/core/features/platform/masters/inventory-template");
+    const { buildXlsx } = await import("@bms-carvolf/core/lib/xlsx");
+    const { readSheet } = await import("read-excel-file/node");
+    await inRollback(async (tx) => {
+      const live = await tpl.inventoryTemplateLists(tx);
+      expect(live.categories).toContain("ZZ Filters");
+      expect(live.brands).toContain("ZZ Bosch");
+      expect(live.models).toContain("ZZ Motors - ZZ Swift");
+      const book = tpl.inventoryTemplateBook(live);
+      const head = header("inventory");
+      const row = (values: Record<string, string>) => head.map((h) => values[h] ?? "");
+      const pick = { Name: "ZZ Brake Pads", Type: "Part", Category: "ZZ Filters", Brand: "ZZ Bosch", Unit: "set", "HSN Code": "8708", "GST %": "18", MRP: "1250.50", "Selling Price": "1100", Universal: "No", "Fits Models": "ZZ Motors - ZZ Swift", Active: "Yes" };
+      book.sheets[0]!.rows.push(row(pick), row({ ...pick, "Part Number": "ZZ-FIL-001", Name: "ZZ Oil Filter", "Fits Models": "" }));
+      // Read back the way the Import dialog reads an .xlsx: the first sheet, numbers as text.
+      const cells = await readSheet<string>(Buffer.from(buildXlsx(book)), { parseNumber: (v: string) => v });
+      const grid = format.trimGrid(cells.map((r) => r.map((v) => (v == null ? "" : String(v)))));
+      const ok = await engine.runImportIn(tx, ctx, "inventory", grid, { sync: false });
+      expect({ fileError: ok.fileError, errors: ok.errors }).toEqual({ fileError: undefined, errors: [] });
+      expect({ added: ok.added, updated: ok.updated }).toEqual({ added: 1, updated: 1 });
+      const [saved] = (await tx.execute<{ c: string; b: string }>(sql`
+        select c.name as c, b.name as b from inventory_master i join part_category_master c on c.id = i.category_id join part_brand_master b on b.id = i.brand_id where i.name = 'ZZ Brake Pads'`)).rows;
+      expect(saved).toEqual({ c: "ZZ Filters", b: "ZZ Bosch" });
+
+      // A name typed past the dropdown (or deleted from the master since the download) is refused on its row.
+      const stale = [grid[0]!, row({ ...pick, Name: "ZZ Stale", Brand: "No Such Brand" }), row({ ...pick, Name: "ZZ Stale 2", Category: "No Such Category" })];
+      const bad = await engine.runImportIn(tx, ctx, "inventory", stale, { sync: false });
+      expect(bad.errors).toEqual([
+        { row: 2, column: "Brand", message: "No Such Brand isn't a brand in the Parts Master." },
+        { row: 3, column: "Category", message: "No Such Category isn't a part category in the Parts Master." },
+      ]);
+    });
+  });
+
   it("refuses a file missing any column, so updates never blank fields it didn't carry", async () => {
     await inRollback(async (tx) => {
       const partial = await engine.runImportIn(tx, ctx, "inventory", [["Part Number", "Name", "Type", "Unit", "GST %"], ["ZZ-FIL-001", "ZZ Oil Filter", "Part", "nos", "18"]], { sync: false });

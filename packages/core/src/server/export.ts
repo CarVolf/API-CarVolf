@@ -51,10 +51,55 @@ export function exportPlatformCsv(opts: ExportOptions<PlatformContext> & { area:
   return run(opts, () => assertPlatform(opts.area), (ctx, audit) => logPlatformActivity(db, ctx, null, { action: "export", ...audit }));
 }
 
-async function run<C extends { user: { id: string } }>(
+export type FileBuild = { body: Uint8Array; audit: ExportBuild["audit"] };
+
+/** File types a platform file download can return. */
+const FILE_TYPES = {
+  xlsx: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+} as const;
+
+/**
+ * Platform console download of a generated file (an .xlsx template): the same checks, rate limit
+ * and audit entry as exportPlatformCsv. `superAdmin` refuses console users who aren't Super Admins.
+ */
+export function exportPlatformFile(
+  opts: Omit<ExportOptions<PlatformContext>, "build"> & {
+    area: PlatformArea;
+    superAdmin?: boolean;
+    type: keyof typeof FILE_TYPES;
+    build: (ctx: PlatformContext, searchParams: URLSearchParams) => Promise<FileBuild> | FileBuild;
+  },
+): Promise<Response> {
+  return respond(
+    opts,
+    () => assertPlatform(opts.area, { superAdmin: opts.superAdmin }),
+    (ctx, audit) => logPlatformActivity(db, ctx, null, { action: "export", ...audit }),
+    async (ctx, sp) => {
+      const built = await opts.build(ctx, sp);
+      return { body: built.body, audit: built.audit, type: FILE_TYPES[opts.type], ext: opts.type };
+    },
+  );
+}
+
+type Body = { body: string | Uint8Array; type: string; ext: string; audit: ExportBuild["audit"] };
+
+function run<C extends { user: { id: string } }>(
   opts: ExportOptions<C>,
   authorise: () => Promise<C>,
   audit: (ctx: C, entry: ExportBuild["audit"]) => Promise<void>,
+): Promise<Response> {
+  return respond(opts, authorise, audit, async (ctx, sp) => {
+    const built = await opts.build(ctx, sp);
+    const csv = "csv" in built ? built.csv : toCsv(built.header, built.rows);
+    return { body: `\ufeff${csv}`, type: "text/csv; charset=utf-8", ext: "csv", audit: built.audit };
+  });
+}
+
+async function respond<C extends { user: { id: string } }>(
+  opts: { request?: Request; filename: (ctx: C) => string },
+  authorise: () => Promise<C>,
+  audit: (ctx: C, entry: ExportBuild["audit"]) => Promise<void>,
+  build: (ctx: C, searchParams: URLSearchParams) => Promise<Body>,
 ): Promise<Response> {
   let ctx: C;
   try {
@@ -67,15 +112,14 @@ async function run<C extends { user: { id: string } }>(
   if (!limited.allowed) return tooManyResponse(limited, "exports");
 
   const searchParams = opts.request ? new URL(opts.request.url).searchParams : new URLSearchParams();
-  const built = await opts.build(ctx, searchParams);
-  const csv = "csv" in built ? built.csv : toCsv(built.header, built.rows);
+  const built = await build(ctx, searchParams);
   await audit(ctx, built.audit);
 
   const base = opts.filename(ctx).replace(/[^A-Za-z0-9-]/g, "") || "export";
-  return new Response(`﻿${csv}`, {
+  return new Response(built.body as BodyInit, {
     headers: {
-      "content-type": "text/csv; charset=utf-8",
-      "content-disposition": `attachment; filename="${base}-${todayIST()}.csv"`,
+      "content-type": built.type,
+      "content-disposition": `attachment; filename="${base}-${todayIST()}.${built.ext}"`,
       "cache-control": "no-store",
     },
   });

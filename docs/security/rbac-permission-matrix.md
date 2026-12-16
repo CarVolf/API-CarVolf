@@ -115,6 +115,10 @@ adds or updates rows with the same right as adding and editing that list, checke
 (fuel types, transmissions, segments and facilities: Super Admin only, as for their Add). An import
 never deletes or renames; any row with an error stops the whole import. Download Current List
 (`/admin/master/export/<kind>`) needs only the list's area, like the other console exports.
+The Inventory Master template (since 16 Dec 2026, `/admin/master/inventory/template`, an .xlsx with
+Category and Brand dropdowns from the Parts Master) is Super Admin only, checked in the route handler;
+it is rate-limited and logged like an export. Importing the filled template keeps the Import button's
+right (Parts Master area), and every Category and Brand is checked against the database on import.
 
 An Admin with no areas assigned can open nothing (deny by default). Super Admins get every area
 automatically.
