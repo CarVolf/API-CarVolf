@@ -51,14 +51,17 @@ export default async function PartsPage({ searchParams }: PageProps<"/inventory/
       />
       <PageTabs
 actions={rights.create || rights.edit || rights.export ? <PartsHeaderActions {...shared} /> : undefined} tabs={INVENTORY_TABS} label="Inventory sections" />
+      {/* Track Inventory sits on the left of the row, the search and filters on the right. */}
       <TabsRow
         filters={
-          <TableToolbar inline searchFirst leading={canTrack ? <StockTrackingSwitch trackQuantity={trackQuantity} /> : undefined} placeholder="Name, part number or brand">
+          <TableToolbar inline searchFirst placeholder="Name, part number or brand">
             <UrlSelectFilter param="category" label="Category" options={filterOptions.categories.map((c) => ({ value: c, label: c }))} />
             <UrlSelectFilter param="stock" label="Stock" options={STOCK_FILTERS.filter((s) => trackQuantity || s !== "low_stock").map((s) => ({ value: s, label: stockStatus[s].label }))} />
           </TableToolbar>
         }
-      />
+      >
+        {canTrack ? <StockTrackingSwitch trackQuantity={trackQuantity} /> : null}
+      </TabsRow>
       <Card className="gap-0 py-0">
         <PartsTable rows={rows} total={total} filtered={filtered} {...shared} />
         <Pagination total={total} page={params.page} size={params.size} />

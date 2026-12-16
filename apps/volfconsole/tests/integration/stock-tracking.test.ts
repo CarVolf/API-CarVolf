@@ -27,10 +27,10 @@ vi.mock("@/server/auth/session", () => {
 });
 
 /*
- * Garage Features → Inventory → Track Stock Quantity. The open-job-card re-sync it shares with the
- * garage's own the Parts Catalogue's Track Stock switch is covered in apps/garage/tests/integration/stock-untracked.test.ts.
+ * Garage Features → Inventory → Track Inventory. The open-job-card re-sync it shares with the
+ * garage's own Track Inventory switch is covered in apps/garage/tests/integration/stock-untracked.test.ts.
  */
-describe.skipIf(!url)("Track Stock Quantity from Garage Features (integration)", () => {
+describe.skipIf(!url)("Track Inventory from Garage Features (integration)", () => {
   const pool = new Pool({ connectionString: url, max: 1 });
   const db = drizzle(pool, { schema, casing: "snake_case" });
   const stamp = Date.now().toString().slice(-8);

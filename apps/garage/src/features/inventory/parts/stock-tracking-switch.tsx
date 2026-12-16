@@ -9,7 +9,7 @@ import { Switch } from "@bms-carvolf/ui/switch";
 import { saveInventorySettings } from "@bms-carvolf/core/features/settings/actions";
 
 /**
- * Track Stock Quantity, at the far left of the Parts Catalogue filters. Shown only to people who
+ * Track Inventory, on the left of the Parts Catalogue filter row. Shown only to people who
  * may change garage settings (Settings S); each change is confirmed first, because it re-syncs
  * open job cards (features/settings/stock-tracking.ts).
  */
@@ -35,17 +35,17 @@ export function StockTrackingSwitch({ trackQuantity }: { trackQuantity: boolean 
 
   return (
     <>
-      <label className="flex h-10 shrink-0 items-center gap-2 rounded-lg border border-border bg-card px-3 text-sm font-medium whitespace-nowrap text-foreground">
-        Track Stock
+      <label className="flex h-10 shrink-0 self-center items-center gap-2 rounded-lg border border-border bg-card px-3 text-sm font-medium whitespace-nowrap text-foreground">
+        Track Inventory
         <Switch checked={trackQuantity} onCheckedChange={(v) => {
             setNext(v);
             setOpen(true);
-          }} aria-label={`Track Stock Quantity: ${trackQuantity ? "on" : "off"}`} />
+          }} aria-label={`Track Inventory: ${trackQuantity ? "on" : "off"}`} />
       </label>
       <Dialog open={open} onOpenChange={(o) => !o && !pending && setOpen(false)}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>{next ? "Turn on Track Stock Quantity?" : "Turn off Track Stock Quantity?"}</DialogTitle>
+            <DialogTitle>{next ? "Turn on Track Inventory?" : "Turn off Track Inventory?"}</DialogTitle>
             <DialogDescription>
               {next
                 ? "Stock is counted from zero. Record what you have with Adjust Stock: open job cards reserve parts again, and parts not in stock wait until received."

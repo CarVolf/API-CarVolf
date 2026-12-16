@@ -39,7 +39,7 @@ export type FeatureItem = {
 };
 
 type Target = "on" | "off" | "plan";
-/** A module switch, or (stock) the garage's Track Stock Quantity setting. */
+/** A module switch, or (stock) the garage's Track Inventory setting. */
 type Change = { keys: ModuleKey[]; target: Target; label: string; affected: string; stock?: boolean };
 
 const MENU = featureMenu();
@@ -155,13 +155,13 @@ export function FeaturesPanel({ scope, items, trackQuantity }: { scope: FeatureS
     });
   }
 
-  /** Inventory → Parts Catalogue → Track Stock, set by CarVolf for one garage. */
+  /** Inventory → Parts Catalogue → Track Inventory, set by CarVolf for one garage. */
   function toggleStock(next: boolean) {
     setChange({
       keys: [],
       target: next ? "on" : "off",
       stock: true,
-      label: `Turn Track Stock Quantity ${next ? "on" : "off"} for ${where}?`,
+      label: `Turn Track Inventory ${next ? "on" : "off"} for ${where}?`,
       affected: next
         ? "Stock is counted from zero. Open job cards reserve parts again, and parts not in stock go pending until the garage records its stock with Adjust Stock or receives it."
         : "Stock is no longer counted and quantities are hidden. Stock held for open job cards is released, and staff mark parts In Stock or Out of Stock by hand.",
@@ -174,7 +174,7 @@ export function FeaturesPanel({ scope, items, trackQuantity }: { scope: FeatureS
       <li className="flex items-center gap-4 border-b border-border py-4 last:border-0">
         <div className="min-w-0 flex-1">
           <p className="flex flex-wrap items-center gap-2 text-sm font-medium">
-            Track Stock Quantity
+            Track Inventory
             <StatusBadge>Garage Setting</StatusBadge>
           </p>
           <p className="text-sm text-muted-foreground">
@@ -183,7 +183,7 @@ export function FeaturesPanel({ scope, items, trackQuantity }: { scope: FeatureS
           </p>
         </div>
         {!all && trackQuantity !== undefined && (
-          <Switch checked={trackQuantity} onCheckedChange={toggleStock} aria-label={`Track Stock Quantity: ${trackQuantity ? "on" : "off"}`} />
+          <Switch checked={trackQuantity} onCheckedChange={toggleStock} aria-label={`Track Inventory: ${trackQuantity ? "on" : "off"}`} />
         )}
       </li>
     );
