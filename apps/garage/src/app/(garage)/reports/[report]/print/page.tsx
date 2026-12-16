@@ -12,6 +12,7 @@ import { canReport, isReportKey, reportDef, TURNAROUND_BUCKETS } from "@bms-carv
 import { formatRateBp } from "@bms-carvolf/core/features/settings/settings-schemas";
 import { formatQty } from "@bms-carvolf/core/lib/quantity";
 import { letterhead } from "@bms-carvolf/core/server/documents/letterhead";
+import { getInventorySettings } from "@bms-carvolf/core/features/settings/settings-store";
 import { requireModule } from "@bms-carvolf/core/server/auth/session";
 
 export const metadata: Metadata = { title: "Print Report" };
@@ -195,6 +196,7 @@ export default async function PrintReportPage({ params, searchParams }: Props) {
   const { report } = await params;
   if (!isReportKey(report)) notFound();
   const def = reportDef(report);
+  if (report === "stock" && !(await getInventorySettings(ctx.garage.id)).trackQuantity) notFound();
   if (!canReport(ctx.access, report, "export")) redirect(`/no-access?module=${def.source}`);
   await connection(); // periods are relative to today
   const s = reportSetup(await searchParams, ctx, report);

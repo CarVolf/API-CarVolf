@@ -33,13 +33,18 @@ export const isReportKey = (v: string | undefined): v is ReportKey => (REPORT_KE
 
 export const reportDef = (key: ReportKey): ReportDef => REPORTS.find((r) => r.key === key)!;
 
+/** The garage's setup that hides a report: Stock Valuation needs counted stock (Settings → Inventory). */
+export type ReportSetup = { trackQuantity: boolean };
+const ALL_ON: ReportSetup = { trackQuantity: true };
+
 /** Can this person open (`view`) or download (`export`) the report? */
-export function canReport(access: Access | null | undefined, key: ReportKey, right: "view" | "export" = "view"): boolean {
+export function canReport(access: Access | null | undefined, key: ReportKey, right: "view" | "export" = "view", setup: ReportSetup = ALL_ON): boolean {
+  if (key === "stock" && !setup.trackQuantity) return false;
   return can(access, "reports", right) && can(access, reportDef(key).source, "view");
 }
 
 /** Reports this person can open, in menu order. */
-export const visibleReports = (access: Access | null | undefined) => REPORTS.filter((r) => canReport(access, r.key));
+export const visibleReports = (access: Access | null | undefined, setup: ReportSetup = ALL_ON) => REPORTS.filter((r) => canReport(access, r.key, "view", setup));
 
 /** Query string that keeps the period and branch across report tabs, export and print. Defaults are left out. */
 export function reportQuery(f: Pick<OverviewFilters, "period" | "branch">, activeBranchId: string, periodic = true): string {

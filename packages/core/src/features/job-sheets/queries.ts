@@ -1,4 +1,6 @@
 import "server-only";
+import { getInventorySettings } from "../settings/settings-store";
+import { stockOption } from "../inventory/parts/stock-helpers";
 import { resolveServiceParts } from "../service-parts/resolve";
 import { letterhead } from "../../server/documents/letterhead";
 import { and, asc, count, desc, eq, ilike, inArray, isNull, max, notInArray, or, sql, type SQL } from "drizzle-orm";
@@ -349,7 +351,7 @@ export async function jobSheetEditOptions(branchId: string, jobId?: string) {
   const ctx = await requireModule("job_sheets");
   const g = ctx.garage.id;
   if (!ctx.branches.some((b) => b.id === branchId)) return { bays: [], engineers: [], services: [], parts: [] };
-  const [bays, engineers, services, parts, fits, car] = await Promise.all([
+  const [bays, engineers, services, parts, fits, car, inventory] = await Promise.all([
     cachedBays(g, branchId).then((rows) => rows.filter((b) => b.isActive).map((b) => ({ value: b.id, label: b.name }))),
     engineerOptions(),
     cachedServiceCatalogue(g, branchId).then((rows) =>
@@ -369,6 +371,7 @@ export async function jobSheetEditOptions(branchId: string, jobId?: string) {
         sellingPrice: part.sellingPrice,
         taxRate: part.taxRate,
         isUniversal: part.isUniversal,
+        isAvailable: part.isAvailable,
         available: sql<string>`coalesce((${stockLevel.onHand} - ${stockLevel.reserved})::text, '0')`,
       })
       .from(part)
@@ -392,14 +395,16 @@ export async function jobSheetEditOptions(branchId: string, jobId?: string) {
           .where(and(eq(job.id, jobId), eq(job.garageId, g)))
           .then((rows) => rows[0] ?? null)
       : Promise.resolve(null),
+    getInventorySettings(g),
   ]);
+  const track = inventory.trackQuantity;
   // The parts each service brings onto the job card (Settings → Service Parts, else suggested).
   const serviceParts = await resolveServiceParts(db, g, branchId, services.map((s) => s.id));
   const modelsOf = new Map<string, string[]>();
   for (const f of fits) modelsOf.set(f.partId, [...(modelsOf.get(f.partId) ?? []), f.modelId]);
   const fitting = fittingCatalogue(
     {
-      parts: parts.map((p) => ({ ...p, modelIds: modelsOf.get(p.id) ?? [] })),
+      parts: parts.map(({ isAvailable, available, ...p }) => ({ ...p, ...stockOption(available, isAvailable, track), modelIds: modelsOf.get(p.id) ?? [] })),
       services: services.map((s) => ({ ...s, parts: serviceParts.get(s.id)?.parts ?? [], missingParts: serviceParts.get(s.id)?.missing ?? [] })),
     },
     car?.modelId,

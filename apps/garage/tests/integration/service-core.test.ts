@@ -33,6 +33,8 @@ describe.skipIf(!url)("service journey core (integration)", () => {
     await db.insert(schema.user).values({ id: userId, name: "Advisor", email: `${userId}@example.test` });
     const [g] = await db.insert(schema.garage).values({ code: `SVT${stamp}`, name: "Service Test Garage" }).returning();
     garageId = g!.id;
+    // These tests count stock (Settings → Inventory, Track Stock Quantity on; garages default to off).
+    await db.insert(schema.garageSetting).values({ garageId, key: "inventory", value: { trackQuantity: true } });
     const [b] = await db.insert(schema.branch).values({ garageId, code: "T1", name: "Test Branch" }).returning();
     branchId = b!.id;
     const [c] = await db.insert(schema.customer).values({ garageId, code: "CU-0001", name: "Ravi Sharma", phone: "+919829012345" }).returning();

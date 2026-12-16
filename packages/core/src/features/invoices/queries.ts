@@ -1,4 +1,6 @@
 import "server-only";
+import { getInventorySettings } from "../settings/settings-store";
+import { stockOption } from "../inventory/parts/stock-helpers";
 import { letterhead } from "../../server/documents/letterhead";
 import { and, asc, count, desc, eq, gt, ilike, inArray, isNull, ne, or, sql, type SQL } from "drizzle-orm";
 import { db } from "../../server/db";
@@ -348,10 +350,10 @@ export type InvoiceFormOptions = Awaited<ReturnType<typeof invoiceFormOptions>>;
 export async function invoiceFormOptions(branchId: string) {
   const ctx = await requireModule("invoices");
   const g = ctx.garage.id;
-  const [services, parts, levels, states, [seller]] = await Promise.all([
+  const [services, parts, levels, states, [seller], inventory] = await Promise.all([
     cachedServiceCatalogue(g, branchId),
     db
-      .select({ id: part.id, partNumber: part.partNumber, name: part.name, category: part.category, brand: part.brand, unit: part.unit, hsnCode: part.hsnCode, taxRate: part.taxRate, sellingPrice: part.sellingPrice, isActive: part.isActive })
+      .select({ id: part.id, partNumber: part.partNumber, name: part.name, category: part.category, brand: part.brand, unit: part.unit, hsnCode: part.hsnCode, taxRate: part.taxRate, sellingPrice: part.sellingPrice, isActive: part.isActive, isAvailable: part.isAvailable })
       .from(part)
       .where(and(eq(part.garageId, g), isNull(part.deletedAt)))
       .orderBy(asc(part.name)),
@@ -365,7 +367,9 @@ export async function invoiceFormOptions(branchId: string) {
       .from(branch)
       .innerJoin(garage, eq(garage.id, branch.garageId))
       .where(and(eq(branch.id, branchId), eq(branch.garageId, g))),
+    getInventorySettings(g),
   ]);
+  const track = inventory.trackQuantity;
   const available = new Map(levels.map((l) => [l.partId, l.available]));
   const sellerGstin = seller?.branchGstin ?? seller?.garageGstin ?? null;
   const sellerStateId = (sellerGstin && states.find((s) => s.gstCode === sellerGstin.slice(0, 2))?.id) || seller?.branchStateId || null;
@@ -380,7 +384,7 @@ export async function invoiceFormOptions(branchId: string) {
       // Catalogue prices can include GST; the invoice always works in pre-tax prices.
       unitPrice: s.priceIncludesTax ? Math.round((s.price * 10_000) / (10_000 + s.taxRate)) : s.price,
     })),
-    parts: parts.map((p) => ({ ...p, available: available.get(p.id) ?? "0" })),
+    parts: parts.map(({ isAvailable, ...p }) => ({ ...p, ...stockOption(available.get(p.id), isAvailable, track) })),
     states,
     sellerStateId,
     sellerGstin,

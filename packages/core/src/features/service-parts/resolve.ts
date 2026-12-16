@@ -2,7 +2,8 @@ import "server-only";
 import { and, asc, eq, inArray, isNull, sql } from "drizzle-orm";
 import { garageService, garageServicePart, part, partCategoryMaster, serviceMasterPart, stockLevel } from "@bms-carvolf/database/schema";
 import type { DbOrTx } from "../../server/db/types";
-import { toMilli } from "../../lib/quantity";
+import { getInventorySettings } from "../settings/settings-store";
+import { stockOption, type StockOption } from "../inventory/parts/stock-helpers";
 
 /*
  * What parts go on a job card with a service, at one branch:
@@ -21,11 +22,10 @@ export type ResolvedPart = {
   /** Selling price in paise, before GST. */
   unitPrice: number;
   taxRate: number;
-  available: string;
   /** "garage": the garage chose it; "suggested": picked for a Service Master part type. */
   source: "garage" | "suggested";
   typeName: string | null;
-};
+} & StockOption;
 export type ServiceParts = { parts: ResolvedPart[]; missing: { typeName: string; quantity: string }[] };
 
 export async function resolveServiceParts(conn: DbOrTx, garageId: string, branchId: string, garageServiceIds: string[]): Promise<Map<string, ServiceParts>> {
@@ -39,7 +39,9 @@ export async function resolveServiceParts(conn: DbOrTx, garageId: string, branch
   if (services.length === 0) return out;
 
   const available = sql<string>`coalesce((${stockLevel.onHand} - ${stockLevel.reserved})::text, '0')`;
-  const partCols = { partId: part.id, name: part.name, partNumber: part.partNumber, unit: part.unit, unitPrice: part.sellingPrice, taxRate: part.taxRate, available, categoryId: part.categoryId };
+  const partCols = { partId: part.id, name: part.name, partNumber: part.partNumber, unit: part.unit, unitPrice: part.sellingPrice, taxRate: part.taxRate, available, isAvailable: part.isAvailable, categoryId: part.categoryId };
+  const track = (await getInventorySettings(garageId, conn)).trackQuantity;
+  const stock = (c: { available: string; isAvailable: boolean }) => stockOption(c.available, c.isAvailable, track);
   const masterIds = services.map((s) => s.masterId).filter((m): m is string => Boolean(m));
 
   const [own, types] = await Promise.all([
@@ -69,29 +71,22 @@ export async function resolveServiceParts(conn: DbOrTx, garageId: string, branch
         .where(and(eq(part.garageId, garageId), isNull(part.deletedAt), eq(part.isActive, true), inArray(part.categoryId, categoryIds)))
         .orderBy(asc(part.name))
     : [];
-  const inStock = (a: string) => {
-    try {
-      return toMilli(a) > 0;
-    } catch {
-      return false;
-    }
-  };
 
   for (const s of services) {
     const mine = own.filter((o) => o.serviceId === s.id);
-    const parts: ResolvedPart[] = mine.map((o) => ({ partId: o.partId, name: o.name, partNumber: o.partNumber, unit: o.unit, quantity: o.quantity, unitPrice: o.unitPrice, taxRate: o.taxRate, available: o.available, source: "garage", typeName: types.find((t) => t.id === o.masterPartId)?.typeName ?? null }));
+    const parts: ResolvedPart[] = mine.map((o) => ({ partId: o.partId, name: o.name, partNumber: o.partNumber, unit: o.unit, quantity: o.quantity, unitPrice: o.unitPrice, taxRate: o.taxRate, ...stock(o), source: "garage", typeName: types.find((t) => t.id === o.masterPartId)?.typeName ?? null }));
     // A type is covered by the garage's row for it, or by any of its chosen parts of that type.
     const filled = new Set(mine.map((o) => o.masterPartId).filter(Boolean));
     const ownCategories = new Set(mine.map((o) => o.categoryId).filter(Boolean));
     const missing: ServiceParts["missing"] = [];
     for (const t of types.filter((t) => t.masterId === s.masterId && !filled.has(t.id) && !ownCategories.has(t.categoryId))) {
       const ofType = candidates.filter((c) => c.categoryId === t.categoryId && !parts.some((p) => p.partId === c.partId));
-      const pick = ofType.find((c) => inStock(c.available)) ?? ofType[0];
+      const pick = ofType.find((c) => stock(c).inStock) ?? ofType[0];
       if (!pick) {
         missing.push({ typeName: t.typeName, quantity: t.quantity });
         continue;
       }
-      parts.push({ partId: pick.partId, name: pick.name, partNumber: pick.partNumber, unit: pick.unit, quantity: t.quantity, unitPrice: pick.unitPrice, taxRate: pick.taxRate, available: pick.available, source: "suggested", typeName: t.typeName });
+      parts.push({ partId: pick.partId, name: pick.name, partNumber: pick.partNumber, unit: pick.unit, quantity: t.quantity, unitPrice: pick.unitPrice, taxRate: pick.taxRate, ...stock(pick), source: "suggested", typeName: t.typeName });
     }
     out.set(s.id, { parts, missing });
   }

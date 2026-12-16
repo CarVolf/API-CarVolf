@@ -4,7 +4,7 @@ import { useMemo, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
-import { Download, MoreHorizontal, Package, Plus, SlidersHorizontal, Trash2 } from "lucide-react";
+import { CircleCheck, CircleSlash, Download, MoreHorizontal, Package, Plus, SlidersHorizontal, Trash2 } from "lucide-react";
 import { StatusBadge } from "@/components/carvolf/status-badge";
 import { Button } from "@bms-carvolf/ui/button";
 import { Checkbox } from "@bms-carvolf/ui/checkbox";
@@ -16,24 +16,25 @@ import { EmptyState } from "@/components/layout/empty-state";
 import { stockStatus } from "@bms-carvolf/core/config/status";
 import { formatINR, formatNumber } from "@bms-carvolf/utils/format";
 import { formatQty } from "@bms-carvolf/core/lib/quantity";
-import { deleteParts, loadPartForEdit, type BulkDeleteInput } from "@bms-carvolf/core/features/inventory/parts/actions";
+import { deleteParts, loadPartForEdit, setPartAvailability, type BulkDeleteInput } from "@bms-carvolf/core/features/inventory/parts/actions";
 import { AdjustStockDialog } from "./adjust-stock-dialog";
 import { ImportFromMasterDialog } from "./import-dialog";
 import { PartForm } from "./part-form";
 import type { AdjustablePart, PartFormOptions, PartRow } from "@bms-carvolf/core/features/inventory/parts/queries";
 import { BULK_DELETE_LIMIT, type PartInput } from "@bms-carvolf/core/features/inventory/parts/schemas";
-import { fitsLabel, stockStatusOf } from "@bms-carvolf/core/features/inventory/parts/stock-helpers";
+import { fitsLabel, stockView } from "@bms-carvolf/core/features/inventory/parts/stock-helpers";
 import { Presence } from "@bms-carvolf/ui/presence";
 import { PresenceFor } from "@bms-carvolf/ui/presence-for";
 import { ClearFiltersButton } from "@/components/data-table/clear-filters";
 
 type Rights = { create: boolean; edit: boolean; export: boolean; delete: boolean };
-type Shared = { options: PartFormOptions; parts: AdjustablePart[]; branchName: string; can: Rights };
+/** trackQuantity off (Settings → Inventory): no quantities, no Adjust Stock; parts are marked In Stock / Out of Stock by hand. */
+type Shared = { options: PartFormOptions; parts: AdjustablePart[]; branchName: string; can: Rights; trackQuantity: boolean };
 
 const col = columnHelper<PartRow>();
 
 /** Header buttons: Export, Adjust Stock, Add Part (each only with its right). */
-export function PartsHeaderActions({ options, parts, branchName, can }: Shared) {
+export function PartsHeaderActions({ options, parts, branchName, can, trackQuantity }: Shared) {
   const params = useSearchParams();
   const [addOpen, setAddOpen] = useState(false);
   const [adjustOpen, setAdjustOpen] = useState(false);
@@ -41,7 +42,7 @@ export function PartsHeaderActions({ options, parts, branchName, can }: Shared) 
   return (
     <>
       {can.export && <ExportCsvButton href="/inventory/parts/export" params={params} />}
-      {can.edit && (
+      {can.edit && trackQuantity && (
         <Button variant="outline" onClick={() => setAdjustOpen(true)}>
           <SlidersHorizontal />
           Adjust Stock
@@ -59,7 +60,7 @@ export function PartsHeaderActions({ options, parts, branchName, can }: Shared) 
           Add Part
         </Button>
       )}
-      <Presence open={addOpen}>{(o) => <PartForm open={o} onOpenChange={setAddOpen} options={options} branchName={branchName} />}</Presence>
+      <Presence open={addOpen}>{(o) => <PartForm open={o} onOpenChange={setAddOpen} options={options} branchName={branchName} trackQuantity={trackQuantity} />}</Presence>
       <Presence open={importOpen}>{(o) => <ImportFromMasterDialog open={o} onOpenChange={setImportOpen} branchName={branchName} />}</Presence>
       <Presence open={adjustOpen}>{(o) => <AdjustStockDialog open={o} onOpenChange={setAdjustOpen} parts={parts} branchName={branchName} />}</Presence>
     </>
@@ -71,7 +72,7 @@ type Selection = { rows: PartRow[]; ids: ReadonlySet<string>; allMatching: boole
 
 const partsLabel = (n: number) => `${formatNumber(n)} ${n === 1 ? "part" : "parts"}`;
 
-export function PartsTable({ rows, total, filtered, options, parts, branchName, can }: Shared & { rows: PartRow[]; total: number; filtered: boolean }) {
+export function PartsTable({ rows, total, filtered, options, parts, branchName, can, trackQuantity }: Shared & { rows: PartRow[]; total: number; filtered: boolean }) {
   const router = useRouter();
   const params = useSearchParams();
   const [selection, setSelection] = useState<Selection>({ rows, ids: new Set(), allMatching: false });
@@ -82,6 +83,20 @@ export function PartsTable({ rows, total, filtered, options, parts, branchName, 
   const selectedCount = current.allMatching ? total : selectedIds.size;
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [deleting, startDelete] = useTransition();
+  const [marking, startMark] = useTransition();
+  const canMark = can.edit && !trackQuantity;
+
+  const markAvailability = (ids: string[], available: boolean, after?: () => void) =>
+    startMark(async () => {
+      const r = await setPartAvailability({ ids, available });
+      if (!r.ok) {
+        toast.error(r.message);
+        return;
+      }
+      toast.success(r.message);
+      after?.();
+      router.refresh();
+    });
 
   const toggleRow = (id: string, on: boolean) => {
     const ids = new Set(selectedIds);
@@ -139,7 +154,7 @@ export function PartsTable({ rows, total, filtered, options, parts, branchName, 
       ),
     });
     return [
-      ...(can.delete ? [select] : []),
+      ...(can.delete || canMark ? [select] : []),
       col.accessor("name", {
         header: "Part",
         cell: ({ row }) => (
@@ -155,12 +170,14 @@ export function PartsTable({ rows, total, filtered, options, parts, branchName, 
       col.accessor("brand", { header: "Brand", cell: ({ row }) => row.original.brand ?? "—" }),
       col.accessor("partNumber", { header: "Part No.", cell: ({ row }) => <span className="font-mono text-sm">{row.original.partNumber}</span> }),
       col.accessor("sellingPrice", { header: "Price", cell: ({ row }) => formatINR(row.original.sellingPrice / 100) }),
-      col.accessor("available", { header: "Available", cell: ({ row }) => formatQty(row.original.available, row.original.unit) }),
+      ...(trackQuantity
+        ? [col.accessor("available", { header: "Available", cell: ({ row }) => formatQty(row.original.available, row.original.unit) })]
+        : []),
       col.display({
         id: "status",
         header: "Status",
         cell: ({ row }) => {
-          const s = stockStatus[stockStatusOf(row.original.available, row.original.reorderLevel)];
+          const s = stockStatus[stockView(row.original, trackQuantity).status];
           return <StatusBadge tone={s.color}>{s.label}</StatusBadge>;
         },
       }),
@@ -173,8 +190,18 @@ export function PartsTable({ rows, total, filtered, options, parts, branchName, 
               <DropdownMenuTrigger asChild><Button variant="ghost" size="icon-sm" aria-label={`Actions for ${row.original.name}`}><MoreHorizontal /></Button></DropdownMenuTrigger>
               <DropdownMenuContent align="end">
                 {can.edit && <DropdownMenuItem onClick={() => openEdit(row.original.id)}>Edit</DropdownMenuItem>}
-                {can.edit && <DropdownMenuItem onClick={() => setAdjusting(row.original.id)}>Adjust Stock</DropdownMenuItem>}
-                <DropdownMenuItem onClick={() => router.push(`/inventory/parts/${row.original.id}#stock-card`)}>Stock Card</DropdownMenuItem>
+                {trackQuantity ? (
+                  <>
+                    {can.edit && <DropdownMenuItem onClick={() => setAdjusting(row.original.id)}>Adjust Stock</DropdownMenuItem>}
+                    <DropdownMenuItem onClick={() => router.push(`/inventory/parts/${row.original.id}#stock-card`)}>Stock Card</DropdownMenuItem>
+                  </>
+                ) : (
+                  canMark && (
+                    <DropdownMenuItem onClick={() => markAvailability([row.original.id], !row.original.isAvailable)}>
+                      {row.original.isAvailable ? "Mark Out of Stock" : "Mark In Stock"}
+                    </DropdownMenuItem>
+                  )
+                )}
               </DropdownMenuContent>
             </DropdownMenu>
           </div>
@@ -182,12 +209,12 @@ export function PartsTable({ rows, total, filtered, options, parts, branchName, 
       }),
     ];
   // eslint-disable-next-line react-hooks/exhaustive-deps -- the toggles read the selection deps below
-  }, [can.edit, can.delete, router, rows, selectedIds, allOnPage, someOnPage]);
+  }, [can.edit, can.delete, canMark, trackQuantity, router, rows, selectedIds, allOnPage, someOnPage]);
 
   const pageOnly = allOnPage && !current.allMatching && total > rows.length;
   return (
     <>
-      {can.delete && selectedCount > 0 && (
+      {(can.delete || canMark) && selectedCount > 0 && (
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-ui-border-base px-4 py-2 text-sm">
           <span className="font-medium">{partsLabel(selectedCount)} selected</span>
           {pageOnly && (
@@ -200,10 +227,24 @@ export function PartsTable({ rows, total, filtered, options, parts, branchName, 
             <Button variant="ghost" size="sm" onClick={clear}>
               Clear
             </Button>
-            <Button variant="outline" size="sm" onClick={() => setConfirmOpen(true)}>
-              <Trash2 />
-              Delete Selected
-            </Button>
+            {canMark && !current.allMatching && (
+              <>
+                <Button variant="outline" size="sm" disabled={marking} onClick={() => markAvailability([...selectedIds], true, clear)}>
+                  <CircleCheck />
+                  Mark In Stock
+                </Button>
+                <Button variant="outline" size="sm" disabled={marking} onClick={() => markAvailability([...selectedIds], false, clear)}>
+                  <CircleSlash />
+                  Mark Out of Stock
+                </Button>
+              </>
+            )}
+            {can.delete && (
+              <Button variant="outline" size="sm" onClick={() => setConfirmOpen(true)}>
+                <Trash2 />
+                Delete Selected
+              </Button>
+            )}
           </div>
         </div>
       )}
@@ -218,6 +259,7 @@ export function PartsTable({ rows, total, filtered, options, parts, branchName, 
           partNumber: { sortKey: "number", className: "whitespace-nowrap" },
           sellingPrice: { align: "right", sortKey: "price", className: "whitespace-nowrap" },
           available: { align: "right", sortKey: "available", className: "whitespace-nowrap" },
+          status: trackQuantity ? {} : { sortKey: "available" },
           select: { className: "w-10" },
           actions: { className: "w-12" },
         }}
@@ -228,7 +270,7 @@ export function PartsTable({ rows, total, filtered, options, parts, branchName, 
             <EmptyState
               icon={Package}
               title="No parts yet"
-              description={can.create ? "Add your first part with its opening stock." : "Parts appear here once the store keeper adds them."}
+              description={can.create ? (trackQuantity ? "Add your first part with its opening stock." : "Add your first part, or import parts from CarVolf.") : "Parts appear here once the store keeper adds them."}
               action={
                 can.create ? (
                   <Button variant="outline" onClick={() => setAdding(true)}>
@@ -263,7 +305,7 @@ export function PartsTable({ rows, total, filtered, options, parts, branchName, 
           </DialogFooter>
         </DialogContent>
       </Dialog>
-      <Presence open={adding}>{(o) => <PartForm open={o} onOpenChange={setAdding} options={options} branchName={branchName} />}</Presence>
+      <Presence open={adding}>{(o) => <PartForm open={o} onOpenChange={setAdding} options={options} branchName={branchName} trackQuantity={trackQuantity} />}</Presence>
       <PresenceFor value={editing}>
         {(row, o) => (
           <PartForm
@@ -273,6 +315,7 @@ export function PartsTable({ rows, total, filtered, options, parts, branchName, 
             partId={row.id}
             defaults={row.defaults}
             branchName={branchName}
+            trackQuantity={trackQuantity}
           />
         )}
       </PresenceFor>

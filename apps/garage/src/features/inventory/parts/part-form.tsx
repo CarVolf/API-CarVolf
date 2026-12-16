@@ -29,6 +29,8 @@ type Props = {
   partId?: string;
   defaults?: PartInput;
   branchName: string;
+  /** Off: the garage doesn't count stock, so reorder, max and opening stock are hidden. */
+  trackQuantity?: boolean;
 };
 
 const TYPE_OPTIONS = PART_TYPES.map((t) => ({ value: t, label: PART_TYPE_LABELS[t] }));
@@ -71,7 +73,7 @@ function Rupees(props: React.ComponentProps<typeof Input>) {
   );
 }
 
-export function PartForm({ open, onOpenChange, options, partId, defaults, branchName }: Props) {
+export function PartForm({ open, onOpenChange, options, partId, defaults, branchName, trackQuantity = true }: Props) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   // Part No. follows the name, brand and first model on a new part until someone types or scans their own.
@@ -166,7 +168,7 @@ export function PartForm({ open, onOpenChange, options, partId, defaults, branch
       <SheetContent className="w-full overflow-y-auto [--sheet-width:720px]">
         <SheetHeader>
           <SheetTitle>{partId ? "Edit Part" : "Add Part"}</SheetTitle>
-          <SheetDescription>Rack, shelf{partId ? "" : " and opening stock"} apply to {branchName}.</SheetDescription>
+          <SheetDescription>Rack, shelf{partId || !trackQuantity ? "" : " and opening stock"} apply to {branchName}.</SheetDescription>
         </SheetHeader>
         <form id="part-form" method="post" onSubmit={handleSubmit(submit)} className="flex flex-col gap-5 px-6 pb-6" noValidate>
           <FormField label="Part Name" required error={errors.name?.message}>
@@ -301,6 +303,7 @@ export function PartForm({ open, onOpenChange, options, partId, defaults, branch
               {(p) => <Rupees {...p} {...register("mrp")} />}
             </FormField>
           </div>
+          {trackQuantity && (
           <div className="grid gap-4 sm:grid-cols-2">
             <FormField label="Reorder Level" error={errors.reorderLevel?.message} help="Shown as low stock at or below this.">
               {(p) => <Input {...p} {...register("reorderLevel")} inputMode="decimal" className="tabular-nums" />}
@@ -309,14 +312,15 @@ export function PartForm({ open, onOpenChange, options, partId, defaults, branch
               {(p) => <Input {...p} {...register("maxLevel")} inputMode="decimal" className="tabular-nums" />}
             </FormField>
           </div>
-          <div className={partId ? "grid gap-4 sm:grid-cols-2" : "grid gap-4 sm:grid-cols-3"}>
+          )}
+          <div className={partId || !trackQuantity ? "grid gap-4 sm:grid-cols-2" : "grid gap-4 sm:grid-cols-3"}>
             <FormField label="Rack" error={errors.rack?.message}>
               {(p) => <Input {...p} {...register("rack")} autoComplete="off" placeholder="R2" />}
             </FormField>
             <FormField label="Shelf" error={errors.shelf?.message}>
               {(p) => <Input {...p} {...register("shelf")} autoComplete="off" placeholder="S4" />}
             </FormField>
-            {!partId && (
+            {!partId && trackQuantity && (
               <FormField label="Opening Stock" error={errors.openingStock?.message}>
                 {(p) => <Input {...p} {...register("openingStock")} inputMode="decimal" className="tabular-nums" placeholder="0" />}
               </FormField>

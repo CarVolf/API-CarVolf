@@ -7,7 +7,16 @@ import { enabledModules, WORKFLOW_MODULES, type WorkflowModule } from "@bms-carv
 import { LIVE_SUBSCRIPTION_STATUSES } from "../subscription/rules";
 import type { DbOrTx } from "../../server/db/types";
 import { alertDefaults, documentDefaults } from "../platform/console-settings/store";
-import { parseAlertSettings, parseDocumentSettings, parseWorkflowSettings, type AlertSettings, type DocumentSettings, type WorkflowSettings } from "./settings-schemas";
+import {
+  parseAlertSettings,
+  parseDocumentSettings,
+  parseInventorySettings,
+  parseWorkflowSettings,
+  type AlertSettings,
+  type DocumentSettings,
+  type InventorySettings,
+  type WorkflowSettings,
+} from "./settings-schemas";
 
 /*
  * Read access to garage_setting rows for any phase (estimates read estimateValidityDays,
@@ -16,15 +25,15 @@ import { parseAlertSettings, parseDocumentSettings, parseWorkflowSettings, type 
  */
 
 // "departments" rows may still exist from before Settings → Roles; nothing reads them now.
-export const SETTING_KEYS = { documents: "documents", alerts: "alerts", workflow: "workflow", attendance: "attendance" } as const;
+export const SETTING_KEYS = { documents: "documents", alerts: "alerts", workflow: "workflow", attendance: "attendance", inventory: "inventory" } as const;
 export type SettingKey = (typeof SETTING_KEYS)[keyof typeof SETTING_KEYS];
 
 /**
- * Without a transaction (page reads), documents and alerts come from the garage's cache
+ * Without a transaction (page reads), documents, alerts and inventory come from the garage's cache
  * (src/server/reference-cache.ts); with one (write paths) every key is read fresh through `tx`.
  */
 async function readSetting(garageId: string, key: Exclude<SettingKey, "attendance">, tx?: DbOrTx): Promise<unknown> {
-  if (!tx && (key === "documents" || key === "alerts")) return (await cachedSettingValue(garageId, key)) ?? undefined;
+  if (!tx && (key === "documents" || key === "alerts" || key === "inventory")) return (await cachedSettingValue(garageId, key)) ?? undefined;
   const [row] = await (tx ?? db)
     .select({ value: garageSetting.value })
     .from(garageSetting)
@@ -47,6 +56,11 @@ export async function getAlertSettings(garageId: string, tx?: DbOrTx): Promise<A
 /** Optional service steps (Check-In, Inspections, QC) this garage has switched on. */
 export async function getWorkflowSettings(garageId: string, tx?: DbOrTx): Promise<WorkflowSettings> {
   return parseWorkflowSettings(await readSetting(garageId, SETTING_KEYS.workflow, tx));
+}
+
+/** Whether this garage shows stock quantities or only In Stock / Out of Stock. Off unless saved on. */
+export async function getInventorySettings(garageId: string, tx?: DbOrTx): Promise<InventorySettings> {
+  return parseInventorySettings(await readSetting(garageId, SETTING_KEYS.inventory, tx));
 }
 
 /** Workflow steps the garage's plan (with platform overrides) includes, so it may switch them on. */

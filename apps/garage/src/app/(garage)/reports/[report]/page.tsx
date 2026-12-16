@@ -14,6 +14,7 @@ import { ReportFilters } from "@/features/reports/report-filters";
 import { ReportView } from "@/features/reports/report-view";
 import { canReport, isReportKey, reportDef, reportQuery, visibleReports } from "@bms-carvolf/core/features/reports/reports";
 import { NEW_TAB } from "@bms-carvolf/core/lib/new-tab";
+import { getInventorySettings } from "@bms-carvolf/core/features/settings/settings-store";
 import { requireModule } from "@bms-carvolf/core/server/auth/session";
 
 type Props = {
@@ -31,6 +32,8 @@ export default async function ReportPage({ params, searchParams }: Props) {
   const { report } = await params;
   if (!isReportKey(report)) notFound();
   const def = reportDef(report);
+  const setup = await getInventorySettings(ctx.garage.id);
+  if (report === "stock" && !setup.trackQuantity) notFound();
   if (!canReport(ctx.access, report)) redirect(`/no-access?module=${def.source}`);
   await connection(); // periods are relative to today
   const s = reportSetup(await searchParams, ctx, report);
@@ -42,7 +45,7 @@ export default async function ReportPage({ params, searchParams }: Props) {
       <PageHeader title={`${def.label} Report`} description={`${s.branchName} · ${def.periodic ? `${s.periodLabel}, ${s.span}` : s.span}`} />
       <PageTabs
         label="Reports"
-        tabs={visibleReports(ctx.access).map((r) => ({ href: `/reports/${r.key}${query(reportQuery(s.filters, ctx.branch.id, r.periodic))}`, label: r.label }))}
+        tabs={visibleReports(ctx.access, setup).map((r) => ({ href: `/reports/${r.key}${query(reportQuery(s.filters, ctx.branch.id, r.periodic))}`, label: r.label }))}
         actions={
           canReport(ctx.access, report, "export") ? (
             <>

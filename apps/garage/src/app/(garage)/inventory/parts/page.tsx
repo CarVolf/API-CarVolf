@@ -36,20 +36,20 @@ export default async function PartsPage({ searchParams }: PageProps<"/inventory/
     export: can(ctx.access, "inventory", "export"),
     delete: can(ctx.access, "inventory", "delete"),
   };
-  const [{ rows, total }, filterOptions, formOptions, parts] = await Promise.all([
+  const [{ rows, total, trackQuantity }, filterOptions, formOptions, parts] = await Promise.all([
     listParts(params, filters),
     partFilterOptions(),
     rights.create || rights.edit ? partFormOptions() : Promise.resolve({ categories: [], brands: [], models: [] }),
     rights.edit ? adjustableParts() : Promise.resolve([]),
   ]);
-  const shared = { options: formOptions, parts, branchName: ctx.branch.name, can: rights };
+  const shared = { options: formOptions, parts, branchName: ctx.branch.name, can: rights, trackQuantity };
   const filtered = Boolean(params.q || Object.values(filters).some(Boolean));
 
   return (
     <>
       <PageHeader
         title="Parts Catalogue"
-        description={`Stock shown for ${ctx.branch.name}.`}
+        description={trackQuantity ? `Stock shown for ${ctx.branch.name}.` : "In Stock or Out of Stock, as marked by your store. Quantities aren\u2019t counted."}
       />
       <PageTabs
 actions={rights.create || rights.edit || rights.export ? <PartsHeaderActions {...shared} /> : undefined} tabs={INVENTORY_TABS} label="Inventory sections" />
@@ -59,7 +59,7 @@ actions={rights.create || rights.edit || rights.export ? <PartsHeaderActions {..
             <UrlSelectFilter param="category" label="Category" options={filterOptions.categories.map((c) => ({ value: c, label: c }))} />
             <UrlSelectFilter param="brand" label="Brand" options={filterOptions.brands.map((b) => ({ value: b, label: b }))} />
             <CarFilter makes={filterOptions.makes} models={filterOptions.models} />
-            <UrlSelectFilter param="stock" label="Stock" options={STOCK_FILTERS.map((s) => ({ value: s, label: stockStatus[s].label }))} />
+            <UrlSelectFilter param="stock" label="Stock" options={STOCK_FILTERS.filter((s) => trackQuantity || s !== "low_stock").map((s) => ({ value: s, label: stockStatus[s].label }))} />
           </TableToolbar>
         }
       />

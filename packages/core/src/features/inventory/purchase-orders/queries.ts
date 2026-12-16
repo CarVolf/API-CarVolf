@@ -1,4 +1,5 @@
 import "server-only";
+import { getInventorySettings } from "../../settings/settings-store";
 import { and, asc, count, desc, eq, exists, ilike, inArray, isNull, or, sql, type SQL } from "drizzle-orm";
 import { db } from "../../../server/db";
 import { activityLog, branch, city, part, purchaseOrder, purchaseOrderLine, state, stockLevel, stockMovement, supplier } from "@bms-carvolf/database/schema";
@@ -124,7 +125,7 @@ export async function purchaseOrderFormOptions() {
   const ctx = await requireModule("inventory");
   const g = ctx.garage.id;
   const branchIds = ctx.branches.map((b) => b.id);
-  const [suppliers, parts, levels] = await Promise.all([
+  const [suppliers, parts, levels, inventory] = await Promise.all([
     db
       .select({ id: supplier.id, name: supplier.name, paymentTermsDays: supplier.paymentTermsDays, isDefault: supplier.isDefault, isActive: supplier.isActive })
       .from(supplier)
@@ -142,6 +143,7 @@ export async function purchaseOrderFormOptions() {
         purchasePrice: part.purchasePrice,
         reorderLevel: part.reorderLevel,
         maxLevel: part.maxLevel,
+        isAvailable: part.isAvailable,
       })
       .from(part)
       .where(and(eq(part.garageId, g), isNull(part.deletedAt), eq(part.isActive, true)))
@@ -156,14 +158,18 @@ export async function purchaseOrderFormOptions() {
           .from(stockLevel)
           .where(and(eq(stockLevel.garageId, g), inArray(stockLevel.branchId, branchIds)))
       : Promise.resolve([] as { partId: string; branchId: string; available: string }[]),
+    getInventorySettings(g),
   ]);
+  // Garages that don't count stock: no per-branch quantities, and no reorder maths from them.
+  const trackQuantity = inventory.trackQuantity;
   const available: Record<string, Record<string, string>> = {};
-  for (const l of levels) (available[l.partId] ??= {})[l.branchId] = l.available;
+  if (trackQuantity) for (const l of levels) (available[l.partId] ??= {})[l.branchId] = l.available;
   return {
     suppliers,
     branches: ctx.branches.map((b) => ({ id: b.id, name: b.name })),
     defaultBranchId: ctx.branch.id,
     parts: parts.map((p) => ({ ...p, available: available[p.id] ?? {} })),
+    trackQuantity,
   };
 }
 

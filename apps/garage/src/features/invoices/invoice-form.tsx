@@ -21,6 +21,7 @@ import { formatRateBp, TAX_RATE_OPTIONS } from "@bms-carvolf/core/features/setti
 import { paiseToInput } from "@bms-carvolf/core/features/estimates/schemas";
 import { parseRupees } from "@bms-carvolf/core/features/payments/schemas";
 import { formatINR, formatPricePaise } from "@bms-carvolf/utils/format";
+import { shortfallMilli, stockLabel, type StockOption } from "@bms-carvolf/core/features/inventory/parts/stock-helpers";
 import { formatQty, toMilli, unitName } from "@bms-carvolf/core/lib/quantity";
 import { gstinChecksumValid } from "@bms-carvolf/core/lib/validation";
 import { CustomerPicker } from "./customer-picker";
@@ -117,7 +118,7 @@ export function InvoiceForm({
     () =>
       options.parts
         .filter((p) => p.isActive || defaults.lines.some((d) => d.partId === p.id))
-        .map((p) => ({ value: p.id, label: p.name, group: p.category || "Other Parts", sub: [p.partNumber, p.brand, formatPricePaise(p.sellingPrice), toMilli(p.available) > 0 ? `${formatQty(p.available, p.unit)} available` : "Out of stock"].filter(Boolean).join(" · ") })),
+        .map((p) => ({ value: p.id, label: p.name, group: p.category || "Other Parts", sub: [p.partNumber, p.brand, formatPricePaise(p.sellingPrice), stockLabel(p, (q) => formatQty(q, p.unit))].filter(Boolean).join(" · ") })),
     [options.parts, defaults.lines],
   );
   const chosenParts = new Set((values.lines ?? []).map((l) => l?.partId).filter(Boolean));
@@ -336,7 +337,7 @@ export function InvoiceForm({
                         </div>
                       )}
                       <Err message={e?.partId?.message ?? e?.garageServiceId?.message ?? e?.description?.message} />
-                      {!job && p && want > 0 && have < want && (
+                      {!job && p && want > 0 && p.trackQuantity && have < want && (
                         <p className="text-xs text-warning-text">
                           Only {formatQty(p.available, p.unit)} in stock. Issuing needs enough stock at this branch.
                         </p>

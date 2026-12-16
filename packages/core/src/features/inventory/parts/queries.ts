@@ -24,12 +24,14 @@ import { requireModule } from "../../../server/auth/session";
 import { offsetOf, type ListParams } from "../../../lib/list-params";
 import { getVehicleMaster } from "../../master/vehicle-master";
 import { availableOf, withRunningBalance } from "./stock-helpers";
+import { getInventorySettings } from "../../settings/settings-store";
 import type { StockReasonKey } from "./schemas";
 
 export const PART_SORT = ["name", "number", "price", "available"] as const;
 export const STOCK_FILTERS = ["in_stock", "low_stock", "out_of_stock"] as const;
 
-export type PartFilters = { category?: string; brand?: string; make?: string; model?: string; stock?: string };
+/** `untracked`: the garage doesn't count stock, so the stock filter reads part.is_available. Set by the server, never from the URL. */
+export type PartFilters = { category?: string; brand?: string; make?: string; model?: string; stock?: string; untracked?: boolean };
 
 export type PartRow = {
   id: string;
@@ -47,6 +49,8 @@ export type PartRow = {
   available: string;
   reorderLevel: string | null;
   isUniversal: boolean;
+  /** In Stock / Out of Stock marked by hand; what shows when the garage doesn't count stock. */
+  isAvailable: boolean;
   models: string[];
 };
 
@@ -88,8 +92,15 @@ function partWhere(garageId: string, q: string | undefined, f: PartFilters): SQL
           ),
         )
       : undefined;
-  const stock =
-    f.stock === "out_of_stock"
+  const stock = f.untracked
+    ? f.stock === "out_of_stock"
+      ? eq(part.isAvailable, false)
+      : f.stock === "low_stock"
+        ? sql`false`
+        : f.stock === "in_stock"
+          ? eq(part.isAvailable, true)
+          : undefined
+    : f.stock === "out_of_stock"
       ? sql`${availableSql} <= 0`
       : f.stock === "low_stock"
         ? sql`${availableSql} > 0 and ${availableSql} <= ${reorderSql}`
@@ -138,18 +149,28 @@ function selectParts(garageId: string, branchId: string, where: SQL) {
       reserved: reservedSql,
       reorderLevel: part.reorderLevel,
       isUniversal: part.isUniversal,
+      isAvailable: part.isAvailable,
     })
     .from(part)
     .leftJoin(stockLevel, and(eq(stockLevel.partId, part.id), eq(stockLevel.branchId, branchId), eq(stockLevel.garageId, garageId)))
     .where(where);
 }
 
+/**
+ * Quantities only leave the server for garages that count stock; for the others they read 0
+ * (the ledger doesn't move) and the screen shows In Stock / Out of Stock from isAvailable.
+ */
+function shown<T extends { onHand: string; reserved: string }>(r: T, track: boolean) {
+  return track ? { ...r, available: availableOf(r.onHand, r.reserved) } : { ...r, onHand: "0", reserved: "0", available: "0" };
+}
+
 export async function listParts(params: ListParams, filters: PartFilters = {}) {
   const ctx = await requireModule("inventory");
   const g = ctx.garage.id;
-  const where = partWhere(g, params.q?.trim(), filters);
+  const track = (await getInventorySettings(g)).trackQuantity;
+  const where = partWhere(g, params.q?.trim(), { ...filters, untracked: !track });
   const sortCol =
-    { name: part.name, number: part.partNumber, price: part.sellingPrice, available: availableSql }[params.sort?.field ?? "name"] ?? part.name;
+    { name: part.name, number: part.partNumber, price: part.sellingPrice, available: track ? availableSql : part.isAvailable }[params.sort?.field ?? "name"] ?? part.name;
   const order = params.sort?.dir === "desc" ? desc(sortCol) : asc(sortCol);
 
   const [rows, [{ total }]] = await Promise.all([
@@ -162,8 +183,9 @@ export async function listParts(params: ListParams, filters: PartFilters = {}) {
   ]);
   const models = await modelsFor(rows.map((r) => r.id));
   return {
-    rows: rows.map((r) => ({ ...r, available: availableOf(r.onHand, r.reserved), models: models.get(r.id) ?? [] })) as PartRow[],
+    rows: rows.map((r) => ({ ...shown(r, track), models: models.get(r.id) ?? [] })) as PartRow[],
     total,
+    trackQuantity: track,
   };
 }
 
@@ -184,9 +206,10 @@ export async function matchingPartIds(garageId: string, branchId: string, q: str
 
 /** Every matching part (no paging) for CSV. The caller has already checked the export right. */
 export async function partsForExport(garageId: string, branchId: string, q: string | undefined, filters: PartFilters) {
-  const rows = await selectParts(garageId, branchId, partWhere(garageId, q?.trim(), filters)).orderBy(asc(part.name), asc(part.id)).limit(10_000);
+  const track = (await getInventorySettings(garageId)).trackQuantity;
+  const rows = await selectParts(garageId, branchId, partWhere(garageId, q?.trim(), { ...filters, untracked: !track })).orderBy(asc(part.name), asc(part.id)).limit(10_000);
   const models = await modelsFor(rows.map((r) => r.id));
-  return rows.map((r) => ({ ...r, available: availableOf(r.onHand, r.reserved), models: models.get(r.id) ?? [] })) as PartRow[];
+  return { rows: rows.map((r) => ({ ...shown(r, track), models: models.get(r.id) ?? [] })) as PartRow[], trackQuantity: track };
 }
 
 /** Options for the catalogue filters: only categories and brands in use. */
@@ -285,6 +308,7 @@ export async function getPart(id: string) {
     .where(and(eq(part.id, id), eq(part.garageId, g)));
   if (!row) return null;
 
+  const track = (await getInventorySettings(g)).trackQuantity;
   const [models, levels, ledger] = await Promise.all([
     db
       .select({ id: vehicleModel.id, model: vehicleModel.name, make: vehicleMake.name })
@@ -344,12 +368,14 @@ export async function getPart(id: string) {
     })),
   );
 
+  // Garages that don't count stock see where the part sits, not how many or its ledger.
   return {
     ...row,
     models,
-    levels: levels.map((l) => ({ ...l, available: availableOf(l.onHand, l.reserved) })),
+    levels: levels.map((l) => (track ? { ...l, available: availableOf(l.onHand, l.reserved) } : { ...l, onHand: "0", reserved: "0", available: "0" })),
     activeBranch: ctx.branch,
-    ledger: rows,
+    ledger: track ? rows : [],
+    trackQuantity: track,
   };
 }
 

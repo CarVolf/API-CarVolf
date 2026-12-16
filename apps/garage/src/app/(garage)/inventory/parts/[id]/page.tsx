@@ -12,7 +12,7 @@ import { stockStatus } from "@bms-carvolf/core/config/status";
 import { PartDetailActions } from "@/features/inventory/parts/part-detail-actions";
 import { getPart, partFormOptions } from "@bms-carvolf/core/features/inventory/parts/queries";
 import { PART_TYPE_LABELS, partToInput, STOCK_REASON_LABELS } from "@bms-carvolf/core/features/inventory/parts/schemas";
-import { formatDateTime, signedQty, stockStatusOf } from "@bms-carvolf/core/features/inventory/parts/stock-helpers";
+import { formatDateTime, signedQty, stockView } from "@bms-carvolf/core/features/inventory/parts/stock-helpers";
 import { can } from "@bms-carvolf/authorization/access";
 import { formatDate, formatINR } from "@bms-carvolf/utils/format";
 import { unitName, formatQty, toMilli } from "@bms-carvolf/core/lib/quantity";
@@ -36,7 +36,8 @@ export default async function PartPage({ params }: PageProps<"/inventory/parts/[
   const p = data.part;
   const here = data.levels.find((l) => l.branchId === data.activeBranch.id);
   const available = here?.available ?? "0";
-  const status = stockStatus[stockStatusOf(available, p.reorderLevel)];
+  const track = data.trackQuantity;
+  const status = stockStatus[stockView({ available, reorderLevel: p.reorderLevel, isAvailable: p.isAvailable }, track).status];
   const anyReserved = data.levels.some((l) => toMilli(l.reserved) > 0);
   const fits = p.isUniversal ? "Universal" : data.models.map((m) => `${m.make} ${m.model}`).join(", ");
 
@@ -51,10 +52,14 @@ export default async function PartPage({ params }: PageProps<"/inventory/parts/[
       <div className="mb-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
         <div className="flex min-w-0 flex-wrap items-center gap-2 text-sm text-muted-foreground">
           <StatusBadge tone={status.color}>{status.label}</StatusBadge>
-          <span className="tabular-nums">
-            {formatQty(available, p.unit)} available at {data.activeBranch.name}
-            {p.reorderLevel ? ` · reorder at ${formatQty(p.reorderLevel, p.unit)}` : ""}
-          </span>
+          {track ? (
+            <span className="tabular-nums">
+              {formatQty(available, p.unit)} available at {data.activeBranch.name}
+              {p.reorderLevel ? ` · reorder at ${formatQty(p.reorderLevel, p.unit)}` : ""}
+            </span>
+          ) : (
+            <span>Marked by hand; this garage doesn&rsquo;t count stock.</span>
+          )}
         </div>
         {(rights.edit || rights.delete) && (
           <div className="flex flex-wrap items-center justify-end gap-2">
@@ -64,7 +69,8 @@ export default async function PartPage({ params }: PageProps<"/inventory/parts/[
               partNumber={p.partNumber}
               defaults={partToInput(p, data.models.map((m) => m.id), here ?? null)}
               options={options}
-              adjustable={{ id: p.id, name: p.name, partNumber: p.partNumber, category: p.category ?? null, unit: p.unit, onHand: here?.onHand ?? "0", reserved: here?.reserved ?? "0" }}
+              isAvailable={track ? null : p.isAvailable}
+              adjustable={track ? { id: p.id, name: p.name, partNumber: p.partNumber, category: p.category ?? null, unit: p.unit, onHand: here?.onHand ?? "0", reserved: here?.reserved ?? "0" } : null}
               branchName={data.activeBranch.name}
               reserved={anyReserved}
               can={rights}
@@ -91,8 +97,8 @@ export default async function PartPage({ params }: PageProps<"/inventory/parts/[
                 ["Purchase Price", money(p.purchasePrice)],
                 ["Selling Price", money(p.sellingPrice)],
                 ["MRP", money(p.mrp)],
-                ["Reorder Level", p.reorderLevel ? formatQty(p.reorderLevel, p.unit) : null],
-                ["Max Level", p.maxLevel ? formatQty(p.maxLevel, p.unit) : null],
+                ["Reorder Level", track && p.reorderLevel ? formatQty(p.reorderLevel, p.unit) : null],
+                ["Max Level", track && p.maxLevel ? formatQty(p.maxLevel, p.unit) : null],
                 ["Added On", formatDate(p.createdAt)],
                 ["Last Updated", formatDate(p.updatedAt)],
               ]}
@@ -107,9 +113,30 @@ export default async function PartPage({ params }: PageProps<"/inventory/parts/[
 
         <Card className="gap-0 pb-0">
           <CardHeader className="pb-4">
-            <CardTitle>Stock by Branch</CardTitle>
+            <CardTitle>{track ? "Stock by Branch" : "Store Location"}</CardTitle>
           </CardHeader>
-          {data.levels.length === 0 ? (
+          {!track ? (
+            data.levels.some((l) => l.rack || l.shelf) ? (
+              <Table label="Store location">
+                <TableHeader>
+                  <TableRow className="border-t">
+                    <TableHead>Branch</TableHead>
+                    <TableHead>Rack / Shelf</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {data.levels.filter((l) => l.rack || l.shelf).map((l) => (
+                    <TableRow key={l.branchId}>
+                      <TableCell className="whitespace-nowrap">{l.branchName}</TableCell>
+                      <TableCell>{[l.rack, l.shelf].filter(Boolean).join(" / ")}</TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            ) : (
+              <EmptyState icon={Warehouse} title="No rack or shelf set" description="Set where the part sits with Edit." />
+            )
+          ) : data.levels.length === 0 ? (
             <EmptyState icon={Warehouse} title="No stock recorded" description="Stock appears here after an opening entry, a receipt or an adjustment." />
           ) : (
             <Table label="Stock by branch">
@@ -141,6 +168,7 @@ export default async function PartPage({ params }: PageProps<"/inventory/parts/[
         </Card>
       </div>
 
+      {track && (
       <Card id="stock-card" className="mt-4 scroll-mt-4 gap-0 pb-0">
         <CardHeader className="pb-4">
           <CardTitle>Stock Card</CardTitle>
@@ -190,6 +218,7 @@ export default async function PartPage({ params }: PageProps<"/inventory/parts/[
           </Table>
         )}
       </Card>
+      )}
     </>
   );
 }

@@ -1,4 +1,6 @@
 import "server-only";
+import { getInventorySettings } from "../settings/settings-store";
+import { stockOption, type StockOption } from "../inventory/parts/stock-helpers";
 import { and, asc, count, desc, eq, ilike, inArray, isNull, or, sql, type SQL } from "drizzle-orm";
 import { byLastActivity } from "../jobs/last-activity";
 import { db } from "../../server/db";
@@ -158,9 +160,7 @@ export type InspectionPartOption = {
   unit: string;
   sellingPrice: number;
   taxRate: number;
-  /** Available (on hand − reserved) at the job's branch, as a quantity string. */
-  available: string;
-};
+} & StockOption; // available is "0" when the garage doesn't count stock; see stockOption
 
 /** Active catalogue parts with available stock at one branch, for the Replace part picker. */
 export async function partOptions(garageId: string, branchId: string): Promise<InspectionPartOption[]> {
@@ -174,13 +174,15 @@ export async function partOptions(garageId: string, branchId: string): Promise<I
       unit: part.unit,
       sellingPrice: part.sellingPrice,
       taxRate: part.taxRate,
+      isAvailable: part.isAvailable,
       available: sql<string>`coalesce((${stockLevel.onHand} - ${stockLevel.reserved})::text, '0')`,
     })
     .from(part)
     .leftJoin(stockLevel, and(eq(stockLevel.partId, part.id), eq(stockLevel.garageId, garageId), eq(stockLevel.branchId, branchId)))
     .where(and(eq(part.garageId, garageId), isNull(part.deletedAt), eq(part.isActive, true)))
     .orderBy(asc(part.name));
-  return rows;
+  const track = (await getInventorySettings(garageId)).trackQuantity;
+  return rows.map(({ isAvailable, available, ...r }) => ({ ...r, ...stockOption(available, isAvailable, track) }));
 }
 
 /** Active staff of the garage, for inspector and advisor pickers. */

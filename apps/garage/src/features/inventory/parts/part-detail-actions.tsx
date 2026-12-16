@@ -3,10 +3,10 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { Pencil, SlidersHorizontal, Trash2 } from "lucide-react";
+import { CircleCheck, CircleSlash, Pencil, SlidersHorizontal, Trash2 } from "lucide-react";
 import { Button } from "@bms-carvolf/ui/button";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@bms-carvolf/ui/dialog";
-import { deletePart } from "@bms-carvolf/core/features/inventory/parts/actions";
+import { deletePart, setPartAvailability } from "@bms-carvolf/core/features/inventory/parts/actions";
 import { AdjustStockDialog } from "./adjust-stock-dialog";
 import { PartForm } from "./part-form";
 import type { AdjustablePart, PartFormOptions } from "@bms-carvolf/core/features/inventory/parts/queries";
@@ -14,7 +14,7 @@ import type { PartInput } from "@bms-carvolf/core/features/inventory/parts/schem
 import { Presence } from "@bms-carvolf/ui/presence";
 import { PresenceFor } from "@bms-carvolf/ui/presence-for";
 
-/** Part page header: Delete, Edit, Adjust Stock — each only with its right. */
+/** Part page header: Delete, Edit, and Adjust Stock (or Mark In / Out of Stock when the garage doesn't count stock), each only with its right. */
 export function PartDetailActions({
   partId,
   name,
@@ -25,6 +25,7 @@ export function PartDetailActions({
   branchName,
   reserved,
   can,
+  isAvailable = null,
 }: {
   partId: string;
   name: string;
@@ -36,6 +37,8 @@ export function PartDetailActions({
   /** Any branch holds stock for open job cards; delete is blocked. */
   reserved: boolean;
   can: { edit: boolean; delete: boolean };
+  /** Set only when the garage doesn't count stock: the part's hand-marked In Stock / Out of Stock. */
+  isAvailable?: boolean | null;
 }) {
   const router = useRouter();
   const [editOpen, setEditOpen] = useState(false);
@@ -57,13 +60,32 @@ export function PartDetailActions({
           Edit
         </Button>
       )}
+      {can.edit && isAvailable !== null && (
+        <Button
+          disabled={pending}
+          onClick={() =>
+            startTransition(async () => {
+              const r = await setPartAvailability({ ids: [partId], available: !isAvailable });
+              if (!r.ok) {
+                toast.error(r.message);
+                return;
+              }
+              toast.success(r.message);
+              router.refresh();
+            })
+          }
+        >
+          {isAvailable ? <CircleSlash /> : <CircleCheck />}
+          {isAvailable ? "Mark Out of Stock" : "Mark In Stock"}
+        </Button>
+      )}
       {can.edit && adjustable && (
         <Button onClick={() => setAdjustOpen(true)}>
           <SlidersHorizontal />
           Adjust Stock
         </Button>
       )}
-      <Presence open={editOpen}>{(o) => <PartForm open={o} onOpenChange={setEditOpen} options={options} partId={partId} defaults={defaults} branchName={branchName} />}</Presence>
+      <Presence open={editOpen}>{(o) => <PartForm open={o} onOpenChange={setEditOpen} options={options} partId={partId} defaults={defaults} branchName={branchName} trackQuantity={isAvailable === null} />}</Presence>
       <PresenceFor value={adjustOpen ? adjustable : null}>
         {(part, o) => <AdjustStockDialog open={o} onOpenChange={setAdjustOpen} parts={[part]} partId={partId} branchName={branchName} />}
       </PresenceFor>

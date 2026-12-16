@@ -26,6 +26,7 @@ import {
 import { inspectionResult, priorityTag, type TagColor, markerColor } from "@bms-carvolf/core/config/status";
 import { RwrDialog } from "@/features/check-in/rwr-dialog";
 import { formatINR } from "@bms-carvolf/utils/format";
+import { shortfallMilli, stockLabel, type StockOption } from "@bms-carvolf/core/features/inventory/parts/stock-helpers";
 import { formatQty, toMilli } from "@bms-carvolf/core/lib/quantity";
 import { cn } from "@bms-carvolf/ui/utils";
 import { finishInspection, markInspectionRwr, saveInspection } from "@bms-carvolf/core/features/inspections/actions";
@@ -482,7 +483,7 @@ function ItemRow({
         value: p.id,
         label: p.name,
         group: p.category || "Other Parts",
-        sub: [p.partNumber, p.brand, `${formatQty(p.available, p.unit)} available`].filter(Boolean).join(" · "),
+        sub: [p.partNumber, p.brand, stockLabel(p, (q) => formatQty(q, p.unit))].filter(Boolean).join(" · "),
       })),
     [parts],
   );
@@ -533,7 +534,7 @@ function ItemRow({
     onPatch(value === "ok" && !row.action ? { result: value, action: "no_action" } : { result: value });
   }
 
-  const short = part ? toMilli(part.available) < 1000 : false;
+  const short = part ? shortfallMilli(part, 1000) > 0 : false;
 
   return (
     <li id={row.key} className={cn("flex scroll-mt-20 flex-col gap-3 border-t border-border px-4 py-4")}>
@@ -576,7 +577,7 @@ function ItemRow({
       </div>
       {part && (
         <p className={cn("text-sm", short ? "text-warning-text" : "text-muted-foreground")}>
-          {formatINR(part.sellingPrice / 100)} · {formatQty(part.available, part.unit)} available
+          {formatINR(part.sellingPrice / 100)} · {stockLabel(part, (q) => formatQty(q, part.unit))}
           {short ? " at this branch; the job card will mark it pending." : ""}
         </p>
       )}
@@ -667,14 +668,14 @@ function JobSheetPreview({
       {plan.parts.length > 0 && (
         <ul className="flex flex-col gap-2 border-t border-border pt-3">
           {plan.parts.map((p) => {
-            const available = partsById.get(p.partId)?.available ?? "0";
-            const short = toMilli(available) < toMilli(p.quantity);
+            const option = partsById.get(p.partId);
+            const short = option ? shortfallMilli(option, toMilli(p.quantity)) > 0 : false;
             return (
               <li key={p.partId} className="flex items-start justify-between gap-3 text-sm">
                 <span className="min-w-0">
                   <span className="block truncate text-foreground">{p.name}</span>
                   <span className={cn("block text-xs", short ? "text-warning-text" : "text-muted-foreground")}>
-                    <span className="font-mono">{p.partNumber}</span> · {short ? "short, will be pending" : `${formatQty(available, p.unit)} available`}
+                    <span className="font-mono">{p.partNumber}</span> · {short ? "short, will be pending" : option ? stockLabel(option, (q) => formatQty(q, p.unit)) : ""}
                   </span>
                 </span>
                 <span className="shrink-0 text-right tabular-nums">

@@ -12,6 +12,55 @@ export function stockStatusOf(available: string | number, reorderLevel: string |
   return a <= r ? "low_stock" : "in_stock";
 }
 
+/**
+ * What staff see for a part's stock. Garages that count stock (trackQuantity on): the quantity and
+ * In / Low / Out of Stock from it. Garages that don't: In Stock or Out of Stock as marked by hand
+ * (part.is_available), and never a quantity.
+ */
+export type StockView = { status: StockStatusKey; quantity: string | null };
+export function stockView(
+  row: { available: string | number; reorderLevel?: string | number | null; isAvailable?: boolean | null },
+  trackQuantity: boolean,
+): StockView {
+  if (!trackQuantity) return { status: row.isAvailable === false ? "out_of_stock" : "in_stock", quantity: null };
+  return { status: stockStatusOf(row.available, row.reorderLevel), quantity: String(row.available) };
+}
+
+/**
+ * A part as a picker sees it (job cards, estimates, inspections, counter sale, POs). Built on the
+ * server: garages that don't count stock get available "0" and inStock from the hand-set flag.
+ */
+export type StockOption = { available: string; inStock: boolean; trackQuantity: boolean };
+export function stockOption(available: string | null | undefined, isAvailable: boolean, trackQuantity: boolean): StockOption {
+  if (!trackQuantity) return { available: "0", inStock: isAvailable, trackQuantity };
+  const a = available ?? "0";
+  let inStock = false;
+  try {
+    inStock = toMilli(a) > 0;
+  } catch {
+    inStock = false;
+  }
+  return { available: a, inStock, trackQuantity };
+}
+
+/** "3 nos available" / "Out of stock" when the garage counts stock; "In stock" / "Out of stock" when it doesn't. */
+export function stockLabel(o: StockOption, formatQuantity: (q: string) => string): string {
+  if (!o.inStock) return "Out of stock";
+  return o.trackQuantity ? `${formatQuantity(o.available)} available` : "In stock";
+}
+
+/** How much of `wanted` (milli) the stock can't cover; always 0 when the garage doesn't count stock. */
+export function shortfallMilli(o: StockOption, wantedMilli: number | null | undefined): number {
+  if (!o.trackQuantity || wantedMilli == null) return 0;
+  let a = 0;
+  try {
+    a = toMilli(o.available);
+  } catch {
+    a = 0;
+  }
+  return wantedMilli - Math.max(a, 0);
+}
+
 /** on_hand − reserved as a quantity string. */
 export function availableOf(onHand: string | null | undefined, reserved: string | null | undefined): string {
   return fromMilli(toMilli(onHand ?? "0") - toMilli(reserved ?? "0"));

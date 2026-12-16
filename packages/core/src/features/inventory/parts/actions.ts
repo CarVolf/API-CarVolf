@@ -8,7 +8,8 @@ import { garagePartBrand, garagePartCategory, part, workOrder, workOrderLine, pa
 import type { Tx } from "../../../server/db/types";
 import { logActivity } from "../../../server/audit";
 import { assertCan, ForbiddenError, type GarageContext } from "../../../server/auth/session";
-import { StockError, adjustStock, erasePartStock, setBinLocation } from "../../../server/inventory/stock";
+import { StockError, adjustStock, erasePartStock, isStockTracked, setBinLocation } from "../../../server/inventory/stock";
+import { getInventorySettings } from "../../settings/settings-store";
 import { removePartsFromPurchaseOrders } from "../purchase-orders/service";
 import { fieldErrorsFrom, type ActionResult } from "../../../lib/action";
 import { formatQty, fromMilli, toMilli } from "../../../lib/quantity";
@@ -329,6 +330,7 @@ export async function deleteParts(input: BulkDeleteInput): Promise<ActionResult<
       make: make || undefined,
       model: make ? model || undefined : undefined,
       stock: (STOCK_FILTERS as readonly string[]).includes(stock ?? "") ? stock : undefined,
+      untracked: !(await getInventorySettings(ctx.garage.id)).trackQuantity,
     };
     ids = await matchingPartIds(ctx.garage.id, ctx.branch.id, q?.slice(0, 100), filters, BULK_DELETE_LIMIT + 1);
     if (ids.length > BULK_DELETE_LIMIT) return { ok: false, message: `More than ${BULK_DELETE_LIMIT.toLocaleString("en-IN")} parts match. Narrow the filters and delete in batches.` };
@@ -359,6 +361,10 @@ export async function adjustPartStock(input: AdjustStockInput): Promise<ActionRe
     .from(part)
     .where(and(eq(part.id, v.partId), eq(part.garageId, ctx.garage.id), isNull(part.deletedAt)));
   if (!p) return { ok: false, message: "This part no longer exists.", fieldErrors: { partId: ["Pick another part."] } };
+
+  if (!(await getInventorySettings(ctx.garage.id)).trackQuantity) {
+    return { ok: false, message: "This garage doesn't count stock. Mark the part In Stock or Out of Stock instead, or turn on Track Stock Quantity in Settings → Inventory." };
+  }
 
   const milli = toMilli(v.quantity);
   const signed = fromMilli(v.direction === "remove" ? -milli : milli);
@@ -443,4 +449,38 @@ export async function loadPartForEdit(id: string): Promise<ActionResult<PartInpu
       .where(and(eq(stockLevel.partId, id), eq(stockLevel.branchId, ctx.branch.id), eq(stockLevel.garageId, ctx.garage.id))),
   ]);
   return { ok: true, data: partToInput(p, models.map((m) => m.id), location ?? null) };
+}
+
+const availabilitySchema = z.object({ ids: z.array(z.string().uuid()).min(1).max(BULK_DELETE_LIMIT), available: z.boolean() });
+
+/**
+ * In Stock / Out of Stock by hand, for garages that don't count stock (Settings → Inventory,
+ * Track Stock Quantity off). Garages that count stock get this from their quantities.
+ */
+export async function setPartAvailability(input: { ids: string[]; available: boolean }): Promise<ActionResult<{ changed: number }>> {
+  let ctx;
+  try {
+    ctx = await assertCan("inventory", "edit");
+  } catch (err) {
+    return forbidden(err);
+  }
+  const parsed = availabilitySchema.safeParse(input);
+  if (!parsed.success) return { ok: false, message: "Pick at least one part." };
+  const { ids, available } = parsed.data;
+  const label = available ? "In Stock" : "Out of Stock";
+  const changed = await db.transaction(async (tx) => {
+    if (await isStockTracked(tx, ctx.garage.id)) return null;
+    const rows = await tx
+      .update(part)
+      .set({ isAvailable: available, updatedAt: sql`now()` })
+      .where(and(eq(part.garageId, ctx.garage.id), inArray(part.id, ids), isNull(part.deletedAt), ne(part.isAvailable, available)))
+      .returning({ id: part.id, name: part.name });
+    for (const r of rows) {
+      await logActivity(tx, ctx, { action: "update", entityType: "part", entityId: r.id, summary: `Marked ${r.name} ${label}`, before: { isAvailable: !available }, after: { isAvailable: available } });
+    }
+    return rows.length;
+  });
+  if (changed === null) return { ok: false, message: "This garage counts stock, so In Stock comes from the quantity. Adjust the stock instead." };
+  if (changed === 0) return { ok: true, data: { changed }, message: `Already ${label}.` };
+  return { ok: true, data: { changed }, message: changed === 1 ? `Marked ${label}.` : `Marked ${changed} parts ${label}.` };
 }

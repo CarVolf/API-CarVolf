@@ -12,6 +12,7 @@ import { SelectInput } from "@/components/forms/fields";
 import { CatalogPicker, type CatalogGroup } from "@/components/forms/catalog-picker";
 import { formatRateBp, TAX_RATE_OPTIONS } from "@bms-carvolf/core/features/settings/settings-schemas";
 import { formatDuration, formatINR, formatPricePaise } from "@bms-carvolf/utils/format";
+import { shortfallMilli, stockLabel, type StockOption } from "@bms-carvolf/core/features/inventory/parts/stock-helpers";
 import { formatQty, fromMilli, toMilli, unitName } from "@bms-carvolf/core/lib/quantity";
 import {
   CHARGE_KIND_LABELS,
@@ -198,7 +199,7 @@ export function LineCards({
         (p) => ({
           value: p.id,
           label: p.name,
-          sub: [p.partNumber, p.brand, formatPricePaise(p.sellingPrice), toMilli(p.available) > 0 ? `${formatQty(p.available, p.unit)} available` : "Out of stock"].filter(Boolean).join(" · "),
+          sub: [p.partNumber, p.brand, formatPricePaise(p.sellingPrice), stockLabel(p, (q) => formatQty(q, p.unit))].filter(Boolean).join(" · "),
         }),
       ),
     [options.parts, keepParts],
@@ -316,6 +317,7 @@ export function LineCards({
             const p = l?.partId ? partById.get(l.partId) : undefined;
             const want = toMilli(qty(l?.quantity));
             const have = p ? Math.max(toMilli(p.available), 0) : 0;
+            const tracked = p?.trackQuantity !== false;
             return (
               <li key={f.id} className={`grid grid-cols-2 gap-3 border-t border-border px-4 py-3 2xl:items-start ${PART_COLS}`}>
                 <div className="col-span-2 flex flex-col gap-1 2xl:col-span-1">
@@ -355,7 +357,11 @@ export function LineCards({
                   />
                   <Err message={e?.partId?.message ?? e?.description?.message} />
                   {!l?.partId && l?.description && <p className="text-xs text-muted-foreground">Outside part: billed, not taken from stock</p>}
+                  {p && want > 0 && !tracked && (
+                    <p className={p.inStock ? "text-xs text-muted-foreground" : "text-xs text-warning-text"}>{p.inStock ? "In stock" : "Marked out of stock"}</p>
+                  )}
                   {p &&
+                    tracked &&
                     want > 0 &&
                     (have >= want ? (
                       <p className="text-xs text-muted-foreground">{formatQty(p.available, p.unit)} available</p>

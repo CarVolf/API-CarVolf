@@ -1,3 +1,4 @@
+import { getInventorySettings } from "@bms-carvolf/core/features/settings/settings-store";
 import { apiRoute, ok } from "@bms-carvolf/core/server/api/handler";
 import { assertCan } from "@bms-carvolf/core/server/auth/session";
 import { can } from "@bms-carvolf/authorization/access";
@@ -18,7 +19,9 @@ export const GET = apiRoute(async () => {
     services: options.services.filter((s) => s.isActive).map((s) => ({ id: s.id, name: s.name, category: s.category, sacCode: s.sacCode, unitPrice: s.unitPrice, taxRate: s.taxRate })),
     parts: options.parts
       .filter((p) => p.isActive)
-      .map((p) => ({ id: p.id, partNumber: p.partNumber, name: p.name, brand: p.brand, unit: p.unit, hsnCode: p.hsnCode, unitPrice: p.sellingPrice, taxRate: p.taxRate, available: p.available })),
+      .map((p) => ({ id: p.id, partNumber: p.partNumber, name: p.name, brand: p.brand, unit: p.unit, hsnCode: p.hsnCode, unitPrice: p.sellingPrice, taxRate: p.taxRate, available: p.available, inStock: p.inStock })),
+    // false: the garage doesn't count stock; `available` is "0", show inStock only.
+    trackQuantity: options.parts[0]?.trackQuantity ?? (await getInventorySettings(ctx.garage.id)).trackQuantity,
     states: options.states,
     sellerStateId: options.sellerStateId,
     terms: settings.invoiceTerms ?? "",

@@ -5,6 +5,7 @@ import type { Tx } from "../db/types";
 import { formatQty, fromMilli, toMilli } from "../../lib/quantity";
 import { notify } from "../../features/notifications/notify";
 import { crossedReorderLevel } from "../../features/notifications/rules";
+import { getInventorySettings } from "../../features/settings/settings-store";
 
 /**
  * The only way stock changes. Every function runs inside the caller's transaction, locks
@@ -15,6 +16,12 @@ import { crossedReorderLevel } from "../../features/notifications/rules";
  * a job card force-closed with parts pending (issueShortStock): it issues what wasn't in stock,
  * so on_hand (and available) can go negative until goods are received. Additions are always
  * allowed, so a receipt pays the deficit back.
+ *
+ * Garages that don't track quantities (Settings → Inventory, trackQuantity off, the default):
+ * nothing is reserved, issued or counted and no ledger row is written. Reservations report the
+ * whole quantity as held, so job card lines are never short and never block; receiving goods
+ * marks the part In Stock (part.is_available). The setting is read fresh inside the caller's
+ * transaction. Switching it re-syncs open job cards (features/job-sheets/stock-mode.ts).
  */
 
 export type StockReason = (typeof stockMovement.reason.enumValues)[number];
@@ -32,6 +39,19 @@ export type Level = { onHand: string; reserved: string; available: string };
 
 type PartInfo = { id: string; name: string; partNumber: string; unit: string; reorderLevel: string | null; live: boolean };
 type Locked = { onHand: number; reserved: number; part: PartInfo };
+
+const UNTRACKED: Level = { onHand: "0", reserved: "0", available: "0" };
+
+/** Whether this garage counts stock. Read inside the transaction so a save and a stock move can't disagree. */
+export async function isStockTracked(tx: Tx, garageId: string): Promise<boolean> {
+  return (await getInventorySettings(garageId, tx)).trackQuantity;
+}
+
+/** Untracked mode still refuses another garage's part. */
+async function assertOwned(tx: Tx, s: Scope): Promise<void> {
+  const [owned] = await tx.select({ id: part.id }).from(part).where(and(eq(part.id, s.partId), eq(part.garageId, s.garageId)));
+  if (!owned) throw new StockError("Part not found in this garage.");
+}
 
 /** Ensure the row exists, then lock it for the rest of the transaction. */
 async function lockLevel(tx: Tx, s: Scope): Promise<Locked> {
@@ -119,6 +139,12 @@ export async function adjustStock(
   if (qty === 0) throw new StockError("Quantity can't be zero.");
   if (qty > 0 && !IN_REASONS.includes(change.reason)) throw new StockError(`"${change.reason}" can't add stock.`);
   if (qty < 0 && !OUT_REASONS.includes(change.reason)) throw new StockError(`"${change.reason}" can't remove stock.`);
+  if (!(await isStockTracked(tx, s.garageId))) {
+    await assertOwned(tx, s);
+    // Goods in (receipt, return, Part In) put the part back in stock; goods out change nothing.
+    if (qty > 0) await tx.update(part).set({ isAvailable: true, updatedAt: sql`now()` }).where(and(eq(part.id, s.partId), eq(part.garageId, s.garageId)));
+    return UNTRACKED;
+  }
   const level = await lockLevel(tx, s);
   const onHand = level.onHand + qty;
   if (qty < 0) {
@@ -151,6 +177,10 @@ export async function receiveStock(tx: Tx, s: Scope, r: { quantity: string; unit
 export async function reserveStock(tx: Tx, s: Scope, quantity: string): Promise<Level & { reserved: string; short: string; heldNow: string }> {
   const want = toMilli(quantity);
   if (want <= 0) throw new StockError("Quantity must be more than zero.");
+  if (!(await isStockTracked(tx, s.garageId))) {
+    await assertOwned(tx, s);
+    return { ...UNTRACKED, heldNow: fromMilli(want), short: "0" };
+  }
   const level = await lockLevel(tx, s);
   const hold = Math.min(want, Math.max(level.onHand - level.reserved, 0));
   const result = await writeLevel(tx, s, level.onHand, level.reserved + hold, level);
@@ -160,6 +190,7 @@ export async function reserveStock(tx: Tx, s: Scope, quantity: string): Promise<
 /** Give back a reservation (line removed, job cancelled or RWR). */
 export async function releaseStock(tx: Tx, s: Scope, quantity: string): Promise<Level> {
   const qty = toMilli(quantity);
+  if (!(await isStockTracked(tx, s.garageId))) return UNTRACKED;
   const level = await lockLevel(tx, s);
   if (qty <= 0 || qty > level.reserved) throw new StockError(`Can't release ${fromMilli(qty)}; ${fromMilli(level.reserved)} is reserved.`);
   return writeLevel(tx, s, level.onHand, level.reserved - qty, level);
@@ -168,6 +199,7 @@ export async function releaseStock(tx: Tx, s: Scope, quantity: string): Promise<
 /** Fit a reserved part: leaves the store (ledger: used_in_service). */
 export async function issueReservedStock(tx: Tx, s: Scope, i: { quantity: string; workOrderLineId: string }): Promise<Level> {
   const qty = toMilli(i.quantity);
+  if (!(await isStockTracked(tx, s.garageId))) return UNTRACKED;
   const level = await lockLevel(tx, s);
   if (qty <= 0 || qty > level.reserved) throw new StockError(`Only ${fromMilli(level.reserved)} is reserved for this part.`);
   await insertMovement(tx, s, -qty, "used_in_service", { refType: "work_order_line", refId: i.workOrderLineId });
@@ -189,6 +221,7 @@ export async function issueShortStock(
   const held = toMilli(i.reservedQuantity);
   if (qty <= 0) throw new StockError("Quantity must be more than zero.");
   if (held < 0 || held > qty) throw new StockError(`Can't issue ${fromMilli(qty)} with ${fromMilli(held)} reserved.`);
+  if (!(await isStockTracked(tx, s.garageId))) return { ...UNTRACKED, issuedShort: "0" };
   const level = await lockLevel(tx, s);
   if (held > level.reserved) throw new StockError(`Only ${fromMilli(level.reserved)} is reserved for this part.`);
   const coveredBefore = Math.max(level.onHand - level.reserved, 0);

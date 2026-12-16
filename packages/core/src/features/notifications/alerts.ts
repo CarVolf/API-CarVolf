@@ -1,4 +1,5 @@
 import "server-only";
+import { getInventorySettings } from "../settings/settings-store";
 import { notGarageAdmin } from "../staff/plan-count";
 import { and, asc, desc, eq, gt, sql } from "drizzle-orm";
 import { db } from "../../server/db";
@@ -41,6 +42,8 @@ function plural(n: number, one: string, many = `${one}s`) {
 
 /** Parts at or below their reorder level at the branch (same rule as Inventory: none set = 0). */
 async function lowStock(conn: DbOrTx, s: AlertScope): Promise<BusinessAlert | null> {
+  // Garages that don't count stock: the parts the store has marked Out of Stock, never a quantity.
+  if (!(await getInventorySettings(s.garageId, conn)).trackQuantity) return markedOutOfStock(conn, s);
   const levelJoin = and(eq(stockLevel.partId, part.id), eq(stockLevel.branchId, s.branchId), eq(stockLevel.garageId, s.garageId));
   const available = sql`coalesce(${stockLevel.onHand} - ${stockLevel.reserved}, 0)`;
   const reorder = sql`coalesce(${part.reorderLevel}, 0)`;
@@ -73,6 +76,25 @@ async function lowStock(conn: DbOrTx, s: AlertScope): Promise<BusinessAlert | nu
       detail: `${r.partNumber} · ${formatQty(r.available, r.unit)} available`,
       href: `/inventory/parts/${r.id}`,
     })),
+  };
+}
+
+async function markedOutOfStock(conn: DbOrTx, s: AlertScope): Promise<BusinessAlert | null> {
+  const rows = await conn
+    .select({ id: part.id, name: part.name, partNumber: part.partNumber, total: sql<number>`count(*) over ()::int` })
+    .from(part)
+    .where(liveInGarage(part, s.garageId, eq(part.isAvailable, false)))
+    .orderBy(asc(part.name))
+    .limit(TOP);
+  if (rows.length === 0) return null;
+  const { total } = rows[0]!;
+  return {
+    key: "low_stock",
+    severity: "warning",
+    title: `${plural(total, "part")} marked out of stock`,
+    body: "Raise a purchase order, or mark them In Stock when they arrive.",
+    href: "/inventory/parts?stock=out_of_stock",
+    items: rows.map((r) => ({ id: r.id, label: r.name, detail: r.partNumber, href: `/inventory/parts/${r.id}` })),
   };
 }
 

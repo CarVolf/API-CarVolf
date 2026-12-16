@@ -57,6 +57,8 @@ describe.skipIf(!url)("estimates (integration)", () => {
     await db.insert(schema.user).values({ id: userId, name: "Advisor", email: `${userId}@example.test` });
     const [g] = await db.insert(schema.garage).values({ code: `EST${stamp}`, name: "Estimate Test Garage" }).returning();
     garageId = g!.id;
+    // These tests count stock (Settings → Inventory, Track Stock Quantity on; garages default to off).
+    await db.insert(schema.garageSetting).values({ garageId, key: "inventory", value: { trackQuantity: true } });
     const [b] = await db.insert(schema.branch).values({ garageId, code: "T1", name: "Test Branch" }).returning();
     branchId = b!.id;
     const [s] = await db.insert(schema.staff).values({ garageId, userId, employeeCode: "EMP-0001", name: "Advisor" }).returning();

@@ -70,9 +70,9 @@ export function PurchaseOrderForm({
         value: p.id,
         label: p.name,
         group: p.category || "Other Parts",
-        sub: [p.partNumber, p.brand, `${p.available[branchId] ?? "0"} ${p.unit} available`].filter(Boolean).join(" · "),
+        sub: [p.partNumber, p.brand, options.trackQuantity ? `${p.available[branchId] ?? "0"} ${p.unit} available` : p.isAvailable ? "In stock" : "Out of stock"].filter(Boolean).join(" · "),
       })),
-    [options.parts, branchId],
+    [options.parts, options.trackQuantity, branchId],
   );
 
   const summary = poTotals((lines ?? []).map(previewLine));

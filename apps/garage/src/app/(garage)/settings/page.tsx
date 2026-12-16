@@ -11,6 +11,7 @@ import { CompanyForm } from "@/features/settings/company-form";
 import { getSettingsData } from "@bms-carvolf/core/features/settings/queries";
 import { TaxRatesTable } from "@/features/settings/tax-rates";
 import { WorkflowForm } from "@/features/settings/workflow-form";
+import { InventoryForm } from "@/features/settings/inventory-form";
 import { can } from "@bms-carvolf/authorization/access";
 import { requireModule } from "@bms-carvolf/core/server/auth/session";
 import { listRoles } from "@bms-carvolf/core/features/staff/queries";
@@ -25,7 +26,7 @@ export const metadata: Metadata = { title: "Settings" };
 // Backups → Back Up Now and Restore run as server actions of this page and can take minutes.
 export const maxDuration = 300;
 
-const TABS = ["company", "workflow", "roles", "tax", "numbering", "alerts", "backups", "support"] as const;
+const TABS = ["company", "workflow", "inventory", "roles", "tax", "numbering", "alerts", "backups", "support"] as const;
 
 export default async function SettingsPage({ searchParams }: PageProps<"/settings">) {
   const ctx = await requireModule("settings");
@@ -57,6 +58,7 @@ export default async function SettingsPage({ searchParams }: PageProps<"/setting
           <TabsTrigger value="company">Company</TabsTrigger>
           {/* Service workflow (Check-In, Inspections, QC) is set by CarVolf, in support mode only. */}
           {ctx.support && <TabsTrigger value="workflow">Workflow</TabsTrigger>}
+          <TabsTrigger value="inventory">Inventory</TabsTrigger>
           {canManageRoles && <TabsTrigger value="roles">Roles</TabsTrigger>}
           <TabsTrigger value="tax">Tax</TabsTrigger>
           {ctx.support && <TabsTrigger value="numbering">Numbering</TabsTrigger>}
@@ -89,6 +91,11 @@ export default async function SettingsPage({ searchParams }: PageProps<"/setting
             <WorkflowForm defaults={data.workflow} inPlan={data.workflowInPlan} canEdit={canConfigure} />
           </TabsContent>
         )}
+
+        {/* Stock quantity tracking: the garage's admin or CarVolf Super Admin (support mode). */}
+        <TabsContent value="inventory" className="mt-4">
+          <InventoryForm defaults={data.inventory} canEdit={canConfigure} />
+        </TabsContent>
 
         <TabsContent value="tax" className="mt-4">
           <TaxRatesTable rows={data.rates} canEdit={canConfigure} />

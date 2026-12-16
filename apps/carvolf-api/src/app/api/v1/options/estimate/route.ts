@@ -1,3 +1,4 @@
+import { getInventorySettings } from "@bms-carvolf/core/features/settings/settings-store";
 import { apiRoute, ApiError, ok } from "@bms-carvolf/core/server/api/handler";
 import { assertCan } from "@bms-carvolf/core/server/auth/session";
 import { can } from "@bms-carvolf/authorization/access";
@@ -25,7 +26,9 @@ export const GET = apiRoute(async (request) => {
       .map((s) => ({ id: s.id, name: s.name, category: s.category, minutes: s.minutes, unitPrice: s.unitPrice, taxRate: s.taxRate })),
     parts: catalogue.parts
       .filter((p) => p.isActive)
-      .map((p) => ({ id: p.id, partNumber: p.partNumber, name: p.name, brand: p.brand, unit: p.unit, unitPrice: p.sellingPrice, taxRate: p.taxRate, available: p.available })),
+      .map((p) => ({ id: p.id, partNumber: p.partNumber, name: p.name, brand: p.brand, unit: p.unit, unitPrice: p.sellingPrice, taxRate: p.taxRate, available: p.available, inStock: p.inStock })),
+    // false: the garage doesn't count stock; `available` is "0", show inStock only.
+    trackQuantity: catalogue.parts[0]?.trackQuantity ?? (await getInventorySettings(ctx.garage.id)).trackQuantity,
     canSend: can(ctx.access, "estimates", "edit"),
   });
 });

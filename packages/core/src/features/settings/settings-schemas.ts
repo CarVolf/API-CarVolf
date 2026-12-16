@@ -101,6 +101,21 @@ export function parseWorkflowSettings(value: unknown): WorkflowSettings {
   return mergeFields(workflowSettingsSchema, DEFAULT_WORKFLOW_SETTINGS, value);
 }
 
+// ---------- Inventory setting ----------
+
+/**
+ * trackQuantity off (the default): staff see only whether a part is in stock, never how many.
+ * On: on-hand, reserved and available quantities show across Inventory, Job Cards and reports.
+ * The stock ledger runs either way; this only changes what is shown.
+ */
+export const inventorySettingsSchema = z.object({ trackQuantity: z.boolean() });
+export type InventorySettings = z.output<typeof inventorySettingsSchema>;
+export const DEFAULT_INVENTORY_SETTINGS: InventorySettings = { trackQuantity: false };
+
+export function parseInventorySettings(value: unknown): InventorySettings {
+  return mergeFields(inventorySettingsSchema, DEFAULT_INVENTORY_SETTINGS, value);
+}
+
 // ---------- Alerts setting ----------
 
 export const ALERT_EVENTS = [

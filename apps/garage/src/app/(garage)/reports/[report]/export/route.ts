@@ -4,6 +4,7 @@ import { collectionsCsv, gstCsv, gstr1SectionCsv, salesCsv, stockCsv, turnaround
 import { GSTR1_SECTIONS, isGstr1Section } from "@bms-carvolf/core/features/reports/gstr1";
 import { EXPORT_ROW_LIMIT, loadReport, reportSetup } from "@bms-carvolf/core/features/reports/load";
 import { isReportKey, reportDef } from "@bms-carvolf/core/features/reports/reports";
+import { getInventorySettings } from "@bms-carvolf/core/features/settings/settings-store";
 import { assertCan, ForbiddenError } from "@bms-carvolf/core/server/auth/session";
 import { exportCsv } from "@bms-carvolf/core/server/export";
 
@@ -35,6 +36,8 @@ export async function GET(request: Request, { params }: Props) {
     request,
     filename: (ctx) => (section ? `gstr1-${section.file}-${reportSetup(sp, ctx, report).branchCode}` : `${report}-report-${reportSetup(sp, ctx, report).branchCode}`),
     build: async (ctx) => {
+      // Stock Valuation needs counted stock; garages that don't count it never get quantities.
+      if (report === "stock" && !(await getInventorySettings(ctx.garage.id)).trackQuantity) throw new ForbiddenError("Stock Valuation needs Track Stock Quantity on (Settings → Inventory).");
       const s = reportSetup(sp, ctx, report);
       const loaded = await loadReport(report, s.scope, s.range, EXPORT_ROW_LIMIT);
       if (section && loaded.key === "gst") {

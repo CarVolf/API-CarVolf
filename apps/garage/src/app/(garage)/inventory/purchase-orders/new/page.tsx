@@ -31,7 +31,7 @@ export default async function NewPurchaseOrderPage({ searchParams }: PageProps<"
       prefill
         ? {
             partId: prefill.id,
-            quantity: suggestReorderQty({ available: prefill.available[options.defaultBranchId], reorderLevel: prefill.reorderLevel, maxLevel: prefill.maxLevel }),
+            quantity: options.trackQuantity ? suggestReorderQty({ available: prefill.available[options.defaultBranchId], reorderLevel: prefill.reorderLevel, maxLevel: prefill.maxLevel }) : "1",
             unitCost: paiseToInput(prefill.purchasePrice),
             taxRate: String(prefill.taxRate),
           }

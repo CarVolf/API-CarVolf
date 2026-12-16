@@ -72,6 +72,11 @@ export const part = pgTable(
     reorderLevel: qty(),
     maxLevel: qty(),
     isUniversal: boolean().notNull().default(false),
+    /**
+     * In Stock / Out of Stock, set by hand, for garages that don't track quantities
+     * (Settings → Inventory, trackQuantity off). Garages that track quantities ignore it.
+     */
+    isAvailable: boolean().notNull().default(true),
     /** The Inventory Master item this part was imported from; the part is the garage's own copy. */
     inventoryMasterId: uuid().references(() => inventoryMaster.id, { onDelete: "set null" }),
     imageKeys: text().array().notNull().default([]),

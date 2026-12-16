@@ -12,12 +12,13 @@ import { Input } from "@bms-carvolf/ui/input";
 import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from "@bms-carvolf/ui/sheet";
 import { fieldErrorsFrom } from "@bms-carvolf/core/lib/action";
 import { formatDuration, formatPricePaise } from "@bms-carvolf/utils/format";
+import { shortfallMilli, stockLabel, type StockOption } from "@bms-carvolf/core/features/inventory/parts/stock-helpers";
 import { formatQty, fromMilli, toMilli } from "@bms-carvolf/core/lib/quantity";
 import { addLine } from "@bms-carvolf/core/features/job-sheets/actions";
 import { addLineSchema, GST_RATES, paiseToInput } from "@bms-carvolf/core/features/job-sheets/schemas";
 import { useSheetAction } from "./sheet-actions";
 
-export type ServicePartOption = { partId: string; name: string; unit: string; quantity: string; unitPrice: number; available: string; source: "garage" | "suggested"; typeName: string | null };
+export type ServicePartOption = { partId: string; name: string; unit: string; quantity: string; unitPrice: number; source: "garage" | "suggested"; typeName: string | null } & StockOption;
 export type CatalogueService = {
   id: string;
   name: string;
@@ -30,7 +31,7 @@ export type CatalogueService = {
   parts: ServicePartOption[];
   missingParts: { typeName: string; quantity: string }[];
 };
-export type CataloguePart = { id: string; partNumber: string; name: string; category: string | null; brand: string | null; unit: string; sellingPrice: number; taxRate: number; available: string };
+export type CataloguePart = { id: string; partNumber: string; name: string; category: string | null; brand: string | null; unit: string; sellingPrice: number; taxRate: number } & StockOption;
 
 type Mode = "service" | "part" | "labour";
 const TITLES: Record<Mode, string> = { service: "Add Service", part: "Add Part", labour: "Add Labour" };
@@ -94,14 +95,14 @@ function AddLineForm({ mode, woId, services, parts, onDone }: { mode: Mode; woId
       map.get(k)!.items.push({
         value: p.id,
         label: p.name,
-        sub: [p.partNumber, p.brand, formatPricePaise(p.sellingPrice), (safeMilli(p.available) ?? 0) > 0 ? `${formatQty(p.available, p.unit)} available` : "Out of stock"].filter(Boolean).join(" · "),
+        sub: [p.partNumber, p.brand, formatPricePaise(p.sellingPrice), stockLabel(p, (q) => formatQty(q, p.unit))].filter(Boolean).join(" · "),
       });
     }
     return [...map.values()];
   }, [parts]);
   const selectedPart = mode === "part" ? parts.find((p) => p.id === itemId) : undefined;
   const wanted = safeMilli(quantity);
-  const shortBy = selectedPart && wanted != null ? wanted - Math.max(safeMilli(selectedPart.available) ?? 0, 0) : 0;
+  const shortBy = selectedPart ? shortfallMilli(selectedPart, wanted) : 0;
 
   function pick(id: string) {
     setItemId(id);
@@ -211,7 +212,7 @@ function AddLineForm({ mode, woId, services, parts, onDone }: { mode: Mode; woId
           <fieldset className="flex flex-col gap-2 rounded-lg border border-border p-4">
             <legend className="px-1 text-sm font-medium">Parts for This Service</legend>
             {withParts.map((p, i) => {
-              const short = (safeMilli(p.qty) ?? 0) > Math.max(safeMilli(p.available) ?? 0, 0);
+              const short = shortfallMilli(p, safeMilli(p.qty) ?? 0) > 0;
               return (
                 <div key={p.partId} className="grid grid-cols-[auto_minmax(0,1fr)_5.5rem] items-center gap-3">
                   <Checkbox
@@ -222,7 +223,7 @@ function AddLineForm({ mode, woId, services, parts, onDone }: { mode: Mode; woId
                   <label htmlFor={`svc-part-${p.partId}`} className="min-w-0 text-sm">
                     <span className="block truncate">{p.name}</span>
                     <span className={short ? "block text-xs text-warning-text" : "block text-xs text-muted-foreground"}>
-                      {formatPricePaise(p.unitPrice)} · {formatQty(p.available, p.unit)} available{p.source === "suggested" && p.typeName ? ` · picked for ${p.typeName}` : ""}
+                      {formatPricePaise(p.unitPrice)} · {stockLabel(p, (q) => formatQty(q, p.unit))}{p.source === "suggested" && p.typeName ? ` · picked for ${p.typeName}` : ""}
                     </span>
                   </label>
                   <Input
@@ -241,7 +242,11 @@ function AddLineForm({ mode, woId, services, parts, onDone }: { mode: Mode; woId
                 No {selectedService.missingParts.map((m) => m.typeName).join(" or ")} in your inventory. Add it with Add Part.
               </p>
             )}
-            <p className="text-xs text-muted-foreground">Ticked parts are added at their selling price and reserved from stock; short ones go pending.</p>
+            <p className="text-xs text-muted-foreground">
+              {selectedService.parts[0]?.trackQuantity === false
+                ? "Ticked parts are added at their selling price."
+                : "Ticked parts are added at their selling price and reserved from stock; short ones go pending."}
+            </p>
           </fieldset>
         )}
         {selectedPart && shortBy > 0 && (

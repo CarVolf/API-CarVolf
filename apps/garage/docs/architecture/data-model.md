@@ -98,7 +98,7 @@ job.stage:  checked_in → inspection | estimate → in_service → quality_chec
 | Complete inspection | `work_order` (source `inspection`), one `work_order_task` per item with an action, a `work_order_line` per "Replace" with a part |
 | Estimate | `estimate` + `estimate_line`; editing a sent/approved estimate inserts a new version (`version` + 1, `is_current` moves) |
 | Approve estimate | creates or updates the `work_order` (source `estimate`) |
-| Add part to job card | `work_order_line` (availability `reserved`), `stock_level.reserved` += qty; if short → `pending`, job card `awaiting_parts`, optional `purchase_order` linked by `work_order_id` |
+| Add part to job card | `work_order_line` (availability `reserved`), `stock_level.reserved` += qty; if short → `pending`, job card `awaiting_parts`, optional `purchase_order` linked by `work_order_id`. Stock not counted: line `reserved`, nothing else |
 | Fit part | `stock_movement` (`used_in_service`, −qty), `stock_level.on_hand` −= qty, `reserved` −= qty, line `issued` |
 | Recommend future work | `work_order_recommendation` (per vehicle; resolved by a later job) |
 | Extra repair found mid-job | new `estimate` version on the same job; approval updates the job card |
@@ -157,6 +157,7 @@ GST requires invoice numbers to be unique and consecutive within a financial yea
 ## 7. Inventory
 
 - `part` is per garage; `stock_level` is per part per branch (`on_hand`, `reserved`, rack/shelf). Available = on_hand − reserved.
+- Stock is counted only when the garage turns on Track Stock Quantity (`garage_setting` key `inventory`, `{ trackQuantity }`, off by default). While it is off, `server/inventory/stock.ts` reserves, issues and counts nothing and writes no `stock_movement`; job card part lines are always `reserved` (never `pending`), and staff mark each part In Stock / Out of Stock by hand in `part.is_available` (receiving goods sets it true). Switching the setting re-syncs open job cards in the same transaction (`features/job-sheets/stock-mode.ts`).
 - Part categories and brands come from two lists: the shared CarVolf ones (`part_category_master`, `part_brand_master`, platform console) and the garage's own (`garage_part_category`, `garage_part_brand`, Settings → Parts Master; names unique per garage ignoring case, and never a repeat of a shared name). A part points at one of them (`category_id` or `garage_category_id`, `brand_id` or `garage_brand_id`) and keeps the name in `part.category` / `part.brand`, which the catalogue filters on. Renaming a garage entry rewrites that snapshot on the garage's parts in the same transaction; deleting one is refused while a live part uses it. A one-off brand typed on a part has only the `part.brand` name.
 - Every change is a signed row in `stock_movement` with a reason and a reference (`purchase_order_line`, `work_order_line`, `transfer`). Stock is never edited directly.
 - Low stock = available ≤ `part.reorder_level` (the prototype used a fixed 5).

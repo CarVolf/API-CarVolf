@@ -57,6 +57,8 @@ describe.skipIf(!url)("job cards workflow (integration)", () => {
     await db.insert(schema.user).values({ id: userId, name: "Workshop Lead", email: `${userId}@example.test` });
     const [g] = await db.insert(schema.garage).values({ code: `JST${stamp}`, name: "Job Card Test Garage" }).returning();
     garageId = g!.id;
+    // These tests count stock (Settings → Inventory, Track Stock Quantity on; garages default to off).
+    await db.insert(schema.garageSetting).values({ garageId, key: "inventory", value: { trackQuantity: true } });
     const [b] = await db.insert(schema.branch).values({ garageId, code: "T1", name: "Test Branch" }).returning();
     branchId = b!.id;
     const [c] = await db.insert(schema.customer).values({ garageId, code: "CU-0001", name: "Priya Kulkarni", phone: "+919822012345" }).returning();
