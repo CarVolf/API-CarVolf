@@ -6,15 +6,7 @@
     }
   },
   "ignoreCommand": "sh scripts/vercel-ignore-build.sh",
-  "regions": ["sin1"],
-  "crons": [
-    {
-      "path": "/api/cron/archive-inspection-photos",
-      "schedule": "30 21 * * *"
-    },
-    {
-      "path": "/api/cron/garage-backups",
-      "schedule": "0 21 * * *"
-    }
+  "regions": [
+    "sin1"
   ]
 }

@@ -11,6 +11,7 @@ import { assertCan, ForbiddenError, type GarageContext } from "../../../server/a
 import { StockError, adjustStock, erasePartStock, isStockTracked, setBinLocation } from "../../../server/inventory/stock";
 import { getInventorySettings } from "../../settings/settings-store";
 import { removePartsFromPurchaseOrders } from "../purchase-orders/service";
+import { fillWaitingSheets, lockSheetsWaitingFor } from "../../job-sheets/service";
 import { fieldErrorsFrom, type ActionResult } from "../../../lib/action";
 import { formatQty, fromMilli, toMilli } from "../../../lib/quantity";
 import { adjustStockSchema, BULK_DELETE_LIMIT, CUSTOM_BRAND, partSchema, partToInput, STOCK_REASON_LABELS, type AdjustStockInput, type PartInput, type PartValues } from "./schemas";
@@ -370,11 +371,14 @@ export async function adjustPartStock(input: AdjustStockInput): Promise<ActionRe
   const signed = fromMilli(v.direction === "remove" ? -milli : milli);
   try {
     const level = await db.transaction(async (tx) => {
+      // Stock added: job cards waiting on this part get it, locked before the stock row.
+      const waiting = v.direction === "add" ? await lockSheetsWaitingFor(tx, ctx.garage.id, ctx.branch.id, [v.partId]) : [];
       const l = await adjustStock(
         tx,
         { garageId: ctx.garage.id, branchId: ctx.branch.id, partId: v.partId, userId: ctx.user.id },
         { quantity: signed, reason: v.reason, note: v.note },
       );
+      await fillWaitingSheets(tx, ctx, waiting, `${formatQty(v.quantity, p.unit)} of ${p.name} was added to stock`);
       await logActivity(tx, ctx, {
         action: "update",
         entityType: "part",

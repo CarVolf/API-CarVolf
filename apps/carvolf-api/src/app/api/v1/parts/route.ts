@@ -1,6 +1,8 @@
-import { apiRoute, ok } from "@bms-carvolf/core/server/api/handler";
+import { apiRoute, fromAction, ok, readJson } from "@bms-carvolf/core/server/api/handler";
 import { assertCan } from "@bms-carvolf/core/server/auth/session";
 import { listParts, partFilterOptions, STOCK_FILTERS } from "@bms-carvolf/core/features/inventory/parts/queries";
+import { createPart } from "@bms-carvolf/core/features/inventory/parts/actions";
+import type { PartInput } from "@bms-carvolf/core/features/inventory/parts/schemas";
 import { parseListParams } from "@bms-carvolf/core/lib/list-params";
 import { stockView } from "@bms-carvolf/core/features/inventory/parts/stock-helpers";
 
@@ -46,3 +48,11 @@ export const GET = apiRoute(async (request) => {
     size: params.size,
   });
 });
+
+/**
+ * POST /api/v1/parts: the web's Add Part form. The body is the form's fields (`partSchema`): rupee
+ * amounts and quantities as strings, `taxRate` in basis points, `partNumber` empty to have the
+ * server number it. The action enforces inventory.create and books any opening stock at the
+ * active branch. 201 { id }; 422 with field errors.
+ */
+export const POST = apiRoute(async (request) => fromAction(await createPart((await readJson(request)) as PartInput), 201));

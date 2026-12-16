@@ -4,6 +4,7 @@ import { branch, customer, garage, garageService, invoice, invoiceLine, part, st
 import type { Tx } from "../../server/db/types";
 import { logActivity } from "../../server/audit";
 import { adjustStock, StockError } from "../../server/inventory/stock";
+import { fillWaitingSheets, lockSheetsWaitingFor } from "../job-sheets/service";
 import type { GarageContext } from "../../server/auth/session";
 import { addJobEvent } from "../jobs/events";
 import { lineGross } from "../estimates/schemas";
@@ -250,7 +251,10 @@ export async function voidAndRestock(tx: Tx, ctx: Actor, id: string, reason: str
   await voidInvoice(tx, ctx, id, reason);
   let restocked = 0;
   if (!inv.jobId) {
-    for (const l of await counterSaleParts(tx, id)) {
+    const parts = await counterSaleParts(tx, id);
+    // Job cards waiting on these parts get them back, locked before the stock rows.
+    const waiting = await lockSheetsWaitingFor(tx, g, inv.branchId, parts.map((l) => l.partId));
+    for (const l of parts) {
       if (!l.partId) continue;
       await adjustStock(
         tx,
@@ -259,6 +263,7 @@ export async function voidAndRestock(tx: Tx, ctx: Actor, id: string, reason: str
       );
       restocked++;
     }
+    await fillWaitingSheets(tx, ctx, waiting, `${inv.number ?? "a counter sale"} was voided`);
   }
   return { number: inv.number ?? "", restocked };
 }

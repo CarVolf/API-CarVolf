@@ -324,7 +324,7 @@ export async function receivePurchaseOrder(
   }
   if (received.length === 0) throw new PurchaseOrderError("Enter a quantity received for at least one part.");
 
-  const reservedForJobs = await fillWaitingSheets(tx, ctx, waiting, po.number);
+  const reservedForJobs = await fillWaitingSheets(tx, ctx, waiting, `${po.number} arrived`);
 
   const status = statusAfterReceipt(lines);
   await tx

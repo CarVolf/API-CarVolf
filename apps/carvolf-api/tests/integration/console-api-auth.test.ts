@@ -78,6 +78,7 @@ describe.skipIf(!url)("console app API: two-step sign-in and first reads (integr
     return res.json.data!.challenge as string;
   };
   const sessions = () => db.select({ id: schema.session.id, app: schema.session.app }).from(schema.session).where(eq(schema.session.userId, userId));
+  const trustRows = () => db.select({ id: schema.verification.id }).from(schema.verification).where(and(eq(schema.verification.value, userId), like(schema.verification.identifier, "trust-device-%")));
   const events = async () => db.select({ event: schema.securityEvent.event, detail: schema.securityEvent.detail }).from(schema.securityEvent).where(eq(schema.securityEvent.userId, userId));
 
   beforeAll(async () => {
@@ -110,6 +111,7 @@ describe.skipIf(!url)("console app API: two-step sign-in and first reads (integr
     await db.delete(schema.branch).where(eq(schema.branch.garageId, garageId));
     await db.delete(schema.garage).where(eq(schema.garage.id, garageId));
     await resetAccountLimit();
+    await db.delete(schema.verification).where(and(eq(schema.verification.value, userId), like(schema.verification.identifier, "trust-device-%")));
     for (const id of [userId, staffUserId]) {
       await db.delete(schema.securityEvent).where(eq(schema.securityEvent.userId, id));
       await db.delete(schema.platformAdmin).where(eq(schema.platformAdmin.userId, id));
@@ -161,7 +163,7 @@ describe.skipIf(!url)("console app API: two-step sign-in and first reads (integr
     expect(wrong.status).toBe(401);
     expect(wrong.json.error?.code).toBe("invalid_code");
 
-    const done = await send(routes.totp, { path: "/auth/two-factor/totp", body: { challenge: step.json.data!.challenge, code: totp(secret), trustDevice: true } });
+    const done = await send(routes.totp, { path: "/auth/two-factor/totp", body: { challenge: step.json.data!.challenge, code: totp(secret) } });
     expect(done.status, JSON.stringify(done.json)).toBe(200);
     const token = done.json.data!.token as string;
     expect(token).toMatch(/\./); // signed
@@ -181,8 +183,69 @@ describe.skipIf(!url)("console app API: two-step sign-in and first reads (integr
     expect(trail.some((e) => e.event === "sign_in" && (e.detail as { mfa?: string } | null)?.mfa === "totp")).toBe(true);
     // The refused sign-in before set-up is on the trail too.
     expect(trail.find((e) => e.event === "sign_in_refused")?.detail).toMatchObject({ reason: "mfa_setup_required", client: "console_app" });
-    // trustDevice in the body is ignored: no trusted device exists for this person.
-    expect(await db.select().from(schema.verification).where(and(eq(schema.verification.value, userId), like(schema.verification.identifier, "trust-device-%")))).toEqual([]);
+    // Not asked for, so this phone isn't trusted.
+    expect(done.json.data!.deviceToken).toBeUndefined();
+    expect(await trustRows()).toEqual([]);
+  });
+
+  it("trust this device: an authenticator code trusts the phone, and its token replaces the code until it is renewed or forgotten", async () => {
+    const done = await send(routes.totp, { path: "/auth/two-factor/totp", body: { challenge: await challengeOf(), code: totp(secret), trustDevice: true } });
+    expect(done.status, JSON.stringify(done.json)).toBe(200);
+    const first = done.json.data!.deviceToken as string;
+    expect(first).toMatch(/trust-device-/);
+    expect(Date.parse(done.json.data!.deviceTrustedUntil as string) - Date.now()).toBeGreaterThan(29 * 86_400_000);
+    expect(await trustRows()).toHaveLength(1);
+    expect((await events()).find((e) => e.event === "mfa_device_trusted")?.detail).toMatchObject({ days: 30, client: "console_app" });
+    // The trust cookie never leaves for a browser.
+    const trustCookie = (await auth.$context).createAuthCookie("trust_device").name;
+    expect(current.deleted).toContain(trustCookie);
+
+    // Only the body field counts: the same value as a cookie still asks for a code.
+    await resetAccountLimit();
+    const viaCookie = await send(routes.signIn, { path: "/auth/sign-in", body: { email, password }, headers: { cookie: `${trustCookie}=${first}` } });
+    expect(viaCookie.json.data).toMatchObject({ twoFactorRequired: true });
+
+    // A wrong password is refused whatever the token.
+    await resetAccountLimit();
+    const wrongPassword = await send(routes.signIn, { path: "/auth/sign-in", body: { email, password: "Not-the-password-1", deviceToken: first } });
+    expect(wrongPassword.json.error?.code).toBe("invalid_credentials");
+
+    // Password and token: a session straight away, and a new token.
+    await resetAccountLimit();
+    const trusted = await send(routes.signIn, { path: "/auth/sign-in", body: { email, password, deviceToken: first } });
+    expect(trusted.status, JSON.stringify(trusted.json)).toBe(200);
+    expect(trusted.json.data).toMatchObject({ twoFactorRequired: false, user: { id: userId, email } });
+    expect(trusted.json.data!.challenge).toBeUndefined();
+    const second = trusted.json.data!.deviceToken as string;
+    expect(second).toMatch(/trust-device-/);
+    expect(second).not.toBe(first);
+    expect(trusted.json.data!.token as string).toMatch(/\./); // signed
+    expect(current.deleted).toContain(trustCookie);
+    const me = await send(routes.me, { method: "GET", path: "/me", token: trusted.json.data!.token as string });
+    expect(me.status, JSON.stringify(me.json)).toBe(200);
+    expect((await events()).some((e) => e.event === "sign_in" && (e.detail as { mfa?: string } | null)?.mfa === "trusted_device")).toBe(true);
+    expect(await trustRows()).toHaveLength(1);
+
+    // The renewed-away token, a malformed one and a null all mean a code.
+    for (const deviceToken of [first, "x; better-auth.session_token=y", null]) {
+      await resetAccountLimit();
+      const res = await send(routes.signIn, { path: "/auth/sign-in", body: { email, password, deviceToken } });
+      expect(res.status, JSON.stringify(res.json)).toBe(200);
+      expect(res.json.data, String(deviceToken)).toMatchObject({ twoFactorRequired: true });
+    }
+
+    // A backup code never trusts the phone, whatever the app asks.
+    const backup = await send(routes.backup, { path: "/auth/two-factor/backup-code", body: { challenge: await challengeOf(), code: backupCodes[1]!, trustDevice: true } });
+    expect(backup.status, JSON.stringify(backup.json)).toBe(200);
+    expect(backup.json.data!.deviceToken).toBeUndefined();
+    expect(await trustRows()).toHaveLength(1);
+
+    // Losing the console (disabled, two-step reset, password change) forgets the phone: a code again.
+    const { forgetTrustedDevices } = await import("@bms-carvolf/core/server/auth/revoke");
+    expect(await forgetTrustedDevices(db as never, [userId])).toBe(1);
+    await resetAccountLimit();
+    const forgotten = await send(routes.signIn, { path: "/auth/sign-in", body: { email, password, deviceToken: second } });
+    expect(forgotten.json.data).toMatchObject({ twoFactorRequired: true });
   });
 
   it("a challenge works once", async () => {
@@ -427,6 +490,77 @@ describe.skipIf(!url)("console app API: two-step sign-in and first reads (integr
         await db.delete(schema.city).where(eq(schema.city.stateId, stateId));
         await db.delete(schema.state).where(eq(schema.state.id, stateId));
       }
+    }
+  });
+
+  it("adds, edits and deletes part categories and brands through the web's actions; deletes are Super Admin only", async () => {
+    const categories = (await import("@/app/api/console/v1/master/parts/categories/route")) as unknown as Record<string, Handler>;
+    const category = (await import("@/app/api/console/v1/master/parts/categories/[id]/route")) as unknown as Record<string, Handler>;
+    const brands = (await import("@/app/api/console/v1/master/parts/brands/route")) as unknown as Record<string, Handler>;
+    const brand = (await import("@/app/api/console/v1/master/parts/brands/[id]/route")) as unknown as Record<string, Handler>;
+    const search = (await import("@/app/api/console/v1/master/parts/search/route")).POST as Handler;
+    const challenge = await challengeOf();
+    const token = (await send(routes.totp, { path: "/auth/two-factor/totp", body: { challenge, code: totp(secret) } })).json.data!.token as string;
+    const C = "/master/parts/categories";
+    const B = "/master/parts/brands";
+    const at = (base: string, id: string, body?: unknown) => ({ path: `${base}/${id}`, token, params: { id }, body });
+    const partNumber = `TEST-PART-${stamp}`;
+    let categoryId = "";
+    let brandId = "";
+    try {
+      // Field errors come back under each field.
+      const bad = await send(categories.POST!, { path: C, token, body: { name: "", hsnCode: "12", defaultTaxRate: "1700" } });
+      expect(bad.status).toBe(422);
+      expect(Object.keys((bad.json.error as unknown as { fieldErrors: Record<string, string[]> }).fieldErrors)).toEqual(expect.arrayContaining(["name", "hsnCode", "defaultTaxRate"]));
+
+      const added = await send(categories.POST!, { path: C, token, body: { name: `Test Category ${stamp}`, hsnCode: "8708", defaultTaxRate: "1800" } });
+      expect(added.status, JSON.stringify(added.json)).toBe(201);
+      categoryId = (added.json.data as { id: string }).id;
+      expect((await send(categories.POST!, { path: C, token, body: { name: `Test Category ${stamp}`, hsnCode: "", defaultTaxRate: "" } })).status).not.toBe(201);
+      expect((await send(category.PUT!, at(C, categoryId, { name: `Test Filters ${stamp}`, hsnCode: "", defaultTaxRate: "2800" }))).status).toBe(200);
+
+      const addedBrand = await send(brands.POST!, { path: B, token, body: { name: `Test Brand ${stamp}`, isOem: false } });
+      expect(addedBrand.status, JSON.stringify(addedBrand.json)).toBe(201);
+      brandId = (addedBrand.json.data as { id: string }).id;
+      expect((await send(brand.PUT!, at(B, brandId, { name: `Test OEM ${stamp}`, isOem: true }))).status).toBe(200);
+
+      // The search gives the raw values an edit form needs, the tax rate as the form sends it.
+      const found = await send(search, { path: "/master/parts/search", token, body: { kind: "categories", q: `Test Filters ${stamp}` } });
+      expect(found.json.data!.items).toEqual([expect.objectContaining({ id: categoryId, values: { name: `Test Filters ${stamp}`, hsnCode: null, defaultTaxRate: "2800" } })]);
+      const foundBrand = await send(search, { path: "/master/parts/search", token, body: { kind: "brands", q: `Test OEM ${stamp}` } });
+      expect(foundBrand.json.data!.items).toEqual([expect.objectContaining({ id: brandId, values: { name: `Test OEM ${stamp}`, isOem: true } })]);
+
+      // An Admin with Parts adds and edits, but deleting is Super Admin only (the RBAC matrix).
+      await db.update(schema.platformAdmin).set({ role: "admin", areas: ["parts_master"] }).where(eq(schema.platformAdmin.userId, userId));
+      try {
+        expect((await send(brand.PUT!, at(B, brandId, { name: `Test OEM ${stamp}`, isOem: true }))).status).toBe(200);
+        expect((await send(brand.DELETE!, { ...at(B, brandId), method: "DELETE" })).status).toBe(403);
+        expect((await send(category.DELETE!, { ...at(C, categoryId), method: "DELETE" })).status).toBe(403);
+      } finally {
+        await db.update(schema.platformAdmin).set({ role: "super_admin", areas: [] }).where(eq(schema.platformAdmin.userId, userId));
+      }
+
+      // A garage's part uses both: refused with the action's reason. Force delete stays on the web.
+      await db.insert(schema.part).values({ garageId, partNumber, name: `Test Part ${stamp}`, sellingPrice: 0, categoryId, brandId });
+      const inUse = await send(category.DELETE!, { ...at(C, categoryId), method: "DELETE", body: { force: true } });
+      expect(inUse.status, JSON.stringify(inUse.json)).toBe(409);
+      expect(inUse.json.error?.message).toContain("so it stays");
+      expect((await send(brand.DELETE!, { ...at(B, brandId), method: "DELETE" })).status).toBe(409);
+      await db.delete(schema.part).where(eq(schema.part.partNumber, partNumber));
+
+      expect((await send(category.DELETE!, { ...at(C, categoryId), method: "DELETE" })).status).toBe(200);
+      expect((await send(category.DELETE!, { ...at(C, categoryId), method: "DELETE" })).status).toBe(409);
+      expect((await send(brand.DELETE!, { ...at(B, brandId), method: "DELETE" })).status).toBe(200);
+      expect((await send(category.PUT!, at(C, "not-a-category", {}))).status).toBe(404);
+      categoryId = "";
+      brandId = "";
+
+      const writes = (await events()).filter((e) => e.event === "console_api_write").map((e) => (e.detail as { route: string }).route);
+      expect(writes).toEqual(expect.arrayContaining(["/master/parts/categories", "/master/parts/categories/[id]", "/master/parts/brands", "/master/parts/brands/[id]"]));
+    } finally {
+      await db.delete(schema.part).where(eq(schema.part.partNumber, partNumber));
+      if (categoryId) await db.delete(schema.partCategoryMaster).where(eq(schema.partCategoryMaster.id, categoryId));
+      if (brandId) await db.delete(schema.partBrandMaster).where(eq(schema.partBrandMaster.id, brandId));
     }
   });
 

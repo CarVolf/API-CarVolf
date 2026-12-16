@@ -1,6 +1,6 @@
 #!/bin/sh
-# Ignored-build check, copied from apps/garage/scripts/vercel-ignore-build.sh for apps/carvolf-api (netlify.toml maps
-# Netlify's variables onto these Vercel names). Exit 1 builds, exit 0 skips.
+# Vercel "Ignored Build Step" for apps/carvolf-api (vercel.json → ignoreCommand), the same rule as
+# apps/garage/scripts/vercel-ignore-build.sh. Exit 1 builds, exit 0 skips.
 # Only production builds: the main branch (VERCEL_ENV=production and VERCEL_GIT_COMMIT_REF=main), on
 # both projects. Vercel can make another branch's push a production build (it did on 4 Dec 2026, for
 # a new project's first deployment); that build is skipped, and so is a CLI deploy with no branch.

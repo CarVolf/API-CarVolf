@@ -2,7 +2,7 @@
 
 Status: released 8 Dec 2026 (sign-in, `/me`, `/overview`, garages); read routes for every other area added 9 Dec 2026; feature switches 9 Dec 2026. Decisions are in section 13.
 
-**Built in `apps/garage`, not `apps/volfconsole` (option B in section 2).** Production must serve the app before ADR 0001 phase 4, and production's console runs `apps/garage`. That also settles the security precondition in section 2: the API wraps the console rules production runs today, not `apps/volfconsole`'s older copies. The routes live in `apps/garage/src/app/api/console/v1` behind `consoleRoute` (`src/server/api/console-handler.ts`) and move to `apps/volfconsole` with the rest of the console in phase 4. Built so far: the sign-in steps, `/me`, `/overview`, and reads for every area: garages, approvals, plans and subscriptions, features, console users, branding, and the master lists (`POST /master/{locations,vehicles,parts}/search`, `GET /master/services`). Writes so far: approving a pending garage and setting its status (`POST /garages/{id}/approve`, `/status`), approving or rejecting change requests (`POST /approvals/{id}/approve`, `/reject`), switching features for one garage or every garage (`POST /features/garages/{id}`, `POST /features`), and adding, editing and deleting states and cities (`POST`/`PUT`/`DELETE /master/locations/{states,cities}[/{id}]`; deletes Super Admin only, never forced), each through the web's own action. Other writes come next, one area at a time. `X-App-Version` / `426 upgrade_required` and the OpenAPI document (section 10) are not built yet.
+**Built in `apps/garage`, not `apps/volfconsole` (option B in section 2).** Production must serve the app before ADR 0001 phase 4, and production's console runs `apps/garage`. That also settles the security precondition in section 2: the API wraps the console rules production runs today, not `apps/volfconsole`'s older copies. The routes live in `apps/garage/src/app/api/console/v1` behind `consoleRoute` (`src/server/api/console-handler.ts`) and move to `apps/volfconsole` with the rest of the console in phase 4. Built so far: the sign-in steps, `/me`, `/overview`, and reads for every area: garages, approvals, plans and subscriptions, features, console users, branding, and the master lists (`POST /master/{locations,vehicles,parts}/search`, `GET /master/services`). Writes so far: approving a pending garage and setting its status (`POST /garages/{id}/approve`, `/status`), approving or rejecting change requests (`POST /approvals/{id}/approve`, `/reject`), switching features for one garage or every garage (`POST /features/garages/{id}`, `POST /features`), adding, editing and deleting states and cities (`POST`/`PUT`/`DELETE /master/locations/{states,cities}[/{id}]`), and adding, editing and deleting part categories and part brands (`POST`/`PUT`/`DELETE /master/parts/{categories,brands}[/{id}]`; a category's `defaultTaxRate` is a string of basis points, `"1800"` for 18%), each through the web's own action. Deletes are Super Admin only and never forced. Other writes come next, one area at a time. `X-App-Version` / `426 upgrade_required` and the OpenAPI document (section 10) are not built yet.
 
 CarVolf Console (`com.carvolf.volfconsole`, the Kotlin Multiplatform app in `CarVolf Code/CarVolf-Console App`) is an Android app for CarVolf Super Admins and Admins. Its client calls provisional paths (`api/v1/auth/sign-in`, `api/v1/auth/sign-out`, `api/v1/me`) on `https://volfconsole.carvolf.com`, and `http://10.0.2.2:6001` in debug builds. Port 6001 is the `apps/volfconsole` dev server. No server answers those paths today, so every area in the app shows "Not Connected Yet".
 
@@ -66,15 +66,15 @@ The phone has no cookie jar, so the API passes that signed value to the app as a
 
 | Endpoint | Body | Answer |
 |---|---|---|
-| `POST /api/console/v1/auth/sign-in` | `{ email, password }` | `200 { data: { twoFactorRequired: true, challenge, challengeExpiresAt, methods: ["totp", "backup_code"] } }` |
-| `POST /api/console/v1/auth/two-factor/totp` | `{ challenge, code }` (6 digits) | `200 { data: { token, expiresAt, absoluteExpiresAt, user, platform } }` |
-| `POST /api/console/v1/auth/two-factor/backup-code` | `{ challenge, code }` | Same as TOTP. The code is used up. |
+| `POST /api/console/v1/auth/sign-in` | `{ email, password, deviceToken? }` | `200 { data: { twoFactorRequired: true, challenge, challengeExpiresAt, methods: ["totp", "backup_code"] } }`, or on a trusted phone `200 { data: { twoFactorRequired: false, token, expiresAt, absoluteExpiresAt, user, deviceToken, deviceTrustedUntil } }` |
+| `POST /api/console/v1/auth/two-factor/totp` | `{ challenge, code, trustDevice? }` (6 digits) | `200 { data: { token, expiresAt, absoluteExpiresAt, user } }`, plus `deviceToken` and `deviceTrustedUntil` when `trustDevice` is true |
+| `POST /api/console/v1/auth/two-factor/backup-code` | `{ challenge, code }` | Same as TOTP, never with a device token. The code is used up. |
 | `POST /api/console/v1/auth/sign-out` | none (bearer) | `200`. The session row is deleted. |
 
 Sign-in handler:
 
 1. Per-IP limit `consoleSignInIp` (section 8), then zod.
-2. `auth.api.signInEmail({ body, headers: withoutCookies(headers), returnHeaders: true })`. The per-account limit (`signInAccount`), `sign_in_failed` and `sign_in_throttled` run in the hooks, as on the web. Cookies are removed from the request, so a trusted-device cookie can never skip the code (`codeRequired` sees none).
+2. `auth.api.signInEmail({ body, headers: withoutCookies(headers), returnHeaders: true })`. The per-account limit (`signInAccount`), `sign_in_failed` and `sign_in_throttled` run in the hooks, as on the web. Cookies are removed from the request, so a browser's trusted-device cookie can never skip the code. Only the body's `deviceToken` becomes a `trust_device` cookie (see "Trust this device" below).
 3. `twoFactorRedirect`: read the signed `two_factor` value from the response's `set-cookie`, delete the cookie from the response, and return it as `challenge`. The hook has already written `mfa_challenge`.
 4. No `twoFactorRedirect` means the account hasn't set up two-step sign-in yet: Better Auth made a full session and `admitOrRefuse` passed. **Delete that session at once** and answer `403 mfa_setup_required`: "Set up two-step sign-in in the CarVolf Console on the web, then sign in here." Setting it up needs a QR code and shows the backup codes once. That stays on the web in v1.
 5. `FORBIDDEN` from `admitOrRefuse` (not an active console admin) is `403 forbidden`, with its own message (`GARAGE_ONLY`). It's checked after the password, so it never tells a stranger which emails have accounts.
@@ -83,7 +83,7 @@ Code step handler:
 
 1. Per-IP limit `consoleMfaIp`, then zod. `challenge` is a non-empty string of at most 512 characters, and `code` is digits only for TOTP.
 2. Rebuild the request headers without the app's cookies, and add `cookie: <cookiePrefix>.two_factor=<challenge>` (with the `__Secure-` prefix on https, from `authContext.createAuthCookie("two_factor").name`).
-3. Call `auth.api.verifyTOTP({ body: { code, trustDevice: false } })` or `auth.api.verifyBackupCode({ body: { code, trustDevice: false, disableSession: false } })` with `returnHeaders: true`. `trustDevice` is always false. Whatever the app sends, there are no trusted devices on the phone.
+3. Call `auth.api.verifyTOTP({ body: { code, trustDevice } })` or `auth.api.verifyBackupCode({ body: { code, trustDevice: false, disableSession: false } })` with `returnHeaders: true`. `trustDevice` is the app's, for an authenticator code only; a backup code never trusts the phone.
 4. The after-hook runs as on the web: `mfa_failed` attributed to the pending user (`pendingMfaUser` reads the same cookie), or `mfa_backup_code_used`, then `admitOrRefuse` with `{ mfa: "totp" | "backup_code" }`, which writes `sign_in` or refuses.
 5. On success, return the **signed** token from `set-auth-token` (the unsigned body token is refused under `requireSignature`), strip every `set-cookie`, and read `expiresAt` from the session row.
 
@@ -101,6 +101,17 @@ Outcomes the app must handle:
 **Lost phone:** a Super Admin uses Admin Users → Reset Two-Step Sign-In, as today. That signs the person out of the console everywhere, the phone included. Their next sign-in gets `403 mfa_setup_required`.
 
 **To confirm in the spike:** the garage spike proved that the hooks run on server-side `auth.api.signInEmail`. It has not proved that the `MFA_VERIFY_PATHS` branch of the after-hook (audit and `admitOrRefuse`) runs on server-side `verifyTOTP` and `verifyBackupCode` calls, or that the plugin accepts the injected cookie header. If either fails, the fallback is to forward an internal `Request` to `auth.handler` for those two paths, which is how the browser reaches them.
+
+### Trust this device (added 10 Dec 2026, user decision)
+
+The code step can trust the phone, as "Trust this device" does on the web (`docs/security/rbac-permission-matrix.md`). Same mechanism, no second one:
+
+1. The app sends `trustDevice: true` with an **authenticator code**. The plugin writes a `trust-device-<id>` verification row (the user id, 30 days, `TRUSTED_DEVICE_DAYS`) and a signed `trust_device` cookie. The API returns that signed value as `deviceToken`, with `deviceTrustedUntil`, and strips the cookie. The hook writes `mfa_device_trusted`. A backup code is the way back in after losing the authenticator, so it never creates one, whatever the app sends.
+2. The next sign-in sends `{ email, password, deviceToken }`. The password step puts the token in the request as the `trust_device` cookie (the request's own cookies are still removed, so only the body field counts). If the plugin accepts it (right user, row present, not expired), it keeps the session and **renews** the trust: the old row is deleted and a new token is set. The hook runs `admitOrRefuse` with `{ mfa: "trusted_device" }`, so a disabled admin is refused as after a code. The API answers `twoFactorRequired: false` with the session and the new `deviceToken`.
+3. Anything else (unknown, renewed away, another person's, malformed or null) is simply a code: the normal challenge answer. The app forgets a token it sent that came back with a challenge.
+4. Disabling the admin, resetting their two-step sign-in or any password change forgets every trusted device (`forgetTrustedDevices` in `revoke.ts`), the phone's included.
+
+The app keeps the token sealed with a Keystore key that opens only after the person's fingerprint or screen lock, and sends it only for the email it was issued to. That is the app's own protection: the server can't see it, so it relies on the password and the token alone, as on the web.
 
 ### Token lifetime and revocation
 
@@ -333,7 +344,7 @@ None. A native app isn't subject to CORS. The API sends no `Access-Control-*` he
 
 - Every `route.ts` under `src/app/api/console/v1` uses `consoleRoute` or `publicConsoleRoute` (the latter for sign-in and the two code steps only). A guardrail test, like `tabs-row.test.ts`, fails otherwise, and also fails on a `consoleRoute` without an explicit `area`.
 - No new permission paths: writes are existing actions with their existing `assertPlatform`. Reads are guarded by the wrapper.
-- Cookies are refused, support mode is never entered, and trusted devices are never created or honoured.
+- Cookies are refused and support mode is never entered. A trusted device is only ever the body's `deviceToken`, created only by an authenticator code (section 3).
 - Tokens and challenges travel only in headers and bodies, never URLs, and are never logged (`scrub.ts`).
 - Garage tokens fail here and console tokens fail in the garage app (section 2).
 - `set-auth-token` is stripped from the browser auth route in the same commit that turns `bearer()` on.
@@ -357,7 +368,7 @@ Modelled on `apps/volfconsole/tests/integration/platform-*.test.ts` (real Postgr
    - an expired or reused challenge is refused;
    - an account without two-step sign-in gets `403 mfa_setup_required` and **no session row remains**;
    - garage staff without a console record: `forbidden`;
-   - `trustDevice: true` in the body is ignored: no `trust-device-*` row is created;
+   - `trustDevice: true` with an authenticator code returns a `deviceToken`; with it the next password signs in without a code and renews it; the old token, a malformed one, a cookie carrying it, a backup code with `trustDevice` and `forgetTrustedDevices` all mean a code again;
    - a garage-app token is refused (401); a console token is refused by the garage `/api/v1/me`;
    - after `setAdminStatus(disabled)`, `resetAdminMfa` or a password change, the next call is 401;
    - a `cv_support` cookie on a bearer request doesn't enter support mode;
