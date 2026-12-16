@@ -4,8 +4,6 @@ import { PageHeader } from "@/components/layout/page-header";
 import { PageTabs } from "@/components/layout/page-tabs";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@bms-carvolf/ui/tabs";
 import { EditGarageProfileButton } from "@/features/garage-profile/profile-form";
-import { BrandColorForm } from "@/features/garage-profile/brand-color-form";
-import { brandColorAllowed } from "@bms-carvolf/core/features/garage-profile/brand-color";
 import { ProfileHero, ProfileOverview, ProfilePreferences } from "@/features/garage-profile/profile-details";
 import { SOCIAL_LINKS, socialHandle, type SocialKey } from "@bms-carvolf/core/features/garage-profile/schemas";
 import { garageStats, getGarageProfile, isStatRange, STAT_RANGES, type StatRange } from "@bms-carvolf/core/features/garage-profile/queries";
@@ -103,7 +101,6 @@ export default async function GarageProfilePage({ searchParams }: PageProps<"/ga
           </TabsContent>
           <TabsContent value="preferences" className="mt-4 flex flex-col gap-4">
             <ProfilePreferences profile={p} />
-            <BrandColorForm saved={g.brandColor} allowed={brandColorAllowed(sub?.status)} canEdit={canEdit} />
           </TabsContent>
         </Tabs>
       </div>
