@@ -8,6 +8,7 @@ import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@bms-carvo
 import { getLocationOptions } from "@bms-carvolf/core/features/master/locations";
 import { EditGarageDetailsButton } from "@/features/platform/garages/garage-details-sheet";
 import { EditBranchButton } from "@/features/platform/garages/garage-editors";
+import { BrandColorForm } from "@/features/platform/garages/brand-color-form";
 import { getGarageOverview } from "@bms-carvolf/core/features/platform/garages/queries";
 import { GARAGE_TYPE_LABELS } from "@bms-carvolf/core/features/platform/garages/schemas";
 import { formatDate, formatDateTime } from "@bms-carvolf/utils/format";
@@ -21,7 +22,7 @@ export default async function GarageOverviewPage({ params }: PageProps<"/admin/g
   const { id } = await params;
   const [ctx, data, locations] = await Promise.all([requirePlatform("garages"), getGarageOverview(id), getLocationOptions()]);
   if (!data) notFound();
-  const { garage: g, branches, owner, history } = data;
+  const { garage: g, branches, owner, history, brandColor } = data;
   const main = branches.find((b) => b.isPrimary);
 
   return (
@@ -113,6 +114,8 @@ export default async function GarageOverviewPage({ params }: PageProps<"/admin/g
         </Card>
       </div>
       <div className="flex flex-col gap-4">
+        {/* Brand colour for paid garages: Super Admin only, never the garage itself (rbac-permission-matrix §3). */}
+        {ctx.platform.role === "super_admin" && <BrandColorForm garageId={g.id} saved={brandColor.saved} allowed={brandColor.active} />}
         <Card>
           <CardHeader>
             <CardTitle>Owner</CardTitle>

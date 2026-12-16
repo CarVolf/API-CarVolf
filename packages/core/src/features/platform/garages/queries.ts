@@ -20,6 +20,7 @@ import { requirePlatform } from "../../../server/auth/session";
 import { offsetOf, type ListParams } from "../../../lib/list-params";
 import { LIVE_SUBSCRIPTION_STATUSES } from "../../subscription/rules";
 import { garageUsage, liveSubscription } from "../../subscription/usage";
+import { readBrandColor } from "../../garage-profile/brand-color-store";
 import { activeMasterServices } from "../provision";
 import type { GarageFilters, GarageStatus } from "./schemas";
 
@@ -211,7 +212,7 @@ export async function getGarageOverview(id: string) {
   await requirePlatform("garages");
   const [g] = await db.select().from(garage).where(and(eq(garage.id, id), isNull(garage.deletedAt)));
   if (!g) return null;
-  const [branches, owner, history] = await Promise.all([
+  const [branches, owner, history, brandColor] = await Promise.all([
     db
       .select({
         id: branch.id,
@@ -248,8 +249,9 @@ export async function getGarageOverview(id: string) {
       .where(and(eq(activityLog.garageId, id), inArray(activityLog.entityType, ["garage", "garage_subscription"])))
       .orderBy(desc(activityLog.createdAt))
       .limit(20),
+    readBrandColor(db, id),
   ]);
-  return { garage: g, branches, owner: owner[0] ?? null, history };
+  return { garage: g, branches, owner: owner[0] ?? null, history, brandColor };
 }
 
 export async function getGarageSubscription(id: string) {
