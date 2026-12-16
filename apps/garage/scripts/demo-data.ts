@@ -272,10 +272,10 @@ async function main() {
     };
   };
   const owner = actor("EMP-0001", "garage_admin");
-  const advisor = actor("EMP-0003", "service_advisor");
+  const advisor = actor("EMP-0003", "cco");
   const tech = actor("EMP-0004", "technician");
-  const qcLead = actor("EMP-0005", "qc_inspector");
-  const accounts = actor("EMP-0008", "accountant");
+  const qcLead = actor("EMP-0002", "manager");
+  const accounts = actor("EMP-0003", "cco");
 
   // ---------- Catalogue and places ----------
   const partRows = await db

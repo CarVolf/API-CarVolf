@@ -1,7 +1,7 @@
 import { asRole, expect, test } from "../support/test";
 import { checkInVehicle, selectOption } from "../support/flows";
 
-asRole("advisor");
+asRole("cco");
 
 test("return without repair from check-in", async ({ page }) => {
   const { registration } = await checkInVehicle(page);

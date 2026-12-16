@@ -126,8 +126,8 @@ test.describe("Garage Admin detail pages with scroll regions", () => {
   });
 });
 
-test.describe("Service Advisor", () => {
-  asRole("advisor");
+test.describe("CCO", () => {
+  asRole("cco");
 
   test("overview", async ({ page }) => {
     await page.goto("/overview");
@@ -156,8 +156,8 @@ test.describe("Technician", () => {
   });
 });
 
-test.describe("QC Inspector", () => {
-  asRole("qc");
+test.describe("General Manager", () => {
+  asRole("manager");
   test("QC queue", async ({ page }) => {
     await page.goto("/qc");
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
@@ -165,8 +165,8 @@ test.describe("QC Inspector", () => {
   });
 });
 
-test.describe("Accountant", () => {
-  asRole("accountant");
+test.describe("CCO billing", () => {
+  asRole("cco");
   for (const [name, path] of [
     ["overview", "/overview"],
     ["payments", "/payments"],

@@ -84,7 +84,7 @@ describe.skipIf(!url)("subscriptions (integration)", () => {
         team: {
           owner: { name: "Suresh Jain", email: `owner@${emailDomain}`, phone: "9829012345" },
           members: [
-            { name: "Neha Gupta", email: `advisor@${emailDomain}`, phone: "", roleKey: "service_advisor" },
+            { name: "Neha Gupta", email: `advisor@${emailDomain}`, phone: "", roleKey: "cco" },
             { name: "Ravi Kumar", email: "", phone: "", roleKey: "technician" },
           ],
         },

@@ -8,24 +8,24 @@ import { AUTH_DIR, ROOT } from "./config";
  * domain come from .env.local at runtime and are never logged.
  */
 
-export type RoleKey = "owner" | "advisor" | "technician" | "accountant" | "qc" | "superadmin" | "areaAdmin";
+export type RoleKey = "owner" | "manager" | "cco" | "technician" | "inventory" | "superadmin" | "areaAdmin";
 
 const LOCAL_PART: Record<RoleKey, string | null> = {
   owner: null, // SEED_OWNER_EMAIL itself
-  advisor: "advisor",
+  manager: "manager",
+  cco: "cco",
   technician: "technician",
-  accountant: "accounts",
-  qc: "qc",
+  inventory: "inventory",
   superadmin: "superadmin",
   areaAdmin: "e2e-admin", // created by scripts/e2e-fixtures.ts: CarVolf Admin, Garages area only
 };
 
 export const ROLE_LABEL: Record<RoleKey, string> = {
   owner: "Garage Admin",
-  advisor: "Service Advisor",
+  manager: "General Manager",
+  cco: "CCO",
   technician: "Technician",
-  accountant: "Accountant",
-  qc: "QC Inspector",
+  inventory: "Inventory Manager",
   superadmin: "Super Admin",
   areaAdmin: "CarVolf Admin (Garages only)",
 };

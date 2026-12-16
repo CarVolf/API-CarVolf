@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { ALWAYS_ON, MODULE_KEYS, PLAN_MODULE_DEFAULTS } from "@bms-carvolf/config/modules";
-import { ROLE_TEMPLATES, roleTemplate } from "@bms-carvolf/config/role-templates";
+import { byRoleOrder, ROLE_TEMPLATES, roleTemplate } from "@bms-carvolf/config/role-templates";
 import { can, enabledModules, garageModules, landingPath, sanitizePermissions, visibleModules } from "@bms-carvolf/authorization/access";
 
 describe("enabledModules", () => {
@@ -75,10 +75,32 @@ describe("role templates", () => {
     expect(can(tech, "staff")).toBe(false);
   });
 
-  it("lets accountants void but not touch job cards", () => {
-    const acc = access("accountant");
-    expect(can(acc, "invoices", "delete")).toBe(true);
-    expect(can(acc, "job_sheets", "edit")).toBe(false);
+  it("lets the CCO bill but not void, or work on job cards", () => {
+    const cco = access("cco");
+    expect(can(cco, "invoices", "create")).toBe(true);
+    expect(can(cco, "payments", "export")).toBe(true);
+    expect(can(cco, "invoices", "delete")).toBe(false);
+    expect(can(cco, "job_sheets", "create")).toBe(true);
+    expect(can(cco, "job_sheets", "edit")).toBe(false);
+  });
+
+  it("gives both technician roles the same rights", () => {
+    expect(roleTemplate("bodyshop_technician")!.permissions).toEqual(roleTemplate("technician")!.permissions);
+  });
+
+  it("orders system roles as the templates do, then the garage's own by name", () => {
+    const rows = [
+      { key: "store_keeper", name: "Store Keeper", isSystem: false },
+      { key: "cco", name: "CCO", isSystem: true },
+      { key: "accountant", name: "Accountant", isSystem: false },
+      { key: "technician", name: "Technician", isSystem: true },
+      { key: "garage_admin", name: "Garage Admin", isSystem: true },
+    ];
+    expect(rows.sort(byRoleOrder).map((r) => r.name)).toEqual(["Garage Admin", "Technician", "CCO", "Accountant", "Store Keeper"]);
+  });
+
+  it("lists the six defaults in order", () => {
+    expect(ROLE_TEMPLATES.map((t) => t.name)).toEqual(["Garage Admin", "General Manager", "Technician", "Bodyshop Technician", "Inventory Manager", "CCO"]);
   });
 
   it("uses only known module keys", () => {
@@ -105,9 +127,9 @@ describe("landingPath", () => {
   it("sends each role to a screen it can open", () => {
     expect(forRole("garage_admin")).toBe("/overview");
     expect(forRole("technician")).toBe("/job-sheets");
-    expect(forRole("qc_inspector")).toBe("/job-sheets");
-    expect(forRole("accountant")).toBe("/overview");
-    expect(forRole("store_keeper")).toBe("/job-sheets");
+    expect(forRole("bodyshop_technician")).toBe("/job-sheets");
+    expect(forRole("cco")).toBe("/overview");
+    expect(forRole("inventory_manager")).toBe("/job-sheets");
   });
   it("returns null when nothing is allowed", () => {
     expect(landingPath({ modules: MODULE_KEYS.filter((m) => m !== "attendance"), permissions: {} })).toBeNull();

@@ -12,16 +12,16 @@ const keys = (key: string, modules?: readonly string[]) => visibleReports(access
 describe("report access", () => {
   it("shows each role the reports whose source module it can view", () => {
     expect(keys("garage_admin")).toEqual(["sales", "collections", "gst", "stock", "turnaround"]);
-    expect(keys("accountant")).toEqual(["sales", "collections", "gst", "stock"]); // no Job Cards view
+    expect(keys("cco")).toEqual(["sales", "collections", "gst", "stock", "turnaround"]);
+    expect(keys("inventory_manager")).toEqual(["stock", "turnaround"]); // no Invoices or Payments view
     expect(keys("technician")).toEqual([]); // no Reports right
-    expect(keys("store_keeper")).toEqual([]);
   });
 
   it("needs Reports · Export to download", () => {
     expect(canReport(access("garage_admin"), "sales", "export")).toBe(true);
-    expect(canReport(access("accountant"), "gst", "export")).toBe(true);
-    expect(canReport(access("service_advisor"), "sales", "view")).toBe(true);
-    expect(canReport(access("service_advisor"), "sales", "export")).toBe(false);
+    expect(canReport(access("manager"), "gst", "export")).toBe(true);
+    expect(canReport(access("cco"), "sales", "view")).toBe(true);
+    expect(canReport(access("cco"), "sales", "export")).toBe(false);
   });
 
   it("is off on plans without the reports module", () => {

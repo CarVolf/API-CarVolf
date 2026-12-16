@@ -123,9 +123,9 @@ describe("outstanding CSV export access", () => {
   const access = (key: string) => ({ modules: [...MODULE_KEYS], permissions: roleTemplate(key)!.permissions });
 
   it("only roles with payments.export may export", () => {
-    expect(can(access("accountant"), "payments", "export")).toBe(true);
+    expect(can(access("cco"), "payments", "export")).toBe(true);
     expect(can(access("garage_admin"), "payments", "export")).toBe(true);
-    expect(can(access("service_advisor"), "payments", "export")).toBe(false);
+    expect(can(access("technician"), "payments", "export")).toBe(false);
   });
 
   it("the route handler re-checks payments.export and refuses without it", async () => {

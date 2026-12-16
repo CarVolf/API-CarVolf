@@ -40,6 +40,36 @@ vi.mock("@bms-carvolf/core/server/auth/session", () => {
   };
 });
 
+/*
+ * System roles that garages onboarded before 16 Dec 2026 still have (they are no longer defaults),
+ * with the rights they were created with. Routing depends only on rights, not on the role key.
+ */
+const VCE = ["view", "create", "edit"];
+const LEGACY_ROLES = [
+  {
+    key: "service_advisor",
+    name: "Service Advisor",
+    permissions: {
+      ...Object.fromEntries(["check_in", "inspections", "estimates", "rwr", "vehicles", "customers", "appointments", "pick_drop", "leads"].map((m) => [m, VCE])),
+      ...Object.fromEntries(["dashboard", "completed", "invoices", "inventory", "reports"].map((m) => [m, ["view"]])),
+      job_sheets: ["view", "create"],
+      delivery: VCE,
+      payments: ["view", "create"],
+    },
+  },
+  { key: "qc_inspector", name: "QC Inspector", permissions: { qc: VCE, job_sheets: ["view"], vehicles: ["view"], inspections: ["view"] } },
+  {
+    key: "accountant",
+    name: "Accountant",
+    permissions: {
+      invoices: ["view", "create", "edit", "delete", "export"],
+      payments: ["view", "create", "edit", "delete", "export"],
+      ...Object.fromEntries(["reports", "documents", "attendance"].map((m) => [m, ["view", "export"]])),
+      ...Object.fromEntries(["dashboard", "customers", "completed", "inventory", "settings"].map((m) => [m, ["view"]])),
+    },
+  },
+];
+
 const PLAN_MODULES = ["check_in", "estimates", "job_sheets", "qc", "delivery", "rwr", "invoices", "payments", "inventory", "customers", "vehicles"];
 
 describe.skipIf(!url)("notifications (integration)", () => {
@@ -130,7 +160,7 @@ describe.skipIf(!url)("notifications (integration)", () => {
     b2 = y!.id;
     const roles = await db
       .insert(schema.role)
-      .values(ROLE_TEMPLATES.map((t) => ({ garageId, key: t.key, name: t.name, isSystem: true, permissions: t.permissions as Record<string, string[]> })))
+      .values([...ROLE_TEMPLATES, ...LEGACY_ROLES].map((t) => ({ garageId, key: t.key, name: t.name, isSystem: true, permissions: t.permissions as Record<string, string[]> })))
       .returning();
     for (const r of roles) roleIds[r.key] = r.id;
 

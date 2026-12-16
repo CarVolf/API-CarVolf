@@ -1,7 +1,7 @@
 import { asRole, expect, test } from "../support/test";
 import { issueCounterSale } from "../support/flows";
 
-asRole("accountant");
+asRole("cco");
 
 test("counter sale: issue an invoice for a part", async ({ page }) => {
   await issueCounterSale(page);

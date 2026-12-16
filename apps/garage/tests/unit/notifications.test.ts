@@ -18,10 +18,11 @@ const ALL_STEPS = { check_in: true, inspections: true, qc: true };
 const garage = { planModules: ["check_in", "qc", "inventory", "invoices", "payments", "rwr", "job_sheets"], overrides: [], workflow: ALL_STEPS };
 const team = [
   person("admin", "garage_admin", ["b2"]),
-  person("advisor", "service_advisor"),
+  person("advisor", "cco"),
   person("tech", "technician", ["b1"]),
-  person("qc", "qc_inspector", ["b2"]),
-  person("accounts", "accountant"),
+  // A role the garage made itself: QC only.
+  { userId: "qc", roleKey: "qc_lead", permissions: { qc: ["view", "create", "edit"], job_sheets: ["view"] }, branchIds: ["b2"] },
+  person("store", "inventory_manager"),
 ];
 
 describe("selectRecipients", () => {

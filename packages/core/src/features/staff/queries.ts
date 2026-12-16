@@ -1,4 +1,5 @@
 import "server-only";
+import { byRoleOrder } from "@bms-carvolf/config/role-templates";
 import { notGarageAdmin } from "./plan-count";
 import { and, asc, count, desc, eq, ilike, inArray, isNull, or, sql, type SQL } from "drizzle-orm";
 import { db } from "../../server/db";
@@ -226,7 +227,7 @@ export async function listRoles(): Promise<RoleRow[]> {
     .leftJoin(counts, eq(counts.roleId, role.id))
     .where(inGarage(role, g))
     .orderBy(desc(role.isSystem), asc(role.name));
-  return rows.map(({ permissions, ...r }) => ({ ...r, moduleCount: Object.keys(sanitizePermissions(permissions)).length }));
+  return rows.sort(byRoleOrder).map(({ permissions, ...r }) => ({ ...r, moduleCount: Object.keys(sanitizePermissions(permissions)).length }));
 }
 
 export async function getRole(id: string) {

@@ -312,7 +312,7 @@ export function GarageWizard({ plans, services, locations }: Props) {
                   <h2 className="text-sm font-medium text-foreground">Team</h2>
                   <p className="text-sm text-muted-foreground">Optional. People with an email get a login link; others are added as staff without one.</p>
                 </div>
-                <Button type="button" variant="outline" size="sm" onClick={() => members.append({ name: "", email: "", phone: "", roleKey: "service_advisor" })}>
+                <Button type="button" variant="outline" size="sm" onClick={() => members.append({ name: "", email: "", phone: "", roleKey: "cco" })}>
                   <Plus />
                   Add Member
                 </Button>

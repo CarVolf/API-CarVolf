@@ -15,7 +15,7 @@ The garage table below is generated from those files, not typed by hand.
 | | Garage context | Platform (VolfConsole) context |
 |---|---|---|
 | Who | Staff of a garage (`staff` row with a `role`) | CarVolf staff (`platform_admin` row) |
-| Roles | Garage Admin, Garage Manager, Service Advisor, Technician, QC Inspector, Receptionist, Store Keeper, Accountant (plus roles a garage adds itself) | Super Admin, Admin |
+| Roles | Garage Admin, General Manager, Technician, Bodyshop Technician, Inventory Manager, CCO (plus roles a garage adds itself; garages onboarded before 16 Dec 2026 also keep their older system roles) | Super Admin, Admin |
 | Unit of permission | module × right | platform area (+ Super-Admin-only operations) |
 | Resource scope | One garage (`garageId` from the membership, never the request) and its branches | Platform-wide, limited to assigned areas |
 | Page guard | `requireModule(module, right)` | `requirePlatform(area)` |
@@ -36,29 +36,29 @@ Release-1 screens only. Later-release modules (notifications, pick & drop, appoi
 workshop, leads, documents, campaigns, feedback, membership, AI, activity logs) carry
 the same template rights but have no screens yet.
 
-| Module | Garage Admin | Garage Manager | Service Advisor | Technician | QC Inspector | Receptionist | Store Keeper | Accountant |
-|---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|
-| Overview (`dashboard`) | VCEDXS | VCEX | V | — | — | V | — | V |
-| Check-In (`check_in`) | VCEDXS | VCEX | VCE | — | — | VCE | — | — |
-| Inspections (`inspections`) | VCEDXS | VCEX | VCE | VE | V | — | — | — |
-| Estimates (`estimates`) | VCEDXS | VCEX | VCE | — | — | V | — | — |
-| Job Cards (`job_sheets`) | VCEDXS | VCEX | VC | VE | V | — | V | — |
-| Quality Control (`qc`) | VCEDXS | VCEX | — | — | VCE | — | — | — |
-| Ready to Deliver (`delivery`) | VCEDXS | VCEX | VCE | — | — | V | — | — |
-| RWR (`rwr`) | VCEDXS | VCEX | VCE | — | — | — | — | — |
-| Completed Jobs (`completed`) | VCEDXS | VCEX | V | — | — | — | — | V |
-| Vehicles (`vehicles`) | VCEDXS | VCEX | VCE | V | V | VCE | — | — |
-| Customers (`customers`) | VCEDXS | VCEX | VCE | — | — | VCE | — | V |
-| Invoices (`invoices`) | VCEDXS | VCEX | V | — | — | — | — | VCEDX |
-| Payments (`payments`) | VCEDXS | VCEX | VC | — | — | — | — | VCEDX |
-| Inventory (`inventory`) | VCEDXS | VCEX | V | V | — | — | VCEDX | V |
-| Reports (`reports`) | VCEDXS | VCEX | V | — | — | — | — | VX |
-| Garage Profile (`garage_profile`) | VCEDXS | V | — | — | — | — | — | — |
-| Staff (`staff`) | VCEDXS | VCEX | — | — | — | — | — | — |
-| Attendance (`attendance`) | VCEDXS | VCEX | — | — | — | — | — | VX |
-| Branches (`branches`) | VCEDXS | V | — | — | — | — | — | — |
-| Settings (`settings`) | VCEDXS | V | — | — | — | — | — | V |
-| Plan Details (`subscription`) | VCEDXS | V | — | — | — | — | — | — |
+| Module | Garage Admin | General Manager | Technician | Bodyshop Technician | Inventory Manager | CCO |
+|---|:-:|:-:|:-:|:-:|:-:|:-:|
+| Overview (`dashboard`) | VCEDXS | VCEX | — | — | — | V |
+| Check-In (`check_in`) | VCEDXS | VCEX | — | — | — | VCE |
+| Inspections (`inspections`) | VCEDXS | VCEX | VE | VE | — | VCE |
+| Estimates (`estimates`) | VCEDXS | VCEX | — | — | — | VCE |
+| Job Cards (`job_sheets`) | VCEDXS | VCEX | VE | VE | V | VC |
+| Quality Control (`qc`) | VCEDXS | VCEX | — | — | — | — |
+| Ready to Deliver (`delivery`) | VCEDXS | VCEX | — | — | — | VCE |
+| RWR (`rwr`) | VCEDXS | VCEX | — | — | — | VCE |
+| Completed Jobs (`completed`) | VCEDXS | VCEX | — | — | — | V |
+| Vehicles (`vehicles`) | VCEDXS | VCEX | V | V | — | VCE |
+| Customers (`customers`) | VCEDXS | VCEX | — | — | — | VCE |
+| Invoices (`invoices`) | VCEDXS | VCEX | — | — | — | VCEX |
+| Payments (`payments`) | VCEDXS | VCEX | — | — | — | VCEX |
+| Inventory (`inventory`) | VCEDXS | VCEX | V | V | VCEDX | V |
+| Reports (`reports`) | VCEDXS | VCEX | — | — | V | V |
+| Garage Profile (`garage_profile`) | VCEDXS | V | — | — | — | — |
+| Staff (`staff`) | VCEDXS | VCEX | — | — | — | — |
+| Attendance (`attendance`) | VCEDXS | VCEX | — | — | — | — |
+| Branches (`branches`) | VCEDXS | V | — | — | — | — |
+| Settings (`settings`) | VCEDXS | V | — | — | — | — |
+| Plan Details (`subscription`) | VCEDXS | V | — | — | — | — |
 
 Feature switch `job_services` (Job Card Services) carries no role rights: it is on or off per
 garage, set by a Super Admin.

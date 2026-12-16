@@ -101,13 +101,11 @@ The garage app opens on http://localhost:6002 and the console on http://localhos
 | Login | Role | App |
 |---|---|---|
 | `owner@…` (your `SEED_OWNER_EMAIL`) | Garage Admin | Garage |
-| `manager@…` | Garage Manager | Garage |
-| `advisor@…` | Service Advisor | Garage |
+| `manager@…` | General Manager | Garage |
+| `cco@…` | CCO | Garage |
 | `technician@…` | Technician | Garage (lands on Job Cards) |
-| `qc@…` | QC Inspector | Garage |
-| `reception@…` | Receptionist | Garage |
-| `store@…` | Store Keeper | Garage |
-| `accounts@…` | Accountant | Garage |
+| `bodyshop@…` | Bodyshop Technician | Garage (lands on Job Cards) |
+| `inventory@…` | Inventory Manager | Garage |
 | `superadmin@…` | CarVolf Super Admin | Console (sets up an authenticator on first sign-in) |
 
 For six months of demo visits, invoices and purchase orders in CVG001, run `pnpm --filter garage-carvolf db:demo` once.

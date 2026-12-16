@@ -4,6 +4,7 @@ import { and, asc, desc, eq, isNull, or } from "drizzle-orm";
 import { db } from "./db";
 import { bay, garagePartBrand, garagePartCategory, garageService, garageSetting, role, taxRate } from "@bms-carvolf/database/schema";
 import { inGarage } from "@bms-carvolf/database/scope";
+import { byRoleOrder } from "@bms-carvolf/config/role-templates";
 import { CONSOLE_CACHE_LIFE, GARAGE_CACHE_LIFE, garageCacheTags } from "./cache-tags";
 
 /*
@@ -84,16 +85,17 @@ export async function cachedBays(garageId: string, branchId: string) {
     .orderBy(asc(bay.sortOrder), asc(bay.name));
 }
 
-/** The garage's roles with their permissions, system roles first (staff add/edit sheet). */
+/** The garage's roles with their permissions, system roles first in template order (staff add/edit sheet). */
 export async function cachedRoles(garageId: string) {
   "use cache";
   cacheLife(GARAGE_CACHE_LIFE);
   cacheTag(...garageCacheTags(garageId, "roles"));
-  return db
+  const rows = await db
     .select({ id: role.id, key: role.key, name: role.name, isSystem: role.isSystem, permissions: role.permissions })
     .from(role)
     .where(inGarage(role, garageId))
     .orderBy(desc(role.isSystem), asc(role.name));
+  return rows.sort(byRoleOrder);
 }
 
 /** The garage's own part categories and brands (merged with the shared lists by the caller). */

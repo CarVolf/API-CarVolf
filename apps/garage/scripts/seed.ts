@@ -92,13 +92,11 @@ async function main() {
 
   const TEAM = [
     { key: "garage_admin", email, name: process.env.SEED_OWNER_NAME ?? "Test Owner", code: "EMP-0001", designation: "Owner" },
-    { key: "manager", email: `manager@${domain}`, name: "Test Manager", code: "EMP-0002", designation: "Workshop Manager" },
-    { key: "service_advisor", email: `advisor@${domain}`, name: "Test Service Advisor", code: "EMP-0003", designation: "Service Advisor" },
+    { key: "manager", email: `manager@${domain}`, name: "Test General Manager", code: "EMP-0002", designation: "General Manager" },
+    { key: "cco", email: `cco@${domain}`, name: "Test CCO", code: "EMP-0003", designation: "Customer Care Officer" },
     { key: "technician", email: `technician@${domain}`, name: "Test Technician", code: "EMP-0004", designation: "Sr. Engineer" },
-    { key: "qc_inspector", email: `qc@${domain}`, name: "Test QC Inspector", code: "EMP-0005", designation: "QC Lead" },
-    { key: "receptionist", email: `reception@${domain}`, name: "Test Receptionist", code: "EMP-0006", designation: "Front Desk" },
-    { key: "store_keeper", email: `store@${domain}`, name: "Test Store Keeper", code: "EMP-0007", designation: "Store Keeper" },
-    { key: "accountant", email: `accounts@${domain}`, name: "Test Accountant", code: "EMP-0008", designation: "Accountant" },
+    { key: "bodyshop_technician", email: `bodyshop@${domain}`, name: "Test Bodyshop Technician", code: "EMP-0005", designation: "Painter" },
+    { key: "inventory_manager", email: `inventory@${domain}`, name: "Test Inventory Manager", code: "EMP-0006", designation: "Inventory Manager" },
   ];
   for (const m of TEAM) {
     const userId = await ensureUser(m.email, m.name);

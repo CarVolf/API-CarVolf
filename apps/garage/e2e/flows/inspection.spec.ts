@@ -1,7 +1,7 @@
 import { asRole, expect, test } from "../support/test";
 import { checkInVehicle, pickOption, selectOption } from "../support/flows";
 
-asRole("advisor");
+asRole("cco");
 
 test("inspection: worn part becomes a job sheet task", async ({ page }) => {
   test.setTimeout(300_000);

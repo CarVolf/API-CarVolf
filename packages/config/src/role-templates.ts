@@ -17,6 +17,19 @@ function grant(modules: ModuleKey[], rights: Right[]): Permissions {
 
 export type RoleTemplate = { key: string; name: string; description: string; permissions: Permissions };
 
+/** Rights for the two technician roles: their own job cards and inspections, read-only parts. */
+const TECHNICIAN: Permissions = {
+  job_sheets: ["view", "edit"],
+  inspections: ["view", "edit"],
+  ...grant(["vehicles", "inventory"], VIEW),
+};
+
+/*
+ * Since 16 Dec 2026 the defaults are these six, in this order. Garages onboarded earlier also keep
+ * their older system roles (Service Advisor, QC Inspector, Receptionist, Store Keeper, Accountant);
+ * migration 0045 added the new ones to them and renamed Garage Manager to General Manager, and
+ * 0046 made the old ones ordinary (deletable once empty) roles.
+ */
 export const ROLE_TEMPLATES: RoleTemplate[] = [
   {
     key: "garage_admin",
@@ -26,8 +39,8 @@ export const ROLE_TEMPLATES: RoleTemplate[] = [
   },
   {
     key: "manager",
-    name: "Garage Manager",
-    description: "Runs daily operations; views branches and settings.",
+    name: "General Manager",
+    description: "Runs daily operations, including QC; views branches and settings.",
     permissions: {
       ...grant(
         ["dashboard", "check_in", "inspections", "estimates", "job_sheets", "qc", "delivery", "rwr", "completed",
@@ -39,67 +52,53 @@ export const ROLE_TEMPLATES: RoleTemplate[] = [
     },
   },
   {
-    key: "service_advisor",
-    name: "Service Advisor",
-    description: "Creates Job Cards, checks vehicles in, raises estimates, talks to customers, follows up returns.",
-    permissions: {
-      ...grant(["check_in", "inspections", "estimates", "rwr", "vehicles", "customers", "appointments", "pick_drop", "leads"], VCE),
-      ...grant(["dashboard", "delivery", "completed", "invoices", "inventory", "reports"], VIEW),
-      // Create Job Card opens the visit and its sheet; technicians do the work (edit).
-      job_sheets: ["view", "create"],
-      delivery: VCE,
-      payments: ["view", "create"],
-    },
-  },
-  {
     key: "technician",
     name: "Technician",
-    description: "Works on assigned job cards, updates progress and parts, marks work complete.",
-    permissions: {
-      job_sheets: ["view", "edit"],
-      inspections: ["view", "edit"],
-      ...grant(["vehicles", "inventory"], VIEW),
-    },
+    description: "Mechanical work on assigned job cards: updates progress and parts, marks work complete.",
+    permissions: TECHNICIAN,
   },
   {
-    key: "qc_inspector",
-    name: "QC Inspector",
-    description: "Runs the pass/fail checklist before a vehicle can be completed.",
-    permissions: {
-      qc: VCE,
-      ...grant(["job_sheets", "vehicles", "inspections"], VIEW),
-    },
+    key: "bodyshop_technician",
+    name: "Bodyshop Technician",
+    description: "Denting, painting and body repair on assigned job cards.",
+    permissions: TECHNICIAN,
   },
   {
-    key: "receptionist",
-    name: "Receptionist",
-    description: "Bookings, customer records, pick-up and drop requests.",
-    permissions: {
-      ...grant(["check_in", "customers", "vehicles", "appointments", "pick_drop", "leads"], VCE),
-      ...grant(["dashboard", "estimates", "delivery"], VIEW),
-    },
-  },
-  {
-    key: "store_keeper",
-    name: "Store Keeper",
-    description: "Parts catalogue, stock updates, purchase orders, suppliers.",
+    key: "inventory_manager",
+    name: "Inventory Manager",
+    description: "Parts catalogue, stock, purchase orders and suppliers.",
     permissions: {
       inventory: [...VCEX, "delete"],
       job_sheets: VIEW,
+      reports: VIEW,
     },
   },
   {
-    key: "accountant",
-    name: "Accountant",
-    description: "Invoices, payments, outstanding dues, tax reports.",
+    key: "cco",
+    name: "CCO",
+    description: "Customer care: check-in, job cards, estimates, customers, delivery, invoices and payments.",
     permissions: {
-      ...grant(["invoices", "payments"], [...VCEX, "delete"]),
-      ...grant(["reports", "documents", "attendance"], ["view", "export"]),
-      ...grant(["dashboard", "customers", "completed", "inventory", "settings"], VIEW),
+      ...grant(["check_in", "inspections", "estimates", "rwr", "vehicles", "customers", "appointments", "pick_drop", "leads", "delivery"], VCE),
+      // Create Job Card opens the visit and its sheet; technicians do the work (edit).
+      job_sheets: ["view", "create"],
+      ...grant(["invoices", "payments"], VCEX),
+      ...grant(["dashboard", "completed", "inventory", "reports"], VIEW),
     },
   },
 ];
 
 export function roleTemplate(key: string): RoleTemplate | undefined {
   return ROLE_TEMPLATES.find((t) => t.key === key);
+}
+
+/**
+ * Order for role lists: system roles in template order (Garage Admin first), then the garage's
+ * own roles by name.
+ */
+export function byRoleOrder(a: { key: string; name: string; isSystem: boolean }, b: { key: string; name: string; isSystem: boolean }): number {
+  const rank = (r: { key: string; isSystem: boolean }) => {
+    const i = r.isSystem ? ROLE_TEMPLATES.findIndex((t) => t.key === r.key) : -1;
+    return i === -1 ? ROLE_TEMPLATES.length + (r.isSystem ? 0 : 1) : i;
+  };
+  return rank(a) - rank(b) || a.name.localeCompare(b.name);
 }

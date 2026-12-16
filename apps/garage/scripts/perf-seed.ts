@@ -87,7 +87,7 @@ async function seedGarage(spec: GarageSpec, planCode: string) {
   for (const t of ROLE_TEMPLATES) {
     await db.query("insert into role (garage_id, key, name, description, is_system, permissions) values ($1, $2, $3, $4, true, $5)", [g, t.key, t.name, t.description, JSON.stringify(t.permissions)]);
   }
-  const team: [string, number][] = [["garage_admin", 1], ["manager", 1], ["service_advisor", 2 * B], ["technician", spec.technicians], ["qc_inspector", B], ["receptionist", B], ["store_keeper", B], ["accountant", 1]];
+  const team: [string, number][] = [["garage_admin", 1], ["manager", 1], ["cco", 2 * B], ["technician", spec.technicians], ["bodyshop_technician", B], ["inventory_manager", B]];
   let emp = 0;
   for (const [key, n] of team) {
     for (let i = 0; i < n; i++) {
@@ -106,7 +106,7 @@ async function seedGarage(spec: GarageSpec, planCode: string) {
   }
   await db.query(`create temp table tech on commit drop as select row_number() over (order by s.employee_code) - 1 as idx, s.id from staff s join role r on r.id = s.role_id where s.garage_id = $1 and r.key = 'technician'`, [g]);
   await prep("tech", "idx");
-  await db.query(`create temp table adv on commit drop as select row_number() over (order by s.employee_code) - 1 as idx, s.id from staff s join role r on r.id = s.role_id where s.garage_id = $1 and r.key = 'service_advisor'`, [g]);
+  await db.query(`create temp table adv on commit drop as select row_number() over (order by s.employee_code) - 1 as idx, s.id from staff s join role r on r.id = s.role_id where s.garage_id = $1 and r.key = 'cco'`, [g]);
   await prep("adv", "idx");
   await run("bays", `insert into bay (garage_id, branch_id, name, sort_order) select $1, tb.id, 'Bay ' || i, i from tb, generate_series(1, 6) i`, [g]);
   await run("garage services", `insert into garage_service (garage_id, service_master_id, name, category, sac_code, price, minutes)

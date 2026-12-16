@@ -34,38 +34,34 @@ test.describe("Technician", () => {
   });
 });
 
-test.describe("Accountant", () => {
-  asRole("accountant");
+test.describe("Inventory Manager", () => {
+  asRole("inventory");
 
   test("can't open Check-In, so New Check-In is never offered", async ({ page }) => {
-    await page.goto("/overview");
+    await page.goto("/inventory/parts");
     await expect(nav(page).getByRole("link", { name: "Check-In" })).toHaveCount(0);
     await expect(page.getByRole("button", { name: "New Check-In" })).toHaveCount(0);
     await expectNoAccess(page, "/check-in", "Check-In");
   });
 
-  test("can't open Job Sheets or Staff", async ({ page }) => {
-    await expectNoAccess(page, "/job-sheets", "Job Sheets");
+  test("can't open Invoices or Staff", async ({ page }) => {
+    await expectNoAccess(page, "/invoices", "Invoices");
     await expectNoAccess(page, "/staff", "Staff");
   });
 });
 
-test.describe("QC Inspector", () => {
-  asRole("qc");
+test.describe("CCO", () => {
+  asRole("cco");
 
-  test("can't open Delivery or Invoices", async ({ page }) => {
-    await expectNoAccess(page, "/delivery", "Vehicle Delivery");
-    await expectNoAccess(page, "/invoices", "Invoices");
+  test("can't open Staff or QC", async ({ page }) => {
+    await expectNoAccess(page, "/staff", "Staff");
+    await expectNoAccess(page, "/qc", "Quality Control");
   });
-});
-
-test.describe("Service Advisor", () => {
-  asRole("advisor");
 
   test("sees an issued invoice but not Void", async ({ page }) => {
-    const accountant = await pageAs(page, "accountant");
-    const url = await issueCounterSale(accountant);
-    await accountant.context().close();
+    const owner = await pageAs(page, "owner");
+    const url = await issueCounterSale(owner);
+    await owner.context().close();
 
     await page.goto(url);
     await expect(page.getByRole("heading", { level: 1, name: /^INV/ })).toBeVisible();

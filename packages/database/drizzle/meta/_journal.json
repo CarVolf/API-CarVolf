@@ -316,6 +316,20 @@
       "when": 1797402994614,
       "tag": "0044_inventory_tracking_existing_garages",
       "breakpoints": true
+    },
+    {
+      "idx": 45,
+      "version": "7",
+      "when": 1797418076158,
+      "tag": "0045_default_roles_six",
+      "breakpoints": true
+    },
+    {
+      "idx": 46,
+      "version": "7",
+      "when": 1797418317010,
+      "tag": "0046_retired_default_roles",
+      "breakpoints": true
     }
   ]
 }
