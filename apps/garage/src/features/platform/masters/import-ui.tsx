@@ -171,7 +171,7 @@ function ImportDialog({ kind, open, onClose }: { kind: MasterListKind; open: boo
               </ul>
               <p className="mt-2 text-muted-foreground">
                 The file needs every column, in any order. A blank cell clears that field on a row it updates. Start from Download Current List, edit it and import it back.
-                {template ? " Or fill in Download Template: an Excel file whose Category and Brand columns are dropdowns of the Parts Master." : ""} At most {formatNumber(IMPORT_ROW_LIMIT)} rows per file.
+                {template ? " Or use Download Template: the same list as an Excel file whose Category, Brand and other fixed columns are dropdowns." : ""} At most {formatNumber(IMPORT_ROW_LIMIT)} rows per file.
               </p>
             </div>
           </div>

@@ -148,6 +148,23 @@ describe.skipIf(!url)("master import (integration, rolled back)", () => {
         select c.name as c, b.name as b from inventory_master i join part_category_master c on c.id = i.category_id join part_brand_master b on b.id = i.brand_id where i.name = 'ZZ Brake Pads'`)).rows;
       expect(saved).toEqual({ c: "ZZ Filters", b: "ZZ Bosch" });
 
+      // The downloaded template carries every current item: imported back as it is, nothing changes;
+      // changing one MRP updates that item and keeps its category, brand and fits.
+      const full = await tpl.inventoryTemplate(tx);
+      const fullCells = await readSheet<string>(Buffer.from(full.bytes), { parseNumber: (v: string) => v });
+      const fullGrid = format.trimGrid(fullCells.map((r) => r.map((v) => (v == null ? "" : String(v)))));
+      expect(fullGrid).toHaveLength(full.items + 1);
+      const same = await engine.runImportIn(tx, ctx, "inventory", fullGrid, { sync: false });
+      expect({ errors: same.errors, added: same.added, updated: same.updated, unchanged: same.unchanged }).toEqual({ errors: [], added: 0, updated: 0, unchanged: full.items });
+      const at = (h: string) => head.indexOf(h);
+      const edited = fullGrid.map((r) => (r[at("Part Number")] === "ZZ-FIL-001" ? Object.assign([...r], { [at("MRP")]: "1300" }) : r));
+      const one = await engine.runImportIn(tx, ctx, "inventory", edited, { sync: false });
+      expect({ errors: one.errors, added: one.added, updated: one.updated }).toEqual({ errors: [], added: 0, updated: 1 });
+      const [kept] = (await tx.execute<{ mrp: string; c: string; b: string; fits: number }>(sql`
+        select i.mrp, c.name as c, b.name as b, (select count(*)::int from inventory_master_fit f where f.item_id = i.id) as fits
+        from inventory_master i join part_category_master c on c.id = i.category_id join part_brand_master b on b.id = i.brand_id where i.part_number = 'ZZ-FIL-001'`)).rows;
+      expect({ ...kept, mrp: Number(kept!.mrp) }).toEqual({ mrp: 130000, c: "ZZ Filters", b: "ZZ Bosch", fits: 1 });
+
       // A name typed past the dropdown (or deleted from the master since the download) is refused on its row.
       const stale = [grid[0]!, row({ ...pick, Name: "ZZ Stale", Brand: "No Such Brand" }), row({ ...pick, Name: "ZZ Stale 2", Category: "No Such Category" })];
       const bad = await engine.runImportIn(tx, ctx, "inventory", stale, { sync: false });

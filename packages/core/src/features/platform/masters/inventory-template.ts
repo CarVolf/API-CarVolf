@@ -4,12 +4,16 @@ import { db } from "../../../server/db";
 import type { DbOrTx } from "../../../server/db/types";
 import { buildXlsx, columnLetter, sheetRef, type XlsxValidation, type XlsxWorkbook } from "../../../lib/xlsx";
 import { IMPORT_LISTS } from "./import-columns";
+import { masterExport } from "./import-export";
 import { IMPORT_ROW_LIMIT } from "./import-format";
 import { GST_RATES, INVENTORY_TYPES, INVENTORY_UNITS } from "./schemas";
 
 /*
  * The Inventory Master bulk-update template (Super Admin): an .xlsx whose first sheet has the
- * import columns (import-columns.ts) with dropdowns. Category and Brand list the Parts Master's
+ * import columns (import-columns.ts) with dropdowns, filled with every current item (the same rows
+ * as Download Current List). An import clears a field whose cell is blank on a row it updates, so
+ * an update starts from the item's current values: change the cells to change, and add a new item
+ * as a row with a blank Part Number. Category and Brand list the Parts Master's
  * categories and brands as they are when the file is downloaded (a hidden Lists sheet, through the
  * workbook names Categories and Brands); Type, Unit, GST %, Universal and Active list their fixed
  * values. The Import button reads the first sheet, and the import checks every name against the
@@ -20,6 +24,8 @@ import { GST_RATES, INVENTORY_TYPES, INVENTORY_UNITS } from "./schemas";
  */
 
 export type InventoryTemplateLists = { categories: string[]; brands: string[]; models: string[] };
+/** Current items in the import columns, one array of cells per row. */
+export type InventoryTemplateRows = string[][];
 
 export const TEMPLATE_SHEETS = { data: "Inventory", help: "Help", models: "Models", lists: "Lists" } as const;
 
@@ -43,7 +49,7 @@ const WIDTHS: Record<string, number> = { "Part Number": 18, Name: 32, Category: 
 const clip = (s: string, n: number) => (s.length > n ? `${s.slice(0, n - 1)}…` : s);
 
 /** The template workbook for these lists. Pure, so tests can build and read it back. */
-export function inventoryTemplateBook(lists: InventoryTemplateLists): XlsxWorkbook {
+export function inventoryTemplateBook(lists: InventoryTemplateLists, items: InventoryTemplateRows = []): XlsxWorkbook {
   const columns = IMPORT_LISTS.inventory.columns;
   const headers = columns.map((c) => c.header);
   const last = IMPORT_ROW_LIMIT + 1;
@@ -83,9 +89,11 @@ export function inventoryTemplateBook(lists: InventoryTemplateLists): XlsxWorkbo
     ...columns.map((c) => [c.header, c.required ? "Yes" : "", c.hint ?? ""]),
     [],
     ["How the import reads this file"],
-    [`Fill in the ${TEMPLATE_SHEETS.data} sheet, one item per row, at most ${IMPORT_ROW_LIMIT.toLocaleString("en-IN")} rows. Keep it the first sheet and keep the header row.`],
-    ["A row whose Part Number is already in the Inventory Master updates that item; a blank Part Number adds a new item. Nothing is deleted."],
-    ["A blank cell clears that field on an item it updates. Blank Fits Models keeps the item's current fits."],
+    [`The ${TEMPLATE_SHEETS.data} sheet holds every Inventory Master item as it was when this file was downloaded. Keep it the first sheet and keep the header row.`],
+    ["To update items, change their cells. A row whose Part Number is already in the Inventory Master updates that item; rows you don't change stay as they are."],
+    ["To add items, add rows with a blank Part Number: each gets the next CV- number. Nothing is deleted, and deleting a row here doesn't delete the item."],
+    ["A blank cell clears that field on an item it updates, so leave the current values in place. Blank Fits Models keeps the item's current fits."],
+    [`At most ${IMPORT_ROW_LIMIT.toLocaleString("en-IN")} rows per import. With more items, delete the rows you aren't changing and import the rest.`],
     ["Category and Brand list the Parts Master as it was when this file was downloaded. Download a new template after adding brands or categories."],
     [`Fits Models: copy Make - Model names from the ${TEMPLATE_SHEETS.models} sheet, separated by ; for several.`],
     ["Upload the file with Import on the Inventory Master page. Every row is checked before anything changes."],
@@ -93,7 +101,7 @@ export function inventoryTemplateBook(lists: InventoryTemplateLists): XlsxWorkbo
 
   return {
     sheets: [
-      { name: TEMPLATE_SHEETS.data, header: true, rows: [headers], widths: headers.map((h) => WIDTHS[h] ?? 14), textColumns: TEXT_COLUMNS.map((h) => headers.indexOf(h)), validations },
+      { name: TEMPLATE_SHEETS.data, header: true, rows: [headers, ...items], widths: headers.map((h) => WIDTHS[h] ?? 14), textColumns: TEXT_COLUMNS.map((h) => headers.indexOf(h)), validations },
       { name: TEMPLATE_SHEETS.help, header: true, rows: help, widths: [16, 10, 80] },
       { name: TEMPLATE_SHEETS.models, header: true, rows: [["Make - Model"], ...lists.models.map((m) => [m])], widths: [40] },
       { name: TEMPLATE_SHEETS.lists, hidden: true, header: true, rows: listRows, widths: [30, 30] },
@@ -112,8 +120,10 @@ export async function inventoryTemplateLists(on: DbOrTx = db): Promise<Inventory
   return { categories, brands, models };
 }
 
-/** The template as .xlsx bytes, with the lists read now. */
-export async function inventoryTemplate(on: DbOrTx = db): Promise<{ bytes: Uint8Array; lists: InventoryTemplateLists }> {
+/** The template as .xlsx bytes, with the lists and items read now. */
+export async function inventoryTemplate(on: DbOrTx = db): Promise<{ bytes: Uint8Array; lists: InventoryTemplateLists; items: number }> {
   const lists = await inventoryTemplateLists(on);
-  return { bytes: buildXlsx(inventoryTemplateBook(lists)), lists };
+  const { rows } = await masterExport("inventory", on);
+  const items = rows.map((r) => r.map((v) => (v == null ? "" : String(v))));
+  return { bytes: buildXlsx(inventoryTemplateBook(lists, items)), lists, items: items.length };
 }

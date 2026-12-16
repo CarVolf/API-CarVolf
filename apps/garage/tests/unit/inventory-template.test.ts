@@ -35,13 +35,18 @@ vi.mock("@bms-carvolf/core/server/rate-limit", () => ({
 vi.mock("@bms-carvolf/core/server/platform-audit", () => ({ logPlatformActivity: async (_db: unknown, _ctx: unknown, _g: unknown, e: unknown) => void state.audits.push(e) }));
 vi.mock("@bms-carvolf/core/server/audit", () => ({ logActivity: async () => undefined }));
 vi.mock("@bms-carvolf/core/server/db", () => ({
-  // The three list queries, in order: categories, brands, models.
+  // The three list queries (categories, brands, models), then the current items.
   db: {
     execute: vi
       .fn()
       .mockResolvedValueOnce({ rows: [{ name: "Brakes" }, { name: "Filters" }] })
       .mockResolvedValueOnce({ rows: [{ name: "A&B <Auto>" }, { name: "Bosch" }] })
-      .mockResolvedValueOnce({ rows: [{ name: "Maruti Suzuki - Swift" }] }),
+      .mockResolvedValueOnce({ rows: [{ name: "Maruti Suzuki - Swift" }] })
+      .mockResolvedValueOnce({
+        rows: [
+          { part_number: "CV-BRK-001", name: "Brake pads - front", type: "part", category: "Brakes", brand: "Bosch", unit: "set", hsn_code: "0401", tax_rate: 1800, mrp: "125050", selling_price: null, is_universal: false, fits: "Maruti Suzuki - Swift", is_active: true, description: null },
+        ],
+      }),
   },
 }));
 
@@ -178,13 +183,14 @@ describe("GET /admin/master/inventory/template", () => {
     expect(res.headers.get("content-type")).toBe("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
     expect(res.headers.get("content-disposition")).toMatch(/^attachment; filename="inventory-master-template-\d{4}-\d{2}-\d{2}\.xlsx"$/);
     const bytes = new Uint8Array(await res.arrayBuffer());
-    expect(await importGrid(bytes)).toEqual([HEADERS]);
+    // Every current item under the header, as Download Current List writes it, so an update keeps the fields it doesn't change.
+    expect(await importGrid(bytes)).toEqual([HEADERS, ["CV-BRK-001", "Brake pads - front", "Part", "Brakes", "Bosch", "set", "0401", "18", "1250.50", "", "No", "Maruti Suzuki - Swift", "Yes"]]);
     expect(await importGrid(bytes, TEMPLATE_SHEETS.lists)).toEqual([
       ["Categories", "Brands"],
       ["Brakes", "A&B <Auto>"],
       ["Filters", "Bosch"],
     ]);
-    expect(state.audits).toEqual([{ action: "export", entityType: "master_template", summary: "Downloaded the Inventory Master template (2 categories, 2 brands)" }]);
+    expect(state.audits).toEqual([{ action: "export", entityType: "master_template", summary: "Downloaded the Inventory Master template (1 item, 2 categories, 2 brands)" }]);
   });
 
   it("is rate-limited like other exports", async () => {
