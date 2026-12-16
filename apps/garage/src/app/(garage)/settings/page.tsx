@@ -8,6 +8,8 @@ import { Card } from "@bms-carvolf/ui/card";
 import { getSettingsData } from "@bms-carvolf/core/features/settings/queries";
 import { AddTaxRateButton, TaxRatesTable } from "@/features/settings/tax-rates";
 import { AlertsForm } from "@/features/settings/alerts-form";
+import { CarVolfSyncPanel } from "@/features/settings/carvolf-sync";
+import { carVolfSync } from "@bms-carvolf/core/features/settings/carvolf-sync";
 import { WorkflowForm } from "@/features/settings/workflow-form";
 import { can } from "@bms-carvolf/authorization/access";
 import { requireModule } from "@bms-carvolf/core/server/auth/session";
@@ -23,7 +25,7 @@ export const metadata: Metadata = { title: "Settings" };
 // Backups → Back Up Now and Restore run as server actions of this page and can take minutes.
 export const maxDuration = 300;
 
-type Tab = "workflow" | "roles" | "tax" | "numbering" | "alerts" | "backups" | "support";
+type Tab = "workflow" | "roles" | "tax" | "sync" | "numbering" | "alerts" | "backups" | "support";
 
 /*
  * Settings sub-tabs are links (?tab=), so the open tab's button sits in the same row as the tabs
@@ -45,6 +47,7 @@ export default async function SettingsPage({ searchParams }: PageProps<"/setting
     ...(ctx.support ? [{ value: "workflow" as const, label: "Workflow" }] : []),
     ...(canManageRoles ? [{ value: "roles" as const, label: "Roles" }] : []),
     { value: "tax", label: "Tax" },
+    { value: "sync", label: "Sync With CarVolf" },
     ...(ctx.support ? [{ value: "numbering" as const, label: "Numbering" }] : []),
     // Alerts: CarVolf's defaults apply; support mode can still change a garage's own choices.
     ...(ctx.support ? [{ value: "alerts" as const, label: "Alerts" }] : []),
@@ -55,10 +58,11 @@ export default async function SettingsPage({ searchParams }: PageProps<"/setting
   // ?tab= opens a tab directly (Settings → Roles is linked from role pages); otherwise the first one.
   const tab = visible.find((t) => t.value === sp.tab)?.value ?? visible[0]!.value;
 
-  const [data, roles, backups] = await Promise.all([
+  const [data, roles, backups, sync] = await Promise.all([
     tab === "workflow" || tab === "tax" || tab === "numbering" || tab === "alerts" ? getSettingsData() : Promise.resolve(null),
     tab === "roles" ? listRoles() : Promise.resolve([]),
     tab === "backups" ? getBackupsData(ctx.garage.id) : Promise.resolve(null),
+    tab === "sync" ? carVolfSync(ctx.garage.id) : Promise.resolve(null),
   ]);
 
   const action =
@@ -66,7 +70,7 @@ export default async function SettingsPage({ searchParams }: PageProps<"/setting
 
   return (
     <>
-      <PageHeader title="Settings" description="Roles, GST rates, backups and support access." />
+      <PageHeader title="Settings" description="Roles, GST rates, CarVolf data and backups." />
       <PageTabs section="settings" access={ctx.access} label="Settings" />
       <TabsRow actions={action}>
         <QueryTabs param="tab" label="Settings sections" value={tab} tabs={visible} className="mb-0" />
@@ -81,6 +85,13 @@ export default async function SettingsPage({ searchParams }: PageProps<"/setting
       )}
 
       {tab === "tax" && data && <TaxRatesTable rows={data.rates} canEdit={canConfigure} />}
+
+      {tab === "sync" && sync && (
+        <CarVolfSyncPanel
+          data={sync}
+          can={{ importParts: can(ctx.access, "inventory", "create"), addRoles: canManageRoles, addTaxRates: canConfigure }}
+        />
+      )}
 
       {/* CarVolf Super Admin only: each series issues numbers in order and never reuses one. */}
       {tab === "numbering" && data && <NumberingForm rows={data.numbering} garageCode={ctx.garage.code} />}
