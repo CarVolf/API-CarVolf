@@ -51,6 +51,7 @@ export default async function RolePage({ params, searchParams }: PageProps<"/set
             enabledModules={ctx.access.modules}
             assignedCount={assigned.length}
             isAdminRole={role.key === ADMIN_ROLE_KEY}
+            canDeleteDefault={ctx.staff?.roleKey === ADMIN_ROLE_KEY}
           />
         </TabsContent>
         <TabsContent value="staff" className="mt-4">

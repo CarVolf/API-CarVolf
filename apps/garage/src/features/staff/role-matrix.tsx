@@ -27,11 +27,13 @@ type Props = {
   enabledModules: readonly ModuleKey[];
   assignedCount: number;
   isAdminRole: boolean;
+  /** The signed-in person is a Garage Admin, who may delete default (system) roles. */
+  canDeleteDefault?: boolean;
 };
 
 type Mod = (typeof MODULES)[number];
 
-export function RoleMatrix({ role, enabledModules, assignedCount, isAdminRole }: Props) {
+export function RoleMatrix({ role, enabledModules, assignedCount, isAdminRole, canDeleteDefault = false }: Props) {
   const router = useRouter();
   const [perms, setPerms] = useState<Permissions>(role.permissions);
   const [name, setName] = useState(role.name);
@@ -194,7 +196,7 @@ export function RoleMatrix({ role, enabledModules, assignedCount, isAdminRole }:
               Reset to Template
             </Button>
           )}
-          {!role.isSystem && (
+          {!isAdminRole && (!role.isSystem || canDeleteDefault) && (
             <Button
               variant="ghost"
               disabled={pending || assignedCount > 0}
@@ -225,7 +227,9 @@ export function RoleMatrix({ role, enabledModules, assignedCount, isAdminRole }:
             <DialogTitle>{keptConfirm === "delete" ? `Delete ${role.name}?` : `Reset ${role.name} to its template?`}</DialogTitle>
             <DialogDescription>
               {keptConfirm === "delete"
-                ? "The role is removed for good. No staff have it."
+                ? role.isSystem
+                  ? "No staff have it. You can add it back with its CarVolf rights from Settings → Sync With CarVolf."
+                  : "The role is removed for good. No staff have it."
                 : `Permissions go back to the CarVolf defaults. ${assignedCount} staff with this role get the change on their next page load.`}
             </DialogDescription>
           </DialogHeader>

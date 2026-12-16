@@ -72,6 +72,7 @@ describe.skipIf(!url)("Sync With CarVolf (integration)", () => {
   afterAll(async () => {
     if (garageId) {
       await db.delete(schema.activityLog).where(eq(schema.activityLog.garageId, garageId));
+      await db.delete(schema.staff).where(eq(schema.staff.garageId, garageId));
       await db.delete(schema.garage).where(eq(schema.garage.id, garageId));
     }
     await db.delete(schema.user).where(eq(schema.user.id, userId));
@@ -102,6 +103,24 @@ describe.skipIf(!url)("Sync With CarVolf (integration)", () => {
     expect(after.find((x) => x.key === "technician")!.permissions).toEqual({ job_sheets: ["view"] });
 
     expect(await actions.addMissingDefaultRoles()).toMatchObject({ ok: true, message: "You already have every default role." });
+  });
+
+  it("lets a Garage Admin delete a default role nobody holds, and Sync offers it again", async () => {
+    const roleActions = await import("@bms-carvolf/core/features/staff/role-actions");
+    const idOf = async (key: string) => (await db.select({ id: schema.role.id }).from(schema.role).where(and(eq(schema.role.garageId, garageId), eq(schema.role.key, key))))[0]!.id;
+
+    as("people_lead", { staff: ALL });
+    expect(await roleActions.deleteRole(await idOf("bodyshop_technician"))).toMatchObject({ ok: false, message: "Only a Garage Admin can delete a default role." });
+
+    as("garage_admin", { staff: ALL, settings: ALL });
+    expect(await roleActions.deleteRole(await idOf("garage_admin"))).toMatchObject({ ok: false });
+    expect(await roleActions.deleteRole(await idOf("bodyshop_technician"))).toMatchObject({ ok: true });
+    expect((await roles()).map((r) => r.key)).not.toContain("bodyshop_technician");
+    expect((await queries.carVolfSync(garageId)).roles.missing).toEqual(["Bodyshop Technician"]);
+
+    // Held by someone: refused, whoever asks.
+    await db.insert(schema.staff).values({ garageId, roleId: await idOf("cco"), employeeCode: "EMP-0001", name: "Pooja Verma" });
+    expect(await roleActions.deleteRole(await idOf("cco"))).toMatchObject({ ok: false });
   });
 
   it("adds only the tax categories the garage lacks, keeping its own default", async () => {
