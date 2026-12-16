@@ -7,19 +7,25 @@ export const metadata: Metadata = { title: "Sign In" };
 
 /**
  * Development-only test login prefill. NODE_ENV is inlined at build time, so production
- * builds never read or render these values.
+ * builds never read or render these values. The console fills the seeded Super Admin
+ * (superadmin@ on the SEED_OWNER_EMAIL domain, see apps/garage/scripts/seed.ts), because the
+ * garage owner cannot sign in to the console.
  */
-function devLoginDefaults() {
+function devLoginDefaults(surface: ReturnType<typeof appSurface>) {
   if (process.env.NODE_ENV !== "development" || process.env.DEV_LOGIN_AUTOFILL !== "true") return undefined;
-  const email = process.env.SEED_OWNER_EMAIL;
+  const ownerEmail = process.env.SEED_OWNER_EMAIL;
   const password = process.env.SEED_OWNER_PASSWORD;
-  return email && password ? { email, password } : undefined;
+  if (!ownerEmail || !password) return undefined;
+  const domain = ownerEmail.split("@")[1];
+  if (surface === "console") return domain ? { email: `superadmin@${domain}`, password, label: "Test Super Admin" } : undefined;
+  return { email: ownerEmail, password, label: "Test owner" };
 }
 
 export default function LoginPage() {
-  const defaults = devLoginDefaults();
   // The console and the garage app are separate deployments with separate sign-ins (src/lib/surface.ts).
   const surface = appSurface();
+  const dev = devLoginDefaults(surface);
+  const defaults = dev ? { email: dev.email, password: dev.password } : undefined;
   const intro =
     surface === "console"
       ? "For CarVolf staff. Sign in with your CarVolf admin account."
@@ -29,7 +35,7 @@ export default function LoginPage() {
   return (
     <>
       <h1 className="text-2xl font-semibold text-foreground">{surface === "console" ? "CarVolf Console" : "Sign In"}</h1>
-      <p className="mt-1 mb-8 text-sm text-muted-foreground">{defaults ? "Test owner account filled in (development only)." : intro}</p>
+      <p className="mt-1 mb-8 text-sm text-muted-foreground">{dev ? `${dev.label} account filled in (development only).` : intro}</p>
       <Suspense>
         <AuthForm defaults={defaults} />
       </Suspense>
