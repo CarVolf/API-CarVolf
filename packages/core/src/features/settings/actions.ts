@@ -3,22 +3,19 @@
 import { and, eq, ne } from "drizzle-orm";
 import { db } from "../../server/db";
 import { updateGarageTags } from "../../server/cache-tags";
-import { garage, taxRate } from "@bms-carvolf/database/schema";
+import { taxRate } from "@bms-carvolf/database/schema";
 import { logActivity } from "../../server/audit";
 import { assertCan, ForbiddenError } from "../../server/auth/session";
 import { fieldErrorsFrom, type ActionResult } from "../../lib/action";
-import { fileChangeRequest, PendingChangeError } from "./change-requests";
 import { SETTING_KEYS, getAlertSettings, getDocumentSettings, getWorkflowSettings, workflowStepsInPlan, writeSetting } from "./settings-store";
 import {
   alertSettingsSchema,
-  companySchema,
   documentSettingsSchema,
   formatRateBp,
   inventorySettingsSchema,
   taxRateSchema,
   workflowSettingsSchema,
   type AlertSettings,
-  type CompanyInput,
   type DocumentSettingsInput,
   type InventorySettings,
   type TaxRateInput,
@@ -38,49 +35,6 @@ function diff<T extends Record<string, unknown>>(before: T, next: Partial<T>) {
   const after = Object.fromEntries(Object.entries(next).filter(([k, v]) => JSON.stringify(v) !== JSON.stringify(before[k])));
   const prev = Object.fromEntries(Object.keys(after).map((k) => [k, before[k]]));
   return { before: prev, after };
-}
-
-/** Company tab. GSTIN goes to CarVolf approval; the other fields save directly. */
-export async function updateCompany(input: CompanyInput): Promise<ActionResult<{ requested: boolean }>> {
-  let ctx;
-  try {
-    ctx = await assertCan("settings", "edit");
-  } catch (err) {
-    return forbidden(err);
-  }
-  const parsed = companySchema.safeParse(input);
-  if (!parsed.success) return { ok: false, message: CHECK_FIELDS, fieldErrors: fieldErrorsFrom(parsed.error) };
-  const v = parsed.data;
-
-  const [current] = await db
-    .select({ legalName: garage.legalName, pan: garage.pan, phone: garage.phone, email: garage.email, website: garage.website, gstin: garage.gstin })
-    .from(garage)
-    .where(eq(garage.id, ctx.garage.id));
-  if (!current) return { ok: false, message: "This garage no longer exists." };
-
-  const next = { legalName: v.legalName ?? null, pan: v.pan ?? null, phone: v.phone ?? null, email: v.email ?? null, website: v.website ?? null };
-  try {
-    const requested = await db.transaction(async (tx) => {
-      const changes = diff(current, next);
-      if (Object.keys(changes.after).length) {
-        await tx.update(garage).set(next).where(eq(garage.id, ctx.garage.id));
-        await logActivity(tx, ctx, { action: "update", entityType: "garage", entityId: ctx.garage.id, summary: "Updated company details", ...changes });
-      }
-      const r = await fileChangeRequest(tx, ctx, {
-        entityType: "garage",
-        entityId: ctx.garage.id,
-        field: "gstin",
-        label: "GSTIN",
-        currentValue: current.gstin,
-        requestedValue: v.gstin ?? null,
-      });
-      return r === "filed";
-    });
-    return { ok: true, data: { requested }, message: requested ? "Saved. GSTIN change sent to CarVolf for approval." : "Company details saved." };
-  } catch (err) {
-    if (err instanceof PendingChangeError) return { ok: false, message: err.message, fieldErrors: { gstin: [err.message] } };
-    throw err;
-  }
 }
 
 /** Create (no id) or update a tax rate. Marking one default clears the others. */

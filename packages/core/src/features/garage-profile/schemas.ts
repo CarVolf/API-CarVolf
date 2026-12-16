@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { optionalEmail, optionalIndianPhone, optionalText, requiredText } from "../../lib/validation";
+import { optionalEmail, optionalGstin, optionalIndianPhone, optionalPan, optionalText, requiredText } from "../../lib/validation";
 import { GARAGE_TYPES } from "../platform/garages/schemas";
 import { DEFAULT_HOURS, optionalWebsite, parseHours, type BusinessHours } from "../settings/settings-schemas";
 
@@ -146,6 +146,11 @@ export const garageProfileSchema = z.object({
   website: optionalWebsite,
   establishedYear: optionalYear,
   businessType: z.enum(GARAGE_TYPES, "Choose the business type."),
+  /** Tax details, printed on tax invoices. Legal name and PAN save directly. */
+  legalName: optionalText(160),
+  pan: optionalPan,
+  /** Changes go to CarVolf approval, like the name. */
+  gstin: optionalGstin,
   owner: z.object({ name: optionalText(120), phone: optionalIndianPhone, email: optionalEmail, designation: optionalText(80) }),
   social: z.object({
     facebook: socialField(linkOf("facebook")),

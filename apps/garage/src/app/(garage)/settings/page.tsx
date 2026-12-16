@@ -1,15 +1,13 @@
+import type { Metadata } from "next";
 import { NumberingForm } from "@/features/settings/numbering-form";
 import { PageTabs } from "@/components/layout/page-tabs";
-import type { Metadata } from "next";
-import { formatMobile } from "@bms-carvolf/core/lib/validation";
 import { PageHeader } from "@/components/layout/page-header";
-import { Card, CardContent } from "@bms-carvolf/ui/card";
-
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@bms-carvolf/ui/tabs";
-import { AlertsForm } from "@/features/settings/alerts-form";
-import { CompanyForm } from "@/features/settings/company-form";
+import { QueryTabs } from "@/components/layout/query-tabs";
+import { TabsRow } from "@/components/layout/tabs-row";
+import { Card } from "@bms-carvolf/ui/card";
 import { getSettingsData } from "@bms-carvolf/core/features/settings/queries";
-import { TaxRatesTable } from "@/features/settings/tax-rates";
+import { AddTaxRateButton, TaxRatesTable } from "@/features/settings/tax-rates";
+import { AlertsForm } from "@/features/settings/alerts-form";
 import { WorkflowForm } from "@/features/settings/workflow-form";
 import { can } from "@bms-carvolf/authorization/access";
 import { requireModule } from "@bms-carvolf/core/server/auth/session";
@@ -25,8 +23,13 @@ export const metadata: Metadata = { title: "Settings" };
 // Backups → Back Up Now and Restore run as server actions of this page and can take minutes.
 export const maxDuration = 300;
 
-const TABS = ["company", "workflow", "roles", "tax", "numbering", "alerts", "backups", "support"] as const;
+type Tab = "workflow" | "roles" | "tax" | "numbering" | "alerts" | "backups" | "support";
 
+/*
+ * Settings sub-tabs are links (?tab=), so the open tab's button sits in the same row as the tabs
+ * (TabsRow actions) and only that tab's data loads. Company details (legal name, GSTIN, PAN) live
+ * in Garage Profile. Workflow, Numbering and Alerts show only in CarVolf support mode.
+ */
 export default async function SettingsPage({ searchParams }: PageProps<"/settings">) {
   const ctx = await requireModule("settings");
   // Roles (what each role can open and change) need the staff Settings right, as before in Staff.
@@ -35,112 +38,68 @@ export default async function SettingsPage({ searchParams }: PageProps<"/setting
   const canBackups = can(ctx.access, "settings", "settings");
   // Support Access: the garage's own admin issues the code CarVolf support needs; never in support mode.
   const canSupportCode = can(ctx.access, "settings", "settings") && !ctx.support;
-  const [data, roles, backups, sp] = await Promise.all([
-    getSettingsData(),
-    canManageRoles ? listRoles() : Promise.resolve([]),
-    canBackups ? getBackupsData(ctx.garage.id) : Promise.resolve(null),
-    searchParams,
-  ]);
-  // ?tab= opens a tab directly (Settings → Roles is linked from role pages).
-  const tab = TABS.find((t) => t === sp.tab && (t !== "roles" || canManageRoles) && (t !== "backups" || canBackups) && (t !== "support" || canSupportCode)) ?? "company";
-  const c = data.company;
-  const gstinRequest = data.pending.gstin;
-  const canEdit = can(ctx.access, "settings", "edit");
   const canConfigure = can(ctx.access, "settings", "settings");
+
+  const visible: { value: Tab; label: string }[] = [
+    // Service workflow (Check-In, Inspections, QC) and numbering are set by CarVolf, in support mode only.
+    ...(ctx.support ? [{ value: "workflow" as const, label: "Workflow" }] : []),
+    ...(canManageRoles ? [{ value: "roles" as const, label: "Roles" }] : []),
+    { value: "tax", label: "Tax" },
+    ...(ctx.support ? [{ value: "numbering" as const, label: "Numbering" }] : []),
+    // Alerts: CarVolf's defaults apply; support mode can still change a garage's own choices.
+    ...(ctx.support ? [{ value: "alerts" as const, label: "Alerts" }] : []),
+    ...(canBackups ? [{ value: "backups" as const, label: "Backups" }] : []),
+    ...(canSupportCode ? [{ value: "support" as const, label: "Support Access" }] : []),
+  ];
+  const sp = await searchParams;
+  // ?tab= opens a tab directly (Settings → Roles is linked from role pages); otherwise the first one.
+  const tab = visible.find((t) => t.value === sp.tab)?.value ?? visible[0]!.value;
+
+  const [data, roles, backups] = await Promise.all([
+    tab === "workflow" || tab === "tax" || tab === "numbering" || tab === "alerts" ? getSettingsData() : Promise.resolve(null),
+    tab === "roles" ? listRoles() : Promise.resolve([]),
+    tab === "backups" ? getBackupsData(ctx.garage.id) : Promise.resolve(null),
+  ]);
+
+  const action =
+    tab === "roles" ? <NewRoleButton roles={roles.map((r) => ({ id: r.id, name: r.name }))} /> : tab === "tax" && canConfigure ? <AddTaxRateButton /> : undefined;
 
   return (
     <>
-      <PageHeader title="Settings" description="Company, roles, GST and alerts." />
+      <PageHeader title="Settings" description="Roles, GST rates, backups and support access." />
       <PageTabs section="settings" access={ctx.access} label="Settings" />
-      <Tabs defaultValue={tab}>
-        <TabsList>
-          <TabsTrigger value="company">Company</TabsTrigger>
-          {/* Service workflow (Check-In, Inspections, QC) is set by CarVolf, in support mode only. */}
-          {ctx.support && <TabsTrigger value="workflow">Workflow</TabsTrigger>}
-          {canManageRoles && <TabsTrigger value="roles">Roles</TabsTrigger>}
-          <TabsTrigger value="tax">Tax</TabsTrigger>
-          {ctx.support && <TabsTrigger value="numbering">Numbering</TabsTrigger>}
-          <TabsTrigger value="alerts">Alerts</TabsTrigger>
-          {canBackups && <TabsTrigger value="backups">Backups</TabsTrigger>}
-          {canSupportCode && <TabsTrigger value="support">Support Access</TabsTrigger>}
-        </TabsList>
+      <TabsRow actions={action}>
+        <QueryTabs param="tab" label="Settings sections" value={tab} tabs={visible} className="mb-0" />
+      </TabsRow>
 
-        <TabsContent value="company" className="mt-4">
-          <Card>
-            <CardContent>
-              <CompanyForm
-                canEdit={canEdit}
-                pendingGstin={gstinRequest ? { requested: String(gstinRequest.requestedValue ?? ""), since: gstinRequest.createdAt } : null}
-                defaults={{
-                  legalName: c.legalName ?? "",
-                  gstin: c.gstin ?? "",
-                  pan: c.pan ?? "",
-                  phone: c.phone ? formatMobile(c.phone) : "",
-                  email: c.email ?? "",
-                  website: c.website ?? "",
-                }}
-              />
-            </CardContent>
-          </Card>
-        </TabsContent>
+      {tab === "workflow" && data && <WorkflowForm defaults={data.workflow} inPlan={data.workflowInPlan} canEdit={canConfigure} />}
 
-        {ctx.support && (
-          <TabsContent value="workflow" className="mt-4">
-            <WorkflowForm defaults={data.workflow} inPlan={data.workflowInPlan} canEdit={canConfigure} />
-          </TabsContent>
-        )}
+      {tab === "roles" && (
+        <Card className="gap-0 py-0">
+          <RolesTable rows={roles} />
+        </Card>
+      )}
 
-        {/* Stock quantity tracking: the garage's admin or CarVolf Super Admin (support mode). */}
+      {tab === "tax" && data && <TaxRatesTable rows={data.rates} canEdit={canConfigure} />}
 
-        <TabsContent value="tax" className="mt-4">
-          <TaxRatesTable rows={data.rates} canEdit={canConfigure} />
-        </TabsContent>
+      {/* CarVolf Super Admin only: each series issues numbers in order and never reuses one. */}
+      {tab === "numbering" && data && <NumberingForm rows={data.numbering} garageCode={ctx.garage.code} />}
 
-        {canManageRoles && (
-          <TabsContent value="roles" className="mt-4 flex flex-col gap-3">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <p className="text-sm text-muted-foreground">What each role can open and change. Pick a role for each person in Staff.</p>
-              <NewRoleButton roles={roles.map((r) => ({ id: r.id, name: r.name }))} />
-            </div>
-            <Card className="gap-0 py-0">
-              <RolesTable rows={roles} />
-            </Card>
-          </TabsContent>
-        )}
+      {tab === "alerts" && data && <AlertsForm defaults={data.alerts} canEdit={canConfigure} />}
 
-        {ctx.support && (
-          <TabsContent value="numbering" className="mt-4 flex flex-col gap-3">
-            <p className="text-sm text-muted-foreground">
-              CarVolf Super Admin only. Each series issues numbers in order and never reuses one; the next number must be above every number already used with that prefix.
-            </p>
-            <NumberingForm rows={data.numbering} garageCode={ctx.garage.code} />
-          </TabsContent>
-        )}
+      {tab === "backups" && backups && (
+        // CarVolf support mode can look but not change or restore: the garage's own admin decides.
+        <BackupsPanel
+          data={backups}
+          notice={typeof sp.drive === "string" && sp.drive in DRIVE_RESULTS ? DRIVE_RESULTS[sp.drive as keyof typeof DRIVE_RESULTS] : null}
+          garageCode={ctx.garage.code}
+          canChange={!ctx.support}
+          canDownload={!ctx.support && can(ctx.access, "settings", "export")}
+          canRestore={!ctx.support && can(ctx.access, "settings", "delete")}
+        />
+      )}
 
-        <TabsContent value="alerts" className="mt-4">
-          <AlertsForm defaults={data.alerts} canEdit={canConfigure} />
-        </TabsContent>
-
-        {backups && (
-          <TabsContent value="backups" className="mt-4">
-            {/* CarVolf support mode can look but not change or restore: the garage's own admin decides. */}
-            <BackupsPanel
-              data={backups}
-              notice={typeof sp.drive === "string" && sp.drive in DRIVE_RESULTS ? DRIVE_RESULTS[sp.drive as keyof typeof DRIVE_RESULTS] : null}
-              garageCode={ctx.garage.code}
-              canChange={!ctx.support}
-              canDownload={!ctx.support && can(ctx.access, "settings", "export")}
-              canRestore={!ctx.support && can(ctx.access, "settings", "delete")}
-            />
-          </TabsContent>
-        )}
-
-        {canSupportCode && (
-          <TabsContent value="support" className="mt-4">
-            <SupportCodeCard />
-          </TabsContent>
-        )}
-      </Tabs>
+      {tab === "support" && <SupportCodeCard />}
     </>
   );
 }

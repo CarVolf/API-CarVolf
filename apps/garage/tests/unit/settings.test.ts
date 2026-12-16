@@ -1,10 +1,10 @@
+import { garageProfileSchema } from "@bms-carvolf/core/features/garage-profile/schemas";
 import { describe, expect, it } from "vitest";
 import {
   ALERT_EVENTS,
   DEFAULT_ALERT_SETTINGS,
   DEFAULT_DOCUMENT_SETTINGS,
   DEFAULT_HOURS,
-  companySchema,
   documentSettingsSchema,
   hoursSchema,
   parseAlertSettings,
@@ -60,13 +60,20 @@ describe("business hours", () => {
   });
 });
 
-describe("company and tax", () => {
-  it("normalises website and PAN", () => {
-    const r = companySchema.parse({ website: "carvolf.in", pan: "aaaca1234f", gstin: "" });
-    expect(r.website).toBe("https://carvolf.in");
+describe("garage profile tax details", () => {
+  const base = { name: "CarVolf Demo Garage", businessType: "independent", owner: {}, social: {}, preferences: { publicListing: true, onlineBookings: true, whatsapp: true, pickDrop: false } };
+  it("normalises PAN and GSTIN, and treats blanks as none", () => {
+    const r = garageProfileSchema.parse({ ...base, legalName: "Patil Auto Works Pvt Ltd", pan: "aaaca1234f", gstin: "" });
     expect(r.pan).toBe("AAACA1234F");
     expect(r.gstin).toBeUndefined();
+    expect(r.legalName).toBe("Patil Auto Works Pvt Ltd");
   });
+  it("refuses a malformed GSTIN", () => {
+    expect(garageProfileSchema.safeParse({ ...base, gstin: "27ABC" }).success).toBe(false);
+  });
+});
+
+describe("tax", () => {
   it("accepts only GST slabs", () => {
     expect(taxRateSchema.safeParse({ category: "Labour", hsnSac: "998714", rate: "1800", isDefault: true }).success).toBe(true);
     expect(taxRateSchema.safeParse({ category: "Labour", rate: "1500", isDefault: false }).success).toBe(false);

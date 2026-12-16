@@ -18,7 +18,7 @@ function forbidden(err: unknown): ActionResult<never> {
 
 const same = (a: unknown, b: unknown) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
 
-/** Garage Profile. The name goes to CarVolf approval; everything else saves directly. */
+/** Garage Profile. The name and GSTIN go to CarVolf approval; everything else saves directly. */
 export async function updateGarageProfile(input: GarageProfileInput): Promise<ActionResult<{ requested: boolean }>> {
   let ctx;
   try {
@@ -48,6 +48,8 @@ export async function updateGarageProfile(input: GarageProfileInput): Promise<Ac
     website: v.website ?? null,
     establishedYear: v.establishedYear ?? null,
     type: v.businessType,
+    legalName: v.legalName ?? null,
+    pan: v.pan ?? null,
   };
   const prevProfile = parseGarageProfile(before.profile);
   const nextProfile = { owner: JSON.parse(JSON.stringify(owner)) as typeof owner, social: v.social, preferences: v.preferences };
@@ -76,7 +78,7 @@ export async function updateGarageProfile(input: GarageProfileInput): Promise<Ac
           .where(eq(garage.id, ctx.garage.id));
         await logActivity(tx, ctx, { action: "update", entityType: "garage", entityId: ctx.garage.id, summary: "Updated garage profile", before: prev, after });
       }
-      const r = await fileChangeRequest(tx, ctx, {
+      const name = await fileChangeRequest(tx, ctx, {
         entityType: "garage",
         entityId: ctx.garage.id,
         field: "name",
@@ -84,11 +86,20 @@ export async function updateGarageProfile(input: GarageProfileInput): Promise<Ac
         currentValue: before.name,
         requestedValue: v.name,
       });
-      return r === "filed";
+      const gstin = await fileChangeRequest(tx, ctx, {
+        entityType: "garage",
+        entityId: ctx.garage.id,
+        field: "gstin",
+        label: "GSTIN",
+        currentValue: before.gstin,
+        requestedValue: v.gstin ?? null,
+      });
+      return [name === "filed" && "Name", gstin === "filed" && "GSTIN"].filter(Boolean) as string[];
     });
-    return { ok: true, data: { requested }, message: requested ? "Saved. Name change sent to CarVolf for approval." : "Garage profile saved." };
+    const sent = requested.length ? `${requested.join(" and ")} change${requested.length > 1 ? "s" : ""} sent to CarVolf for approval.` : null;
+    return { ok: true, data: { requested: requested.length > 0 }, message: sent ? `Saved. ${sent}` : "Garage profile saved." };
   } catch (err) {
-    if (err instanceof PendingChangeError) return { ok: false, message: err.message, fieldErrors: { name: [err.message] } };
+    if (err instanceof PendingChangeError) return { ok: false, message: err.message, fieldErrors: { [err.field]: [err.message] } };
     throw err;
   }
 }

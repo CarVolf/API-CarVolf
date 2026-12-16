@@ -23,7 +23,7 @@ import { markerColor } from "@bms-carvolf/core/config/status";
 export type TaxRateRow = { id: string; category: string; hsnSac: string | null; rate: number; isDefault: boolean };
 
 export function TaxRatesTable({ rows, canEdit }: { rows: TaxRateRow[]; canEdit: boolean }) {
-  const [editing, setEditing] = useState<TaxRateRow | "new" | null>(null);
+  const [editing, setEditing] = useState<TaxRateRow | null>(null);
   const [removing, setRemoving] = useState<TaxRateRow | null>(null);
   const removingShown = useKept(removing); // keeps the name on screen while the dialog fades out
   const [pending, startTransition] = useTransition();
@@ -31,15 +31,6 @@ export function TaxRatesTable({ rows, canEdit }: { rows: TaxRateRow[]; canEdit: 
 
   return (
     <div className="flex flex-col gap-3">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-sm text-muted-foreground">Default GST rates by category. Confirm rates with your CA.</p>
-        {canEdit && (
-          <Button variant="outline" onClick={() => setEditing("new")}>
-            <Plus />
-            Add Tax Rate
-          </Button>
-        )}
-      </div>
       <div className="overflow-hidden rounded-xl border border-border bg-card">
         {rows.length === 0 ? (
           <EmptyState icon={Percent} title="No tax rates yet" description="Add categories such as Labour and Spare Parts so estimates pick the right GST." />
@@ -82,7 +73,7 @@ export function TaxRatesTable({ rows, canEdit }: { rows: TaxRateRow[]; canEdit: 
         )}
       </div>
 
-      <PresenceFor value={editing}>{(kept, o) => <TaxRateDialog row={kept === "new" ? null : kept} open={o} onClose={() => setEditing(null)} />}</PresenceFor>
+      <PresenceFor value={editing}>{(kept, o) => <TaxRateDialog row={kept} open={o} onClose={() => setEditing(null)} />}</PresenceFor>
 
       <Dialog open={Boolean(removing)} onOpenChange={(o) => !o && setRemoving(null)}>
         <DialogContent>
@@ -115,6 +106,20 @@ export function TaxRatesTable({ rows, canEdit }: { rows: TaxRateRow[]; canEdit: 
         </DialogContent>
       </Dialog>
     </div>
+  );
+}
+
+/** Settings → Tax: opens the new tax rate dialog. Sits in the tabs row, beside the sub-tabs. */
+export function AddTaxRateButton() {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <Button variant="outline" onClick={() => setOpen(true)}>
+        <Plus />
+        Add Tax Rate
+      </Button>
+      <PresenceFor value={open ? "new" : null}>{(_, o) => <TaxRateDialog row={null} open={o} onClose={() => setOpen(false)} />}</PresenceFor>
+    </>
   );
 }
 

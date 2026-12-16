@@ -30,6 +30,8 @@ export default async function GarageProfilePage({ searchParams }: PageProps<"/ga
   const pb = data.primaryBranch;
   const canEdit = can(ctx.access, "garage_profile", "edit");
   const pendingName = nameReq ? { requested: String(nameReq.requestedValue ?? ""), since: nameReq.createdAt } : null;
+  const gstinReq = data.pending.gstin;
+  const pendingGstin = gstinReq ? { requested: String(gstinReq.requestedValue ?? ""), since: gstinReq.createdAt } : null;
   const defaults = {
     name: g.name,
     tagline: g.tagline ?? "",
@@ -39,6 +41,9 @@ export default async function GarageProfilePage({ searchParams }: PageProps<"/ga
     website: g.website ?? "",
     establishedYear: g.establishedYear ? String(g.establishedYear) : "",
     businessType: g.type,
+    legalName: g.legalName ?? "",
+    gstin: g.gstin ?? "",
+    pan: g.pan ?? "",
     owner: { name: p.owner.name ?? "", phone: p.owner.phone ? formatMobile(p.owner.phone) : "", email: p.owner.email ?? "", designation: p.owner.designation ?? "" },
     // The form edits usernames; the profile stores full links.
     social: Object.fromEntries(SOCIAL_LINKS.map(({ key, base }) => [key, socialHandle(base, p.social[key])])) as Record<SocialKey, string>,
@@ -57,6 +62,7 @@ export default async function GarageProfilePage({ searchParams }: PageProps<"/ga
             <EditGarageProfileButton
               defaults={defaults}
               pendingName={pendingName}
+              pendingGstin={pendingGstin}
               images={{ icon: g.logoKey, defaultIcon: brand.garageIcon ?? "/brand/carvolf-logo.svg" }}
             />
           ) : undefined
@@ -87,6 +93,7 @@ export default async function GarageProfilePage({ searchParams }: PageProps<"/ga
               garage={g}
               profile={p}
               pendingName={nameReq ? String(nameReq.requestedValue ?? "") : null}
+              pendingGstin={gstinReq ? String(gstinReq.requestedValue ?? "") : null}
               payments={pb ? { upiId: pb.upiId, branchName: pb.name, branchId: pb.id, bank: pb.payments.bank, methods: pb.payments.methods } : null}
               canEditPayments={can(ctx.access, "branches", "edit")}
               stats={stats}

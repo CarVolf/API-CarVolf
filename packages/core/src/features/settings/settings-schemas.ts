@@ -1,5 +1,4 @@
 import { z } from "zod";
-import { optionalEmail, optionalGstin, optionalIndianPhone, optionalPan, optionalText } from "../../lib/validation";
 
 /*
  * Shapes of the garage's JSON settings and shared form schemas. Pure (no server imports) so
@@ -207,16 +206,6 @@ const optionalWebsite = z
   .pipe(z.url("Enter a valid website, e.g. www.example.in").max(200).optional());
 export { optionalWebsite };
 
-export const companySchema = z.object({
-  legalName: optionalText(160),
-  pan: optionalPan,
-  phone: optionalIndianPhone,
-  email: optionalEmail,
-  website: optionalWebsite,
-  /** Changes go to CarVolf approval, not straight to the record. */
-  gstin: optionalGstin,
-});
-export type CompanyInput = z.input<typeof companySchema>;
 
 // ---------- Tax rates ----------
 

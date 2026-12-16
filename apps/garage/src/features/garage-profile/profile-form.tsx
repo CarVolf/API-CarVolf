@@ -29,6 +29,7 @@ export function GarageProfileForm({
   onOpenChange,
   defaults,
   pendingName,
+  pendingGstin,
   canEdit,
   images,
 }: {
@@ -38,6 +39,7 @@ export function GarageProfileForm({
   onOpenChange: (open: boolean) => void;
   defaults: GarageProfileInput;
   pendingName: { requested: string; since: Date } | null;
+  pendingGstin: { requested: string; since: Date } | null;
   canEdit: boolean;
 }) {
   const router = useRouter();
@@ -54,8 +56,8 @@ export function GarageProfileForm({
 
   function submit(values: GarageProfileInput) {
     startTransition(async () => {
-      // The name is locked while a change waits for approval.
-      const result = await updateGarageProfile(pendingName ? { ...values, name: defaults.name } : values);
+      // The name and GSTIN are locked while a change waits for approval.
+      const result = await updateGarageProfile({ ...values, ...(pendingName ? { name: defaults.name } : {}), ...(pendingGstin ? { gstin: defaults.gstin } : {}) });
       if (!result.ok) {
         for (const [field, messages] of Object.entries(result.fieldErrors ?? {})) setError(field as keyof GarageProfileInput, { message: messages[0] });
         toast.error(result.message);
@@ -73,7 +75,7 @@ export function GarageProfileForm({
       <SheetContent className="w-full overflow-y-auto [--sheet-width:720px]">
         <SheetHeader>
           <SheetTitle>Edit Garage Profile</SheetTitle>
-          <SheetDescription>How this garage appears to customers on CarVolf. A name change goes to CarVolf for approval.</SheetDescription>
+          <SheetDescription>How this garage appears to customers on CarVolf. Name and GSTIN changes go to CarVolf for approval.</SheetDescription>
         </SheetHeader>
         {images && (
           <section className="flex flex-col gap-3 px-6 pb-6">
@@ -119,6 +121,31 @@ export function GarageProfileForm({
                   </FormField>
                   <FormField label="Established" error={errors.establishedYear?.message}>
                     {(p) => <Input {...p} {...register("establishedYear")} inputMode="numeric" maxLength={4} placeholder="2012" className="tabular-nums" />}
+                  </FormField>
+                </div>
+              </div>
+            </section>
+
+            <section className="flex flex-col gap-4">
+              <header>
+                <h3 className="text-sm font-medium">Tax Details</h3>
+                <p className="text-sm text-muted-foreground">Printed on tax invoices.</p>
+              </header>
+              <div className="flex flex-col gap-4">
+                <FormField label="Legal Name" error={errors.legalName?.message} help="As registered for GST.">
+                  {(p) => <Input {...p} {...register("legalName")} placeholder="Patil Auto Works Pvt Ltd" />}
+                </FormField>
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <FormField label="GSTIN" error={errors.gstin?.message} help={pendingGstin ? undefined : "Changes need CarVolf approval."}>
+                    {(p) => (
+                      <div className="flex flex-col gap-1.5">
+                        <Input {...p} {...register("gstin")} className="font-mono uppercase" maxLength={15} readOnly={Boolean(pendingGstin)} placeholder="27ABCDE1234F1Z5" />
+                        {pendingGstin && <PendingChangeNote requested={pendingGstin.requested} since={pendingGstin.since} />}
+                      </div>
+                    )}
+                  </FormField>
+                  <FormField label="PAN" error={errors.pan?.message}>
+                    {(p) => <Input {...p} {...register("pan")} className="font-mono uppercase" maxLength={10} placeholder="ABCDE1234F" />}
                   </FormField>
                 </div>
               </div>
@@ -208,7 +235,9 @@ export function GarageProfileForm({
 /** Garage Profile header action: opens the edit sheet. */
 type Images = { icon: string | null; defaultIcon: string | null };
 
-export function EditGarageProfileButton({ images, ...props }: { defaults: GarageProfileInput; pendingName: { requested: string; since: Date } | null; images: Images }) {
+type Pending = { requested: string; since: Date } | null;
+
+export function EditGarageProfileButton({ images, ...props }: { defaults: GarageProfileInput; pendingName: Pending; pendingGstin: Pending; images: Images }) {
   const [open, setOpen] = useState(false);
   return (
     <>

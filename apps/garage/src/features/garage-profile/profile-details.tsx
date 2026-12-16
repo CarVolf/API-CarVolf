@@ -172,6 +172,7 @@ export function ProfileOverview({
   garage: g,
   profile: p,
   pendingName,
+  pendingGstin,
   payments,
   canEditPayments,
   stats,
@@ -181,6 +182,7 @@ export function ProfileOverview({
   garage: Garage;
   profile: GarageProfileJson;
   pendingName: string | null;
+  pendingGstin: string | null;
   payments: Payments;
   canEditPayments: boolean;
   stats: { services: number; customers: number; revenuePaise: number; rating: { average: number | null; count: number } };
@@ -216,11 +218,13 @@ export function ProfileOverview({
                   ["Business Type", GARAGE_TYPE_LABELS[g.type]],
                   ["Established", g.establishedYear],
                   ["GSTIN", g.gstin ? <span className="font-mono">{g.gstin}</span> : null],
+                  ["PAN", g.pan ? <span className="font-mono">{g.pan}</span> : null],
                   ["Garage ID", <span key="c" className="font-mono">{g.code}</span>],
                 ]}
               />
             </div>
             {pendingName && <p className="text-xs text-muted-foreground">Name change to “{pendingName}” is waiting for CarVolf.</p>}
+            {pendingGstin && <p className="text-xs text-muted-foreground">GSTIN change to {pendingGstin} is waiting for CarVolf.</p>}
           </CardContent>
         </Card>
 
