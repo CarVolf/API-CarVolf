@@ -7,7 +7,7 @@ import { toMilli } from "../../lib/quantity";
 import { OPEN_WO_STATUSES, refreshWorkOrder } from "./service";
 
 /*
- * Settings → Inventory switches stock quantity tracking on or off. Open job cards hold part
+ * the Parts Catalogue's Track Stock switch switches stock quantity tracking on or off. Open job cards hold part
  * lines in one mode's terms, so the switch re-syncs them in the same transaction:
  *
  * - Turning tracking OFF: call BEFORE the setting is written (stock still tracked). Every real

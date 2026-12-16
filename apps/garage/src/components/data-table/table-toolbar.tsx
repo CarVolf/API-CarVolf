@@ -9,9 +9,25 @@ import { Input } from "@bms-carvolf/ui/input";
  * Debounced search box bound to ?q=, always at the far right. Extra filters go in `children`,
  * before it. With `title`, the card's
  * heading sits on the left and the search and filters face it on the right. With `inline`, it is
- * the group for the `filters` slot of `TabsRow` (same line as the tabs and buttons).
+ * the group for the `filters` slot of `TabsRow` (same line as the tabs and buttons). Inline only:
+ * `leading` sits at the far left of the group, and `searchFirst` puts the search right after it,
+ * before the filters (Parts Catalogue).
  */
-export function TableToolbar({ placeholder = "Search…", title, inline = false, children }: { placeholder?: string; title?: string; inline?: boolean; children?: React.ReactNode }) {
+export function TableToolbar({
+  placeholder = "Search…",
+  title,
+  inline = false,
+  leading,
+  searchFirst = false,
+  children,
+}: {
+  placeholder?: string;
+  title?: string;
+  inline?: boolean;
+  leading?: React.ReactNode;
+  searchFirst?: boolean;
+  children?: React.ReactNode;
+}) {
   const router = useRouter();
   const pathname = usePathname();
   const params = useSearchParams();
@@ -40,8 +56,10 @@ export function TableToolbar({ placeholder = "Search…", title, inline = false,
   if (inline) {
     return (
       <div role="search" className="flex max-w-full flex-wrap items-center justify-end gap-2 md:flex-nowrap">
+        {leading}
+        {searchFirst ? search : null}
         {children}
-        {search}
+        {searchFirst ? null : search}
       </div>
     );
   }

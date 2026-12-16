@@ -28,7 +28,7 @@ vi.mock("@/server/auth/session", () => {
 
 /*
  * Garage Features → Inventory → Track Stock Quantity. The open-job-card re-sync it shares with the
- * garage's own Settings → Inventory is covered in apps/garage/tests/integration/stock-untracked.test.ts.
+ * garage's own the Parts Catalogue's Track Stock switch is covered in apps/garage/tests/integration/stock-untracked.test.ts.
  */
 describe.skipIf(!url)("Track Stock Quantity from Garage Features (integration)", () => {
   const pool = new Pool({ connectionString: url, max: 1 });

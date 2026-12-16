@@ -7,7 +7,7 @@ import { UrlSelectFilter } from "@/components/data-table/url-select-filter";
 import { PageHeader } from "@/components/layout/page-header";
 import { Card } from "@bms-carvolf/ui/card";
 import { stockStatus } from "@bms-carvolf/core/config/status";
-import { CarFilter } from "@/features/inventory/parts/car-filter";
+import { StockTrackingSwitch } from "@/features/inventory/parts/stock-tracking-switch";
 import { PartsHeaderActions, PartsTable } from "@/features/inventory/parts/parts-catalogue";
 import { adjustableParts, listParts, PART_SORT, partFilterOptions, partFormOptions, STOCK_FILTERS, type PartFilters } from "@bms-carvolf/core/features/inventory/parts/queries";
 import { can } from "@bms-carvolf/authorization/access";
@@ -25,9 +25,6 @@ export default async function PartsPage({ searchParams }: PageProps<"/inventory/
   const params = parseListParams(sp, PART_SORT);
   const filters: PartFilters = {
     category: str(sp.category),
-    brand: str(sp.brand),
-    make: str(sp.make),
-    model: str(sp.make) ? str(sp.model) : undefined,
     stock: (STOCK_FILTERS as readonly string[]).includes(str(sp.stock) ?? "") ? str(sp.stock) : undefined,
   };
   const rights = {
@@ -36,6 +33,7 @@ export default async function PartsPage({ searchParams }: PageProps<"/inventory/
     export: can(ctx.access, "inventory", "export"),
     delete: can(ctx.access, "inventory", "delete"),
   };
+  const canTrack = can(ctx.access, "settings", "settings");
   const [{ rows, total, trackQuantity }, filterOptions, formOptions, parts] = await Promise.all([
     listParts(params, filters),
     partFilterOptions(),
@@ -55,10 +53,8 @@ export default async function PartsPage({ searchParams }: PageProps<"/inventory/
 actions={rights.create || rights.edit || rights.export ? <PartsHeaderActions {...shared} /> : undefined} tabs={INVENTORY_TABS} label="Inventory sections" />
       <TabsRow
         filters={
-          <TableToolbar inline placeholder="Name, part number or brand">
+          <TableToolbar inline searchFirst leading={canTrack ? <StockTrackingSwitch trackQuantity={trackQuantity} /> : undefined} placeholder="Name, part number or brand">
             <UrlSelectFilter param="category" label="Category" options={filterOptions.categories.map((c) => ({ value: c, label: c }))} />
-            <UrlSelectFilter param="brand" label="Brand" options={filterOptions.brands.map((b) => ({ value: b, label: b }))} />
-            <CarFilter makes={filterOptions.makes} models={filterOptions.models} />
             <UrlSelectFilter param="stock" label="Stock" options={STOCK_FILTERS.filter((s) => trackQuantity || s !== "low_stock").map((s) => ({ value: s, label: stockStatus[s].label }))} />
           </TableToolbar>
         }

@@ -363,7 +363,7 @@ export async function adjustPartStock(input: AdjustStockInput): Promise<ActionRe
   if (!p) return { ok: false, message: "This part no longer exists.", fieldErrors: { partId: ["Pick another part."] } };
 
   if (!(await getInventorySettings(ctx.garage.id)).trackQuantity) {
-    return { ok: false, message: "This garage doesn't count stock. Mark the part In Stock or Out of Stock instead, or turn on Track Stock Quantity in Settings → Inventory." };
+    return { ok: false, message: "This garage doesn't count stock. Mark the part In Stock or Out of Stock instead, or turn on Track Stock in Inventory → Parts Catalogue." };
   }
 
   const milli = toMilli(v.quantity);
@@ -454,7 +454,7 @@ export async function loadPartForEdit(id: string): Promise<ActionResult<PartInpu
 const availabilitySchema = z.object({ ids: z.array(z.string().uuid()).min(1).max(BULK_DELETE_LIMIT), available: z.boolean() });
 
 /**
- * In Stock / Out of Stock by hand, for garages that don't count stock (Settings → Inventory,
+ * In Stock / Out of Stock by hand, for garages that don't count stock (the Parts Catalogue's Track Stock switch,
  * Track Stock Quantity off). Garages that count stock get this from their quantities.
  */
 export async function setPartAvailability(input: { ids: string[]; available: boolean }): Promise<ActionResult<{ changed: number }>> {
