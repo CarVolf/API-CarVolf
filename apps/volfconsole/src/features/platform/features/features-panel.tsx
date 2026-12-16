@@ -16,7 +16,7 @@ import { NAV_ICONS } from "@bms-carvolf/ui/module-icons";
 import { CURRENT_RELEASE, FEATURE_KEYS, type ModuleKey } from "@bms-carvolf/config/modules";
 import { formatDate, formatNumber } from "@bms-carvolf/utils/format";
 import { cn } from "@bms-carvolf/ui/utils";
-import { applyModuleStateAction } from "./actions";
+import { applyModuleStateAction, setStockTrackingAction } from "./actions";
 import { featureMenu } from "./menu-tree";
 
 export type FeatureScope = { kind: "all"; garages: number } | { kind: "garage"; id: string; name: string; code: string; planName: string | null };
@@ -39,7 +39,8 @@ export type FeatureItem = {
 };
 
 type Target = "on" | "off" | "plan";
-type Change = { keys: ModuleKey[]; target: Target; label: string; affected: string };
+/** A module switch, or (stock) the garage's Track Stock Quantity setting. */
+type Change = { keys: ModuleKey[]; target: Target; label: string; affected: string; stock?: boolean };
 
 const MENU = featureMenu();
 
@@ -67,7 +68,7 @@ const plural = (n: number, one: string, many = `${one}s`) => `${formatNumber(n)}
  * its own switch for all of them. Every change is confirmed with what it affects and asks why
  * (it lands in each garage's activity log); Reset to Plan puts a garage back on its plan.
  */
-export function FeaturesPanel({ scope, items }: { scope: FeatureScope; items: FeatureItem[] }) {
+export function FeaturesPanel({ scope, items, trackQuantity }: { scope: FeatureScope; items: FeatureItem[]; trackQuantity?: boolean }) {
   const [change, setChange] = useState<Change | null>(null);
   const [active, setActive] = useState<string | null>(null);
   const all = scope.kind === "all";
@@ -152,6 +153,40 @@ export function FeaturesPanel({ scope, items }: { scope: FeatureScope; items: Fe
       label: `Turn ${label} ${next ? "on" : "off"} for ${where}?`,
       affected: next ? `${pages} turn on. ${entryOnNote(screens)}` : `${pages} turn off. Their data is kept.`,
     });
+  }
+
+  /** Settings → Inventory → Track Stock Quantity, set by CarVolf for one garage. */
+  function toggleStock(next: boolean) {
+    setChange({
+      keys: [],
+      target: next ? "on" : "off",
+      stock: true,
+      label: `Turn Track Stock Quantity ${next ? "on" : "off"} for ${where}?`,
+      affected: next
+        ? "Stock is counted from zero. Open job cards reserve parts again, and parts not in stock go pending until the garage records its stock with Adjust Stock or receives it."
+        : "Stock is no longer counted and quantities are hidden. Stock held for open job cards is released, and staff mark parts In Stock or Out of Stock by hand.",
+    });
+  }
+
+  /** The Inventory section's extra row: a garage setting, not a plan module. */
+  function stockRow() {
+    return (
+      <li className="flex items-center gap-4 border-b border-border py-4 last:border-0">
+        <div className="min-w-0 flex-1">
+          <p className="flex flex-wrap items-center gap-2 text-sm font-medium">
+            Track Stock Quantity
+            <StatusBadge>Garage Setting</StatusBadge>
+          </p>
+          <p className="text-sm text-muted-foreground">
+            Count stock, reserve parts for job cards and show quantities. When off, staff mark parts In Stock or Out of Stock.
+            {all ? " · Set for each garage: pick one to change it" : ` · ${trackQuantity ? "On" : "Off"} · The garage can also change it in Settings → Inventory`}
+          </p>
+        </div>
+        {!all && trackQuantity !== undefined && (
+          <Switch checked={trackQuantity} onCheckedChange={toggleStock} aria-label={`Track Stock Quantity: ${trackQuantity ? "on" : "off"}`} />
+        )}
+      </li>
+    );
   }
 
   /** One switch: the label, what it is, where its setting comes from, and its controls. */
@@ -292,6 +327,7 @@ export function FeaturesPanel({ scope, items }: { scope: FeatureScope; items: Fe
                   {featureRow(item, item.label, null)}
                 </li>
               ))}
+              {current.key === "inventory" && stockRow()}
             </ul>
           </div>
         )}
@@ -318,16 +354,19 @@ function ChangeDialog({ scope, change, open, onClose }: { scope: FeatureScope; c
   function submit(e: React.FormEvent) {
     e.preventDefault();
     if (!reset && reason.trim().length < 3) {
-      setError("Enter why, for the garages' activity logs.");
+      setError(change.stock ? "Enter why, for the garage's activity log." : "Enter why, for the garages' activity logs.");
       return;
     }
     startTransition(async () => {
-      const r = await applyModuleStateAction({
-        garageId: scope.kind === "garage" ? scope.id : null,
-        moduleKeys: change.keys,
-        target: change.target,
-        reason: reset ? undefined : reason,
-      });
+      const r =
+        change.stock && scope.kind === "garage"
+          ? await setStockTrackingAction({ garageId: scope.id, trackQuantity: change.target === "on", reason })
+          : await applyModuleStateAction({
+              garageId: scope.kind === "garage" ? scope.id : null,
+              moduleKeys: change.keys,
+              target: change.target,
+              reason: reset ? undefined : reason,
+            });
       if (!r.ok) {
         setError(r.fieldErrors?.reason?.[0] ?? r.message);
         return;
@@ -347,8 +386,8 @@ function ChangeDialog({ scope, change, open, onClose }: { scope: FeatureScope; c
         </DialogHeader>
         <form id="feature-change-form" method="post" onSubmit={submit} className="flex flex-col gap-4" noValidate>
           {!reset ? (
-            <FormField label="Reason" required error={error ?? undefined} help="Saved in each garage's activity log.">
-              {(p) => <Textarea {...p} value={reason} onChange={(e) => setReason(e.target.value)} maxLength={300} rows={2} placeholder="Pilot of Workshop Monitor agreed with the owner" />}
+            <FormField label="Reason" required error={error ?? undefined} help={change.stock ? "Saved in the garage's activity log." : "Saved in each garage's activity log."}>
+              {(p) => <Textarea {...p} value={reason} onChange={(e) => setReason(e.target.value)} maxLength={300} rows={2} placeholder={change.stock ? "Owner asked to stop counting stock" : "Pilot of Workshop Monitor agreed with the owner"} />}
             </FormField>
           ) : (
             error && (

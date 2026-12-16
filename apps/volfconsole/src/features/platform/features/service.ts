@@ -5,6 +5,7 @@ import type { Tx } from "@/server/db/types";
 import { logPlatformActivity } from "@/server/platform-audit";
 import type { PlatformContext } from "@/server/auth/session";
 import { moduleDef, type ModuleKey } from "@bms-carvolf/config/modules";
+import { applyStockTracking } from "@bms-carvolf/core/features/settings/stock-tracking";
 
 /*
  * Per-garage module overrides. Each change locks the garage row so two admins editing the same
@@ -106,4 +107,34 @@ export async function applyModuleState(
     });
   }
   return { garages: changed.size, changes: toDelete.length + toUpsert.length };
+}
+
+/**
+ * Stock quantity tracking for one garage (its Settings → Inventory switch, set by CarVolf). Locks
+ * the garage row like the module switches, re-syncs open job cards through the garage's own
+ * service and writes the garage's activity trail. The garage app reads this setting fresh, so
+ * the change applies on staff's next request.
+ */
+export async function setGarageStockTracking(
+  tx: Tx,
+  actor: PlatformActor,
+  input: { garageId: string; trackQuantity: boolean; reason: string },
+): Promise<{ changed: boolean; cards: number }> {
+  const [g] = await tx
+    .select({ id: garage.id, name: garage.name })
+    .from(garage)
+    .where(and(eq(garage.id, input.garageId), isNull(garage.deletedAt)))
+    .for("update");
+  if (!g) throw new FeatureError("This garage no longer exists.");
+  const r = await applyStockTracking(tx, { garageId: g.id, userId: actor.user.id }, input.trackQuantity);
+  if (!r.changed) return { changed: false, cards: 0 };
+  await logPlatformActivity(tx, actor as PlatformContext, g.id, {
+    action: "update",
+    entityType: "garage_setting",
+    entityId: "inventory",
+    summary: `CarVolf turned ${input.trackQuantity ? "on" : "off"} stock quantity tracking for ${g.name}${r.cards ? `; re-checked parts on ${r.cards} open job card${r.cards === 1 ? "" : "s"}` : ""}: ${input.reason}`,
+    before: r.before,
+    after: { trackQuantity: input.trackQuantity, reason: input.reason },
+  });
+  return { changed: true, cards: r.cards };
 }

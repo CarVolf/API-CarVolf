@@ -20,11 +20,11 @@ import { CONSOLE_CACHE_LIFE, GARAGE_CACHE_LIFE, garageCacheTags } from "./cache-
  */
 
 /**
- * A garage_setting value edited in this app (documents, alerts, inventory), or null when it has none.
- * Workflow and numbering are left out: only CarVolf changes them, from the console deployment,
- * which can't clear this app's cache, and the session and allocateNumber read them fresh anyway.
+ * A garage_setting value edited in this app (documents, alerts), or null when it has none.
+ * Workflow, numbering and inventory are left out: CarVolf changes them from the console
+ * deployment, which can't clear this app's cache, so they are always read fresh.
  */
-export async function cachedSettingValue(garageId: string, key: "documents" | "alerts" | "inventory"): Promise<unknown> {
+export async function cachedSettingValue(garageId: string, key: "documents" | "alerts"): Promise<unknown> {
   "use cache";
   cacheLife(GARAGE_CACHE_LIFE);
   cacheTag(...garageCacheTags(garageId, "settings"));

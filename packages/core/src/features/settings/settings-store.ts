@@ -29,11 +29,12 @@ export const SETTING_KEYS = { documents: "documents", alerts: "alerts", workflow
 export type SettingKey = (typeof SETTING_KEYS)[keyof typeof SETTING_KEYS];
 
 /**
- * Without a transaction (page reads), documents, alerts and inventory come from the garage's cache
- * (src/server/reference-cache.ts); with one (write paths) every key is read fresh through `tx`.
+ * Without a transaction (page reads), documents and alerts come from the garage's cache
+ * (src/server/reference-cache.ts). Every other key, and every key inside a transaction, is read
+ * fresh: CarVolf's console also writes workflow and inventory, and it can't clear that cache.
  */
 async function readSetting(garageId: string, key: Exclude<SettingKey, "attendance">, tx?: DbOrTx): Promise<unknown> {
-  if (!tx && (key === "documents" || key === "alerts" || key === "inventory")) return (await cachedSettingValue(garageId, key)) ?? undefined;
+  if (!tx && (key === "documents" || key === "alerts")) return (await cachedSettingValue(garageId, key)) ?? undefined;
   const [row] = await (tx ?? db)
     .select({ value: garageSetting.value })
     .from(garageSetting)

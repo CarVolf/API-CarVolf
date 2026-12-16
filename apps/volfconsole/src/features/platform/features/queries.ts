@@ -6,6 +6,7 @@ import type { DbOrTx } from "@/server/db/types";
 import { enabledModules } from "@bms-carvolf/authorization/access";
 import { ALWAYS_ON, MODULES, isModuleKey, type ModuleKey } from "@bms-carvolf/config/modules";
 import type { FeatureRow } from "./schemas";
+import { getInventorySettings } from "@bms-carvolf/core/features/settings/settings-store";
 
 const LIVE_SUBSCRIPTION = ["trialing", "active", "past_due"] as const;
 
@@ -14,6 +15,8 @@ export type GarageFeatures = {
   plan: { id: string; name: string } | null;
   rows: FeatureRow[];
   enabled: ModuleKey[];
+  /** Settings → Inventory: whether the garage counts stock. */
+  trackQuantity: boolean;
 };
 
 /** One garage: plan default, override and effective state for every module. */
@@ -25,7 +28,7 @@ export async function garageFeatures(garageId: string, conn: DbOrTx = db): Promi
     .leftJoin(plan, eq(plan.id, garageSubscription.planId))
     .where(and(eq(garage.id, garageId), isNull(garage.deletedAt)));
   if (!g) return null;
-  const [planKeys, overrides] = await Promise.all([
+  const [planKeys, overrides, inventory] = await Promise.all([
     g.planId ? conn.select({ key: planModule.moduleKey }).from(planModule).where(eq(planModule.planId, g.planId)) : Promise.resolve([]),
     conn
       .select({
@@ -38,6 +41,7 @@ export async function garageFeatures(garageId: string, conn: DbOrTx = db): Promi
       .from(garageModuleOverride)
       .leftJoin(user, eq(user.id, garageModuleOverride.updatedBy))
       .where(eq(garageModuleOverride.garageId, garageId)),
+    getInventorySettings(garageId, conn),
   ]);
   const planSet = new Set(planKeys.map((r) => r.key));
   const enabled = enabledModules([...planSet], overrides);
@@ -56,7 +60,7 @@ export async function garageFeatures(garageId: string, conn: DbOrTx = db): Promi
       effective: enabledSet.has(m.key),
     };
   });
-  return { garage: { id: g.id, name: g.name, code: g.code, status: g.status }, plan: g.planId ? { id: g.planId, name: g.planName! } : null, rows, enabled };
+  return { garage: { id: g.id, name: g.name, code: g.code, status: g.status }, plan: g.planId ? { id: g.planId, name: g.planName! } : null, rows, enabled, trackQuantity: inventory.trackQuantity };
 }
 
 // ---------- The matrix behind the page: every garage's effective features ----------

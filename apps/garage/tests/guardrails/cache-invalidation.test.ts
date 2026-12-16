@@ -24,6 +24,7 @@ const CACHED_TABLES: Record<string, string> = {
 const NOT_INVALIDATED: Record<string, string> = {
   "packages/core/src/features/settings/settings-store.ts": "writeSetting is a helper that runs inside the caller's transaction; its callers clear the tag after commit",
   "packages/core/src/features/settings/numbering-actions.ts": "writes the numbering setting, which is not cached (allocateNumber and Settings read it fresh)",
+  "packages/core/src/features/settings/stock-tracking.ts": "writes the inventory setting, which is not cached: the console changes it too and can't clear this app's cache",
   "packages/core/src/features/attendance/actions.ts": "writes the attendance setting, which is not cached: the QR token must always be read fresh",
   "packages/core/src/features/platform/owner-emails/unsubscribe-actions.ts": "writes the marketing opt-out setting, which is not cached",
   "packages/core/src/features/platform/provision.ts": "creates a new garage: nothing is cached for it yet",
