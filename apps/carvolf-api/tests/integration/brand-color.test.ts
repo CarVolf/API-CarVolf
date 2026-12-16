@@ -124,8 +124,10 @@ describe.skipIf(!url)("garage brand colour (integration)", () => {
   });
 
   it("refuses a garage that doesn't exist, without logging anything", async () => {
-    expect(await setColor(null, "00000000-0000-7000-8000-00000000dead")).toMatchObject({ ok: false, message: "This garage no longer exists." });
+    const missing = "00000000-0000-7000-8000-00000000dead";
+    expect(await setColor(null, missing)).toMatchObject({ ok: false, message: "This garage no longer exists." });
     expect(await setColor(null, "not-a-uuid")).toMatchObject({ ok: false });
+    expect(await db.select().from(schema.activityLog).where(eq(schema.activityLog.garageId, missing))).toEqual([]);
   });
 
   it("saves the colour uppercase on an active subscription and logs it in the garage's history", async () => {
