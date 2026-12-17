@@ -29,7 +29,11 @@ export default async function NewServiceOrderPage({ searchParams }: PageProps<"/
         defaultAdvisorId={ctx.staff.id}
         options={options}
         services={hasFeature(ctx.access, "job_services")}
-        can={{ createCustomer: can(ctx.access, "customers", "create"), createVehicle: can(ctx.access, "vehicles", "create") }}
+        can={{
+          createCustomer: can(ctx.access, "customers", "create"),
+          createVehicle: can(ctx.access, "vehicles", "create"),
+          changeOwner: can(ctx.access, "vehicles", "edit"),
+        }}
       />
     </>
   );

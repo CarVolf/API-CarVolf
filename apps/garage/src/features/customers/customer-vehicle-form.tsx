@@ -69,6 +69,8 @@ export type CustomerVehicleFormProps = {
   onDirtyChange?: (dirty: boolean) => void;
   /** Sheet: sections without cards. */
   compact?: boolean;
+  /** Vehicle section first, customer section titled as the owner (Create Job Card → Register New Vehicle). */
+  vehicleFirst?: boolean;
   id?: string;
 };
 
@@ -104,7 +106,7 @@ function Section({ title, description, action, compact, children }: { title: str
  * Customers, Check-In, Job Card, Invoice). The customer name searches existing customers
  * first; picking one adds only the vehicle to them.
  */
-export function CustomerVehicleForm({ master, locations, initialCustomer = null, canCreateCustomer, onSaved, footer, onDirtyChange, compact, id = "customer-vehicle-form" }: CustomerVehicleFormProps) {
+export function CustomerVehicleForm({ master, locations, initialCustomer = null, canCreateCustomer, onSaved, footer, onDirtyChange, compact, vehicleFirst = false, id = "customer-vehicle-form" }: CustomerVehicleFormProps) {
   const [pending, startTransition] = useTransition();
   const form = useForm<CustomerVehicleInput>({
     resolver: zodResolver(customerVehicleSchema, undefined, { raw: true }) as never,
@@ -288,13 +290,11 @@ export function CustomerVehicleForm({ master, locations, initialCustomer = null,
   );
   const grid = compact ? "grid gap-4 sm:grid-cols-2" : "grid gap-4 sm:grid-cols-2 xl:grid-cols-4";
 
-  return (
-    <>
-      <form id={id} method="post" noValidate onSubmit={handleSubmit((v) => submit(v))} className="flex flex-col gap-4">
+  const customerSection = (
         <Section
           compact={compact}
-          title="Customer Details"
-          description={picked ? "The vehicle is added to this customer." : "Search for an existing customer by name, or enter a new one."}
+          title={vehicleFirst ? "Owner Details" : "Customer Details"}
+          description={picked ? "The vehicle is added to this customer." : vehicleFirst ? "Who owns the vehicle. Search an existing customer by name, or enter a new one." : "Search for an existing customer by name, or enter a new one."}
           action={picked ? undefined : typeToggle}
         >
           {picked ? (
@@ -468,7 +468,9 @@ export function CustomerVehicleForm({ master, locations, initialCustomer = null,
             </>
           )}
         </Section>
+  );
 
+  const vehicleSection = (
         <Section compact={compact} title="Vehicle Information" description="Scan or enter the VIN, pick the model, or fill the details in yourself.">
           <div className={compact ? "grid gap-4" : "grid gap-4 sm:grid-cols-2"}>
             <FormField label="VIN" error={ve.vin?.message} help={vinNote ?? "Fills the brand and year when it can."}>
@@ -585,6 +587,22 @@ export function CustomerVehicleForm({ master, locations, initialCustomer = null,
             </FormField>
           </div>
         </Section>
+  );
+
+  return (
+    <>
+      <form id={id} method="post" noValidate onSubmit={handleSubmit((v) => submit(v))} className="flex flex-col gap-4">
+        {vehicleFirst ? (
+          <>
+            {vehicleSection}
+            {customerSection}
+          </>
+        ) : (
+          <>
+            {customerSection}
+            {vehicleSection}
+          </>
+        )}
         {footer(pending)}
       </form>
 

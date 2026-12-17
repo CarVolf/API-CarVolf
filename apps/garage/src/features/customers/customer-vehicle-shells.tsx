@@ -53,11 +53,14 @@ export function CustomerVehicleSheet({
   onOpenChange,
   onSaved,
   canCreateCustomer,
+  vehicleFirst = false,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onSaved: (r: CustomerVehicleResult) => void;
   canCreateCustomer: boolean;
+  /** Create Job Card: the vehicle first, then its owner. */
+  vehicleFirst?: boolean;
 }) {
   const [options, setOptions] = useState<{ master: VehicleMasterOptions; locations: LocationOptions } | null>(null);
   const [dirty, setDirty] = useState(false);
@@ -76,14 +79,19 @@ export function CustomerVehicleSheet({
     <Sheet open={open} onOpenChange={close}>
       <SheetContent className="w-full overflow-y-auto [--sheet-width:760px]">
         <SheetHeader>
-          <SheetTitle>Add Customer & Vehicle</SheetTitle>
-          <SheetDescription>Search the name first: picking an existing customer adds only the vehicle.</SheetDescription>
+          <SheetTitle>{vehicleFirst ? "Register New Vehicle" : "Add Customer & Vehicle"}</SheetTitle>
+          <SheetDescription>
+            {vehicleFirst
+              ? "Enter the vehicle, then its owner. Search the owner's name first: picking an existing customer adds only the vehicle."
+              : "Search the name first: picking an existing customer adds only the vehicle."}
+          </SheetDescription>
         </SheetHeader>
         <div className="px-6 pb-6">
           {options ? (
             <CustomerVehicleForm
               id="customer-vehicle-sheet-form"
               compact
+              vehicleFirst={vehicleFirst}
               master={options.master}
               locations={options.locations}
               canCreateCustomer={canCreateCustomer}
@@ -108,7 +116,7 @@ export function CustomerVehicleSheet({
             Cancel
           </Button>
           <Button type="submit" form="customer-vehicle-sheet-form" disabled={!options}>
-            Add Customer & Vehicle
+            {vehicleFirst ? "Register Vehicle" : "Add Customer & Vehicle"}
           </Button>
         </SheetFooter>
         {unsaved.dialog}
