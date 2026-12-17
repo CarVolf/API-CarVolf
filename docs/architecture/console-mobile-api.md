@@ -267,7 +267,10 @@ An approval whose current value changed after the request was filed is refused a
 | `POST /plans`, `PUT /plans/{id}` | `savePlanAction` | plans, SA |
 | `PUT /plans/access` | `savePlanAccessAction` (including `acknowledge` for the access-impact warning) | plans, SA |
 | `POST /plans/addons`, `PUT /plans/addons/{id}` | `saveAddonAction` | plans, SA |
+| `DELETE /plans/{id}` | `deletePlanAction` | plans, SA |
 | `DELETE /plans/addons/{id}` | `deleteAddonAction` | plans, SA |
+
+Built (17 Dec 2026): `GET /plans` (with `sortOrder`, `addonIds` and `everUsed` for the edit form), the subscriptions search, and plan and add-on create, edit and delete. Still to build: `GET` and `PUT /plans/access`; add-ons come with `GET /plans`.
 
 ### Phase 5: masters
 
