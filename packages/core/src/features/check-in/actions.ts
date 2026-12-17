@@ -79,7 +79,6 @@ export async function checkIn(input: CheckInInput): Promise<ActionResult<CheckIn
         source: v.source,
         complaint: v.complaint,
         odometerIn: v.odometerIn,
-        fuelIn: v.fuelIn ?? null,
         advisorStaffId: v.advisorStaffId ?? null,
         allowSecondOpenJob: v.allowSecondOpenJob,
       }),

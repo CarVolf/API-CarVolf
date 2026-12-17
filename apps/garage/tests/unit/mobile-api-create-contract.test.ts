@@ -12,12 +12,12 @@ const UUID = (n: number) => `0190a3f0-0000-7000-8000-00000000000${n}`;
 
 describe("app bodies pass the web's create schemas", () => {
   it("Create Job Card, with nothing optional filled in", () => {
-    const app = { vehicleId: UUID(1), odometerIn: "45210", fuelIn: "", source: "walk_in", complaint: "", advisorStaffId: UUID(2), engineerStaffId: "", expectedDate: "", allowSecondOpenJob: false };
+    const app = { vehicleId: UUID(1), odometerIn: "45210", source: "walk_in", complaint: "", advisorStaffId: UUID(2), engineerStaffId: "", expectedDate: "", allowSecondOpenJob: false };
     const route = { ...app, services: [], parts: [], charges: [], discountMode: "amount", discountValue: "", withGst: true, notes: "" };
     expect(createServiceOrderSchema.safeParse(route).success).toBe(true);
   });
 
-  it("Create Job Card, with every field", () => {
+  it("Create Job Card, with every field (an older build still sends fuelIn: accepted and dropped)", () => {
     const route = {
       vehicleId: UUID(1), odometerIn: "45210", fuelIn: "half", source: "appointment", complaint: "Brake noise\nAC not cooling", advisorStaffId: UUID(2),
       engineerStaffId: UUID(3), expectedDate: "2027-01-05", allowSecondOpenJob: true,
@@ -26,11 +26,12 @@ describe("app bodies pass the web's create schemas", () => {
     const parsed = createServiceOrderSchema.safeParse(route);
     expect(parsed.success).toBe(true);
     expect(parsed.data?.odometerIn).toBe(45210);
+    expect(parsed.data).not.toHaveProperty("fuelIn");
   });
 
   it("Create Job Card with a service, an inventory and an outside part, labour and another charge", () => {
     const route = {
-      vehicleId: UUID(1), odometerIn: "45210", fuelIn: "", source: "walk_in", complaint: "", advisorStaffId: UUID(2), engineerStaffId: "", expectedDate: "", allowSecondOpenJob: false,
+      vehicleId: UUID(1), odometerIn: "45210", source: "walk_in", complaint: "", advisorStaffId: UUID(2), engineerStaffId: "", expectedDate: "", allowSecondOpenJob: false,
       services: [{ custom: false, garageServiceId: UUID(4), description: "Brake service", minutes: "45", unitPrice: "1200", taxRate: "1800" }],
       parts: [
         { partId: UUID(5), description: "Brake pads", quantity: "2", unitPrice: "1450", taxRate: "2800" },

@@ -14,11 +14,11 @@ import { Textarea } from "@bms-carvolf/ui/textarea";
 import { FormField } from "@/components/forms/form-field";
 import { useUnsavedChanges } from "@/components/forms/use-unsaved-changes";
 import { FormSelect } from "@/components/forms/fields";
-import { FUEL_LEVELS, JOB_SOURCES } from "@bms-carvolf/core/config/checklists";
+import { JOB_SOURCES } from "@bms-carvolf/core/config/checklists";
 import { CustomerVehicleSheet } from "@/features/customers/customer-vehicle-shells";
 import { formatMobile } from "@bms-carvolf/core/lib/validation";
 import { checkIn, searchCheckInVehicles } from "@bms-carvolf/core/features/check-in/actions";
-import { checkInSchema, FUEL_KEYS, SOURCE_KEYS, type CheckInInput, type CheckInVehicleOption } from "@bms-carvolf/core/features/check-in/schemas";
+import { checkInSchema, SOURCE_KEYS, type CheckInInput, type CheckInVehicleOption } from "@bms-carvolf/core/features/check-in/schemas";
 import { Presence } from "@bms-carvolf/ui/presence";
 
 export type Can = { createCustomer: boolean; createVehicle: boolean };
@@ -74,7 +74,6 @@ export function NewCheckInButton({
   );
 }
 
-export const FUEL_OPTIONS = [{ value: "", label: "Not recorded" }, ...FUEL_KEYS.map((k) => ({ value: k, label: FUEL_LEVELS[k] }))];
 export const SOURCE_OPTIONS = SOURCE_KEYS.map((k) => ({ value: k, label: JOB_SOURCES[k] }));
 
 function CheckInForm({
@@ -104,7 +103,6 @@ function CheckInForm({
     defaultValues: {
       vehicleId: prefill?.id ?? "",
       odometerIn: prefill?.lastOdometerKm != null ? String(prefill.lastOdometerKm) : "",
-      fuelIn: "",
       source: "walk_in",
       complaint: "",
       advisorStaffId: defaultAdvisorId && staff.some((s) => s.id === defaultAdvisorId) ? defaultAdvisorId : "",
@@ -179,12 +177,9 @@ function CheckInForm({
 
       <fieldset className="flex flex-col gap-4">
         <legend className="mb-1 text-sm font-medium text-muted-foreground">Visit</legend>
-        <div className="grid gap-5 sm:grid-cols-3">
+        <div className="grid gap-5 sm:grid-cols-2">
           <FormField label="Odometer (km)" required error={errors.odometerIn?.message} help={picked?.lastOdometerKm != null ? `Last saved: ${picked.lastOdometerKm.toLocaleString("en-IN")} km` : undefined}>
             {(p) => <Input {...p} {...register("odometerIn")} inputMode="numeric" autoComplete="off" placeholder="45210" />}
-          </FormField>
-          <FormField label="Fuel" error={errors.fuelIn?.message}>
-            {(p) => <FormSelect {...p} control={control} name="fuelIn" options={FUEL_OPTIONS} />}
           </FormField>
           <FormField label="Source" required error={errors.source?.message}>
             {(p) => <FormSelect {...p} control={control} name="source" options={SOURCE_OPTIONS} />}

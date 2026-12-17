@@ -23,7 +23,6 @@ export const GET = apiRoute(async (request) => {
 const BLANK: CreateServiceOrderInput = {
   vehicleId: "",
   odometerIn: "",
-  fuelIn: "",
   source: "walk_in",
   complaint: "",
   advisorStaffId: "",

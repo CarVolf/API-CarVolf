@@ -4,8 +4,9 @@ import { FUEL_LEVELS, JOB_SOURCES } from "@bms-carvolf/core/config/checklists";
 import { staffOptions } from "@bms-carvolf/core/features/inspections/queries";
 
 /**
- * GET /api/v1/options/job-card: what Create Job Card offers: visit sources, fuel levels and the
- * garage's active staff for advisor and engineer, with the signed-in person as the default advisor.
+ * GET /api/v1/options/job-card: what Create Job Card offers: visit sources and the garage's active
+ * staff for advisor and engineer, with the signed-in person as the default advisor. fuelLevels stays
+ * in the answer for older app builds only: fuel level is no longer recorded, and a sent fuelIn is ignored.
  */
 export const GET = apiRoute(async () => {
   const ctx = await assertCan("job_sheets", "create");

@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { StatusBadge } from "@/components/carvolf/status-badge";
 import { jobStage } from "@bms-carvolf/core/config/status";
-import { FUEL_LEVELS } from "@bms-carvolf/core/config/checklists";
 import { formatKm } from "@bms-carvolf/utils/format";
 import type { JobSummary } from "@bms-carvolf/core/features/jobs/queries";
 import { NEW_TAB } from "@bms-carvolf/core/lib/new-tab";
@@ -27,7 +26,6 @@ export function JobStrip({ job, showStage = true }: { job: JobSummary; showStage
       </Link>,
     ],
     ["Odometer", job.odometerIn != null ? formatKm(job.odometerIn) : "—"],
-    ["Fuel", job.fuelIn ? FUEL_LEVELS[job.fuelIn] : "—"],
   ];
   return (
     <div className="flex flex-wrap items-center gap-x-6 gap-y-3 rounded-xl border border-border bg-card px-5 py-3">

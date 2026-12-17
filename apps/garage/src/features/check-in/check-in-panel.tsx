@@ -3,7 +3,7 @@ import { ArrowRight, History } from "lucide-react";
 import { StatusBadge } from "@/components/carvolf/status-badge";
 import { Button } from "@bms-carvolf/ui/button";
 import { DetailList } from "@/components/layout/detail-list";
-import { FUEL_LEVELS, JOB_SOURCES, RWR_REASONS } from "@bms-carvolf/core/config/checklists";
+import { JOB_SOURCES, RWR_REASONS } from "@bms-carvolf/core/config/checklists";
 import { inspectionStatus, jobStage } from "@bms-carvolf/core/config/status";
 import { JobTimeline } from "@/features/jobs/job-timeline";
 import { formatAgo, formatDateTime, formatKm } from "@bms-carvolf/utils/format";
@@ -106,7 +106,6 @@ export function CheckInPanel({
             ["Checked In", <time key="t" dateTime={job.checkedInAt.toISOString()} title={formatDateTime(job.checkedInAt)}>{formatAgo(job.checkedInAt, now)}</time>],
             ["Source", JOB_SOURCES[job.source]],
             ["Odometer", job.odometerIn != null ? <span key="o" className="tabular-nums">{formatKm(job.odometerIn)}</span> : null],
-            ["Fuel", job.fuelIn ? FUEL_LEVELS[job.fuelIn] : null],
             ["Service Advisor", job.advisor?.name ?? null],
           ]}
         />
