@@ -41,7 +41,7 @@ A has one precondition that is about security, not timing. **`apps/volfconsole`'
 
 Production timing under A:
 
-- `docs/deployment/phase-6-cutover.md` is superseded (2 Dec 2026). Production already deploys from BMS-CarVolf `main`. What still blocks the API in production is **ADR 0001 phase 4**: reconcile the console code into `apps/volfconsole`, finish the support hand-over (`SUPPORT_HANDOVER_READY`), then point `volfconsole-carvolf` at `apps/volfconsole`.
+- Production already deploys from BMS-CarVolf `main`. What still blocks the API in production is **ADR 0001 phase 4**: reconcile the console code into `apps/volfconsole`, finish the support hand-over (`SUPPORT_HANDOVER_READY`), then point `volfconsole-carvolf` at `apps/volfconsole`.
 - Until then, the production console runs `apps/garage`. There, `/api/console/v1/*` is neither a console path nor a shared path, so the proxy redirects it to `/admin` (an HTML page). The app treats any non-JSON response, or a redirect, as "Not Connected Yet". It must not follow redirects on API calls.
 - Development and CI cover everything before that. Staging is not used (CLAUDE.md, 8 Dec 2026).
 
