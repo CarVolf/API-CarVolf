@@ -51,7 +51,7 @@ const safeMilli = (v: string) => {
   }
 };
 
-/** Job card section header buttons (Add Service, Add Part, Add Labour, Create PO, and the + for inspection points): one fixed size. */
+/** Job card section header buttons (Add Service, Add Part, Add Labour, Create PO): one fixed size. */
 export const SECTION_BUTTON = "w-32 shrink-0 justify-center";
 
 /** Add Service / Add Part / Add Labour, in the header of each job card section. */

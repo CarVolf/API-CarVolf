@@ -18,7 +18,6 @@ import { formatDateTime } from "@bms-carvolf/utils/format";
 import { UPLOAD_MAX_BYTES } from "@bms-carvolf/core/lib/images";
 import { NEW_TAB } from "@bms-carvolf/core/lib/new-tab";
 import { cn } from "@bms-carvolf/ui/utils";
-import { SECTION_BUTTON } from "./quick-actions";
 import { addInspectionPointToSheet, removeInspectionPoint } from "@bms-carvolf/core/features/job-sheets/actions";
 import { INSPECTION_RESULTS } from "@bms-carvolf/core/features/job-sheets/schemas";
 import { compressImage } from "@bms-carvolf/utils/image-compress";
@@ -44,7 +43,7 @@ export function InspectionCardActions({ woId, number, url, qrSvg, canAdd }: { wo
         <QrCode />
       </Button>
       {canAdd && (
-        <Button size="sm" variant="outline" className={SECTION_BUTTON} aria-label="Add inspection point" title="Add inspection point" onClick={() => setAdd(true)}>
+        <Button size="icon-sm" variant="outline" aria-label="Add inspection point" title="Add inspection point" onClick={() => setAdd(true)}>
           <Plus />
         </Button>
       )}
