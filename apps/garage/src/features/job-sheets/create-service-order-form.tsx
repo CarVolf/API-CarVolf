@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState, useTransition } from "react";
+import { useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Controller, useForm } from "react-hook-form";
@@ -16,41 +16,59 @@ import { FormField } from "@/components/forms/form-field";
 import { PointsInput } from "@/components/forms/points-input";
 import { FormDatePicker, FormSelect } from "@/components/forms/fields";
 import { useUnsavedChanges } from "@/components/forms/use-unsaved-changes";
-import { SOURCE_OPTIONS, VehiclePicker, type Can } from "@/features/check-in/new-check-in";
+import { SOURCE_OPTIONS, VehiclePicker, VehicleSearch, type Can } from "@/features/check-in/new-check-in";
+import { CustomerVehicleForm } from "@/features/customers/customer-vehicle-form";
+import type { CustomerVehicleResult } from "@bms-carvolf/core/features/customers/customer-vehicle-schema";
+import type { VehicleMasterOptions } from "@bms-carvolf/core/features/master/vehicle-master";
+import type { LocationOptions } from "@bms-carvolf/core/features/master/locations";
 import { CustomerStep, OwnershipStep, ownerOf, type BroughtByDraft } from "./visit-party";
 import type { OwnerOption } from "@bms-carvolf/core/features/vehicles/schemas";
 import type { CheckInVehicleOption } from "@bms-carvolf/core/features/check-in/schemas";
-import { LineCards, SummaryFields, type LinesForm } from "@/features/estimates/lines-editor";
-import type { EstimateFormOptions } from "@bms-carvolf/core/features/estimates/queries";
 import { createServiceOrder } from "@bms-carvolf/core/features/job-sheets/actions";
-import { fittingCatalogue } from "@bms-carvolf/core/features/job-sheets/fitment";
 import { createServiceOrderSchema, type CreateServiceOrderInput, type Party } from "@bms-carvolf/core/features/job-sheets/create-schema";
 
 type Staff = { id: string; name: string }[];
 
 const NO_BROUGHT_BY: BroughtByDraft = { name: "", phone: "", relation: "", authorized: false };
 
+/** A just-registered vehicle as the picker shows it. */
+function registered(r: CustomerVehicleResult): CheckInVehicleOption {
+  return {
+    id: r.vehicleId,
+    registrationNo: r.registrationNo,
+    make: r.make,
+    model: r.model,
+    modelId: r.modelId,
+    customerId: r.customerId,
+    customerName: r.customerName,
+    customerPhone: r.customerPhone,
+    lastOdometerKm: r.odometerKm,
+    openJob: null,
+  };
+}
+
 /**
- * Create Job Card on one page. Vehicle and Customer: find or register the vehicle, the customer
- * (the owner unless changed) and, only when needed, how they relate to it. Then the visit,
- * services, parts and charges with the GST summary. Saves the Job ID and the Job Card together
- * (and an owner change, if any), then opens it.
+ * Create Job Card, vehicle first. Until a vehicle is chosen the page is Find Vehicle (already in
+ * the garage) and the Register New Vehicle form (vehicle, then its owner). Then: the vehicle, the
+ * customer (the owner unless changed) and, only when needed, how they relate to it; the visit and
+ * notes. Saves the Job ID and the Job Card (and an owner change, if any) and opens the Job Card,
+ * where services, parts, charges and inspection points are added.
  */
 export function CreateServiceOrderForm({
   staff,
   prefill,
   defaultAdvisorId,
   can,
-  options,
-  services = true,
+  master,
+  locations,
 }: {
   staff: Staff;
   prefill: CheckInVehicleOption | null;
   defaultAdvisorId: string | null;
   can: Can & { changeOwner: boolean };
-  options: EstimateFormOptions;
-  /** Garage has Job Card Services on (Garage Features). */
-  services?: boolean;
+  /** For Register New Vehicle; null without the Vehicles create right. */
+  master: VehicleMasterOptions | null;
+  locations: LocationOptions | null;
 }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
@@ -90,17 +108,9 @@ export function CreateServiceOrderForm({
   });
   const { register, handleSubmit, control, setValue, setError, formState } = form;
   const errors = formState.errors;
-  const unsaved = useUnsavedChanges(formState.isDirty && !pending);
-  const lines = form as unknown as LinesForm;
+  const [registerDirty, setRegisterDirty] = useState(false);
+  const unsaved = useUnsavedChanges((formState.isDirty || registerDirty) && !pending);
   const staffOptions = [{ value: "", label: "Not assigned" }, ...staff.map((s) => ({ value: s.id, label: s.name }))];
-  // Only parts that fit the picked vehicle's make and model (fitment is recorded per model, not variant).
-  const modelId = picked?.modelId ?? null;
-  const fitting = useMemo(() => fittingCatalogue(options, modelId), [options, modelId]);
-  const fitHint = !picked
-    ? ""
-    : modelId
-      ? `Showing parts that fit the ${picked.make} ${picked.model} and universal parts. `
-      : `${picked.make} ${picked.model} isn't linked to a model in the vehicle master, so every part is shown. `;
 
   function chooseCustomer(c: OwnerOption | null, v: CheckInVehicleOption | null = picked) {
     setCustomer(c);
@@ -168,10 +178,50 @@ export function CreateServiceOrderForm({
     });
   }
 
+  if (!picked) {
+    return (
+      <div className="flex flex-col gap-4">
+        <Card>
+          <CardHeader>
+            <CardTitle>Find Vehicle</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <VehicleSearch
+              onPick={pick}
+              error={errors.vehicleId?.message}
+              emptyText={master ? "No vehicle matches. Register it below." : "No vehicle matches."}
+            />
+          </CardContent>
+        </Card>
+        {master && locations ? (
+          <CustomerVehicleForm
+            id="job-card-register-vehicle"
+            vehicleFirst
+            master={master}
+            locations={locations}
+            canCreateCustomer={can.createCustomer}
+            onDirtyChange={setRegisterDirty}
+            onSaved={(r) => pick(registered(r))}
+            footer={(saving) => (
+              <div className="flex justify-end gap-2">
+                <Button variant="ghost" asChild><Link href="/job-sheets">Cancel</Link></Button>
+                <Button type="submit" disabled={saving}>
+                  {saving ? "Registering…" : "Register Vehicle"}
+                </Button>
+              </div>
+            )}
+          />
+        ) : (
+          <p className="text-sm text-muted-foreground">Registering a new vehicle needs the Vehicles create right. Search for a vehicle already in the garage.</p>
+        )}
+        {unsaved.dialog}
+      </div>
+    );
+  }
+
   return (
     <>
-      <form method="post" onSubmit={handleSubmit(submit)} className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_320px]" noValidate>
-        <div className="flex min-w-0 flex-col gap-4">
+      <form method="post" onSubmit={handleSubmit(submit)} className="flex flex-col gap-4" noValidate>
           <Card>
             <CardHeader>
               <CardTitle>Vehicle</CardTitle>
@@ -266,14 +316,6 @@ export function CreateServiceOrderForm({
             </CardContent>
           </Card>
 
-          <LineCards
-            form={lines}
-            options={fitting}
-            showServices={services}
-            autoAddParts
-            partsHint={`${fitHint}Parts picked from inventory are reserved when the Job Card is created; a typed name is an outside part, billed but not taken from stock.`}
-          />
-
           <Card>
             <CardContent>
               <FormField label="Notes" error={errors.notes?.message} help="Instructions for the workshop. Shown on the Job Card.">
@@ -281,24 +323,12 @@ export function CreateServiceOrderForm({
               </FormField>
             </CardContent>
           </Card>
-        </div>
-
-        <div className="xl:sticky xl:top-4 xl:self-start">
-          <Card>
-            <CardHeader>
-              <CardTitle>Job Card Summary</CardTitle>
-            </CardHeader>
-            <CardContent className="flex flex-col gap-4">
-              <SummaryFields form={lines} interState={false} />
-              <div className="flex flex-col gap-2">
-                <Button type="submit" disabled={pending}>
-                  {pending ? "Creating…" : "Create Job Card"}
-                </Button>
-                <Button variant="ghost" asChild><Link href="/job-sheets">Cancel</Link></Button>
-              </div>
-              <p className="text-xs text-muted-foreground">Creates the Job ID and the Job Card. {services ? "Services and parts" : "Parts and charges"} can still be changed until work is complete.</p>
-            </CardContent>
-          </Card>
+        <div className="flex flex-wrap items-center justify-end gap-3">
+          <p className="mr-auto text-xs text-muted-foreground">Add services, parts, charges and inspection points on the Job Card once it&apos;s created.</p>
+          <Button variant="ghost" asChild><Link href="/job-sheets">Cancel</Link></Button>
+          <Button type="submit" disabled={pending}>
+            {pending ? "Creating…" : "Create Job Card"}
+          </Button>
         </div>
       </form>
       {unsaved.dialog}

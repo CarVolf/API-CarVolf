@@ -279,7 +279,20 @@ export function VehiclePicker({
   );
 }
 
-function VehicleSearch({ onPick, onNew, newLabel, error }: { onPick: (v: CheckInVehicleOption) => void; onNew?: () => void; newLabel: string; error?: string }) {
+export function VehicleSearch({
+  onPick,
+  onNew,
+  newLabel = "Add Customer & Vehicle",
+  emptyText,
+  error,
+}: {
+  onPick: (v: CheckInVehicleOption) => void;
+  onNew?: () => void;
+  newLabel?: string;
+  /** Shown when nothing matches; defaults to pointing at the add button. */
+  emptyText?: string;
+  error?: string;
+}) {
   const [q, setQ] = useState("");
   const [results, setResults] = useState<CheckInVehicleOption[] | null>(null);
   const [pending, startTransition] = useTransition();
@@ -337,7 +350,7 @@ function VehicleSearch({ onPick, onNew, newLabel, error }: { onPick: (v: CheckIn
         <div id="check-in-vehicle-results" className="rounded-md border border-border" aria-live="polite">
           {results.length === 0 ? (
             <p className="px-3 py-2.5 text-sm text-muted-foreground">
-              {pending ? "Searching…" : onNew ? `No vehicle matches. Use ${newLabel}.` : "No vehicle matches."}
+              {pending ? "Searching…" : (emptyText ?? (onNew ? `No vehicle matches. Use ${newLabel}.` : "No vehicle matches."))}
             </p>
           ) : (
             <ul role="listbox" className="max-h-72 overflow-y-auto">
