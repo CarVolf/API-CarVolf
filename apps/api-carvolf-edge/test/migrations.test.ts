@@ -95,5 +95,24 @@ describe("D1 schema", () => {
         db.prepare("insert into branch (id, garage_id, code, name) values (?, ?, ?, ?)").run("bx", "missing", "BX", "Nowhere"),
       ).toThrow(/FOREIGN KEY/);
     });
+
+    // drizzle-kit's SQLite `ALTER TABLE ... ADD ... REFERENCES` drops ON DELETE, so a column added
+    // after 0000_init can lose its cascade or set null. Compare every foreign key with the snapshot.
+    it("keeps each foreign key's ON DELETE from the schema", () => {
+      const snapshots = readdirSync(path.join(migrationsDir, "meta")).filter((f) => f.endsWith("_snapshot.json")).sort();
+      const snapshot = JSON.parse(readFileSync(path.join(migrationsDir, "meta", snapshots.at(-1)!), "utf8")) as {
+        tables: Record<string, { foreignKeys: Record<string, { columnsFrom: string[]; onDelete?: string }> }>;
+      };
+      const mismatches: string[] = [];
+      for (const [table, { foreignKeys }] of Object.entries(snapshot.tables)) {
+        const actual = db.prepare(`pragma foreign_key_list(\`${table}\`)`).all() as { from: string; on_delete: string }[];
+        for (const fk of Object.values(foreignKeys)) {
+          const expected = (fk.onDelete ?? "no action").toUpperCase();
+          const found = actual.find((a) => a.from === fk.columnsFrom[0])?.on_delete ?? "missing";
+          if (found !== expected) mismatches.push(`${table}.${fk.columnsFrom[0]}: ${found}, expected ${expected}`);
+        }
+      }
+      expect(mismatches).toEqual([]);
+    });
   });
 });
