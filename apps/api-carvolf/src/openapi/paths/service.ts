@@ -18,7 +18,7 @@ const plainError = (description: string, example: string): Response => ({
   },
 });
 
-/** apps/carvolf-api/src/proxy.ts: the optimistic session-cookie check in front of every cookie endpoint. */
+/** apps/api-carvolf/src/proxy.ts: the optimistic session-cookie check in front of every cookie endpoint. */
 const proxyRedirect: Response = {
   description:
     "Redirect from the proxy (NextResponse.redirect, 307) to the surface's web origin: /login when no session cookie is present, or /admin when the request came through the console outside support mode. The session itself is validated by the handler, not here.",
@@ -126,7 +126,7 @@ export const servicePaths: Paths = {
           {
             type: "object",
             required: ["service", "status", "health"],
-            properties: { service: { type: "string", const: "carvolf-api" }, status: { type: "string", const: "ok" }, health: { type: "string", const: "/api/health" } },
+            properties: { service: { type: "string", const: "api-carvolf" }, status: { type: "string", const: "ok" }, health: { type: "string", const: "/api/health" } },
           },
           "Always this body.",
           { "cache-control": { schema: { type: "string", const: "no-store" } } },

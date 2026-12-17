@@ -1,6 +1,6 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "carvolf-api",
+  "name": "api-carvolf",
   "main": "src/index.ts",
   "compatibility_date": "2026-12-01",
   // Buffer (bytea → BLOB columns) and node:crypto-style APIs.

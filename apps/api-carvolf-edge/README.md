@@ -3,7 +3,7 @@
 The CarVolf API on **Cloudflare Workers** (Hono) with a **D1** (SQLite) database.
 
 This is groundwork. The database schema (96 tables) and the Worker shell are here; the business
-endpoints are not. Production still runs on Vercel + Neon Postgres (`apps/carvolf-api`), and nothing
+endpoints are not. Production still runs on Vercel + Neon Postgres (`apps/api-carvolf`), and nothing
 here touches it.
 
 ## Layout

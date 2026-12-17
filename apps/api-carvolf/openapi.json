@@ -124,7 +124,7 @@
                   "properties": {
                     "service": {
                       "type": "string",
-                      "const": "carvolf-api"
+                      "const": "api-carvolf"
                     },
                     "status": {
                       "type": "string",

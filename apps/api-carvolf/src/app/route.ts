@@ -7,7 +7,7 @@ import { surfaceRoute } from "@bms-carvolf/core/server/surface";
  */
 async function get() {
   return Response.json(
-    { service: "carvolf-api", status: "ok", health: "/api/health" },
+    { service: "api-carvolf", status: "ok", health: "/api/health" },
     { headers: { "cache-control": "no-store" } },
   );
 }

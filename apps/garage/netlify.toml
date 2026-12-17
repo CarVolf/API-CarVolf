@@ -8,7 +8,7 @@
 # Commands run from the base directory (the repo root); paths below are relative to it.
 #
 # Variables set in [build.environment] reach the BUILD only, never the running functions.
-# API_ORIGIN (the API, Vercel project api-carvolf: docs/deployment/carvolf-api-on-vercel.md) must be set for the BUILD too: /api/* is forwarded
+# API_ORIGIN (the API, Vercel project api-carvolf: docs/deployment/api-carvolf-on-vercel.md) must be set for the BUILD too: /api/* is forwarded
 # there and the build fails without it.
 # Set every runtime variable (DATABASE_URL, BETTER_AUTH_*, APP_SURFACE=garage, ...) in
 # Site configuration → Environment variables, with "Functions" in its scopes.

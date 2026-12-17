@@ -6,7 +6,7 @@ import { fail } from "./http";
 import { reference } from "./routes/reference";
 
 /*
- * CarVolf API on Cloudflare Workers + D1. Same conventions as /api/v1 in apps/carvolf-api
+ * CarVolf API on Cloudflare Workers + D1. Same conventions as /api/v1 in apps/api-carvolf
  * (docs/architecture/mobile-api-v1.md §4): JSON envelopes, error codes, no-store caching.
  *
  * Routes so far need no login: health, and public platform reference data (routes/reference.ts).

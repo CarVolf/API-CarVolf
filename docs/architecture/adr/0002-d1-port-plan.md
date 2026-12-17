@@ -35,7 +35,7 @@ counted separately in the last row.
 | Next.js runtime | 29 files import `next/*`; 60 `"use server"` files | Sessions, cache tags, rate limit, email-after-response |
 | Node-only packages | `pg`, `@vercel/blob`, `sharp`, `@sentry/nextjs` | DB client, uploads, image resize, errors |
 | Raw SQL results | 252 typed `sql<T>` selects (23 `boolean`, 5 `Date`, the rest numbers and strings, some over quantity columns); 8 use `.mapWith` | On D1 these return raw stored values: thousandths, 0/1, epoch ms (§5) |
-| Outside core | `apps/volfconsole/src`: 39 transactions, 29 row locks, 2 advisory locks, 24 `ilike`; `apps/carvolf-api/src`: 2 transactions; `apps/garage/src`: none | The console's copied platform code (ADR 0001) is in the same position as core |
+| Outside core | `apps/volfconsole/src`: 39 transactions, 29 row locks, 2 advisory locks, 24 `ilike`; `apps/api-carvolf/src`: 2 transactions; `apps/garage/src`: none | The console's copied platform code (ADR 0001) is in the same position as core |
 
 Already portable, so not counted as work: `count(*) filter (where …)` (SQLite 3.30+),
 `onConflictDoNothing` / `onConflictDoUpdate`, `.returning()`, partial and expression indexes,
