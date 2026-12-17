@@ -35,6 +35,8 @@ export type CataloguePart = { id: string; partNumber: string; name: string; cate
 
 type Mode = "service" | "part" | "labour";
 const TITLES: Record<Mode, string> = { service: "Add Service", part: "Add Part", labour: "Add Labour" };
+/** Add Labour: common charges to pick from; anything else can be typed as a custom description. */
+const LABOUR_PRESETS = ["Labour Charge", "General Check-Up", "Other Charge"];
 const GST_OPTIONS = GST_RATES.map((r) => ({ value: String(r), label: `${r / 100}% GST` }));
 
 /** Catalogue price before tax: a tax-inclusive service price is split back to the taxable amount. */
@@ -186,8 +188,18 @@ function AddLineForm({ mode, woId, services, parts, onDone }: { mode: Mode; woId
         )}
         {mode === "part" && !itemId && description && <p className="-mt-3 text-xs text-muted-foreground">Outside part: billed, not taken from stock</p>}
         {mode === "labour" && (
-          <FormField label="Description" required error={err("description")}>
-            {(p) => <Input {...p} value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Suspension bush replacement" />}
+          <FormField label="Description" required error={err("description")} help="Pick a charge, or type your own and choose Add.">
+            {(p) => (
+              <ComboboxInput
+                {...p}
+                value={description}
+                onChange={setDescription}
+                onCreate={(text) => setDescription(text.charAt(0).toUpperCase() + text.slice(1))}
+                options={[...LABOUR_PRESETS, ...(description && !LABOUR_PRESETS.includes(description) ? [description] : [])].map((l) => ({ value: l, label: l }))}
+                placeholder="Labour Charge, General Check-Up or your own"
+                emptyText="Type a description and choose Add."
+              />
+            )}
           </FormField>
         )}
         <div className="grid grid-cols-2 gap-4">
