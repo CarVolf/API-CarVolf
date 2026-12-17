@@ -18,7 +18,7 @@ import { NEW_TAB } from "@bms-carvolf/core/lib/new-tab";
 /** The list page's primary action: a customer always comes in with their vehicle. */
 export function AddVehicleButton() {
   return (
-    <Button asChild><Link href="/vehicles/new"><Plus />Add Customer & Vehicle</Link></Button>
+    <Button asChild><Link href="/vehicles/new"><Plus />Add Vehicle</Link></Button>
   );
 }
 

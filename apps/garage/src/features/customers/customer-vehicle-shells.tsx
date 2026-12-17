@@ -15,7 +15,7 @@ import { customerVehicleFormOptions } from "@bms-carvolf/core/features/customers
 import { CustomerVehicleForm } from "./customer-vehicle-form";
 import type { CustomerVehicleResult } from "@bms-carvolf/core/features/customers/customer-vehicle-schema";
 
-/** Full page (/vehicles/new): saves, then opens the customer's profile. */
+/** Full page (/vehicles/new): vehicle first, then its owner; saves, then opens the vehicle. */
 export function CustomerVehiclePage(props: { master: VehicleMasterOptions; locations: LocationOptions; initialCustomer: OwnerOption | null; canCreateCustomer: boolean }) {
   const router = useRouter();
   const [dirty, setDirty] = useState(false);
@@ -24,16 +24,17 @@ export function CustomerVehiclePage(props: { master: VehicleMasterOptions; locat
     <>
       <CustomerVehicleForm
         {...props}
+        vehicleFirst
         onDirtyChange={setDirty}
         onSaved={(r) => {
           unsaved.markSaved();
-          router.push(`/customers/${r.customerId}`);
+          router.push(`/vehicles/${r.vehicleId}`);
         }}
         footer={(pending) => (
           <div className="flex justify-end gap-2">
             <Button variant="ghost" asChild><Link href="/vehicles">Cancel</Link></Button>
             <Button type="submit" disabled={pending}>
-              {pending ? "Saving…" : "Add Customer & Vehicle"}
+              {pending ? "Saving…" : "Add Vehicle"}
             </Button>
           </div>
         )}
