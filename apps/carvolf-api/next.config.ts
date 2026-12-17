@@ -24,6 +24,14 @@ export function apiSecurityHeaders(opts: { prod: boolean; https: boolean }): { k
   ];
 }
 
+/**
+ * The one HTML page (/docs, Swagger UI): scripts and styles from jsDelivr (pinned and
+ * integrity-checked, src/openapi/swagger-ui.ts) plus this origin's init script and spec. Inline
+ * styles are allowed because Swagger UI sets style attributes; inline scripts are not.
+ */
+export const DOCS_CSP =
+  "default-src 'none'; script-src 'self' https://cdn.jsdelivr.net; style-src https://cdn.jsdelivr.net 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
+
 const nextConfig: NextConfig = {
   // Core's cached readers use "use cache" (packages/core/src/server/reference-cache.ts).
   cacheComponents: true,
@@ -31,7 +39,11 @@ const nextConfig: NextConfig = {
   // Workspace packages ship TypeScript source; Next compiles them with the app.
   transpilePackages: ["@bms-carvolf/authorization", "@bms-carvolf/config", "@bms-carvolf/core", "@bms-carvolf/database", "@bms-carvolf/utils"],
   async headers() {
-    return [{ source: "/:path*", headers: apiSecurityHeaders({ prod: isProd, https }) }];
+    return [
+      { source: "/:path*", headers: apiSecurityHeaders({ prod: isProd, https }) },
+      // Later entries override earlier ones for the same key (Next headers docs).
+      { source: "/docs", headers: [{ key: "Content-Security-Policy", value: DOCS_CSP }] },
+    ];
   },
 };
 
