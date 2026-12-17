@@ -300,7 +300,7 @@ Deletes follow the † row in section 4. `resetGarageOverrides` (bulk, all garag
 
 | Method and path | Source | area / SA |
 |---|---|---|
-| `POST /admins/search` | `listAdmins`, `adminStats` (shows whether each admin has two-step sign-in on) | admins |
+| `POST /admins/search` | `listAdmins`, `adminStats` | admins |
 | `GET /admins/options` | `adminFormOptions` (console roles only) | admins |
 | `PATCH /admins/{id}` | `updateAdminAccess` (role, areas, console role; keeps the name and personal details) | admins, SA |
 | `POST /admins/{id}/status` | `setAdminStatus` (`active` or `disabled`; disabling revokes their console sessions) | admins, SA |
@@ -308,7 +308,7 @@ Deletes follow the † row in section 4. `resetGarageOverrides` (bulk, all garag
 
 No invite or resend (section 5).
 
-Built (17 Dec 2026). `updateAdmin` clears any personal detail it isn't sent, so the phone uses `updateAdminAccess`, which keeps them in the same transaction. The search also returns `platformRoleId`, `twoFactorEnabled` and `isSelf` for the app's edit sheet.
+Built (17 Dec 2026). `updateAdmin` clears any personal detail it isn't sent, so the phone uses `updateAdminAccess`, which keeps them in the same transaction. The search also returns `platformRoleId` and `isSelf` for the app's edit sheet. It still leaves out whether two-step sign-in is set up (sign-in set-up stays off the phone); a reset for someone without it is refused.
 
 ### Phase 8: branding
 

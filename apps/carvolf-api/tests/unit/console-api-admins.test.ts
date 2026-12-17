@@ -125,7 +125,7 @@ describe("GET /admins/options", () => {
 });
 
 describe("POST /admins/search", () => {
-  it("adds the console role, two-step state and whether the row is the caller, and still leaves out contact details", async () => {
+  it("adds the console role and whether the row is the caller, and still leaves out contact details and sign-in set-up", async () => {
     queries.listAdmins.mockResolvedValue({
       total: 1,
       rows: [{
@@ -137,8 +137,7 @@ describe("POST /admins/search", () => {
     const { POST } = await import("@/app/api/console/v1/admins/search/route");
     const res = await POST(call("POST", "admins/search", {}), route({}));
     const item = (await res.json()).data.items[0];
-    expect(item).toMatchObject({ id: ID, platformRoleId: null, twoFactorEnabled: true, isSelf: true });
-    expect(item).not.toHaveProperty("email");
-    expect(item).not.toHaveProperty("phone");
+    expect(item).toMatchObject({ id: ID, platformRoleId: null, isSelf: true });
+    for (const key of ["email", "phone", "recoveryEmail", "userId", "hasPassword", "twoFactorEnabled", "dateOfBirth"]) expect(item).not.toHaveProperty(key);
   });
 });
