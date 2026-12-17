@@ -46,7 +46,6 @@ export function InspectionCardActions({ woId, number, url, qrSvg, canAdd }: { wo
       {canAdd && (
         <Button size="sm" variant="outline" className={SECTION_BUTTON} aria-label="Add inspection point" title="Add inspection point" onClick={() => setAdd(true)}>
           <Plus />
-          Add Point
         </Button>
       )}
       <Presence open={qr}>{(o) => <QrDialog open={o} onClose={() => setQr(false)} number={number} url={url} svg={qrSvg} />}</Presence>
