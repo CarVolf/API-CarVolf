@@ -157,37 +157,36 @@ function AddLineForm({ mode, woId, services, parts, onDone }: { mode: Mode; woId
         </SheetDescription>
       </SheetHeader>
       <form id="add-line-form" method="post" noValidate onSubmit={submit} className="flex flex-1 flex-col gap-5 overflow-y-auto">
-        {mode === "service" && (
-          <FormField label="Service" required error={err("garageServiceId")}>
-            {(p) => <ComboboxInput {...p} value={itemId} onChange={pick} options={serviceOptions} autoOpen placeholder="Search the service catalogue" emptyText="No service with that name." />}
-          </FormField>
-        )}
-        {mode === "part" && (
-          <FormField label="Part" required error={err("partId")}>
-            {(p) => (
-              <CatalogPicker
-                {...p}
-                value={itemId}
-                display={selectedPart?.name ?? description}
-                groups={partGroups}
-                autoOpen
-                onChange={(id) => {
-                  setDescription("");
-                  pick(id);
-                }}
-                onCreate={(text) => {
-                  setItemId("");
-                  setDescription(text.charAt(0).toUpperCase() + text.slice(1));
-                }}
-                placeholder="Select or type a part"
-                searchPlaceholder="Search part no., name or brand"
-              />
-            )}
-          </FormField>
-        )}
-        {mode === "part" && !itemId && description && <p className="-mt-3 text-xs text-muted-foreground">Outside part: billed, not taken from stock</p>}
-        {/* Add Labour: Description | Amount, then Discount | GST. */}
+        {/* Two columns: the item (service, part or description) beside its first number, then the rest in pairs. */}
         <div className="grid grid-cols-2 gap-4">
+          {mode === "service" && (
+            <FormField label="Service" required error={err("garageServiceId")}>
+              {(p) => <ComboboxInput {...p} value={itemId} onChange={pick} options={serviceOptions} autoOpen placeholder="Search services" emptyText="No service with that name." />}
+            </FormField>
+          )}
+          {mode === "part" && (
+            <FormField label="Part" required error={err("partId")} help={!itemId && description ? "Outside part: billed, not taken from stock" : undefined}>
+              {(p) => (
+                <CatalogPicker
+                  {...p}
+                  value={itemId}
+                  display={selectedPart?.name ?? description}
+                  groups={partGroups}
+                  autoOpen
+                  onChange={(id) => {
+                    setDescription("");
+                    pick(id);
+                  }}
+                  onCreate={(text) => {
+                    setItemId("");
+                    setDescription(text.charAt(0).toUpperCase() + text.slice(1));
+                  }}
+                  placeholder="Select or type a part"
+                  searchPlaceholder="Search part no., name or brand"
+                />
+              )}
+            </FormField>
+          )}
           {mode === "labour" && (
             <FormField label="Description" required error={err("description")} help="Pick one, or type your own">
               {(p) => <ChargeDescription {...p} value={description} onChange={setDescription} placeholder="Select or type" />}
