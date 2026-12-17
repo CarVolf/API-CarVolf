@@ -186,12 +186,13 @@ function AddLineForm({ mode, woId, services, parts, onDone }: { mode: Mode; woId
           </FormField>
         )}
         {mode === "part" && !itemId && description && <p className="-mt-3 text-xs text-muted-foreground">Outside part: billed, not taken from stock</p>}
-        {mode === "labour" && (
-          <FormField label="Description" required error={err("description")} help="Pick a charge, or type your own and choose Add.">
-            {(p) => <ChargeDescription {...p} value={description} onChange={setDescription} />}
-          </FormField>
-        )}
+        {/* Add Labour: Description | Amount, then Discount | GST. */}
         <div className="grid grid-cols-2 gap-4">
+          {mode === "labour" && (
+            <FormField label="Description" required error={err("description")} help="Pick one, or type your own">
+              {(p) => <ChargeDescription {...p} value={description} onChange={setDescription} placeholder="Select or type" />}
+            </FormField>
+          )}
           {mode !== "labour" && (
             <FormField label="Quantity" required error={err("quantity")} help={selectedPart ? `Unit: ${selectedPart.unit}` : undefined}>
               {(p) => <Input {...p} value={quantity} onChange={(e) => setQuantity(e.target.value)} inputMode="decimal" className="tabular-nums" />}
