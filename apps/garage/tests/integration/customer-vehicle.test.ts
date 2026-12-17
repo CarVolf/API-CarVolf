@@ -123,6 +123,8 @@ describe.skipIf(!url)("add customer & vehicle (integration)", () => {
     const { createCustomerWithVehicle } = await import("@bms-carvolf/core/features/customers/customer-vehicle-actions");
     const dup = await createCustomerWithVehicle(input({ name: "Sneha Patil" }, { registrationNo: "MH 12 CD 1111", vin: "" }));
     expect(dup.ok && "duplicates" in dup.data).toBe(true);
+    // The dialog offers "Add to Karan Patil": the match carries the id that links the vehicle to him.
+    if (dup.ok && "duplicates" in dup.data) expect(dup.data.duplicates.map((d) => d.name)).toEqual(["Karan Patil"]);
     const ok = await createCustomerWithVehicle({ ...input({ name: "Sneha Patil" }, { registrationNo: "MH 12 CD 1111", vin: "" }), allowDuplicatePhone: true });
     expect(ok.ok && "vehicleId" in ok.data).toBe(true);
 
