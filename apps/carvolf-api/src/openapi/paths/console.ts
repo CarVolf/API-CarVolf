@@ -839,10 +839,12 @@ export const consolePaths: Paths = {
                 name: str,
                 role: { type: "string", enum: ["super_admin", "admin"] },
                 areas: arrayOf({ type: "string", enum: PLATFORM_AREAS }),
+                platformRoleId: { type: ["string", "null"], format: "uuid", description: "The console role an Admin's areas follow; null when the areas are ticked one by one." },
                 department: strOrNull,
                 status: { type: "string", enum: RECORD_STATUSES },
                 invitedByName: strOrNull,
                 createdAt: dateTime,
+                isSelf: { type: "boolean", description: "The caller's own row: their role and access can't change here." },
               }),
             ),
             ...pageFields,
@@ -854,6 +856,65 @@ export const consolePaths: Paths = {
         ),
         ...searchErrors,
       },
+    },
+  },
+
+  "/api/console/v1/admins/options": {
+    get: {
+      tags: [TAG.admins],
+      summary: "Console roles",
+      description: `The console roles (Console Settings → Roles) an Admin's access can follow, with the areas each opens. ${area("admins")}`,
+      operationId: "consoleAdminOptions",
+      security: SECURITY.console,
+      responses: {
+        "200": envelope(obj({ roles: arrayOf(obj({ id: uuid, name: str, areas: arrayOf({ type: "string", enum: PLATFORM_AREAS }) })) })),
+        ...authErrors,
+      },
+    },
+  },
+  "/api/console/v1/admins/{id}": {
+    patch: {
+      tags: [TAG.admins],
+      summary: "Change an admin's access",
+      description: `Change role, areas and console role through \`updateAdminAccess\`; the name and personal details stay as they are. An Admin needs a console role or at least one area. Nobody changes their own role, and one active Super Admin must remain (409). ${area("admins", true)}`,
+      operationId: "consoleUpdateAdminAccess",
+      security: SECURITY.console,
+      parameters: [pathId("id", "Admin id (UUID), as the search returns it. A malformed id answers 404.")],
+      requestBody: jsonBody(
+        obj(
+          {
+            role: { type: "string", enum: ["super_admin", "admin"] },
+            areas: { ...arrayOf({ type: "string", enum: PLATFORM_AREAS }), description: "The areas an Admin opens when no console role is chosen. Ignored for a Super Admin, and replaced by the role's areas when one is chosen." },
+            platformRoleId: { type: "string", description: 'A console role id, or "" for areas ticked one by one.' },
+          },
+          ["role", "areas"],
+        ),
+      ),
+      responses: { "200": actionOk("Saved."), ...writeErrors },
+    },
+  },
+  "/api/console/v1/admins/{id}/status": {
+    post: {
+      tags: [TAG.admins],
+      summary: "Enable or disable an admin",
+      description: `Disabling signs them out of the console at once and closes any garage they have open in support mode; nobody disables themselves, and one active Super Admin must remain. Enabling someone who never set a password puts them back to Invited; the new invite link is sent from the web. ${area("admins", true)}`,
+      operationId: "consoleSetAdminStatus",
+      security: SECURITY.console,
+      parameters: [pathId("id", "Admin id (UUID). A malformed id answers 404.")],
+      requestBody: jsonBody(obj({ status: { type: "string", enum: ["active", "disabled"] } })),
+      responses: { "200": actionOk(), ...writeErrors },
+    },
+  },
+  "/api/console/v1/admins/{id}/reset-two-factor": {
+    post: {
+      tags: [TAG.admins],
+      summary: "Reset an admin's two-step sign-in",
+      description: `Clears their authenticator and backup codes (a lost phone) and signs them out of the console; they set it up again at their next sign-in. The reason is logged. Never on one's own account, and refused for someone without two-step set up (409). ${area("admins", true)}`,
+      operationId: "consoleResetAdminTwoFactor",
+      security: SECURITY.console,
+      parameters: [pathId("id", "Admin id (UUID). A malformed id answers 404.")],
+      requestBody: jsonBody(obj({ reason: { type: "string", minLength: 5, maxLength: 500, description: 'Why, e.g. "Lost phone, confirmed on a call".' } })),
+      responses: { "200": actionOk(), ...writeErrors },
     },
   },
 

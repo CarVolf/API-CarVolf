@@ -580,6 +580,416 @@
         }
       }
     },
+    "/api/console/v1/admins/{id}": {
+      "patch": {
+        "tags": [
+          "Console · Admins"
+        ],
+        "summary": "Change an admin's access",
+        "description": "Change role, areas and console role through `updateAdminAccess`; the name and personal details stay as they are. An Admin needs a console role or at least one area. Nobody changes their own role, and one active Super Admin must remain (409). Requires the `admins` console area; Super Admin only.",
+        "operationId": "consoleUpdateAdminAccess",
+        "security": [
+          {
+            "consoleBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Admin id (UUID), as the search returns it. A malformed id answers 404.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "role",
+                  "areas"
+                ],
+                "properties": {
+                  "role": {
+                    "type": "string",
+                    "enum": [
+                      "super_admin",
+                      "admin"
+                    ]
+                  },
+                  "areas": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "enum": [
+                        "garages",
+                        "approvals",
+                        "plans",
+                        "features",
+                        "vehicle_master",
+                        "service_master",
+                        "locations",
+                        "parts_master",
+                        "admins",
+                        "branding"
+                      ]
+                    },
+                    "description": "The areas an Admin opens when no console role is chosen. Ignored for a Super Admin, and replaced by the role's areas when one is chosen."
+                  },
+                  "platformRoleId": {
+                    "type": "string",
+                    "description": "A console role id, or \"\" for areas ticked one by one."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Saved.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "null"
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "A confirmation to show, when the action has one."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/InvalidRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Rejected"
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationFailed"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "500": {
+            "$ref": "#/components/responses/Internal"
+          }
+        }
+      }
+    },
+    "/api/console/v1/admins/{id}/reset-two-factor": {
+      "post": {
+        "tags": [
+          "Console · Admins"
+        ],
+        "summary": "Reset an admin's two-step sign-in",
+        "description": "Clears their authenticator and backup codes (a lost phone) and signs them out of the console; they set it up again at their next sign-in. The reason is logged. Never on one's own account, and refused for someone without two-step set up (409). Requires the `admins` console area; Super Admin only.",
+        "operationId": "consoleResetAdminTwoFactor",
+        "security": [
+          {
+            "consoleBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Admin id (UUID). A malformed id answers 404.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "reason"
+                ],
+                "properties": {
+                  "reason": {
+                    "type": "string",
+                    "minLength": 5,
+                    "maxLength": 500,
+                    "description": "Why, e.g. \"Lost phone, confirmed on a call\"."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done. `message` is the web's confirmation text.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "null"
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "A confirmation to show, when the action has one."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/InvalidRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Rejected"
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationFailed"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "500": {
+            "$ref": "#/components/responses/Internal"
+          }
+        }
+      }
+    },
+    "/api/console/v1/admins/{id}/status": {
+      "post": {
+        "tags": [
+          "Console · Admins"
+        ],
+        "summary": "Enable or disable an admin",
+        "description": "Disabling signs them out of the console at once and closes any garage they have open in support mode; nobody disables themselves, and one active Super Admin must remain. Enabling someone who never set a password puts them back to Invited; the new invite link is sent from the web. Requires the `admins` console area; Super Admin only.",
+        "operationId": "consoleSetAdminStatus",
+        "security": [
+          {
+            "consoleBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Admin id (UUID). A malformed id answers 404.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "status"
+                ],
+                "properties": {
+                  "status": {
+                    "type": "string",
+                    "enum": [
+                      "active",
+                      "disabled"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done. `message` is the web's confirmation text.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "null"
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "A confirmation to show, when the action has one."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/InvalidRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Rejected"
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationFailed"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "500": {
+            "$ref": "#/components/responses/Internal"
+          }
+        }
+      }
+    },
+    "/api/console/v1/admins/options": {
+      "get": {
+        "tags": [
+          "Console · Admins"
+        ],
+        "summary": "Console roles",
+        "description": "The console roles (Console Settings → Roles) an Admin's access can follow, with the areas each opens. Requires the `admins` console area.",
+        "operationId": "consoleAdminOptions",
+        "security": [
+          {
+            "consoleBearer": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "required": [
+                        "roles"
+                      ],
+                      "properties": {
+                        "roles": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "required": [
+                              "id",
+                              "name",
+                              "areas"
+                            ],
+                            "properties": {
+                              "id": {
+                                "$ref": "#/components/schemas/Uuid"
+                              },
+                              "name": {
+                                "type": "string"
+                              },
+                              "areas": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string",
+                                  "enum": [
+                                    "garages",
+                                    "approvals",
+                                    "plans",
+                                    "features",
+                                    "vehicle_master",
+                                    "service_master",
+                                    "locations",
+                                    "parts_master",
+                                    "admins",
+                                    "branding"
+                                  ]
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "A confirmation to show, when the action has one."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "500": {
+            "$ref": "#/components/responses/Internal"
+          }
+        }
+      }
+    },
     "/api/console/v1/admins/search": {
       "post": {
         "tags": [
@@ -689,10 +1099,12 @@
                               "name",
                               "role",
                               "areas",
+                              "platformRoleId",
                               "department",
                               "status",
                               "invitedByName",
-                              "createdAt"
+                              "createdAt",
+                              "isSelf"
                             ],
                             "properties": {
                               "id": {
@@ -726,6 +1138,14 @@
                                   ]
                                 }
                               },
+                              "platformRoleId": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "format": "uuid",
+                                "description": "The console role an Admin's areas follow; null when the areas are ticked one by one."
+                              },
                               "department": {
                                 "type": [
                                   "string",
@@ -748,6 +1168,10 @@
                               },
                               "createdAt": {
                                 "$ref": "#/components/schemas/DateTime"
+                              },
+                              "isSelf": {
+                                "type": "boolean",
+                                "description": "The caller's own row: their role and access can't change here."
                               }
                             }
                           }
