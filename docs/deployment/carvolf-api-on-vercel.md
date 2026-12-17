@@ -1,8 +1,7 @@
 # CarVolf-API on Vercel (`api-carvolf`)
 
 `apps/carvolf-api` deploys as its own Vercel project, **`api-carvolf`**, in team `xcarvolf`, beside
-`garage-carvolf` and `volfconsole-carvolf`. It replaces the Netlify site that was planned for it and
-never deployed. One deployment serves both apps (`APP_SURFACE=api`): the web apps forward `/api/*`
+`garage-carvolf` and `volfconsole-carvolf`. One deployment serves both apps (`APP_SURFACE=api`): the web apps forward `/api/*`
 to it under `/garage` or `/console` (`API_ORIGIN`, `apps/garage/next.config.ts`), and the mobile apps
 can call it directly (`/api/v1`, `/api/console/v1`).
 
