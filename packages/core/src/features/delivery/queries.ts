@@ -187,7 +187,6 @@ export type GatePassView = {
   idProofType: (typeof gatePass.idProofType.enumValues)[number] | null;
   idProofLast4: string | null;
   odometerOut: number | null;
-  fuelOut: (typeof gatePass.fuelOut.enumValues)[number] | null;
   remarks: string | null;
   otpExpiresAt: Date;
   otpAttempts: number;
@@ -207,7 +206,6 @@ const passColumns = {
   idProofType: gatePass.idProofType,
   idProofLast4: gatePass.idProofLast4,
   odometerOut: gatePass.odometerOut,
-  fuelOut: gatePass.fuelOut,
   remarks: gatePass.remarks,
   otpExpiresAt: gatePass.otpExpiresAt,
   otpAttempts: gatePass.otpAttempts,

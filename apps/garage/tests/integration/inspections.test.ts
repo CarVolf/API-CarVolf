@@ -34,7 +34,7 @@ describe.skipIf(!url)("check-in → inspection → job card (integration)", () =
   const items = (inspectionId: string) =>
     db.select().from(schema.inspectionItem).where(eq(schema.inspectionItem.inspectionId, inspectionId)).orderBy(asc(schema.inspectionItem.sortOrder));
   const checkIn = (vehicleId: string, complaint = "Brake noise at low speed") =>
-    db.transaction((tx) => checkInVehicle(tx, ctx, { branchId, customerId, vehicleId, source: "walk_in", complaint, odometerIn: 45210, fuelIn: "half" }));
+    db.transaction((tx) => checkInVehicle(tx, ctx, { branchId, customerId, vehicleId, source: "walk_in", complaint, odometerIn: 45210 }));
   /** The checklist as the page would send it, through the shared schema. */
   const parse = (rows: InspectionItemInput[]) => saveInspectionSchema.parse({ items: rows }).items;
   const asInput = (rows: Awaited<ReturnType<typeof items>>): InspectionItemInput[] =>

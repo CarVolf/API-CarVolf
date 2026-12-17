@@ -394,7 +394,7 @@ The "service order" is the visit (job) and its Job ID. It is opened by Check-In,
 **Steps**
 
 1. Check-In → search by registration or mobile; add the vehicle if new.
-2. Record: source, odometer in, fuel level, customer complaint, service advisor, photos and belongings.
+2. Record: source, odometer in, customer complaint, service advisor, photos and belongings.
 3. Save: Job ID allocated; visit → Checked In; vehicle odometer updated.
 4. Next: Send to Inspection (WF-08), Send to Estimate (WF-14), or Return Without Repair (WF-30).
 

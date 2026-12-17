@@ -105,7 +105,6 @@ export type CheckInInput = {
   /** Required at Check-In; optional on Create Job Card (empty is stored as no complaint). */
   complaint: string;
   odometerIn: number;
-  fuelIn?: (typeof job.fuelIn.enumValues)[number] | null;
   advisorStaffId?: string | null;
   /** Explicitly start a second visit while one is open (the UI warns first). */
   allowSecondOpenJob?: boolean;
@@ -166,7 +165,6 @@ export async function checkInVehicle(tx: Tx, ctx: ServiceActor, input: CheckInIn
       source: input.source,
       complaint,
       odometerIn: input.odometerIn,
-      fuelIn: input.fuelIn ?? null,
       advisorStaffId: input.advisorStaffId ?? null,
       reopenedFromJobId: rwr?.jobId ?? null,
       createdBy: ctx.user.id,
@@ -186,7 +184,6 @@ export async function checkInVehicle(tx: Tx, ctx: ServiceActor, input: CheckInIn
   }
   await addJobEvent(tx, ctx, jobId, "checked_in", rwr ? `Checked in again after RWR on ${rwr.jobNumber}` : "Checked in", {
     odometer: input.odometerIn,
-    fuel: input.fuelIn ?? null,
     source: input.source,
   });
   await logActivity(tx, ctx, { action: "create", entityType: "job", entityId: jobId, summary: `Checked in ${v.registration} for ${c.name} as ${jobNumber}` });

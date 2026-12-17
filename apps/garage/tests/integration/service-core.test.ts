@@ -73,7 +73,7 @@ describe.skipIf(!url)("service journey core (integration)", () => {
   });
 
   const checkIn = () =>
-    db.transaction((tx) => checkInVehicle(tx, ctx, { branchId, customerId, vehicleId, source: "walk_in", complaint: "Brake noise", odometerIn: 42100, fuelIn: "half" }));
+    db.transaction((tx) => checkInVehicle(tx, ctx, { branchId, customerId, vehicleId, source: "walk_in", complaint: "Brake noise", odometerIn: 42100 }));
 
   it("allocates a Job ID and blocks a second open job for the vehicle", async () => {
     const first = await checkIn();

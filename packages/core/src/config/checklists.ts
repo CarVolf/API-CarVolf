@@ -185,6 +185,7 @@ export function qcSectionLabel(key: string): string {
   return QC_SECTIONS.find((s) => s.key === key)?.label ?? key;
 }
 
+/** Fuel level is no longer recorded; kept only so GET /api/v1/options/job-card still returns fuelLevels to older app builds. */
 export const FUEL_LEVELS = { empty: "Empty", quarter: "¼", half: "½", three_quarter: "¾", full: "Full" } as const;
 export const JOB_SOURCES = { walk_in: "Walk-in", appointment: "Appointment", pick_up: "Pick-Up", tow_in: "Tow-In" } as const;
 export const INSPECTION_TYPES = {

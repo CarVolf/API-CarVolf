@@ -581,7 +581,7 @@ Indexes: unique `(garage_id, registration_key) WHERE deleted_at IS NULL`, unique
 | stage | job_stage | no | `checked_in` | |
 | complaint | text | yes | | |
 | odometer_in | integer | yes | | |
-| fuel_in | fuel_level | yes | | |
+| fuel_in | fuel_level | yes | | No longer written (fuel level removed Dec 2026); kept for old rows, can be dropped |
 | advisor_staff_id | uuid → staff | yes | | `SET NULL` |
 | reopened_from_job_id | uuid | yes | | Earlier RWR visit; **no FK** (gap) |
 | checked_in_at | timestamptz | no | now() | |
