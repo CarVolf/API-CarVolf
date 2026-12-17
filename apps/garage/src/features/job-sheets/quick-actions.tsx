@@ -51,13 +51,16 @@ const safeMilli = (v: string) => {
   }
 };
 
+/** Job card section header buttons (Add Service, Add Part, Add Labour, Create PO): one fixed size. */
+export const SECTION_BUTTON = "w-32 shrink-0 justify-center";
+
 /** Add Service / Add Part / Add Labour, in the header of each job card section. */
 export function AddLineButton({ kind, woId, services, parts }: { kind: Mode; woId: string; services: CatalogueService[]; parts: CataloguePart[] }) {
   const [open, setOpen] = useState(false);
   const Icon = kind === "service" ? Wrench : kind === "part" ? Package : Hammer;
   return (
     <>
-      <Button size="sm" variant="outline" onClick={() => setOpen(true)}>
+      <Button size="sm" variant="outline" className={SECTION_BUTTON} onClick={() => setOpen(true)}>
         <Icon />
         {TITLES[kind]}
       </Button>
