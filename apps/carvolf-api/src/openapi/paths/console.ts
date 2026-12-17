@@ -148,6 +148,40 @@ const TAG = {
   master: "Console · Master data",
 };
 
+/** Rupees as text, "" for none (planSchema / addonSchema in core features/platform/plans/schemas.ts). */
+const rupeesText = (description: string): Schema => ({ type: "string", description, examples: ["2999", "2999.50", ""] });
+const countText = (description: string): Schema => ({ type: "string", description: `${description} Whole number from 1 as text; "" for unlimited.` });
+
+/** The web's plan form (planFormSchema). */
+const PlanBody = obj(
+  {
+    code: { type: "string", pattern: "^[a-z][a-z0-9_]{1,31}$", description: "2–32 lowercase letters, digits or _, starting with a letter. Locked once garages have used the plan." },
+    name: { type: "string", minLength: 1, maxLength: 60 },
+    description: { type: "string", maxLength: 300, description: '"" for none.' },
+    priceMonthly: rupeesText('Monthly price in rupees; "" means contact sales.'),
+    priceYearly: rupeesText('Per-month price when billed yearly, in rupees; "" means contact sales.'),
+    maxBranches: countText("Branch limit (up to 1000)."),
+    maxStaff: countText("Staff limit (up to 100000)."),
+    maxVehiclesPerMonth: countText("Vehicles per month (up to 10000000)."),
+    trialDays: { type: "string", pattern: "^\\d+$", description: "0 to 90, as text." },
+    sortOrder: { type: "string", pattern: "^\\d+$", description: "Display order, 0 to 99, as text." },
+    isPopular: bool,
+    isPublic: bool,
+    isActive: bool,
+    addonIds: { type: "array", items: uuid, maxItems: 200, description: "Add-ons garages on this plan can buy." },
+  },
+  ["code", "name", "priceMonthly", "priceYearly", "maxBranches", "maxStaff", "maxVehiclesPerMonth", "trialDays", "sortOrder", "isPopular", "isPublic", "isActive"],
+);
+
+/** The web's add-on form (addonSchema). */
+const AddonBody = obj({
+  code: { type: "string", pattern: "^[a-z][a-z0-9_]{1,31}$", description: "Locked once garages have bought it." },
+  name: { type: "string", minLength: 1, maxLength: 80 },
+  unit: { type: "string", enum: ["month", "user", "branch", "booking", "credit_pack", "gb"] },
+  price: { type: "string", description: "Price in rupees as text, e.g. \"499\"." },
+  isActive: bool,
+});
+
 const area = (a: string, superAdmin = false) => `Requires the \`${a}\` console area${superAdmin ? "; Super Admin only" : ""}.`;
 
 // ---------- Paths ----------
@@ -546,7 +580,7 @@ export const consolePaths: Paths = {
     get: {
       tags: [TAG.plans],
       summary: "Plans, add-ons and totals",
-      description: `The plans and add-ons garages can be on, with live usage, and the subscription totals, as the web's Plans pages show them. Prices in paise; a null price means "contact sales" and a null limit means unlimited. Read only. ${area("plans")}`,
+      description: `The plans and add-ons garages can be on, with live usage, and the subscription totals, as the web's Plans pages show them. Prices in paise; a null price means "contact sales" and a null limit means unlimited. Each plan also carries what the edit form needs: display order, the add-ons it offers, and whether garages have used it (then its code is locked). ${area("plans")}`,
       operationId: "consoleListPlans",
       security: SECURITY.console,
       responses: {
@@ -564,10 +598,13 @@ export const consolePaths: Paths = {
                 maxStaff: { type: ["integer", "null"] },
                 maxVehiclesPerMonth: { type: ["integer", "null"] },
                 trialDays: int,
+                sortOrder: { type: "integer", description: "Display order." },
                 isPopular: bool,
                 isPublic: bool,
                 isActive: bool,
                 liveGarages: { type: "integer", description: "Garages with a live subscription on this plan." },
+                everUsed: { type: "boolean", description: "Garages have been on this plan; its code can no longer change." },
+                addonIds: { type: "array", items: uuid, description: "Add-ons garages on this plan can buy." },
               }),
             ),
             addons: arrayOf(
@@ -592,6 +629,68 @@ export const consolePaths: Paths = {
         ),
         ...authErrors,
       },
+    },
+    post: {
+      tags: [TAG.plans],
+      summary: "Create a plan",
+      description: `Create a plan through the web's own action. Left out, addonIds gives the plan every active add-on. Choose its modules afterwards in Plan Access on the web. ${area("plans", true)}`,
+      operationId: "consoleCreatePlan",
+      security: SECURITY.console,
+      requestBody: jsonBody(PlanBody),
+      responses: { "201": savedId("Created."), ...writeErrors },
+    },
+  },
+  "/api/console/v1/plans/{id}": {
+    put: {
+      tags: [TAG.plans],
+      summary: "Edit a plan",
+      description: `Edit a plan through the web's own action. Left out, addonIds keeps the plan's add-ons. A code garages have used can't change (422 on code). ${area("plans", true)}`,
+      operationId: "consoleUpdatePlan",
+      security: SECURITY.console,
+      parameters: [pathId("id", "Plan id (UUID). A malformed id answers 404.")],
+      requestBody: jsonBody(PlanBody),
+      responses: { "200": savedId("Saved."), ...writeErrors },
+    },
+    delete: {
+      tags: [TAG.plans],
+      summary: "Delete a plan",
+      description: `A plan garages are on is refused (409); one they used before is archived instead, so their past subscriptions still show it. ${area("plans", true)}`,
+      operationId: "consoleDeletePlan",
+      security: SECURITY.console,
+      parameters: [pathId("id", "Plan id (UUID). A malformed id answers 404.")],
+      responses: { "200": actionOk("Deleted or archived."), ...writeErrors },
+    },
+  },
+  "/api/console/v1/plans/addons": {
+    post: {
+      tags: [TAG.plans],
+      summary: "Add an add-on",
+      description: `Add an add-on through the web's own action. ${area("plans", true)}`,
+      operationId: "consoleCreateAddon",
+      security: SECURITY.console,
+      requestBody: jsonBody(AddonBody),
+      responses: { "201": savedId("Created."), ...writeErrors },
+    },
+  },
+  "/api/console/v1/plans/addons/{id}": {
+    put: {
+      tags: [TAG.plans],
+      summary: "Edit an add-on",
+      description: `Edit an add-on. A code garages have bought can't change. ${area("plans", true)}`,
+      operationId: "consoleUpdateAddon",
+      security: SECURITY.console,
+      parameters: [pathId("id", "Add-on id (UUID). A malformed id answers 404.")],
+      requestBody: jsonBody(AddonBody),
+      responses: { "200": savedId("Saved."), ...writeErrors },
+    },
+    delete: {
+      tags: [TAG.plans],
+      summary: "Delete an add-on",
+      description: `One garages have bought is refused (409): mark it inactive instead. ${area("plans", true)}`,
+      operationId: "consoleDeleteAddon",
+      security: SECURITY.console,
+      parameters: [pathId("id", "Add-on id (UUID). A malformed id answers 404.")],
+      responses: { "200": actionOk("Deleted."), ...writeErrors },
     },
   },
   "/api/console/v1/plans/subscriptions/search": {

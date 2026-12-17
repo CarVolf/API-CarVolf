@@ -5797,7 +5797,7 @@
           "Console · Plans"
         ],
         "summary": "Plans, add-ons and totals",
-        "description": "The plans and add-ons garages can be on, with live usage, and the subscription totals, as the web's Plans pages show them. Prices in paise; a null price means \"contact sales\" and a null limit means unlimited. Read only. Requires the `plans` console area.",
+        "description": "The plans and add-ons garages can be on, with live usage, and the subscription totals, as the web's Plans pages show them. Prices in paise; a null price means \"contact sales\" and a null limit means unlimited. Each plan also carries what the edit form needs: display order, the add-ons it offers, and whether garages have used it (then its code is locked). Requires the `plans` console area.",
         "operationId": "consoleListPlans",
         "security": [
           {
@@ -5838,10 +5838,13 @@
                               "maxStaff",
                               "maxVehiclesPerMonth",
                               "trialDays",
+                              "sortOrder",
                               "isPopular",
                               "isPublic",
                               "isActive",
-                              "liveGarages"
+                              "liveGarages",
+                              "everUsed",
+                              "addonIds"
                             ],
                             "properties": {
                               "id": {
@@ -5894,6 +5897,10 @@
                               "trialDays": {
                                 "type": "integer"
                               },
+                              "sortOrder": {
+                                "type": "integer",
+                                "description": "Display order."
+                              },
                               "isPopular": {
                                 "type": "boolean"
                               },
@@ -5906,6 +5913,17 @@
                               "liveGarages": {
                                 "type": "integer",
                                 "description": "Garages with a live subscription on this plan."
+                              },
+                              "everUsed": {
+                                "type": "boolean",
+                                "description": "Garages have been on this plan; its code can no longer change."
+                              },
+                              "addonIds": {
+                                "type": "array",
+                                "items": {
+                                  "$ref": "#/components/schemas/Uuid"
+                                },
+                                "description": "Add-ons garages on this plan can buy."
                               }
                             }
                           }
@@ -5998,6 +6016,748 @@
           },
           "404": {
             "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "500": {
+            "$ref": "#/components/responses/Internal"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Console · Plans"
+        ],
+        "summary": "Create a plan",
+        "description": "Create a plan through the web's own action. Left out, addonIds gives the plan every active add-on. Choose its modules afterwards in Plan Access on the web. Requires the `plans` console area; Super Admin only.",
+        "operationId": "consoleCreatePlan",
+        "security": [
+          {
+            "consoleBearer": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "code",
+                  "name",
+                  "priceMonthly",
+                  "priceYearly",
+                  "maxBranches",
+                  "maxStaff",
+                  "maxVehiclesPerMonth",
+                  "trialDays",
+                  "sortOrder",
+                  "isPopular",
+                  "isPublic",
+                  "isActive"
+                ],
+                "properties": {
+                  "code": {
+                    "type": "string",
+                    "pattern": "^[a-z][a-z0-9_]{1,31}$",
+                    "description": "2–32 lowercase letters, digits or _, starting with a letter. Locked once garages have used the plan."
+                  },
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 60
+                  },
+                  "description": {
+                    "type": "string",
+                    "maxLength": 300,
+                    "description": "\"\" for none."
+                  },
+                  "priceMonthly": {
+                    "type": "string",
+                    "description": "Monthly price in rupees; \"\" means contact sales.",
+                    "examples": [
+                      "2999",
+                      "2999.50",
+                      ""
+                    ]
+                  },
+                  "priceYearly": {
+                    "type": "string",
+                    "description": "Per-month price when billed yearly, in rupees; \"\" means contact sales.",
+                    "examples": [
+                      "2999",
+                      "2999.50",
+                      ""
+                    ]
+                  },
+                  "maxBranches": {
+                    "type": "string",
+                    "description": "Branch limit (up to 1000). Whole number from 1 as text; \"\" for unlimited."
+                  },
+                  "maxStaff": {
+                    "type": "string",
+                    "description": "Staff limit (up to 100000). Whole number from 1 as text; \"\" for unlimited."
+                  },
+                  "maxVehiclesPerMonth": {
+                    "type": "string",
+                    "description": "Vehicles per month (up to 10000000). Whole number from 1 as text; \"\" for unlimited."
+                  },
+                  "trialDays": {
+                    "type": "string",
+                    "pattern": "^\\d+$",
+                    "description": "0 to 90, as text."
+                  },
+                  "sortOrder": {
+                    "type": "string",
+                    "pattern": "^\\d+$",
+                    "description": "Display order, 0 to 99, as text."
+                  },
+                  "isPopular": {
+                    "type": "boolean"
+                  },
+                  "isPublic": {
+                    "type": "boolean"
+                  },
+                  "isActive": {
+                    "type": "boolean"
+                  },
+                  "addonIds": {
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/components/schemas/Uuid"
+                    },
+                    "maxItems": 200,
+                    "description": "Add-ons garages on this plan can buy."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "required": [
+                        "id"
+                      ],
+                      "properties": {
+                        "id": {
+                          "$ref": "#/components/schemas/Uuid"
+                        }
+                      }
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "A confirmation to show, when the action has one."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/InvalidRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Rejected"
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationFailed"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "500": {
+            "$ref": "#/components/responses/Internal"
+          }
+        }
+      }
+    },
+    "/api/console/v1/plans/{id}": {
+      "put": {
+        "tags": [
+          "Console · Plans"
+        ],
+        "summary": "Edit a plan",
+        "description": "Edit a plan through the web's own action. Left out, addonIds keeps the plan's add-ons. A code garages have used can't change (422 on code). Requires the `plans` console area; Super Admin only.",
+        "operationId": "consoleUpdatePlan",
+        "security": [
+          {
+            "consoleBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Plan id (UUID). A malformed id answers 404.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "code",
+                  "name",
+                  "priceMonthly",
+                  "priceYearly",
+                  "maxBranches",
+                  "maxStaff",
+                  "maxVehiclesPerMonth",
+                  "trialDays",
+                  "sortOrder",
+                  "isPopular",
+                  "isPublic",
+                  "isActive"
+                ],
+                "properties": {
+                  "code": {
+                    "type": "string",
+                    "pattern": "^[a-z][a-z0-9_]{1,31}$",
+                    "description": "2–32 lowercase letters, digits or _, starting with a letter. Locked once garages have used the plan."
+                  },
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 60
+                  },
+                  "description": {
+                    "type": "string",
+                    "maxLength": 300,
+                    "description": "\"\" for none."
+                  },
+                  "priceMonthly": {
+                    "type": "string",
+                    "description": "Monthly price in rupees; \"\" means contact sales.",
+                    "examples": [
+                      "2999",
+                      "2999.50",
+                      ""
+                    ]
+                  },
+                  "priceYearly": {
+                    "type": "string",
+                    "description": "Per-month price when billed yearly, in rupees; \"\" means contact sales.",
+                    "examples": [
+                      "2999",
+                      "2999.50",
+                      ""
+                    ]
+                  },
+                  "maxBranches": {
+                    "type": "string",
+                    "description": "Branch limit (up to 1000). Whole number from 1 as text; \"\" for unlimited."
+                  },
+                  "maxStaff": {
+                    "type": "string",
+                    "description": "Staff limit (up to 100000). Whole number from 1 as text; \"\" for unlimited."
+                  },
+                  "maxVehiclesPerMonth": {
+                    "type": "string",
+                    "description": "Vehicles per month (up to 10000000). Whole number from 1 as text; \"\" for unlimited."
+                  },
+                  "trialDays": {
+                    "type": "string",
+                    "pattern": "^\\d+$",
+                    "description": "0 to 90, as text."
+                  },
+                  "sortOrder": {
+                    "type": "string",
+                    "pattern": "^\\d+$",
+                    "description": "Display order, 0 to 99, as text."
+                  },
+                  "isPopular": {
+                    "type": "boolean"
+                  },
+                  "isPublic": {
+                    "type": "boolean"
+                  },
+                  "isActive": {
+                    "type": "boolean"
+                  },
+                  "addonIds": {
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/components/schemas/Uuid"
+                    },
+                    "maxItems": 200,
+                    "description": "Add-ons garages on this plan can buy."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Saved.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "required": [
+                        "id"
+                      ],
+                      "properties": {
+                        "id": {
+                          "$ref": "#/components/schemas/Uuid"
+                        }
+                      }
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "A confirmation to show, when the action has one."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/InvalidRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Rejected"
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationFailed"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "500": {
+            "$ref": "#/components/responses/Internal"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Console · Plans"
+        ],
+        "summary": "Delete a plan",
+        "description": "A plan garages are on is refused (409); one they used before is archived instead, so their past subscriptions still show it. Requires the `plans` console area; Super Admin only.",
+        "operationId": "consoleDeletePlan",
+        "security": [
+          {
+            "consoleBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Plan id (UUID). A malformed id answers 404.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Deleted or archived.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "null"
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "A confirmation to show, when the action has one."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/InvalidRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Rejected"
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationFailed"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "500": {
+            "$ref": "#/components/responses/Internal"
+          }
+        }
+      }
+    },
+    "/api/console/v1/plans/addons": {
+      "post": {
+        "tags": [
+          "Console · Plans"
+        ],
+        "summary": "Add an add-on",
+        "description": "Add an add-on through the web's own action. Requires the `plans` console area; Super Admin only.",
+        "operationId": "consoleCreateAddon",
+        "security": [
+          {
+            "consoleBearer": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "code",
+                  "name",
+                  "unit",
+                  "price",
+                  "isActive"
+                ],
+                "properties": {
+                  "code": {
+                    "type": "string",
+                    "pattern": "^[a-z][a-z0-9_]{1,31}$",
+                    "description": "Locked once garages have bought it."
+                  },
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80
+                  },
+                  "unit": {
+                    "type": "string",
+                    "enum": [
+                      "month",
+                      "user",
+                      "branch",
+                      "booking",
+                      "credit_pack",
+                      "gb"
+                    ]
+                  },
+                  "price": {
+                    "type": "string",
+                    "description": "Price in rupees as text, e.g. \"499\"."
+                  },
+                  "isActive": {
+                    "type": "boolean"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "required": [
+                        "id"
+                      ],
+                      "properties": {
+                        "id": {
+                          "$ref": "#/components/schemas/Uuid"
+                        }
+                      }
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "A confirmation to show, when the action has one."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/InvalidRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Rejected"
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationFailed"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "500": {
+            "$ref": "#/components/responses/Internal"
+          }
+        }
+      }
+    },
+    "/api/console/v1/plans/addons/{id}": {
+      "put": {
+        "tags": [
+          "Console · Plans"
+        ],
+        "summary": "Edit an add-on",
+        "description": "Edit an add-on. A code garages have bought can't change. Requires the `plans` console area; Super Admin only.",
+        "operationId": "consoleUpdateAddon",
+        "security": [
+          {
+            "consoleBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Add-on id (UUID). A malformed id answers 404.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "code",
+                  "name",
+                  "unit",
+                  "price",
+                  "isActive"
+                ],
+                "properties": {
+                  "code": {
+                    "type": "string",
+                    "pattern": "^[a-z][a-z0-9_]{1,31}$",
+                    "description": "Locked once garages have bought it."
+                  },
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80
+                  },
+                  "unit": {
+                    "type": "string",
+                    "enum": [
+                      "month",
+                      "user",
+                      "branch",
+                      "booking",
+                      "credit_pack",
+                      "gb"
+                    ]
+                  },
+                  "price": {
+                    "type": "string",
+                    "description": "Price in rupees as text, e.g. \"499\"."
+                  },
+                  "isActive": {
+                    "type": "boolean"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Saved.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "required": [
+                        "id"
+                      ],
+                      "properties": {
+                        "id": {
+                          "$ref": "#/components/schemas/Uuid"
+                        }
+                      }
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "A confirmation to show, when the action has one."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/InvalidRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Rejected"
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationFailed"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "500": {
+            "$ref": "#/components/responses/Internal"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Console · Plans"
+        ],
+        "summary": "Delete an add-on",
+        "description": "One garages have bought is refused (409): mark it inactive instead. Requires the `plans` console area; Super Admin only.",
+        "operationId": "consoleDeleteAddon",
+        "security": [
+          {
+            "consoleBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Add-on id (UUID). A malformed id answers 404.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Deleted.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "null"
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "A confirmation to show, when the action has one."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/InvalidRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Rejected"
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationFailed"
           },
           "429": {
             "$ref": "#/components/responses/RateLimited"
