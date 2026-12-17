@@ -94,7 +94,7 @@ export function VehicleProfileActions({
         </Button>
       )}
       {can.createJob && (
-        <Button asChild><Link href={`/check-in?vehicle=${vehicleId}`}><ClipboardPlus />Create Job Card</Link></Button>
+        <Button asChild><Link href={`/job-sheets/new?vehicle=${vehicleId}`}><ClipboardPlus />Create Job Card</Link></Button>
       )}
 
       <Presence open={editOpen}>{(o) => <EditVehicleSheet open={o} onOpenChange={setEditOpen} master={master} vehicleId={vehicleId} defaults={defaults} />}</Presence>

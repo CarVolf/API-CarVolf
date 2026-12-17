@@ -84,7 +84,7 @@ export default async function VehicleProfilePage({ params, searchParams }: PageP
               can={{
                 edit: can(ctx.access, "vehicles", "edit"),
                 archive: can(ctx.access, "vehicles", "delete"),
-                createJob: can(ctx.access, "check_in", "create"),
+                createJob: can(ctx.access, "job_sheets", "create"),
                 createCustomer: can(ctx.access, "customers", "create"),
               }}
               defaults={{
