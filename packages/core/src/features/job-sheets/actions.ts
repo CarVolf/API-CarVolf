@@ -208,7 +208,6 @@ export async function createServiceOrder(input: CreateServiceOrderInput): Promis
         source: v.source,
         complaint: v.complaint,
         odometerIn: v.odometerIn,
-        fuelIn: v.fuelIn ?? null,
         advisorStaffId: v.advisorStaffId ?? null,
         allowSecondOpenJob: v.allowSecondOpenJob,
       });

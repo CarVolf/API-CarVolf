@@ -9174,14 +9174,8 @@
                   },
                   "fuelIn": {
                     "type": "string",
-                    "enum": [
-                      "",
-                      "empty",
-                      "quarter",
-                      "half",
-                      "three_quarter",
-                      "full"
-                    ]
+                    "deprecated": true,
+                    "description": "Ignored: fuel level is no longer recorded. Accepted so older app builds keep working."
                   },
                   "source": {
                     "type": "string",
@@ -9633,7 +9627,9 @@
                                 "three_quarter",
                                 "full",
                                 null
-                              ]
+                              ],
+                              "deprecated": true,
+                              "description": "Fuel level is no longer recorded; older job cards may still carry one."
                             },
                             "checkedInAt": {
                               "anyOf": [
@@ -11709,7 +11705,7 @@
           }
         ],
         "summary": "Create Job Card options",
-        "description": "What Create Job Card offers: visit sources, fuel levels and the garage's active staff for advisor and engineer, with the signed-in person as the default advisor. Needs job_sheets/create.",
+        "description": "What Create Job Card offers: visit sources and the garage's active staff for advisor and engineer, with the signed-in person as the default advisor. fuelLevels stays in the answer for older app builds only. Needs job_sheets/create.",
         "operationId": "mobileGetJobCardOptions",
         "responses": {
           "200": {
@@ -11778,7 +11774,9 @@
                                 "type": "string"
                               }
                             }
-                          }
+                          },
+                          "deprecated": true,
+                          "description": "For older app builds only: fuel level is no longer recorded."
                         },
                         "staff": {
                           "type": "array",

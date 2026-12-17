@@ -191,7 +191,7 @@ const jobCardDetail = obj({
     jobNumber: str,
     complaint: strOrNull,
     odometerIn: intOrNull,
-    fuelIn: { type: ["string", "null"], enum: ["empty", "quarter", "half", "three_quarter", "full", null] },
+    fuelIn: { type: ["string", "null"], enum: ["empty", "quarter", "half", "three_quarter", "full", null], deprecated: true, description: "Fuel level is no longer recorded; older job cards may still carry one." },
     checkedInAt: dateTimeOrNull,
     advisor: strOrNull,
   }),
@@ -609,7 +609,7 @@ export const mobilePaths: Paths = {
           {
             vehicleId: { type: "string", format: "uuid" },
             odometerIn: { type: "string", description: 'Odometer in km, digits only (commas and spaces are stripped), e.g. "45210".' },
-            fuelIn: { type: "string", enum: ["", "empty", "quarter", "half", "three_quarter", "full"] },
+            fuelIn: { type: "string", deprecated: true, description: "Ignored: fuel level is no longer recorded. Accepted so older app builds keep working." },
             source: { type: "string", enum: ["walk_in", "appointment", "pick_up", "tow_in"], default: "walk_in" },
             complaint: { type: "string", maxLength: 1000, description: "Work requested; one point per line." },
             advisorStaffId: { type: "string", description: 'Staff id (UUID) or "".' },
@@ -789,13 +789,13 @@ export const mobilePaths: Paths = {
   "/api/v1/options/job-card": {
     get: op("Options", {
       summary: "Create Job Card options",
-      description: "What Create Job Card offers: visit sources, fuel levels and the garage's active staff for advisor and engineer, with the signed-in person as the default advisor. Needs job_sheets/create.",
+      description: "What Create Job Card offers: visit sources and the garage's active staff for advisor and engineer, with the signed-in person as the default advisor. fuelLevels stays in the answer for older app builds only. Needs job_sheets/create.",
       operationId: "mobileGetJobCardOptions",
       responses: {
         "200": envelope(
           obj({
             sources: arr(obj({ key: { type: "string", enum: ["walk_in", "appointment", "pick_up", "tow_in"] }, label: str })),
-            fuelLevels: arr(obj({ key: { type: "string", enum: ["empty", "quarter", "half", "three_quarter", "full"] }, label: str })),
+            fuelLevels: { ...arr(obj({ key: { type: "string", enum: ["empty", "quarter", "half", "three_quarter", "full"] }, label: str })), deprecated: true, description: "For older app builds only: fuel level is no longer recorded." },
             staff: arr(obj({ id: uuid, name: str })),
             defaultAdvisorId: { anyOf: [uuid, nul] },
           }),

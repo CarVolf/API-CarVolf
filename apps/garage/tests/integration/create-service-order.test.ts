@@ -49,7 +49,6 @@ describe.skipIf(!url)("create job card (integration)", () => {
   const base = (vehicleId: string): CreateServiceOrderInput => ({
     vehicleId,
     odometerIn: "45,210",
-    fuelIn: "half",
     source: "walk_in",
     complaint: "Periodic service. Front brakes squeal.",
     advisorStaffId: "",
@@ -150,7 +149,7 @@ describe.skipIf(!url)("create job card (integration)", () => {
     expect(wo!.instructions).toContain("Keep the old brake pads.");
     expect(wo!.expectedDeliveryAt).not.toBeNull();
     const [j] = await db.select().from(schema.job).where(eq(schema.job.id, wo!.jobId));
-    expect(j).toMatchObject({ stage: "in_service", odometerIn: 45_210, fuelIn: "half" });
+    expect(j).toMatchObject({ stage: "in_service", odometerIn: 45_210, fuelIn: null });
     // Job cards have their own JC series; the Job ID stays the garage code + number.
     expect(wo!.number).toMatch(/^JC-\d{4}$/);
     expect(j!.jobNumber).toMatch(/_\d{4}$/);

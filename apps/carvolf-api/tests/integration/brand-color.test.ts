@@ -5,22 +5,23 @@ import { Pool } from "pg";
 import * as schema from "@bms-carvolf/database/schema";
 
 /*
- * Brand colour: the owner's action (Garage Profile E plus an `active` subscription, enforced on the
- * server), the database check, and GET /api/v1/me → garage.brandColor. The session and the API
+ * Brand colour: the Super Admin console action (Super Admin plus an `active` subscription, enforced on
+ * the server), the database check, and GET /api/v1/me → garage.brandColor. The session and the API
  * wrapper are faked; the action, the store and the route body run against the database.
  */
 const url = process.env.TEST_DATABASE_URL;
 
-const auth = vi.hoisted(() => ({ ctx: null as null | Record<string, unknown>, asked: [] as [string, string][] }));
+const auth = vi.hoisted(() => ({ ctx: null as null | Record<string, unknown>, platform: null as null | { role: "super_admin" | "admin"; areas: string[] } }));
 vi.mock("@bms-carvolf/core/server/auth/session", () => {
   class ForbiddenError extends Error {}
   return {
     ForbiddenError,
-    assertCan: async (module: string, right: string) => {
-      auth.asked.push([module, right]);
-      const perms = (auth.ctx?.access as { permissions: Record<string, string[]> }).permissions;
-      if (!perms[module]?.includes(right)) throw new ForbiddenError("You don't have access to do that.");
-      return auth.ctx;
+    assertPlatform: async (area: string, opts: { superAdmin?: boolean } = {}) => {
+      const p = auth.platform;
+      if (!p || !p.areas.includes(area)) throw new ForbiddenError("You don't have access to do that.");
+      if (opts.superAdmin && p.role !== "super_admin") throw new ForbiddenError("Only a Super Admin can do that.");
+      // The same login as the garage context, standing in for a CarVolf staff user.
+      return { user: auth.ctx?.user, platform: p };
     },
   };
 });
@@ -39,15 +40,20 @@ describe.skipIf(!url)("garage brand colour (integration)", () => {
   let planId = "";
   let subId = "";
 
-  const ctxFor = (rights: string[]) => ({
+  const ctx = () => ({
     user: { id: userId, name: "Imran Shaikh", email: `${userId}@example.test` },
     memberships: [],
     garage: { id: garageId, name: "Brand Test Garage", code: `BR${stamp}`, status: "active" },
     branch: null,
     branches: [],
     staff: { id: "00000000-0000-7000-8000-000000000001", name: "Imran Shaikh", roleKey: "garage_admin", roleName: "Garage Admin" },
-    access: { modules: ["garage_profile"], permissions: { garage_profile: rights } },
+    access: { modules: ["garage_profile"], permissions: { garage_profile: ["view", "edit"] } },
   });
+  const superAdmin = { role: "super_admin" as const, areas: ["garages"] };
+  async function setColor(brandColor: string | null, id = garageId) {
+    const { setGarageBrandColor } = await import("@bms-carvolf/core/features/platform/garages/brand-color-actions");
+    return setGarageBrandColor(id, { brandColor });
+  }
   const setStatus = (status: "trialing" | "active" | "past_due" | "cancelled" | "expired") =>
     db.update(schema.garageSubscription).set({ status }).where(eq(schema.garageSubscription.id, subId));
   const saved = async () => (await db.select({ c: schema.garage.brandColor }).from(schema.garage).where(eq(schema.garage.id, garageId)))[0]!.c;
@@ -72,8 +78,8 @@ describe.skipIf(!url)("garage brand colour (integration)", () => {
   });
 
   beforeEach(() => {
-    auth.ctx = ctxFor(["view", "edit"]);
-    auth.asked = [];
+    auth.ctx = ctx();
+    auth.platform = superAdmin;
   });
 
   afterAll(async () => {
@@ -89,37 +95,48 @@ describe.skipIf(!url)("garage brand colour (integration)", () => {
 
   it.each(["trialing", "past_due", "cancelled", "expired"] as const)("refuses to set a colour on a %s subscription", async (status) => {
     await setStatus(status);
-    const { updateBrandColor } = await import("@bms-carvolf/core/features/garage-profile/actions");
-    const r = await updateBrandColor({ brandColor: "#E11D48" });
+    const r = await setColor("#E11D48");
     expect(r.ok).toBe(false);
     if (!r.ok) expect(r.fieldErrors?.brandColor?.[0]).toMatch(/active subscription/);
     expect(await saved()).toBeNull();
   });
 
-  it("needs Garage Profile edit rights", async () => {
+  it("is refused to a console Admin who isn't a Super Admin", async () => {
     await setStatus("active");
-    auth.ctx = ctxFor(["view"]);
-    const { updateBrandColor } = await import("@bms-carvolf/core/features/garage-profile/actions");
-    expect((await updateBrandColor({ brandColor: "#E11D48" })).ok).toBe(false);
-    expect(auth.asked).toEqual([["garage_profile", "edit"]]);
+    auth.platform = { role: "admin", areas: ["garages"] };
+    const r = await setColor("#E11D48");
+    expect(r).toMatchObject({ ok: false, message: "Only a Super Admin can do that." });
+    expect(await saved()).toBeNull();
+  });
+
+  it("is refused to garage staff, who have no console access", async () => {
+    await setStatus("active");
+    auth.platform = null;
+    expect((await setColor("#E11D48")).ok).toBe(false);
     expect(await saved()).toBeNull();
   });
 
   it("rejects a malformed colour", async () => {
     await setStatus("active");
-    const { updateBrandColor } = await import("@bms-carvolf/core/features/garage-profile/actions");
-    const r = await updateBrandColor({ brandColor: "red" });
+    const r = await setColor("red");
     expect(r.ok).toBe(false);
     if (!r.ok) expect(r.fieldErrors?.brandColor).toBeDefined();
   });
 
-  it("saves the colour uppercase on an active subscription and logs it", async () => {
+  it("refuses a garage that doesn't exist, without logging anything", async () => {
+    const missing = "00000000-0000-7000-8000-00000000dead";
+    expect(await setColor(null, missing)).toMatchObject({ ok: false, message: "This garage no longer exists." });
+    expect(await setColor(null, "not-a-uuid")).toMatchObject({ ok: false });
+    expect(await db.select().from(schema.activityLog).where(eq(schema.activityLog.garageId, missing))).toEqual([]);
+  });
+
+  it("saves the colour uppercase on an active subscription and logs it in the garage's history", async () => {
     await setStatus("active");
-    const { updateBrandColor } = await import("@bms-carvolf/core/features/garage-profile/actions");
-    expect(await updateBrandColor({ brandColor: "#e11d48" })).toMatchObject({ ok: true, data: { brandColor: "#E11D48" } });
+    expect(await setColor("#e11d48")).toMatchObject({ ok: true, data: { brandColor: "#E11D48" } });
     expect(await saved()).toBe("#E11D48");
     const logs = await db.select().from(schema.activityLog).where(eq(schema.activityLog.garageId, garageId));
-    expect(logs.some((l) => l.summary === "Set brand colour to #E11D48")).toBe(true);
+    const entry = logs.find((l) => l.summary === "Set brand colour to #E11D48");
+    expect(entry).toMatchObject({ entityType: "garage", entityId: garageId });
   });
 
   it("returns garage.brandColor from /me only while the subscription is active", async () => {
@@ -135,10 +152,9 @@ describe.skipIf(!url)("garage brand colour (integration)", () => {
     expect((await me()).brandColor).toBe("#E11D48");
   });
 
-  it("lets the owner reset to default even after the subscription lapses", async () => {
+  it("lets a Super Admin reset to default even after the subscription lapses", async () => {
     await setStatus("past_due");
-    const { updateBrandColor } = await import("@bms-carvolf/core/features/garage-profile/actions");
-    expect(await updateBrandColor({ brandColor: null })).toMatchObject({ ok: true, data: { brandColor: null } });
+    expect(await setColor(null)).toMatchObject({ ok: true, data: { brandColor: null } });
     expect(await saved()).toBeNull();
     await setStatus("active");
     expect((await me()).brandColor).toBeNull();

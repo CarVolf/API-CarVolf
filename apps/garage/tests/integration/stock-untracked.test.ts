@@ -75,7 +75,7 @@ describe.skipIf(!url)("stock not counted (integration)", () => {
   });
 
   it("adds job card parts with no stock and never waits for them", async () => {
-    const j = await db.transaction((tx) => checkInVehicle(tx, ctx, { branchId, customerId, vehicleId, source: "walk_in", complaint: "Brake noise", odometerIn: 42100, fuelIn: "half" }));
+    const j = await db.transaction((tx) => checkInVehicle(tx, ctx, { branchId, customerId, vehicleId, source: "walk_in", complaint: "Brake noise", odometerIn: 42100 }));
     const wo = await db.transaction((tx) =>
       createWorkOrder(tx, ctx, {
         jobId: j.id,

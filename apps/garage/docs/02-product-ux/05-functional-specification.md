@@ -494,7 +494,7 @@ New garages start with Check-In, Inspections and QC switched **off** (Settings �
 | ID | Requirement | Right | Status |
 | --- | --- | --- | --- |
 | FR-060 | Check-In list: tabs All, Checked In, Inspection, Estimate, RWR; stat cards Awaiting Decision, Estimates Sent, Checked In Today, RWR (Today) | Check-In · V | Available |
-| FR-061 | Check in a vehicle: find it (or add it), record odometer, fuel, source, complaint and advisor; allocate the Job ID | Check-In · C | Available (PR-041) |
+| FR-061 | Check in a vehicle: find it (or add it), record odometer, source, complaint and advisor; allocate the Job ID | Check-In · C | Available (PR-041) |
 | FR-062 | Warn when the vehicle already has an open visit; open a second only after the user confirms | Check-In · C | Available (BR-049) |
 | FR-063 | Link a check-in to the vehicle's earlier RWR visit and close its follow-up as Returned | Check-In · C | Available (BR-176) |
 | FR-064 | From a checked-in visit: Send to Inspection, Send to Estimate, Return Without Repair | Check-In · E | Available |
@@ -520,7 +520,6 @@ New garages start with Check-In, Inspections and QC switched **off** (Settings �
 | --- | --- | --- | --- | --- | --- |
 | vehicleId | Find Vehicle | Vehicle | Yes | "Find the vehicle, or add a new one." | RJ-14-CB-7781 |
 | odometerIn | Odometer (km) | Integer ≤ 7 digits | Yes | "Enter the odometer reading in km." | 45,210 |
-| fuelIn | Fuel | Choice | No | Empty, ¼, ½, ¾, Full | ½ |
 | source | Source | Choice | Yes | Walk-in, Appointment, Pick-Up, Tow-In | Walk-in |
 | complaint | Complaint | Text ≤ 1000 | Yes | "Enter the customer's complaint." / "Keep the complaint under 1000 characters." | Brake noise from front left; AC not cooling |
 | advisorStaffId | Service Advisor | Staff | No | Active staff | Priya Meena |

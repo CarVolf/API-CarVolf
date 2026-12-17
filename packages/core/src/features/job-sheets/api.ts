@@ -67,6 +67,7 @@ export function jobCardDetail(d: JobSheetDetail, ctx: GarageContext) {
       jobNumber: d.job.jobNumber,
       complaint: d.job.complaint,
       odometerIn: d.job.odometerIn,
+      /** Kept for older app builds; no longer recorded, so null on new visits. */
       fuelIn: d.job.fuelIn,
       checkedInAt: iso(d.job.checkedInAt),
       advisor: d.job.advisor?.name ?? null,

@@ -1,9 +1,12 @@
 import { z } from "zod";
-import { FUEL_LEVELS, JOB_SOURCES, RWR_REASONS } from "../../config/checklists";
+import { JOB_SOURCES, RWR_REASONS } from "../../config/checklists";
 
-/** One schema for the New Check-In sheet (client) and the check-in action (server). */
+/**
+ * One schema for the New Check-In sheet (client) and the check-in action (server).
+ * Fuel level is no longer recorded: older app builds may still send `fuelIn`; zod drops the
+ * unknown key, so it is accepted and ignored.
+ */
 
-export const FUEL_KEYS = Object.keys(FUEL_LEVELS) as [keyof typeof FUEL_LEVELS, ...(keyof typeof FUEL_LEVELS)[]];
 export const SOURCE_KEYS = Object.keys(JOB_SOURCES) as [keyof typeof JOB_SOURCES, ...(keyof typeof JOB_SOURCES)[]];
 export const RWR_KEYS = Object.keys(RWR_REASONS) as [keyof typeof RWR_REASONS, ...(keyof typeof RWR_REASONS)[]];
 
@@ -16,7 +19,6 @@ export const checkInSchema = z.object({
     .trim()
     .transform((v) => v.replace(/[,\s]/g, ""))
     .pipe(z.string().regex(/^\d{1,7}$/, "Enter the odometer reading in km.").transform(Number)),
-  fuelIn: z.enum(FUEL_KEYS).optional().or(z.literal("").transform(() => undefined)),
   source: z.enum(SOURCE_KEYS),
   complaint: z.string().trim().min(1, "Enter the customer's complaint.").max(1000, "Keep the complaint under 1000 characters."),
   advisorStaffId: optionalUuid,

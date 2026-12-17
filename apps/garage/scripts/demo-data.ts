@@ -368,7 +368,6 @@ async function main() {
     label: string;
     veh: VehicleSpec;
     odometer: number;
-    fuel: "empty" | "quarter" | "half" | "three_quarter" | "full";
     jobId?: string;
     jobNumber?: string;
     estimateId?: string;
@@ -389,10 +388,10 @@ async function main() {
     return id;
   };
 
-  function visit(label: string, vehKey: string, odometer: number, fuel: Visit["fuel"] = "half"): Visit {
+  function visit(label: string, vehKey: string, odometer: number): Visit {
     const veh = VEHICLES.find((x) => x.key === vehKey);
     if (!veh) throw new Error(`Unknown vehicle ${vehKey}`);
-    const v: Visit = { label, veh, odometer, fuel };
+    const v: Visit = { label, veh, odometer };
     visits.push(v);
     return v;
   }
@@ -407,7 +406,6 @@ async function main() {
         source,
         complaint,
         odometerIn: v.odometer,
-        fuelIn: v.fuel,
         advisorStaffId: advisor.staffId,
       });
       v.jobId = r.id;
@@ -776,7 +774,7 @@ async function main() {
     method: "upi",
     reference: "UPI 418230977215",
   });
-  finishedVisit(visit("H2", "V2", 18_450, "three_quarter"), {
+  finishedVisit(visit("H2", "V2", 18_450), {
     d: 163,
     bay: "Lift 1",
     complaint: "Squealing noise from the front brakes",
@@ -791,7 +789,7 @@ async function main() {
     lines: [svcLine("AC Cooling Diagnosis"), svcLine("AC Service & Gas Refill"), svcLine("Cabin AC Filter Replacement"), partLine("CF-NX-220", "1")],
     method: "cash",
   });
-  finishedVisit(visit("H4", "V24", 41_200, "three_quarter"), {
+  finishedVisit(visit("H4", "V24", 41_200), {
     d: 138,
     bay: "Lift 2",
     complaint: "Periodic service and wheel alignment before a Mumbai trip",
@@ -809,7 +807,7 @@ async function main() {
     method: "upi",
     reference: "UPI 502911874630",
   });
-  finishedVisit(visit("H6", "V4", 22_800, "three_quarter"), {
+  finishedVisit(visit("H6", "V4", 22_800), {
     d: 113,
     bay: "Lift 2",
     complaint: "Periodic service; fan belt squeals on cold start",
@@ -857,7 +855,7 @@ async function main() {
 
   // H10: inspection-led, battery and headlight.
   {
-    const v = visit("H10", "V6", 31_890, "quarter");
+    const v = visit("H10", "V6", 31_890);
     const d = 72;
     checkIn(v, at(d, "09:30"), "Car struggles to start in the morning; left headlight dim");
     startInspection(v, at(d, "09:40"), "diagnostics", "high");
@@ -877,7 +875,7 @@ async function main() {
   }
 
   // H9: fleet bill on credit, part-paid, now 40+ days overdue.
-  finishedVisit(visit("H9", "V20", 48_600, "half"), {
+  finishedVisit(visit("H9", "V20", 48_600), {
     d: 56,
     duration: 1,
     bay: "Lift 1",
@@ -956,7 +954,7 @@ async function main() {
     method: "cash",
     recommendation: { text: "Rear brake shoes at 40%; check at the next service", priority: "medium", dueKm: 50_000 },
   });
-  finishedVisit(visit("H14", "V21", 86_400, "three_quarter"), {
+  finishedVisit(visit("H14", "V21", 86_400), {
     d: 5,
     bay: "Lift 2",
     complaint: "Fleet periodic service; battery warning on the dashboard",
@@ -1010,7 +1008,7 @@ async function main() {
   // =====================================================================================
   // Checked in, awaiting a decision.
   {
-    const v = visit("O1", "V25", 8_420, "quarter");
+    const v = visit("O1", "V25", 8_420);
     checkIn(v, ago(95), "Check engine light on; pickup feels low on the highway");
   }
   {
@@ -1037,7 +1035,7 @@ async function main() {
     );
   }
   {
-    const v = visit("O4", "V23", 33_905, "three_quarter");
+    const v = visit("O4", "V23", 33_905);
     checkIn(v, ago(150), "Front bumper and left headlamp damaged in a minor collision; insurance claim", "tow_in");
     startInspection(v, ago(120), "insurance_survey", "high");
   }
@@ -1054,7 +1052,7 @@ async function main() {
   }
   // In service: in progress, awaiting parts (PO raised), paused.
   {
-    const v = visit("O7", "V11", 81_250, "three_quarter");
+    const v = visit("O7", "V11", 81_250);
     checkIn(v, at(1, "09:50"), "80,000 km service; clutch slipping on inclines", "appointment");
     estimate(v, at(1, "10:30"), [svcLine("Clutch Repair & Replacement"), labour("Periodic Service (80,000 km)", 1800, 150), partLine("EO-5W30-4L", "2"), partLine("GO-75W90-1L", "2"), svcLine("Engine Bay Cleaning")]);
     approve(v, at(1, "12:10"));
@@ -1081,7 +1079,7 @@ async function main() {
     });
   }
   {
-    const v = visit("O9", "V5", 14_380, "full");
+    const v = visit("O9", "V5", 14_380);
     checkIn(v, at(1, "15:00"), "Driver-side power window stuck; central locking works intermittently");
     estimate(v, at(1, "15:30"), [svcLine("Power Window Repair"), svcLine("Central Locking Repair"), svcLine("Wiring & Fuse Repair"), partLine("FUSE-KIT", "1")]);
     approve(v, at(1, "16:30"));
@@ -1102,7 +1100,7 @@ async function main() {
     completeWork(v, ago(90));
   }
   {
-    const v = visit("O11", "V22", 10_220, "half");
+    const v = visit("O11", "V22", 10_220);
     checkIn(v, at(1, "10:20"), "10,000 km fleet service", "pick_up");
     estimate(v, at(1, "10:50"), [labour("Periodic Service (10,000 km)", 1100, 90), partLine("OF-K11", "1"), partLine("EO-10W30-1L", "3.5"), svcLine("Premium Foam Wash")]);
     approve(v, at(1, "11:40"));
@@ -1123,7 +1121,7 @@ async function main() {
     issue(v, ago(180));
   }
   {
-    const v = visit("O13", "V19", 92_870, "half");
+    const v = visit("O13", "V19", 92_870);
     checkIn(v, at(1, "09:15"), "Fleet periodic service at 92,000 km", "pick_up");
     estimate(v, at(1, "09:45"), [labour("Periodic Service (diesel)", 1800, 120), partLine("EO-5W30-4L", "2"), partLine("CL-PRE-1L", "2"), svcLine("Engine Bay Cleaning")]);
     approve(v, at(1, "10:30"));

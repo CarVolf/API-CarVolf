@@ -10,7 +10,6 @@ import { FormSelect } from "@/components/forms/fields";
 import { Button } from "@bms-carvolf/ui/button";
 import { Input } from "@bms-carvolf/ui/input";
 import { Textarea } from "@bms-carvolf/ui/textarea";
-import { FUEL_LEVELS } from "@bms-carvolf/core/config/checklists";
 import type { ActionResult } from "@bms-carvolf/core/lib/action";
 import { formatKm } from "@bms-carvolf/utils/format";
 import { issueGatePassAction } from "@bms-carvolf/core/features/delivery/actions";
@@ -61,7 +60,6 @@ export type CurrentPass = {
   idProofType: keyof typeof ID_PROOF_LABELS | null;
   idProofLast4: string | null;
   odometerOut: number | null;
-  fuelOut: keyof typeof FUEL_LEVELS | null;
   remarks: string | null;
   otpExpiresAt: Date;
   otpAttempts: number;
