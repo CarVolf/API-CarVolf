@@ -520,7 +520,7 @@ export function CustomerVehicleForm({ master, locations, initialCustomer = null,
                     })}
                     className="font-mono uppercase placeholder:normal-case placeholder:font-sans"
                     autoComplete="off"
-                    placeholder="e.g. RJ14AB1234"
+                    placeholder="e.g. RJ14-UF-9666"
                   />
                 )}
               </FormField>
