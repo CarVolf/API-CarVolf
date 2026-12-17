@@ -96,10 +96,10 @@ Garages (Registered, Pending Approvals) · Plans (Catalogue, Plan Access) · Gar
 ### 3.1 Vehicles & Customers
 *`/vehicles` (Vehicles tab), `/customers` (Customers tab), `/customers/[id]`, `/vehicles/new`, `/vehicles/[id]` · `vehicles`, `customers` · front desk, advisors, owner*
 
-Vehicle first (since 17 Dec 2026): two tabs, **Vehicles** (`/vehicles`, the section's default) and **Customers** (`/customers`, its own list; before, `/customers` redirected to a single customers-with-vehicles list at `/vehicles`). A customer can own several vehicles; each vehicle has one current owner (`vehicle.customerId`, history in `vehicle_ownership`). Each person sees only the tabs their rights allow; with one, there is no tab bar.
+Vehicle first (since 17 Dec 2026). Garage roles see one list, **Vehicles** (`/vehicles`; the menu item reads "Vehicles"), and reach a customer only through a vehicle's owner link: customers exist to own vehicles. CarVolf **Super Admins** also get the **Customers** tab (`/customers`; the menu reads "Vehicles & Customers"); for anyone else `/customers` redirects to `/vehicles` and its export is refused. A customer can own several vehicles; each vehicle has one current owner (`vehicle.customerId`, history in `vehicle_ownership`).
 
 - **Vehicles tab:** one row per vehicle (registration, vehicle, year, fuel, owner, status), Export CSV (vehicles) and **Add Vehicle**; stats Total Vehicles · In Workshop · Insurance Due · PUC Due; filters fuel and status; search registration, make, model, owner or mobile. Owner columns link to the customer only with `customers` view.
-- **Customers tab** (below, as before):
+- **Customers tab** (Super Admin only; no Add button: customers are added only with a vehicle):
 - **Header:** "Vehicles & Customers" · actions: Export CSV (customers, icon button), Add Customer (secondary, for a customer with no vehicle yet, e.g. a counter sale), **Add Vehicle & Owner** (primary).
 - **Stats:** Total Customers · In Workshop · Vehicles · Multi-Vehicle.
 - **Table** (card titled "Customers", search on the right): one row per customer: expand chevron · Customer (initials, name, email or code) · Mobile · Vehicles ("2 vehicles" + the first two registrations) · Type · Lifetime Spend (right-aligned) · ⋮ menu (Open Customer, Add Vehicle). The chevron opens the row to show each vehicle as a card (make model variant; registration · year · fuel; links to the vehicle) and an Add Vehicle card that opens Add Vehicle & Owner with this owner. The rest of the row opens the customer.

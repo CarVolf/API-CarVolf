@@ -19,15 +19,16 @@ import { can } from "@bms-carvolf/authorization/access";
 import { parseListParams } from "@bms-carvolf/core/lib/list-params";
 import { requireGarage, type GarageContext } from "@bms-carvolf/core/server/auth/session";
 import { vehicleStatus } from "@bms-carvolf/core/config/status";
+import { seesCustomerList } from "@bms-carvolf/core/features/customers/visibility";
 
 export const metadata: Metadata = { title: "Vehicles & Customers" };
 
 type SP = Awaited<PageProps<"/vehicles">["searchParams"]>;
 
 /**
- * Vehicles & Customers → Vehicles (the section's first tab): every vehicle with its owner and
- * status. Customers are their own tab (/customers). People who can see customers but not
- * vehicles go there.
+ * Vehicles: every vehicle with its owner and status. CarVolf Super Admins also get the
+ * Customers tab (/customers); garage roles see vehicles only and reach a customer through the
+ * vehicle's owner link.
  */
 export default async function VehiclesPage({ searchParams }: PageProps<"/vehicles">) {
   const ctx = await requireGarage();
@@ -35,7 +36,7 @@ export default async function VehiclesPage({ searchParams }: PageProps<"/vehicle
   // The old ?new=1 link opens Add Vehicle.
   if (sp.new === "1" && can(ctx.access, "vehicles", "create")) redirect("/vehicles/new");
   if (can(ctx.access, "vehicles", "view")) return <VehicleList ctx={ctx} sp={sp} />;
-  if (can(ctx.access, "customers", "view")) redirect("/customers");
+  if (seesCustomerList(ctx)) redirect("/customers");
   redirect("/no-access?module=vehicles");
 }
 
@@ -45,10 +46,11 @@ async function VehicleList({ ctx, sp }: { ctx: GarageContext; sp: SP }) {
   const status = typeof sp.status === "string" ? sp.status : undefined;
   const [{ rows, total }, stats, master] = await Promise.all([listVehicles(params, { fuel, status }), vehicleStats(), getVehicleMaster()]);
   const canCreate = can(ctx.access, "vehicles", "create");
+  const withCustomers = seesCustomerList(ctx);
 
   return (
     <>
-      <PageHeader title="Vehicles & Customers" description="Every vehicle with its current owner and status." />
+      <PageHeader title={withCustomers ? "Vehicles & Customers" : "Vehicles"} description="Every vehicle with its current owner and status." />
       <PageTabs
         actions={
           <>
@@ -56,8 +58,8 @@ async function VehicleList({ ctx, sp }: { ctx: GarageContext; sp: SP }) {
             {canCreate && <AddVehicleButton />}
           </>
         }
-        section="records"
-        access={ctx.access}
+        // Super Admin also gets the Customers tab; garage roles see Vehicles alone (no tab bar).
+        tabs={withCustomers ? [{ href: "/vehicles", label: "Vehicles" }, { href: "/customers", label: "Customers" }] : []}
         label="Vehicles and customers"
       />
       <div className="mb-4 grid grid-cols-2 gap-4 lg:grid-cols-4">

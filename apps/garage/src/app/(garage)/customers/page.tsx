@@ -11,23 +11,25 @@ import { PageHeader } from "@/components/layout/page-header";
 import { StatCard } from "@/components/layout/stat-card";
 import { Card } from "@bms-carvolf/ui/card";
 import { OwnersTable } from "@/features/customers/owners-table";
-import { AddVehicleButton } from "@/features/vehicles/vehicle-actions-bar";
 import { CUSTOMER_SORT, customerStats, listCustomers } from "@bms-carvolf/core/features/customers/queries";
 import { CUSTOMER_TYPE_LABELS, CUSTOMER_TYPES } from "@bms-carvolf/core/features/customers/schemas";
 import { can } from "@bms-carvolf/authorization/access";
 import { parseListParams } from "@bms-carvolf/core/lib/list-params";
 import { requireModule, type GarageContext } from "@bms-carvolf/core/server/auth/session";
+import { seesCustomerList } from "@bms-carvolf/core/features/customers/visibility";
 
 export const metadata: Metadata = { title: "Customers" };
 
 type SP = Awaited<PageProps<"/customers">["searchParams"]>;
 
 /**
- * Vehicles & Customers → Customers: each customer with the vehicles they own (a customer can own
- * several; each vehicle has one current owner). Vehicles are the section's first tab (/vehicles).
+ * Vehicles & Customers → Customers, for CarVolf Super Admins only: each customer with the vehicles
+ * they own. No Add button: a customer is only ever added with a vehicle (Vehicles → Add Vehicle).
  */
 export default async function CustomersPage({ searchParams }: PageProps<"/customers">) {
   const ctx = await requireModule("customers");
+  // Garage roles reach customers only through a vehicle's owner; the list is for Super Admins.
+  if (!seesCustomerList(ctx)) redirect("/vehicles");
   return <OwnersAndVehicles ctx={ctx} sp={await searchParams} />;
 }
 
@@ -46,11 +48,12 @@ async function OwnersAndVehicles({ ctx, sp }: { ctx: GarageContext; sp: SP }) {
         actions={
           <>
             <ExportCsvButton href="/customers/export" params={sp} access={ctx.access} module="customers" iconOnly />
-            {canAddVehicle && <AddVehicleButton />}
           </>
         }
-        section="records"
-        access={ctx.access}
+        tabs={[
+          { href: "/vehicles", label: "Vehicles" },
+          { href: "/customers", label: "Customers" },
+        ]}
         label="Vehicles and customers"
       />
       <div className="mb-4 grid grid-cols-2 gap-4 lg:grid-cols-4">
