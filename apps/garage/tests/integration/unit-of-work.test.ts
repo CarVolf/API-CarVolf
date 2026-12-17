@@ -10,7 +10,7 @@ import type { Tx } from "@bms-carvolf/core/server/db/types";
 import { fromMilli, toMilli } from "@bms-carvolf/core/lib/quantity";
 
 /*
- * Unit of work on Postgres (ADR 0002 §3.1, phase 1). Two parts:
+ * Unit of work on Postgres. Two parts:
  * - the contract: deferred staged writes, ordered guards, rollback, after-commit effects, nesting;
  * - two real helpers ported to it (adjustStock, nextSequenceValue), here only, to check the design
  *   against production logic before phase 2 converts the real ones.

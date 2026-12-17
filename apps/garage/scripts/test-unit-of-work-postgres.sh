@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Runs the unit-of-work and dialect integration tests (ADR 0002 §12) on real Postgres, including
+# Runs the unit-of-work and dialect integration tests on real Postgres, including
 # the concurrency tests that PGlite can't run. Point it at a throwaway database: a Neon branch
 # (schema only, never production) or a local Postgres.
 #

@@ -3,7 +3,7 @@ import { db } from "./index";
 import { createUnitRunner } from "./unit-of-work";
 
 /**
- * The app's unit-of-work runners, on its own database (ADR 0002 §3.1). Business code calls these;
+ * The app's unit-of-work runners, on its own database. Business code calls these;
  * tests build their own with createUnitRunner(testDb). Separate from unit-of-work.ts because
  * server/db/index.ts imports that file.
  */

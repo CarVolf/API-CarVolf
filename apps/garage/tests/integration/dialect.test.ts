@@ -7,8 +7,7 @@ import { postgresDialect as d } from "@bms-carvolf/core/server/db/dialect";
 import { toMilli } from "@bms-carvolf/core/lib/quantity";
 
 /*
- * Postgres side of the dialect parity test (ADR 0002 §5). The same cases run on D1 in
- * apps/api-carvolf-edge/test/d1.test.ts; keep the two in step.
+ * The dialect helpers (packages/core/src/server/db/dialect.ts) on real Postgres.
  */
 const url = process.env.TEST_DATABASE_URL;
 

@@ -6,18 +6,15 @@ import type { Db } from "./index";
 import type { Tx } from "./types";
 
 /*
- * Unit of work (docs/architecture/adr/0002-d1-port-plan.md §3.1): read, decide, stage, commit.
+ * Unit of work: read, decide, stage, commit.
  *
  * A unit runs with its garage's lock held (or a platform key's), reads committed data through
  * `u.read`, and stages writes and guards. Nothing staged runs until the function returns; then the
  * steps run in order in one transaction, and any failing guard rolls everything back. Effects that
  * must not run on rollback (email, cache tags) go to `u.afterCommit`.
  *
- * The same contract runs on D1 (a Durable Object per garage plus one `batch()`), so staged writes
- * are deferred on Postgres too: a unit that reads its own staged write, or awaits one, fails here,
- * where the integration tests run, instead of misbehaving on D1. Commit ignores staged writes'
- * results (D1 can't see them inside a batch either): ids are app-generated, so callers already
- * know what they insert.
+ * Staged writes are deferred: a unit that reads its own staged write, or awaits one, fails. Commit
+ * ignores staged writes' results: ids are app-generated, so callers already know what they insert.
  *
  * Lock order: a unit takes at most one platform lock and then at most one garage lock
  * (`u.forGarage`), never the other way round and never two garages. Nested units, and
@@ -33,10 +30,10 @@ import type { Tx } from "./types";
 const LOCK_SPACE = { garage: 0x4356_0001, platform: 0x4356_0002 } as const;
 
 const DEFAULT_LOCK_TIMEOUT_MS = 10_000;
-/** Lock waits at or above this are logged as warnings (ADR 0002 §8 monitoring). */
+/** Lock waits at or above this are logged as warnings. */
 const SLOW_LOCK_WAIT_MS = 250;
 
-/** A unit was used in a way the D1 port can't support. Always a programming error. */
+/** A unit was used in a way its contract doesn't allow. Always a programming error. */
 export class UnitOfWorkError extends Error {
   constructor(message: string) {
     super(message);
@@ -97,7 +94,7 @@ export function assertNotInUnit(what: string) {
   const scope = active.getStore();
   if (scope) {
     throw new UnitOfWorkError(
-      `${what} inside a ${scope.kind} unit of work. Use the unit's own read, write and stage instead (ADR 0002 §3.1).`,
+      `${what} inside a ${scope.kind} unit of work. Use the unit's own read, write and stage instead.`,
     );
   }
 }
@@ -131,7 +128,7 @@ function poison<T extends object>(target: T): T {
 /**
  * `u.read` at run time, not only in its type: select, selectDistinct, query and $count work,
  * anything else throws. So a helper not converted yet, handed u.read as a tx, can't write
- * immediately on Postgres and pass tests that D1 would fail.
+ * outside the unit's staged steps.
  */
 const READ_METHODS = new Set<PropertyKey>(["select", "selectDistinct", "query", "$count"]);
 function readOnly(tx: Tx): UnitRead {
