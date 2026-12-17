@@ -8,14 +8,13 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "sonner";
 import { AlertTriangle } from "lucide-react";
 import { Button } from "@bms-carvolf/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@bms-carvolf/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@bms-carvolf/ui/card";
 import { Checkbox } from "@bms-carvolf/ui/checkbox";
 import { Input } from "@bms-carvolf/ui/input";
 import { Textarea } from "@bms-carvolf/ui/textarea";
 import { FormField } from "@/components/forms/form-field";
 import { PointsInput } from "@/components/forms/points-input";
 import { FormDatePicker, FormSelect } from "@/components/forms/fields";
-import { Stepper } from "@/components/carvolf/stepper";
 import { useUnsavedChanges } from "@/components/forms/use-unsaved-changes";
 import { SOURCE_OPTIONS, VehiclePicker, type Can } from "@/features/check-in/new-check-in";
 import { CustomerStep, OwnershipStep, ownerOf, type BroughtByDraft } from "./visit-party";
@@ -29,14 +28,13 @@ import { createServiceOrderSchema, type CreateServiceOrderInput, type Party } fr
 
 type Staff = { id: string; name: string }[];
 
-const STEPS = ["Vehicle", "Customer", "Ownership", "Job Card Details"];
 const NO_BROUGHT_BY: BroughtByDraft = { name: "", phone: "", relation: "", authorized: false };
 
 /**
- * Create Job Card on one page, vehicle first: 1. find or register the vehicle, 2. the customer
- * for this visit, 3. how they relate to it (same owner, new owner, or someone else brought it),
- * then the visit, services, parts and charges with the GST summary. Saves the Job ID and the
- * Job Card together (and an owner change, if any), then opens it.
+ * Create Job Card on one page. Vehicle and Customer: find or register the vehicle, the customer
+ * (the owner unless changed) and, only when needed, how they relate to it. Then the visit,
+ * services, parts and charges with the GST summary. Saves the Job ID and the Job Card together
+ * (and an owner change, if any), then opens it.
  */
 export function CreateServiceOrderForm({
   staff,
@@ -94,7 +92,6 @@ export function CreateServiceOrderForm({
   const errors = formState.errors;
   const unsaved = useUnsavedChanges(formState.isDirty && !pending);
   const lines = form as unknown as LinesForm;
-  const step = !picked ? 0 : !customer ? 1 : !party || (party === "new_owner" && !confirmed) ? 2 : 3;
   const staffOptions = [{ value: "", label: "Not assigned" }, ...staff.map((s) => ({ value: s.id, label: s.name }))];
   // Only parts that fit the picked vehicle's make and model (fitment is recorded per model, not variant).
   const modelId = picked?.modelId ?? null;
@@ -175,12 +172,9 @@ export function CreateServiceOrderForm({
     <>
       <form method="post" onSubmit={handleSubmit(submit)} className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_320px]" noValidate>
         <div className="flex min-w-0 flex-col gap-4">
-          <Stepper steps={STEPS} current={step} aria-label="Create Job Card steps" />
-
           <Card>
             <CardHeader>
-              <CardTitle>1. Vehicle</CardTitle>
-              <CardDescription>Search by registration number or VIN, or register a new vehicle with its owner.</CardDescription>
+              <CardTitle>Vehicle</CardTitle>
             </CardHeader>
             <CardContent className="flex flex-col gap-4">
               <VehiclePicker value={picked} onChange={pick} can={can} vehicleFirst error={errors.vehicleId?.message} />
@@ -204,30 +198,10 @@ export function CreateServiceOrderForm({
                   />
                 </div>
               )}
-            </CardContent>
-          </Card>
-
-          {picked && (
-            <Card>
-              <CardHeader>
-                <CardTitle>2. Customer</CardTitle>
-                <CardDescription>Who this visit is for. Starts with the current owner.</CardDescription>
-              </CardHeader>
-              <CardContent>
+              {picked && (
                 <CustomerStep vehicle={picked} value={customer} onChange={(c) => chooseCustomer(c)} canCreateCustomer={can.createCustomer} error={stepErrors.customer} />
-              </CardContent>
-            </Card>
-          )}
-
-          {picked && customer && (
-            <Card>
-              <CardHeader>
-                <CardTitle>3. Ownership</CardTitle>
-                <CardDescription>
-                  Current owner: <span className="font-medium text-foreground">{picked.customerName}</span>
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
+              )}
+              {picked && customer && (
                 <OwnershipStep
                   vehicle={picked}
                   customer={customer}
@@ -243,25 +217,20 @@ export function CreateServiceOrderForm({
                   onConfirmed={setConfirmed}
                   canChangeOwner={can.changeOwner}
                   errors={{
-                    party: stepErrors.party ?? errors.party?.message,
+                    party: stepErrors.party ?? errors.party?.message ?? errors.partyCustomerId?.message,
                     confirm: stepErrors.confirm,
                     name: errors.broughtByName?.message,
                     phone: errors.broughtByPhone?.message,
                     relation: errors.broughtByRelation?.message,
                   }}
                 />
-                {errors.partyCustomerId?.message && (
-                  <p role="alert" className="mt-2 text-xs text-destructive">
-                    {errors.partyCustomerId.message}
-                  </p>
-                )}
-              </CardContent>
-            </Card>
-          )}
+              )}
+            </CardContent>
+          </Card>
 
           <Card>
             <CardHeader>
-              <CardTitle>4. Job Card Details</CardTitle>
+              <CardTitle>Visit</CardTitle>
             </CardHeader>
             <CardContent className="flex flex-col gap-5">
               <div className="grid gap-5 sm:grid-cols-2">

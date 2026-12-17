@@ -2,7 +2,7 @@
 
 import { useEffect, useState, useTransition } from "react";
 import { toast } from "sonner";
-import { AlertTriangle, ArrowRightLeft, Search, UserCheck, UserPlus, Users, X } from "lucide-react";
+import { AlertTriangle, Search, UserCheck, UserPlus } from "lucide-react";
 import { Button } from "@bms-carvolf/ui/button";
 import { Checkbox } from "@bms-carvolf/ui/checkbox";
 import { Input } from "@bms-carvolf/ui/input";
@@ -11,7 +11,8 @@ import { Skeleton } from "@bms-carvolf/ui/skeleton";
 import { Presence } from "@bms-carvolf/ui/presence";
 import { FormField } from "@/components/forms/form-field";
 import { SelectInput } from "@/components/forms/fields";
-import { RadioCard, type RadioCardOption } from "@/components/carvolf/radio-card";
+import { cn } from "@bms-carvolf/ui/utils";
+import { segmentedItem, segmentedItemActive, segmentedTrack } from "@bms-carvolf/ui/segmented";
 import { CustomerForm } from "@/features/customers/customer-form";
 import { formatMobile } from "@bms-carvolf/core/lib/validation";
 import { searchOwners } from "@bms-carvolf/core/features/vehicles/actions";
@@ -52,24 +53,17 @@ export function CustomerStep({
 
   if (value) {
     return (
-      <div className="flex items-center justify-between gap-3 rounded-md border border-border bg-background px-3 py-2">
-        <div className="min-w-0">
-          <p className="truncate text-sm font-medium text-foreground">
-            {value.name}
-            <span className="ml-2 text-xs font-normal text-muted-foreground">{isOwner ? "Current owner" : "Not the owner"}</span>
-          </p>
-          <p className="text-xs text-muted-foreground">
-            {value.code && (
-              <>
-                <span className="font-mono">{value.code}</span> ·{" "}
-              </>
-            )}
+      <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
+        <span className="text-muted-foreground">Customer for this visit:</span>
+        <span className="font-medium text-foreground">{isOwner ? "The owner" : value.name}</span>
+        {!isOwner && (
+          <span className="text-xs text-muted-foreground">
+            {value.code && <span className="font-mono">{value.code} · </span>}
             <span className="tabular-nums">{formatMobile(value.phone)}</span>
-          </p>
-        </div>
+          </span>
+        )}
         <Button type="button" size="sm" variant="ghost" onClick={() => onChange(null)}>
-          <X />
-          Change Customer
+          {isOwner ? "Different Customer" : "Change"}
         </Button>
       </div>
     );
@@ -254,33 +248,37 @@ export function OwnershipStep({
   errors: { party?: string; name?: string; phone?: string; relation?: string; confirm?: string };
 }) {
   const same = customer.id === vehicle.customerId;
-  const options: RadioCardOption[] = same
+  // Owner picked: just "did someone else bring it?". Anyone else: sold to them, or brought for the owner.
+  const choices: { value: Party; label: string; disabled?: boolean }[] = same
     ? [
-        { value: "same_owner", label: "Same Owner", description: `${vehicle.customerName} brought the vehicle and is billed.`, icon: UserCheck },
-        { value: "brought_by", label: "Someone Else Brought It", description: `${vehicle.customerName} stays the owner and is billed. Record who came in.`, icon: Users },
+        { value: "same_owner", label: "Owner brought it" },
+        { value: "brought_by", label: "Someone else brought it" },
       ]
     : [
-        {
-          value: "new_owner",
-          label: "New Owner",
-          description: canChangeOwner
-            ? `The vehicle was sold to ${customer.name}. They become the owner and are billed.`
-            : "Changing a vehicle's owner needs the Vehicles edit right. Ask an Admin.",
-          icon: ArrowRightLeft,
-          disabled: !canChangeOwner,
-        },
-        { value: "brought_by", label: "Brought By", description: `${customer.name} brought it for ${vehicle.customerName}, who stays the owner and is billed.`, icon: Users },
+        { value: "new_owner", label: `Sold to ${customer.name}`, disabled: !canChangeOwner },
+        { value: "brought_by", label: `Brought by ${customer.name}` },
       ];
   const set = (patch: Partial<BroughtByDraft>) => onBroughtBy({ ...broughtBy, ...patch });
 
-  const billed = party === "new_owner" ? customer.name : vehicle.customerName;
-  const ownerAfter = party === "new_owner" ? customer.name : vehicle.customerName;
-  const by = party === "brought_by" ? (same ? broughtBy.name || "Not entered yet" : customer.name) : null;
-
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-3">
       <div className="flex flex-col gap-1.5">
-        <RadioCard aria-label="Relation to the vehicle" options={options} value={party || undefined} onChange={(v) => onParty(v as Party)} className="grid gap-2.5 sm:grid-cols-2" />
+        <div role="radiogroup" aria-label="Who brought the vehicle" className={cn(segmentedTrack, "w-fit max-w-full flex-wrap")}>
+          {choices.map((c) => (
+            <button
+              key={c.value}
+              type="button"
+              role="radio"
+              aria-checked={party === c.value}
+              disabled={c.disabled}
+              title={c.disabled ? "Changing a vehicle's owner needs the Vehicles edit right." : undefined}
+              onClick={() => onParty(c.value)}
+              className={cn(segmentedItem, party === c.value && segmentedItemActive, c.disabled && "cursor-not-allowed opacity-50")}
+            >
+              {c.label}
+            </button>
+          ))}
+        </div>
         {errors.party && (
           <p role="alert" className="text-xs text-destructive">
             {errors.party}
@@ -289,14 +287,12 @@ export function OwnershipStep({
       </div>
 
       {party === "new_owner" && (
-        <div className="flex flex-col gap-3 rounded-md border border-border bg-background p-3 text-sm">
-          <p className="text-foreground">
-            <span className="font-mono">{vehicle.registrationNo}</span> moves from {vehicle.customerName} to {customer.name}. {vehicle.customerName} stays in the ownership history; earlier job cards and invoices keep their customer.
-          </p>
+        <div className="flex flex-col gap-1.5 text-sm">
           <label className="flex items-center gap-2 font-medium">
             <Checkbox checked={confirmed} onCheckedChange={(v) => onConfirmed(Boolean(v))} />
-            Confirm {customer.name} as the new owner
+            Make {customer.name} the owner of <span className="font-mono">{vehicle.registrationNo}</span>
           </label>
+          <p className="text-xs text-muted-foreground">{vehicle.customerName} is kept in the ownership history. Earlier job cards and invoices don&apos;t change.</p>
           {errors.confirm && (
             <p role="alert" className="text-xs text-destructive">
               {errors.confirm}
@@ -306,10 +302,10 @@ export function OwnershipStep({
       )}
 
       {party === "brought_by" && (
-        <div className="grid gap-4 sm:grid-cols-2">
-          {same ? (
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          {same && (
             <>
-              <FormField label="Person's Name" required error={errors.name}>
+              <FormField label="Name" required error={errors.name}>
                 {(p) => <Input {...p} value={broughtBy.name} onChange={(e) => set({ name: e.target.value })} autoComplete="off" placeholder="Suresh Kumar" maxLength={120} />}
               </FormField>
               <FormField label="Mobile Number" required error={errors.phone}>
@@ -318,39 +314,23 @@ export function OwnershipStep({
                     <InputGroupAddon>
                       <InputGroupText>+91</InputGroupText>
                     </InputGroupAddon>
-                    <InputGroupInput {...p} value={broughtBy.phone} onChange={(e) => set({ phone: e.target.value })} inputMode="tel" autoComplete="off" placeholder="10-digit mobile number" />
+                    <InputGroupInput {...p} value={broughtBy.phone} onChange={(e) => set({ phone: e.target.value })} inputMode="tel" autoComplete="off" placeholder="98290 12345" />
                   </InputGroup>
                 )}
               </FormField>
             </>
-          ) : null}
+          )}
           <FormField label="Relationship With Owner" required error={errors.relation}>
             {(p) => <SelectInput {...p} value={broughtBy.relation} onChange={(v) => set({ relation: v as BroughtByRelation })} options={RELATION_OPTIONS} placeholder="Select" />}
           </FormField>
           <div className="flex items-end pb-2.5">
             <label className="flex items-center gap-2 text-sm font-medium">
               <Checkbox checked={broughtBy.authorized} onCheckedChange={(v) => set({ authorized: Boolean(v) })} />
-              Owner has authorised this person
+              Authorised by owner
             </label>
           </div>
+          <p className="text-xs text-muted-foreground sm:col-span-2 xl:col-span-4">{vehicle.customerName} stays the owner and is billed.</p>
         </div>
-      )}
-
-      {party && (
-        <dl className="grid gap-x-6 gap-y-1 border-t border-border pt-3 text-sm sm:grid-cols-3">
-          <div>
-            <dt className="text-xs text-muted-foreground">Owner After Save</dt>
-            <dd className="font-medium text-foreground">{ownerAfter}</dd>
-          </div>
-          <div>
-            <dt className="text-xs text-muted-foreground">Service Customer (Billed)</dt>
-            <dd className="font-medium text-foreground">{billed}</dd>
-          </div>
-          <div>
-            <dt className="text-xs text-muted-foreground">Vehicle Brought By</dt>
-            <dd className="font-medium text-foreground">{by ?? "The owner"}</dd>
-          </div>
-        </dl>
       )}
     </div>
   );
