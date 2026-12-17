@@ -2,6 +2,7 @@
 import { sql } from "drizzle-orm";
 import { boolean, check, index, integer, jsonb, pgTable, smallint, text, uniqueIndex, uuid, NOW_MS } from "../pg-shim";
 import {
+  broughtByRelation,
   deliveryStatus,
   estimateStatus,
   followUpStatus,
@@ -61,6 +62,18 @@ export const job = pgTable(
     odometerIn: integer(),
     fuelIn: fuelLevel(),
     advisorStaffId: uuid().references(() => staff.id, { onDelete: "set null" }),
+    /*
+     * Someone other than the owner brought the vehicle in. Recorded on the visit only: the owner
+     * (vehicle.customer_id) and the billed customer (customer_id) stay as they are. A profile is
+     * linked when the person is a customer; name and phone are always kept as typed.
+     */
+    broughtByCustomerId: uuid().references(() => customer.id, { onDelete: "set null" }),
+    broughtByName: text(),
+    /** E.164, like customer.phone. */
+    broughtByPhone: text(),
+    broughtByRelation: broughtByRelation(),
+    /** The owner said this person may hand over and collect the vehicle. Null when not asked. */
+    broughtByAuthorized: boolean(),
     /** Set when an RWR customer comes back and the visit is reopened in Check-In. */
     reopenedFromJobId: uuid(),
     checkedInAt: tstz().notNull().default(NOW_MS),
