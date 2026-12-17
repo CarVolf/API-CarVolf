@@ -1,11 +1,11 @@
 # CarVolf-API on Vercel (`api-carvolf`)
 
-`apps/carvolf-api` deploys as its own Vercel project, **`api-carvolf`**, in team `xcarvolf`, beside
+`apps/api-carvolf` deploys as its own Vercel project, **`api-carvolf`**, in team `xcarvolf`, beside
 `garage-carvolf` and `volfconsole-carvolf`. One deployment serves both apps (`APP_SURFACE=api`): the web apps forward `/api/*`
 to it under `/garage` or `/console` (`API_ORIGIN`, `apps/garage/next.config.ts`), and the mobile apps
 can call it directly (`/api/v1`, `/api/console/v1`).
 
-Config lives in `apps/carvolf-api/vercel.json`: region `sin1` (beside Neon `lucky-thunder`,
+Config lives in `apps/api-carvolf/vercel.json`: region `sin1` (beside Neon `lucky-thunder`,
 Singapore), the ignored-build step `scripts/ignore-build.sh` (production builds of `main` only,
 and only when this app or a shared package changed), and the two crons
 (`/api/cron/garage-backups`, `/api/cron/archive-inspection-photos`, up to 300 s each). The crons
@@ -15,7 +15,7 @@ moved here from `apps/garage/vercel.json`.
 
 1. Create the project in team `xcarvolf`: name `api-carvolf`, the **`CarVolf-BMS/API-CarVolf`**
    repository (named `XCarVolf/CarVolf-API` until 15 Dec 2026, then moved to the `CarVolf-BMS` organization; used for this project only, local remote `api`;
-   the web projects stay on `CarVolf-BMS/BMS-CarVolf`), root directory `apps/carvolf-api`, "Include files outside the root directory" **on** (pnpm installs
+   the web projects stay on `CarVolf-BMS/BMS-CarVolf`), root directory `apps/api-carvolf`, "Include files outside the root directory" **on** (pnpm installs
    the whole workspace). Framework Next.js; install and build commands auto-detected.
 2. Environment variables (Production). Several are **copies**, not new values: sessions and mobile
    tokens already issued are signed with them.
@@ -31,7 +31,7 @@ moved here from `apps/garage/vercel.json`.
    | `CRON_SECRET` | any strong value; Vercel Cron sends it as `Authorization: Bearer …` |
    | `DATABASE_URL` | the production Neon URL (as on `garage-carvolf`) |
    | `BLOB_READ_WRITE_TOKEN` | the Blob store token. Not set on either web project yet, so uploads are refused there too |
-   | `MOBILE_API_ENABLED`, `CONSOLE_API_ENABLED`, `BACKUP_*`, `GOOGLE_OAUTH_*`, `SENTRY_*`, `GARAGE_APP_URL` (optional) | as on the web projects; see `apps/carvolf-api/.env.example` |
+   | `MOBILE_API_ENABLED`, `CONSOLE_API_ENABLED`, `BACKUP_*`, `GOOGLE_OAUTH_*`, `SENTRY_*`, `GARAGE_APP_URL` (optional) | as on the web projects; see `apps/api-carvolf/.env.example` |
 
    Never connect the Neon integration to this project as a second store: removing a store deletes its
    database. Paste `DATABASE_URL` by hand.
