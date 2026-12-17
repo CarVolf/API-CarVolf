@@ -19,9 +19,10 @@ const schema = z.object({
 
 /**
  * POST /api/console/v1/admins/search: who can sign in to the console, and their role and areas. Contact details,
- * personal details and sign-in set-up (password, two-step) are left out: the phone doesn't need them.
+ * personal details and sign-in set-up (password, two-step) are left out: the phone doesn't need them. Each row
+ * says whether it is the caller's own (their role and access can't change here).
  */
-export const POST = consoleRoute({ area: "admins", read: true }, async (request) => {
+export const POST = consoleRoute({ area: "admins", read: true }, async (request, ctx) => {
   const parsed = schema.safeParse(await readJson(request));
   if (!parsed.success) throw new ApiError(422, "validation_failed", "Check the filters.", fieldErrorsFrom(parsed.error));
   const f = parsed.data;
@@ -35,8 +36,10 @@ export const POST = consoleRoute({ area: "admins", read: true }, async (request)
       name: r.name,
       role: r.role,
       areas: r.areas,
+      platformRoleId: r.platformRoleId,
       department: r.department,
       status: r.status,
+      isSelf: r.userId === ctx.user.id,
       invitedByName: r.invitedByName,
       createdAt: r.createdAt.toISOString(),
     })),
