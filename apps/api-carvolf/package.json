@@ -10,7 +10,6 @@
     "lint": "eslint",
     "typegen": "next typegen",
     "typecheck": "tsc --noEmit",
-    "db:migrate": "drizzle-kit migrate",
     "test": "vitest run",
     "test:watch": "vitest",
     "openapi:export": "UPDATE_OPENAPI=1 vitest run tests/guardrails/openapi-routes.test.ts"
