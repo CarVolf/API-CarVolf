@@ -19,6 +19,7 @@
   },
   "pnpm": {
     "overrides": {
+      "@esbuild-kit/core-utils>esbuild": "0.25.12",
       "@electric-sql/pglite": "0.5.16",
       "@electric-sql/pglite-socket": "0.2.19",
       "@sentry/nextjs": "11.12.0",
