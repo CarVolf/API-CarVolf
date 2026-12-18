@@ -1,35 +1,65 @@
 {
   "$schema": "https://turborepo.com/schema.json",
   "ui": "stream",
-  "globalDependencies": ["tsconfig.base.json"],
-  "globalPassThroughEnv": ["NODE_OPTIONS", "NEXT_TELEMETRY_DISABLED"],
+  "globalPassThroughEnv": [
+    "NODE_OPTIONS",
+    "NEXT_TELEMETRY_DISABLED"
+  ],
   "tasks": {
     "build": {
-      "dependsOn": ["^build"],
-      "inputs": ["$TURBO_DEFAULT$", "!**/*.md", "!tests/**", "!e2e/**"],
-      "outputs": [".next/**", "!.next/cache/**", "dist/**"],
-      "passThroughEnv": ["*"]
+      "dependsOn": [
+        "^build"
+      ],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "!**/*.md",
+        "!tests/**",
+        "!e2e/**"
+      ],
+      "outputs": [
+        ".next/**",
+        "!.next/cache/**",
+        "dist/**"
+      ],
+      "passThroughEnv": [
+        "*"
+      ]
     },
     "typegen": {
-      "outputs": [".next/types/**", "next-env.d.ts"]
+      "outputs": [
+        ".next/types/**",
+        "next-env.d.ts"
+      ]
     },
     "typecheck": {
-      "dependsOn": ["^typecheck", "typegen"],
+      "dependsOn": [
+        "^typecheck",
+        "typegen"
+      ],
       "outputs": [],
-      "tags": ["ci"]
+      "tags": [
+        "ci"
+      ]
     },
     "lint": {
       "outputs": [],
-      "tags": ["ci"]
+      "tags": [
+        "ci"
+      ]
     },
     "test": {
       "outputs": [],
-      "tags": ["ci"],
-      "passThroughEnv": ["TEST_DATABASE_URL", "DATABASE_URL", "BETTER_AUTH_SECRET", "BETTER_AUTH_URL", "APP_SURFACE", "GARAGE_APP_URL"]
-    },
-    "check:design": {
-      "outputs": [],
-      "tags": ["ci"]
+      "tags": [
+        "ci"
+      ],
+      "passThroughEnv": [
+        "TEST_DATABASE_URL",
+        "DATABASE_URL",
+        "BETTER_AUTH_SECRET",
+        "BETTER_AUTH_URL",
+        "APP_SURFACE",
+        "GARAGE_APP_URL"
+      ]
     },
     "dev": {
       "cache": false,

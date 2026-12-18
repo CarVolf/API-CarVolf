@@ -2,7 +2,7 @@
   "name": "@bms-carvolf/database",
   "version": "0.0.0",
   "private": true,
-  "description": "The CVBMS Postgres schema (Drizzle), its migrations, and tenant-scoping helpers. Server-only.",
+  "description": "Read-only copy of the CVBMS Postgres schema (Drizzle), its migrations and tenant-scoping helpers. CarVolf/BMS-CarVolf owns them: change the schema there, then copy packages/database across. Server-only.",
   "exports": {
     "./schema": "./src/schema/index.ts",
     "./scope": "./src/scope.ts",
@@ -12,7 +12,6 @@
     "./migrations-journal": "./drizzle/meta/_journal.json"
   },
   "scripts": {
-    "db:generate": "drizzle-kit generate",
     "db:check": "drizzle-kit check",
     "typecheck": "tsc --noEmit",
     "test": "vitest run"
