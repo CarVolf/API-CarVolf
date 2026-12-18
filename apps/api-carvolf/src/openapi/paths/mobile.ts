@@ -64,6 +64,51 @@ const op = (tag: string, o: Omit<Operation, "tags" | "security"> & { security?: 
 
 const jobCardIdParam: Parameter = pathId("id", "Job card (work order) id (UUID).");
 
+// ---------- Vehicles (features/vehicles/api-views.ts) ----------
+
+const vehicleStatus: Schema = { type: "string", enum: ["in_workshop", "active", "inactive"], description: "in_workshop while the vehicle has an open job." };
+const vehicleRow = obj({
+  id: uuid,
+  registrationNo: str,
+  make: str,
+  model: str,
+  variant: strOrNull,
+  year: intOrNull,
+  fuel: { type: ["string", "null"], description: "Fuel master code." },
+  fuelName: strOrNull,
+  status: vehicleStatus,
+  owner: obj({ id: uuid, name: str, phone: str }),
+  lastService: { ...dateTimeOrNull, description: "When its last visit (not cancelled) checked in." },
+});
+const vehiclePage = obj({ rows: arr(vehicleRow), total: int, ...pagination });
+const vehicleDetail = obj({
+  id: uuid,
+  registrationNo: str,
+  make: str,
+  model: str,
+  variant: strOrNull,
+  year: intOrNull,
+  fuel: strOrNull,
+  fuelName: strOrNull,
+  transmission: strOrNull,
+  transmissionName: strOrNull,
+  colour: strOrNull,
+  vin: strOrNull,
+  engineNo: strOrNull,
+  odometerKm: intOrNull,
+  status: vehicleStatus,
+  openJobs: int,
+  lastService: dateTimeOrNull,
+  owner: obj({ id: uuid, name: str, code: str, phone: str }),
+  insurance: obj({ provider: strOrNull, policyNo: strOrNull, expiry: dayOrNull }),
+  pucExpiry: dayOrNull,
+  rcExpiry: dayOrNull,
+  warrantyExpiry: dayOrNull,
+  nextService: obj({ due: dayOrNull, km: intOrNull }),
+  notes: strOrNull,
+  jobs: arr(obj({ id: uuid, jobNumber: str, stage: str, checkedInAt: dateTimeOrNull, complaint: strOrNull, odometerIn: intOrNull }), { description: "Newest first, at most 50." }),
+});
+
 // ---------- Line items shared by Create Job Card and Create Estimate (linesShape) ----------
 
 const serviceLine = obj(
@@ -574,6 +619,55 @@ export const mobilePaths: Paths = {
     }),
   },
 
+  // ----- Vehicles -----
+  "/api/v1/vehicles": {
+    get: op("Vehicles", {
+      summary: "List vehicles",
+      description:
+        "The web's Vehicles list, garage-wide, newest first unless sorted. No search here: owner names and mobiles go in a POST body (POST /api/v1/vehicles/search). Needs vehicles/view.",
+      operationId: "mobileListVehicles",
+      parameters: [
+        query("status", { type: "string", enum: ["in_workshop", "active", "inactive"] }, "in_workshop: has an open job. Anything else means all."),
+        query("fuel", { type: "string" }, "Fuel master code, e.g. petrol."),
+        query("sort", { type: "string", pattern: "^(registration|year|service|created)\\.(asc|desc)$" }, "Column and direction; anything else means newest first."),
+        page,
+        size,
+      ],
+      responses: { "200": envelope(vehiclePage), ...authErrors },
+    }),
+  },
+  "/api/v1/vehicles/search": {
+    post: op("Vehicles", {
+      summary: "Search vehicles",
+      description:
+        "The Vehicles list searched as on the web: registration, make and model, owner name, or owner mobile (from 4 digits). Same answer as GET /api/v1/vehicles. Needs vehicles/view.",
+      operationId: "mobileSearchVehicles",
+      requestBody: jsonBody(
+        obj(
+          {
+            q: { type: "string", maxLength: 100, description: "Search text; trimmed and cut to 100 characters." },
+            status: { type: "string", enum: ["in_workshop", "active", "inactive"] },
+            fuel: str,
+            sort: { type: "string", description: "As GET /api/v1/vehicles." },
+            page: { type: "integer", minimum: 1 },
+            size: { type: "integer", enum: [10, 25, 50] },
+          },
+          ["q"],
+        ),
+      ),
+      responses: { "200": envelope(vehiclePage), ...searchErrors },
+    }),
+  },
+  "/api/v1/vehicles/{id}": {
+    get: op("Vehicles", {
+      summary: "Get vehicle",
+      description: "The web's vehicle page: details, owner, document due dates and the last 50 visits. 404 when the vehicle isn't in this garage. Needs vehicles/view.",
+      operationId: "mobileGetVehicle",
+      parameters: [pathId("id", "Vehicle id (UUID).")],
+      responses: { "200": envelope(vehicleDetail), ...authErrors },
+    }),
+  },
+
   // ----- Job cards -----
   "/api/v1/job-cards": {
     get: op("Job cards", {
@@ -829,16 +923,17 @@ export const mobilePaths: Paths = {
                   unitPrice: paise,
                   taxRate: taxRateInt,
                   parts: arr(
-                    obj({ partId: uuid, name: str, partNumber: str, unit: str, quantity, unitPrice: paise, taxRate: taxRateInt, available: stockFields.available }),
+                    obj({ partId: uuid, name: str, partNumber: str, unit: str, quantity, unitPrice: paise, taxRate: taxRateInt, ...stockFields }),
                     { description: "The parts the service brings onto the job card; send the ones the person keeps as the line's parts." },
                   ),
                 }),
               ),
-              parts: arr(obj({ id: uuid, partNumber: str, name: str, brand: strOrNull, unit: str, unitPrice: paise, taxRate: taxRateInt, available: stockFields.available })),
+              parts: arr(obj({ id: uuid, partNumber: str, name: str, brand: strOrNull, unit: str, unitPrice: paise, taxRate: taxRateInt, ...stockFields })),
+              trackQuantity: { type: "boolean", description: "false: the garage doesn't count stock; `available` is \"0\", show inStock only." },
               chargeKinds: arr(obj({ key: { type: "string", enum: ["labour", "other"] }, label: str })),
               gstRates: arr({ type: "integer", enum: [0, 500, 1200, 1800, 2800] }),
             },
-            ["servicesEnabled", "services", "parts", "chargeKinds", "gstRates"],
+            ["servicesEnabled", "services", "parts", "trackQuantity", "chargeKinds", "gstRates"],
           ),
         ),
         ...authErrors,
