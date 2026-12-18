@@ -2506,6 +2506,8 @@
                             "required": [
                               "key",
                               "label",
+                              "group",
+                              "groupLabel",
                               "on",
                               "overridden"
                             ],
@@ -2515,6 +2517,21 @@
                               },
                               "label": {
                                 "type": "string"
+                              },
+                              "group": {
+                                "type": "string",
+                                "enum": [
+                                  "operation",
+                                  "service",
+                                  "finance",
+                                  "inventory",
+                                  "customers",
+                                  "garage"
+                                ]
+                              },
+                              "groupLabel": {
+                                "type": "string",
+                                "description": "The group's name, e.g. Service Operations."
                               },
                               "on": {
                                 "type": "integer",
@@ -2778,6 +2795,8 @@
                             "required": [
                               "key",
                               "label",
+                              "group",
+                              "groupLabel",
                               "alwaysOn",
                               "planDefault",
                               "override",
@@ -2789,6 +2808,21 @@
                               },
                               "label": {
                                 "type": "string"
+                              },
+                              "group": {
+                                "type": "string",
+                                "enum": [
+                                  "operation",
+                                  "service",
+                                  "finance",
+                                  "inventory",
+                                  "customers",
+                                  "garage"
+                                ]
+                              },
+                              "groupLabel": {
+                                "type": "string",
+                                "description": "The group's name, e.g. Service Operations."
                               },
                               "alwaysOn": {
                                 "type": "boolean"

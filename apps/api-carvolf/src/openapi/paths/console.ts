@@ -1,3 +1,4 @@
+import { MODULE_GROUPS } from "@bms-carvolf/config/modules";
 import type { Paths, Response, Schema } from "../types";
 import { authErrors, envelope, jsonBody, pathId, publicErrors, ref, searchErrors, SECURITY, writeErrors } from "../components";
 
@@ -17,6 +18,11 @@ const str = { type: "string" };
 const strOrNull = { type: ["string", "null"] };
 const int = { type: "integer" };
 const bool = { type: "boolean" };
+/** A feature module's side menu group, as the web's Garage Features page groups them; modules come in group order. */
+const GROUP_FIELDS: Record<string, Schema> = {
+  group: { type: "string", enum: MODULE_GROUPS.map((g) => g.key) },
+  groupLabel: { type: "string", description: "The group's name, e.g. Service Operations." },
+};
 const dateTime = ref("DateTime");
 const dateTimeOrNull = { type: ["string", "null"], format: "date-time" };
 const uuid = ref("Uuid");
@@ -752,7 +758,7 @@ export const consolePaths: Paths = {
         "200": envelope(
           obj({
             garages: { type: "integer", description: "Live garages counted." },
-            modules: arrayOf(obj({ key: str, label: str, on: { type: "integer", description: "Garages it's on for." }, overridden: { type: "integer", description: "Garages with an override on it." } })),
+            modules: arrayOf(obj({ key: str, label: str, ...GROUP_FIELDS, on: { type: "integer", description: "Garages it's on for." }, overridden: { type: "integer", description: "Garages with an override on it." } })),
           }),
         ),
         ...authErrors,
@@ -785,6 +791,7 @@ export const consolePaths: Paths = {
               obj({
                 key: str,
                 label: str,
+                ...GROUP_FIELDS,
                 alwaysOn: bool,
                 planDefault: bool,
                 override: { oneOf: [obj({ enabled: bool, reason: strOrNull, updatedAt: dateTime }), { type: "null" }] },

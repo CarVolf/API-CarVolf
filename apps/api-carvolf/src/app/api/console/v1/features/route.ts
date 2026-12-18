@@ -3,22 +3,26 @@ import { consoleRoute } from "@bms-carvolf/core/server/api/console-handler";
 import { ApiError, fromAction, ok, readJson } from "@bms-carvolf/core/server/api/handler";
 import { applyModuleStateAction } from "@bms-carvolf/core/features/platform/features/actions";
 import { changeOf } from "@/app/api/console/v1/features/change";
+import { byGroup, moduleGroup } from "@/app/api/console/v1/features/module-group";
 import { TOGGLEABLE, featureMatrix } from "@bms-carvolf/core/features/platform/features/queries";
 
 /**
  * GET /api/console/v1/features: every switchable module, with how many garages have it on and how many have an
- * override, as the web's Features page shows them. Per-garage detail is /features/garages/{id}.
+ * override, as the web's Features page shows them, in its side menu groups. Per-garage detail is /features/garages/{id}.
  */
 export const GET = consoleRoute({ area: "features" }, async () => {
   const matrix = await featureMatrix();
   return ok({
     garages: matrix.garages.length,
-    modules: TOGGLEABLE.map((key) => ({
-      key,
-      label: MODULES.find((m) => m.key === key)?.label ?? key,
-      on: matrix.modules[key]?.on ?? 0,
-      overridden: matrix.modules[key]?.overridden ?? 0,
-    })),
+    modules: byGroup(
+      TOGGLEABLE.map((key) => ({
+        key,
+        label: MODULES.find((m) => m.key === key)?.label ?? key,
+        ...moduleGroup(key),
+        on: matrix.modules[key]?.on ?? 0,
+        overridden: matrix.modules[key]?.overridden ?? 0,
+      })),
+    ),
   });
 });
 
