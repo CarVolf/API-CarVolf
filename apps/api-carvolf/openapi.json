@@ -5624,6 +5624,195 @@
         }
       }
     },
+    "/api/console/v1/master/services/search": {
+      "post": {
+        "tags": [
+          "Console · Master data"
+        ],
+        "summary": "Search service master",
+        "description": "Master services across categories, or in one, matched on name, SAC code or category. Each row's detail is its category and SAC code, its meta the default price, time and garages offering it; rows carry the master status. Counts: categories, services and active services. Read only. Requires the `service_master` console area.",
+        "operationId": "consoleSearchServices",
+        "security": [
+          {
+            "consoleBearer": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "kind"
+                ],
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "services"
+                    ]
+                  },
+                  "categoryId": {
+                    "$ref": "#/components/schemas/Uuid",
+                    "description": "Only this service category."
+                  },
+                  "q": {
+                    "type": "string",
+                    "maxLength": 100,
+                    "description": "Free-text search. Sent in the body so it never reaches a URL or a log."
+                  },
+                  "page": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 10000,
+                    "default": 1
+                  },
+                  "limit": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 50,
+                    "default": 25
+                  },
+                  "withSummary": {
+                    "type": "boolean",
+                    "default": false,
+                    "description": "Also return the area's counts (first page)."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "required": [
+                        "items",
+                        "page",
+                        "limit",
+                        "total",
+                        "stats"
+                      ],
+                      "properties": {
+                        "items": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "required": [
+                              "id",
+                              "name",
+                              "detail",
+                              "meta",
+                              "status"
+                            ],
+                            "properties": {
+                              "id": {
+                                "$ref": "#/components/schemas/Uuid"
+                              },
+                              "name": {
+                                "type": "string"
+                              },
+                              "detail": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "description": "Detail line, e.g. \"State · Code RJ · GST 08\"."
+                              },
+                              "meta": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "description": "Counts line, e.g. \"12 models · 1 vehicle\"."
+                              },
+                              "status": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "description": "The row's status when the list has one (e.g. active, inactive, upcoming)."
+                              }
+                            }
+                          }
+                        },
+                        "page": {
+                          "type": "integer"
+                        },
+                        "limit": {
+                          "type": "integer"
+                        },
+                        "total": {
+                          "type": "integer"
+                        },
+                        "stats": {
+                          "type": [
+                            "array",
+                            "null"
+                          ],
+                          "description": "Only with withSummary: the area's counts.",
+                          "items": {
+                            "type": "object",
+                            "required": [
+                              "label",
+                              "value"
+                            ],
+                            "properties": {
+                              "label": {
+                                "type": "string"
+                              },
+                              "value": {
+                                "type": "integer"
+                              }
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "A confirmation to show, when the action has one."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/InvalidRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationFailed"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "500": {
+            "$ref": "#/components/responses/Internal"
+          }
+        }
+      }
+    },
     "/api/console/v1/master/vehicles/search": {
       "post": {
         "tags": [
