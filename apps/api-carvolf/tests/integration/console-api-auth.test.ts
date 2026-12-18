@@ -368,12 +368,12 @@ describe.skipIf(!url)("console app API: two-step sign-in and first reads (integr
       ]);
       expect((found.json.data!.stats as { label: string }[]).map((x) => x.label)).toEqual(["Categories", "Services", "Active"]);
 
-      // One category's services, paged; inactive ones are listed with their status.
-      const inCategory = await find({ kind: "services", categoryId: category!.id, limit: 1 });
-      expect(inCategory.json.data).toMatchObject({ total: 2, stats: null });
-      expect(inCategory.json.data!.items).toHaveLength(1);
+      // One category's services, paged in name order (both share sort position 0); inactive ones are listed with their status.
+      const first = await find({ kind: "services", categoryId: category!.id, limit: 1 });
+      expect(first.json.data).toMatchObject({ total: 2, stats: null });
+      expect(first.json.data!.items).toEqual([expect.objectContaining({ name: `Test Coolant Flush ${stamp}`, detail: `Test Services ${stamp}`, meta: "₹999.50 · 45 min · 0 garages", status: "inactive" })]);
       const second = await find({ kind: "services", categoryId: category!.id, limit: 1, page: 2 });
-      expect(second.json.data!.items).toEqual([expect.objectContaining({ name: `Test Coolant Flush ${stamp}`, detail: `Test Services ${stamp}`, meta: "₹999.50 · 45 min · 0 garages", status: "inactive" })]);
+      expect(second.json.data!.items).toEqual([expect.objectContaining({ id: alignment!.id })]);
 
       expect((await find({ kind: "services", categoryId: "not-a-uuid" })).status).toBe(422);
       expect((await find({ kind: "makes" })).status).toBe(422);
