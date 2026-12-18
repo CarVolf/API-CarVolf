@@ -88,11 +88,12 @@ const masterRow = (values?: Schema): Schema =>
 
 const masterStats = { type: ["array", "null"], description: "Only with withSummary: the area's counts.", items: obj({ label: str, value: int }) };
 
-const masterSearchBody = (kinds: string[]) =>
+const masterSearchBody = (kinds: string[], extra: Record<string, Schema> = {}) =>
   jsonBody(
     obj(
       {
         kind: { type: "string", enum: kinds },
+        ...extra,
         q: searchQ,
         ...PAGE,
         limit: limit(25),
@@ -1132,6 +1133,17 @@ export const consolePaths: Paths = {
       operationId: "consoleListServiceMaster",
       security: SECURITY.console,
       responses: { "200": envelope(obj({ categories: arrayOf(masterRow()), facilities: arrayOf(masterRow()) })), ...authErrors },
+    },
+  },
+  "/api/console/v1/master/services/search": {
+    post: {
+      tags: [TAG.master],
+      summary: "Search service master",
+      description: `Master services across categories, or in one, matched on name, SAC code or category. Each row's detail is its category and SAC code, its meta the default price, time and garages offering it; rows carry the master status. Counts: categories, services and active services. Read only. ${area("service_master")}`,
+      operationId: "consoleSearchServices",
+      security: SECURITY.console,
+      requestBody: masterSearchBody(["services"], { categoryId: { ...uuid, description: "Only this service category." } }),
+      responses: { "200": masterSearchResult(masterRow()), ...searchErrors },
     },
   },
   "/api/console/v1/master/vehicles/search": {
