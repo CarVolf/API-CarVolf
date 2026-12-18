@@ -1,3 +1,4 @@
+import { MODULE_GROUPS } from "@bms-carvolf/config/modules";
 import type { Paths, Response, Schema } from "../types";
 import { authErrors, envelope, jsonBody, pathId, publicErrors, ref, searchErrors, SECURITY, writeErrors } from "../components";
 
@@ -17,6 +18,11 @@ const str = { type: "string" };
 const strOrNull = { type: ["string", "null"] };
 const int = { type: "integer" };
 const bool = { type: "boolean" };
+/** A feature module's side menu group, as the web's Garage Features page groups them; modules come in group order. */
+const GROUP_FIELDS: Record<string, Schema> = {
+  group: { type: "string", enum: MODULE_GROUPS.map((g) => g.key) },
+  groupLabel: { type: "string", description: "The group's name, e.g. Service Operations." },
+};
 const dateTime = ref("DateTime");
 const dateTimeOrNull = { type: ["string", "null"], format: "date-time" };
 const uuid = ref("Uuid");
@@ -88,11 +94,12 @@ const masterRow = (values?: Schema): Schema =>
 
 const masterStats = { type: ["array", "null"], description: "Only with withSummary: the area's counts.", items: obj({ label: str, value: int }) };
 
-const masterSearchBody = (kinds: string[]) =>
+const masterSearchBody = (kinds: string[], extra: Record<string, Schema> = {}) =>
   jsonBody(
     obj(
       {
         kind: { type: "string", enum: kinds },
+        ...extra,
         q: searchQ,
         ...PAGE,
         limit: limit(25),
@@ -751,7 +758,7 @@ export const consolePaths: Paths = {
         "200": envelope(
           obj({
             garages: { type: "integer", description: "Live garages counted." },
-            modules: arrayOf(obj({ key: str, label: str, on: { type: "integer", description: "Garages it's on for." }, overridden: { type: "integer", description: "Garages with an override on it." } })),
+            modules: arrayOf(obj({ key: str, label: str, ...GROUP_FIELDS, on: { type: "integer", description: "Garages it's on for." }, overridden: { type: "integer", description: "Garages with an override on it." } })),
           }),
         ),
         ...authErrors,
@@ -784,6 +791,7 @@ export const consolePaths: Paths = {
               obj({
                 key: str,
                 label: str,
+                ...GROUP_FIELDS,
                 alwaysOn: bool,
                 planDefault: bool,
                 override: { oneOf: [obj({ enabled: bool, reason: strOrNull, updatedAt: dateTime }), { type: "null" }] },
@@ -1132,6 +1140,17 @@ export const consolePaths: Paths = {
       operationId: "consoleListServiceMaster",
       security: SECURITY.console,
       responses: { "200": envelope(obj({ categories: arrayOf(masterRow()), facilities: arrayOf(masterRow()) })), ...authErrors },
+    },
+  },
+  "/api/console/v1/master/services/search": {
+    post: {
+      tags: [TAG.master],
+      summary: "Search service master",
+      description: `Master services across categories, or in one, matched on name, SAC code or category. Each row's detail is its category and SAC code, its meta the default price, time and garages offering it; rows carry the master status. Counts: categories, services and active services. Read only. ${area("service_master")}`,
+      operationId: "consoleSearchServices",
+      security: SECURITY.console,
+      requestBody: masterSearchBody(["services"], { categoryId: { ...uuid, description: "Only this service category." } }),
+      responses: { "200": masterSearchResult(masterRow()), ...searchErrors },
     },
   },
   "/api/console/v1/master/vehicles/search": {

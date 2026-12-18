@@ -3,9 +3,10 @@ import { consoleRoute } from "@bms-carvolf/core/server/api/console-handler";
 import { ApiError, fromAction, ok, readJson } from "@bms-carvolf/core/server/api/handler";
 import { applyModuleStateAction } from "@bms-carvolf/core/features/platform/features/actions";
 import { changeOf } from "@/app/api/console/v1/features/change";
+import { byGroup, moduleGroup } from "@/app/api/console/v1/features/module-group";
 import { garageFeatures } from "@bms-carvolf/core/features/platform/features/queries";
 
-/** GET /api/console/v1/features/garages/{id}: one garage's modules: plan default, override and the effect. */
+/** GET /api/console/v1/features/garages/{id}: one garage's modules, in the side menu's groups: plan default, override and the effect. */
 export const GET = consoleRoute<{ id: string }>({ area: "features" }, async (_request, _ctx, route) => {
   const { id } = await route.params;
   if (!z.uuid().safeParse(id).success) throw new ApiError(404, "not_found", "That garage doesn't exist.");
@@ -14,9 +15,10 @@ export const GET = consoleRoute<{ id: string }>({ area: "features" }, async (_re
   return ok({
     garage: data.garage,
     plan: data.plan,
-    modules: data.rows.map((r) => ({
+    modules: byGroup(data.rows).map((r) => ({
       key: r.key,
       label: r.label,
+      ...moduleGroup(r.key),
       alwaysOn: r.alwaysOn,
       planDefault: r.planDefault,
       // Who changed it stays on the web; the phone shows what and why.

@@ -315,6 +315,7 @@ describe.skipIf(!url)("console app API: two-step sign-in and first reads (integr
       ["vehicle_master", () => import("@/app/api/console/v1/master/vehicles/search/route"), "POST", { kind: "makes", withSummary: true }],
       ["parts_master", () => import("@/app/api/console/v1/master/parts/search/route"), "POST", { kind: "inventory", withSummary: true }],
       ["service_master", () => import("@/app/api/console/v1/master/services/route"), "GET", undefined],
+      ["service_master", () => import("@/app/api/console/v1/master/services/search/route"), "POST", { kind: "services", withSummary: true }],
     ];
     const loaded = await Promise.all(areaRoutes.map(async ([area, load, method, body]) => ({ area, method, body, handler: (await load())[method] as Handler })));
     const call = (r: (typeof loaded)[number], token: string) => send(r.handler, { method: r.method, path: "/", token, body: r.body });
@@ -342,6 +343,43 @@ describe.skipIf(!url)("console app API: two-step sign-in and first reads (integr
       for (const r of loaded) expect((await call(r, token)).status, r.area).toBe(r.area === "plans" ? 200 : 403);
     } finally {
       await db.update(schema.platformAdmin).set({ role: "super_admin", areas: [] }).where(eq(schema.platformAdmin.userId, userId));
+    }
+  });
+
+  it("lists master services page by page, across categories or in one", async () => {
+    const search = (await import("@/app/api/console/v1/master/services/search/route")).POST as Handler;
+    const challenge = await challengeOf();
+    const token = (await send(routes.totp, { path: "/auth/two-factor/totp", body: { challenge, code: totp(secret) } })).json.data!.token as string;
+    const find = (body: unknown) => send(search, { path: "/master/services/search", token, body });
+    const [category] = await db.insert(schema.serviceCategory).values({ name: `Test Services ${stamp}`, sortOrder: 99 }).returning();
+    try {
+      const [alignment] = await db
+        .insert(schema.serviceMaster)
+        .values({ categoryId: category!.id, name: `Test Wheel Alignment ${stamp}`, sacCode: "9987", defaultPrice: 150_000, defaultMinutes: 90 })
+        .returning();
+      await db.insert(schema.serviceMaster).values({ categoryId: category!.id, name: `Test Coolant Flush ${stamp}`, defaultPrice: 99_950, defaultMinutes: 45, status: "inactive" });
+
+      // One row per service: its category and SAC code, then price, time and garages offering it.
+      const found = await find({ kind: "services", q: `Test Wheel Alignment ${stamp}`, withSummary: true });
+      expect(found.status, JSON.stringify(found.json)).toBe(200);
+      expect(found.json.data).toMatchObject({ total: 1, page: 1, limit: 25 });
+      expect(found.json.data!.items).toEqual([
+        { id: alignment!.id, name: `Test Wheel Alignment ${stamp}`, detail: `Test Services ${stamp} · SAC 9987`, meta: "₹1,500 · 1 hr 30 min · 0 garages", status: "active" },
+      ]);
+      expect((found.json.data!.stats as { label: string }[]).map((x) => x.label)).toEqual(["Categories", "Services", "Active"]);
+
+      // One category's services, paged in name order (both share sort position 0); inactive ones are listed with their status.
+      const first = await find({ kind: "services", categoryId: category!.id, limit: 1 });
+      expect(first.json.data).toMatchObject({ total: 2, stats: null });
+      expect(first.json.data!.items).toEqual([expect.objectContaining({ name: `Test Coolant Flush ${stamp}`, detail: `Test Services ${stamp}`, meta: "₹999.50 · 45 min · 0 garages", status: "inactive" })]);
+      const second = await find({ kind: "services", categoryId: category!.id, limit: 1, page: 2 });
+      expect(second.json.data!.items).toEqual([expect.objectContaining({ id: alignment!.id })]);
+
+      expect((await find({ kind: "services", categoryId: "not-a-uuid" })).status).toBe(422);
+      expect((await find({ kind: "makes" })).status).toBe(422);
+    } finally {
+      await db.delete(schema.serviceMaster).where(eq(schema.serviceMaster.categoryId, category!.id));
+      await db.delete(schema.serviceCategory).where(eq(schema.serviceCategory.id, category!.id));
     }
   });
 

@@ -352,6 +352,53 @@ export async function listCatalogue(filters: { categoryId?: string; q?: string }
   }));
 }
 
+export type ServiceSearchRow = {
+  id: string;
+  name: string;
+  categoryName: string;
+  sacCode: string | null;
+  defaultPrice: number;
+  defaultMinutes: number;
+  status: MasterStatus;
+  /** Garages offering it. */
+  garages: number;
+};
+
+/**
+ * One page of master services across categories (or one [categoryId]), matched on name, SAC code or category: the
+ * console app's list. Paged in the database, without the plan, part and per-garage columns the web's catalogue loads.
+ */
+export async function searchServiceMaster(params: ListParams, filters: { categoryId?: string } = {}): Promise<{ rows: ServiceSearchRow[]; total: number }> {
+  await requirePlatform("service_master");
+  const q = params.q?.trim();
+  const categoryId = uuidOrUndefined(filters.categoryId);
+  const where = and(
+    q ? or(ilike(serviceMaster.name, likePattern(q)), ilike(serviceMaster.sacCode, likePattern(q)), ilike(serviceCategory.name, likePattern(q))) : undefined,
+    categoryId ? eq(serviceMaster.categoryId, categoryId) : undefined,
+  );
+  const [rows, [totalRow]] = await Promise.all([
+    db
+      .select({
+        id: serviceMaster.id,
+        name: serviceMaster.name,
+        categoryName: serviceCategory.name,
+        sacCode: serviceMaster.sacCode,
+        defaultPrice: serviceMaster.defaultPrice,
+        defaultMinutes: serviceMaster.defaultMinutes,
+        status: serviceMaster.status,
+        garages: garagesOffering,
+      })
+      .from(serviceMaster)
+      .innerJoin(serviceCategory, eq(serviceCategory.id, serviceMaster.categoryId))
+      .where(where)
+      .orderBy(asc(serviceCategory.sortOrder), asc(serviceMaster.sortOrder), asc(serviceMaster.name), asc(serviceMaster.id))
+      .limit(params.size)
+      .offset(offsetOf(params)),
+    db.select({ n: count() }).from(serviceMaster).innerJoin(serviceCategory, eq(serviceCategory.id, serviceMaster.categoryId)).where(where),
+  ]);
+  return { rows: rows.map((r) => ({ ...r, status: r.status as MasterStatus, garages: Number(r.garages) })), total: totalRow?.n ?? 0 };
+}
+
 /** Shared part categories, for choosing a master service's part types. */
 export async function partTypeOptions(): Promise<{ value: string; label: string }[]> {
   await requirePlatform("service_master");

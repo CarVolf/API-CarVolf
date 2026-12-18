@@ -523,5 +523,6 @@ right changes: a request runs the same DAL and `assertPlatform` checks as the co
 | `POST /master/parts/{categories,brands}`, `PUT …/{categories,brands}/{id}` | `parts_master`, then the action's own check | `savePartCategory` / `savePartBrand`, with the web's own schema. Audited (`activity_log` and `console_api_write`) |
 | `DELETE /master/parts/{categories,brands}/{id}` | Super Admin, then the action's own check | `deletePartCategory` / `deletePartBrand`, never forced: one garages' parts use is refused (409). Super Admin only as this matrix says, though the web's action asks only for the area unless forced. Force delete stays on the web |
 | `GET /master/services` | `service_master` | Read only. Service categories and facilities |
+| `POST /master/services/search` | `service_master` | Read only. Master services, all or one category's, with default price, time and garages offering each |
 
 Tests: `tests/unit/console-api-handler.test.ts`, `tests/integration/console-api-auth.test.ts`.
