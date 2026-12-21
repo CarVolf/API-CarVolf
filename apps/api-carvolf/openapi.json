@@ -8601,6 +8601,354 @@
         }
       }
     },
+    "/api/v1/customer-vehicles": {
+      "post": {
+        "tags": [
+          "Mobile · Vehicles"
+        ],
+        "security": [
+          {
+            "garageBearer": []
+          }
+        ],
+        "summary": "Register vehicle",
+        "description": "Register Vehicle (Create Job Card), through the web's createCustomerWithVehicle: the vehicle for an existing customer (existingCustomerId; vehicles/create) or for a new customer (customer; also customers/create), with its ownership record, in one transaction. 201 with the vehicle and its owner. 200 and nothing created when the new customer's mobile is already used ({ duplicates }: send again with allowDuplicatePhone: true, or use one of them), or the registration is already in the garage ({ existing }). Field errors come back as customer.<field> and vehicle.<field>.",
+        "operationId": "mobileRegisterVehicle",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "vehicle"
+                ],
+                "properties": {
+                  "existingCustomerId": {
+                    "type": "string",
+                    "description": "An existing customer (POST /api/v1/vehicles/owner-search) to add the vehicle to, or \"\" for a new customer."
+                  },
+                  "customer": {
+                    "type": "object",
+                    "required": [
+                      "type",
+                      "name",
+                      "phone",
+                      "whatsappSame",
+                      "preferredChannel",
+                      "stateId",
+                      "cityId",
+                      "pincode"
+                    ],
+                    "properties": {
+                      "type": {
+                        "type": "string",
+                        "enum": [
+                          "individual",
+                          "business"
+                        ]
+                      },
+                      "name": {
+                        "type": "string"
+                      },
+                      "companyName": {
+                        "type": "string",
+                        "description": "Business only, required."
+                      },
+                      "gstin": {
+                        "type": "string",
+                        "description": "Business only."
+                      },
+                      "phone": {
+                        "type": "string",
+                        "description": "Indian mobile, 10 digits."
+                      },
+                      "whatsappSame": {
+                        "type": "boolean"
+                      },
+                      "whatsapp": {
+                        "type": "string",
+                        "description": "When whatsappSame is false."
+                      },
+                      "email": {
+                        "type": "string"
+                      },
+                      "dateOfBirth": {
+                        "type": "string",
+                        "description": "YYYY-MM-DD or empty."
+                      },
+                      "gender": {
+                        "type": "string",
+                        "enum": [
+                          "male",
+                          "female",
+                          "other",
+                          "prefer_not_to_say",
+                          ""
+                        ]
+                      },
+                      "preferredChannel": {
+                        "type": "string",
+                        "enum": [
+                          "whatsapp",
+                          "phone",
+                          "email",
+                          "sms"
+                        ]
+                      },
+                      "addressLine1": {
+                        "type": "string"
+                      },
+                      "stateId": {
+                        "$ref": "#/components/schemas/Uuid"
+                      },
+                      "cityId": {
+                        "$ref": "#/components/schemas/Uuid"
+                      },
+                      "pincode": {
+                        "type": "string",
+                        "description": "6 digits; required."
+                      }
+                    },
+                    "description": "A new customer; ignored with existingCustomerId."
+                  },
+                  "vehicle": {
+                    "type": "object",
+                    "required": [
+                      "registrationNo",
+                      "make",
+                      "model",
+                      "fuel",
+                      "odometerKm"
+                    ],
+                    "properties": {
+                      "registrationNo": {
+                        "type": "string",
+                        "description": "e.g. RJ14-UF-9666 or 26BH-9666-VV."
+                      },
+                      "make": {
+                        "type": "string"
+                      },
+                      "model": {
+                        "type": "string"
+                      },
+                      "variant": {
+                        "type": "string"
+                      },
+                      "variantId": {
+                        "type": "string",
+                        "description": "A Vehicle Master variant id, or \"\"."
+                      },
+                      "fuel": {
+                        "type": "string",
+                        "description": "Fuel option code."
+                      },
+                      "transmission": {
+                        "type": "string",
+                        "description": "Transmission option code, or \"\"."
+                      },
+                      "colour": {
+                        "type": "string"
+                      },
+                      "year": {
+                        "type": "string",
+                        "description": "Four digits, or empty."
+                      },
+                      "odometerKm": {
+                        "type": "string",
+                        "description": "Current reading in km, digits."
+                      },
+                      "vin": {
+                        "type": "string"
+                      },
+                      "engineNo": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "allowDuplicatePhone": {
+                    "type": "boolean"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Nothing created: a customer already uses this mobile, or the registration is already in the garage.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "required": [],
+                      "properties": {
+                        "duplicates": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "required": [
+                              "id",
+                              "name",
+                              "code"
+                            ],
+                            "properties": {
+                              "id": {
+                                "$ref": "#/components/schemas/Uuid"
+                              },
+                              "name": {
+                                "type": "string"
+                              },
+                              "code": {
+                                "type": "string"
+                              }
+                            }
+                          }
+                        },
+                        "existing": {
+                          "type": "object",
+                          "required": [
+                            "id",
+                            "registrationNo",
+                            "make",
+                            "model",
+                            "ownerName"
+                          ],
+                          "properties": {
+                            "id": {
+                              "$ref": "#/components/schemas/Uuid"
+                            },
+                            "registrationNo": {
+                              "type": "string"
+                            },
+                            "make": {
+                              "type": "string"
+                            },
+                            "model": {
+                              "type": "string"
+                            },
+                            "ownerName": {
+                              "type": "string"
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "A confirmation to show, when the action has one."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Vehicle registered.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "required": [
+                        "customerId",
+                        "customerName",
+                        "customerCode",
+                        "customerPhone",
+                        "vehicleId",
+                        "registrationNo",
+                        "make",
+                        "model",
+                        "modelId",
+                        "odometerKm"
+                      ],
+                      "properties": {
+                        "customerId": {
+                          "$ref": "#/components/schemas/Uuid"
+                        },
+                        "customerName": {
+                          "type": "string"
+                        },
+                        "customerCode": {
+                          "type": "string"
+                        },
+                        "customerPhone": {
+                          "type": "string"
+                        },
+                        "vehicleId": {
+                          "$ref": "#/components/schemas/Uuid"
+                        },
+                        "registrationNo": {
+                          "type": "string"
+                        },
+                        "make": {
+                          "type": "string"
+                        },
+                        "model": {
+                          "type": "string"
+                        },
+                        "modelId": {
+                          "anyOf": [
+                            {
+                              "$ref": "#/components/schemas/Uuid"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "odometerKm": {
+                          "type": "integer"
+                        }
+                      }
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "A confirmation to show, when the action has one."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/InvalidRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Rejected"
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationFailed"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "500": {
+            "$ref": "#/components/responses/Internal"
+          }
+        }
+      }
+    },
     "/api/v1/deliveries": {
       "get": {
         "tags": [
@@ -12618,6 +12966,249 @@
                               "type": "null"
                             }
                           ]
+                        }
+                      }
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "A confirmation to show, when the action has one."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "500": {
+            "$ref": "#/components/responses/Internal"
+          }
+        }
+      }
+    },
+    "/api/v1/options/customer-vehicle": {
+      "get": {
+        "tags": [
+          "Mobile · Options"
+        ],
+        "security": [
+          {
+            "garageBearer": []
+          }
+        ],
+        "summary": "Register vehicle options",
+        "description": "What Register Vehicle offers, as the web's form: the vehicle master (makes, models, variants with fuel and transmission, and the fuel and transmission options) and the states and cities for a new customer's address. Needs vehicles/view.",
+        "operationId": "mobileGetCustomerVehicleOptions",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "required": [
+                        "master",
+                        "locations"
+                      ],
+                      "properties": {
+                        "master": {
+                          "type": "object",
+                          "required": [
+                            "makes",
+                            "models",
+                            "variants",
+                            "fuels",
+                            "transmissions"
+                          ],
+                          "properties": {
+                            "makes": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "required": [
+                                  "id",
+                                  "name"
+                                ],
+                                "properties": {
+                                  "id": {
+                                    "$ref": "#/components/schemas/Uuid"
+                                  },
+                                  "name": {
+                                    "type": "string"
+                                  }
+                                }
+                              }
+                            },
+                            "models": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "required": [
+                                  "id",
+                                  "makeId",
+                                  "name"
+                                ],
+                                "properties": {
+                                  "id": {
+                                    "$ref": "#/components/schemas/Uuid"
+                                  },
+                                  "makeId": {
+                                    "$ref": "#/components/schemas/Uuid"
+                                  },
+                                  "name": {
+                                    "type": "string"
+                                  }
+                                }
+                              }
+                            },
+                            "variants": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "required": [
+                                  "id",
+                                  "modelId",
+                                  "name",
+                                  "fuel",
+                                  "transmission"
+                                ],
+                                "properties": {
+                                  "id": {
+                                    "$ref": "#/components/schemas/Uuid"
+                                  },
+                                  "modelId": {
+                                    "$ref": "#/components/schemas/Uuid"
+                                  },
+                                  "name": {
+                                    "type": "string"
+                                  },
+                                  "fuel": {
+                                    "type": "string"
+                                  },
+                                  "transmission": {
+                                    "type": "string"
+                                  }
+                                }
+                              }
+                            },
+                            "fuels": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "required": [
+                                  "code",
+                                  "name",
+                                  "active"
+                                ],
+                                "properties": {
+                                  "code": {
+                                    "type": "string"
+                                  },
+                                  "name": {
+                                    "type": "string"
+                                  },
+                                  "active": {
+                                    "type": "boolean"
+                                  }
+                                }
+                              }
+                            },
+                            "transmissions": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "required": [
+                                  "code",
+                                  "name",
+                                  "active"
+                                ],
+                                "properties": {
+                                  "code": {
+                                    "type": "string"
+                                  },
+                                  "name": {
+                                    "type": "string"
+                                  },
+                                  "active": {
+                                    "type": "boolean"
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        },
+                        "locations": {
+                          "type": "object",
+                          "required": [
+                            "states",
+                            "cities"
+                          ],
+                          "properties": {
+                            "states": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "required": [
+                                  "id",
+                                  "name",
+                                  "code",
+                                  "gstCode"
+                                ],
+                                "properties": {
+                                  "id": {
+                                    "$ref": "#/components/schemas/Uuid"
+                                  },
+                                  "name": {
+                                    "type": "string"
+                                  },
+                                  "code": {
+                                    "type": "string"
+                                  },
+                                  "gstCode": {
+                                    "type": "string"
+                                  }
+                                }
+                              }
+                            },
+                            "cities": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "required": [
+                                  "id",
+                                  "stateId",
+                                  "name"
+                                ],
+                                "properties": {
+                                  "id": {
+                                    "$ref": "#/components/schemas/Uuid"
+                                  },
+                                  "stateId": {
+                                    "$ref": "#/components/schemas/Uuid"
+                                  },
+                                  "name": {
+                                    "type": "string"
+                                  }
+                                }
+                              }
+                            }
+                          }
                         }
                       }
                     },

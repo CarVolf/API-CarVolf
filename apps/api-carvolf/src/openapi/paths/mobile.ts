@@ -681,6 +681,71 @@ export const mobilePaths: Paths = {
       responses: { "200": envelope(arr(obj({ id: uuid, name: str, code: { type: "string", description: "Customer code, e.g. CU-0001." }, phone: { type: "string", description: "Mobile, +91 and 10 digits." } }))), ...actionSearchErrors },
     }),
   },
+  "/api/v1/customer-vehicles": {
+    post: op("Vehicles", {
+      summary: "Register vehicle",
+      description:
+        "Register Vehicle (Create Job Card), through the web's createCustomerWithVehicle: the vehicle for an existing customer (existingCustomerId; vehicles/create) or for a new customer (customer; also customers/create), with its ownership record, in one transaction. 201 with the vehicle and its owner. 200 and nothing created when the new customer's mobile is already used ({ duplicates }: send again with allowDuplicatePhone: true, or use one of them), or the registration is already in the garage ({ existing }). Field errors come back as customer.<field> and vehicle.<field>.",
+      operationId: "mobileRegisterVehicle",
+      requestBody: jsonBody(
+        obj(
+          {
+            existingCustomerId: { type: "string", description: 'An existing customer (POST /api/v1/vehicles/owner-search) to add the vehicle to, or "" for a new customer.' },
+            customer: obj({
+              type: { type: "string", enum: ["individual", "business"] },
+              name: str,
+              companyName: { type: "string", description: "Business only, required." },
+              gstin: { type: "string", description: "Business only." },
+              phone: { type: "string", description: "Indian mobile, 10 digits." },
+              whatsappSame: bool,
+              whatsapp: { type: "string", description: "When whatsappSame is false." },
+              email: str,
+              dateOfBirth: { type: "string", description: "YYYY-MM-DD or empty." },
+              gender: { type: "string", enum: ["male", "female", "other", "prefer_not_to_say", ""] },
+              preferredChannel: { type: "string", enum: ["whatsapp", "phone", "email", "sms"] },
+              addressLine1: str,
+              stateId: uuid,
+              cityId: uuid,
+              pincode: { type: "string", description: "6 digits; required." },
+            }, ["type", "name", "phone", "whatsappSame", "preferredChannel", "stateId", "cityId", "pincode"], { description: "A new customer; ignored with existingCustomerId." }),
+            vehicle: obj(
+              {
+                registrationNo: { type: "string", description: "e.g. RJ14-UF-9666 or 26BH-9666-VV." },
+                make: str,
+                model: str,
+                variant: str,
+                variantId: { type: "string", description: 'A Vehicle Master variant id, or "".' },
+                fuel: { type: "string", description: "Fuel option code." },
+                transmission: { type: "string", description: 'Transmission option code, or "".' },
+                colour: str,
+                year: { type: "string", description: "Four digits, or empty." },
+                odometerKm: { type: "string", description: "Current reading in km, digits." },
+                vin: str,
+                engineNo: str,
+              },
+              ["registrationNo", "make", "model", "fuel", "odometerKm"],
+            ),
+            allowDuplicatePhone: bool,
+          },
+          ["vehicle"],
+        ),
+      ),
+      responses: {
+        "201": envelope(
+          obj({ customerId: uuid, customerName: str, customerCode: str, customerPhone: str, vehicleId: uuid, registrationNo: str, make: str, model: str, modelId: { anyOf: [uuid, nul] }, odometerKm: int }),
+          "Vehicle registered.",
+        ),
+        "200": envelope(
+          obj({
+            duplicates: arr(obj({ id: uuid, name: str, code: str })),
+            existing: obj({ id: uuid, registrationNo: str, make: str, model: str, ownerName: str }),
+          }, []),
+          "Nothing created: a customer already uses this mobile, or the registration is already in the garage.",
+        ),
+        ...writeErrors,
+      },
+    }),
+  },
   "/api/v1/vehicles/{id}": {
     get: op("Vehicles", {
       summary: "Get vehicle",
@@ -969,6 +1034,28 @@ export const mobilePaths: Paths = {
             },
             ["servicesEnabled", "services", "parts", "trackQuantity", "chargeKinds", "gstRates"],
           ),
+        ),
+        ...authErrors,
+      },
+    }),
+  },
+  "/api/v1/options/customer-vehicle": {
+    get: op("Options", {
+      summary: "Register vehicle options",
+      description: "What Register Vehicle offers, as the web's form: the vehicle master (makes, models, variants with fuel and transmission, and the fuel and transmission options) and the states and cities for a new customer's address. Needs vehicles/view.",
+      operationId: "mobileGetCustomerVehicleOptions",
+      responses: {
+        "200": envelope(
+          obj({
+            master: obj({
+              makes: arr(obj({ id: uuid, name: str })),
+              models: arr(obj({ id: uuid, makeId: uuid, name: str })),
+              variants: arr(obj({ id: uuid, modelId: uuid, name: str, fuel: str, transmission: str })),
+              fuels: arr(obj({ code: str, name: str, active: bool })),
+              transmissions: arr(obj({ code: str, name: str, active: bool })),
+            }),
+            locations: obj({ states: arr(obj({ id: uuid, name: str, code: str, gstCode: str })), cities: arr(obj({ id: uuid, stateId: uuid, name: str })) }),
+          }),
         ),
         ...authErrors,
       },

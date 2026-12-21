@@ -228,6 +228,8 @@ The app reads the garage's attendance QR with CameraX and ML Kit and sends the c
 | `PATCH /customers/{id}` | `updateCustomer` | `customers/edit` |
 | `GET /vehicles?status=&fuel=&sort=&page=&size=` | `listVehicles` without search, through `vehicles/api-views.vehiclesPage` (built 18 Dec 2026) | `vehicles/view` |
 | `POST /vehicles/search` | `listVehicles` with the search text from the body, same answer as `GET /vehicles` (built 18 Dec 2026) | `vehicles/view` |
+| `GET /options/customer-vehicle` | `customerVehicleFormOptions`: vehicle master and locations for Register Vehicle (built 21 Dec 2026) | `vehicles/view` |
+| `POST /customer-vehicles` | `createCustomerWithVehicle`: the vehicle, and a new customer if needed (built 21 Dec 2026) | `vehicles/create`, plus `customers/create` for a new customer |
 | `POST /vehicles/owner-search` | `searchOwners`: customers by mobile or name (built 21 Dec 2026) | `vehicles/view` |
 | `POST /vehicles/check-registration` | `checkRegistration` | `vehicles/view` |
 | `GET /vehicles/{id}` | `getVehicle`, through `vehicles/api-views.vehicleView`: no QR token or audit columns (built 18 Dec 2026) | `vehicles/view` |
@@ -352,6 +354,7 @@ The app's code moved out of this repository on 4 Dec 2026, into the private repo
 | 18 Dec 2026 | `GET /options/job-card-lines` now sends `trackQuantity`, and `inStock` on each part and service part | The job card's Add Part and Add Service show In stock / Out of stock, not a count, when the garage doesn't track stock |
 | 21 Dec 2026 | `POST /job-cards` takes `party`, `expectedOwnerId`, `partyCustomerId`, `broughtByName`, `broughtByPhone`, `broughtByRelation`, `broughtByAuthorized`; `POST /vehicles/owner-search` | Create Job Card: customer for this visit and who brought the vehicle, as on the web |
 | 21 Dec 2026 | `GET /job-cards` rows also carry `requests` (the job card's tasks, in order) and `advisor` | Job Cards list cards: Service Requested and Advisor |
+| 21 Dec 2026 | `GET /options/customer-vehicle`, `POST /customer-vehicles` | Create Job Card: Register Vehicle, with a new customer when needed, when the vehicle isn't in the garage |
 
 The create endpoints run the web's own actions and answer `201` with the action's message. Until 11 Dec 2026 Create Job Card from the app had no lines and the route dropped any it was sent; since then the route passes them to `createServiceOrder` (below). `POST /job-cards` on a vehicle with an open job answers `200 { openJob }` and creates nothing until the app sends `allowSecondOpenJob: true`. `Idempotency-Key` (section 8) isn't built yet: the app disables Save while a create is in flight and doesn't retry it.
 
