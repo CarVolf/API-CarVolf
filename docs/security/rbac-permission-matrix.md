@@ -472,7 +472,9 @@ Same right as the web's Vehicles list and vehicle page; no role, right or module
 
 `POST /api/v1/job-cards` also takes the web's visit fields (21 Dec 2026): `party` and the rest. `new_owner` moves the vehicle's ownership, so the web's `createServiceOrder` checks `vehicles/edit` for it as well as `job_sheets/create`; no new rights.
 
-Tests: `tests/unit/mobile-api-vehicles.test.ts`. and `tests/unit/mobile-api-create.test.ts`.
+Register Vehicle (21 Dec 2026): `GET /api/v1/options/customer-vehicle` checks `vehicles/view` first, then runs the web's `customerVehicleFormOptions`. `POST /api/v1/customer-vehicles` checks `vehicles/create` first, then runs the web's `createCustomerWithVehicle`, which also needs `customers/create` when it adds a new customer and keeps the garage scope. Same rights as the web's Add Customer & Vehicle; no new rights.
+
+Tests: `tests/unit/mobile-api-vehicles.test.ts`. and `tests/unit/mobile-api-register-vehicle.test.ts`. and `tests/unit/mobile-api-create.test.ts`.
 
 ### CarVolf-API: one deployment for both apps (not released; 10 Dec 2026)
 
