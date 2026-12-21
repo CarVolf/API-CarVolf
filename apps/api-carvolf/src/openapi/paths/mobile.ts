@@ -337,6 +337,12 @@ const stockFields = {
   inStock: bool,
 };
 
+/** The cars a part fits, for the part pickers. */
+const fitFields = {
+  fits: { type: "string", description: 'The cars the part fits, models grouped by make: "Maruti Suzuki Swift, Dzire; Hyundai i20", "Universal", or "" when none are recorded.' },
+  fitsVehicle: { type: "boolean", description: "Fits the document's car by model (by make when only the make is known), or is universal. true for every part when the car isn't in the Vehicle Master." },
+};
+
 // ---------- Paths ----------
 
 export const mobilePaths: Paths = {
@@ -1001,11 +1007,12 @@ export const mobilePaths: Paths = {
     get: op("Options", {
       summary: "Job card line options",
       description:
-        "The services, parts (with available stock), charge kinds and GST rates the line picker offers. With jobCardId (adding lines to a job card; job_sheets/edit): at the job card's branch, cut to the parts that fit its car, plus `jobCard`. Otherwise (Create Job Card; job_sheets/create): at the chosen branch and, with vehicleId, that vehicle's car. Active items only. Prices in paise before GST, taxRate in basis points.",
+        "The services, parts (with available stock), charge kinds and GST rates the line picker offers. With jobCardId (adding lines to a job card; job_sheets/edit): at the job card's branch, cut to the parts that fit its car, plus `jobCard`. Otherwise (Create Job Card; job_sheets/create): at the chosen branch and, with vehicleId, that vehicle's car. The car is placed by its variant, else by its make and model as typed; parts fit by model (by make when only the make is known), plus universal parts. Parts with no models recorded are left out; all=1 returns every part. Active items only. Prices in paise before GST, taxRate in basis points.",
       operationId: "mobileGetJobCardLineOptions",
       parameters: [
         query("jobCardId", { type: "string", format: "uuid" }, "Job card to add lines to."),
         query("vehicleId", { type: "string", format: "uuid" }, "Create Job Card: the vehicle, for part fitment. Ignored when jobCardId is sent."),
+        query("all", { type: "string", enum: ["1"] }, "1: every part, not only those that fit the car (Show All Parts)."),
       ],
       responses: {
         "200": envelope(
@@ -1027,7 +1034,8 @@ export const mobilePaths: Paths = {
                   ),
                 }),
               ),
-              parts: arr(obj({ id: uuid, partNumber: str, name: str, brand: strOrNull, unit: str, unitPrice: paise, taxRate: taxRateInt, ...stockFields })),
+              parts: arr(obj({ id: uuid, partNumber: str, name: str, brand: strOrNull, unit: str, unitPrice: paise, taxRate: taxRateInt, ...stockFields, ...fitFields })),
+              filteredByVehicle: { type: "boolean", description: "true: `parts` holds only the parts that fit the car; ask again with all=1 for every part." },
               trackQuantity: { type: "boolean", description: "false: the garage doesn't count stock; `available` is \"0\", show inStock only." },
               chargeKinds: arr(obj({ key: { type: "string", enum: ["labour", "other"] }, label: str })),
               gstRates: arr({ type: "integer", enum: [0, 500, 1200, 1800, 2800] }),
@@ -1065,7 +1073,7 @@ export const mobilePaths: Paths = {
     get: op("Options", {
       summary: "Create Estimate options",
       description:
-        "The line catalogue Create Estimate offers for a job: active services (pre-tax price) and active parts with stock available at the job's branch. `canSend` says whether the person may Save & Send (estimates/edit) or only save a draft. A closed job is 409. Needs estimates/create.",
+        "The line catalogue Create Estimate offers for a job: active services (pre-tax price) and every active part with stock available at the job's branch; `fitsVehicle` marks the parts that fit the job's car (or are universal), for the app's filter. `canSend` says whether the person may Save & Send (estimates/edit) or only save a draft. A closed job is 409. Needs estimates/create.",
       operationId: "mobileGetEstimateOptions",
       parameters: [{ ...query("jobId", { type: "string", format: "uuid" }, "The open job to quote for."), required: true }],
       responses: {
@@ -1073,7 +1081,7 @@ export const mobilePaths: Paths = {
           obj({
             job: obj({ id: uuid, jobNumber: str }),
             services: arr(obj({ id: uuid, name: str, category: strOrNull, minutes: int, unitPrice: paise, taxRate: taxRateInt })),
-            parts: arr(obj({ id: uuid, partNumber: str, name: str, brand: strOrNull, unit: str, unitPrice: paise, taxRate: taxRateInt, ...stockFields })),
+            parts: arr(obj({ id: uuid, partNumber: str, name: str, brand: strOrNull, unit: str, unitPrice: paise, taxRate: taxRateInt, ...stockFields, ...fitFields })),
             trackQuantity: { type: "boolean", description: "false: the garage doesn't count stock; `available` is \"0\", show inStock only." },
             canSend: bool,
           }),
@@ -1092,7 +1100,7 @@ export const mobilePaths: Paths = {
         "200": envelope(
           obj({
             services: arr(obj({ id: uuid, name: str, category: strOrNull, sacCode: strOrNull, unitPrice: paise, taxRate: taxRateInt })),
-            parts: arr(obj({ id: uuid, partNumber: str, name: str, brand: strOrNull, unit: str, hsnCode: strOrNull, unitPrice: paise, taxRate: taxRateInt, ...stockFields })),
+            parts: arr(obj({ id: uuid, partNumber: str, name: str, brand: strOrNull, unit: str, hsnCode: strOrNull, unitPrice: paise, taxRate: taxRateInt, ...stockFields, fits: fitFields.fits })),
             trackQuantity: { type: "boolean", description: "false: the garage doesn't count stock; `available` is \"0\", show inStock only." },
             states: arr(obj({ id: uuid, name: str, gstCode: { type: "string", description: "GSTIN prefix, e.g. 27." } })),
             sellerStateId: { anyOf: [uuid, nul], description: "The branch's own state: the default place of supply." },

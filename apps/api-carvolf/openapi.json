@@ -13250,7 +13250,7 @@
           }
         ],
         "summary": "Create Estimate options",
-        "description": "The line catalogue Create Estimate offers for a job: active services (pre-tax price) and active parts with stock available at the job's branch. `canSend` says whether the person may Save & Send (estimates/edit) or only save a draft. A closed job is 409. Needs estimates/create.",
+        "description": "The line catalogue Create Estimate offers for a job: active services (pre-tax price) and every active part with stock available at the job's branch; `fitsVehicle` marks the parts that fit the job's car (or are universal), for the app's filter. `canSend` says whether the person may Save & Send (estimates/edit) or only save a draft. A closed job is 409. Needs estimates/create.",
         "operationId": "mobileGetEstimateOptions",
         "parameters": [
           {
@@ -13351,7 +13351,9 @@
                               "unitPrice",
                               "taxRate",
                               "available",
-                              "inStock"
+                              "inStock",
+                              "fits",
+                              "fitsVehicle"
                             ],
                             "properties": {
                               "id": {
@@ -13385,6 +13387,14 @@
                               },
                               "inStock": {
                                 "type": "boolean"
+                              },
+                              "fits": {
+                                "type": "string",
+                                "description": "The cars the part fits, models grouped by make: \"Maruti Suzuki Swift, Dzire; Hyundai i20\", \"Universal\", or \"\" when none are recorded."
+                              },
+                              "fitsVehicle": {
+                                "type": "boolean",
+                                "description": "Fits the document's car by model (by make when only the make is known), or is universal. true for every part when the car isn't in the Vehicle Master."
                               }
                             }
                           }
@@ -13519,7 +13529,8 @@
                               "unitPrice",
                               "taxRate",
                               "available",
-                              "inStock"
+                              "inStock",
+                              "fits"
                             ],
                             "properties": {
                               "id": {
@@ -13559,6 +13570,10 @@
                               },
                               "inStock": {
                                 "type": "boolean"
+                              },
+                              "fits": {
+                                "type": "string",
+                                "description": "The cars the part fits, models grouped by make: \"Maruti Suzuki Swift, Dzire; Hyundai i20\", \"Universal\", or \"\" when none are recorded."
                               }
                             }
                           }
@@ -13789,7 +13804,7 @@
           }
         ],
         "summary": "Job card line options",
-        "description": "The services, parts (with available stock), charge kinds and GST rates the line picker offers. With jobCardId (adding lines to a job card; job_sheets/edit): at the job card's branch, cut to the parts that fit its car, plus `jobCard`. Otherwise (Create Job Card; job_sheets/create): at the chosen branch and, with vehicleId, that vehicle's car. Active items only. Prices in paise before GST, taxRate in basis points.",
+        "description": "The services, parts (with available stock), charge kinds and GST rates the line picker offers. With jobCardId (adding lines to a job card; job_sheets/edit): at the job card's branch, cut to the parts that fit its car, plus `jobCard`. Otherwise (Create Job Card; job_sheets/create): at the chosen branch and, with vehicleId, that vehicle's car. The car is placed by its variant, else by its make and model as typed; parts fit by model (by make when only the make is known), plus universal parts. Parts with no models recorded are left out; all=1 returns every part. Active items only. Prices in paise before GST, taxRate in basis points.",
         "operationId": "mobileGetJobCardLineOptions",
         "parameters": [
           {
@@ -13808,6 +13823,17 @@
             "schema": {
               "type": "string",
               "format": "uuid"
+            }
+          },
+          {
+            "name": "all",
+            "in": "query",
+            "description": "1: every part, not only those that fit the car (Show All Parts).",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "1"
+              ]
             }
           }
         ],
@@ -13955,7 +13981,9 @@
                               "unitPrice",
                               "taxRate",
                               "available",
-                              "inStock"
+                              "inStock",
+                              "fits",
+                              "fitsVehicle"
                             ],
                             "properties": {
                               "id": {
@@ -13989,9 +14017,21 @@
                               },
                               "inStock": {
                                 "type": "boolean"
+                              },
+                              "fits": {
+                                "type": "string",
+                                "description": "The cars the part fits, models grouped by make: \"Maruti Suzuki Swift, Dzire; Hyundai i20\", \"Universal\", or \"\" when none are recorded."
+                              },
+                              "fitsVehicle": {
+                                "type": "boolean",
+                                "description": "Fits the document's car by model (by make when only the make is known), or is universal. true for every part when the car isn't in the Vehicle Master."
                               }
                             }
                           }
+                        },
+                        "filteredByVehicle": {
+                          "type": "boolean",
+                          "description": "true: `parts` holds only the parts that fit the car; ask again with all=1 for every part."
                         },
                         "trackQuantity": {
                           "type": "boolean",

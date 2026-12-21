@@ -15,7 +15,7 @@ vi.mock("@bms-carvolf/authorization/access", () => ({ hasFeature: () => true }))
 const ctx = { garage: { id: "g1" } } as never;
 
 function part(id: string, stock: { available: string; inStock: boolean; trackQuantity: boolean }) {
-  return { id, partNumber: `PN-${id}`, name: `Part ${id}`, brand: null, unit: "nos", sellingPrice: 10_000, taxRate: 1800, isActive: true, modelIds: [], ...stock };
+  return { id, partNumber: `PN-${id}`, name: `Part ${id}`, brand: null, unit: "nos", sellingPrice: 10_000, taxRate: 1800, isActive: true, isUniversal: false, modelIds: [] as string[], makeIds: [] as string[], fits: "", ...stock };
 }
 
 describe("lineOptions stock", () => {
@@ -46,5 +46,39 @@ describe("lineOptions stock", () => {
     const { lineOptions } = await import("@bms-carvolf/core/features/job-sheets/api-options");
     expect((await lineOptions(ctx, "b1", null)).trackQuantity).toBe(true);
     expect(settings.getInventorySettings).toHaveBeenCalledWith("g1");
+  });
+});
+
+describe("lineOptions fitment", () => {
+  beforeEach(() => vi.clearAllMocks());
+
+  const stock = { available: "1", inStock: true, trackQuantity: true };
+  const swift = { ...part("swift", stock), modelIds: ["m-swift"], makeIds: ["make-maruti"], fits: "Maruti Suzuki Swift" };
+  const creta = { ...part("creta", stock), modelIds: ["m-creta"], makeIds: ["make-hyundai"], fits: "Hyundai Creta" };
+  const oil = { ...part("oil", stock), isUniversal: true, fits: "Universal" };
+  const car = { modelId: "m-swift", makeId: "make-maruti" };
+
+  it("cuts parts to the car and universal parts, and says so", async () => {
+    catalogue.lineCatalogue.mockResolvedValue({ parts: [swift, creta, oil], services: [] });
+    const { lineOptions } = await import("@bms-carvolf/core/features/job-sheets/api-options");
+    const out = await lineOptions(ctx, "b1", car);
+    expect(out.filteredByVehicle).toBe(true);
+    expect(out.parts.map((p) => [p.id, p.fits, p.fitsVehicle])).toEqual([["swift", "Maruti Suzuki Swift", true], ["oil", "Universal", true]]);
+  });
+
+  it("returns every part with all=1, marking the ones that don't fit", async () => {
+    catalogue.lineCatalogue.mockResolvedValue({ parts: [swift, creta, oil], services: [] });
+    const { lineOptions } = await import("@bms-carvolf/core/features/job-sheets/api-options");
+    const out = await lineOptions(ctx, "b1", car, true);
+    expect(out.filteredByVehicle).toBe(false);
+    expect(out.parts.map((p) => [p.id, p.fitsVehicle])).toEqual([["swift", true], ["creta", false], ["oil", true]]);
+  });
+
+  it("doesn't filter for a car the master can't place", async () => {
+    catalogue.lineCatalogue.mockResolvedValue({ parts: [swift, creta], services: [] });
+    const { lineOptions } = await import("@bms-carvolf/core/features/job-sheets/api-options");
+    const out = await lineOptions(ctx, "b1", { modelId: null, makeId: null });
+    expect(out.filteredByVehicle).toBe(false);
+    expect(out.parts).toHaveLength(2);
   });
 });
