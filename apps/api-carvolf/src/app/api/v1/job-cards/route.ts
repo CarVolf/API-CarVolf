@@ -36,6 +36,14 @@ const BLANK: CreateServiceOrderInput = {
   discountValue: "",
   withGst: true,
   notes: "",
+  // Who the visit is for (the web's steps 2 and 3). Left out: the owner brought it and is billed.
+  party: undefined,
+  expectedOwnerId: undefined,
+  partyCustomerId: undefined,
+  broughtByName: undefined,
+  broughtByPhone: undefined,
+  broughtByRelation: undefined,
+  broughtByAuthorized: undefined,
 };
 
 /**
@@ -43,7 +51,11 @@ const BLANK: CreateServiceOrderInput = {
  * Opens the visit (Job ID) and its Job Card at the chosen branch with the services, parts and
  * charges sent (the web's create form fields: services, parts, charges, discountMode,
  * discountValue, withGst, notes; amounts as rupee strings). Inventory parts reserve stock, as on
- * the web. 201 { id, number, jobNumber }. When the vehicle already has an open job the answer is
+ * the web. Who the visit is for, as on the web: party (same_owner, new_owner, brought_by),
+ * expectedOwnerId (the owner the person saw; refused if it changed since), partyCustomerId (the new
+ * owner, or the profile of who brought it), or broughtByName / broughtByPhone typed, plus
+ * broughtByRelation and broughtByAuthorized. new_owner also needs vehicles/edit. With no party the
+ * owner brought it. 201 { id, number, jobNumber }. When the vehicle already has an open job the answer is
  * 200 { openJob: { jobNumber } } and nothing is created; send again with allowSecondOpenJob: true
  * once the person confirms.
  */

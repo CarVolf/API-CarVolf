@@ -467,9 +467,12 @@ Same right as the web's Vehicles list and vehicle page; no role, right or module
 |---|---|---|
 | `GET /api/v1/vehicles` | `vehicles/view` | Garage-wide, as the web list. No search in the URL: a `q` there is ignored. |
 | `POST /api/v1/vehicles/search` | `vehicles/view` | Search text (registration, make and model, owner name or mobile) in the body. |
+| `POST /api/v1/vehicles/owner-search` | `vehicles/view` | 403 before any query, then the web's `searchOwners` (customers by mobile or name, garage-scoped), for Create Job Card's Different Customer (21 Dec 2026). |
 | `GET /api/v1/vehicles/{id}` | `vehicles/view` | Another garage's vehicle is 404. The QR token and audit columns are left out; VIN, engine number and insurance policy number are included, as on the web's vehicle page. |
 
-Tests: `tests/unit/mobile-api-vehicles.test.ts`.
+`POST /api/v1/job-cards` also takes the web's visit fields (21 Dec 2026): `party` and the rest. `new_owner` moves the vehicle's ownership, so the web's `createServiceOrder` checks `vehicles/edit` for it as well as `job_sheets/create`; no new rights.
+
+Tests: `tests/unit/mobile-api-vehicles.test.ts`. and `tests/unit/mobile-api-create.test.ts`.
 
 ### CarVolf-API: one deployment for both apps (not released; 10 Dec 2026)
 

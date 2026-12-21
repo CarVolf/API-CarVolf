@@ -36,6 +36,8 @@ vi.mock("@bms-carvolf/core/features/job-sheets/actions", () => jobActions);
 const checkIn = vi.hoisted(() => ({ searchCheckInVehicles: vi.fn() }));
 vi.mock("@bms-carvolf/core/features/check-in/actions", () => checkIn);
 vi.mock("@bms-carvolf/core/features/inspections/queries", () => ({ staffOptions: async () => [{ id: "s1", name: "Asha Rao" }, { id: "s2", name: "Imran Shaikh" }] }));
+const vehicles = vi.hoisted(() => ({ searchOwners: vi.fn() }));
+vi.mock("@bms-carvolf/core/features/vehicles/actions", () => vehicles);
 const estimates = vi.hoisted(() => ({ saveEstimate: vi.fn() }));
 vi.mock("@bms-carvolf/core/features/estimates/actions", () => estimates);
 const invoices = vi.hoisted(() => ({ saveInvoice: vi.fn(), searchBillingCustomers: vi.fn(), getBillingCustomer: vi.fn() }));
@@ -66,6 +68,27 @@ describe("POST /api/v1/job-cards", () => {
     const input = jobActions.createServiceOrder.mock.calls[0]![0];
     expect(input).toMatchObject({ vehicleId: JOB, odometerIn: "45210", source: "appointment", complaint: "Brake noise", engineerStaffId: "s2", withGst: true, allowSecondOpenJob: false });
     expect(input).not.toHaveProperty("garageId");
+  });
+
+  it("passes who the visit is for on to createServiceOrder, and leaves it out when the app sends none", async () => {
+    jobActions.createServiceOrder.mockResolvedValue({ ok: true, data: { id: "w1", number: "N", jobNumber: "J" } });
+    const { POST } = await import("@/app/api/v1/job-cards/route");
+    const party = {
+      party: "brought_by",
+      expectedOwnerId: JOB,
+      partyCustomerId: "",
+      broughtByName: "Suresh Kumar",
+      broughtByPhone: "9829012345",
+      broughtByRelation: "driver",
+      broughtByAuthorized: true,
+    };
+    await POST(post("job-cards", { vehicleId: JOB, odometerIn: "45210", ...party }), route({}));
+    expect(jobActions.createServiceOrder.mock.calls[0]![0]).toMatchObject(party);
+
+    await POST(post("job-cards", { vehicleId: JOB, odometerIn: "45210" }), route({}));
+    const older = jobActions.createServiceOrder.mock.calls[1]![0];
+    expect(older.party).toBeUndefined();
+    expect(older.partyCustomerId).toBeUndefined();
   });
 
   it("passes the app's services, parts and charges on to createServiceOrder", async () => {
@@ -191,5 +214,24 @@ describe("POST /api/v1/invoices", () => {
     invoices.getBillingCustomer.mockResolvedValue({ ok: false, message: "Customer not found." });
     const { GET } = await import("@/app/api/v1/invoices/customers/[id]/route");
     expect((await GET(new Request(`http://x/api/v1/invoices/customers/${JOB}`, { headers: bearer }), route({ id: JOB }))).status).toBe(404);
+  });
+});
+
+describe("POST /api/v1/vehicles/owner-search", () => {
+  it("searches the web's owners with the text from the body", async () => {
+    state.access = { modules: ["vehicles", "job_sheets"], permissions: { vehicles: ["view"], job_sheets: ["view", "create"] } };
+    vehicles.searchOwners.mockResolvedValue({ ok: true, data: [{ id: JOB, name: "Ravi Sharma", code: "CU-0007", phone: "+919829012345" }] });
+    const { POST } = await import("@/app/api/v1/vehicles/owner-search/route");
+    const res = await POST(post("vehicles/owner-search", { q: "  98290 12345  " }), route({}));
+    expect(res.status).toBe(200);
+    expect(vehicles.searchOwners).toHaveBeenCalledWith("98290 12345");
+    expect((await res.json()).data).toEqual([{ id: JOB, name: "Ravi Sharma", code: "CU-0007", phone: "+919829012345" }]);
+  });
+
+  it("refuses someone without vehicles/view with 403 before searching", async () => {
+    const { POST } = await import("@/app/api/v1/vehicles/owner-search/route");
+    const res = await POST(post("vehicles/owner-search", { q: "Ravi" }), route({}));
+    expect(res.status).toBe(403);
+    expect(vehicles.searchOwners).not.toHaveBeenCalled();
   });
 });

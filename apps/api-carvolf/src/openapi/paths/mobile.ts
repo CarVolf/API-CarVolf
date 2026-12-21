@@ -658,6 +658,16 @@ export const mobilePaths: Paths = {
       responses: { "200": envelope(vehiclePage), ...searchErrors },
     }),
   },
+  "/api/v1/vehicles/owner-search": {
+    post: op("Vehicles", {
+      summary: "Search customers",
+      description:
+        "Customers by mobile number or name, the web's search for Create Job Card's Different Customer and a vehicle's owner. Customers sharing a number are all listed, never merged: show the name before one is chosen. Needs vehicles/view.",
+      operationId: "mobileSearchOwners",
+      requestBody: jsonBody(obj({ q: { type: "string", maxLength: 100, description: "Search text; trimmed and cut to 100 characters." } })),
+      responses: { "200": envelope(arr(obj({ id: uuid, name: str, code: { type: "string", description: "Customer code, e.g. CU-0001." }, phone: { type: "string", description: "Mobile, +91 and 10 digits." } }))), ...actionSearchErrors },
+    }),
+  },
   "/api/v1/vehicles/{id}": {
     get: op("Vehicles", {
       summary: "Get vehicle",
@@ -710,6 +720,17 @@ export const mobilePaths: Paths = {
             engineerStaffId: { type: "string", description: 'Staff id (UUID) or "".' },
             expectedDate: { type: "string", description: 'Expected delivery, YYYY-MM-DD, or "".' },
             allowSecondOpenJob: { type: "boolean", default: false },
+            party: {
+              type: "string",
+              enum: ["same_owner", "new_owner", "brought_by"],
+              description: "Who the visit is for. same_owner (the default): the owner brought it and is billed. new_owner: the vehicle was sold to partyCustomerId, who becomes the owner (history kept; needs vehicles/edit). brought_by: the owner stays the owner and is billed; someone else brought it.",
+            },
+            expectedOwnerId: { type: "string", description: "The vehicle's owner (customerId from the vehicle search) the person saw. The save is refused if the owner changed since." },
+            partyCustomerId: { type: "string", description: 'new_owner: the buyer. brought_by: the profile of who brought it, from POST /api/v1/vehicles/owner-search. Customer id (UUID) or "".' },
+            broughtByName: { type: "string", maxLength: 120, description: "brought_by without a profile: their name." },
+            broughtByPhone: { type: "string", description: "brought_by without a profile: their Indian mobile." },
+            broughtByRelation: { type: "string", enum: ["family", "sibling", "friend", "driver", "employee", "other"], description: "brought_by: how they are related to the owner." },
+            broughtByAuthorized: { type: "boolean", description: "brought_by: the owner authorised them." },
             ...linesShape,
           },
           ["vehicleId", "odometerIn"],
