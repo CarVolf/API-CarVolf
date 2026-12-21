@@ -218,6 +218,8 @@ const jobCardRow = obj({
   overdue: bool,
   status: woStatus,
   estimatedTotal: paise,
+  requests: arr(str, { description: "Requested services: the job card's tasks, in order." }),
+  advisor: { ...strOrNull, description: "The visit's service advisor." },
 });
 
 const jobCardDetail = obj({

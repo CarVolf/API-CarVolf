@@ -76,6 +76,35 @@ export type JobSheetRow = {
 
 export type JobSheetFilters = { tab: JobSheetTab; status?: string; engineer?: string; date?: string };
 
+/**
+ * For the app's Job Cards list cards: each job card's requested services (its tasks, in order) and the visit's
+ * service advisor. One query each for a page of [ids], kept to [garageId].
+ */
+export async function jobCardCardExtras(garageId: string, ids: string[]): Promise<Map<string, { requests: string[]; advisor: string | null }>> {
+  const out = new Map<string, { requests: string[]; advisor: string | null }>(ids.map((id) => [id, { requests: [], advisor: null }]));
+  if (ids.length === 0) return out;
+  const [tasks, advisors] = await Promise.all([
+    db
+      .select({ workOrderId: workOrderTask.workOrderId, title: workOrderTask.title })
+      .from(workOrderTask)
+      .innerJoin(workOrder, eq(workOrder.id, workOrderTask.workOrderId))
+      .where(and(eq(workOrder.garageId, garageId), inArray(workOrderTask.workOrderId, ids)))
+      .orderBy(asc(workOrderTask.sortOrder), asc(workOrderTask.id)),
+    db
+      .select({ workOrderId: workOrder.id, advisor: staff.name })
+      .from(workOrder)
+      .innerJoin(job, eq(job.id, workOrder.jobId))
+      .innerJoin(staff, eq(staff.id, job.advisorStaffId))
+      .where(and(eq(workOrder.garageId, garageId), inArray(workOrder.id, ids))),
+  ]);
+  for (const t of tasks) out.get(t.workOrderId)?.requests.push(t.title);
+  for (const a of advisors) {
+    const row = out.get(a.workOrderId);
+    if (row) row.advisor = a.advisor;
+  }
+  return out;
+}
+
 /** "me" resolves to the person's own staff record. */
 function engineerFilter(engineer: string | undefined, staffId: string): SQL | undefined {
   if (!engineer || engineer === "all") return undefined;

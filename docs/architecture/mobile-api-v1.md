@@ -351,6 +351,7 @@ The app's code moved out of this repository on 4 Dec 2026, into the private repo
 | 18 Dec 2026 | `GET /vehicles`, `POST /vehicles/search`, `GET /vehicles/{id}` | Vehicles tab: the list (status filter, search) and the vehicle page |
 | 18 Dec 2026 | `GET /options/job-card-lines` now sends `trackQuantity`, and `inStock` on each part and service part | The job card's Add Part and Add Service show In stock / Out of stock, not a count, when the garage doesn't track stock |
 | 21 Dec 2026 | `POST /job-cards` takes `party`, `expectedOwnerId`, `partyCustomerId`, `broughtByName`, `broughtByPhone`, `broughtByRelation`, `broughtByAuthorized`; `POST /vehicles/owner-search` | Create Job Card: customer for this visit and who brought the vehicle, as on the web |
+| 21 Dec 2026 | `GET /job-cards` rows also carry `requests` (the job card's tasks, in order) and `advisor` | Job Cards list cards: Service Requested and Advisor |
 
 The create endpoints run the web's own actions and answer `201` with the action's message. Until 11 Dec 2026 Create Job Card from the app had no lines and the route dropped any it was sent; since then the route passes them to `createServiceOrder` (below). `POST /job-cards` on a vehicle with an open job answers `200 { openJob }` and creates nothing until the app sends `allowSecondOpenJob: true`. `Idempotency-Key` (section 8) isn't built yet: the app disables Save while a create is in flight and doesn't retry it.
 

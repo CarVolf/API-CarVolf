@@ -30,7 +30,8 @@ vi.mock("@bms-carvolf/core/server/auth/session", () => {
     },
   };
 });
-const queries = vi.hoisted(() => ({ listJobSheets: vi.fn(), getJobSheet: vi.fn() }));
+type CardExtras = { requests: string[]; advisor: string | null };
+const queries = vi.hoisted(() => ({ listJobSheets: vi.fn(), getJobSheet: vi.fn(), jobCardCardExtras: vi.fn(async (_g: string, ids: string[]) => new Map<string, CardExtras>(ids.map((id) => [id, { requests: [], advisor: null }]))) }));
 vi.mock("@bms-carvolf/core/features/job-sheets/queries", () => queries);
 const actions = vi.hoisted(() => ({
   startWork: vi.fn(),
@@ -95,6 +96,20 @@ describe("GET /api/v1/job-cards", () => {
     expect(queries.listJobSheets.mock.calls[0]![0]).toMatchObject({ page: 2, size: 10 });
     expect(queries.listJobSheets.mock.calls[0]![1]).toEqual({ tab: "in_progress", engineer: "me" });
     expect((await res.json()).data).toMatchObject({ total: 0, page: 2, size: 10 });
+  });
+
+  it("adds each card's requested services and advisor for this garage's job cards", async () => {
+    queries.listJobSheets.mockResolvedValue({ rows: [{ id: "w1", number: "CVG-JS-816" }, { id: "w2", number: "CVG-JS-817" }], total: 2, tabCounts: {} });
+    queries.jobCardCardExtras.mockResolvedValueOnce(new Map<string, CardExtras>([
+      ["w1", { requests: ["Brake Noise", "Suspension Bush Loose"], advisor: "Sarah Khan" }],
+      ["w2", { requests: [], advisor: null }],
+    ]));
+    const { GET } = await import("@/app/api/v1/job-cards/route");
+    const res = await GET(new Request("http://x/api/v1/job-cards", { headers: bearer }), route({}));
+    expect(queries.jobCardCardExtras).toHaveBeenCalledWith("g1", ["w1", "w2"]);
+    const rows = (await res.json()).data.rows;
+    expect(rows[0]).toMatchObject({ number: "CVG-JS-816", requests: ["Brake Noise", "Suspension Bush Loose"], advisor: "Sarah Khan" });
+    expect(rows[1]).toMatchObject({ requests: [], advisor: null });
   });
 
   it("falls back to the All tab for an unknown tab", async () => {
