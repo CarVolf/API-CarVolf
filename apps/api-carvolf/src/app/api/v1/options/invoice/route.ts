@@ -7,8 +7,9 @@ import { getDocumentSettings } from "@bms-carvolf/core/features/settings/setting
 
 /**
  * GET /api/v1/options/invoice: what Create Counter Sale offers at the chosen branch: active services
- * and parts (pre-tax prices, stock available), the states for place of supply with the branch's own
- * as the default, the garage's default terms, and whether the person may issue (invoices/edit).
+ * and parts (pre-tax prices, stock available, `fits`: the cars each part fits, as text), the states
+ * for place of supply with the branch's own as the default, the garage's default terms, and whether
+ * the person may issue (invoices/edit).
  */
 export const GET = apiRoute(async () => {
   // View first: the query's own guard (requireModule) would redirect, not refuse.
@@ -19,7 +20,7 @@ export const GET = apiRoute(async () => {
     services: options.services.filter((s) => s.isActive).map((s) => ({ id: s.id, name: s.name, category: s.category, sacCode: s.sacCode, unitPrice: s.unitPrice, taxRate: s.taxRate })),
     parts: options.parts
       .filter((p) => p.isActive)
-      .map((p) => ({ id: p.id, partNumber: p.partNumber, name: p.name, brand: p.brand, unit: p.unit, hsnCode: p.hsnCode, unitPrice: p.sellingPrice, taxRate: p.taxRate, available: p.available, inStock: p.inStock })),
+      .map((p) => ({ id: p.id, partNumber: p.partNumber, name: p.name, brand: p.brand, unit: p.unit, hsnCode: p.hsnCode, unitPrice: p.sellingPrice, taxRate: p.taxRate, available: p.available, inStock: p.inStock, fits: p.fits })),
     // false: the garage doesn't count stock; `available` is "0", show inStock only.
     trackQuantity: options.parts[0]?.trackQuantity ?? (await getInventorySettings(ctx.garage.id)).trackQuantity,
     states: options.states,

@@ -46,7 +46,7 @@ const actions = vi.hoisted(() => ({
   removeInspectionPoint: vi.fn(),
 }));
 vi.mock("@bms-carvolf/core/features/job-sheets/actions", () => actions);
-const options = vi.hoisted(() => ({ lineOptions: vi.fn(), vehicleModelId: vi.fn() }));
+const options = vi.hoisted(() => ({ lineOptions: vi.fn(), vehicleCar: vi.fn() }));
 vi.mock("@bms-carvolf/core/features/job-sheets/api-options", () => options);
 
 const technician: Access = { modules: ["job_sheets"], permissions: { job_sheets: ["view", "edit"] } };
@@ -349,15 +349,18 @@ describe("GET /api/v1/options/job-card-lines", () => {
   const get = (query: string) => new Request(`http://x/api/v1/options/job-card-lines${query}`, { headers: bearer });
   const catalogue = { servicesEnabled: true, services: [], parts: [], chargeKinds: [], gstRates: [] };
 
-  it("for a job card: needs edit and uses the sheet's branch and its car's model", async () => {
+  it("for a job card: needs edit and uses the sheet's branch and its car", async () => {
     queries.getJobSheet.mockResolvedValue({ ...sheet("in_progress"), job: { ...sheet("in_progress").job, branchId: "b2" } });
-    options.vehicleModelId.mockResolvedValue("m1");
+    const car = { modelId: "m1", makeId: "mk1" };
+    options.vehicleCar.mockResolvedValue(car);
     options.lineOptions.mockResolvedValue(catalogue);
     const { GET } = await import("@/app/api/v1/options/job-card-lines/route");
     const res = await GET(get(`?jobCardId=${WO}`), route({}));
     expect(res.status).toBe(200);
-    expect(options.vehicleModelId).toHaveBeenCalledWith("g1", "v1");
-    expect(options.lineOptions).toHaveBeenCalledWith(expect.objectContaining({ garage: expect.objectContaining({ id: "g1" }) }), "b2", "m1");
+    expect(options.vehicleCar).toHaveBeenCalledWith("g1", "v1");
+    expect(options.lineOptions).toHaveBeenCalledWith(expect.objectContaining({ garage: expect.objectContaining({ id: "g1" }) }), "b2", car, false);
+    await GET(get(`?jobCardId=${WO}&all=1`), route({}));
+    expect(options.lineOptions).toHaveBeenLastCalledWith(expect.anything(), "b2", car, true);
     expect((await res.json()).data).toMatchObject({ jobCard: { id: WO, number: "CVG001_0214" }, servicesEnabled: true });
   });
 
@@ -370,16 +373,17 @@ describe("GET /api/v1/options/job-card-lines", () => {
     expect(options.lineOptions).not.toHaveBeenCalled();
   });
 
-  it("for Create Job Card: needs create and uses the chosen branch and the vehicle's model", async () => {
+  it("for Create Job Card: needs create and uses the chosen branch and the vehicle's car", async () => {
     state.access = advisor;
-    options.vehicleModelId.mockResolvedValue("m2");
+    const car = { modelId: null, makeId: "mk2" };
+    options.vehicleCar.mockResolvedValue(car);
     options.lineOptions.mockResolvedValue(catalogue);
     const { GET } = await import("@/app/api/v1/options/job-card-lines/route");
     expect((await GET(get(`?vehicleId=${VEHICLE}`), route({}))).status).toBe(200);
-    expect(options.vehicleModelId).toHaveBeenCalledWith("g1", VEHICLE);
-    expect(options.lineOptions).toHaveBeenCalledWith(expect.anything(), "b1", "m2");
+    expect(options.vehicleCar).toHaveBeenCalledWith("g1", VEHICLE);
+    expect(options.lineOptions).toHaveBeenCalledWith(expect.anything(), "b1", car, false);
     expect((await GET(get(""), route({}))).status).toBe(200);
-    expect(options.lineOptions).toHaveBeenLastCalledWith(expect.anything(), "b1", null);
+    expect(options.lineOptions).toHaveBeenLastCalledWith(expect.anything(), "b1", null, false);
     expect((await GET(get("?vehicleId=nope"), route({}))).status).toBe(404);
     state.access = technician;
     expect((await GET(get(""), route({}))).status).toBe(403);
