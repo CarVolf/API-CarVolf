@@ -355,10 +355,11 @@ The app's code moved out of this repository on 4 Dec 2026, into the private repo
 | 21 Dec 2026 | `POST /job-cards` takes `party`, `expectedOwnerId`, `partyCustomerId`, `broughtByName`, `broughtByPhone`, `broughtByRelation`, `broughtByAuthorized`; `POST /vehicles/owner-search` | Create Job Card: customer for this visit and who brought the vehicle, as on the web |
 | 21 Dec 2026 | `GET /job-cards` rows also carry `requests` (the job card's tasks, in order) and `advisor` | Job Cards list cards: Service Requested and Advisor |
 | 21 Dec 2026 | `GET /options/customer-vehicle`, `POST /customer-vehicles` | Create Job Card: Register Vehicle, with a new customer when needed, when the vehicle isn't in the garage |
+| 22 Dec 2026 | `POST /job-cards/{id}/lines` takes `underWarranty` on a part; `GET /job-cards/{id}` lines carry `underWarranty` | Server only: the app doesn't use it yet. Needs migration 0054 in production first |
 
 The create endpoints run the web's own actions and answer `201` with the action's message. Until 11 Dec 2026 Create Job Card from the app had no lines and the route dropped any it was sent; since then the route passes them to `createServiceOrder` (below). `POST /job-cards` on a vehicle with an open job answers `200 { openJob }` and creates nothing until the app sends `allowSecondOpenJob: true`. `Idempotency-Key` (section 8) isn't built yet: the app disables Save while a create is in flight and doesn't retry it.
 
-The job card response is the workshop view: no prices or totals, and only the customer's name and phone. It carries `actions` (the buttons that apply, mirroring the web) and `qc` (whether completing sends the job card to QC).
+The job card response is the workshop view: no prices or totals, and only the customer's name and phone. It carries `actions` (the buttons that apply, mirroring the web) and `qc` (whether completing sends the job card to QC). Each line has `underWarranty`, true for a part covered by warranty.
 
 ### Job card lines, requests and inspection points (11 Dec 2026)
 
@@ -378,9 +379,11 @@ Line bodies for `POST /job-cards/{id}/lines` are the web's Add Service / Add Par
 | `kind` | Fields | Effect |
 |---|---|---|
 | `service` | `garageServiceId`, `quantity`, `unitPrice`, `discount`, `parts` (optional `[{ partId, quantity }]`) | Adds the service and a Requested Service task; each part in `parts` goes on at its selling price and reserves stock. Refused (409) when the garage has services switched off (`servicesEnabled: false`). |
-| `part` | `partId`, `quantity`, `unitPrice`, `discount` | An inventory part: reserves stock at the job card's branch, or goes on as pending when there isn't enough. |
-| `part` | `partId: ""`, `description`, `quantity`, `unitPrice`, `taxRate`, `discount` | An outside part: billed, never taken from stock. |
+| `part` | `partId`, `quantity`, `unitPrice`, `discount`, `underWarranty` | An inventory part: reserves stock at the job card's branch, or goes on as pending when there isn't enough. |
+| `part` | `partId: ""`, `description`, `quantity`, `unitPrice`, `taxRate`, `discount`, `underWarranty` | An outside part: billed, never taken from stock. |
 | `labour` or `other` | `description`, `unitPrice`, `taxRate`, `discount` | One price for the job, no task, no stock. `other` is any other charge (towing, diagnosis). |
+
+`underWarranty` (optional boolean, parts only) marks a part the customer isn't charged for. The server saves the line at ₹0 whatever `unitPrice` and `discount` say, and stock moves as usual. `unitPrice` is still required, so send `"0"`. The invoice line ends in "(Warranty)", and an approved estimate can change the line's quantity but not its price. Only `POST /job-cards/{id}/lines` takes it: `parts` on `POST /job-cards` and on a `service` line drop it, and those parts are charged.
 
 The `options/job-card-lines` answer is in the response format: prices in paise before GST, `taxRate` in basis points. It holds `servicesEnabled`, `services` (each with the `parts` it brings onto the job card), `parts` (with `available` stock at that branch and `inStock`), `trackQuantity`, `chargeKinds` and `gstRates`. When `trackQuantity` is false the garage doesn't count stock: `available` is "0" on every part, so show `inStock` only, never a number. With `jobCardId` it needs `job_sheets/edit` and also returns `jobCard { id, number }`; without it, `job_sheets/create`.
 

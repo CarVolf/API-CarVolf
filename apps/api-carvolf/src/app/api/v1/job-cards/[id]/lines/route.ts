@@ -8,9 +8,10 @@ import type { AddLineInput } from "@bms-carvolf/core/features/job-sheets/schemas
  * POST /api/v1/job-cards/{id}/lines: one service, part, labour or other-charge line, through the
  * web's addLine (the job card's Add Service / Add Part / Add Labour). Bodies, amounts as rupee strings:
  *   { kind: "service", garageServiceId, quantity, unitPrice, discount?, parts?: [{ partId, quantity }] }
- *   { kind: "part", partId, quantity, unitPrice, discount? }            inventory part: reserves stock now
- *   { kind: "part", partId: "", description, quantity, unitPrice, taxRate, discount? }   outside part
+ *   { kind: "part", partId, quantity, unitPrice, discount?, underWarranty? }            inventory part: reserves stock now
+ *   { kind: "part", partId: "", description, quantity, unitPrice, taxRate, discount?, underWarranty? }   outside part
  *   { kind: "labour" | "other", description, unitPrice, taxRate, discount? }
+ * underWarranty: true saves the part at ₹0 whatever price was sent; stock is reserved as usual.
  * addLine's schema validates the body and drops unknown fields; the workflow checks the sheet is open.
  */
 export const POST = apiRoute<{ id: string }>(async (request, _session, route) => {
