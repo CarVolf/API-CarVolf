@@ -256,6 +256,7 @@ const jobCardDetail = obj({
       quantity,
       unit: str,
       availability: { type: ["string", "null"], enum: ["available", "reserved", "issued", "pending", null], description: "Parts only." },
+      underWarranty: { type: "boolean", description: "A part covered by warranty: the customer isn't charged for it. Always false on other lines." },
     }),
     { description: "No prices: the app's job card is the workshop view." },
   ),
@@ -790,7 +791,7 @@ export const mobilePaths: Paths = {
     post: op("Job cards", {
       summary: "Create job card",
       description:
-        "Create Job Card, through the web's createServiceOrder (job_sheets/create). Opens the visit (Job ID) and its job card at the chosen branch with the services, parts and charges sent; inventory parts reserve stock. Fields left out keep the web form's defaults (walk_in, no lines, with GST); other fields are dropped. When the vehicle already has an open job the answer is 200 { openJob } and nothing is created: send again with allowSecondOpenJob: true once the person confirms. Not idempotent yet: don't retry automatically.",
+        "Create Job Card, through the web's createServiceOrder (job_sheets/create). Opens the visit (Job ID) and its job card at the chosen branch with the services, parts and charges sent; inventory parts reserve stock. Parts sent here are charged: add a part under warranty with POST /api/v1/job-cards/{id}/lines. Fields left out keep the web form's defaults (walk_in, no lines, with GST); other fields are dropped. When the vehicle already has an open job the answer is 200 { openJob } and nothing is created: send again with allowSecondOpenJob: true once the person confirms. Not idempotent yet: don't retry automatically.",
       operationId: "mobileCreateJobCard",
       requestBody: jsonBody(
         obj(
@@ -897,7 +898,7 @@ export const mobilePaths: Paths = {
     post: op("Job cards", {
       summary: "Add line",
       description:
-        "Adds one service, part, labour or other-charge line through the web's addLine (Add Service / Add Part / Add Labour). An inventory part reserves stock at the job card's branch (pending when there isn't enough); an outside part (partId \"\") is billed, never taken from stock. Service lines are refused (409) when the garage has services switched off. Unknown fields are dropped; the workflow checks the job card is open. Needs job_sheets/edit. Not idempotent yet: don't retry automatically.",
+        "Adds one service, part, labour or other-charge line through the web's addLine (Add Service / Add Part / Add Labour). An inventory part reserves stock at the job card's branch (pending when there isn't enough); an outside part (partId \"\") is billed, never taken from stock. A part with underWarranty is free to the customer. Service lines are refused (409) when the garage has services switched off. Unknown fields are dropped; the workflow checks the job card is open. Needs job_sheets/edit. Not idempotent yet: don't retry automatically.",
       operationId: "mobileAddJobCardLine",
       parameters: [jobCardIdParam],
       requestBody: jsonBody({
@@ -922,6 +923,7 @@ export const mobilePaths: Paths = {
               unitPrice: rupees,
               discount: optionalRupees,
               taxRate: { ...gstRateBp, description: "Outside parts: required." },
+              underWarranty: { type: "boolean", default: false, description: "Covered by warranty: saved at ₹0 whatever unitPrice and discount say. Stock is reserved as usual. unitPrice is still required; send \"0\"." },
             },
             ["kind", "partId", "quantity", "unitPrice"],
           ),

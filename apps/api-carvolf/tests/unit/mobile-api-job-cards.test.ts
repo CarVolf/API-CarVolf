@@ -77,7 +77,10 @@ function sheet(status: string, isLocked = false) {
       vehicle: { id: "v1", registrationNo: "MH 12 AB 3456", make: "Maruti", model: "Swift", variant: "VXi", fuelType: "petrol", vin: "MA3XXXX", colour: "White", year: 2021 },
     },
     tasks: [{ id: TASK, title: "Replace · Front brake pads", action: "replace", status: "pending", estimatedMinutes: 45, completedAt: null, sortOrder: 0 }],
-    lines: [{ id: "l1", kind: "part", description: "Brake pads — front", partNumber: "BP-SW-1", quantity: "1", unit: "nos", availability: "reserved", unitPrice: 145000, total: 171100 }],
+    lines: [
+      { id: "l1", kind: "part", description: "Brake pads — front", partNumber: "BP-SW-1", quantity: "1", unit: "nos", availability: "reserved", underWarranty: false, unitPrice: 145000, total: 171100 },
+      { id: "l2", kind: "part", description: "Brake disc — front", partNumber: "BD-SW-1", quantity: "1", unit: "nos", availability: "reserved", underWarranty: true, unitPrice: 0, total: 0 },
+    ],
     inspectionPoints: [],
   };
 }
@@ -137,6 +140,7 @@ describe("GET /api/v1/job-cards/{id}", () => {
     const { data } = await res.json();
     expect(data).toMatchObject({ number: "CVG001_0214", customer: { name: "Priya Kulkarni", phone: "+919822012345" }, vehicle: { registrationNo: "MH 12 AB 3456" } });
     expect(data.actions).toEqual({ start: false, pause: true, resume: false, complete: true, updateTasks: true, editLines: true, inspect: true });
+    expect(data.lines.map((l: { id: string; underWarranty: boolean }) => [l.id, l.underWarranty])).toEqual([["l1", false], ["l2", true]]);
     const body = JSON.stringify(data);
     for (const hidden of ["estimatedTotal", "unitPrice", "1245000", "171100", "27ABCDE1234F1Z5", "priya@example.test", "MA3XXXX"]) expect(body).not.toContain(hidden);
   });
@@ -265,6 +269,7 @@ describe("POST /api/v1/job-cards/{id}/lines and DELETE /lines/{lineId}", () => {
   it.each([
     ["service", { kind: "service", garageServiceId: TASK, quantity: "1", unitPrice: "1200", parts: [{ partId: LINE, quantity: "2" }] }],
     ["inventory part", { kind: "part", partId: LINE, quantity: "2", unitPrice: "1450" }],
+    ["part under warranty", { kind: "part", partId: LINE, quantity: "1", unitPrice: "0", underWarranty: true }],
     ["outside part", { kind: "part", partId: "", description: "Wiper blade", quantity: "1", unitPrice: "300", taxRate: "1800" }],
     ["labour", { kind: "labour", description: "Fitting", unitPrice: "500", taxRate: "1800" }],
     ["other charge", { kind: "other", description: "Towing", unitPrice: "1500", taxRate: "0" }],

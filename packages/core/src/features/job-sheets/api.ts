@@ -83,8 +83,8 @@ export function jobCardDetail(d: JobSheetDetail, ctx: GarageContext) {
       year: d.job.vehicle.year,
     },
     tasks: d.tasks.map((t) => ({ id: t.id, title: t.title, action: t.action, status: t.status, estimatedMinutes: t.estimatedMinutes, completedAt: iso(t.completedAt) })),
-    // Prices stay on the web: the app's job card is the workshop view.
-    lines: d.lines.map((l) => ({ id: l.id, kind: l.kind, description: l.description, partNumber: l.partNumber, quantity: l.quantity, unit: l.unit, availability: l.availability })),
+    // Prices stay on the web: the app's job card is the workshop view. underWarranty: the customer isn't charged for the part.
+    lines: d.lines.map((l) => ({ id: l.id, kind: l.kind, description: l.description, partNumber: l.partNumber, quantity: l.quantity, unit: l.unit, availability: l.availability, underWarranty: l.underWarranty })),
     inspectionPoints: d.inspectionPoints.map((p) => ({ id: p.id, title: p.title, result: p.result, note: p.note, photoUrl: p.photoUrl, author: p.author, createdAt: iso(p.createdAt) })),
     actions: allowedActions(d.wo.status, d.wo.isLocked, ctx),
     /** QC on: completing sends the sheet to the QC inspector instead of locking it. */
