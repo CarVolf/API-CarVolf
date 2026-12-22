@@ -1,3 +1,4 @@
+import { PRODUCTS } from "@bms-carvolf/config/products";
 import type { Operation, Parameter, Paths, Response, Schema } from "../types";
 import { authErrors, envelope, jsonBody, pathId, publicErrors, query, ref, searchErrors, SECURITY, writeErrors } from "../components";
 
@@ -28,6 +29,7 @@ const dateTimeOrNull: Schema = { anyOf: [ref("DateTime"), nul] };
 const paise = ref("Paise");
 const rupees = ref("Rupees");
 const quantity: Schema = { type: "string", description: 'Decimal quantity as a string, up to 3 decimals, e.g. "4.000".' };
+const productKey: Schema = { type: "string", enum: PRODUCTS.map((p) => p.key), description: "A product line." };
 const day: Schema = { type: "string", format: "date", description: "YYYY-MM-DD (India time)." };
 const dayOrNull: Schema = { anyOf: [day, nul] };
 const month: Schema = { type: "string", pattern: "^\\d{4}-\\d{2}$", description: "YYYY-MM (India time)." };
@@ -155,7 +157,7 @@ const linesShape: Record<string, Schema> = {
 
 const garageAccess = obj(
   {
-    modules: arr(str, { description: "Module keys the garage has on (plan, overrides and workflow settings)." }),
+    modules: arr(str, { description: "Module keys in use at the chosen branch (plan, overrides, product lines and workflow settings)." }),
     permissions: { type: "object", description: "Rights per module key.", additionalProperties: arr({ type: "string", enum: ["view", "create", "edit", "delete", "export", "settings"] }) },
   },
   ["modules", "permissions"],
@@ -172,12 +174,13 @@ const meData = obj({
         code: str,
         status: { type: "string", description: "Subscription status." },
         brandColor: { type: ["string", "null"], pattern: "^#[0-9A-F]{6}$", description: "The garage's own primary colour while its subscription is active; null = use the CarVolf default." },
+        products: arr(productKey, { description: "The garage's product lines, in display order." }),
       }),
       nul,
     ],
   },
   branch: { anyOf: [obj({ id: uuid, name: str, code: str }), nul] },
-  branches: arr(obj({ id: uuid, name: str, code: str, isPrimary: bool })),
+  branches: arr(obj({ id: uuid, name: str, code: str, isPrimary: bool, products: arr(productKey, { description: "The lines this branch uses. Can be empty: only shared screens then." }) })),
   staff: { anyOf: [obj({ id: uuid, name: str, roleKey: strOrNull, roleName: strOrNull }), nul] },
   access: { anyOf: [garageAccess, nul] },
 });
@@ -207,6 +210,7 @@ const jobCardRow = obj({
   id: uuid,
   number: str,
   jobNumber: str,
+  productKey: { type: "string", description: "The product line the visit is for." },
   customerName: str,
   customerPhone: str,
   vehicle: { type: "string", description: "Make and model." },
@@ -387,7 +391,7 @@ export const mobilePaths: Paths = {
     get: op("Auth", {
       summary: "Who am I",
       description:
-        "Who is signed in, where they are working and what they may do. The app shows or hides screens from `access`, as the web does with can(); the server still checks every action. Send X-CarVolf-Garage / X-CarVolf-Branch to choose among `memberships` and `branches`. `garage.brandColor` is the garage's primary colour (\"#RRGGBB\", uppercase) while its subscription is active, otherwise null.",
+        "Who is signed in, where they are working and what they may do. The app shows or hides screens from `access`, as the web does with can(); the server still checks every action. Send X-CarVolf-Garage / X-CarVolf-Branch to choose among `memberships` and `branches`. `garage.brandColor` is the garage's primary colour (\"#RRGGBB\", uppercase) while its subscription is active, otherwise null. `access.modules` already follows the product lines of the chosen branch.",
       operationId: "mobileGetMe",
       parameters: [
         { name: "X-CarVolf-Garage", in: "header", description: "Preferred garage id (one of `memberships`); ignored when not valid for the person.", schema: { type: "string", format: "uuid" } },
@@ -402,7 +406,7 @@ export const mobilePaths: Paths = {
     get: op("Overview", {
       summary: "Overview dashboard",
       description:
-        "The web's Overview dashboard for the chosen branch: headline numbers, workshop status, rating, the last six months' revenue and engineer performance. `pending` (Pending Payments) is present only with payments/view, and `activity` (garage-wide Recent Activity) only for people who see every branch; otherwise null. Money in paise. Needs dashboard/view.",
+        "The web's Overview dashboard for the chosen branch: headline numbers, workshop status, rating, the last six months' revenue and engineer performance. `pending` (Pending Payments) is present only with payments/view, and `activity` (garage-wide Recent Activity) only for people who see every branch; otherwise null. `hasJobs` false: the branch has no job cards, so the job figures (activeJobs, workshop, rating, engineers) are zero or empty and should be hidden, and `inventory` has stock figures for people with inventory/view. Money in paise. Needs dashboard/view.",
       operationId: "mobileGetOverview",
       parameters: [query("period", { type: "string", enum: ["today", "yesterday", "7d", "month", "last_month", "quarter", "year"], default: "month" }, "Reporting period; anything else falls back to month. quarter and year are Indian financial-year periods.")],
       responses: {
@@ -411,12 +415,25 @@ export const mobilePaths: Paths = {
             period: { type: "string", enum: ["today", "yesterday", "7d", "month", "last_month", "quarter", "year"] },
             range: obj({ from: day, to: day }, undefined, { description: "Half-open IST date range [from, to)." }),
             branch: obj({ id: uuid, name: str }),
+            hasJobs: { type: "boolean", description: "Whether the chosen branch has job cards." },
             headline: obj({
               revenue: obj({ value: paise, invoices: int }),
               activeJobs: obj({ value: int, awaitingParts: int }),
               workshop: obj({ value: int, ready: int, byStage: arr(obj({ stage: jobStage, n: int })) }),
               pending: obj({ value: paise, invoices: int, overdue: int }),
             }),
+            inventory: {
+              anyOf: [
+                obj({
+                  tracked: { type: "boolean", description: "Whether the garage counts stock (Track Inventory)." },
+                  low: { type: "integer", description: "Parts at or below their reorder level; when stock isn't counted, parts marked out of stock." },
+                  value: { anyOf: [paise, nul], description: "Stock value at purchase price; null when stock isn't counted." },
+                  orders: { type: "integer", description: "Purchase orders not fully received." },
+                }),
+                nul,
+              ],
+              description: "Only where hasJobs is false and the person has inventory/view; otherwise null.",
+            },
             rating: obj({ garage: { type: ["number", "null"] }, service: { type: ["number", "null"] }, count: int }),
             revenue: arr(obj({ month, invoiced: paise, collected: paise }), { description: "The last six months." }),
             engineers: arr(obj({ staffId: uuid, name: str, completed: int, active: int, turnaroundMinutes: { type: ["number", "null"] }, qcAttempts: int, qcFails: int })),
@@ -632,7 +649,7 @@ export const mobilePaths: Paths = {
     post: op("Check-in", {
       summary: "Search vehicles",
       description:
-        "The vehicle search of New Check-In and Create Job Card: registration, VIN, owner mobile or owner name (at least 2 characters; up to 10 results), each with any open job. Needs check_in/create, or job_sheets/create for Create Job Card.",
+        "The vehicle search of New Check-In and Create Job Card: registration, VIN, owner mobile or owner name (at least 2 characters; up to 10 results), each with any open job. Needs check_in/create, or job_sheets/create for Create Job Card (checked first, so a refusal is 403).",
       operationId: "mobileSearchCheckInVehicles",
       requestBody: jsonBody(obj({ q: { type: "string", maxLength: 100, description: "Search text; trimmed and cut to 100 characters." } })),
       responses: { "200": envelope(arr(checkInVehicleOption)), ...actionSearchErrors },
@@ -844,6 +861,7 @@ export const mobilePaths: Paths = {
             engineerStaffId: { type: "string", description: 'Staff id (UUID) or "".' },
             expectedDate: { type: "string", description: 'Expected delivery, YYYY-MM-DD, or "".' },
             allowSecondOpenJob: { type: "boolean", default: false },
+            productKey: { ...productKey, description: "The product line the visit is for: one of `productLines` from GET /api/v1/options/job-card. Left out: the branch's first. An unknown key is 422; one this branch doesn't take jobs for is 409." },
             party: {
               type: "string",
               enum: ["same_owner", "new_owner", "brought_by"],
@@ -1029,13 +1047,14 @@ export const mobilePaths: Paths = {
   "/api/v1/options/job-card": {
     get: op("Options", {
       summary: "Create Job Card options",
-      description: "What Create Job Card offers: visit sources and the garage's active staff for advisor and engineer, with the signed-in person as the default advisor. fuelLevels stays in the answer for older app builds only. Needs job_sheets/create.",
+      description: "What Create Job Card offers: visit sources and the garage's active staff for advisor and engineer, with the signed-in person as the default advisor, and the product lines a new job at this branch can be for (ask only when there is more than one). fuelLevels stays in the answer for older app builds only. Needs job_sheets/create.",
       operationId: "mobileGetJobCardOptions",
       responses: {
         "200": envelope(
           obj({
             sources: arr(obj({ key: { type: "string", enum: ["walk_in", "appointment", "pick_up", "tow_in"] }, label: str })),
             fuelLevels: { ...arr(obj({ key: { type: "string", enum: ["empty", "quarter", "half", "three_quarter", "full"] }, label: str })), deprecated: true, description: "For older app builds only: fuel level is no longer recorded." },
+            productLines: arr(obj({ key: productKey, label: str }), { description: "For productKey on POST /api/v1/job-cards." }),
             staff: arr(obj({ id: uuid, name: str })),
             defaultAdvisorId: { anyOf: [uuid, nul] },
           }),

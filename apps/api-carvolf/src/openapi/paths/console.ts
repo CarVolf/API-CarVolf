@@ -1,4 +1,5 @@
 import { MODULE_GROUPS } from "@bms-carvolf/config/modules";
+import { PRODUCTS, RELEASED_PRODUCTS } from "@bms-carvolf/config/products";
 import type { Paths, Response, Schema } from "../types";
 import { authErrors, envelope, jsonBody, pathId, publicErrors, ref, searchErrors, SECURITY, writeErrors } from "../components";
 
@@ -23,6 +24,7 @@ const GROUP_FIELDS: Record<string, Schema> = {
   group: { type: "string", enum: MODULE_GROUPS.map((g) => g.key) },
   groupLabel: { type: "string", description: "The group's name, e.g. Service Operations." },
 };
+const productKey: Schema = { type: "string", enum: PRODUCTS.map((p) => p.key), description: "A product line." };
 const dateTime = ref("DateTime");
 const dateTimeOrNull = { type: ["string", "null"], format: "date-time" };
 const uuid = ref("Uuid");
@@ -380,11 +382,12 @@ export const consolePaths: Paths = {
             status: { type: "string", enum: [...GARAGE_STATUSES, "archived"], description: "A garage status, or archived for archived garages instead of live ones." },
             planId: uuid,
             cityId: uuid,
+            product: { type: "string", enum: [...RELEASED_PRODUCTS], description: "Garages that have this product line." },
             sort: { type: "string", enum: ["name", "joined", "status", "vehicles"], description: "Default: newest joined first." },
             dir: { type: "string", enum: ["asc", "desc"], description: "With sort; default asc." },
             ...PAGE,
             limit: limit(25),
-            withSummary: { type: "boolean", default: false, description: "Also return the status counts and the plan and city filter choices." },
+            withSummary: { type: "boolean", default: false, description: "Also return the status counts and the plan, city and product line filter choices." },
           },
           [],
         ),
@@ -404,6 +407,7 @@ export const consolePaths: Paths = {
                 planName: strOrNull,
                 cycle: { type: ["string", "null"], enum: [...CYCLES, null] },
                 vehicles: int,
+                products: { ...arrayOf(productKey), description: "The garage's product lines, in display order." },
                 createdAt: dateTime,
                 archivedAt: dateTimeOrNull,
               }),
@@ -411,7 +415,7 @@ export const consolePaths: Paths = {
             ...pageFields,
             stats: { oneOf: [obj({ total: int, active: int, pending: int, inactive: int, archived: int }), { type: "null" }], description: "Only with withSummary." },
             filters: {
-              oneOf: [obj({ plans: arrayOf(obj({ id: uuid, name: str })), cities: arrayOf(obj({ id: uuid, name: str })) }), { type: "null" }],
+              oneOf: [obj({ plans: arrayOf(obj({ id: uuid, name: str })), cities: arrayOf(obj({ id: uuid, name: str })), products: arrayOf(obj({ key: productKey, label: str, garages: int })) }), { type: "null" }],
               description: "Only with withSummary.",
             },
           }),
@@ -424,7 +428,7 @@ export const consolePaths: Paths = {
     get: {
       tags: [TAG.garages],
       summary: "Get a garage",
-      description: `One live garage's header and overview (details, branches, owner, recent history), as the console's garage page shows them. Archived or unknown: 404. ${area("garages")}`,
+      description: `One live garage's header and overview (details, branches, owner, recent history), as the console's garage page shows them, and its product lines (read only: a Super Admin switches them on the web). Archived or unknown: 404. ${area("garages")}`,
       operationId: "consoleGetGarage",
       security: SECURITY.console,
       parameters: [pathId("id", "Garage id (UUID).")],
@@ -442,6 +446,10 @@ export const consolePaths: Paths = {
                 { type: "null" },
               ],
               description: "The live subscription, or null.",
+            },
+            products: {
+              ...arrayOf(obj({ key: productKey, label: str, on: bool, since: dateTimeOrNull })),
+              description: "Every product line CarVolf can switch today, and whether this garage has it. since: when it was switched on, if stored.",
             },
             legalName: strOrNull,
             type: { type: "string", enum: ["independent", "franchise", "authorised_service_centre", "multi_brand", "detailing_studio"] },
@@ -796,6 +804,7 @@ export const consolePaths: Paths = {
                 planDefault: bool,
                 override: { oneOf: [obj({ enabled: bool, reason: strOrNull, updatedAt: dateTime }), { type: "null" }] },
                 effective: bool,
+                lineOff: { type: ["string", "null"], description: "Set when none of the garage's product lines has this module: the line that would bring it. It stays off whatever is set here." },
               }),
             ),
           }),

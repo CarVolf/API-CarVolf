@@ -52,7 +52,10 @@ export const GET = apiRoute(async (request) => {
 /**
  * POST /api/v1/parts: the web's Add Part form. The body is the form's fields (`partSchema`): rupee
  * amounts and quantities as strings, `taxRate` in basis points, `partNumber` empty to have the
- * server number it. The action enforces inventory.create and books any opening stock at the
- * active branch. 201 { id }; 422 with field errors.
+ * server number it. Books any opening stock at the active branch. 201 { id }; 422 with field
+ * errors. inventory/create is checked here first, so a refusal is a 403, not the action's 409.
  */
-export const POST = apiRoute(async (request) => fromAction(await createPart((await readJson(request)) as PartInput), 201));
+export const POST = apiRoute(async (request) => {
+  await assertCan("inventory", "create");
+  return fromAction(await createPart((await readJson(request)) as PartInput), 201);
+});

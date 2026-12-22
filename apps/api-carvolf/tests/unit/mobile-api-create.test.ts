@@ -7,7 +7,7 @@ import type { Access } from "@bms-carvolf/authorization/access";
  * The create rules themselves are covered by create-service-order, estimates and invoices
  * integration tests.
  */
-const state = vi.hoisted(() => ({ access: null as null | Access }));
+const state = vi.hoisted(() => ({ access: null as null | Access, products: ["garage", "inventory"] }));
 
 vi.mock("@bms-carvolf/core/env", () => ({ mobileApiEnabled: () => true }));
 vi.mock("@bms-carvolf/core/server/rate-limit", () => ({ limitByUser: async () => ({ allowed: true }), RATE_LIMITS: { mobileApiUser: {} } }));
@@ -18,7 +18,8 @@ vi.mock("@bms-carvolf/core/server/auth/session", () => {
     garage: { id: "g1", name: "Pune Motors", code: "PM", status: "active" },
     staff: { id: "s1", name: "Asha Rao", roleKey: "garage_admin", roleName: "Garage Admin" },
     branch: { id: "b1", name: "Baner", code: "BN" },
-    branches: [],
+    branches: [{ id: "b1", name: "Baner", code: "BN", isPrimary: true, products: state.products }],
+    products: ["garage", "inventory"],
     memberships: [],
     access: state.access,
   });
@@ -139,12 +140,24 @@ describe("job card pickers", () => {
     expect(checkIn.searchCheckInVehicles).toHaveBeenCalledWith("MH12");
   });
 
+  it("refuses the vehicle search with 403, not the action's 409, without either create right", async () => {
+    const { POST } = await import("@/app/api/v1/check-ins/vehicle-search/route");
+    state.access = viewer;
+    expect((await POST(post("check-ins/vehicle-search", { q: "MH12" }), route({}))).status).toBe(403);
+    expect(checkIn.searchCheckInVehicles).not.toHaveBeenCalled();
+    state.access = { modules: ["check_in"], permissions: { check_in: ["create"] } };
+    checkIn.searchCheckInVehicles.mockResolvedValue({ ok: true, data: [] });
+    expect((await POST(post("check-ins/vehicle-search", { q: "MH12" }), route({}))).status).toBe(200);
+  });
+
   it("offers sources, fuel levels and staff, with the person as default advisor", async () => {
     const { GET } = await import("@/app/api/v1/options/job-card/route");
     const { data } = await (await GET(new Request("http://x/api/v1/options/job-card", { headers: bearer }), route({}))).json();
     expect(data.sources).toContainEqual({ key: "walk_in", label: "Walk-in" });
     expect(data.fuelLevels).toContainEqual({ key: "half", label: "½" });
     expect(data.defaultAdvisorId).toBe("s1");
+    // Inventory Management has no job cards, so it isn't a choice.
+    expect(data.productLines).toEqual([{ key: "garage", label: "Garage" }]);
   });
 
   it("refuses the options to a person without Job Cards create", async () => {

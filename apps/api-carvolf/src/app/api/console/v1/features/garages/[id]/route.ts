@@ -24,6 +24,8 @@ export const GET = consoleRoute<{ id: string }>({ area: "features" }, async (_re
       // Who changed it stays on the web; the phone shows what and why.
       override: r.override ? { enabled: r.override.enabled, reason: r.override.reason, updatedAt: r.override.updatedAt.toISOString() } : null,
       effective: r.effective,
+      // The product line that would bring it, when the garage's lines don't: switching it on here can't open it.
+      lineOff: r.lineOff,
     })),
   });
 });

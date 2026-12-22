@@ -2687,7 +2687,8 @@
                               "alwaysOn",
                               "planDefault",
                               "override",
-                              "effective"
+                              "effective",
+                              "lineOff"
                             ],
                             "properties": {
                               "key": {
@@ -2748,6 +2749,13 @@
                               },
                               "effective": {
                                 "type": "boolean"
+                              },
+                              "lineOff": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "description": "Set when none of the garage's product lines has this module: the line that would bring it. It stays off whatever is set here."
                               }
                             }
                           }
@@ -2913,7 +2921,7 @@
           "Console · Garages"
         ],
         "summary": "Get a garage",
-        "description": "One live garage's header and overview (details, branches, owner, recent history), as the console's garage page shows them. Archived or unknown: 404. Requires the `garages` console area.",
+        "description": "One live garage's header and overview (details, branches, owner, recent history), as the console's garage page shows them, and its product lines (read only: a Super Admin switches them on the web). Archived or unknown: 404. Requires the `garages` console area.",
         "operationId": "consoleGetGarage",
         "security": [
           {
@@ -2952,6 +2960,7 @@
                         "status",
                         "requiresApproval",
                         "plan",
+                        "products",
                         "legalName",
                         "type",
                         "gstin",
@@ -3039,6 +3048,45 @@
                             }
                           ],
                           "description": "The live subscription, or null."
+                        },
+                        "products": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "required": [
+                              "key",
+                              "label",
+                              "on",
+                              "since"
+                            ],
+                            "properties": {
+                              "key": {
+                                "type": "string",
+                                "enum": [
+                                  "garage",
+                                  "inventory",
+                                  "body_shop",
+                                  "detailing",
+                                  "used_cars"
+                                ],
+                                "description": "A product line."
+                              },
+                              "label": {
+                                "type": "string"
+                              },
+                              "on": {
+                                "type": "boolean"
+                              },
+                              "since": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "format": "date-time"
+                              }
+                            }
+                          },
+                          "description": "Every product line CarVolf can switch today, and whether this garage has it. since: when it was switched on, if stored."
                         },
                         "legalName": {
                           "type": [
@@ -3488,6 +3536,14 @@
                   "cityId": {
                     "$ref": "#/components/schemas/Uuid"
                   },
+                  "product": {
+                    "type": "string",
+                    "enum": [
+                      "garage",
+                      "inventory"
+                    ],
+                    "description": "Garages that have this product line."
+                  },
                   "sort": {
                     "type": "string",
                     "enum": [
@@ -3521,7 +3577,7 @@
                   "withSummary": {
                     "type": "boolean",
                     "default": false,
-                    "description": "Also return the status counts and the plan and city filter choices."
+                    "description": "Also return the status counts and the plan, city and product line filter choices."
                   }
                 }
               }
@@ -3565,6 +3621,7 @@
                               "planName",
                               "cycle",
                               "vehicles",
+                              "products",
                               "createdAt",
                               "archivedAt"
                             ],
@@ -3625,6 +3682,21 @@
                               },
                               "vehicles": {
                                 "type": "integer"
+                              },
+                              "products": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string",
+                                  "enum": [
+                                    "garage",
+                                    "inventory",
+                                    "body_shop",
+                                    "detailing",
+                                    "used_cars"
+                                  ],
+                                  "description": "A product line."
+                                },
+                                "description": "The garage's product lines, in display order."
                               },
                               "createdAt": {
                                 "$ref": "#/components/schemas/DateTime"
@@ -3689,7 +3761,8 @@
                               "type": "object",
                               "required": [
                                 "plans",
-                                "cities"
+                                "cities",
+                                "products"
                               ],
                               "properties": {
                                 "plans": {
@@ -3724,6 +3797,36 @@
                                       },
                                       "name": {
                                         "type": "string"
+                                      }
+                                    }
+                                  }
+                                },
+                                "products": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "required": [
+                                      "key",
+                                      "label",
+                                      "garages"
+                                    ],
+                                    "properties": {
+                                      "key": {
+                                        "type": "string",
+                                        "enum": [
+                                          "garage",
+                                          "inventory",
+                                          "body_shop",
+                                          "detailing",
+                                          "used_cars"
+                                        ],
+                                        "description": "A product line."
+                                      },
+                                      "label": {
+                                        "type": "string"
+                                      },
+                                      "garages": {
+                                        "type": "integer"
                                       }
                                     }
                                   }
@@ -8453,7 +8556,7 @@
           }
         ],
         "summary": "Search vehicles",
-        "description": "The vehicle search of New Check-In and Create Job Card: registration, VIN, owner mobile or owner name (at least 2 characters; up to 10 results), each with any open job. Needs check_in/create, or job_sheets/create for Create Job Card.",
+        "description": "The vehicle search of New Check-In and Create Job Card: registration, VIN, owner mobile or owner name (at least 2 characters; up to 10 results), each with any open job. Needs check_in/create, or job_sheets/create for Create Job Card (checked first, so a refusal is 403).",
         "operationId": "mobileSearchCheckInVehicles",
         "requestBody": {
           "required": true,
@@ -10633,6 +10736,7 @@
                               "id",
                               "number",
                               "jobNumber",
+                              "productKey",
                               "customerName",
                               "customerPhone",
                               "vehicle",
@@ -10656,6 +10760,10 @@
                               },
                               "jobNumber": {
                                 "type": "string"
+                              },
+                              "productKey": {
+                                "type": "string",
+                                "description": "The product line the visit is for."
                               },
                               "customerName": {
                                 "type": "string"
@@ -10865,6 +10973,17 @@
                   "allowSecondOpenJob": {
                     "type": "boolean",
                     "default": false
+                  },
+                  "productKey": {
+                    "type": "string",
+                    "enum": [
+                      "garage",
+                      "inventory",
+                      "body_shop",
+                      "detailing",
+                      "used_cars"
+                    ],
+                    "description": "The product line the visit is for: one of `productLines` from GET /api/v1/options/job-card. Left out: the branch's first. An unknown key is 422; one this branch doesn't take jobs for is 409."
                   },
                   "party": {
                     "type": "string",
@@ -12738,7 +12857,7 @@
           }
         ],
         "summary": "Who am I",
-        "description": "Who is signed in, where they are working and what they may do. The app shows or hides screens from `access`, as the web does with can(); the server still checks every action. Send X-CarVolf-Garage / X-CarVolf-Branch to choose among `memberships` and `branches`. `garage.brandColor` is the garage's primary colour (\"#RRGGBB\", uppercase) while its subscription is active, otherwise null.",
+        "description": "Who is signed in, where they are working and what they may do. The app shows or hides screens from `access`, as the web does with can(); the server still checks every action. Send X-CarVolf-Garage / X-CarVolf-Branch to choose among `memberships` and `branches`. `garage.brandColor` is the garage's primary colour (\"#RRGGBB\", uppercase) while its subscription is active, otherwise null. `access.modules` already follows the product lines of the chosen branch.",
         "operationId": "mobileGetMe",
         "parameters": [
           {
@@ -12817,7 +12936,8 @@
                                 "name",
                                 "code",
                                 "status",
-                                "brandColor"
+                                "brandColor",
+                                "products"
                               ],
                               "properties": {
                                 "id": {
@@ -12840,6 +12960,21 @@
                                   ],
                                   "pattern": "^#[0-9A-F]{6}$",
                                   "description": "The garage's own primary colour while its subscription is active; null = use the CarVolf default."
+                                },
+                                "products": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "string",
+                                    "enum": [
+                                      "garage",
+                                      "inventory",
+                                      "body_shop",
+                                      "detailing",
+                                      "used_cars"
+                                    ],
+                                    "description": "A product line."
+                                  },
+                                  "description": "The garage's product lines, in display order."
                                 }
                               }
                             },
@@ -12882,7 +13017,8 @@
                               "id",
                               "name",
                               "code",
-                              "isPrimary"
+                              "isPrimary",
+                              "products"
                             ],
                             "properties": {
                               "id": {
@@ -12896,6 +13032,21 @@
                               },
                               "isPrimary": {
                                 "type": "boolean"
+                              },
+                              "products": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string",
+                                  "enum": [
+                                    "garage",
+                                    "inventory",
+                                    "body_shop",
+                                    "detailing",
+                                    "used_cars"
+                                  ],
+                                  "description": "A product line."
+                                },
+                                "description": "The lines this branch uses. Can be empty: only shared screens then."
                               }
                             }
                           }
@@ -12950,7 +13101,7 @@
                                   "items": {
                                     "type": "string"
                                   },
-                                  "description": "Module keys the garage has on (plan, overrides and workflow settings)."
+                                  "description": "Module keys in use at the chosen branch (plan, overrides, product lines and workflow settings)."
                                 },
                                 "permissions": {
                                   "type": "object",
@@ -13673,7 +13824,7 @@
           }
         ],
         "summary": "Create Job Card options",
-        "description": "What Create Job Card offers: visit sources and the garage's active staff for advisor and engineer, with the signed-in person as the default advisor. fuelLevels stays in the answer for older app builds only. Needs job_sheets/create.",
+        "description": "What Create Job Card offers: visit sources and the garage's active staff for advisor and engineer, with the signed-in person as the default advisor, and the product lines a new job at this branch can be for (ask only when there is more than one). fuelLevels stays in the answer for older app builds only. Needs job_sheets/create.",
         "operationId": "mobileGetJobCardOptions",
         "responses": {
           "200": {
@@ -13691,6 +13842,7 @@
                       "required": [
                         "sources",
                         "fuelLevels",
+                        "productLines",
                         "staff",
                         "defaultAdvisorId"
                       ],
@@ -13745,6 +13897,33 @@
                           },
                           "deprecated": true,
                           "description": "For older app builds only: fuel level is no longer recorded."
+                        },
+                        "productLines": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "required": [
+                              "key",
+                              "label"
+                            ],
+                            "properties": {
+                              "key": {
+                                "type": "string",
+                                "enum": [
+                                  "garage",
+                                  "inventory",
+                                  "body_shop",
+                                  "detailing",
+                                  "used_cars"
+                                ],
+                                "description": "A product line."
+                              },
+                              "label": {
+                                "type": "string"
+                              }
+                            }
+                          },
+                          "description": "For productKey on POST /api/v1/job-cards."
                         },
                         "staff": {
                           "type": "array",
@@ -14122,7 +14301,7 @@
           }
         ],
         "summary": "Overview dashboard",
-        "description": "The web's Overview dashboard for the chosen branch: headline numbers, workshop status, rating, the last six months' revenue and engineer performance. `pending` (Pending Payments) is present only with payments/view, and `activity` (garage-wide Recent Activity) only for people who see every branch; otherwise null. Money in paise. Needs dashboard/view.",
+        "description": "The web's Overview dashboard for the chosen branch: headline numbers, workshop status, rating, the last six months' revenue and engineer performance. `pending` (Pending Payments) is present only with payments/view, and `activity` (garage-wide Recent Activity) only for people who see every branch; otherwise null. `hasJobs` false: the branch has no job cards, so the job figures (activeJobs, workshop, rating, engineers) are zero or empty and should be hidden, and `inventory` has stock figures for people with inventory/view. Money in paise. Needs dashboard/view.",
         "operationId": "mobileGetOverview",
         "parameters": [
           {
@@ -14161,7 +14340,9 @@
                         "period",
                         "range",
                         "branch",
+                        "hasJobs",
                         "headline",
+                        "inventory",
                         "rating",
                         "revenue",
                         "engineers",
@@ -14215,6 +14396,10 @@
                               "type": "string"
                             }
                           }
+                        },
+                        "hasJobs": {
+                          "type": "boolean",
+                          "description": "Whether the chosen branch has job cards."
                         },
                         "headline": {
                           "type": "object",
@@ -14320,6 +14505,48 @@
                               }
                             }
                           }
+                        },
+                        "inventory": {
+                          "anyOf": [
+                            {
+                              "type": "object",
+                              "required": [
+                                "tracked",
+                                "low",
+                                "value",
+                                "orders"
+                              ],
+                              "properties": {
+                                "tracked": {
+                                  "type": "boolean",
+                                  "description": "Whether the garage counts stock (Track Inventory)."
+                                },
+                                "low": {
+                                  "type": "integer",
+                                  "description": "Parts at or below their reorder level; when stock isn't counted, parts marked out of stock."
+                                },
+                                "value": {
+                                  "anyOf": [
+                                    {
+                                      "$ref": "#/components/schemas/Paise"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ],
+                                  "description": "Stock value at purchase price; null when stock isn't counted."
+                                },
+                                "orders": {
+                                  "type": "integer",
+                                  "description": "Purchase orders not fully received."
+                                }
+                              }
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ],
+                          "description": "Only where hasJobs is false and the person has inventory/view; otherwise null."
                         },
                         "rating": {
                           "type": "object",

@@ -27,8 +27,16 @@ There is no "Service" role, and none is proposed.
 ## 2. Garage roles
 
 Effective access = **role rights ∩ modules the garage has** (plan modules, then per-garage
-overrides, plus always-on modules; workflow steps Check-In / Inspections / QC only when the
-garage switched them on). Anything not granted is denied (`can()` returns false; unknown
+overrides, limited to the garage's product lines, plus always-on modules; workflow steps
+Check-In / Inspections / QC only when the garage switched them on). Product lines
+(`packages/config/src/products.ts`, stored in `garage_product`) come after overrides, so Garage
+Features can't reopen a line that is off, and a line never adds a module the plan lacks. A
+garage with no stored lines has Garage and Inventory Management. A branch can be narrowed to some of
+the garage's lines (`branch_product`; none stored means all), and access follows the branch the person
+is switched to. That hides screens; which branches a person sees is still decided by `staff_branch`.
+A job can't be opened at, or changed from, a branch that doesn't use its line, even by someone
+switched to another of their branches. Narrowing needs the Branches settings right and is refused
+while `BRANCH_LINES_ENABLED` is false. Anything not granted is denied (`can()` returns false; unknown
 modules or rights in stored role JSON are dropped by `sanitizePermissions`).
 
 Rights: **V** view · **C** create · **E** edit · **D** delete · **X** export · **S** settings · **—** none.
@@ -102,7 +110,7 @@ garage, set by a Super Admin.
 
 | Area (`PLATFORM_AREAS`) | Super Admin | Admin (area assigned) | Super Admin only within the area |
 |---|:-:|:-:|---|
-| Garages | ✓ | ✓ | edit garage details (profile, legal name, GSTIN, PAN, primary address; enforced since 3 Dec 2026), set or reset the garage's brand colour (since 16 Dec 2026), set owner temporary password, add/edit garage members, archive / restore / erase a garage |
+| Garages | ✓ | ✓ | edit garage details (profile, legal name, GSTIN, PAN, primary address; enforced since 3 Dec 2026), set or reset the garage's brand colour (since 16 Dec 2026), set owner temporary password, add/edit garage members, archive / restore / erase a garage, switch product lines (Product Lines tab) or choose other than the default lines in Add Garage (since 22 Dec 2026) |
 | Pending Approvals | ✓ | ✓ | — |
 | Plans | ✓ | view | every change: save/delete plan, add-ons, plan access, plan services |
 | Garage Features | ✓ | ✓ | — |
@@ -124,6 +132,11 @@ The Inventory Master template (since 16 Dec 2026, `/admin/master/inventory/templ
 Category and Brand dropdowns from the Parts Master) is Super Admin only, checked in the route handler;
 it is rate-limited and logged like an export. Importing the filled template keeps the Import button's
 right (Parts Master area), and every Category and Brand is checked against the database on import.
+
+Product lines (since 22 Dec 2026): each switch needs a reason and writes one entry to the garage's
+activity log. A garage keeps at least one line. Switching a line off, or creating a garage without a
+default one, is refused on the server for everyone while `PRODUCT_LINES_REMOVABLE`
+(`packages/config/src/products.ts`) is false: CarVolf-API must apply product lines first.
 
 An Admin with no areas assigned can open nothing (deny by default). Super Admins get every area
 automatically.
@@ -426,6 +439,18 @@ Same rights as the web's Overview, Payments and Parts Catalogue pages; no role, 
 | `POST /api/v1/parts` | `inventory/create` | The web's Add Part action; opening stock goes to the active branch. |
 
 Tests: `tests/unit/mobile-api-dashboards.test.ts`.
+
+#### Product lines in the API (22 Dec 2026, not released)
+
+The API applies the rule in section 2 through the same `assertCan` guards; the plan is `docs/architecture/product-lines-plan.md` in BMS-CarVolf. No role or right changes.
+
+- The branch in `X-CarVolf-Branch` decides which lines count. Every job card, check-in, estimate and delivery route answers 403 without a line that brings its module, and every parts route without Inventory Management. Shared routes (vehicles, customers, invoices, payments) stay open.
+- `POST /parts`, `DELETE /parts/{id}`, `POST /parts/bulk-delete` and `POST /check-ins/vehicle-search` check the right in the route first, so a refusal is a 403. The action's own refusal came back as 409.
+- A change to a job at another of the person's branches is refused (409) when that branch doesn't use the job's line. Reading it still works, as on the web.
+- `GET /api/v1/overview` has no job figures at a branch without job cards; the stock figures it sends instead need `inventory/view`.
+- `/api/console/v1` only reads product lines (area `garages`). There is no route that switches them.
+
+Tests: `tests/integration/product-lines-api.test.ts` (it fails when a new `/api/v1` route isn't placed in a line), `tests/integration/product-lines.test.ts`.
 
 #### Delivery and gate endpoints (8 Dec 2026, not released)
 

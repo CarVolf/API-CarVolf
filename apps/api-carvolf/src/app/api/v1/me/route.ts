@@ -8,13 +8,16 @@ import { readBrandColor } from "@bms-carvolf/core/features/garage-profile/brand-
  * Send X-CarVolf-Garage / X-CarVolf-Branch to choose among `memberships` and `branches`.
  * `garage.brandColor` is the garage's own primary colour ("#RRGGBB", uppercase) while its subscription
  * is active, otherwise null: the app then uses the CarVolf default.
+ * `garage.products` are the garage's product lines and `branches[].products` the ones each branch
+ * uses. `access.modules` already follows the chosen branch's lines, so an app that ignores both
+ * still hides what is off.
  */
 export const GET = apiRoute(async (_request, ctx) => {
   const brand = ctx.garage ? await readBrandColor(db, ctx.garage.id) : null;
   return ok({
     user: ctx.user,
     memberships: ctx.memberships,
-    garage: ctx.garage ? { ...ctx.garage, brandColor: brand?.effective ?? null } : null,
+    garage: ctx.garage ? { ...ctx.garage, brandColor: brand?.effective ?? null, products: ctx.products } : null,
     branch: ctx.branch,
     branches: ctx.branches,
     staff: ctx.staff,

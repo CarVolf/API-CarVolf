@@ -41,7 +41,7 @@ Rejected alternatives:
 |---|---|
 | `POST /api/v1/auth/sign-in` | `{ email, password }` → `{ token, expiresAt, user }`. Calls `auth.api.signInEmail`, so the IP limit, per-account limit, audit and access rule all run. |
 | `POST /api/v1/auth/sign-out` | Deletes the session. Audited as `sign_out`. |
-| `GET /api/v1/me` | The user, garage memberships, active garage and branch, visible branches, staff record, role and `access` (modules and rights). The app shows or hides screens from `access`, as the web does with `can()`. `garage` is `{ id, name, code, status, brandColor }`: `brandColor` is the garage's own primary colour, `"#RRGGBB"` in uppercase, only while the garage has one saved and its subscription status is `active`; otherwise `null` and the app uses the CarVolf default. It replaces only the primary colour (buttons, selected tab, links, focus). Only a CarVolf Super Admin sets it, from the console; the garage cannot. |
+| `GET /api/v1/me` | The user, garage memberships, active garage and branch, visible branches, staff record, role and `access` (modules and rights). The app shows or hides screens from `access`, as the web does with `can()`. `garage` is `{ id, name, code, status, brandColor }`: `brandColor` is the garage's own primary colour, `"#RRGGBB"` in uppercase, only while the garage has one saved and its subscription status is `active`; otherwise `null` and the app uses the CarVolf default. It replaces only the primary colour (buttons, selected tab, links, focus). Only a CarVolf Super Admin sets it, from the console; the garage cannot. `garage.products` and `branches[].products` are product line keys (section 3). |
 
 Accounts that can't use the app yet:
 
@@ -60,6 +60,10 @@ X-CarVolf-Branch: <branch uuid>
 In `loadContext` (`src/server/auth/session.ts`), the preference is read from these headers when the request is bearer-authenticated, and from the cookies otherwise. The headers are only a preference, validated exactly as the cookies are: a garage the person has no active staff record in is ignored, and so is a branch they can't see. A missing or invalid header falls back to the first membership or home branch, as on the web.
 
 This one change keeps every existing `assertCan` call working for both clients.
+
+**Product lines.** `access.modules` is what the garage uses at the chosen branch: its plan and overrides, limited to its product lines (`garage.products`) and then to that branch's (`branches[].products`). So `access` can change with the branch, and the app reads `/me` again after a switch. Every route of a line that is off answers `403 forbidden`. A garage with no stored lines has Garage and Inventory Management. The rule is `packages/authorization/src/access.ts`, the same as the web's.
+
+A job card also follows its own branch. Someone switched to Branch A can still read a job card at their Branch B, but once Branch B no longer uses that job's line, every change to it answers `409 rejected` with the reason.
 
 Support mode (`cv_support`) is never read on a bearer request. Open Garage stays a console-only, browser-only flow.
 
@@ -134,7 +138,7 @@ For the app's Dashboard, Payments and Inventory tabs, at the chosen branch. Mone
 
 | Method and path | Source | Permission |
 |---|---|---|
-| `GET /overview?period=` | `overview/queries`: `headline`, `ratingSummary`, `revenueSeries`, `engineerPerformance`; `pendingQueue` only with `payments/view`, `recentActivity` only when the person sees every branch (as the web page) | `dashboard/view` |
+| `GET /overview?period=` | `overview/queries`: `headline`, `ratingSummary`, `revenueSeries`, `engineerPerformance`; `pendingQueue` only with `payments/view`, `recentActivity` only when the person sees every branch (as the web page). `hasJobs` false (no job cards at this branch): job figures are zero and empty, and `inventory` has `inventoryFigures` with `inventory/view` | `dashboard/view` |
 | `GET /payments?period=month\|last_month\|fy` | `payments/queries.collectionsOverview` | `payments/view` |
 | `GET /payments/outstanding?age=&page=&size=` | `payments/queries.listOutstanding`, without search, phone numbers or the per-customer payables | `payments/view` |
 | `GET /parts?q=&stock=&category=&page=&size=` | `inventory/parts/queries.listParts` and the categories from `partFilterOptions`, without purchase price, HSN or tax rate | `inventory/view` |
@@ -146,7 +150,7 @@ For the app's Dashboard, Payments and Inventory tabs, at the chosen branch. Mone
 
 | Method and path | Source | Permission |
 |---|---|---|
-| `POST /check-ins/vehicle-search` | `searchCheckInVehicles(q)` | `check_in/view` |
+| `POST /check-ins/vehicle-search` | `searchCheckInVehicles(q)` | `check_in/create`, or `job_sheets/create` |
 | `GET /check-ins` | `listCheckIns` | `check_in/view` |
 | `POST /check-ins` | `checkIn(input)` | `check_in/create` |
 | `GET /jobs/{jobId}` | `getJobSummary` and `getJobTimeline` | the module of the job's current stage |
@@ -246,7 +250,7 @@ The app reads the garage's attendance QR with CameraX and ML Kit and sends the c
 | Method and path | Source |
 |---|---|
 | `GET /options/customer-vehicle` | `customerVehicleFormOptions` (makes, models, variants, fuel types) |
-| `GET /options/job-card` | `staffOptions`, sources and fuel levels |
+| `GET /options/job-card` | `staffOptions`, sources, fuel levels and the product lines a new job can be for (`branchJobLines`) |
 | `GET /options/job-card-lines?jobCardId=` or `?vehicleId=` | `lineCatalogue`, cut to the parts that fit the car (`fittingCatalogue`) |
 | `GET /options/estimate` | `estimateFormOptions` and `lineCatalogue` |
 
@@ -356,6 +360,7 @@ The app's code moved out of this repository on 4 Dec 2026, into the private repo
 | 21 Dec 2026 | `GET /job-cards` rows also carry `requests` (the job card's tasks, in order) and `advisor` | Job Cards list cards: Service Requested and Advisor |
 | 21 Dec 2026 | `GET /options/customer-vehicle`, `POST /customer-vehicles` | Create Job Card: Register Vehicle, with a new customer when needed, when the vehicle isn't in the garage |
 | 22 Dec 2026 | `POST /job-cards/{id}/lines` takes `underWarranty` on a part; `GET /job-cards/{id}` lines carry `underWarranty` | Server only: the app doesn't use it yet. Needs migration 0054 in production first |
+| 22 Dec 2026 | Product lines: `GET /me` adds `garage.products` and `branches[].products`; `GET /overview` adds `hasJobs` and `inventory`; `GET /job-cards` rows carry `productKey`; `GET /options/job-card` adds `productLines`; `POST /job-cards` takes `productKey` (optional). Without the right, `POST /parts`, `DELETE /parts/{id}`, `POST /parts/bulk-delete` and `POST /check-ins/vehicle-search` now answer `403`; they answered `409` before | No change needed: the app hides tabs from `access`. Needs migration 0056 in production first |
 
 The create endpoints run the web's own actions and answer `201` with the action's message. Until 11 Dec 2026 Create Job Card from the app had no lines and the route dropped any it was sent; since then the route passes them to `createServiceOrder` (below). `POST /job-cards` on a vehicle with an open job answers `200 { openJob }` and creates nothing until the app sends `allowSecondOpenJob: true`. `Idempotency-Key` (section 8) isn't built yet: the app disables Save while a create is in flight and doesn't retry it.
 

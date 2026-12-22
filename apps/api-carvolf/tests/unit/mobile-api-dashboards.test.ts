@@ -40,8 +40,10 @@ const overview = vi.hoisted(() => ({
   engineerPerformance: vi.fn(),
   pendingQueue: vi.fn(),
   recentActivity: vi.fn(),
+  inventoryFigures: vi.fn(),
 }));
 vi.mock("@bms-carvolf/core/features/overview/queries", () => overview);
+vi.mock("@bms-carvolf/core/features/settings/settings-store", () => ({ getInventorySettings: async () => ({ trackQuantity: true }) }));
 const payments = vi.hoisted(() => ({ collectionsOverview: vi.fn(), listOutstanding: vi.fn() }));
 vi.mock("@bms-carvolf/core/features/payments/queries", () => payments);
 const parts = vi.hoisted(() => ({ listParts: vi.fn(), partFilterOptions: vi.fn(), STOCK_FILTERS: ["in_stock", "low_stock", "out_of_stock"] }));
@@ -50,8 +52,8 @@ const partActions = vi.hoisted(() => ({ createPart: vi.fn() }));
 vi.mock("@bms-carvolf/core/features/inventory/parts/actions", () => partActions);
 
 const manager: Access = {
-  modules: ["dashboard", "payments", "inventory"],
-  permissions: { dashboard: ["view"], payments: ["view"], inventory: ["view"] },
+  modules: ["dashboard", "payments", "inventory", "job_sheets"],
+  permissions: { dashboard: ["view"], payments: ["view"], inventory: ["view", "create", "delete"] },
 };
 const bearer = { authorization: "Bearer t.s" };
 const get = (path: string) => new Request(`http://x/api/v1/${path}`, { headers: bearer });
@@ -107,6 +109,38 @@ describe("GET /api/v1/overview", () => {
     expect(data.revenue[0]).toEqual({ month: "2027-01", invoiced: 124500000, collected: 82000000 });
     expect(data.engineers[0]).toMatchObject({ completed: 18, turnaroundMinutes: 320 });
     expect(data.pending[0]).toMatchObject({ daysOverdue: 4, due: 200000 });
+  });
+
+  it("shows stock figures instead of job figures where there are no job cards, with every old field still there", async () => {
+    overview.headline.mockResolvedValue({
+      revenue: { value: 1245000, invoices: 3 },
+      activeJobs: { value: 4, awaitingParts: 1 },
+      workshop: { value: 5, ready: 2, byStage: [{ stage: "checked_in", n: 5 }] },
+      pending: { value: 0, invoices: 0, overdue: 0 },
+    });
+    overview.inventoryFigures.mockResolvedValue({ tracked: true, low: "3", value: "145000", orders: "2" });
+    const { GET } = await import("@/app/api/v1/overview/route");
+    const read = async () => (await (await GET(get("overview"), none)).json()).data;
+
+    const withJobs = await read();
+    expect(withJobs).toMatchObject({ hasJobs: true, inventory: null, headline: { activeJobs: { value: 4 }, workshop: { value: 5 } } });
+    expect(overview.inventoryFigures).not.toHaveBeenCalled();
+    vi.clearAllMocks();
+
+    state.access = { ...manager, modules: ["dashboard", "payments", "inventory"] };
+    const without = await read();
+    expect(without).toMatchObject({
+      hasJobs: false,
+      headline: { revenue: { value: 1245000, invoices: 3 }, activeJobs: { value: 0, awaitingParts: 0 }, workshop: { value: 0, ready: 0, byStage: [] } },
+      rating: { garage: null, service: null, count: 0 },
+      engineers: [],
+      inventory: { tracked: true, low: 3, value: 145000, orders: 2 },
+    });
+    expect(Object.keys(without).sort()).toEqual(Object.keys(withJobs).sort());
+    expect(overview.engineerPerformance).not.toHaveBeenCalled();
+
+    state.access = { modules: ["dashboard", "inventory"], permissions: { dashboard: ["view"] } };
+    expect((await read()).inventory).toBeNull();
   });
 
   it("falls back to This Month for an unknown period", async () => {

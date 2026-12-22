@@ -1,16 +1,18 @@
 import { consoleRoute } from "@bms-carvolf/core/server/api/console-handler";
 import { ApiError, ok } from "@bms-carvolf/core/server/api/handler";
+import { garageProductLines } from "@bms-carvolf/core/features/platform/products/queries";
 import { getGarageHeader, getGarageOverview } from "@bms-carvolf/core/features/platform/garages/queries";
 
 /**
  * GET /api/console/v1/garages/{id}: one live garage's header and overview (details, branches, owner,
- * recent history), as the console's garage page shows them. Archived or unknown: 404.
+ * recent history), as the console's garage page shows them, and its product lines. Lines are read
+ * only here: a Super Admin switches them on the web. Archived or unknown: 404.
  */
 export const GET = consoleRoute<{ id: string }>({ area: "garages" }, async (_request, _ctx, route) => {
   const { id } = await route.params;
   const header = await getGarageHeader(id);
-  const overview = header ? await getGarageOverview(id) : null;
-  if (!header || !overview) throw new ApiError(404, "not_found", "That garage doesn't exist or has been archived.");
+  const [overview, lines] = header ? await Promise.all([getGarageOverview(id), garageProductLines(id)]) : [null, null];
+  if (!header || !overview || !lines) throw new ApiError(404, "not_found", "That garage doesn't exist or has been archived.");
   const g = overview.garage;
   return ok({
     id: header.id,
@@ -19,6 +21,7 @@ export const GET = consoleRoute<{ id: string }>({ area: "garages" }, async (_req
     status: header.status,
     requiresApproval: header.requiresApproval,
     plan: header.planId ? { id: header.planId, name: header.planName, cycle: header.cycle, status: header.subscriptionStatus } : null,
+    products: lines.lines.map((l) => ({ key: l.key, label: l.label, on: l.on, since: l.since?.toISOString() ?? null })),
     legalName: g.legalName,
     type: g.type,
     gstin: g.gstin,

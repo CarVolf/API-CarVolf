@@ -229,8 +229,8 @@ Error codes are the garage set (`invalid_request`, `unauthenticated`, `forbidden
 
 | Method and path | Source | area / SA |
 |---|---|---|
-| `POST /garages/search` | `listGarages` (filters and query in the body), `garageStats`, `garageFilterOptions` | garages |
-| `GET /garages/{id}` | `getGarageHeader`, `getGarageOverview` | garages |
+| `POST /garages/search` | `listGarages` (filters and query in the body; rows carry `products`, and `product` filters by line), `garageStats`, `garageFilterOptions` | garages |
+| `GET /garages/{id}` | `getGarageHeader`, `getGarageOverview`, `garageProductLines` (read only: product lines are switched on the web, by a Super Admin) | garages |
 | `GET /garages/{id}/subscription` | `getGarageSubscription`, `plansForConsole` | garages |
 | `GET /garages/{id}/usage` | `getGarageUsage` | garages |
 | `GET /garages/{id}/services` | `getGarageServices` | garages |
@@ -290,7 +290,7 @@ Deletes follow the † row in section 4. `resetGarageOverrides` (bulk, all garag
 | Method and path | Source | area / SA |
 |---|---|---|
 | `GET /features` | `featureMatrix` | features |
-| `GET /features/garages/{garageId}` | `garageFeatures` | features |
+| `GET /features/garages/{garageId}` | `garageFeatures`; `lineOff` names the product line a module would need | features |
 | `POST /features/garages/{garageId}` (`{ moduleKeys, target, reason? }`) | `applyModuleStateAction` for one garage | features |
 | `POST /features` (`{ allGarages: true, moduleKeys, target, reason? }`) | `applyModuleStateAction` for every garage | features |
 

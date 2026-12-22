@@ -284,6 +284,26 @@ describe.skipIf(!url)("console app API: two-step sign-in and first reads (integr
     const one = await send(routes.garage, { method: "GET", path: `/garages/${garageId}`, token, params: { id: garageId } });
     expect(one.status, JSON.stringify(one.json)).toBe(200);
     expect(one.json.data).toMatchObject({ id: garageId, code: `CAPI${stamp}`, branches: [{ code: "MAIN", isPrimary: true }] });
+
+    // Product lines, read only. None stored means the defaults, in the row, the filter and the garage itself.
+    const lines = async () => {
+      const read = await send(routes.garage, { method: "GET", path: `/garages/${garageId}`, token, params: { id: garageId } });
+      const row = await send(routes.search, { path: "/garages/search", token, body: { q: `CAPI${stamp}` } });
+      const found = await send(routes.search, { path: "/garages/search", token, body: { q: `CAPI${stamp}`, product: "garage" } });
+      return {
+        on: (read.json.data!.products as { key: string; on: boolean }[]).filter((l) => l.on).map((l) => l.key),
+        row: (row.json.data!.items as { products: string[] }[])[0]!.products,
+        found: found.json.data!.total,
+      };
+    };
+    expect(await lines()).toEqual({ on: ["garage", "inventory"], row: ["garage", "inventory"], found: 1 });
+    await db.insert(schema.garageProduct).values({ garageId, productKey: "inventory" });
+    expect(await lines()).toEqual({ on: ["inventory"], row: ["inventory"], found: 0 });
+    expect((await send(routes.search, { path: "/garages/search", token, body: { product: "body_shop" } })).status).toBe(422);
+    const features = await send((await import("@/app/api/console/v1/features/garages/[id]/route")).GET as Handler, { method: "GET", path: `/features/garages/${garageId}`, token, params: { id: garageId } });
+    const lineOff = Object.fromEntries((features.json.data!.modules as { key: string; lineOff: string | null }[]).map((m) => [m.key, m.lineOff]));
+    expect(lineOff).toMatchObject({ job_sheets: "Garage", inventory: null, customers: null });
+
     const missing = await send(routes.garage, { method: "GET", path: "/garages/0190a3f0-0000-7000-8000-000000000009", token, params: { id: "0190a3f0-0000-7000-8000-000000000009" } });
     expect(missing.status).toBe(404);
 

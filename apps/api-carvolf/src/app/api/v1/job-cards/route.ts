@@ -33,6 +33,8 @@ const BLANK: CreateServiceOrderInput = {
   engineerStaffId: "",
   expectedDate: "",
   allowSecondOpenJob: false,
+  // The product line the visit is for. Left out: the branch's first line with job cards.
+  productKey: undefined,
   services: [],
   parts: [],
   charges: [],
@@ -59,7 +61,8 @@ const BLANK: CreateServiceOrderInput = {
  * expectedOwnerId (the owner the person saw; refused if it changed since), partyCustomerId (the new
  * owner, or the profile of who brought it), or broughtByName / broughtByPhone typed, plus
  * broughtByRelation and broughtByAuthorized. new_owner also needs vehicles/edit. With no party the
- * owner brought it. 201 { id, number, jobNumber }. When the vehicle already has an open job the answer is
+ * owner brought it. productKey is the product line the visit is for, one of the branch's
+ * (GET /api/v1/options/job-card, productLines); left out, the branch's first. 201 { id, number, jobNumber }. When the vehicle already has an open job the answer is
  * 200 { openJob: { jobNumber } } and nothing is created; send again with allowSecondOpenJob: true
  * once the person confirms.
  */
