@@ -5,6 +5,7 @@ import { Pool } from "pg";
 import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
+import sharp from "sharp";
 import * as schema from "@bms-carvolf/database/schema";
 import { archiveInspectionPhotos, backupFolder } from "@bms-carvolf/core/features/job-sheets/photo-archive";
 
@@ -14,6 +15,7 @@ import { archiveInspectionPhotos, backupFolder } from "@bms-carvolf/core/feature
  */
 
 const url = process.env.TEST_DATABASE_URL;
+const PIXEL = await sharp({ create: { width: 1, height: 1, channels: 4, background: "#1c70d4" } }).png().toBuffer();
 
 describe.skipIf(!url)("inspection photo archive (integration)", () => {
   const pool = new Pool({ connectionString: url, max: 1 });
@@ -29,7 +31,7 @@ describe.skipIf(!url)("inspection photo archive (integration)", () => {
   function photo(name: string) {
     const rel = `garages/${garageId}/inspection/${name}.png`;
     mkdirSync(path.join(dir, path.dirname(rel)), { recursive: true });
-    writeFileSync(path.join(dir, rel), new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10]));
+    writeFileSync(path.join(dir, rel), PIXEL);
     return `/uploads/${rel}`;
   }
 
