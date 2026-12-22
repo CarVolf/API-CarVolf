@@ -761,6 +761,45 @@ export const mobilePaths: Paths = {
       parameters: [pathId("id", "Vehicle id (UUID).")],
       responses: { "200": envelope(vehicleDetail), ...authErrors },
     }),
+    patch: op("Vehicles", {
+      summary: "Edit vehicle",
+      description:
+        "Edit Vehicle, through the web's updateVehicle. Send only the fields to change, as text; \"\" clears one, and fields left out keep their saved value. Changing the make, model or variant without a variantId drops the Vehicle Master link. The owner isn't changed here. 200 with { id }; or 200 with { existing } and nothing saved when another vehicle in the garage has the registration. 404 when the vehicle isn't in this garage. Needs vehicles/edit.",
+      operationId: "mobileUpdateVehicle",
+      parameters: [pathId("id", "Vehicle id (UUID).")],
+      requestBody: jsonBody(
+        obj(
+          {
+            registrationNo: { type: "string", description: "e.g. RJ14-UF-9666 or 26BH-9666-VV." },
+            make: str,
+            model: str,
+            variant: str,
+            variantId: { type: "string", description: 'A Vehicle Master variant id, or "".' },
+            fuel: { type: "string", description: "Fuel option code." },
+            transmission: { type: "string", description: "Transmission option code." },
+            colour: str,
+            year: { type: "string", description: "Four digits." },
+            odometerKm: { type: "string", description: "Current reading in km, digits." },
+            vin: str,
+            engineNo: str,
+            insuranceProvider: str,
+            insurancePolicyNo: str,
+            insuranceExpiry: { type: "string", description: "YYYY-MM-DD." },
+            pucExpiry: { type: "string", description: "YYYY-MM-DD." },
+            rcExpiry: { type: "string", description: "YYYY-MM-DD." },
+            warrantyExpiry: { type: "string", description: "YYYY-MM-DD." },
+            nextServiceDue: { type: "string", description: "YYYY-MM-DD." },
+            nextServiceKm: { type: "string", description: "Reading in km, digits." },
+            notes: str,
+          },
+          [],
+        ),
+      ),
+      responses: {
+        "200": envelope({ anyOf: [obj({ id: uuid }), obj({ existing: obj({ id: uuid, registrationNo: str, make: str, model: str, ownerName: str }) })] }),
+        ...writeErrors,
+      },
+    }),
   },
 
   // ----- Job cards -----
