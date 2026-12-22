@@ -163,6 +163,41 @@ export const garageModuleOverride = pgTable(
 );
 
 /**
+ * Product lines a garage has (keys in @bms-carvolf/config/products), switched by CarVolf. No rows
+ * means the defaults, never "none": read them through `productLines`.
+ */
+export const garageProduct = pgTable(
+  "garage_product",
+  {
+    garageId: uuid()
+      .notNull()
+      .references(() => garage.id, { onDelete: "cascade" }),
+    productKey: text().notNull(),
+    enabledAt: tstz().notNull().defaultNow(),
+    updatedBy: text().references(() => user.id, { onDelete: "set null" }),
+  },
+  (t) => [primaryKey({ columns: [t.garageId, t.productKey] })],
+);
+
+/**
+ * Product lines a branch is narrowed to, chosen by the garage from the lines it has. No rows means
+ * the branch uses every line the garage has.
+ */
+export const branchProduct = pgTable(
+  "branch_product",
+  {
+    garageId: uuid()
+      .notNull()
+      .references(() => garage.id, { onDelete: "cascade" }),
+    branchId: uuid()
+      .notNull()
+      .references(() => branch.id, { onDelete: "cascade" }),
+    productKey: text().notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.branchId, t.productKey] })],
+);
+
+/**
  * Service categories left unticked for a garage in the Add Garage wizard. Their services are never
  * added to the garage's catalogue (garage-sync.ts). No row means the garage offers the category, so
  * categories added to Service Master later reach every garage.
@@ -214,7 +249,7 @@ const bytea = customType<{ data: Buffer; driverData: Buffer }>({ dataType: () =>
 
 /**
  * The supporting file CarVolf attaches when it approves or rejects a change request (a GST
- * certificate, an ownership proof). Optional, one per request, up to 3 MB. Kept in the database,
+ * certificate, an ownership proof). Optional, one per request: a PDF up to 3 MB, or an image stored at most 256 KB. Kept in the database,
  * not public storage: it is served only to console users with the approvals area
  * (src/app/admin/approvals/[id]/file).
  */
@@ -514,11 +549,9 @@ export const supportGrant = pgTable(
 );
 
 /**
- * Customer directory access: a Super Admin looking at the vehicles and customers every garage
- * added, from the console (Directory). Unlike support_grant it covers every garage, so it is
- * Super Admin only, needs a reason, and lasts a fixed time. The directory cookie carries only this
- * row's id; every request re-checks the row, so ending it (Exit, a newer grant) or reaching
- * expires_at ends access at once. Each list and profile view is logged in security_event.
+ * No longer written (22 Dec 2026): Super Admins now open Vehicles & Customers directly, without a
+ * reason or time limit. Kept for the record of earlier access. Each list and profile view is
+ * still logged in security_event.
  */
 export const directoryGrant = pgTable(
   "directory_grant",
