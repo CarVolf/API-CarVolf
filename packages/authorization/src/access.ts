@@ -1,4 +1,5 @@
 import { ALWAYS_ON, isModuleKey, LANDING_ORDER, SCREEN_MODULES, CURRENT_RELEASE, moduleDef, type ModuleDef, type ModuleKey, type Right } from "@bms-carvolf/config/modules";
+import { branchLines, moduleInLines, productLines, type ProductKey } from "@bms-carvolf/config/products";
 import type { Permissions } from "@bms-carvolf/config/role-templates";
 
 /**
@@ -8,14 +9,27 @@ import type { Permissions } from "@bms-carvolf/config/role-templates";
 
 export type ModuleOverride = { moduleKey: string; enabled: boolean };
 
-/** Modules a garage has: plan modules, then per-garage overrides (on or off), plus always-on. */
-export function enabledModules(planModules: readonly string[], overrides: readonly ModuleOverride[] = []): ModuleKey[] {
+/** What decides a garage's modules, as stored. All of it is needed: a caller that forgets one fails typecheck. */
+export type GarageModuleSources = {
+  planModules: readonly string[];
+  overrides: readonly ModuleOverride[];
+  /** garage_product keys as stored; none means the default lines (`productLines`). */
+  products: readonly string[];
+};
+
+/**
+ * Modules a garage has: plan modules, then per-garage overrides (on or off), limited to its product
+ * lines, plus always-on. Lines come after overrides, so an override can't reopen a line that is off.
+ */
+export function enabledModules({ planModules, overrides, products }: GarageModuleSources): ModuleKey[] {
   const set = new Set<ModuleKey>(planModules.filter(isModuleKey));
   for (const o of overrides) {
     if (!isModuleKey(o.moduleKey)) continue;
     if (o.enabled) set.add(o.moduleKey);
     else set.delete(o.moduleKey);
   }
+  const lines = productLines(products);
+  for (const key of set) if (!moduleInLines(key, lines)) set.delete(key);
   for (const key of ALWAYS_ON) set.add(key);
   return [...set];
 }
@@ -23,15 +37,26 @@ export function enabledModules(planModules: readonly string[], overrides: readon
 /**
  * Service steps a garage turns on for itself in Settings → Workflow. Off by default: a new
  * garage creates Job Cards directly and completes them without QC. A step can only be
- * switched on if the plan (with overrides) includes it.
+ * switched on if the plan (with overrides and product lines) includes it.
  */
 export const WORKFLOW_MODULES = ["check_in", "inspections", "qc"] as const satisfies readonly ModuleKey[];
 export type WorkflowModule = (typeof WORKFLOW_MODULES)[number];
 export type WorkflowSwitches = Record<WorkflowModule, boolean>;
 
-/** Modules a garage uses: what it has (enabledModules) minus the workflow steps it left off. */
-export function garageModules(planModules: readonly string[], overrides: readonly ModuleOverride[] = [], workflow?: Partial<WorkflowSwitches> | null): ModuleKey[] {
-  return enabledModules(planModules, overrides).filter((m) => !(WORKFLOW_MODULES as readonly string[]).includes(m) || workflow?.[m as WorkflowModule] === true);
+/**
+ * Modules in use at one branch: what the garage has (enabledModules), minus the workflow steps it
+ * left off, limited to the branch's product lines. `branchProducts` is that branch's stored
+ * branch_product keys; an empty list means every line, which is also the garage-wide answer.
+ */
+export function garageModules({
+  workflow,
+  branchProducts,
+  ...sources
+}: GarageModuleSources & { branchProducts: readonly string[]; workflow?: Partial<WorkflowSwitches> | null }): ModuleKey[] {
+  const lines = branchLines(productLines(sources.products), branchProducts);
+  return enabledModules(sources)
+    .filter((m) => ALWAYS_ON.includes(m) || moduleInLines(m, lines))
+    .filter((m) => !(WORKFLOW_MODULES as readonly string[]).includes(m) || workflow?.[m as WorkflowModule] === true);
 }
 
 /** Drop unknown modules/rights from stored role JSON so bad data can't grant anything. */
@@ -57,6 +82,24 @@ export function can(access: Access | null | undefined, module: ModuleKey, right:
   if (!access) return false;
   if (!access.modules.includes(module)) return false;
   return access.permissions[module]?.includes(right) ?? false;
+}
+
+/**
+ * Whether the garage has this module, whatever this person's role allows. For figures and wording
+ * that make no sense without it (job counts where there are no job cards); it never opens a
+ * screen: use `can` for that.
+ */
+export function hasModule(access: Access | null | undefined, module: ModuleKey): boolean {
+  return Boolean(access?.modules.includes(module));
+}
+
+/**
+ * Whether a branch uses the lines that bring this module. For choosing or checking a branch other
+ * than the current one; `can` answers for the current one. A branch without its lines loaded (system
+ * jobs) isn't limited.
+ */
+export function branchAllows(branch: { products?: readonly ProductKey[] }, module: ModuleKey): boolean {
+  return !branch.products || moduleInLines(module, branch.products);
 }
 
 /** A feature switch (ModuleDef.feature) the garage has on. Features carry no role rights. */

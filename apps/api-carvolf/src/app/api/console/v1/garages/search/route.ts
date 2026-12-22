@@ -3,6 +3,7 @@ import { fieldErrorsFrom } from "@bms-carvolf/core/lib/action";
 import { consoleRoute } from "@bms-carvolf/core/server/api/console-handler";
 import { ApiError, ok, readJson } from "@bms-carvolf/core/server/api/handler";
 import { garageFilterOptions, garageStats, listGarages } from "@bms-carvolf/core/features/platform/garages/queries";
+import { productKeySchema } from "@bms-carvolf/core/features/platform/products/schemas";
 import { GARAGE_STATUSES } from "@bms-carvolf/core/features/platform/garages/schemas";
 
 const schema = z.object({
@@ -12,11 +13,13 @@ const schema = z.object({
   status: z.enum([...GARAGE_STATUSES, "archived"]).optional(),
   planId: z.uuid().optional(),
   cityId: z.uuid().optional(),
+  /** Garages that have this product line. */
+  product: productKeySchema.optional(),
   sort: z.enum(["name", "joined", "status", "vehicles"]).optional(),
   dir: z.enum(["asc", "desc"]).optional(),
   page: z.number().int().min(1).max(10_000).default(1),
   limit: z.number().int().min(1).max(50).default(25),
-  /** Also return the status counts and the plan and city filter choices (first page). */
+  /** Also return the status counts and the plan, city and product line filter choices (first page). */
   withSummary: z.boolean().default(false),
 });
 
@@ -31,7 +34,7 @@ export const POST = consoleRoute({ area: "garages", read: true }, async (request
   const archived = f.status === "archived";
   const { rows, total } = await listGarages(
     { q: f.q || undefined, page: f.page, size: f.limit, sort: f.sort ? { field: f.sort, dir: f.dir ?? "asc" } : undefined },
-    { q: f.q || undefined, status: f.status === "archived" ? undefined : f.status, archived, planId: f.planId, cityId: f.cityId },
+    { q: f.q || undefined, status: f.status === "archived" ? undefined : f.status, archived, planId: f.planId, cityId: f.cityId, product: f.product },
   );
   const [stats, filters] = f.withSummary ? await Promise.all([garageStats(), garageFilterOptions()]) : [null, null];
   return ok({
@@ -46,6 +49,7 @@ export const POST = consoleRoute({ area: "garages", read: true }, async (request
       planName: r.planName,
       cycle: r.cycle,
       vehicles: r.vehicles,
+      products: r.products,
       createdAt: r.createdAt.toISOString(),
       archivedAt: r.archivedAt?.toISOString() ?? null,
     })),

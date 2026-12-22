@@ -97,7 +97,7 @@ describe.skipIf(!url)("notifications (integration)", () => {
   let alerts: typeof import("@bms-carvolf/core/features/notifications/alerts");
 
   const accessOf = (roleKey: string): Access => ({
-    modules: enabledModules(PLAN_MODULES),
+    modules: enabledModules({ planModules: PLAN_MODULES, overrides: [], products: [] }),
     permissions: sanitizePermissions(ROLE_TEMPLATES.find((r) => r.key === roleKey)!.permissions),
   });
 
