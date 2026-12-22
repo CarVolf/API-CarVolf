@@ -234,7 +234,7 @@ The app reads the garage's attendance QR with CameraX and ML Kit and sends the c
 | `POST /vehicles/check-registration` | `checkRegistration` | `vehicles/view` |
 | `GET /vehicles/{id}` | `getVehicle`, through `vehicles/api-views.vehicleView`: no QR token or audit columns (built 18 Dec 2026) | `vehicles/view` |
 | `POST /vehicles` | `createVehicle` | `vehicles/create` |
-| `PATCH /vehicles/{id}` | `updateVehicle` | `vehicles/edit` |
+| `PATCH /vehicles/{id}` | `updateVehicle`: only the fields sent change, "" clears one; a registration already in the garage answers `{ existing }` (built 22 Dec 2026) | `vehicles/edit` |
 | `GET /estimates?status=` | `listEstimates` | `estimates/view` |
 | `GET /estimates/{id}` | `getEstimate` | `estimates/view` |
 | `POST /estimates` and `PUT /estimates/{id}` | `saveEstimate` | `estimates/create` and `estimates/edit` |

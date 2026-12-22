@@ -2,8 +2,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Access } from "@bms-carvolf/authorization/access";
 
 /*
- * Mobile API Vehicles (docs/architecture/mobile-api-v1.md): GET /vehicles, POST /vehicles/search and
- * GET /vehicles/{id}. The real routes, apiRoute and the API views run; the session, rate limit and
+ * Mobile API Vehicles (docs/architecture/mobile-api-v1.md): GET /vehicles, POST /vehicles/search, and
+ * GET and PATCH /vehicles/{id}. The real routes, apiRoute and the API views run; the session, rate limit and
  * the web's queries are faked.
  */
 const state = vi.hoisted(() => ({ access: null as null | Access }));
@@ -33,6 +33,8 @@ vi.mock("@bms-carvolf/core/server/auth/session", () => {
 });
 const queries = vi.hoisted(() => ({ listVehicles: vi.fn(), getVehicle: vi.fn(), VEHICLE_SORT: ["registration", "year", "service", "created"] }));
 vi.mock("@bms-carvolf/core/features/vehicles/queries", () => queries);
+const actions = vi.hoisted(() => ({ updateVehicle: vi.fn() }));
+vi.mock("@bms-carvolf/core/features/vehicles/actions", () => actions);
 // The fuel and transmission names on the vehicle page.
 const names = vi.hoisted(() => ({ rows: [] as { name: string }[][] }));
 vi.mock("@bms-carvolf/core/server/db", () => ({
@@ -211,5 +213,83 @@ describe("GET /api/v1/vehicles/{id}", () => {
     const { GET } = await import("@/app/api/v1/vehicles/[id]/route");
     expect((await GET(get(`vehicles/${VEHICLE_ID}`), route(VEHICLE_ID))).status).toBe(403);
     expect(queries.getVehicle).not.toHaveBeenCalled();
+  });
+});
+
+describe("PATCH /api/v1/vehicles/{id}", () => {
+  const VARIANT_ID = "1b2c3d4e-5f60-4a1b-8c9d-0e1f2a3b4c5d";
+  const route = { params: Promise.resolve({ id: VEHICLE_ID }) };
+  const saved = {
+    id: VEHICLE_ID, registrationNo: "MH 12 AB 3456", make: "Maruti", model: "Swift", variant: "VXI", variantId: VARIANT_ID, year: 2021,
+    fuel: "petrol", transmission: null, colour: "White", vin: null, engineNo: null, odometerKm: 45210, insuranceProvider: "ICICI Lombard",
+    insurancePolicyNo: "P-1", insuranceExpiry: "2027-03-31", pucExpiry: null, rcExpiry: null, warrantyExpiry: null, nextServiceDue: null,
+    nextServiceKm: 50000, notes: "Keep the old pads", qrToken: "secret-token",
+  };
+  const patch = async (body: unknown) => {
+    const { PATCH } = await import("@/app/api/v1/vehicles/[id]/route");
+    return PATCH(new Request(`http://x/api/v1/vehicles/${VEHICLE_ID}`, { method: "PATCH", headers: { ...bearer, "content-type": "application/json" }, body: JSON.stringify(body) }), route);
+  };
+
+  beforeEach(() => {
+    state.access = { modules: ["vehicles"], permissions: { vehicles: ["view", "edit"] } };
+    queries.getVehicle.mockResolvedValue({ vehicle: saved });
+    actions.updateVehicle.mockResolvedValue({ ok: true, data: { id: VEHICLE_ID }, message: "Vehicle updated." });
+  });
+
+  it("changes only the fields sent and keeps the rest", async () => {
+    const res = await patch({ colour: "Red", notes: "", qrToken: "x", customerId: "y" });
+    expect(res.status).toBe(200);
+    expect(await res.json()).toMatchObject({ data: { id: VEHICLE_ID }, message: "Vehicle updated." });
+    const [id, input] = actions.updateVehicle.mock.calls[0]!;
+    expect(id).toBe(VEHICLE_ID);
+    expect(input).toMatchObject({
+      registrationNo: "MH 12 AB 3456", make: "Maruti", variant: "VXI", variantId: VARIANT_ID, year: "2021", fuel: "petrol", colour: "Red",
+      odometerKm: "45210", insuranceExpiry: "2027-03-31", nextServiceKm: "50000", notes: "",
+    });
+    expect(input.transmission).toBeUndefined();
+    for (const key of ["qrToken", "customerId"]) expect(input).not.toHaveProperty(key);
+  });
+
+  it("fills in values the web's schema accepts", async () => {
+    const { vehicleSchema } = await vi.importActual<typeof import("@bms-carvolf/core/features/vehicles/schemas")>("@bms-carvolf/core/features/vehicles/schemas");
+    await patch({ odometerKm: "46000" });
+    const parsed = vehicleSchema.safeParse(actions.updateVehicle.mock.calls[0]![1]);
+    expect(parsed.error?.issues).toBeUndefined();
+    expect(parsed.data).toMatchObject({ odometerKm: 46000, year: 2021, nextServiceKm: 50000, insurancePolicyNo: "P-1" });
+  });
+
+  it("drops the Vehicle Master link when the car changes without a new one", async () => {
+    await patch({ variant: "ZXI" });
+    expect(actions.updateVehicle.mock.calls[0]![1].variantId).toBe("");
+    await patch({ variant: "ZXI", variantId: OWNER_ID });
+    expect(actions.updateVehicle.mock.calls[1]![1].variantId).toBe(OWNER_ID);
+  });
+
+  it("answers with the vehicle that already has the registration", async () => {
+    const existing = { id: OWNER_ID, registrationNo: "MH 14 XY 1", make: "Kia", model: "Seltos", ownerName: "Amit" };
+    actions.updateVehicle.mockResolvedValue({ ok: true, data: { existing } });
+    const res = await patch({ registrationNo: "MH 14 XY 1" });
+    expect(res.status).toBe(200);
+    expect((await res.json()).data).toEqual({ existing });
+  });
+
+  it("passes on field errors", async () => {
+    actions.updateVehicle.mockResolvedValue({ ok: false, message: "Check the highlighted fields.", fieldErrors: { year: ["Enter a year."] } });
+    const res = await patch({ year: "12" });
+    expect(res.status).toBe(422);
+    expect((await res.json()).error.fieldErrors).toEqual({ year: ["Enter a year."] });
+  });
+
+  it("answers 404 for a vehicle that isn't in this garage", async () => {
+    queries.getVehicle.mockResolvedValue(null);
+    expect((await patch({ colour: "Red" })).status).toBe(404);
+    expect(actions.updateVehicle).not.toHaveBeenCalled();
+  });
+
+  it("needs vehicles/edit", async () => {
+    state.access = reader;
+    expect((await patch({ colour: "Red" })).status).toBe(403);
+    expect(queries.getVehicle).not.toHaveBeenCalled();
+    expect(actions.updateVehicle).not.toHaveBeenCalled();
   });
 });

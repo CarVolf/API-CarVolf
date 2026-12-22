@@ -16257,6 +16257,214 @@
             "$ref": "#/components/responses/Internal"
           }
         }
+      },
+      "patch": {
+        "tags": [
+          "Mobile · Vehicles"
+        ],
+        "security": [
+          {
+            "garageBearer": []
+          }
+        ],
+        "summary": "Edit vehicle",
+        "description": "Edit Vehicle, through the web's updateVehicle. Send only the fields to change, as text; \"\" clears one, and fields left out keep their saved value. Changing the make, model or variant without a variantId drops the Vehicle Master link. The owner isn't changed here. 200 with { id }; or 200 with { existing } and nothing saved when another vehicle in the garage has the registration. 404 when the vehicle isn't in this garage. Needs vehicles/edit.",
+        "operationId": "mobileUpdateVehicle",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Vehicle id (UUID).",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [],
+                "properties": {
+                  "registrationNo": {
+                    "type": "string",
+                    "description": "e.g. RJ14-UF-9666 or 26BH-9666-VV."
+                  },
+                  "make": {
+                    "type": "string"
+                  },
+                  "model": {
+                    "type": "string"
+                  },
+                  "variant": {
+                    "type": "string"
+                  },
+                  "variantId": {
+                    "type": "string",
+                    "description": "A Vehicle Master variant id, or \"\"."
+                  },
+                  "fuel": {
+                    "type": "string",
+                    "description": "Fuel option code."
+                  },
+                  "transmission": {
+                    "type": "string",
+                    "description": "Transmission option code."
+                  },
+                  "colour": {
+                    "type": "string"
+                  },
+                  "year": {
+                    "type": "string",
+                    "description": "Four digits."
+                  },
+                  "odometerKm": {
+                    "type": "string",
+                    "description": "Current reading in km, digits."
+                  },
+                  "vin": {
+                    "type": "string"
+                  },
+                  "engineNo": {
+                    "type": "string"
+                  },
+                  "insuranceProvider": {
+                    "type": "string"
+                  },
+                  "insurancePolicyNo": {
+                    "type": "string"
+                  },
+                  "insuranceExpiry": {
+                    "type": "string",
+                    "description": "YYYY-MM-DD."
+                  },
+                  "pucExpiry": {
+                    "type": "string",
+                    "description": "YYYY-MM-DD."
+                  },
+                  "rcExpiry": {
+                    "type": "string",
+                    "description": "YYYY-MM-DD."
+                  },
+                  "warrantyExpiry": {
+                    "type": "string",
+                    "description": "YYYY-MM-DD."
+                  },
+                  "nextServiceDue": {
+                    "type": "string",
+                    "description": "YYYY-MM-DD."
+                  },
+                  "nextServiceKm": {
+                    "type": "string",
+                    "description": "Reading in km, digits."
+                  },
+                  "notes": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "required": [
+                            "id"
+                          ],
+                          "properties": {
+                            "id": {
+                              "$ref": "#/components/schemas/Uuid"
+                            }
+                          }
+                        },
+                        {
+                          "type": "object",
+                          "required": [
+                            "existing"
+                          ],
+                          "properties": {
+                            "existing": {
+                              "type": "object",
+                              "required": [
+                                "id",
+                                "registrationNo",
+                                "make",
+                                "model",
+                                "ownerName"
+                              ],
+                              "properties": {
+                                "id": {
+                                  "$ref": "#/components/schemas/Uuid"
+                                },
+                                "registrationNo": {
+                                  "type": "string"
+                                },
+                                "make": {
+                                  "type": "string"
+                                },
+                                "model": {
+                                  "type": "string"
+                                },
+                                "ownerName": {
+                                  "type": "string"
+                                }
+                              }
+                            }
+                          }
+                        }
+                      ]
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "A confirmation to show, when the action has one."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/InvalidRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Rejected"
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationFailed"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "500": {
+            "$ref": "#/components/responses/Internal"
+          }
+        }
       }
     },
     "/api/v1/vehicles/owner-search": {
