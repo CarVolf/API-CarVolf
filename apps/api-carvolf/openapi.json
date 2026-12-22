@@ -14989,7 +14989,7 @@
           }
         ],
         "summary": "Add part",
-        "description": "The web's Add Part form (`partSchema`): rupee amounts and quantities as strings, `taxRate` in basis points, `partNumber` empty to have the server number it. The action enforces inventory/create and books any opening stock at the active branch. Selling prices are saved in whole rupees.",
+        "description": "The web's Add Part form (`partSchema`): rupee amounts and quantities as strings, `taxRate` in basis points, `partNumber` empty to have the server number it. Books any opening stock at the active branch. Selling prices are saved in whole rupees. Needs inventory/create (checked first, so a refusal is 403).",
         "operationId": "mobileCreatePart",
         "requestBody": {
           "required": true,
@@ -15187,7 +15187,7 @@
           }
         ],
         "summary": "Delete part",
-        "description": "Deletes one part; the action enforces inventory/delete. A part with history (stock movements, stock on hand, purchase order lines, or estimate, job card or invoice lines) is archived instead: hidden from lists and pickers, history kept, restorable on the web (`archived: true`). A part that never moved is deleted for good. Refused (409) while the part is on open job cards, or when the id isn't a live part.",
+        "description": "Deletes one part. Needs inventory/delete (checked first, so a refusal is 403). A part with history (stock movements, stock on hand, purchase order lines, or estimate, job card or invoice lines) is archived instead: hidden from lists and pickers, history kept, restorable on the web (`archived: true`). A part that never moved is deleted for good. Refused (409) while the part is on open job cards, or when the id isn't a live part.",
         "operationId": "mobileDeletePart",
         "parameters": [
           {
@@ -15271,7 +15271,7 @@
           }
         ],
         "summary": "Delete parts",
-        "description": "Deletes many parts with the same rule as one: by `ids`, or every part matching the list's search and filters (`matching`, re-read on the server). At most 1000 at a time. Parts with history are archived (restorable on the web) and parts that never moved are deleted for good. Parts on open job cards are kept; the answer says how many. The action enforces inventory/delete. A bad body, or nothing to delete, is a 409 with the reason.",
+        "description": "Deletes many parts with the same rule as one: by `ids`, or every part matching the list's search and filters (`matching`, re-read on the server). At most 1000 at a time. Parts with history are archived (restorable on the web) and parts that never moved are deleted for good. Parts on open job cards are kept; the answer says how many. Needs inventory/delete (checked first, so a refusal is 403). A bad body, or nothing to delete, is a 409 with the reason.",
         "operationId": "mobileBulkDeleteParts",
         "requestBody": {
           "required": true,

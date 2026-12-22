@@ -55,7 +55,7 @@ const errorWith = (description: string, example: { code: string; message: string
 
 /** Read routes that also answer 409 (a refusal from the action or a closed record). */
 const readWithRejected = { ...authErrors, "409": r("Rejected") };
-/** Searches that go through fromAction: a guard() refusal comes back as 409 rather than 403. */
+/** Searches that go through fromAction, which answers 409 when the action refuses. A missing right is 403 where the route checks it first. */
 const actionSearchErrors = { ...searchErrors, "409": r("Rejected") };
 
 const op = (tag: string, o: Omit<Operation, "tags" | "security"> & { security?: Operation["security"] }): Operation => ({
@@ -564,7 +564,7 @@ export const mobilePaths: Paths = {
     post: op("Parts", {
       summary: "Add part",
       description:
-        "The web's Add Part form (`partSchema`): rupee amounts and quantities as strings, `taxRate` in basis points, `partNumber` empty to have the server number it. The action enforces inventory/create and books any opening stock at the active branch. Selling prices are saved in whole rupees.",
+        "The web's Add Part form (`partSchema`): rupee amounts and quantities as strings, `taxRate` in basis points, `partNumber` empty to have the server number it. Books any opening stock at the active branch. Selling prices are saved in whole rupees. Needs inventory/create (checked first, so a refusal is 403).",
       operationId: "mobileCreatePart",
       requestBody: jsonBody(
         obj(
@@ -600,7 +600,7 @@ export const mobilePaths: Paths = {
     delete: op("Parts", {
       summary: "Delete part",
       description:
-        "Deletes one part; the action enforces inventory/delete. A part with history (stock movements, stock on hand, purchase order lines, or estimate, job card or invoice lines) is archived instead: hidden from lists and pickers, history kept, restorable on the web (`archived: true`). A part that never moved is deleted for good. Refused (409) while the part is on open job cards, or when the id isn't a live part.",
+        "Deletes one part. Needs inventory/delete (checked first, so a refusal is 403). A part with history (stock movements, stock on hand, purchase order lines, or estimate, job card or invoice lines) is archived instead: hidden from lists and pickers, history kept, restorable on the web (`archived: true`). A part that never moved is deleted for good. Refused (409) while the part is on open job cards, or when the id isn't a live part.",
       operationId: "mobileDeletePart",
       parameters: [pathId("id", "Part id (UUID).")],
       responses: { "200": envelope(obj({ archived: { ...bool, description: "true: archived and restorable; false: deleted for good." } }), "Part archived or deleted."), ...writeErrors },
@@ -610,7 +610,7 @@ export const mobilePaths: Paths = {
     post: op("Parts", {
       summary: "Delete parts",
       description:
-        "Deletes many parts with the same rule as one: by `ids`, or every part matching the list's search and filters (`matching`, re-read on the server). At most 1000 at a time. Parts with history are archived (restorable on the web) and parts that never moved are deleted for good. Parts on open job cards are kept; the answer says how many. The action enforces inventory/delete. A bad body, or nothing to delete, is a 409 with the reason.",
+        "Deletes many parts with the same rule as one: by `ids`, or every part matching the list's search and filters (`matching`, re-read on the server). At most 1000 at a time. Parts with history are archived (restorable on the web) and parts that never moved are deleted for good. Parts on open job cards are kept; the answer says how many. Needs inventory/delete (checked first, so a refusal is 403). A bad body, or nothing to delete, is a 409 with the reason.",
       operationId: "mobileBulkDeleteParts",
       requestBody: jsonBody({
         oneOf: [
