@@ -4,7 +4,7 @@ import { randomUUID } from "node:crypto";
 import { and, eq, isNull } from "drizzle-orm";
 import { db } from "../../../server/db";
 import { platformAdmin, platformRole, staff, supportGrant, twoFactor, user, verification } from "@bms-carvolf/database/schema";
-import type { PlatformArea } from "@bms-carvolf/config/modules";
+import { PLATFORM_AREAS, type PlatformArea } from "@bms-carvolf/config/modules";
 import { emailInvite, linkNote } from "../../../server/email/accounts";
 import type { Tx } from "../../../server/db/types";
 import { auth } from "../../../server/auth/auth";
@@ -171,7 +171,9 @@ export async function updateAdmin(id: string, input: UpdateAdminInput): Promise<
 
 /**
  * Change only an admin's role and areas (the Console app). Their name and personal details stay as they are, read in
- * the same transaction, so the phone never handles them. The same rules as updateAdmin apply.
+ * the same transaction, so the phone never handles them. The same rules as updateAdmin apply, but areas ticked on the
+ * web that the app has no box for (Insurers) stay, and the answer names them: saving on a phone mustn't take away
+ * what it can't show.
  */
 export async function updateAdminAccess(id: string, input: UpdateAdminAccessInput): Promise<ActionResult> {
   let ctx: PlatformContext;
@@ -200,6 +202,7 @@ type AdminDetails = {
 /** The write behind updateAdmin and updateAdminAccess. [details] null keeps the name and personal details as they are. */
 async function writeAdmin(ctx: PlatformContext, id: string, access: AdminAccess, details: AdminDetails | null): Promise<ActionResult> {
   const v = { ...access };
+  let kept: string[] = [];
   const outcome = await db.transaction(async (tx) => {
     const resolved = await withRoleAreas(tx, v);
     if (typeof resolved === "string") return resolved;
@@ -212,6 +215,11 @@ async function writeAdmin(ctx: PlatformContext, id: string, access: AdminAccess,
       .from(user)
       .where(eq(user.id, target.userId));
     if (!login) return "This admin no longer exists.";
+    // Only from ticked areas to ticked areas: a role's areas go with the role, and a Super Admin needs none.
+    if (!details && target.role === "admin" && v.role === "admin" && !target.platformRoleId && !v.platformRoleId) {
+      kept = target.areas.filter((a) => !PLATFORM_AREAS.some((known) => known.key === a)).sort();
+      v.areas = [...new Set([...v.areas, ...(kept as PlatformArea[])])].sort();
+    }
     if (details?.recoveryEmail && details.recoveryEmail === login.email) return { field: "recoveryEmail", message: SAME_AS_SIGN_IN };
 
     const sameAreas = JSON.stringify([...target.areas].sort()) === JSON.stringify(v.areas);
@@ -248,6 +256,7 @@ async function writeAdmin(ctx: PlatformContext, id: string, access: AdminAccess,
   });
   if (outcome && typeof outcome === "object") return { ok: false, message: "Check the highlighted fields.", fieldErrors: { [outcome.field]: [outcome.message] } };
   if (outcome) return { ok: false, message: outcome };
+  if (kept.length) return { ok: true, data: undefined, message: `Admin updated. They still have ${kept.map((k) => k.replaceAll("_", " ")).join(", ")} access, which is changed on the web.` };
   return { ok: true, data: undefined, message: "Admin updated." };
 }
 

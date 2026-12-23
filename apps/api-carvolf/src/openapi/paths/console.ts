@@ -901,7 +901,7 @@ export const consolePaths: Paths = {
         obj(
           {
             role: { type: "string", enum: ["super_admin", "admin"] },
-            areas: { ...arrayOf({ type: "string", enum: PLATFORM_AREAS }), description: "The areas an Admin opens when no console role is chosen. Ignored for a Super Admin, and replaced by the role's areas when one is chosen." },
+            areas: { ...arrayOf({ type: "string", enum: PLATFORM_AREAS }), description: "The areas an Admin opens when no console role is chosen. Ignored for a Super Admin, and replaced by the role's areas when one is chosen. Areas ticked on the web that this API doesn't list (insurers) are kept, and the message names them." },
             platformRoleId: { type: "string", description: 'A console role id, or "" for areas ticked one by one.' },
           },
           ["role", "areas"],

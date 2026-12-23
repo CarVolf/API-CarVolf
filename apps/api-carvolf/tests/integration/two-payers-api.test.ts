@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { drizzle } from "drizzle-orm/node-postgres";
-import { and, eq } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { Pool } from "pg";
 import * as schema from "@bms-carvolf/database/schema";
 import { MODULE_KEYS } from "@bms-carvolf/config/modules";
@@ -405,5 +405,20 @@ describe.skipIf(!url)("two payers through the mobile API (integration)", () => {
     expect(many.status, JSON.stringify(many.json)).toBe(200);
     const left = await db.select().from(schema.part).where(eq(schema.part.garageId, garageId));
     expect(left.map((p) => p.deletedAt !== null)).toEqual([true, true]);
+  });
+
+  it("answers 409, not a server error, when something the check doesn't know points at a part", async () => {
+    // Stands in for a document line added between the check and the delete.
+    const table = `part_race_${stamp}`;
+    const [p] = await db.insert(schema.part).values({ garageId, partNumber: "RACE-1", name: "Fog lamp", sellingPrice: 100_00 }).returning();
+    await db.execute(sql.raw(`create table "${table}" (part_id uuid references part(id) on delete restrict)`));
+    try {
+      await db.execute(sql.raw(`insert into "${table}" values ('${p!.id}')`));
+      const r = await call("DELETE", "parts/[id]", { id: p!.id });
+      expect(r.status, JSON.stringify(r.json)).toBe(409);
+      expect(r.json.error.message).toBe("A part was just used on a document or stock movement. Nothing was deleted. Refresh and try again.");
+    } finally {
+      await db.execute(sql.raw(`drop table "${table}"`));
+    }
   });
 });

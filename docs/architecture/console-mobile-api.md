@@ -302,7 +302,7 @@ Deletes follow the † row in section 4. `resetGarageOverrides` (bulk, all garag
 |---|---|---|
 | `POST /admins/search` | `listAdmins`, `adminStats` | admins |
 | `GET /admins/options` | `adminFormOptions` (console roles only) | admins |
-| `PATCH /admins/{id}` | `updateAdminAccess` (role, areas, console role; keeps the name and personal details) | admins, SA |
+| `PATCH /admins/{id}` | `updateAdminAccess` (role, areas, console role; keeps the name, personal details and ticked areas the API doesn't list) | admins, SA |
 | `POST /admins/{id}/status` | `setAdminStatus` (`active` or `disabled`; disabling revokes their console sessions) | admins, SA |
 | `POST /admins/{id}/reset-two-factor` | `resetAdminMfa` (`{ reason }`; never on one's own account) | admins, SA |
 

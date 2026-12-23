@@ -61,8 +61,10 @@ describe.skipIf(!url)("modules this API doesn't know (integration)", () => {
   let token = "";
   let garageId = "";
   let planId = "";
+  /** The last answer's message, which the app shows. */
+  let message: string | undefined;
 
-  async function call(surface: "garage" | "console", method: "GET" | "POST" | "PUT", path: string, opts: { id?: string; body?: unknown } = {}) {
+  async function call(surface: "garage" | "console", method: "GET" | "POST" | "PUT" | "PATCH", path: string, opts: { id?: string; body?: unknown } = {}) {
     const h = new Headers({ "user-agent": "CarVolf/1.0 (Android)", "x-forwarded-for": "203.0.113.9", "x-carvolf-surface": surface, authorization: `Bearer ${token || "t.s"}`, "content-type": "application/json" });
     if (path === "auth/sign-in") h.delete("authorization");
     current.headers = h;
@@ -71,6 +73,7 @@ describe.skipIf(!url)("modules this API doesn't know (integration)", () => {
     const res = await handler(new Request(`http://localhost:6003/api/${base}/${path.replace("[id]", opts.id ?? "")}`, { method, headers: h, body: method === "GET" ? undefined : JSON.stringify(opts.body ?? {}) }), { params: Promise.resolve({ id: opts.id ?? "" }) });
     const json = await res.json();
     expect(res.status, `${method} ${path} ${JSON.stringify(json)}`).toBeLessThan(300);
+    message = json.message;
     return json.data;
   }
   /** What the web app stored for the new modules: the plan's, the garage's overrides and the role's rights. */
@@ -139,5 +142,35 @@ describe.skipIf(!url)("modules this API doesn't know (integration)", () => {
       admin.ctx = null;
     }
     expect(await stored()).toEqual(before);
+  });
+
+  it("keeps an admin's Insurers access, which the Console app can't show, and says so", async () => {
+    const [bossRole] = await db.insert(schema.platformRole).values({ name: `Claims Desk ${stamp}`, areas: ["insurers", "plans"] as never }).returning();
+    const adminUserId = `um-admin-${stamp}`;
+    await db.insert(schema.user).values({ id: adminUserId, name: "Asha Rao", email: `${adminUserId}@example.test` });
+    const [a] = await db.insert(schema.platformAdmin).values({ userId: adminUserId, role: "admin", status: "active", areas: ["garages", "insurers"] as never }).returning();
+    const areas = async () => (await db.select().from(schema.platformAdmin).where(eq(schema.platformAdmin.id, a!.id)))[0]!.areas;
+    // What the app sends: only the boxes it has.
+    const save = (body: Record<string, unknown>) => call("console", "PATCH", "admins/[id]", { id: a!.id, body: { role: "admin", platformRoleId: "", areas: [], ...body } });
+    admin.ctx = { user: { id: userId, name: "Neha Joshi", email }, platform: { role: "super_admin", areas: [] } };
+    try {
+      await save({ areas: ["plans", "approvals"] });
+      expect(await areas()).toEqual(["approvals", "insurers", "plans"]); // garages was unticked
+      expect(message).toBe("Admin updated. They still have insurers access, which is changed on the web.");
+      // A console role brings its own areas; leaving the role gives them up.
+      await save({ platformRoleId: bossRole!.id });
+      expect(await areas()).toEqual(["insurers", "plans"]);
+      await save({ areas: ["plans"] });
+      expect(await areas()).toEqual(["plans"]);
+      expect(message).toBe("Admin updated.");
+      await db.update(schema.platformAdmin).set({ areas: ["insurers", "plans"] as never }).where(eq(schema.platformAdmin.id, a!.id));
+      await save({ role: "super_admin" });
+      expect(await areas()).toEqual([]);
+    } finally {
+      admin.ctx = null;
+      await db.delete(schema.platformAdmin).where(eq(schema.platformAdmin.id, a!.id));
+      await db.delete(schema.platformRole).where(eq(schema.platformRole.id, bossRole!.id));
+      await db.delete(schema.user).where(eq(schema.user.id, adminUserId));
+    }
   });
 });
