@@ -350,8 +350,8 @@ const deliveryRow = obj({
   vehicle: str,
   registrationNo: str,
   woNumber: strOrNull,
-  bill: { type: "string", enum: ["paid", "partial", "unpaid", "pay_later", "not_issued"] },
-  balance: { anyOf: [paise, nul], description: "Due on the issued invoice; null when none is issued." },
+  bill: { type: "string", enum: ["paid", "partial", "unpaid", "pay_later", "not_issued"], description: "The customer's bill. \"paid\" when only an insurer was billed: the customer owes nothing." },
+  balance: { anyOf: [paise, nul], description: "What the customer still owes on their issued invoice; null when none is issued. Never an insurer's debt." },
   status: { type: "string", enum: ["ready", "gate_pass_issued", "delivered"] },
   gatePassNumber: strOrNull,
   readyAt: dateTimeOrNull,
@@ -506,7 +506,7 @@ export const mobilePaths: Paths = {
     get: op("Payments", {
       summary: "Outstanding invoices",
       description:
-        "Issued invoices with money due at the chosen branch, oldest due date first, with the ageing totals. No search (names and plates stay out of the URL) and no phone numbers. Money in paise. Needs payments/view.",
+        "Issued invoices customers owe money on at the chosen branch, oldest due date first, with the ageing totals. An insurer's invoices are left out. No search (names and plates stay out of the URL) and no phone numbers. Money in paise. Needs payments/view.",
       operationId: "mobileListOutstanding",
       parameters: [query("age", { type: "string", enum: ["0-30", "31-60", "61-90", "90+"] }, "Days-overdue bucket; anything else means all."), page, size],
       responses: {
@@ -1313,7 +1313,7 @@ export const mobilePaths: Paths = {
     get: op("Delivery", {
       summary: "List deliveries",
       description:
-        "Vehicles at Ready for Delivery with the bill cleared, at the chosen branch, as on the web's Delivery list, with the count per tab. No search, so names and plates stay out of the URL. Needs delivery/view.",
+        "Vehicles at Ready for Delivery with the bill cleared (the customer's invoice paid or on Pay Later, an insurer's issued, no draft left), at the chosen branch, as on the web's Delivery list, with the count per tab. No search, so names and plates stay out of the URL. Needs delivery/view.",
       operationId: "mobileListDeliveries",
       parameters: [query("tab", { type: "string", enum: ["gate_pass_issued", "ready", "all"], default: "gate_pass_issued" }, "Anything else means gate_pass_issued."), page, size],
       responses: {

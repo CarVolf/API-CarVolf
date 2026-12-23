@@ -9064,7 +9064,7 @@
           }
         ],
         "summary": "List deliveries",
-        "description": "Vehicles at Ready for Delivery with the bill cleared, at the chosen branch, as on the web's Delivery list, with the count per tab. No search, so names and plates stay out of the URL. Needs delivery/view.",
+        "description": "Vehicles at Ready for Delivery with the bill cleared (the customer's invoice paid or on Pay Later, an insurer's issued, no draft left), at the chosen branch, as on the web's Delivery list, with the count per tab. No search, so names and plates stay out of the URL. Needs delivery/view.",
         "operationId": "mobileListDeliveries",
         "parameters": [
           {
@@ -9176,7 +9176,8 @@
                                   "unpaid",
                                   "pay_later",
                                   "not_issued"
-                                ]
+                                ],
+                                "description": "The customer's bill. \"paid\" when only an insurer was billed: the customer owes nothing."
                               },
                               "balance": {
                                 "anyOf": [
@@ -9187,7 +9188,7 @@
                                     "type": "null"
                                   }
                                 ],
-                                "description": "Due on the issued invoice; null when none is issued."
+                                "description": "What the customer still owes on their issued invoice; null when none is issued. Never an insurer's debt."
                               },
                               "status": {
                                 "type": "string",
@@ -15796,7 +15797,7 @@
           }
         ],
         "summary": "Outstanding invoices",
-        "description": "Issued invoices with money due at the chosen branch, oldest due date first, with the ageing totals. No search (names and plates stay out of the URL) and no phone numbers. Money in paise. Needs payments/view.",
+        "description": "Issued invoices customers owe money on at the chosen branch, oldest due date first, with the ageing totals. An insurer's invoices are left out. No search (names and plates stay out of the URL) and no phone numbers. Money in paise. Needs payments/view.",
         "operationId": "mobileListOutstanding",
         "parameters": [
           {

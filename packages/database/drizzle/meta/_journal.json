@@ -442,6 +442,41 @@
       "when": 1798001033716,
       "tag": "0062_job_line_batch",
       "breakpoints": true
+    },
+    {
+      "idx": 63,
+      "version": "7",
+      "when": 1798004325048,
+      "tag": "0063_supplier_bills",
+      "breakpoints": true
+    },
+    {
+      "idx": 64,
+      "version": "7",
+      "when": 1798005202298,
+      "tag": "0064_supplier_bills_module",
+      "breakpoints": true
+    },
+    {
+      "idx": 65,
+      "version": "7",
+      "when": 1798007908034,
+      "tag": "0065_invoice_payer",
+      "breakpoints": true
+    },
+    {
+      "idx": 66,
+      "version": "7",
+      "when": 1798008646117,
+      "tag": "0066_insurance_claim",
+      "breakpoints": true
+    },
+    {
+      "idx": 67,
+      "version": "7",
+      "when": 1798009944601,
+      "tag": "0067_claims_module",
+      "breakpoints": true
     }
   ]
 }

@@ -92,6 +92,12 @@ export const followUpStatus = pgEnum("follow_up_status", ["not_contacted", "will
 // Finance
 export const invoiceKind = pgEnum("invoice_kind", ["tax_invoice", "payment_memo"]);
 export const invoiceStatus = pgEnum("invoice_status", ["draft", "issued", "void"]);
+/** Cashless: the insurer pays the workshop its part. Reimbursement: the customer pays all of it and claims it back. */
+export const claimKind = pgEnum("claim_kind", ["cashless", "reimbursement"]);
+/** Settled isn't here: it is worked out from the insurer's invoice. */
+export const claimStatus = pgEnum("claim_status", ["intimated", "survey_pending", "estimate_sent", "approved", "partly_approved", "rejected", "re_inspection"]);
+/** Who owes an invoice. A body job can have one of each: the insurer's part and the customer's. */
+export const invoicePayer = pgEnum("invoice_payer", ["customer", "insurer"]);
 export const paymentStatus = pgEnum("payment_status", ["unpaid", "partial", "paid"]);
 export const paymentMethod = pgEnum("payment_method", [
   "upi",
@@ -137,6 +143,11 @@ export const stockCountStatus = pgEnum("stock_count_status", ["counting", "submi
 
 /** sent: some goods are still on the road. completed: every one was received, brought back or written off. */
 export const stockTransferStatus = pgEnum("stock_transfer_status", ["draft", "sent", "completed", "cancelled"]);
+
+// ---------- Supplier bills ----------
+
+/** posted: owed to the supplier, and no longer edited. Paid or not is worked out from the amounts. */
+export const supplierBillStatus = pgEnum("supplier_bill_status", ["draft", "posted", "void"]);
 
 // ---------- Payments to CarVolf ----------
 export const platformPaymentPurpose = pgEnum("platform_payment_purpose", ["plan", "service_history", "other"]);

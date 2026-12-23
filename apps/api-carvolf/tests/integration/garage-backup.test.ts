@@ -22,6 +22,7 @@ describe.skipIf(!url)("garage backup and restore (integration)", () => {
   const userId = `bak-owner-${stamp}`;
   const goneUserId = `bak-gone-${stamp}`;
   const garages: string[] = [];
+  let insurerId = "";
 
   type Fixture = { garageId: string; code: string; branchId: string; customerId: string; partId: string; invoiceId: string };
   let a: Fixture;
@@ -36,7 +37,7 @@ describe.skipIf(!url)("garage backup and restore (integration)", () => {
     await db.insert(schema.garageSetting).values({ garageId, key: "inventory", value: { trackQuantity: true } });
     const [br] = await db.insert(schema.branch).values({ garageId, code: "B1", name: "Main Branch" }).returning();
     const [c] = await db.insert(schema.customer).values({ garageId, code: "CU-0001", name: "Ravi Sharma", phone: "+919829012345", createdBy: goneUserId }).returning();
-    await db.insert(schema.vehicle).values({ garageId, customerId: c!.id, make: "Maruti", model: "Swift VXi", registrationNo: "MH 12 AB 3456", registrationKey: `MH12AB${prefix}${stamp}`, qrToken: `qr-${prefix}-${stamp}` });
+    const [v] = await db.insert(schema.vehicle).values({ garageId, customerId: c!.id, make: "Maruti", model: "Swift VXi", registrationNo: "MH 12 AB 3456", registrationKey: `MH12AB${prefix}${stamp}`, qrToken: `qr-${prefix}-${stamp}` }).returning();
     const [p] = await db.insert(schema.part).values({ garageId, partNumber: "EO-5W30", name: "Engine Oil 5W-30", unit: "litre", sellingPrice: 520_00 }).returning();
     await db.transaction((tx) => adjustStock(tx, { garageId, branchId: br!.id, partId: p!.id }, { quantity: "10.125", reason: "opening" }));
     // Bought and sent back: the return points at its supplier, its part and the ledger row it came in on.
@@ -44,7 +45,15 @@ describe.skipIf(!url)("garage backup and restore (integration)", () => {
     await db.transaction((tx) => adjustStock(tx, { garageId, branchId: br!.id, partId: p!.id }, { quantity: "1", reason: "purchase_receipt", unitCost: 400_00, refType: "supplier", refId: sup!.id }));
     const [receipt] = await db.select().from(schema.stockMovement).where(and(eq(schema.stockMovement.garageId, garageId), eq(schema.stockMovement.refType, "supplier")));
     const who = { user: { id: userId, name: "Owner", email: `${userId}@example.test` }, garage: { id: garageId, name: g!.name, code, status: "active" }, staff: null, branches: [{ id: br!.id, name: "Main Branch", code: "B1", isPrimary: true, products: ["inventory"] }] } as unknown as ReturnActor;
-    await db.transaction((tx) => createSupplierReturn(tx, who, { source: { kind: "part_in", id: receipt!.id }, reason: "damaged", note: undefined, lines: [{ lineId: receipt!.id, quantity: "1" }] }));
+    const ret = await db.transaction((tx) => createSupplierReturn(tx, who, { source: { kind: "part_in", id: receipt!.id }, reason: "damaged", note: undefined, lines: [{ lineId: receipt!.id, quantity: "1" }] }));
+    // Billed for it, part paid and part settled by that return, and a claim: this API has no screens for them, but its cron backs them up.
+    const [bill] = await db.insert(schema.supplierBill).values({ garageId, branchId: br!.id, supplierId: sup!.id, number: "SB-0001", supplierBillNo: "CS/77", billDate: "2026-11-01", financialYear: "2026-27", dueDate: "2026-11-01", status: "posted", total: 400_00, amountPaid: 150_00, amountCredited: 100_00 }).returning();
+    await db.insert(schema.supplierBillLine).values({ garageId, billId: bill!.id, partId: p!.id, stockMovementId: receipt!.id, description: "Engine Oil 5W-30", quantity: "1", unitCost: 400_00, taxRate: 0 });
+    const [paid] = await db.insert(schema.supplierPayment).values({ garageId, branchId: br!.id, supplierId: sup!.id, number: "SP-0001", method: "cash", amount: 150_00, paidOn: "2026-11-02" }).returning();
+    await db.insert(schema.supplierPaymentAllocation).values({ garageId, paymentId: paid!.id, billId: bill!.id, amount: 150_00 });
+    await db.insert(schema.supplierCreditAllocation).values({ garageId, returnId: ret.id, billId: bill!.id, amount: 100_00 });
+    const [j] = await db.insert(schema.job).values({ garageId, branchId: br!.id, customerId: c!.id, vehicleId: v!.id, jobNumber: `${code}_0001` }).returning();
+    await db.insert(schema.insuranceClaim).values({ garageId, jobId: j!.id, number: "CLM-0001", insurerId, kind: "cashless", policyNo: "POL-1", accidentOn: "2026-11-01" });
     // On the road to a second branch when the backup is made.
     const [far] = await db.insert(schema.branch).values({ garageId, code: "B2", name: "Second Branch" }).returning();
     const [move] = await db.insert(schema.stockTransfer).values({ garageId, number: "ST-0001", fromBranchId: br!.id, toBranchId: far!.id, status: "sent" }).returning();
@@ -82,15 +91,17 @@ describe.skipIf(!url)("garage backup and restore (integration)", () => {
       { id: userId, name: "Owner", email: `${userId}@example.test` },
       { id: goneUserId, name: "Former Advisor", email: `${goneUserId}@example.test` },
     ]);
+    insurerId = (await db.insert(schema.insurer).values({ name: `Safe Insurance ${stamp}` }).returning())[0]!.id;
     a = await fixture("BKA");
     b = await fixture("BKB");
   });
 
   afterAll(async () => {
     for (const garageId of garages) {
-      for (const t of ["payment", "invoice", "supplier_return", "stock_transfer", "stock_movement", "vehicle", "customer"]) await db.execute(sql.raw(`delete from "${t}" where garage_id = '${garageId}'`));
+      for (const t of ["payment", "invoice", "supplier_payment", "supplier_credit_allocation", "supplier_bill", "supplier_return", "stock_transfer", "stock_movement", "job", "vehicle", "customer"]) await db.execute(sql.raw(`delete from "${t}" where garage_id = '${garageId}'`));
       await db.delete(schema.garage).where(eq(schema.garage.id, garageId));
     }
+    await db.delete(schema.insurer).where(eq(schema.insurer.id, insurerId));
     await db.delete(schema.user).where(eq(schema.user.id, userId));
     await db.delete(schema.user).where(eq(schema.user.id, goneUserId));
     await pool.end();
@@ -103,6 +114,7 @@ describe.skipIf(!url)("garage backup and restore (integration)", () => {
     expect(backup.rowCounts.invoice).toBe(1);
     expect(backup.rowCounts.supplier_return_line).toBe(1);
     expect(backup.rowCounts.stock_transfer_line).toBe(1);
+    for (const t of ["supplier_bill", "supplier_bill_line", "supplier_payment", "supplier_payment_allocation", "supplier_credit_allocation", "insurance_claim"]) expect(backup.rowCounts[t], t).toBe(1);
     expect(backup.rowCounts.garage_subscription).toBeUndefined();
 
     // Changes after the backup: a renamed customer, more stock, a new customer, a later invoice number, a new schedule.
