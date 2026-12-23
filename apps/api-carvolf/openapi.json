@@ -11706,7 +11706,7 @@
                                             }
                                           }
                                         },
-                                        "description": "What the job card's branch has, in the order it is used. Expired batches come last and are skipped."
+                                        "description": "What the job card's branch has, in the order it is used. Expired batches come last and are skipped. Empty when the garage doesn't count stock."
                                       },
                                       "used": {
                                         "type": "array",

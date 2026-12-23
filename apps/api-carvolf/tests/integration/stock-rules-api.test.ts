@@ -247,7 +247,7 @@ describe.skipIf(!url)("stock rules through the mobile API (integration)", () => 
       const id = await card(partId, "1");
       const res = await complete(id);
       expect(res.status).toBe(409);
-      expect(res.json).toEqual({ error: { code: "rejected", message: expect.stringMatching(/^Ceramic coating: only expired stock is left \(2 cans\)\./) } });
+      expect(res.json).toEqual({ error: { code: "rejected", message: expect.stringMatching(/^Ceramic coating: only expired stock is left \(2 cans\)\. Someone with the Inventory settings right can allow it on the job card in the web app/) } });
       expect(await out(partId)).toEqual([]);
       expect(await level(partId)).toMatchObject({ onHand: 2, reserved: 1 });
       expect(await jobCard(id)).toMatchObject({ status: "in_progress", lines: [{ availability: "reserved", batches: { inStock: [{ batchNo: "OLD", expired: true }], used: [] } }] });
@@ -279,7 +279,7 @@ describe.skipIf(!url)("stock rules through the mobile API (integration)", () => 
       await receive(old, "2", 100_00, { batchNo: "OLD", expiresOn: day(-1) });
       const refused = await sale(old, "1");
       expect(refused.status).toBe(409);
-      expect(refused.json.error).toMatchObject({ code: "rejected", message: expect.stringContaining("only expired stock is left (2 cans).") });
+      expect(refused.json.error).toMatchObject({ code: "rejected", message: expect.stringMatching(/^Coating \d+: only expired stock is left \(2 cans\)\. Receive fresh stock to sell it\.$/) });
       expect(await level(old)).toMatchObject({ onHand: 2 });
     });
   });

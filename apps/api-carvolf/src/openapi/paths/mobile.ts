@@ -274,7 +274,7 @@ const jobCardDetail = obj({
                 expired: bool,
                 soon: { type: "boolean", description: "30 days or less left." },
               }),
-              { description: "What the job card's branch has, in the order it is used. Expired batches come last and are skipped." },
+              { description: "What the job card's branch has, in the order it is used. Expired batches come last and are skipped. Empty when the garage doesn't count stock." },
             ),
             used: arr(obj({ batchNo: strOrNull, expiresOn: { type: ["string", "null"], format: "date" }, quantity }), { description: "What this line took, once fitted." }),
           }),
