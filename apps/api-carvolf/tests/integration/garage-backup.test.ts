@@ -1,4 +1,4 @@
-import { randomBytes } from "node:crypto";
+import { randomBytes, randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { drizzle } from "drizzle-orm/node-postgres";
 import { and, eq, sql } from "drizzle-orm";
@@ -53,7 +53,8 @@ describe.skipIf(!url)("garage backup and restore (integration)", () => {
     await db.insert(schema.supplierPaymentAllocation).values({ garageId, paymentId: paid!.id, billId: bill!.id, amount: 150_00 });
     await db.insert(schema.supplierCreditAllocation).values({ garageId, returnId: ret.id, billId: bill!.id, amount: 100_00 });
     const [j] = await db.insert(schema.job).values({ garageId, branchId: br!.id, customerId: c!.id, vehicleId: v!.id, jobNumber: `${code}_0001` }).returning();
-    await db.insert(schema.insuranceClaim).values({ garageId, jobId: j!.id, number: "CLM-0001", insurerId, kind: "cashless", policyNo: "POL-1", accidentOn: "2026-11-01" });
+    const [claim] = await db.insert(schema.insuranceClaim).values({ garageId, jobId: j!.id, number: "CLM-0001", insurerId, kind: "cashless", policyNo: "POL-1", accidentOn: "2026-11-01", status: "approved", decidedAt: new Date(), decidedBy: userId }).returning();
+    await db.insert(schema.claimLine).values({ garageId, claimId: claim!.id, lineRef: randomUUID(), description: "Paint", panel: "bonnet", bodyAction: "paint", quantity: "1", unitPrice: 5000_00, taxableAmount: 5000_00, approved: 3000_00 });
     // On the road to a second branch when the backup is made.
     const [far] = await db.insert(schema.branch).values({ garageId, code: "B2", name: "Second Branch" }).returning();
     const [move] = await db.insert(schema.stockTransfer).values({ garageId, number: "ST-0001", fromBranchId: br!.id, toBranchId: far!.id, status: "sent" }).returning();
@@ -114,7 +115,7 @@ describe.skipIf(!url)("garage backup and restore (integration)", () => {
     expect(backup.rowCounts.invoice).toBe(1);
     expect(backup.rowCounts.supplier_return_line).toBe(1);
     expect(backup.rowCounts.stock_transfer_line).toBe(1);
-    for (const t of ["supplier_bill", "supplier_bill_line", "supplier_payment", "supplier_payment_allocation", "supplier_credit_allocation", "insurance_claim"]) expect(backup.rowCounts[t], t).toBe(1);
+    for (const t of ["supplier_bill", "supplier_bill_line", "supplier_payment", "supplier_payment_allocation", "supplier_credit_allocation", "insurance_claim", "claim_line"]) expect(backup.rowCounts[t], t).toBe(1);
     expect(backup.rowCounts.garage_subscription).toBeUndefined();
 
     // Changes after the backup: a renamed customer, more stock, a new customer, a later invoice number, a new schedule.

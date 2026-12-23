@@ -1,4 +1,6 @@
 import "server-only";
+import { insurerHold } from "../claims/hold";
+import { withPanel } from "../../config/body-panels";
 import { requestPoints } from "./requests";
 import { and, asc, eq, inArray, isNull, notInArray, or, sql } from "drizzle-orm";
 import { bay, garageService, job, part, workOrder, workOrderLine, workOrderTask } from "@bms-carvolf/database/schema";
@@ -60,6 +62,10 @@ export type PricedLineDraft = {
   taxRate: number;
   /** Parts only: covered by warranty. The line is saved at 0, whatever price came with it. */
   underWarranty?: boolean;
+  /** Body Shop lines from an estimate: the line's lasting reference, its panel and what is done. */
+  lineRef?: string | null;
+  panel?: string | null;
+  bodyAction?: string | null;
 };
 
 export type TaskDraft = {
@@ -75,7 +81,8 @@ export function priceLine(l: Pick<PricedLineDraft, "quantity" | "unitPrice" | "d
   return { taxableAmount: a.taxableAmount, taxAmount: a.taxAmount, total: a.total };
 }
 
-function lineKey(l: { kind: string; partId?: string | null; garageServiceId?: string | null; description: string }) {
+/** What makes two lines the same work: the part, the catalogue service, or the kind and name. */
+export function lineKey(l: { kind: string; partId?: string | null; garageServiceId?: string | null; description: string }) {
   if (l.partId) return `part:${l.partId}`;
   if (l.garageServiceId) return `svc:${l.garageServiceId}`;
   return `${l.kind}:${l.description.trim().toLowerCase()}`;
@@ -213,6 +220,9 @@ async function insertLines(tx: Tx, ctx: Actor, wo: { id: string; branchId: strin
       availability: hold?.availability ?? null,
       reservedQuantity: hold?.reservedQuantity ?? "0",
       underWarranty: l.underWarranty,
+      lineRef: l.lineRef ?? null,
+      panel: l.panel ?? null,
+      bodyAction: l.bodyAction ?? null,
       sortOrder: order++,
     });
   }
@@ -261,6 +271,8 @@ export async function createWorkOrder(tx: Tx, ctx: Actor, input: CreateWorkOrder
   const j = await jobBranch(tx, g, input.jobId);
   const existing = await findWorkOrderForJob(tx, g, input.jobId);
   if (existing) throw new WorkOrderError(`${j.jobNumber} already has job card ${existing.number}.`);
+  const hold = await insurerHold(tx, g, input.jobId);
+  if (hold) throw new WorkOrderError(hold);
   await lockParts(tx, g, input.lines.map((l) => l.partId));
   const lines = await resolveCatalogue(tx, g, input.lines);
   const number = await allocateNumber(tx, { garageId: g, garageCode: ctx.garage.code, kind: "work_order" });
@@ -373,10 +385,39 @@ export async function removeWorkOrderLine(tx: Tx, ctx: Actor, woId: string, line
     await releaseStock(tx, { garageId: g, branchId: j.branchId, partId: line.partId, userId: ctx.user.id }, line.reservedQuantity);
   }
   await tx.delete(workOrderLine).where(eq(workOrderLine.id, lineId));
+  if (freed && line.lineRef) await retryPendingParts(tx, ctx, woId); // the same part for another panel
   if (freed) await fillWaitingSheets(tx, ctx, freed.waiting, `${line.description} was removed from ${wo.number}`);
   const r = await refreshWorkOrder(tx, g, woId);
   if (line.partId) await syncJobCardPo(tx, ctx, woId);
   return r;
+}
+
+/**
+ * How card lines and estimate lines find each other. Without a reference (every Garage job) it is the
+ * same work, as it always was.
+ *
+ * Body Shop lines carry a lasting reference and match by it first, so "Paint" on two panels stays two
+ * lines. An estimate line the card doesn't know then takes over a card line of the same work that has
+ * no estimate line: one opened or added before the estimate, or one that left the estimate and came
+ * back, which must not be billed twice when it is already fitted. Charged lines go before ones under
+ * warranty. What is left over stays (`kept`) while its work is on the estimate, if it was added by hand
+ * or is under warranty; a charged line that came from the estimate goes when the estimate drops it.
+ */
+function matchLines(current: (typeof workOrderLine.$inferSelect)[], desired: PricedLineDraft[]) {
+  const wanted = (l: PricedLineDraft) => (l.lineRef ? `ref:${l.lineRef}` : lineKey(l));
+  if (!desired.some((l) => l.lineRef)) return { wanted, held: lineKey, kept: () => false };
+  const wantedRefs = new Set(desired.map((l) => l.lineRef));
+  const known = new Set(current.map((l) => l.lineRef));
+  const keys = new Map<string, string>(current.map((l) => [l.id, l.lineRef ? `ref:${l.lineRef}` : lineKey(l)]));
+  const free = current.filter((l) => !l.lineRef || !wantedRefs.has(l.lineRef)).sort((a, b) => Number(a.underWarranty) - Number(b.underWarranty));
+  for (const l of desired) {
+    if (!l.lineRef || known.has(l.lineRef)) continue;
+    const at = free.findIndex((c) => lineKey(c) === lineKey(l));
+    if (at >= 0) keys.set(free.splice(at, 1)[0]!.id, wanted(l));
+  }
+  const work = new Set(desired.map(lineKey));
+  const kept = new Set(free.filter((l) => (l.underWarranty || !l.lineRef) && work.has(lineKey(l))).map((l) => l.id));
+  return { wanted, held: (l: (typeof current)[number]) => keys.get(l.id)!, kept: (l: (typeof current)[number]) => kept.has(l.id) };
 }
 
 /**
@@ -392,17 +433,18 @@ export async function syncWorkOrderLines(tx: Tx, ctx: Actor, woId: string, desir
   assertEditable(wo);
   const j = await jobBranch(tx, g, wo.jobId);
   const current = await tx.select().from(workOrderLine).where(eq(workOrderLine.workOrderId, woId)).orderBy(asc(workOrderLine.sortOrder));
+  const { wanted, held, kept } = matchLines(current, desired);
   // The same work can be on the card more than once. The estimate prices the first charged line, its own:
   // lines added by hand come after it and keep what was typed, and one under warranty stays free.
   const byKey = new Map<string, (typeof current)[number]>();
-  for (const l of [...current].sort((a, b) => Number(a.underWarranty) - Number(b.underWarranty))) if (!byKey.has(lineKey(l))) byKey.set(lineKey(l), l);
+  for (const l of [...current].sort((a, b) => Number(a.underWarranty) - Number(b.underWarranty))) if (!byKey.has(held(l))) byKey.set(held(l), l);
   const seen = new Set<string>();
   const scope = (partId: string) => ({ garageId: g, branchId: j.branchId, partId, userId: ctx.user.id });
   // Parts whose reservation shrinks or goes: lock the other cards waiting on them first.
-  const wantQ = new Map(desired.map((l) => [lineKey(l), quantityOf(l)]));
+  const wantQ = new Map(desired.map((l) => [wanted(l), quantityOf(l)]));
   const freeing = current.filter((l) => {
-    if (!l.partId || l.availability === "issued" || toMilli(l.reservedQuantity) <= 0) return false;
-    const q = wantQ.get(lineKey(l));
+    if (!l.partId || l.availability === "issued" || toMilli(l.reservedQuantity) <= 0 || kept(l)) return false;
+    const q = wantQ.get(held(l));
     return q === undefined || q < toMilli(l.reservedQuantity);
   });
   const waiting = await lockSheetsWaitingFor(tx, g, j.branchId, freeing.map((l) => l.partId), [woId], [...desired.map((l) => l.partId ?? null), ...current.map((l) => l.partId)]);
@@ -410,7 +452,7 @@ export async function syncWorkOrderLines(tx: Tx, ctx: Actor, woId: string, desir
   const added: typeof want = [];
 
   for (const l of want) {
-    const key = lineKey(l);
+    const key = wanted(l);
     seen.add(key);
     const existing = byKey.get(key);
     if (!existing) {
@@ -437,15 +479,17 @@ export async function syncWorkOrderLines(tx: Tx, ctx: Actor, woId: string, desir
     const price = existing.underWarranty ? { unitPrice: 0, discount: 0 } : { unitPrice: l.unitPrice, discount: l.discount ?? 0 };
     await tx
       .update(workOrderLine)
-      .set({ quantity: l.quantity, ...price, taxRate: l.taxRate, description: l.description, ...priceLine({ ...l, ...price }), reservedQuantity, availability })
+      .set({ quantity: l.quantity, ...price, taxRate: l.taxRate, description: l.description, ...(l.lineRef ? { lineRef: l.lineRef, panel: l.panel ?? null, bodyAction: l.bodyAction ?? null } : {}), ...priceLine({ ...l, ...price }), reservedQuantity, availability })
       .where(eq(workOrderLine.id, existing.id));
   }
 
   for (const l of current) {
-    if (seen.has(lineKey(l)) || l.availability === "issued") continue;
+    if (seen.has(held(l)) || kept(l) || l.availability === "issued") continue;
     if (l.partId && toMilli(l.reservedQuantity) > 0) await releaseStock(tx, scope(l.partId), l.reservedQuantity);
     await tx.delete(workOrderLine).where(eq(workOrderLine.id, l.id));
   }
+  // The same part can wait on another panel of this card: what one gives back goes there before other cards.
+  if (freeing.some((l) => l.lineRef)) await retryPendingParts(tx, ctx, woId);
   if (freeing.length) await fillWaitingSheets(tx, ctx, waiting, `${wo.number} was updated`);
 
   if (added.length) {
@@ -457,7 +501,7 @@ export async function syncWorkOrderLines(tx: Tx, ctx: Actor, woId: string, desir
         .select({ maxT: sql<number>`coalesce(max(${workOrderTask.sortOrder}), -1)` })
         .from(workOrderTask)
         .where(eq(workOrderTask.workOrderId, woId));
-      await tx.insert(workOrderTask).values(newTasks.map((l, i) => ({ workOrderId: woId, title: l.description, sortOrder: Number(maxT) + 1 + i })));
+      await tx.insert(workOrderTask).values(newTasks.map((l, i) => ({ workOrderId: woId, title: withPanel(l.description, l.panel), sortOrder: Number(maxT) + 1 + i })));
     }
   }
   const r = await refreshWorkOrder(tx, g, woId);

@@ -1,4 +1,5 @@
 import { PRODUCTS } from "@bms-carvolf/config/products";
+import { BODY_ACTIONS, BODY_PANELS } from "@bms-carvolf/core/config/body-panels";
 import type { Operation, Parameter, Paths, Response, Schema } from "../types";
 import { authErrors, envelope, jsonBody, pathId, publicErrors, query, ref, searchErrors, SECURITY, writeErrors } from "../components";
 
@@ -151,6 +152,23 @@ const linesShape: Record<string, Schema> = {
   discountValue: { type: "string", description: 'Rupees in amount mode ("500"), a percentage up to 100 in percent mode ("7.5"); "" for none. Spread over the lines pro rata.' },
   withGst: { type: "boolean", default: true },
   notes: { type: "string", maxLength: 2000 },
+};
+
+/** An estimate line can also say where on the car it is. Optional, so an app that doesn't know it needs no change. */
+const withBody = (line: Schema): Schema => ({
+  ...line,
+  properties: {
+    ...(line.properties as Record<string, Schema>),
+    panel: { type: "string", enum: Object.keys(BODY_PANELS), description: "Body Shop jobs only, dropped on others: the panel worked on. The same work can be on several panels, one line each." },
+    bodyAction: { type: "string", enum: Object.keys(BODY_ACTIONS), description: "Body Shop jobs only, dropped on others: what is done to the panel." },
+  },
+});
+
+const estimateLinesShape: Record<string, Schema> = {
+  ...linesShape,
+  services: arr(withBody(serviceLine), { maxItems: 100 }),
+  parts: arr(withBody(partLine), { maxItems: 100 }),
+  charges: arr(withBody(chargeLine), { maxItems: 50 }),
 };
 
 // ---------- Response shapes ----------
@@ -1206,7 +1224,7 @@ export const mobilePaths: Paths = {
         obj(
           {
             jobId: { type: "string", format: "uuid", description: "The open job to quote for (from GET /api/v1/estimates/open-jobs)." },
-            ...linesShape,
+            ...estimateLinesShape,
             intent: { type: "string", enum: ["draft", "send"], default: "draft", description: "draft = Save as Draft; send = Save & Send." },
           },
           ["jobId"],

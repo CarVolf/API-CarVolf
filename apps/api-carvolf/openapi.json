@@ -9346,6 +9346,47 @@
                           "type": "string",
                           "pattern": "^\\d{1,4}$",
                           "description": "GST rate in basis points as a string, e.g. \"1800\" (at most \"10000\")."
+                        },
+                        "panel": {
+                          "type": "string",
+                          "enum": [
+                            "front_bumper",
+                            "grille",
+                            "bonnet",
+                            "windshield_front",
+                            "headlamp_left",
+                            "headlamp_right",
+                            "fender_left",
+                            "fender_right",
+                            "mirror_left",
+                            "mirror_right",
+                            "door_front_left",
+                            "door_front_right",
+                            "door_rear_left",
+                            "door_rear_right",
+                            "sill_left",
+                            "sill_right",
+                            "quarter_left",
+                            "quarter_right",
+                            "roof",
+                            "boot",
+                            "windshield_rear",
+                            "tail_lamp_left",
+                            "tail_lamp_right",
+                            "rear_bumper",
+                            "underbody",
+                            "interior"
+                          ],
+                          "description": "Body Shop jobs only, dropped on others: the panel worked on. The same work can be on several panels, one line each."
+                        },
+                        "bodyAction": {
+                          "type": "string",
+                          "enum": [
+                            "repair",
+                            "replace",
+                            "paint"
+                          ],
+                          "description": "Body Shop jobs only, dropped on others: what is done to the panel."
                         }
                       }
                     },
@@ -9383,6 +9424,47 @@
                           "type": "string",
                           "pattern": "^\\d{1,4}$",
                           "description": "GST rate in basis points as a string, e.g. \"1800\" (at most \"10000\")."
+                        },
+                        "panel": {
+                          "type": "string",
+                          "enum": [
+                            "front_bumper",
+                            "grille",
+                            "bonnet",
+                            "windshield_front",
+                            "headlamp_left",
+                            "headlamp_right",
+                            "fender_left",
+                            "fender_right",
+                            "mirror_left",
+                            "mirror_right",
+                            "door_front_left",
+                            "door_front_right",
+                            "door_rear_left",
+                            "door_rear_right",
+                            "sill_left",
+                            "sill_right",
+                            "quarter_left",
+                            "quarter_right",
+                            "roof",
+                            "boot",
+                            "windshield_rear",
+                            "tail_lamp_left",
+                            "tail_lamp_right",
+                            "rear_bumper",
+                            "underbody",
+                            "interior"
+                          ],
+                          "description": "Body Shop jobs only, dropped on others: the panel worked on. The same work can be on several panels, one line each."
+                        },
+                        "bodyAction": {
+                          "type": "string",
+                          "enum": [
+                            "repair",
+                            "replace",
+                            "paint"
+                          ],
+                          "description": "Body Shop jobs only, dropped on others: what is done to the panel."
                         }
                       }
                     },
@@ -9419,6 +9501,47 @@
                           "type": "string",
                           "pattern": "^\\d{1,4}$",
                           "description": "GST rate in basis points as a string, e.g. \"1800\" (at most \"10000\")."
+                        },
+                        "panel": {
+                          "type": "string",
+                          "enum": [
+                            "front_bumper",
+                            "grille",
+                            "bonnet",
+                            "windshield_front",
+                            "headlamp_left",
+                            "headlamp_right",
+                            "fender_left",
+                            "fender_right",
+                            "mirror_left",
+                            "mirror_right",
+                            "door_front_left",
+                            "door_front_right",
+                            "door_rear_left",
+                            "door_rear_right",
+                            "sill_left",
+                            "sill_right",
+                            "quarter_left",
+                            "quarter_right",
+                            "roof",
+                            "boot",
+                            "windshield_rear",
+                            "tail_lamp_left",
+                            "tail_lamp_right",
+                            "rear_bumper",
+                            "underbody",
+                            "interior"
+                          ],
+                          "description": "Body Shop jobs only, dropped on others: the panel worked on. The same work can be on several panels, one line each."
+                        },
+                        "bodyAction": {
+                          "type": "string",
+                          "enum": [
+                            "repair",
+                            "replace",
+                            "paint"
+                          ],
+                          "description": "Body Shop jobs only, dropped on others: what is done to the panel."
                         }
                       }
                     },
