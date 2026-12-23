@@ -69,7 +69,7 @@ const businessAlert: Schema = {
   type: "object",
   required: ["key", "severity", "title", "body", "href", "items"],
   properties: {
-    key: { type: "string", enum: ["low_stock", "overdue_invoices", "awaiting_parts", "branch_limit", "staff_limit"] },
+    key: { type: "string", enum: ["low_stock", "expiring_stock", "overdue_invoices", "awaiting_parts", "branch_limit", "staff_limit"] },
     severity,
     title: { type: "string" },
     body: { type: "string" },

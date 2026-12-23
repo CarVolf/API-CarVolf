@@ -7,13 +7,16 @@ import { parseListParams } from "@bms-carvolf/core/lib/list-params";
 import { stockView } from "@bms-carvolf/core/features/inventory/parts/stock-helpers";
 
 /**
- * GET /api/v1/parts?q=&stock=in_stock|low_stock|out_of_stock&category=&page=&size=
+ * GET /api/v1/parts?q=&stock=in_stock|low_stock|out_of_stock|expiring&category=&page=&size=
  * The web's Parts Catalogue with stock at the chosen branch, by name, plus the categories in use
  * for the filter. The search is part names and numbers only. No purchase prices.
  *
  * trackQuantity false (Track Inventory off, set per garage by a CarVolf Super Admin; the default): the garage doesn't count stock.
  * onHand and available are then "0" and reorderLevel null (kept for older app builds); show
  * `status` / `inStock` only, never a quantity. low_stock then matches nothing.
+ *
+ * expiring: parts with a batch that has expired or has 30 days or less left. Matches nothing while
+ * batches are locked (BATCHES_ENABLED). It is a filter only; `status` keeps its three values.
  */
 export const GET = apiRoute(async (request) => {
   await assertCan("inventory", "view");
@@ -53,7 +56,8 @@ export const GET = apiRoute(async (request) => {
  * POST /api/v1/parts: the web's Add Part form. The body is the form's fields (`partSchema`): rupee
  * amounts and quantities as strings, `taxRate` in basis points, `partNumber` empty to have the
  * server number it. Books any opening stock at the active branch. 201 { id }; 422 with field
- * errors. inventory/create is checked here first, so a refusal is a 403, not the action's 409.
+ * errors. `trackBatches` true keeps batches for the part (409 while batches are locked); left out, it
+ * doesn't, and opening stock is unnumbered either way. inventory/create is checked here first, so a refusal is a 403, not the action's 409.
  */
 export const POST = apiRoute(async (request) => {
   await assertCan("inventory", "create");

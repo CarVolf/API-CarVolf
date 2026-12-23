@@ -261,6 +261,27 @@ const jobCardDetail = obj({
       unit: str,
       availability: { type: ["string", "null"], enum: ["available", "reserved", "issued", "pending", null], description: "Parts only." },
       underWarranty: { type: "boolean", description: "A part covered by warranty: the customer isn't charged for it. Always false on other lines." },
+      batches: {
+        anyOf: [
+          obj({
+            firstId: { type: ["string", "null"], format: "uuid", description: "The batch chosen on the web to take from first; null means the earliest expiry." },
+            inStock: arr(
+              obj({
+                id: uuid,
+                batchNo: strOrNull,
+                expiresOn: { type: ["string", "null"], format: "date" },
+                onHand: quantity,
+                expired: bool,
+                soon: { type: "boolean", description: "30 days or less left." },
+              }),
+              { description: "What the job card's branch has, in the order it is used. Expired batches come last and are skipped." },
+            ),
+            used: arr(obj({ batchNo: strOrNull, expiresOn: { type: ["string", "null"], format: "date" }, quantity }), { description: "What this line took, once fitted." }),
+          }),
+          nul,
+        ],
+        description: "Only for parts that keep batches; null on every other line. A batch with no number and no expiry is stock nobody identified.",
+      },
     }),
     { description: "No prices: the app's job card is the workshop view." },
   ),
@@ -427,7 +448,7 @@ export const mobilePaths: Paths = {
                 obj({
                   tracked: { type: "boolean", description: "Whether the garage counts stock (Track Inventory)." },
                   low: { type: "integer", description: "Parts at or below their reorder level; when stock isn't counted, parts marked out of stock." },
-                  value: { anyOf: [paise, nul], description: "Stock value at purchase price; null when stock isn't counted." },
+                  value: { anyOf: [paise, nul], description: "Stock value at purchase price, or at average cost once that is switched on; null when stock isn't counted." },
                   orders: { type: "integer", description: "Purchase orders not fully received." },
                 }),
                 nul,
@@ -522,11 +543,11 @@ export const mobilePaths: Paths = {
     get: op("Parts", {
       summary: "Parts catalogue",
       description:
-        "The web's Parts Catalogue with stock at the chosen branch, by name, plus the categories in use for the filter. The search covers part names and numbers only; no purchase prices. When `trackQuantity` is false the garage doesn't count stock: onHand and available are \"0\" and reorderLevel null, so show `status` / `inStock` only, and low_stock matches nothing. Needs inventory/view.",
+        "The web's Parts Catalogue with stock at the chosen branch, by name, plus the categories in use for the filter. The search covers part names and numbers only; no purchase prices. When `trackQuantity` is false the garage doesn't count stock: onHand and available are \"0\" and reorderLevel null, so show `status` / `inStock` only, and low_stock matches nothing. `expiring` is a filter only: parts with a batch that has expired or has 30 days or less left. Needs inventory/view.",
       operationId: "mobileListParts",
       parameters: [
         query("q", { type: "string", maxLength: 100 }, "Part name or number."),
-        query("stock", { type: "string", enum: ["in_stock", "low_stock", "out_of_stock"] }, "Stock filter; anything else means all."),
+        query("stock", { type: "string", enum: ["in_stock", "low_stock", "out_of_stock", "expiring"] }, "Stock filter; anything else means all."),
         query("category", { type: "string" }, "Category name (one of `categories`)."),
         page,
         size,
@@ -588,6 +609,7 @@ export const mobilePaths: Paths = {
             rack: { type: "string", maxLength: 20 },
             shelf: { type: "string", maxLength: 20 },
             openingStock: { type: "string", description: "Decimal quantity, optional; booked at the active branch." },
+            trackBatches: { type: "boolean", description: "Keep batch numbers and expiry dates for this part. Optional: left out, it doesn't. Opening stock is unnumbered either way. true is refused (409) until batches are switched on." },
             description: { type: "string", maxLength: 1000 },
           },
           ["name", "partNumber", "type", "isUniversal", "modelIds", "unit", "taxRate", "sellingPrice"],
@@ -623,7 +645,7 @@ export const mobilePaths: Paths = {
                 brand: { type: "string", maxLength: 200 },
                 make: { type: "string", maxLength: 60 },
                 model: { type: "string", maxLength: 60 },
-                stock: { type: "string", maxLength: 40, description: "in_stock, low_stock or out_of_stock." },
+                stock: { type: "string", maxLength: 40, description: "in_stock, low_stock, out_of_stock or expiring." },
               },
               [],
             ),
@@ -925,7 +947,7 @@ export const mobilePaths: Paths = {
     post: op("Job cards", {
       summary: "Complete work",
       description:
-        "Marks the work complete through the web's markWorkComplete: with QC on, the job card waits for QC; otherwise it completes and its invoice is drafted. Reserved parts are issued from stock. Needs job_sheets/edit; a stale state is 409.",
+        "Marks the work complete through the web's markWorkComplete: with QC on, the job card waits for QC; otherwise it completes and its invoice is drafted. Reserved parts are issued from stock, batches with the earliest expiry first. Needs job_sheets/edit; a stale state is 409, and so is a part whose only stock left has expired: the message names it, nothing is saved, and someone with the Inventory settings right can allow it on the web.",
       operationId: "mobileCompleteJobCard",
       parameters: [jobCardIdParam],
       responses: { "200": nullData("Completed, or waiting for QC (see message)."), ...writeErrors },
@@ -1224,7 +1246,7 @@ export const mobilePaths: Paths = {
     post: op("Invoices", {
       summary: "Create counter sale",
       description:
-        "A counter sale (parts or services sold without a job card) at the chosen branch, through the web's saveInvoice (invoices/create; intent \"issue\" also needs invoices/edit). `number` is null for a draft. Job invoices are drafted on the web when QC passes. Fields left out keep the web form's defaults; other fields are dropped.",
+        "A counter sale (parts or services sold without a job card) at the chosen branch, through the web's saveInvoice (invoices/create; intent \"issue\" also needs invoices/edit). `number` is null for a draft. Job invoices are drafted on the web when QC passes. Issuing takes the parts from stock, earliest expiry first; 409 when there isn't enough or what is left has expired. Fields left out keep the web form's defaults; other fields are dropped.",
       operationId: "mobileCreateInvoice",
       requestBody: jsonBody(
         obj(

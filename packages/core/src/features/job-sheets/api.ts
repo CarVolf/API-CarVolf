@@ -49,6 +49,16 @@ export function allowedActions(status: string, isLocked: boolean, ctx: GarageCon
   };
 }
 
+/** A part line's batches; null for everything else, and for parts that don't keep them. `firstId`: the batch chosen on the web. */
+function lineBatches(l: JobSheetDetail["lines"][number]) {
+  if (!l.batches) return null;
+  return {
+    firstId: l.batchId,
+    inStock: l.batches.inStock.map((b) => ({ id: b.id, batchNo: b.batchNo, expiresOn: b.expiresOn, onHand: b.onHand, expired: b.expired, soon: b.soon })),
+    used: l.batches.used.map((b) => ({ batchNo: b.batchNo, expiresOn: b.expiresOn, quantity: b.quantity })),
+  };
+}
+
 export function jobCardDetail(d: JobSheetDetail, ctx: GarageContext) {
   const iso = (v: Date | string | null | undefined) => (v ? new Date(v).toISOString() : null);
   return {
@@ -84,7 +94,7 @@ export function jobCardDetail(d: JobSheetDetail, ctx: GarageContext) {
     },
     tasks: d.tasks.map((t) => ({ id: t.id, title: t.title, action: t.action, status: t.status, estimatedMinutes: t.estimatedMinutes, completedAt: iso(t.completedAt) })),
     // Prices stay on the web: the app's job card is the workshop view. underWarranty: the customer isn't charged for the part.
-    lines: d.lines.map((l) => ({ id: l.id, kind: l.kind, description: l.description, partNumber: l.partNumber, quantity: l.quantity, unit: l.unit, availability: l.availability, underWarranty: l.underWarranty })),
+    lines: d.lines.map((l) => ({ id: l.id, kind: l.kind, description: l.description, partNumber: l.partNumber, quantity: l.quantity, unit: l.unit, availability: l.availability, underWarranty: l.underWarranty, batches: lineBatches(l) })),
     inspectionPoints: d.inspectionPoints.map((p) => ({ id: p.id, title: p.title, result: p.result, note: p.note, photoUrl: p.photoUrl, author: p.author, createdAt: iso(p.createdAt) })),
     actions: allowedActions(d.wo.status, d.wo.isLocked, ctx),
     /** QC on: completing sends the sheet to the QC inspector instead of locking it. */

@@ -8232,6 +8232,7 @@
                             "type": "string",
                             "enum": [
                               "low_stock",
+                              "expiring_stock",
                               "overdue_invoices",
                               "awaiting_parts",
                               "branch_limit",
@@ -10205,7 +10206,7 @@
           }
         ],
         "summary": "Create counter sale",
-        "description": "A counter sale (parts or services sold without a job card) at the chosen branch, through the web's saveInvoice (invoices/create; intent \"issue\" also needs invoices/edit). `number` is null for a draft. Job invoices are drafted on the web when QC passes. Fields left out keep the web form's defaults; other fields are dropped.",
+        "description": "A counter sale (parts or services sold without a job card) at the chosen branch, through the web's saveInvoice (invoices/create; intent \"issue\" also needs invoices/edit). `number` is null for a draft. Job invoices are drafted on the web when QC passes. Issuing takes the parts from stock, earliest expiry first; 409 when there isn't enough or what is left has expired. Fields left out keep the web form's defaults; other fields are dropped.",
         "operationId": "mobileCreateInvoice",
         "requestBody": {
           "required": true,
@@ -11595,7 +11596,8 @@
                               "quantity",
                               "unit",
                               "availability",
-                              "underWarranty"
+                              "underWarranty",
+                              "batches"
                             ],
                             "properties": {
                               "id": {
@@ -11643,6 +11645,107 @@
                               "underWarranty": {
                                 "type": "boolean",
                                 "description": "A part covered by warranty: the customer isn't charged for it. Always false on other lines."
+                              },
+                              "batches": {
+                                "anyOf": [
+                                  {
+                                    "type": "object",
+                                    "required": [
+                                      "firstId",
+                                      "inStock",
+                                      "used"
+                                    ],
+                                    "properties": {
+                                      "firstId": {
+                                        "type": [
+                                          "string",
+                                          "null"
+                                        ],
+                                        "format": "uuid",
+                                        "description": "The batch chosen on the web to take from first; null means the earliest expiry."
+                                      },
+                                      "inStock": {
+                                        "type": "array",
+                                        "items": {
+                                          "type": "object",
+                                          "required": [
+                                            "id",
+                                            "batchNo",
+                                            "expiresOn",
+                                            "onHand",
+                                            "expired",
+                                            "soon"
+                                          ],
+                                          "properties": {
+                                            "id": {
+                                              "$ref": "#/components/schemas/Uuid"
+                                            },
+                                            "batchNo": {
+                                              "type": [
+                                                "string",
+                                                "null"
+                                              ]
+                                            },
+                                            "expiresOn": {
+                                              "type": [
+                                                "string",
+                                                "null"
+                                              ],
+                                              "format": "date"
+                                            },
+                                            "onHand": {
+                                              "type": "string",
+                                              "description": "Decimal quantity as a string, up to 3 decimals, e.g. \"4.000\"."
+                                            },
+                                            "expired": {
+                                              "type": "boolean"
+                                            },
+                                            "soon": {
+                                              "type": "boolean",
+                                              "description": "30 days or less left."
+                                            }
+                                          }
+                                        },
+                                        "description": "What the job card's branch has, in the order it is used. Expired batches come last and are skipped."
+                                      },
+                                      "used": {
+                                        "type": "array",
+                                        "items": {
+                                          "type": "object",
+                                          "required": [
+                                            "batchNo",
+                                            "expiresOn",
+                                            "quantity"
+                                          ],
+                                          "properties": {
+                                            "batchNo": {
+                                              "type": [
+                                                "string",
+                                                "null"
+                                              ]
+                                            },
+                                            "expiresOn": {
+                                              "type": [
+                                                "string",
+                                                "null"
+                                              ],
+                                              "format": "date"
+                                            },
+                                            "quantity": {
+                                              "type": "string",
+                                              "description": "Decimal quantity as a string, up to 3 decimals, e.g. \"4.000\"."
+                                            }
+                                          }
+                                        },
+                                        "description": "What this line took, once fitted."
+                                      }
+                                    }
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ],
+                                "description": "Only for parts that keep batches; null on every other line. A batch with no number and no expiry is stock nobody identified."
                               }
                             }
                           },
@@ -11790,7 +11893,7 @@
           }
         ],
         "summary": "Complete work",
-        "description": "Marks the work complete through the web's markWorkComplete: with QC on, the job card waits for QC; otherwise it completes and its invoice is drafted. Reserved parts are issued from stock. Needs job_sheets/edit; a stale state is 409.",
+        "description": "Marks the work complete through the web's markWorkComplete: with QC on, the job card waits for QC; otherwise it completes and its invoice is drafted. Reserved parts are issued from stock, batches with the earliest expiry first. Needs job_sheets/edit; a stale state is 409, and so is a part whose only stock left has expired: the message names it, nothing is saved, and someone with the Inventory settings right can allow it on the web.",
         "operationId": "mobileCompleteJobCard",
         "parameters": [
           {
@@ -14534,7 +14637,7 @@
                                       "type": "null"
                                     }
                                   ],
-                                  "description": "Stock value at purchase price; null when stock isn't counted."
+                                  "description": "Stock value at purchase price, or at average cost once that is switched on; null when stock isn't counted."
                                 },
                                 "orders": {
                                   "type": "integer",
@@ -14765,7 +14868,7 @@
           }
         ],
         "summary": "Parts catalogue",
-        "description": "The web's Parts Catalogue with stock at the chosen branch, by name, plus the categories in use for the filter. The search covers part names and numbers only; no purchase prices. When `trackQuantity` is false the garage doesn't count stock: onHand and available are \"0\" and reorderLevel null, so show `status` / `inStock` only, and low_stock matches nothing. Needs inventory/view.",
+        "description": "The web's Parts Catalogue with stock at the chosen branch, by name, plus the categories in use for the filter. The search covers part names and numbers only; no purchase prices. When `trackQuantity` is false the garage doesn't count stock: onHand and available are \"0\" and reorderLevel null, so show `status` / `inStock` only, and low_stock matches nothing. `expiring` is a filter only: parts with a batch that has expired or has 30 days or less left. Needs inventory/view.",
         "operationId": "mobileListParts",
         "parameters": [
           {
@@ -14786,7 +14889,8 @@
               "enum": [
                 "in_stock",
                 "low_stock",
-                "out_of_stock"
+                "out_of_stock",
+                "expiring"
               ]
             }
           },
@@ -15109,6 +15213,10 @@
                     "type": "string",
                     "description": "Decimal quantity, optional; booked at the active branch."
                   },
+                  "trackBatches": {
+                    "type": "boolean",
+                    "description": "Keep batch numbers and expiry dates for this part. Optional: left out, it doesn't. Opening stock is unnumbered either way. true is refused (409) until batches are switched on."
+                  },
                   "description": {
                     "type": "string",
                     "maxLength": 1000
@@ -15329,7 +15437,7 @@
                           "stock": {
                             "type": "string",
                             "maxLength": 40,
-                            "description": "in_stock, low_stock or out_of_stock."
+                            "description": "in_stock, low_stock, out_of_stock or expiring."
                           }
                         }
                       }
