@@ -1,6 +1,6 @@
 import "server-only";
 import { requestPoints } from "./requests";
-import { and, asc, eq, inArray, isNull, notInArray, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, isNull, notInArray, or, sql } from "drizzle-orm";
 import { bay, garageService, job, part, workOrder, workOrderLine, workOrderTask } from "@bms-carvolf/database/schema";
 
 import { allocateNumber } from "../../server/db/sequence";
@@ -8,7 +8,9 @@ import type { Tx } from "../../server/db/types";
 import { logActivity } from "../../server/audit";
 import { addJobEvent } from "../jobs/events";
 import { syncJobCardPo } from "./job-card-po";
-import { issueReservedStock, issueShortStock, releaseStock, reserveStock } from "../../server/inventory/stock";
+import { BATCHES_ENABLED } from "@bms-carvolf/config/inventory";
+import { readBatches } from "../../server/inventory/batches";
+import { ExpiredStockError, issueReservedStock, issueShortStock, releaseStock, reserveStock } from "../../server/inventory/stock";
 import { documentTotals, lineAmounts } from "../../lib/money";
 import { fromMilli, toMilli } from "../../lib/quantity";
 import type { GarageContext } from "../../server/auth/session";
@@ -467,6 +469,38 @@ export async function retryPendingParts(tx: Tx, ctx: Actor, woId: string): Promi
   return filled;
 }
 
+/**
+ * Choose the batch a part comes from first, or go back to the earliest expiry (null). An expired
+ * batch, or letting any expired stock be used, needs a reason; the caller has checked who may give one.
+ */
+export async function setLineBatch(tx: Tx, ctx: Actor, woId: string, lineId: string, v: { batchId: string | null; expiredReason?: string }): Promise<{ description: string }> {
+  const g = ctx.garage.id;
+  const wo = await lockWorkOrder(tx, ctx, woId);
+  assertEditable(wo);
+  const j = await jobBranch(tx, g, wo.jobId);
+  const [line] = await tx
+    .select({ line: workOrderLine, keeps: part.trackBatches })
+    .from(workOrderLine)
+    .innerJoin(part, and(eq(part.id, workOrderLine.partId), eq(part.garageId, g)))
+    .where(and(eq(workOrderLine.id, lineId), eq(workOrderLine.workOrderId, woId)));
+  if (!line) throw new WorkOrderError("That part is no longer on the job card.");
+  if (line.line.availability === "issued") throw new WorkOrderError(`${line.line.description} has already been fitted.`);
+  if (!BATCHES_ENABLED || !line.keeps) throw new WorkOrderError(`${line.line.description} doesn't keep batches.`);
+  let label = "the earliest expiry";
+  if (v.batchId) {
+    const batch = (await readBatches(tx, { garageId: g, branchId: j.branchId, partId: line.line.partId! })).find((b) => b.id === v.batchId);
+    if (!batch || batch.onHand <= 0) throw new WorkOrderError("That batch isn't in stock at this branch any more.");
+    if (batch.expired && !v.expiredReason) throw new WorkOrderError("That batch has expired. Give a reason for using it.");
+    label = batch.batchNo ? `batch ${batch.batchNo}` : "the unnumbered batch";
+  }
+  await tx.update(workOrderLine).set({ batchId: v.batchId, expiredReason: v.expiredReason ?? null }).where(eq(workOrderLine.id, lineId));
+  const summary = `${line.line.description} on ${wo.number} will use ${label}${v.expiredReason ? `; expired stock allowed: ${v.expiredReason}` : ""}`;
+  // Letting expired stock onto a car belongs on the visit's own record too.
+  if (v.expiredReason) await addJobEvent(tx, ctx, wo.jobId, "expired_allowed", summary, { workOrderId: woId, lineId, batchId: v.batchId });
+  await logActivity(tx, ctx, { action: "update", entityType: "work_order", entityId: woId, summary, before: { batchId: line.line.batchId, expiredReason: line.line.expiredReason }, after: v });
+  return { description: line.line.description };
+}
+
 /** Fit every fully reserved part line: stock leaves the store (ledger: used_in_service). */
 export async function issueReservedParts(tx: Tx, ctx: Actor, woId: string): Promise<number> {
   const g = ctx.garage.id;
@@ -477,7 +511,10 @@ export async function issueReservedParts(tx: Tx, ctx: Actor, woId: string): Prom
     .from(workOrderLine)
     .where(and(eq(workOrderLine.workOrderId, woId), eq(workOrderLine.availability, "reserved")));
   for (const l of lines) {
-    await issueReservedStock(tx, { garageId: g, branchId: j.branchId, partId: l.partId!, userId: ctx.user.id }, { quantity: l.quantity, workOrderLineId: l.id });
+    await issueReservedStock(tx, { garageId: g, branchId: j.branchId, partId: l.partId!, userId: ctx.user.id }, { quantity: l.quantity, workOrderLineId: l.id, firstBatch: l.batchId, allowExpired: l.expiredReason !== null }).catch((err: unknown) => {
+      if (!(err instanceof ExpiredStockError)) throw err;
+      throw new WorkOrderError(`${err.message} Use Batch beside the part to approve it, or receive fresh stock.`);
+    });
     await tx.update(workOrderLine).set({ availability: "issued", reservedQuantity: "0" }).where(eq(workOrderLine.id, l.id));
   }
   return lines.length;
@@ -591,6 +628,64 @@ export async function lockSheetsWaitingFor(
   return locked
     .sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime() || a.id.localeCompare(b.id))
     .map(({ id, number, jobId }) => ({ id, number, jobId }));
+}
+
+/** A part line on a job card that holds stock, newest card first: the first to give it up. */
+export type HoldingLine = { id: string; workOrderId: string; partId: string; quantity: string; reservedQuantity: string };
+
+/**
+ * For a stock count: the job cards it can touch at a branch, locked in one statement in id order
+ * (before any stock row, as everywhere else). `waiting`, oldest first, wait for parts the count
+ * found more of; `holding` are lines that reserve parts it found fewer of, newest card first.
+ */
+export async function lockSheetsForCount(
+  tx: Tx,
+  garageId: string,
+  branchId: string,
+  parts: { more: string[]; fewer: string[] },
+): Promise<{ waiting: { id: string; number: string; jobId: string }[]; sheets: Map<string, { number: string; jobId: string }>; holding: HoldingLine[] }> {
+  const wants = parts.more.length ? and(eq(workOrderLine.availability, "pending"), inArray(workOrderLine.partId, parts.more), inArray(workOrder.status, OPEN_WO_STATUSES)) : undefined;
+  const holds = parts.fewer.length ? and(sql`${workOrderLine.reservedQuantity} > 0`, inArray(workOrderLine.partId, parts.fewer)) : undefined;
+  if (!wants && !holds) return { waiting: [], sheets: new Map(), holding: [] };
+  const atBranch = and(eq(workOrder.garageId, garageId), eq(job.branchId, branchId));
+  const touched = await tx
+    .selectDistinct({ id: workOrder.id })
+    .from(workOrder)
+    .innerJoin(job, eq(job.id, workOrder.jobId))
+    .innerJoin(workOrderLine, eq(workOrderLine.workOrderId, workOrder.id))
+    .where(and(atBranch, or(wants, holds)));
+  if (touched.length === 0) return { waiting: [], sheets: new Map(), holding: [] };
+  const locked = await tx
+    .select({ id: workOrder.id, number: workOrder.number, jobId: workOrder.jobId, createdAt: workOrder.createdAt })
+    .from(workOrder)
+    .where(and(eq(workOrder.garageId, garageId), inArray(workOrder.id, touched.map((t) => t.id))))
+    .orderBy(asc(workOrder.id))
+    .for("update");
+  // Read the lines only now: they can't change while their card is locked.
+  const lines = await tx
+    .select({
+      id: workOrderLine.id,
+      workOrderId: workOrderLine.workOrderId,
+      partId: workOrderLine.partId,
+      quantity: workOrderLine.quantity,
+      reservedQuantity: workOrderLine.reservedQuantity,
+      availability: workOrderLine.availability,
+    })
+    .from(workOrderLine)
+    .where(and(inArray(workOrderLine.workOrderId, locked.map((l) => l.id)), inArray(workOrderLine.partId, [...parts.more, ...parts.fewer])));
+  const byAge = [...locked].sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime() || a.id.localeCompare(b.id));
+  const rank = new Map(byAge.map((s, i) => [s.id, i]));
+  const more = new Set(parts.more);
+  const fewer = new Set(parts.fewer);
+  const waitingIds = new Set(lines.filter((l) => l.availability === "pending" && more.has(l.partId!)).map((l) => l.workOrderId));
+  return {
+    waiting: byAge.filter((s) => waitingIds.has(s.id)).map(({ id, number, jobId }) => ({ id, number, jobId })),
+    sheets: new Map(locked.map((s) => [s.id, { number: s.number, jobId: s.jobId }])),
+    holding: lines
+      .filter((l) => fewer.has(l.partId!) && toMilli(l.reservedQuantity) > 0)
+      .sort((a, b) => rank.get(b.workOrderId)! - rank.get(a.workOrderId)! || b.id.localeCompare(a.id))
+      .map((l) => ({ id: l.id, workOrderId: l.workOrderId, partId: l.partId!, quantity: l.quantity, reservedQuantity: l.reservedQuantity })),
+  };
 }
 
 /**

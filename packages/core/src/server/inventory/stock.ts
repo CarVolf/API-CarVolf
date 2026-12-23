@@ -1,8 +1,12 @@
 import "server-only";
-import { and, eq, sql } from "drizzle-orm";
-import { stockLevel, stockMovement, part } from "@bms-carvolf/database/schema";
+import { and, asc, eq, sql } from "drizzle-orm";
+import { stockCountLine, stockLevel, stockMovement, part } from "@bms-carvolf/database/schema";
 import type { Tx } from "../db/types";
+import { BATCHES_ENABLED, STOCK_COST_ENABLED } from "@bms-carvolf/config/inventory";
 import { formatQty, fromMilli, toMilli } from "../../lib/quantity";
+import { BatchError, put, reconcile, take, type BatchKey, type BatchPart } from "../../lib/stock-batches";
+import { costIn, costOut, mulDiv, startCost, type CostIn, type StockCost } from "../../lib/stock-cost";
+import { arrivedIn, emptyBatches, owedBack, readBatches, resetBranchBatches, writeBatches, type Receipt } from "./batches";
 import { notify } from "../../features/notifications/notify";
 import { crossedReorderLevel } from "../../features/notifications/rules";
 import { getInventorySettings } from "../../features/settings/settings-store";
@@ -16,6 +20,10 @@ import { getInventorySettings } from "../../features/settings/settings-store";
  * a job card force-closed with parts pending (issueShortStock): it issues what wasn't in stock,
  * so on_hand (and available) can go negative until goods are received. Additions are always
  * allowed, so a receipt pays the deficit back.
+ *
+ * Every change goes through moveStock, which also keeps what the stock cost (lib/stock-cost.ts),
+ * once STOCK_COST_ENABLED is on, and which batches it moved, for parts that keep them
+ * (lib/stock-batches.ts, BATCHES_ENABLED).
  *
  * Garages that don't track quantities (Track Inventory, set per garage by a CarVolf Super Admin, trackQuantity off, the default):
  * nothing is reserved, issued or counted and no ledger row is written. Reservations report the
@@ -33,12 +41,17 @@ export class StockError extends Error {
   }
 }
 
+/** Only expired stock is left. Someone with the right can allow it, with a reason. */
+export class ExpiredStockError extends StockError {}
+
 type Scope = { garageId: string; branchId: string; partId: string; userId?: string | null };
 type Ref = { refType?: string; refId?: string; note?: string };
 export type Level = { onHand: string; reserved: string; available: string };
 
-type PartInfo = { id: string; name: string; partNumber: string; unit: string; reorderLevel: string | null; live: boolean };
-type Locked = { onHand: number; reserved: number; part: PartInfo };
+type PartInfo = { id: string; name: string; partNumber: string; unit: string; reorderLevel: string | null; purchasePrice: number | null; trackBatches: boolean; live: boolean };
+type Locked = { onHand: number; reserved: number; cost: StockCost; part: PartInfo };
+
+const NO_COST: StockCost = { value: null, unit: null };
 
 const UNTRACKED: Level = { onHand: "0", reserved: "0", available: "0" };
 
@@ -62,6 +75,8 @@ async function lockLevel(tx: Tx, s: Scope): Promise<Locked> {
       partNumber: part.partNumber,
       unit: part.unit,
       reorderLevel: part.reorderLevel,
+      purchasePrice: part.purchasePrice,
+      trackBatches: part.trackBatches,
       live: sql<boolean>`(${part.deletedAt} is null and ${part.isActive})`,
     })
     .from(part)
@@ -69,11 +84,11 @@ async function lockLevel(tx: Tx, s: Scope): Promise<Locked> {
   if (!owned) throw new StockError("Part not found in this garage.");
   await tx.insert(stockLevel).values({ garageId: s.garageId, partId: s.partId, branchId: s.branchId }).onConflictDoNothing();
   const [row] = await tx
-    .select({ onHand: stockLevel.onHand, reserved: stockLevel.reserved })
+    .select({ onHand: stockLevel.onHand, reserved: stockLevel.reserved, value: stockLevel.value, unitCost: stockLevel.unitCost })
     .from(stockLevel)
     .where(and(eq(stockLevel.garageId, s.garageId), eq(stockLevel.partId, s.partId), eq(stockLevel.branchId, s.branchId)))
     .for("update");
-  return { onHand: toMilli(row!.onHand), reserved: toMilli(row!.reserved), part: owned };
+  return { onHand: toMilli(row!.onHand), reserved: toMilli(row!.reserved), cost: STOCK_COST_ENABLED ? { value: row!.value, unit: row!.unitCost } : NO_COST, part: owned };
 }
 
 /**
@@ -98,16 +113,114 @@ async function alertOnCrossing(tx: Tx, s: Scope, before: Locked, onHand: number,
   });
 }
 
-async function writeLevel(tx: Tx, s: Scope, onHand: number, reserved: number, before: Locked): Promise<Level> {
+/** `alert` false: the caller tells people once for the whole document (a stock count), not per part. */
+async function writeLevel(tx: Tx, s: Scope, onHand: number, reserved: number, before: Locked, alert = true, cost = before.cost): Promise<Level> {
   await tx
     .update(stockLevel)
-    .set({ onHand: fromMilli(onHand), reserved: fromMilli(reserved), updatedAt: sql`now()` })
+    .set({ onHand: fromMilli(onHand), reserved: fromMilli(reserved), value: cost.value, unitCost: cost.unit, updatedAt: sql`now()` })
     .where(and(eq(stockLevel.garageId, s.garageId), eq(stockLevel.partId, s.partId), eq(stockLevel.branchId, s.branchId)));
-  await alertOnCrossing(tx, s, before, onHand, reserved);
+  if (alert) await alertOnCrossing(tx, s, before, onHand, reserved);
   return { onHand: fromMilli(onHand), reserved: fromMilli(reserved), available: fromMilli(onHand - reserved) };
 }
 
-async function insertMovement(tx: Tx, s: Scope, quantityMilli: number, reason: StockReason, ref: Ref & { unitCost?: number | null }) {
+type Move = Ref & {
+  /** Signed, in thousandths. */
+  quantity: number;
+  reason: StockReason;
+  /** Goods in: the price paid per unit. Goods out leave at the average, whatever is given. */
+  unitCost?: number | null;
+  /** Goods in: what all of them cost together, when that is known exactly (a branch transfer). */
+  totalCost?: number | null;
+  /** Job card reservations after the move, in thousandths. */
+  reserved: number;
+  alert?: boolean;
+} & BatchChoice;
+
+/** For parts that keep batches; ignored for the rest. */
+export type BatchChoice = {
+  /** Goods in: the batch they arrived in. */
+  batch?: BatchKey | null;
+  /** Goods out: take from this batch first, then as usual. Skipped if it has expired and that isn't allowed. */
+  firstBatch?: string | null;
+  /** Goods out: the batches picked, instead of the earliest expiry. */
+  batches?: { batchId: string; quantity: string }[];
+  /** Goods out: take first from the batches this receipt came in on. */
+  arrivedOn?: Receipt;
+  /** Goods out for use: take expired stock too. The caller has checked the right and has a reason. */
+  allowExpired?: boolean;
+  /** Goods out: more may leave than there is (a job card closed with its part pending). */
+  mayGoShort?: boolean;
+};
+
+/** The one place stock on hand changes: the ledger row, the level and the cost, together. */
+async function moveStock(tx: Tx, s: Scope, level: Locked, m: Move): Promise<Level> {
+  let cost = NO_COST;
+  let moved = { value: null as number | null, unit: m.unitCost ?? null };
+  if (STOCK_COST_ENABLED) {
+    const from = startCost(level.cost, level.onHand, level.part.purchasePrice);
+    const r = m.quantity > 0 ? costIn(from, level.onHand, m.quantity, m.totalCost != null ? { total: m.totalCost } : m.unitCost != null ? { unit: m.unitCost } : await costItLeftAt(tx, s, m)) : costOut(from, level.onHand, -m.quantity);
+    cost = r.after;
+    moved = r.moved;
+  }
+  const parts = BATCHES_ENABLED && level.part.trackBatches ? await moveBatches(tx, s, level, m) : [{ batchId: null, quantity: m.quantity }];
+  // One ledger row per batch. They share the value out exactly: the last takes what is left of it.
+  let valueLeft = moved.value;
+  let quantityLeft = m.quantity;
+  for (const p of parts) {
+    const value = valueLeft === null ? null : mulDiv(valueLeft, p.quantity, quantityLeft);
+    await insertMovement(tx, s, p.quantity, m.reason, { ...m, unitCost: moved.unit, value, batchId: p.batchId });
+    quantityLeft -= p.quantity;
+    if (value !== null) valueLeft! -= value;
+  }
+  return writeLevel(tx, s, level.onHand + m.quantity, m.reserved, level, m.alert ?? true, cost);
+}
+
+/** Goods that leave to be used or sold can't be expired; writing off, returning and correcting can take them. */
+const FOR_USE: StockReason[] = ["used_in_service", "counter_sale", "transfer_out"];
+
+/** Picks the batches a movement touches and moves them. */
+async function moveBatches(tx: Tx, s: Scope, level: Locked, m: Move): Promise<{ batchId: string | null; quantity: number }[]> {
+  const batches = await loadBatches(tx, s, level.onHand);
+  let parts: BatchPart[];
+  if (m.quantity > 0) {
+    parts = put(batches, m.quantity, m.batch ?? null, m.batch ? [] : await owedBack(tx, s, m));
+  } else {
+    try {
+      parts = take(batches, -m.quantity, { forUse: FOR_USE.includes(m.reason), allowExpired: m.allowExpired, mayGoShort: m.mayGoShort, prefer: m.firstBatch ? [m.firstBatch] : m.arrivedOn && (await arrivedIn(tx, s, m.arrivedOn)), chosen: m.batches?.map((b) => ({ batchId: b.batchId, quantity: toMilli(b.quantity) })) });
+    } catch (err) {
+      if (!(err instanceof BatchError)) throw err;
+      if (err.kind === "expired") throw new ExpiredStockError(`${level.part.name}: only expired stock is left (${formatQty(fromMilli(err.quantity), level.part.unit)}).`);
+      throw new StockError(err.message);
+    }
+  }
+  return writeBatches(tx, s, parts);
+}
+
+/** The part's batches, made to add up to its stock first: a part that has just started keeping them has none. */
+async function loadBatches(tx: Tx, s: Scope, onHand: number) {
+  const batches = await readBatches(tx, s);
+  const missing = reconcile(batches, onHand);
+  if (missing.length) {
+    await writeBatches(tx, s, missing);
+    return readBatches(tx, s);
+  }
+  return batches;
+}
+
+/** Goods coming back on the document they left on (a voided counter sale, a cancelled return) cost what they left at. */
+async function costItLeftAt(tx: Tx, s: Scope, m: Move): Promise<CostIn | null> {
+  if (!m.refType || !m.refId || m.reason === "purchase_receipt") return null;
+  const [out] = await tx
+    .select({ quantity: sql<string | null>`sum(${stockMovement.quantity})`, value: sql<string | null>`sum(${stockMovement.value})`, uncosted: sql<number>`count(*) filter (where ${stockMovement.value} is null)::int` })
+    .from(stockMovement)
+    .where(and(eq(stockMovement.garageId, s.garageId), eq(stockMovement.branchId, s.branchId), eq(stockMovement.partId, s.partId), eq(stockMovement.refType, m.refType), eq(stockMovement.refId, m.refId), sql`${stockMovement.quantity} < 0`));
+  if (!out?.quantity || out.value === null || out.uncosted > 0) return null;
+  const left = -toMilli(out.quantity);
+  const value = -Number(out.value);
+  return { total: left === m.quantity ? value : Math.round((value / left) * m.quantity) };
+}
+
+async function insertMovement(tx: Tx, s: Scope, quantityMilli: number, reason: StockReason, ref: Ref & { unitCost?: number | null; value?: number | null; batchId?: string | null }) {
   await tx.insert(stockMovement).values({
     garageId: s.garageId,
     branchId: s.branchId,
@@ -115,6 +228,8 @@ async function insertMovement(tx: Tx, s: Scope, quantityMilli: number, reason: S
     quantity: fromMilli(quantityMilli),
     reason,
     unitCost: ref.unitCost ?? null,
+    value: ref.value ?? null,
+    batchId: ref.batchId ?? null,
     refType: ref.refType ?? null,
     refId: ref.refId ?? null,
     note: ref.note ?? null,
@@ -123,7 +238,7 @@ async function insertMovement(tx: Tx, s: Scope, quantityMilli: number, reason: S
 }
 
 const IN_REASONS: StockReason[] = ["opening", "purchase_receipt", "customer_return", "returned_from_service", "transfer_in", "correction"];
-const OUT_REASONS: StockReason[] = ["damaged", "transfer_out", "correction", "used_in_service", "counter_sale"];
+const OUT_REASONS: StockReason[] = ["damaged", "transfer_out", "correction", "used_in_service", "counter_sale", "supplier_return"];
 
 /**
  * Add (+) or remove (−) stock on hand. Removals can't take on_hand below what's reserved
@@ -133,7 +248,7 @@ const OUT_REASONS: StockReason[] = ["damaged", "transfer_out", "correction", "us
 export async function adjustStock(
   tx: Tx,
   s: Scope,
-  change: { quantity: string; reason: StockReason; unitCost?: number | null } & Ref,
+  change: { quantity: string; reason: StockReason; unitCost?: number | null; totalCost?: number | null } & Ref & Omit<BatchChoice, "mayGoShort">,
 ): Promise<Level> {
   const qty = toMilli(change.quantity);
   if (qty === 0) throw new StockError("Quantity can't be zero.");
@@ -153,14 +268,14 @@ export async function adjustStock(
       throw new StockError(`${fromMilli(level.reserved)} is reserved for open job cards; only ${fromMilli(Math.max(level.onHand - level.reserved, 0))} can be removed.`);
     }
   }
-  await insertMovement(tx, s, qty, change.reason, change);
-  return writeLevel(tx, s, onHand, level.reserved, level);
+  return moveStock(tx, s, level, { ...change, quantity: qty, reserved: level.reserved });
 }
 
 /** Receive goods against a purchase order line. */
-export async function receiveStock(tx: Tx, s: Scope, r: { quantity: string; unitCost?: number | null; purchaseOrderLineId: string; note?: string }): Promise<Level> {
+export async function receiveStock(tx: Tx, s: Scope, r: { quantity: string; unitCost?: number | null; purchaseOrderLineId: string; note?: string; batch?: BatchKey | null }): Promise<Level> {
   return adjustStock(tx, s, {
     quantity: r.quantity,
+    batch: r.batch,
     reason: "purchase_receipt",
     unitCost: r.unitCost,
     refType: "purchase_order_line",
@@ -197,13 +312,12 @@ export async function releaseStock(tx: Tx, s: Scope, quantity: string): Promise<
 }
 
 /** Fit a reserved part: leaves the store (ledger: used_in_service). */
-export async function issueReservedStock(tx: Tx, s: Scope, i: { quantity: string; workOrderLineId: string }): Promise<Level> {
+export async function issueReservedStock(tx: Tx, s: Scope, i: { quantity: string; workOrderLineId: string } & Pick<BatchChoice, "batches" | "firstBatch" | "allowExpired">): Promise<Level> {
   const qty = toMilli(i.quantity);
   if (!(await isStockTracked(tx, s.garageId))) return UNTRACKED;
   const level = await lockLevel(tx, s);
   if (qty <= 0 || qty > level.reserved) throw new StockError(`Only ${fromMilli(level.reserved)} is reserved for this part.`);
-  await insertMovement(tx, s, -qty, "used_in_service", { refType: "work_order_line", refId: i.workOrderLineId });
-  return writeLevel(tx, s, level.onHand - qty, level.reserved - qty, level);
+  return moveStock(tx, s, level, { quantity: -qty, reason: "used_in_service", refType: "work_order_line", refId: i.workOrderLineId, reserved: level.reserved - qty, batches: i.batches, firstBatch: i.firstBatch, allowExpired: i.allowExpired });
 }
 
 /**
@@ -225,12 +339,100 @@ export async function issueShortStock(
   const level = await lockLevel(tx, s);
   if (held > level.reserved) throw new StockError(`Only ${fromMilli(level.reserved)} is reserved for this part.`);
   const coveredBefore = Math.max(level.onHand - level.reserved, 0);
-  const onHand = level.onHand - qty;
-  await insertMovement(tx, s, -qty, "used_in_service", { refType: "work_order_line", refId: i.workOrderLineId, note: i.note });
-  const result = await writeLevel(tx, s, onHand, level.reserved - held, level);
+  const result = await moveStock(tx, s, level, { quantity: -qty, reason: "used_in_service", refType: "work_order_line", refId: i.workOrderLineId, note: i.note, reserved: level.reserved - held, mayGoShort: true });
   // What the free stock couldn't cover: the line's own reservation plus whatever was free.
   const short = Math.max(qty - held - coveredBefore, 0);
   return { ...result, issuedShort: fromMilli(short) };
+}
+
+/** Locks a part's stock at a branch for the rest of the transaction and returns it. Job cards are locked before this, never after. */
+export async function lockStock(tx: Tx, s: Scope): Promise<Level> {
+  const { onHand, reserved } = await lockLevel(tx, s);
+  return { onHand: fromMilli(onHand), reserved: fromMilli(reserved), available: fromMilli(onHand - reserved) };
+}
+
+/**
+ * Correct a part to what a stock count found (ledger: correction). `difference` is counted minus
+ * what the system had when it was counted, so moves made since then stay. When fewer are left than
+ * job cards hold, `release` gives back that many reservations; the caller has already put those
+ * lines back to pending. Sends no low-stock alert: approving a count sends one summary.
+ */
+export async function applyCount(tx: Tx, s: Scope, c: { difference: string; release?: string; countId: string; note: string }): Promise<Level> {
+  const diff = toMilli(c.difference);
+  const release = toMilli(c.release ?? "0");
+  if (diff === 0) throw new StockError("This part was counted as the system had it.");
+  if (!(await isStockTracked(tx, s.garageId))) throw new StockError("This garage doesn't count stock.");
+  const level = await lockLevel(tx, s);
+  const onHand = level.onHand + diff;
+  const reserved = level.reserved - release;
+  if (release < 0 || reserved < 0) throw new StockError(`Can't release ${fromMilli(release)}; ${fromMilli(level.reserved)} is reserved.`);
+  // Only a removal can break these: an addition to stock already below zero is still a step up.
+  if (diff < 0 && onHand < 0) throw new StockError(`${level.part.name}: stock moved since it was counted. Count it again.`);
+  if (diff < 0 && onHand < reserved) throw new StockError(`${level.part.name}: ${fromMilli(reserved)} is held for job cards, more than the count found.`);
+  return moveStock(tx, s, level, { quantity: diff, reason: "correction", refType: "stock_count", refId: c.countId, note: c.note, reserved, alert: false });
+}
+
+/** Rows per insert: well under Postgres's parameter limit. */
+const BATCH = 1000;
+
+/**
+ * Set a branch's stock from its opening count, as counting is switched on. Every part becomes what
+ * was counted, and parts nobody counted become zero: figures left from an earlier period aren't
+ * trusted. The ledger gets the difference, so it still adds up to the stock. Nothing is held yet
+ * (job cards reserve again right after), and one notification covers it, so no low-stock alerts.
+ * Cost starts afresh too, from each part's purchase price.
+ * Works on the whole branch at once: a catalogue can have thousands of parts.
+ */
+export async function applyOpeningCount(tx: Tx, s: { garageId: string; branchId: string; userId: string }, c: { countId: string; note: string }): Promise<void> {
+  if (!(await isStockTracked(tx, s.garageId))) throw new StockError("This garage doesn't count stock.");
+  const lines = await tx
+    .select({ partId: stockCountLine.partId, counted: stockCountLine.counted })
+    .from(stockCountLine)
+    .where(and(eq(stockCountLine.countId, c.countId), eq(stockCountLine.garageId, s.garageId)));
+  for (let i = 0; i < lines.length; i += BATCH) {
+    await tx
+      .insert(stockLevel)
+      .values(lines.slice(i, i + BATCH).map((l) => ({ garageId: s.garageId, branchId: s.branchId, partId: l.partId })))
+      .onConflictDoNothing();
+  }
+  const here = and(eq(stockLevel.garageId, s.garageId), eq(stockLevel.branchId, s.branchId));
+  const levels = await tx
+    .select({ partId: stockLevel.partId, onHand: stockLevel.onHand, cost: part.purchasePrice })
+    .from(stockLevel)
+    .innerJoin(part, eq(part.id, stockLevel.partId))
+    .where(here)
+    .orderBy(asc(stockLevel.partId))
+    .for("update", { of: stockLevel });
+  const counted = new Map(lines.map((l) => [l.partId, toMilli(l.counted)]));
+  const moves = levels.map((l) => ({ ...l, diff: (counted.get(l.partId) ?? 0) - toMilli(l.onHand) })).filter((l) => l.diff !== 0);
+  for (let i = 0; i < moves.length; i += BATCH) {
+    await tx.insert(stockMovement).values(
+      moves.slice(i, i + BATCH).map((m) => ({
+        garageId: s.garageId,
+        branchId: s.branchId,
+        partId: m.partId,
+        quantity: fromMilli(m.diff),
+        reason: m.diff > 0 ? ("opening" as const) : ("correction" as const),
+        unitCost: m.diff > 0 ? m.cost : null,
+        refType: "stock_count",
+        refId: c.countId,
+        note: c.note,
+        createdBy: s.userId,
+      })),
+    );
+  }
+  await tx
+    .update(stockLevel)
+    .set({
+      onHand: sql`coalesce((select l.counted from ${stockCountLine} l where l.count_id = ${c.countId} and l.part_id = "stock_level"."part_id"), 0)`,
+      reserved: "0",
+      value: null,
+      unitCost: null,
+      updatedAt: sql`now()`,
+    })
+    .where(here);
+  // Nobody counted by batch, so what each batch held before is no longer known.
+  if (BATCHES_ENABLED) await resetBranchBatches(tx, s);
 }
 
 /** Current level without locking (for display). */
@@ -250,4 +452,52 @@ export async function setBinLocation(tx: Tx, s: Omit<Scope, "userId">, bin: { ra
     .insert(stockLevel)
     .values({ garageId: s.garageId, partId: s.partId, branchId: s.branchId, rack: bin.rack, shelf: bin.shelf })
     .onConflictDoUpdate({ target: [stockLevel.partId, stockLevel.branchId], set: { rack: bin.rack, shelf: bin.shelf, updatedAt: sql`now()` } });
+}
+
+/**
+ * Start or stop keeping batches for a part. Starting puts what each branch has in one unnumbered
+ * batch; stopping empties the batches and keeps them for the history. Stock itself doesn't change.
+ */
+export async function setBatchTracking(tx: Tx, s: { garageId: string; partId: string }, on: boolean): Promise<void> {
+  if (on && !BATCHES_ENABLED) throw new StockError("Batches aren't available yet.");
+  const [row] = await tx
+    .select({ on: part.trackBatches })
+    .from(part)
+    .where(and(eq(part.id, s.partId), eq(part.garageId, s.garageId)))
+    .for("update");
+  if (!row) throw new StockError("Part not found in this garage.");
+  if (row.on === on) return;
+  await tx.update(part).set({ trackBatches: on }).where(and(eq(part.id, s.partId), eq(part.garageId, s.garageId)));
+  const levels = await tx
+    .select({ branchId: stockLevel.branchId, onHand: stockLevel.onHand })
+    .from(stockLevel)
+    .where(and(eq(stockLevel.partId, s.partId), eq(stockLevel.garageId, s.garageId)))
+    .orderBy(asc(stockLevel.branchId))
+    .for("update");
+  for (const l of levels) {
+    const at = { ...s, branchId: l.branchId };
+    // Left from an earlier time: which batches they are now isn't known.
+    await emptyBatches(tx, at);
+    if (on) await loadBatches(tx, at, toMilli(l.onHand));
+  }
+}
+
+/**
+ * Say which batches a part's stock at one branch is made of: after a count, or for stock from before
+ * the part kept batches. It must add up to what is on hand, which doesn't change, so nothing is
+ * written to the ledger. Returns what the batches were.
+ */
+export async function assignBatches(tx: Tx, s: Scope, lines: (BatchKey & { quantity: string })[]): Promise<(BatchKey & { quantity: string })[]> {
+  if (!BATCHES_ENABLED) throw new StockError("Batches aren't available yet.");
+  if (!(await isStockTracked(tx, s.garageId))) throw new StockError("This garage doesn't count stock.");
+  const level = await lockLevel(tx, s);
+  if (!level.part.trackBatches) throw new StockError(`${level.part.name} doesn't keep batches.`);
+  if (level.onHand <= 0) throw new StockError(`There is no ${level.part.name} in stock at this branch.`);
+  const sum = lines.reduce((n, l) => n + toMilli(l.quantity), 0);
+  if (sum !== level.onHand) throw new StockError(`The batches add up to ${formatQty(fromMilli(sum), level.part.unit)}, and stock is ${formatQty(fromMilli(level.onHand), level.part.unit)}.`);
+  const before = (await loadBatches(tx, s, level.onHand)).filter((b) => b.onHand !== 0);
+  await emptyBatches(tx, s);
+  const batches = await readBatches(tx, s);
+  for (const l of lines) await writeBatches(tx, s, put(batches, toMilli(l.quantity), { batchNo: l.batchNo, expiresOn: l.expiresOn }));
+  return before.map((b) => ({ batchNo: b.batchNo, expiresOn: b.expiresOn, quantity: fromMilli(b.onHand) }));
 }

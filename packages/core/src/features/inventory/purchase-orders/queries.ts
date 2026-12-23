@@ -1,14 +1,20 @@
 import "server-only";
+import { BATCHES_ENABLED } from "@bms-carvolf/config/inventory";
 import { branchAllows } from "@bms-carvolf/authorization/access";
 import { fitOf, partFitIndex } from "../parts/fit-queries";
 import { getInventorySettings } from "../../settings/settings-store";
 import { and, asc, count, desc, eq, exists, ilike, inArray, isNull, or, sql, type SQL } from "drizzle-orm";
 import { db } from "../../../server/db";
-import { activityLog, branch, city, part, purchaseOrder, purchaseOrderLine, state, stockLevel, stockMovement, supplier } from "@bms-carvolf/database/schema";
+import { activityLog, branch, city, part, purchaseOrder, purchaseOrderLine, state, stockLevel, stockMovement, supplier, supplierReturn } from "@bms-carvolf/database/schema";
 import { liveInGarage } from "@bms-carvolf/database/scope";
 import { requireModule, type GarageContext } from "../../../server/auth/session";
 import { offsetOf, type ListParams } from "../../../lib/list-params";
+import { fromMilli } from "../../../lib/quantity";
+import { returnedSoFar } from "../supplier-returns/service";
 import { OPEN_STATUSES, PO_STATUSES, RECEIVABLE_STATUSES, type PoStatus } from "./schemas";
+
+/** Whether to ask for a batch when this part arrives. */
+const keepsBatches = () => (BATCHES_ENABLED ? sql<boolean>`${part.trackBatches}` : sql<boolean>`false`);
 
 export const PO_SORT = ["number", "created", "expected", "total"] as const;
 
@@ -148,6 +154,7 @@ export async function purchaseOrderFormOptions() {
         maxLevel: part.maxLevel,
         isAvailable: part.isAvailable,
         isUniversal: part.isUniversal,
+        keepsBatches: keepsBatches(),
       })
       .from(part)
       .where(and(eq(part.garageId, g), isNull(part.deletedAt), eq(part.isActive, true)))
@@ -174,7 +181,7 @@ export async function purchaseOrderFormOptions() {
     branches: branches.map((b) => ({ id: b.id, name: b.name })),
     defaultBranchId: ctx.branch.id,
     // fits: the cars each part fits, shown in the part pickers ("Maruti Suzuki Swift, Dzire").
-    parts: parts.map(({ isUniversal, ...p }) => ({ ...p, available: available[p.id] ?? {}, fits: fitOf(fits, { id: p.id, isUniversal }).fits })),
+    parts: parts.map(({ isUniversal, ...p }) => ({ ...p, keepsBatches: trackQuantity && p.keepsBatches, available: available[p.id] ?? {}, fits: fitOf(fits, { id: p.id, isUniversal }).fits })),
     trackQuantity,
   };
 }
@@ -215,7 +222,7 @@ export async function getPurchaseOrder(id: string) {
     .where(and(eq(purchaseOrder.id, id), eq(purchaseOrder.garageId, g)));
   if (!row) return null;
 
-  const [lines, activity] = await Promise.all([
+  const [lines, activity, returns] = await Promise.all([
     db
       .select({
         id: purchaseOrderLine.id,
@@ -223,6 +230,7 @@ export async function getPurchaseOrder(id: string) {
         partNumber: part.partNumber,
         partName: part.name,
         unit: part.unit,
+        keepsBatches: keepsBatches(),
         hsnCode: part.hsnCode,
         quantityOrdered: purchaseOrderLine.quantityOrdered,
         quantityReceived: purchaseOrderLine.quantityReceived,
@@ -239,9 +247,16 @@ export async function getPurchaseOrder(id: string) {
       .where(and(eq(activityLog.garageId, g), eq(activityLog.entityType, "purchase_order"), eq(activityLog.entityId, id)))
       .orderBy(desc(activityLog.createdAt))
       .limit(50),
+    db
+      .select({ id: supplierReturn.id, number: supplierReturn.number, cancelledAt: supplierReturn.cancelledAt })
+      .from(supplierReturn)
+      .where(and(eq(supplierReturn.garageId, g), eq(supplierReturn.purchaseOrderId, id)))
+      .orderBy(asc(supplierReturn.createdAt)),
   ]);
+  const back = await returnedSoFar(db, g, "purchaseOrderLineId", lines.map((l) => l.id));
+  const { trackQuantity } = await getInventorySettings(g);
 
-  return { ...row, lines, activity };
+  return { ...row, lines: lines.map((l) => ({ ...l, quantityReturned: fromMilli(back.get(l.id) ?? 0) })), activity, returns, trackQuantity };
 }
 
 export type ReceivablePo = Awaited<ReturnType<typeof receivablePurchaseOrders>>[number];
@@ -269,6 +284,7 @@ export async function receivablePurchaseOrders() {
       partNumber: part.partNumber,
       partName: part.name,
       unit: part.unit,
+      keepsBatches: keepsBatches(),
       quantityOrdered: purchaseOrderLine.quantityOrdered,
       quantityReceived: purchaseOrderLine.quantityReceived,
       unitCost: purchaseOrderLine.unitCost,

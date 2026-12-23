@@ -90,7 +90,22 @@ export const invoiceStatus = {
 export const stockStatus = {
   in_stock: { label: "In Stock", color: "success" },
   low_stock: { label: "Low Stock", color: "warning" },
+  expiring: { label: "Expiring", color: "warning" },
   out_of_stock: { label: "Out of Stock", color: "error" },
+} as const satisfies Record<string, { label: string; color: TagColor }>;
+
+export const stockCountStatus = {
+  counting: { label: "Counting", color: "info" },
+  submitted: { label: "Awaiting Approval", color: "warning" },
+  approved: { label: "Approved", color: "success" },
+  cancelled: { label: "Cancelled", color: "neutral" },
+} as const satisfies Record<string, { label: string; color: TagColor }>;
+
+export const stockTransferStatus = {
+  draft: { label: "Draft", color: "neutral" },
+  sent: { label: "On the Way", color: "info" },
+  completed: { label: "Completed", color: "success" },
+  cancelled: { label: "Cancelled", color: "neutral" },
 } as const satisfies Record<string, { label: string; color: TagColor }>;
 
 export const purchaseOrderStatus = {
@@ -273,3 +288,8 @@ export const backupStatus = {
   ready: { label: "Ready", color: "success" },
   failed: { label: "Failed", color: "error" },
 } as const satisfies TagMap;
+
+/** A transfer's badge. Some goods settled and some not: it arrived short, and someone has to sort it out. */
+export function transferTag(t: { status: keyof typeof stockTransferStatus; settled: boolean }): { label: string; color: TagColor } {
+  return t.status === "sent" && t.settled ? { label: "Partly Received", color: "warning" } : stockTransferStatus[t.status];
+}

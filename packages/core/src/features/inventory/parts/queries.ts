@@ -11,6 +11,7 @@ import {
   partCompatibility,
   purchaseOrder,
   purchaseOrderLine,
+  stockBatch,
   stockLevel,
   stockMovement,
   user,
@@ -24,11 +25,15 @@ import { requireModule } from "../../../server/auth/session";
 import { offsetOf, type ListParams } from "../../../lib/list-params";
 import { getVehicleMaster } from "../../master/vehicle-master";
 import { availableOf, withRunningBalance } from "./stock-helpers";
+import { BATCHES_ENABLED } from "@bms-carvolf/config/inventory";
+import { batchesOf } from "../batches/queries";
+import { EXPIRY_ALERT_DAYS } from "../batches/schemas";
 import { getInventorySettings } from "../../settings/settings-store";
 import type { StockReasonKey } from "./schemas";
 
 export const PART_SORT = ["name", "number", "price", "available"] as const;
-export const STOCK_FILTERS = ["in_stock", "low_stock", "out_of_stock"] as const;
+export const STOCK_FILTERS = ["in_stock", "low_stock", "out_of_stock", "expiring"] as const;
+const expiring = () => sql`exists (select 1 from ${stockBatch} sb where sb.part_id = ${part.id} and sb.branch_id = ${stockLevel.branchId} and sb.garage_id = ${part.garageId} and sb.on_hand > 0 and sb.expires_on <= (now() at time zone 'Asia/Kolkata')::date + ${sql.raw(String(EXPIRY_ALERT_DAYS))})`;
 
 /**
  * `untracked`: the garage doesn't count stock, so the stock filter reads part.is_available. Set by the server, never from the URL.
@@ -100,13 +105,15 @@ function partWhere(garageId: string, q: string | undefined, f: PartFilters): SQL
   const stock = f.untracked
     ? f.stock === "out_of_stock"
       ? eq(part.isAvailable, false)
-      : f.stock === "low_stock"
+      : f.stock === "low_stock" || f.stock === "expiring"
         ? sql`false`
         : f.stock === "in_stock"
           ? eq(part.isAvailable, true)
           : undefined
     : f.stock === "out_of_stock"
       ? sql`${availableSql} <= 0`
+      : f.stock === "expiring"
+        ? BATCHES_ENABLED ? expiring() : sql`false`
       : f.stock === "low_stock"
         ? sql`${availableSql} > 0 and ${availableSql} <= ${reorderSql}`
         : f.stock === "in_stock"
@@ -291,7 +298,7 @@ export type LedgerRow = {
   note: string | null;
   unitCost: number | null;
   by: string | null;
-  ref: { kind: "purchase_order"; id: string; label: string } | { kind: "work_order"; label: string } | { kind: "other"; label: string } | null;
+  ref: { kind: "purchase_order" | "stock_count" | "supplier_return" | "stock_transfer"; id: string; label: string } | { kind: "work_order"; label: string } | { kind: "other"; label: string } | null;
   balance: string;
 };
 
@@ -339,6 +346,7 @@ export async function getPart(id: string) {
         note: stockMovement.note,
         unitCost: stockMovement.unitCost,
         refType: stockMovement.refType,
+        refId: stockMovement.refId,
         by: user.name,
         poId: purchaseOrder.id,
         poNumber: purchaseOrder.number,
@@ -373,14 +381,21 @@ export async function getPart(id: string) {
     models,
     levels: levels.map((l) => (track ? { ...l, available: availableOf(l.onHand, l.reserved) } : { ...l, onHand: "0", reserved: "0", available: "0" })),
     activeBranch: ctx.branch,
+    /** Null unless this part keeps batches. */
+    batches: track && BATCHES_ENABLED && row.part.trackBatches ? ((await batchesOf(db, { garageId: g, branchId: ctx.branch.id }, [id])).get(id) ?? []) : null,
     ledger: track ? rows : [],
     trackQuantity: track,
   };
 }
 
-function refOf(m: { refType: string | null; poId: string | null; poNumber: string | null; woNumber: string | null }): LedgerRow["ref"] {
+function refOf(m: { refType: string | null; refId: string | null; note: string | null; poId: string | null; poNumber: string | null; woNumber: string | null }): LedgerRow["ref"] {
   if (m.refType === "purchase_order_line") return m.poId ? { kind: "purchase_order", id: m.poId, label: m.poNumber ?? "Purchase order" } : { kind: "other", label: "Purchase order" };
   if (m.refType === "work_order_line") return { kind: "work_order", label: m.woNumber ?? "Job card" };
+  // The note is the count's number (stock-counts/service.ts).
+  if (m.refType === "stock_count" && m.refId) return { kind: "stock_count", id: m.refId, label: m.note ?? "Stock count" };
+  // The note starts with the return's number (supplier-returns/service.ts).
+  if (m.refType === "supplier_return" && m.refId) return { kind: "supplier_return", id: m.refId, label: m.note?.split(" ")[0] ?? "Supplier return" };
+  if (m.refType === "stock_transfer" && m.refId) return { kind: "stock_transfer", id: m.refId, label: m.note?.split(" ")[0] ?? "Transfer" };
   if (m.refType) return { kind: "other", label: m.refType.replace(/_/g, " ") };
   return null;
 }
