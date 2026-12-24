@@ -61,7 +61,10 @@ const pageFields = { page: int, limit: int, total: int };
 
 const GARAGE_STATUSES = ["pending", "trial", "active", "inactive", "suspended"];
 const SUBSCRIPTION_STATUSES = ["trialing", "active", "past_due", "cancelled", "expired"];
-const CYCLES = ["monthly", "yearly"];
+const CYCLES = ["monthly", "yearly", "infinite"];
+const INFINITE = "infinite is for CarVolf's own use: free, no trial, never expires, never shown to garages.";
+const cycle = { type: "string", enum: CYCLES, description: INFINITE };
+const cycleOrNull = { type: ["string", "null"], enum: [...CYCLES, null], description: INFINITE };
 const PLATFORM_AREAS = ["garages", "approvals", "plans", "features", "vehicle_master", "service_master", "locations", "parts_master", "admins", "branding"];
 const RECORD_STATUSES = ["active", "invited", "disabled"];
 
@@ -162,24 +165,34 @@ const rupeesText = (description: string): Schema => ({ type: "string", descripti
 const countText = (description: string): Schema => ({ type: "string", description: `${description} Whole number from 1 as text; "" for unlimited.` });
 
 /** The web's plan form (planFormSchema). */
-const PlanBody = obj(
+const planBody = (billingCycle: Schema, required: string[]) => obj(
   {
     code: { type: "string", pattern: "^[a-z][a-z0-9_]{1,31}$", description: "2–32 lowercase letters, digits or _, starting with a letter. Locked once garages have used the plan." },
     name: { type: "string", minLength: 1, maxLength: 60 },
     description: { type: "string", maxLength: 300, description: '"" for none.' },
-    priceMonthly: rupeesText('Monthly price in rupees; "" means contact sales.'),
-    priceYearly: rupeesText('Per-month price when billed yearly, in rupees; "" means contact sales.'),
+    billingCycle,
+    priceMonthly: rupeesText('Monthly price in rupees, GST included; "" means contact sales. Dropped when the plan isn\'t sold monthly.'),
+    priceYearly: rupeesText('Per-month price when billed yearly, in rupees, GST included; "" means contact sales. Dropped when the plan isn\'t sold yearly.'),
     maxBranches: countText("Branch limit (up to 1000)."),
     maxStaff: countText("Staff limit (up to 100000)."),
     maxVehiclesPerMonth: countText("Vehicles per month (up to 10000000)."),
     trialDays: { type: "string", pattern: "^\\d+$", description: "0 to 90, as text." },
     sortOrder: { type: "string", pattern: "^\\d+$", description: "Display order, 0 to 99, as text." },
     isPopular: bool,
-    isPublic: bool,
+    isPublic: { type: "boolean", description: "Garages can see and choose it. Always saved as false on an infinite plan." },
     isActive: bool,
     addonIds: { type: "array", items: uuid, maxItems: 200, description: "Add-ons garages on this plan can buy." },
   },
-  ["code", "name", "priceMonthly", "priceYearly", "maxBranches", "maxStaff", "maxVehiclesPerMonth", "trialDays", "sortOrder", "isPopular", "isPublic", "isActive"],
+  ["code", "name", "priceMonthly", "priceYearly", "maxBranches", "maxStaff", "maxVehiclesPerMonth", "trialDays", "sortOrder", "isPopular", "isPublic", "isActive", ...required],
+);
+const CreatePlanBody = planBody({ type: "string", enum: CYCLES, description: `The one cycle the plan is sold on. ${INFINITE}` }, ["billingCycle"]);
+const EditPlanBody = planBody(
+  {
+    type: ["string", "null"],
+    enum: [...CYCLES, "", null],
+    description: `Left out, the plan keeps its cycle. "" or null means monthly and yearly, accepted only while the plan already has both. ${INFINITE}`,
+  },
+  [],
 );
 
 /** The web's add-on form (addonSchema). */
@@ -462,7 +475,7 @@ export const consolePaths: Paths = {
                 city: strOrNull,
                 state: strOrNull,
                 planName: strOrNull,
-                cycle: { type: ["string", "null"], enum: [...CYCLES, null] },
+                cycle: cycleOrNull,
                 vehicles: int,
                 createdAt: dateTime,
                 archivedAt: dateTimeOrNull,
@@ -499,7 +512,7 @@ export const consolePaths: Paths = {
             products: arrayOf({ type: "string", enum: ["garage", "inventory"] }),
             plan: {
               oneOf: [
-                obj({ id: uuid, name: strOrNull, cycle: { type: ["string", "null"], enum: [...CYCLES, null] }, status: { type: ["string", "null"], enum: [...SUBSCRIPTION_STATUSES, null] } }),
+                obj({ id: uuid, name: strOrNull, cycle: cycleOrNull, status: { type: ["string", "null"], enum: [...SUBSCRIPTION_STATUSES, null] } }),
                 { type: "null" },
               ],
               description: "The live subscription, or null.",
@@ -661,8 +674,9 @@ export const consolePaths: Paths = {
                 code: str,
                 name: str,
                 description: strOrNull,
-                priceMonthly: paiseOrNull,
-                priceYearly: paiseOrNull,
+                billingCycle: { type: ["string", "null"], enum: [...CYCLES, null], description: `The one cycle the plan is sold on; null means monthly and yearly (plans made before 24 Dec 2026). ${INFINITE}` },
+                priceMonthly: { ...paiseOrNull, description: "Paise; null for contact sales, or when the plan isn't sold monthly." },
+                priceYearly: { ...paiseOrNull, description: "Paise per month when billed yearly; null for contact sales, or when the plan isn't sold yearly." },
                 maxBranches: { type: ["integer", "null"] },
                 maxStaff: { type: ["integer", "null"] },
                 maxVehiclesPerMonth: { type: ["integer", "null"] },
@@ -702,10 +716,10 @@ export const consolePaths: Paths = {
     post: {
       tags: [TAG.plans],
       summary: "Create a plan",
-      description: `Create a plan through the web's own action. Left out, addonIds gives the plan every active add-on. Choose its modules afterwards in Plan Access on the web. ${area("plans", true)}`,
+      description: `Create a plan through the web's own action. billingCycle is required: without it the answer is 422 on billingCycle and nothing is created. Left out, addonIds gives the plan every active add-on. Choose its modules afterwards in Plan Access on the web. ${area("plans", true)}`,
       operationId: "consoleCreatePlan",
       security: SECURITY.console,
-      requestBody: jsonBody(PlanBody),
+      requestBody: jsonBody(CreatePlanBody),
       responses: { "201": savedId("Created."), ...writeErrors },
     },
   },
@@ -713,11 +727,11 @@ export const consolePaths: Paths = {
     put: {
       tags: [TAG.plans],
       summary: "Edit a plan",
-      description: `Edit a plan through the web's own action. Left out, addonIds keeps the plan's add-ons. A code garages have used can't change (422 on code). ${area("plans", true)}`,
+      description: `Edit a plan through the web's own action. Left out, addonIds keeps the plan's add-ons and billingCycle keeps its cycle. A cycle garages are on, or have asked for, can't be dropped (422 on billingCycle). A code garages have used can't change (422 on code). ${area("plans", true)}`,
       operationId: "consoleUpdatePlan",
       security: SECURITY.console,
       parameters: [pathId("id", "Plan id (UUID). A malformed id answers 404.")],
-      requestBody: jsonBody(PlanBody),
+      requestBody: jsonBody(EditPlanBody),
       responses: { "200": savedId("Saved."), ...writeErrors },
     },
     delete: {
@@ -774,7 +788,7 @@ export const consolePaths: Paths = {
           {
             q: { ...searchQ, description: "Garage name or code." },
             status: { type: "string", enum: ["live", ...SUBSCRIPTION_STATUSES, "all"], default: "all", description: "live = trialing, active or past_due." },
-            cycle: { type: "string", enum: CYCLES },
+            cycle,
             planId: uuid,
             ...PAGE,
             limit: limit(25),
@@ -790,10 +804,10 @@ export const consolePaths: Paths = {
                 id: uuid,
                 garage: obj({ id: uuid, name: str, code: str }),
                 planName: str,
-                cycle: { type: "string", enum: CYCLES },
+                cycle,
                 status: { type: "string", enum: SUBSCRIPTION_STATUSES },
                 mrr: { type: ["integer", "null"], description: "Monthly figure in paise; null when unpriced." },
-                periodEnd: dateTime,
+                periodEnd: { ...dateTime, description: "End of the current period. 9999-12-31T00:00:00.000Z on a live infinite subscription: show it as No expiry." },
                 trialEndsAt: dateTimeOrNull,
                 seatsUsed: { type: "integer", description: "Active signed-up staff, Garage Admins excluded." },
                 maxStaff: { type: ["integer", "null"], description: "null = unlimited." },

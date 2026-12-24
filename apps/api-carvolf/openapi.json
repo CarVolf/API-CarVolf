@@ -3494,8 +3494,10 @@
                                   "enum": [
                                     "monthly",
                                     "yearly",
+                                    "infinite",
                                     null
-                                  ]
+                                  ],
+                                  "description": "infinite is for CarVolf's own use: free, no trial, never expires, never shown to garages."
                                 },
                                 "status": {
                                   "type": [
@@ -4099,8 +4101,10 @@
                                 "enum": [
                                   "monthly",
                                   "yearly",
+                                  "infinite",
                                   null
-                                ]
+                                ],
+                                "description": "infinite is for CarVolf's own use: free, no trial, never expires, never shown to garages."
                               },
                               "vehicles": {
                                 "type": "integer"
@@ -6845,6 +6849,7 @@
                               "code",
                               "name",
                               "description",
+                              "billingCycle",
                               "priceMonthly",
                               "priceYearly",
                               "maxBranches",
@@ -6875,19 +6880,32 @@
                                   "null"
                                 ]
                               },
+                              "billingCycle": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "enum": [
+                                  "monthly",
+                                  "yearly",
+                                  "infinite",
+                                  null
+                                ],
+                                "description": "The one cycle the plan is sold on; null means monthly and yearly (plans made before 24 Dec 2026). infinite is for CarVolf's own use: free, no trial, never expires, never shown to garages."
+                              },
                               "priceMonthly": {
                                 "type": [
                                   "integer",
                                   "null"
                                 ],
-                                "description": "Paise; null when not set."
+                                "description": "Paise; null for contact sales, or when the plan isn't sold monthly."
                               },
                               "priceYearly": {
                                 "type": [
                                   "integer",
                                   "null"
                                 ],
-                                "description": "Paise; null when not set."
+                                "description": "Paise per month when billed yearly; null for contact sales, or when the plan isn't sold yearly."
                               },
                               "maxBranches": {
                                 "type": [
@@ -7043,7 +7061,7 @@
           "Console · Plans"
         ],
         "summary": "Create a plan",
-        "description": "Create a plan through the web's own action. Left out, addonIds gives the plan every active add-on. Choose its modules afterwards in Plan Access on the web. Requires the `plans` console area; Super Admin only.",
+        "description": "Create a plan through the web's own action. billingCycle is required: without it the answer is 422 on billingCycle and nothing is created. Left out, addonIds gives the plan every active add-on. Choose its modules afterwards in Plan Access on the web. Requires the `plans` console area; Super Admin only.",
         "operationId": "consoleCreatePlan",
         "security": [
           {
@@ -7068,7 +7086,8 @@
                   "sortOrder",
                   "isPopular",
                   "isPublic",
-                  "isActive"
+                  "isActive",
+                  "billingCycle"
                 ],
                 "properties": {
                   "code": {
@@ -7086,9 +7105,18 @@
                     "maxLength": 300,
                     "description": "\"\" for none."
                   },
+                  "billingCycle": {
+                    "type": "string",
+                    "enum": [
+                      "monthly",
+                      "yearly",
+                      "infinite"
+                    ],
+                    "description": "The one cycle the plan is sold on. infinite is for CarVolf's own use: free, no trial, never expires, never shown to garages."
+                  },
                   "priceMonthly": {
                     "type": "string",
-                    "description": "Monthly price in rupees; \"\" means contact sales.",
+                    "description": "Monthly price in rupees, GST included; \"\" means contact sales. Dropped when the plan isn't sold monthly.",
                     "examples": [
                       "2999",
                       "2999.50",
@@ -7097,7 +7125,7 @@
                   },
                   "priceYearly": {
                     "type": "string",
-                    "description": "Per-month price when billed yearly, in rupees; \"\" means contact sales.",
+                    "description": "Per-month price when billed yearly, in rupees, GST included; \"\" means contact sales. Dropped when the plan isn't sold yearly.",
                     "examples": [
                       "2999",
                       "2999.50",
@@ -7130,7 +7158,8 @@
                     "type": "boolean"
                   },
                   "isPublic": {
-                    "type": "boolean"
+                    "type": "boolean",
+                    "description": "Garages can see and choose it. Always saved as false on an infinite plan."
                   },
                   "isActive": {
                     "type": "boolean"
@@ -7212,7 +7241,7 @@
           "Console · Plans"
         ],
         "summary": "Edit a plan",
-        "description": "Edit a plan through the web's own action. Left out, addonIds keeps the plan's add-ons. A code garages have used can't change (422 on code). Requires the `plans` console area; Super Admin only.",
+        "description": "Edit a plan through the web's own action. Left out, addonIds keeps the plan's add-ons and billingCycle keeps its cycle. A cycle garages are on, or have asked for, can't be dropped (422 on billingCycle). A code garages have used can't change (422 on code). Requires the `plans` console area; Super Admin only.",
         "operationId": "consoleUpdatePlan",
         "security": [
           {
@@ -7267,9 +7296,23 @@
                     "maxLength": 300,
                     "description": "\"\" for none."
                   },
+                  "billingCycle": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "enum": [
+                      "monthly",
+                      "yearly",
+                      "infinite",
+                      "",
+                      null
+                    ],
+                    "description": "Left out, the plan keeps its cycle. \"\" or null means monthly and yearly, accepted only while the plan already has both. infinite is for CarVolf's own use: free, no trial, never expires, never shown to garages."
+                  },
                   "priceMonthly": {
                     "type": "string",
-                    "description": "Monthly price in rupees; \"\" means contact sales.",
+                    "description": "Monthly price in rupees, GST included; \"\" means contact sales. Dropped when the plan isn't sold monthly.",
                     "examples": [
                       "2999",
                       "2999.50",
@@ -7278,7 +7321,7 @@
                   },
                   "priceYearly": {
                     "type": "string",
-                    "description": "Per-month price when billed yearly, in rupees; \"\" means contact sales.",
+                    "description": "Per-month price when billed yearly, in rupees, GST included; \"\" means contact sales. Dropped when the plan isn't sold yearly.",
                     "examples": [
                       "2999",
                       "2999.50",
@@ -7311,7 +7354,8 @@
                     "type": "boolean"
                   },
                   "isPublic": {
-                    "type": "boolean"
+                    "type": "boolean",
+                    "description": "Garages can see and choose it. Always saved as false on an infinite plan."
                   },
                   "isActive": {
                     "type": "boolean"
@@ -7825,8 +7869,10 @@
                     "type": "string",
                     "enum": [
                       "monthly",
-                      "yearly"
-                    ]
+                      "yearly",
+                      "infinite"
+                    ],
+                    "description": "infinite is for CarVolf's own use: free, no trial, never expires, never shown to garages."
                   },
                   "planId": {
                     "$ref": "#/components/schemas/Uuid"
@@ -7915,8 +7961,10 @@
                                 "type": "string",
                                 "enum": [
                                   "monthly",
-                                  "yearly"
-                                ]
+                                  "yearly",
+                                  "infinite"
+                                ],
+                                "description": "infinite is for CarVolf's own use: free, no trial, never expires, never shown to garages."
                               },
                               "status": {
                                 "type": "string",
@@ -7936,7 +7984,8 @@
                                 "description": "Monthly figure in paise; null when unpriced."
                               },
                               "periodEnd": {
-                                "$ref": "#/components/schemas/DateTime"
+                                "$ref": "#/components/schemas/DateTime",
+                                "description": "End of the current period. 9999-12-31T00:00:00.000Z on a live infinite subscription: show it as No expiry."
                               },
                               "trialEndsAt": {
                                 "type": [

@@ -289,6 +289,12 @@ An approval whose current value changed after the request was filed is refused a
 
 Built (17 Dec 2026): `GET /plans` (with `sortOrder`, `addonIds` and `everUsed` for the edit form), the subscriptions search, and plan and add-on create, edit and delete. Still to build: `GET` and `PUT /plans/access`; add-ons come with `GET /plans`.
 
+Billing cycles (24 Dec 2026): a plan is sold on one cycle, `billingCycle`: `monthly`, `yearly` or `infinite`. Null means monthly and yearly, which only older plans have. `infinite` is for CarVolf's own use: free, no trial, never public, and its subscriptions end on 9999-12-31, which clients should show as No expiry. The app versions before this don't send `billingCycle`:
+
+- Create without it is refused (422 on `billingCycle`, with the reason in `message`). The server doesn't guess from the prices, because a blank price already means contact sales.
+- Edit without it keeps the plan's cycle. A price for a cycle the plan isn't sold on is dropped, and an infinite plan stays hidden, free and without a trial whatever the app sent.
+- `cycle` in the garage and subscription answers can now be `infinite`.
+
 ### Phase 5: masters
 
 One sub-tree per master area, each asserting its own area:
