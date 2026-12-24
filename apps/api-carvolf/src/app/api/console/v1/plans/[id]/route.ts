@@ -12,8 +12,9 @@ const idOf = async (params: Promise<{ id: string }>) => {
 
 /**
  * PUT /api/console/v1/plans/{id}: edit a plan through the web's own action. Left out, addonIds keeps the plan's
- * add-ons, and billingCycle keeps its billing cycle. A cycle garages are on or have asked for can't be dropped (422 on
- * billingCycle). A code garages have used can't change (422 on code). Super Admin only.
+ * add-ons, and billingCycle keeps its billing cycle. Dropping a cycle garages are on moves them to the new one: refused
+ * with their names (422 on moveGarages) until sent again with moveGarages true. A cycle garages have asked for can't be
+ * dropped (422 on billingCycle). A code garages have used can't change (422 on code). Super Admin only.
  */
 export const PUT = consoleRoute<{ id: string }>({ area: "plans", superAdmin: true }, async (request, _ctx, route) => {
   const id = await idOf(route.params);

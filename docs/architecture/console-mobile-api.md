@@ -281,7 +281,7 @@ An approval whose current value changed after the request was filed is refused a
 | `GET /plans/access` | `planAccessData` | plans |
 | `POST /plans/subscriptions/search` | `listSubscriptions`, `subscriptionTotals` | plans |
 | `GET /plans/addons` | `listAddons` | plans |
-| `POST /plans`, `PUT /plans/{id}` | `savePlanAction` | plans, SA |
+| `POST /plans`, `PUT /plans/{id}` | `savePlanAction` (including `moveGarages` for the billing-cycle warning) | plans, SA |
 | `PUT /plans/access` | `savePlanAccessAction` (including `acknowledge` for the access-impact warning) | plans, SA |
 | `POST /plans/addons`, `PUT /plans/addons/{id}` | `saveAddonAction` | plans, SA |
 | `DELETE /plans/{id}` | `deletePlanAction` | plans, SA |
@@ -294,6 +294,7 @@ Billing cycles (24 Dec 2026): a plan is sold on one cycle, `billingCycle`: `mont
 - Create without it is refused (422 on `billingCycle`, with the reason in `message`). The server doesn't guess from the prices, because a blank price already means contact sales.
 - Edit without it keeps the plan's cycle. A price for a cycle the plan isn't sold on is dropped, and an infinite plan stays hidden, free and without a trial whatever the app sent.
 - `cycle` in the garage and subscription answers can now be `infinite`.
+- Changing the cycle moves the garages paying by a cycle the plan no longer has. Until the app sends `moveGarages: true`, the edit is refused (422) with their names in `fieldErrors.moveGarages`, and nothing changes. Monthly and yearly keep the garage's status, trial and end date at the new price; infinite makes it free with no expiry; leaving infinite starts a paid period that day. A garage's waiting request for a dropped cycle still refuses the edit (422 on `billingCycle`).
 
 Every plan list puts infinite plans last, then follows display order and name (`planOrder` in `features/subscription/plan-order.ts`). Clients show the order they get.
 
