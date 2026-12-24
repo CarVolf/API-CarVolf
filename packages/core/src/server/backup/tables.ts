@@ -88,10 +88,13 @@ export const BACKUP_TABLES: Record<string, Entry> = {
   // Platform-controlled: a garage must never restore its way back to an old plan or trial.
   garage_subscription: { mode: "skip", why: "platform" },
   garage_addon: { mode: "skip", why: "platform" },
+  garage_product: { mode: "reference", scope: G },
+  branch_product: { mode: "reference", scope: G },
   garage_module_override: { mode: "skip", why: "platform" },
   garage_service_category_exclusion: { mode: "skip", why: "platform" },
   garage_change_request: { mode: "skip", why: "platform" },
   change_request_file: { mode: "skip", why: "platform" },
+  platform_payment: { mode: "skip", why: "platform" },
   support_grant: { mode: "skip", why: "platform" },
   directory_grant: { mode: "skip", why: "platform" },
   support_access_code: { mode: "skip", why: "platform" },
@@ -182,7 +185,8 @@ function info(name: string, table: PgTable, entry: Extract<Entry, { scope: Scope
   const foreignKeys: ForeignKeyInfo[] = [];
   for (const fk of cfg.foreignKeys) {
     const ref = fk.reference();
-    // Every foreign key in this schema is single-column.
+    // Reference rows are never inserted or deleted by restore.
+    if (ref.columns.length !== 1 && entry.mode === "reference") continue;
     if (ref.columns.length !== 1) throw new Error(`Backup: ${name} has a composite foreign key, which restore doesn't handle.`);
     const column = sqlName(ref.columns[0]!);
     foreignKeys.push({

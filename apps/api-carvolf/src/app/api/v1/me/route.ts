@@ -19,5 +19,7 @@ export const GET = apiRoute(async (_request, ctx) => {
     branches: ctx.branches,
     staff: ctx.staff,
     access: ctx.access,
+    products: ctx.products ?? [],
+    branchProducts: ctx.branchProducts ?? [],
   });
 });

@@ -436,6 +436,7 @@ export const consolePaths: Paths = {
             code: str,
             status: { type: "string", enum: GARAGE_STATUSES },
             requiresApproval: bool,
+            products: arrayOf({ type: "string", enum: ["garage", "inventory"] }),
             plan: {
               oneOf: [
                 obj({ id: uuid, name: strOrNull, cycle: { type: ["string", "null"], enum: [...CYCLES, null] }, status: { type: ["string", "null"], enum: [...SUBSCRIPTION_STATUSES, null] } }),

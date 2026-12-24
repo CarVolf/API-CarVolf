@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { drizzle } from "drizzle-orm/node-postgres";
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { Pool } from "pg";
 import * as schema from "@bms-carvolf/database/schema";
 
@@ -110,6 +110,25 @@ describe.skipIf(!url)("CarVolf-API: one deployment, two surfaces kept apart (int
     expect(rows.map((r) => r.app)).toEqual(["garage"]);
     const me = await send(routes.garageMe, { surface: "garage", path: "/api/v1/me", token: garageToken });
     expect(me.status, JSON.stringify(me.json)).toBe(200);
+  });
+
+  it("narrows session modules and rejects job reads/writes when Garage is off", async () => {
+    await db.update(schema.role).set({ permissions: { job_sheets: ["view", "create"] } }).where(eq(schema.role.garageId, garageId));
+    await db.insert(schema.garageModuleOverride).values({ garageId, moduleKey: "job_sheets", enabled: true });
+    const jobs = await import("@/app/api/v1/job-cards/route");
+    const enabled = await send(jobs.GET as Handler, { surface: "garage", path: "/api/v1/job-cards", token: garageToken });
+    expect(enabled.status).toBe(200);
+    await db.update(schema.garageProduct).set({ enabled: false }).where(and(eq(schema.garageProduct.garageId, garageId), eq(schema.garageProduct.productKey, "garage")));
+    try {
+      const me = await send(routes.garageMe, { surface: "garage", path: "/api/v1/me", token: garageToken });
+      expect(me.json.data?.products).toEqual(["inventory"]);
+      expect(me.json.data?.branchProducts).toEqual(["inventory"]);
+      expect((me.json.data?.access as { modules: string[] }).modules).not.toContain("job_sheets");
+      expect((await send(jobs.GET as Handler, { surface: "garage", path: "/api/v1/job-cards", token: garageToken })).status).toBe(403);
+      expect((await send(jobs.POST as Handler, { surface: "garage", path: "/api/v1/job-cards", token: garageToken, body: {} })).status).toBe(403);
+    } finally {
+      await db.update(schema.garageProduct).set({ enabled: true }).where(eq(schema.garageProduct.garageId, garageId));
+    }
   });
 
   it("never opens the console with a garage token", async () => {

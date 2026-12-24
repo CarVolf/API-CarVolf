@@ -366,6 +366,26 @@ Second pass, after the owner's decisions (3 Dec 2026):
 
 Tests: `security-branch-scope`, `platform-garages`, `ratings-owner-emails`, `security-mfa-garage`.
 
+### Product lines (Garage and Inventory)
+
+Each garage has product lines (`garage_product`), and a branch inherits them unless it has its own list
+(`branch_product`). They only narrow access: a module opens when the plan and overrides allow it, the
+active branch has one of the module's product lines (`MODULE_PRODUCTS` in `packages/config/src/products.ts`;
+shared modules need none) and the role has the right. Every garage starts with both.
+
+| Action | Who | Enforced by |
+|---|---|---|
+| Turn a product line on or off for a garage | Super Admin only, with a reason | `changeBusinessProduct`: `assertPlatform("features", { superAdmin: true })`; logged |
+| Choose a branch's product lines | Garage Admin with branches:settings; never in support mode; only lines the garage has | `changeBranchProducts`: `assertCan("branches", "settings")`, role check in `setBranchProducts`; logged |
+| Turn off a line that has records | Nobody | `assertUnused` |
+
+Database triggers (migration 0056) refuse job, part, supplier, purchase order and stock writes for a line
+that is off. No API endpoint changes product lines: the web apps do. `GET /api/v1/me` returns `products`,
+`branchProducts` and the narrowed `access.modules`; `GET /api/console/v1/garages/{id}` returns `products`.
+Details: `docs/architecture/product-lines.md`. Tests: `products.test.ts` in `packages/authorization/test`
+and `packages/config/test`, `single-deployment.test.ts` here, and `apps/garage/tests/integration/products.test.ts`
+in BMS-CarVolf.
+
 ### Mobile API sign-in (spike, 3 Dec 2026, not released)
 
 The garage app accepts the Better Auth session token as `Authorization: Bearer` for the planned

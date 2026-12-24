@@ -277,7 +277,7 @@
             "description": "The encrypted backup file.",
             "headers": {
               "content-disposition": {
-                "description": "`attachment; filename=\"carvolf-<garage code>-YYYY-MM-DD-HHmm.cvg\"`",
+                "description": "`attachment; filename=\"carvolf-<garage code>-YYYY-MM-DD-HHmmssSSS.cvg\"`",
                 "schema": {
                   "type": "string"
                 }
@@ -2951,6 +2951,7 @@
                         "code",
                         "status",
                         "requiresApproval",
+                        "products",
                         "plan",
                         "legalName",
                         "type",
@@ -2986,6 +2987,16 @@
                         },
                         "requiresApproval": {
                           "type": "boolean"
+                        },
+                        "products": {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "enum": [
+                              "garage",
+                              "inventory"
+                            ]
+                          }
                         },
                         "plan": {
                           "oneOf": [
@@ -12780,7 +12791,9 @@
                         "branch",
                         "branches",
                         "staff",
-                        "access"
+                        "access",
+                        "products",
+                        "branchProducts"
                       ],
                       "properties": {
                         "user": {
@@ -12976,6 +12989,26 @@
                               "type": "null"
                             }
                           ]
+                        },
+                        "products": {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "enum": [
+                              "garage",
+                              "inventory"
+                            ]
+                          }
+                        },
+                        "branchProducts": {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "enum": [
+                              "garage",
+                              "inventory"
+                            ]
+                          }
                         }
                       }
                     },

@@ -1,3 +1,5 @@
+import { readProducts } from "@bms-carvolf/core/server/auth/products";
+import { db } from "@bms-carvolf/core/server/db";
 import { consoleRoute } from "@bms-carvolf/core/server/api/console-handler";
 import { ApiError, ok } from "@bms-carvolf/core/server/api/handler";
 import { getGarageHeader, getGarageOverview } from "@bms-carvolf/core/features/platform/garages/queries";
@@ -13,6 +15,7 @@ export const GET = consoleRoute<{ id: string }>({ area: "garages" }, async (_req
   if (!header || !overview) throw new ApiError(404, "not_found", "That garage doesn't exist or has been archived.");
   const g = overview.garage;
   return ok({
+    products: (await readProducts(db, id)).products,
     id: header.id,
     name: header.name,
     code: header.code,

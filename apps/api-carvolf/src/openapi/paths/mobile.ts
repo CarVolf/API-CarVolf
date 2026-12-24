@@ -180,6 +180,8 @@ const meData = obj({
   branches: arr(obj({ id: uuid, name: str, code: str, isPrimary: bool })),
   staff: { anyOf: [obj({ id: uuid, name: str, roleKey: strOrNull, roleName: strOrNull }), nul] },
   access: { anyOf: [garageAccess, nul] },
+  products: arr({ type: "string", enum: ["garage", "inventory"] }),
+  branchProducts: arr({ type: "string", enum: ["garage", "inventory"] }),
 });
 
 const checkInVehicleOption = obj(
