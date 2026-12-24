@@ -268,7 +268,7 @@ export const servicePaths: Paths = {
       security: SECURITY.cookie,
       parameters: [pathId("id", "Backup id (UUID). Must be a ready backup of the signed-in garage.")],
       responses: {
-        "200": attachment("application/octet-stream", "The encrypted backup file.", "carvolf-<garage code>-YYYY-MM-DD-HHmm.cvg"),
+        "200": attachment("application/octet-stream", "The encrypted backup file.", "carvolf-<garage code>-YYYY-MM-DD-HHmmssSSS.cvg"),
         "307": proxyRedirect,
         "403": plainError("No usable garage session, missing settings:export, or CarVolf support mode.", "CarVolf support can't download a garage's backups."),
         "404": plainError("Malformed id (`Not found`), no ready backup with this id at this garage, or its file is no longer kept on CarVolf.", "That backup isn't kept on CarVolf any more."),

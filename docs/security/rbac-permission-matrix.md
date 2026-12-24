@@ -366,6 +366,26 @@ Second pass, after the owner's decisions (3 Dec 2026):
 
 Tests: `security-branch-scope`, `platform-garages`, `ratings-owner-emails`, `security-mfa-garage`.
 
+### Product lines (Garage and Inventory)
+
+Each garage has product lines (`garage_product`), and a branch inherits them unless it has its own list
+(`branch_product`). They only narrow access: a module opens when the plan and overrides allow it, the
+active branch has one of the module's product lines (`MODULE_PRODUCTS` in `packages/config/src/products.ts`;
+shared modules need none) and the role has the right. Every garage starts with both.
+
+| Action | Who | Enforced by |
+|---|---|---|
+| Turn a product line on or off for a garage | Super Admin only, with a reason | `changeBusinessProduct`: `assertPlatform("features", { superAdmin: true })`; logged |
+| Choose a branch's product lines | Garage Admin with branches:settings; never in support mode; only lines the garage has | `changeBranchProducts`: `assertCan("branches", "settings")`, role check in `setBranchProducts`; logged |
+| Turn off a line that has records | Nobody | `assertUnused` |
+
+Database triggers (migration 0056) refuse job, part, supplier, purchase order and stock writes for a line
+that is off. No API endpoint changes product lines: the web apps do. `GET /api/v1/me` returns `products`,
+`branchProducts` and the narrowed `access.modules`; `GET /api/console/v1/garages/{id}` returns `products`.
+Details: `docs/architecture/product-lines.md`. Tests: `products.test.ts` in `packages/authorization/test`
+and `packages/config/test`, `single-deployment.test.ts` here, and `apps/garage/tests/integration/products.test.ts`
+in BMS-CarVolf.
+
 ### Mobile API sign-in (spike, 3 Dec 2026, not released)
 
 The garage app accepts the Better Auth session token as `Authorization: Bearer` for the planned
@@ -518,8 +538,8 @@ right changes: a request runs the same DAL and `assertPlatform` checks as the co
 | `POST /garages/search`, `GET /garages/{id}` | `garages` | Read only. The list leaves out owner email; contact details only on the garage itself. Archived or unknown: 404 |
 | `POST /garages/{id}/approve` | `garages`, then the action's own `assertPlatform("garages")` | `approveGarage`: pending → trial or active, admins emailed. Audited (`activity_log` and `console_api_write`) |
 | `POST /garages/{id}/status` | `garages`, then the action's own check | `setGarageStatus`: activate, deactivate or suspend; a reason is required to block, as on the web |
-| `POST /approvals/search` | `approvals` | Read only: the queue as on `/admin/approvals`. The supporting file is named, never served |
-| `POST /approvals/{id}/approve`, `POST /approvals/{id}/reject` | `approvals`, then the action's own check | `approveChangeRequestAction` / `rejectChangeRequestAction`. A stale request is refused until `acknowledgeStale`; reject needs a note. Attaching a supporting file stays on the web |
+| `POST /approvals/search` | `approvals` | Read only: the queue as on `/admin/approvals`, with a plan request's payment (amount, plan, reference and whether it is confirmed) and its warnings, as every console admin with this area sees them on the web. The supporting file is named, never served |
+| `POST /approvals/{id}/approve`, `POST /approvals/{id}/reject` | `approvals`, then the action's own check | `approveChangeRequestAction` / `rejectChangeRequestAction`. A stale request is refused until `acknowledgeStale`; reject needs a note. A plan request with a confirmed payment for the same plan and cycle (`planRequestPaid`) starts its paid period even during a trial. Attaching a supporting file stays on the web |
 | `POST /features/garages/{id}`, `POST /features` | `features`, then the action's own check | `applyModuleStateAction`: turn modules on or off, or back to the plan, for one garage or (`allGarages: true` required) every garage. On and off need a reason, saved in each garage's activity log; always-on modules are refused |
 | `GET /plans`, `POST /plans/subscriptions/search` | `plans` | Read only. Plans, add-ons, totals and every subscription; no Super Admin needed to read, as on the web. Each plan carries its display order, add-on ids and whether garages used it, for the edit form |
 | `POST /plans`, `PUT /plans/{id}`, `DELETE /plans/{id}` | Super Admin, then the action's own `assertPlatform("plans", { superAdmin: true })` | `savePlanAction` / `deletePlanAction`, with the web's own schema. A used plan's code is locked; a plan garages are on is refused (409), one they used before is archived. Audited (`activity_log` and `console_api_write`) |

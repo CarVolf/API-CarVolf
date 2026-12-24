@@ -277,7 +277,7 @@
             "description": "The encrypted backup file.",
             "headers": {
               "content-disposition": {
-                "description": "`attachment; filename=\"carvolf-<garage code>-YYYY-MM-DD-HHmm.cvg\"`",
+                "description": "`attachment; filename=\"carvolf-<garage code>-YYYY-MM-DD-HHmmssSSS.cvg\"`",
                 "schema": {
                   "type": "string"
                 }
@@ -1146,7 +1146,7 @@
           "Console · Approvals"
         ],
         "summary": "Approve a change request",
-        "description": "Approve a garage's change request and apply it, through the web's own action (which checks the approvals area again). A request whose current value changed since it was filed is refused with 422 fieldErrors.stale until acknowledgeStale is sent, as on the web. The supporting file stays on the web. Requires the `approvals` console area.",
+        "description": "Approve a garage's change request and apply it, through the web's own action (which checks the approvals area again). A request whose current value changed since it was filed is refused with 422 fieldErrors.stale until acknowledgeStale is sent, as on the web. A plan request whose payment CarVolf has confirmed for the same plan and cycle starts its full paid period now; without one, a running trial keeps its end date. The supporting file stays on the web. Requires the `approvals` console area.",
         "operationId": "consoleApproveChangeRequest",
         "security": [
           {
@@ -1428,7 +1428,8 @@
                               "stale",
                               "targetMissing",
                               "invalid",
-                              "warnings"
+                              "warnings",
+                              "payment"
                             ],
                             "properties": {
                               "id": {
@@ -1591,7 +1592,15 @@
                                 "type": "array",
                                 "items": {
                                   "type": "string"
-                                }
+                                },
+                                "description": "What to check before approving, e.g. a payment that isn't confirmed yet or was for another plan or billing cycle."
+                              },
+                              "payment": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "description": "Plan requests: what the garage paid CarVolf for this request, its reference and whether it is confirmed, or that no payment was received. Null for other requests."
                               }
                             }
                           }
@@ -2951,6 +2960,7 @@
                         "code",
                         "status",
                         "requiresApproval",
+                        "products",
                         "plan",
                         "legalName",
                         "type",
@@ -2986,6 +2996,16 @@
                         },
                         "requiresApproval": {
                           "type": "boolean"
+                        },
+                        "products": {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "enum": [
+                              "garage",
+                              "inventory"
+                            ]
+                          }
                         },
                         "plan": {
                           "oneOf": [
@@ -12780,7 +12800,9 @@
                         "branch",
                         "branches",
                         "staff",
-                        "access"
+                        "access",
+                        "products",
+                        "branchProducts"
                       ],
                       "properties": {
                         "user": {
@@ -12976,6 +12998,26 @@
                               "type": "null"
                             }
                           ]
+                        },
+                        "products": {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "enum": [
+                              "garage",
+                              "inventory"
+                            ]
+                          }
+                        },
+                        "branchProducts": {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "enum": [
+                              "garage",
+                              "inventory"
+                            ]
+                          }
                         }
                       }
                     },

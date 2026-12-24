@@ -436,6 +436,7 @@ export const consolePaths: Paths = {
             code: str,
             status: { type: "string", enum: GARAGE_STATUSES },
             requiresApproval: bool,
+            products: arrayOf({ type: "string", enum: ["garage", "inventory"] }),
             plan: {
               oneOf: [
                 obj({ id: uuid, name: strOrNull, cycle: { type: ["string", "null"], enum: [...CYCLES, null] }, status: { type: ["string", "null"], enum: [...SUBSCRIPTION_STATUSES, null] } }),
@@ -538,7 +539,8 @@ export const consolePaths: Paths = {
                 stale: { type: "boolean", description: "The current value changed since the request was filed." },
                 targetMissing: bool,
                 invalid: { ...strOrNull, description: "Why the requested value can't be applied, if it can't." },
-                warnings: arrayOf(str),
+                warnings: { ...arrayOf(str), description: "What to check before approving, e.g. a payment that isn't confirmed yet or was for another plan or billing cycle." },
+                payment: { ...strOrNull, description: "Plan requests: what the garage paid CarVolf for this request, its reference and whether it is confirmed, or that no payment was received. Null for other requests." },
               }),
             ),
             ...pageFields,
@@ -553,7 +555,7 @@ export const consolePaths: Paths = {
     post: {
       tags: [TAG.approvals],
       summary: "Approve a change request",
-      description: `Approve a garage's change request and apply it, through the web's own action (which checks the approvals area again). A request whose current value changed since it was filed is refused with 422 fieldErrors.stale until acknowledgeStale is sent, as on the web. The supporting file stays on the web. ${area("approvals")}`,
+      description: `Approve a garage's change request and apply it, through the web's own action (which checks the approvals area again). A request whose current value changed since it was filed is refused with 422 fieldErrors.stale until acknowledgeStale is sent, as on the web. A plan request whose payment CarVolf has confirmed for the same plan and cycle starts its full paid period now; without one, a running trial keeps its end date. The supporting file stays on the web. ${area("approvals")}`,
       operationId: "consoleApproveChangeRequest",
       security: SECURITY.console,
       parameters: [pathId("id", "Change request id (UUID).")],

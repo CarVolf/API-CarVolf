@@ -7,8 +7,8 @@ import { surfaceRoute } from "@bms-carvolf/core/server/surface";
 
 /**
  * GET /api/health: liveness plus a database round trip, for uptime checks and load balancers.
- * The round trip is the auth schema probe (@bms-carvolf/database/health): it selects every column
- * this build declares on the sign-in tables, so code running ahead of its migrations reports
+ * The round trip is the required schema probe (@bms-carvolf/database/health): it selects every column
+ * this build declares on sign-in and product access tables, so code running ahead of its migrations reports
  * schema "mismatch" and 503 instead of a green check over a site that 500s for everyone signed in.
  * Public (excluded from the auth proxy) and never cached. Returns no configuration, hostnames
  * or error details; failures go to the server log.
@@ -29,7 +29,7 @@ async function checkDb(): Promise<{ db: "ok" | "down"; schema: SchemaProbe | "un
         timer = setTimeout(() => reject(new Error(`timed out after ${DB_TIMEOUT_MS} ms`)), DB_TIMEOUT_MS);
       }),
     ]);
-    if (schema === "mismatch") log.error("health.schema_mismatch", { detail: "an auth table lacks a column this build declares; migrations are behind" });
+    if (schema === "mismatch") log.error("health.schema_mismatch", { detail: "a required table lacks a column this build declares; migrations are behind" });
     return { db: "ok", schema };
   } catch (err) {
     log.error("health.db_down", { error: err instanceof Error ? err.message : String(err) });

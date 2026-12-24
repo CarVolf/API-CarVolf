@@ -452,6 +452,77 @@ describe.skipIf(!url)("console app API: two-step sign-in and first reads (integr
     expect((await statusOf()).status).not.toBe("suspended");
   });
 
+  it("plan requests show their payment, and approving starts the paid period on trial only when one for exactly that plan is confirmed", async () => {
+    const approve = (await import("@/app/api/console/v1/approvals/[id]/approve/route")).POST as Handler;
+    const search = (await import("@/app/api/console/v1/approvals/search/route")).POST as Handler;
+    const NONE = "No payment received for this request.";
+    const UNCONFIRMED = "The payment isn't confirmed yet.";
+    const DIFFERENT = "The garage paid for a different plan or billing cycle";
+    const challenge = await challengeOf();
+    const token = (await send(routes.totp, { path: "/auth/two-factor/totp", body: { challenge, code: totp(secret) } })).json.data!.token as string;
+    const [current, wanted] = await db
+      .insert(schema.plan)
+      .values([
+        { code: `capi_a_${stamp}`, name: `Professional ${stamp}`, priceMonthly: 2_999_00, priceYearly: 2_490_00 },
+        { code: `capi_b_${stamp}`, name: `Business ${stamp}`, priceMonthly: 5_999_00, priceYearly: 4_990_00 },
+      ])
+      .returning();
+    const [other] = await db.insert(schema.garage).values({ code: `CAPO${stamp}`, name: `Other Garage ${stamp}`, status: "active" }).returning();
+    const trialEnds = new Date(Date.now() + 5 * 864e5);
+    const paid = { garageId, planId: wanted!.id, cycle: "monthly", status: "confirmed" as const, sameRequest: true };
+    try {
+      for (const [i, c] of [
+        { name: "confirmed", payment: paid, expected: "active", shows: "confirmed. Reference", warns: [] },
+        { name: "not confirmed yet", payment: { ...paid, status: "submitted" as const }, expected: "trialing", shows: "sent, not confirmed yet. Reference", warns: [UNCONFIRMED] },
+        { name: "another plan", payment: { ...paid, planId: current!.id }, expected: "trialing", shows: "confirmed. Reference", warns: [DIFFERENT] },
+        { name: "another cycle", payment: { ...paid, cycle: "yearly" }, expected: "trialing", shows: "(yearly) confirmed. Reference", warns: [DIFFERENT] },
+        { name: "another request", payment: { ...paid, sameRequest: false }, expected: "trialing", shows: NONE, warns: [] },
+        { name: "another garage", payment: { ...paid, garageId: other!.id }, expected: "trialing", shows: NONE, warns: [] },
+        { name: "no payment", payment: null, expected: "trialing", shows: NONE, warns: [] },
+      ].entries()) {
+        await db.delete(schema.garageSubscription).where(eq(schema.garageSubscription.garageId, garageId));
+        await db.insert(schema.garageSubscription).values({ garageId, planId: current!.id, cycle: "yearly", status: "trialing", trialEndsAt: trialEnds, currentPeriodStart: new Date(), currentPeriodEnd: trialEnds });
+        const [request] = await db
+          .insert(schema.garageChangeRequest)
+          .values({ garageId, entityType: "subscription", entityId: garageId, field: "plan", currentValue: { planId: current!.id, cycle: "yearly" }, requestedValue: { planId: wanted!.id, planName: wanted!.name, cycle: "monthly" }, requestedBy: userId })
+          .returning();
+        if (c.payment) {
+          const { sameRequest, status, garageId: payer, ...bought } = c.payment;
+          await db.insert(schema.platformPayment).values({
+            code: `CAPI${stamp}${i}`, token: `capi-${stamp}-${i}`, purpose: "plan", payerType: "garage", garageId: payer, payerName: "Garage", description: "Plan", amount: 5_999_00,
+            status, method: "upi", reference: `${stamp}000${i}`, details: { ...bought, planName: bought.planId === wanted!.id ? wanted!.name : current!.name, requestId: sameRequest ? request!.id : crypto.randomUUID() },
+          });
+        }
+        const listed = await send(search, { path: "/approvals/search", token, body: { limit: 50 } });
+        expect(listed.status, JSON.stringify(listed.json)).toBe(200);
+        const card = (listed.json.data!.items as { id: string; payment: string | null; warnings: string[] }[]).find((r) => r.id === request!.id)!;
+        expect(card.payment, c.name).toContain(c.shows);
+        if (c.shows !== NONE) expect(card.payment, c.name).toContain("₹5,999");
+        expect(card.warnings, c.name).toEqual(c.warns.map((w) => expect.stringContaining(w)));
+
+        const approveIt = () => send(approve, { path: `/approvals/${request!.id}/approve`, token, params: { id: request!.id }, body: {} });
+        const res = await approveIt();
+        expect(res.status, `${c.name}: ${JSON.stringify(res.json)}`).toBe(200);
+        const live = (await db.select().from(schema.garageSubscription).where(eq(schema.garageSubscription.garageId, garageId))).filter((r) => r.status !== "expired");
+        expect(live, c.name).toHaveLength(1);
+        expect(live[0], c.name).toMatchObject({ planId: wanted!.id, cycle: "monthly", status: c.expected });
+        const days = (live[0]!.currentPeriodEnd.getTime() - Date.now()) / 864e5;
+        if (c.expected === "active") expect(days, c.name).toBeGreaterThan(27);
+        else expect(days, c.name).toBeLessThan(6);
+
+        // Approving again is refused and leaves the period as it was.
+        expect((await approveIt()).status, c.name).toBe(409);
+        const after = (await db.select().from(schema.garageSubscription).where(eq(schema.garageSubscription.garageId, garageId))).filter((r) => r.status !== "expired");
+        expect(after, c.name).toEqual(live);
+      }
+    } finally {
+      await db.delete(schema.platformPayment).where(like(schema.platformPayment.code, `CAPI${stamp}%`));
+      await db.delete(schema.garageSubscription).where(eq(schema.garageSubscription.garageId, garageId));
+      await db.delete(schema.garage).where(eq(schema.garage.id, other!.id));
+      for (const p of [current!, wanted!]) await db.delete(schema.plan).where(eq(schema.plan.id, p.id));
+    }
+  });
+
   it("adds, edits and deletes states and cities through the web's actions; deletes are Super Admin only", async () => {
     const states = (await import("@/app/api/console/v1/master/locations/states/route")) as unknown as Record<string, Handler>;
     const state = (await import("@/app/api/console/v1/master/locations/states/[id]/route")) as unknown as Record<string, Handler>;
