@@ -48,6 +48,9 @@
       "name": "Mobile · Payments"
     },
     {
+      "name": "Mobile · Services"
+    },
+    {
       "name": "Mobile · Vehicles"
     },
     {
@@ -14853,6 +14856,105 @@
         }
       }
     },
+    "/api/v1/options/service": {
+      "get": {
+        "tags": [
+          "Mobile · Options"
+        ],
+        "security": [
+          {
+            "garageBearer": []
+          }
+        ],
+        "summary": "Add and Edit Service options",
+        "description": "The garage's active parts, by name, and the GST rates a service may have (basis points). Needs settings/settings (Garage Admin by default) while Services is on for the garage; 403 otherwise, CarVolf support mode included.",
+        "operationId": "mobileGetServiceOptions",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "required": [
+                        "parts",
+                        "gstRates"
+                      ],
+                      "properties": {
+                        "parts": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "required": [
+                              "id",
+                              "name",
+                              "partNumber",
+                              "category",
+                              "unit"
+                            ],
+                            "properties": {
+                              "id": {
+                                "$ref": "#/components/schemas/Uuid"
+                              },
+                              "name": {
+                                "type": "string"
+                              },
+                              "partNumber": {
+                                "type": "string"
+                              },
+                              "category": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "unit": {
+                                "type": "string"
+                              }
+                            }
+                          }
+                        },
+                        "gstRates": {
+                          "type": "array",
+                          "items": {
+                            "type": "integer"
+                          }
+                        }
+                      }
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "A confirmation to show, when the action has one."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "500": {
+            "$ref": "#/components/responses/Internal"
+          }
+        }
+      }
+    },
     "/api/v1/overview": {
       "get": {
         "tags": [
@@ -16403,6 +16505,815 @@
           },
           "404": {
             "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "500": {
+            "$ref": "#/components/responses/Internal"
+          }
+        }
+      }
+    },
+    "/api/v1/services": {
+      "get": {
+        "tags": [
+          "Mobile · Services"
+        ],
+        "security": [
+          {
+            "garageBearer": []
+          }
+        ],
+        "summary": "Garage services",
+        "description": "The garage's own services, on and off, by category then name (no category last), each with the parts it brings onto a job card. CarVolf's old copies and deleted services never appear. Needs settings/view while Services (`job_services` in `GET /me` access.modules) is on for the garage; 403 otherwise. `canEdit` says whether this person may change them.",
+        "operationId": "mobileListServices",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "required": [
+                        "canEdit",
+                        "services"
+                      ],
+                      "properties": {
+                        "canEdit": {
+                          "type": "boolean"
+                        },
+                        "services": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "required": [
+                              "id",
+                              "name",
+                              "category",
+                              "sacCode",
+                              "price",
+                              "minutes",
+                              "taxRate",
+                              "isActive",
+                              "parts"
+                            ],
+                            "properties": {
+                              "id": {
+                                "$ref": "#/components/schemas/Uuid"
+                              },
+                              "name": {
+                                "type": "string"
+                              },
+                              "category": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "description": "null: shown under Other Services."
+                              },
+                              "sacCode": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "price": {
+                                "$ref": "#/components/schemas/Paise",
+                                "description": "Before GST, in paise."
+                              },
+                              "minutes": {
+                                "type": "integer"
+                              },
+                              "taxRate": {
+                                "type": "integer",
+                                "description": "GST rate in basis points (1800 = 18%)."
+                              },
+                              "isActive": {
+                                "type": "boolean",
+                                "description": "false: kept here, in no picker."
+                              },
+                              "parts": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "required": [
+                                    "partId",
+                                    "quantity"
+                                  ],
+                                  "properties": {
+                                    "partId": {
+                                      "$ref": "#/components/schemas/Uuid"
+                                    },
+                                    "quantity": {
+                                      "type": "string",
+                                      "description": "Decimal quantity as a string, up to 3 decimals, e.g. \"4.000\"."
+                                    }
+                                  }
+                                },
+                                "description": "Added with the service on a job card. Parts no longer in the inventory are left out."
+                              }
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "A confirmation to show, when the action has one."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "500": {
+            "$ref": "#/components/responses/Internal"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Mobile · Services"
+        ],
+        "security": [
+          {
+            "garageBearer": []
+          }
+        ],
+        "summary": "Add service",
+        "description": "Add Service. Needs settings/settings (Garage Admin by default) while Services is on for the garage; 403 otherwise, CarVolf support mode included. The name must be new to the garage (422 on `name`). A category that differs from one in use only by capitals is that category.",
+        "operationId": "mobileCreateService",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "name",
+                  "price",
+                  "minutes",
+                  "taxRate"
+                ],
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  },
+                  "category": {
+                    "type": "string",
+                    "maxLength": 60,
+                    "description": "One in use or a new one; \"\" for none."
+                  },
+                  "sacCode": {
+                    "type": "string",
+                    "pattern": "^(\\d{4,8})?$",
+                    "description": "4 to 8 digits, or \"\" for none."
+                  },
+                  "price": {
+                    "$ref": "#/components/schemas/Rupees",
+                    "description": "Before GST, in rupees: \"1499\" or \"1499.50\"."
+                  },
+                  "minutes": {
+                    "type": "string",
+                    "description": "In `timeUnit`: \"45\" minutes, or \"1.5\" hours. 5 minutes to 240 hours."
+                  },
+                  "timeUnit": {
+                    "type": "string",
+                    "enum": [
+                      "min",
+                      "hr"
+                    ],
+                    "default": "min"
+                  },
+                  "taxRate": {
+                    "type": "string",
+                    "enum": [
+                      "0",
+                      "500",
+                      "1200",
+                      "1800",
+                      "2800"
+                    ],
+                    "description": "GST rate in basis points as a string."
+                  },
+                  "isActive": {
+                    "type": "boolean",
+                    "default": true
+                  },
+                  "parts": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "required": [
+                        "partId",
+                        "quantity"
+                      ],
+                      "properties": {
+                        "partId": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "quantity": {
+                          "type": "string",
+                          "description": "Above 0, up to 3 decimals: \"3.5\"."
+                        }
+                      }
+                    },
+                    "maxItems": 30,
+                    "description": "Active parts of this garage, each once."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Service added.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "required": [
+                        "id"
+                      ],
+                      "properties": {
+                        "id": {
+                          "$ref": "#/components/schemas/Uuid"
+                        }
+                      }
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "A confirmation to show, when the action has one."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/InvalidRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Rejected"
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationFailed"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "500": {
+            "$ref": "#/components/responses/Internal"
+          }
+        }
+      }
+    },
+    "/api/v1/services/{id}": {
+      "put": {
+        "tags": [
+          "Mobile · Services"
+        ],
+        "security": [
+          {
+            "garageBearer": []
+          }
+        ],
+        "summary": "Edit service",
+        "description": "Edit Service: send the whole form (a missing field is a 400), except `parts`, which stay as they are when left out; `[]` removes them all. Job cards, estimates and invoices already made keep their own lines. Needs settings/settings (Garage Admin by default) while Services is on for the garage; 403 otherwise, CarVolf support mode included.",
+        "operationId": "mobileUpdateService",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Service id (UUID).",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "name",
+                  "category",
+                  "sacCode",
+                  "price",
+                  "minutes",
+                  "timeUnit",
+                  "taxRate",
+                  "isActive"
+                ],
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  },
+                  "category": {
+                    "type": "string",
+                    "maxLength": 60,
+                    "description": "One in use or a new one; \"\" for none."
+                  },
+                  "sacCode": {
+                    "type": "string",
+                    "pattern": "^(\\d{4,8})?$",
+                    "description": "4 to 8 digits, or \"\" for none."
+                  },
+                  "price": {
+                    "$ref": "#/components/schemas/Rupees",
+                    "description": "Before GST, in rupees: \"1499\" or \"1499.50\"."
+                  },
+                  "minutes": {
+                    "type": "string",
+                    "description": "In `timeUnit`: \"45\" minutes, or \"1.5\" hours. 5 minutes to 240 hours."
+                  },
+                  "timeUnit": {
+                    "type": "string",
+                    "enum": [
+                      "min",
+                      "hr"
+                    ],
+                    "default": "min"
+                  },
+                  "taxRate": {
+                    "type": "string",
+                    "enum": [
+                      "0",
+                      "500",
+                      "1200",
+                      "1800",
+                      "2800"
+                    ],
+                    "description": "GST rate in basis points as a string."
+                  },
+                  "isActive": {
+                    "type": "boolean",
+                    "default": true
+                  },
+                  "parts": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "required": [
+                        "partId",
+                        "quantity"
+                      ],
+                      "properties": {
+                        "partId": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "quantity": {
+                          "type": "string",
+                          "description": "Above 0, up to 3 decimals: \"3.5\"."
+                        }
+                      }
+                    },
+                    "maxItems": 30,
+                    "description": "Active parts of this garage, each once."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Service saved.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "required": [
+                        "id"
+                      ],
+                      "properties": {
+                        "id": {
+                          "$ref": "#/components/schemas/Uuid"
+                        }
+                      }
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "A confirmation to show, when the action has one."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/InvalidRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Rejected"
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationFailed"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "500": {
+            "$ref": "#/components/responses/Internal"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Mobile · Services"
+        ],
+        "security": [
+          {
+            "garageBearer": []
+          }
+        ],
+        "summary": "Delete service",
+        "description": "Deletes a service. One that a job card, estimate or invoice uses is archived instead: gone from every list and picker, kept for those documents. Show `message`; it says which. Needs settings/settings (Garage Admin by default) while Services is on for the garage; 403 otherwise, CarVolf support mode included.",
+        "operationId": "mobileDeleteService",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Service id (UUID).",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Service deleted or archived.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "required": [
+                        "archived"
+                      ],
+                      "properties": {
+                        "archived": {
+                          "type": "boolean"
+                        }
+                      }
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "A confirmation to show, when the action has one."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/InvalidRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Rejected"
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationFailed"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "500": {
+            "$ref": "#/components/responses/Internal"
+          }
+        }
+      }
+    },
+    "/api/v1/services/{id}/status": {
+      "post": {
+        "tags": [
+          "Mobile · Services"
+        ],
+        "security": [
+          {
+            "garageBearer": []
+          }
+        ],
+        "summary": "Turn a service on or off",
+        "description": "Off keeps the service in this list and out of every picker. Needs settings/settings (Garage Admin by default) while Services is on for the garage; 403 otherwise, CarVolf support mode included.",
+        "operationId": "mobileSetServiceStatus",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Service id (UUID).",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "active"
+                ],
+                "properties": {
+                  "active": {
+                    "type": "boolean"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Service turned on or off.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "null"
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "A confirmation to show, when the action has one."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/InvalidRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Rejected"
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationFailed"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "500": {
+            "$ref": "#/components/responses/Internal"
+          }
+        }
+      }
+    },
+    "/api/v1/services/categories/delete": {
+      "post": {
+        "tags": [
+          "Mobile · Services"
+        ],
+        "security": [
+          {
+            "garageBearer": []
+          }
+        ],
+        "summary": "Delete a service category",
+        "description": "Deletes the category. Its services stay, without a category (shown as Other Services). Needs settings/settings (Garage Admin by default) while Services is on for the garage; 403 otherwise, CarVolf support mode included.",
+        "operationId": "mobileDeleteServiceCategory",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "name"
+                ],
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Category deleted.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "null"
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "A confirmation to show, when the action has one."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/InvalidRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Rejected"
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationFailed"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "500": {
+            "$ref": "#/components/responses/Internal"
+          }
+        }
+      }
+    },
+    "/api/v1/services/categories/rename": {
+      "post": {
+        "tags": [
+          "Mobile · Services"
+        ],
+        "security": [
+          {
+            "garageBearer": []
+          }
+        ],
+        "summary": "Rename a service category",
+        "description": "Renames the category on every service in it. Another category's name is a 422 on `to`. Needs settings/settings (Garage Admin by default) while Services is on for the garage; 403 otherwise, CarVolf support mode included.",
+        "operationId": "mobileRenameServiceCategory",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "from",
+                  "to"
+                ],
+                "properties": {
+                  "from": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  },
+                  "to": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 60
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Category renamed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "null"
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "A confirmation to show, when the action has one."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/InvalidRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Rejected"
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationFailed"
           },
           "429": {
             "$ref": "#/components/responses/RateLimited"
