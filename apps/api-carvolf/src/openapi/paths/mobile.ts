@@ -79,6 +79,7 @@ const vehicleRow = obj({
   status: vehicleStatus,
   owner: obj({ id: uuid, name: str, phone: str }),
   lastService: { ...dateTimeOrNull, description: "When its last visit (not cancelled) checked in." },
+  odometerKm: { ...intOrNull, description: "The last odometer reading, in km." },
 });
 const vehiclePage = obj({ rows: arr(vehicleRow), total: int, ...pagination });
 const vehicleDetail = obj({

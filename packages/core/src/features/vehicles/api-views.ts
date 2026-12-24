@@ -35,6 +35,7 @@ function listItem(r: VehicleRow) {
     status: r.status,
     owner: { id: r.ownerId, name: r.ownerName, phone: r.ownerPhone },
     lastService: r.lastService,
+    odometerKm: r.odometerKm,
   };
 }
 

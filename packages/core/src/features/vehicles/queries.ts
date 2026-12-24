@@ -31,6 +31,7 @@ export type VehicleRow = {
   ownerName: string;
   ownerPhone: string;
   lastService: string | null;
+  odometerKm: number | null;
   status: VehicleDisplayStatus;
 };
 
@@ -114,6 +115,7 @@ export async function listVehicles(params: ListParams, filters: VehicleListFilte
       ownerName: customer.name,
       ownerPhone: customer.phone,
       lastService: lastServiceOf,
+      odometerKm: vehicle.odometerKm,
       openJobs: openJobsOf,
     })
     .from(vehicle)

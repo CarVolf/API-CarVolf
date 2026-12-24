@@ -63,6 +63,7 @@ const row = {
   ownerName: "Priya Kulkarni",
   ownerPhone: "+919822012345",
   lastService: "2026-11-02T04:30:00.000Z",
+  odometerKm: 45210,
   status: "in_workshop",
 };
 
@@ -95,6 +96,7 @@ describe("GET /api/v1/vehicles", () => {
           status: "in_workshop",
           owner: { id: OWNER_ID, name: "Priya Kulkarni", phone: "+919822012345" },
           lastService: "2026-11-02T04:30:00.000Z",
+          odometerKm: 45210,
         },
       ],
       total: 1,
