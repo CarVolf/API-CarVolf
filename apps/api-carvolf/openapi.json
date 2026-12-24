@@ -1428,7 +1428,8 @@
                               "stale",
                               "targetMissing",
                               "invalid",
-                              "warnings"
+                              "warnings",
+                              "payment"
                             ],
                             "properties": {
                               "id": {
@@ -1591,7 +1592,15 @@
                                 "type": "array",
                                 "items": {
                                   "type": "string"
-                                }
+                                },
+                                "description": "What to check before approving, e.g. a payment that isn't confirmed yet or was for another plan or billing cycle."
+                              },
+                              "payment": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "description": "Plan requests: what the garage paid CarVolf for this request, its reference and whether it is confirmed, or that no payment was received. Null for other requests."
                               }
                             }
                           }
