@@ -78,6 +78,8 @@ const signedInProps: Record<string, Schema> = {
 };
 const SignedIn = obj(signedInProps, ["token", "expiresAt", "absoluteExpiresAt", "user"]);
 
+const fingerprintKey: Schema = { type: "string", minLength: 1, maxLength: 256, pattern: "^[A-Za-z0-9+/]+={0,2}$", description: "The phone's P-256 public key, base64 SPKI." };
+
 /** MasterRow in packages/core/src/server/api/console-master.ts: one list row the app shows. */
 const masterRow = (values?: Schema): Schema =>
   obj(
@@ -287,6 +289,64 @@ export const consolePaths: Paths = {
         "403": errorEnvelope("`forbidden`: the account is no longer an active console admin."),
         "422": validationFailed,
         "429": errorEnvelope("`mfa_locked`: too many wrong codes, the code check is locked for 15 minutes; or `rate_limited` (per IP). See Retry-After."),
+      },
+    },
+  },
+  "/api/console/v1/auth/fingerprint": {
+    post: {
+      tags: [TAG.auth],
+      summary: "Turn on fingerprint sign-in on this phone",
+      description:
+        "Enrols the phone's public key for the signed-in admin, within 15 minutes of signing in. The private half stays in the phone's secure hardware and signs only after the person's fingerprint. Lasts 30 days, renewed at each fingerprint sign-in; a password change, a two-step reset or disabling the admin ends it. Audited as mfa_device_trusted (method: fingerprint).",
+      operationId: "consoleEnrolFingerprint",
+      security: SECURITY.console,
+      requestBody: jsonBody(obj({ publicKey: fingerprintKey })),
+      responses: { "200": envelope(obj({ trustedUntil: dateTime }), "Fingerprint sign-in is on."), ...authErrors, "403": errorEnvelope("`recent_sign_in_required`: signed in more than 15 minutes ago (the session stays; enrol after the next sign-in); or `forbidden`, `mfa_setup_required`, `password_change_required`."), "422": errorEnvelope("`validation_failed`: not a P-256 public key.") },
+    },
+  },
+  "/api/console/v1/auth/fingerprint/forget": {
+    post: {
+      tags: [TAG.auth],
+      summary: "Turn off fingerprint sign-in on this phone",
+      description: "Forgets the phone's key. The session stays. Fine to repeat.",
+      operationId: "consoleForgetFingerprint",
+      security: SECURITY.console,
+      requestBody: jsonBody(obj({ publicKey: fingerprintKey })),
+      responses: { "200": envelope({ type: "null" }, "Off."), ...authErrors, "422": errorEnvelope("`validation_failed`: malformed key.") },
+    },
+  },
+  "/api/console/v1/auth/fingerprint/challenge": {
+    post: {
+      tags: [TAG.auth],
+      summary: "Sign in with fingerprint (challenge)",
+      description: "What the phone must sign, for an enrolled key. Lasts 2 minutes and works once. Per-IP limit shared with the sign-in step (20 a minute).",
+      operationId: "consoleFingerprintChallenge",
+      security: SECURITY.none,
+      requestBody: jsonBody(obj({ publicKey: fingerprintKey })),
+      responses: {
+        "200": envelope(obj({ challenge: str, challengeExpiresAt: dateTime }), "The challenge."),
+        ...publicErrors,
+        "401": errorEnvelope("`fingerprint_refused`: the key isn't enrolled any more. Forget it and ask for the password."),
+        "422": errorEnvelope("`validation_failed`: malformed key."),
+        "429": errorEnvelope("`rate_limited` (per IP). See Retry-After."),
+      },
+    },
+  },
+  "/api/console/v1/auth/fingerprint/sign-in": {
+    post: {
+      tags: [TAG.auth],
+      summary: "Sign in with fingerprint (signature)",
+      description: "The signed challenge for a new session, with no password or code. The signature is ECDSA P-256 with SHA-256 (DER, base64) over the UTF-8 text `carvolf-console-fingerprint-v1:<challenge>`. The challenge is used up whatever the outcome.",
+      operationId: "consoleFingerprintSignIn",
+      security: SECURITY.none,
+      requestBody: jsonBody(obj({ publicKey: fingerprintKey, challenge: { type: "string", minLength: 1, maxLength: 64, pattern: "^[A-Za-z0-9_-]+$" }, signature: { type: "string", minLength: 1, maxLength: 128, pattern: "^[A-Za-z0-9+/]+={0,2}$" } })),
+      responses: {
+        "200": envelope(obj({ token: signedInProps.token!, expiresAt: signedInProps.expiresAt!, absoluteExpiresAt: signedInProps.absoluteExpiresAt!, user: SignedInUser }), "Signed in."),
+        ...publicErrors,
+        "401": errorEnvelope("`fingerprint_refused`: wrong signature, spent or expired challenge, or the key isn't enrolled any more."),
+        "403": errorEnvelope("`forbidden`: the account is no longer an active console admin."),
+        "422": errorEnvelope("`validation_failed`: malformed input."),
+        "429": errorEnvelope("`rate_limited` (per IP). See Retry-After."),
       },
     },
   },

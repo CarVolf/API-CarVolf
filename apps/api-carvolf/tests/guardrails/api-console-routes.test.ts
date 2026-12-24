@@ -16,9 +16,9 @@ import { ROOT, sourceFiles } from "./files";
 const V1 = path.join(ROOT, "src", "app", "api", "console", "v1");
 const METHODS = ["GET", "POST", "PUT", "PATCH", "DELETE"];
 /** Routes with no session yet. */
-const PUBLIC_ROUTES = new Set(["auth/sign-in", "auth/two-factor/totp", "auth/two-factor/backup-code"].map((r) => path.join(V1, r, "route.ts")));
+const PUBLIC_ROUTES = new Set(["auth/sign-in", "auth/two-factor/totp", "auth/two-factor/backup-code", "auth/fingerprint/challenge", "auth/fingerprint/sign-in"].map((r) => path.join(V1, r, "route.ts")));
 /** Routes any console admin may call (area: null). Anything else must name an area. */
-const ANY_ADMIN_ROUTES = new Set(["me", "overview", "auth/sign-out"].map((r) => path.join(V1, r, "route.ts")));
+const ANY_ADMIN_ROUTES = new Set(["me", "overview", "auth/sign-out", "auth/fingerprint", "auth/fingerprint/forget"].map((r) => path.join(V1, r, "route.ts")));
 /** Route factories that return publicConsoleRoute(...) themselves; each is checked below. */
 const FACTORIES: Record<string, string> = { codeRoute: path.join(V1, "auth", "two-factor", "code-route.ts") };
 

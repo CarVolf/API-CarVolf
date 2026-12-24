@@ -23,6 +23,8 @@ export const API_ERROR_CODES = [
   "internal",
   "invalid_code",
   "challenge_expired",
+  "fingerprint_refused",
+  "recent_sign_in_required",
   "mfa_locked",
 ] as const;
 

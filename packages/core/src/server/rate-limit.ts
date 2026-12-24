@@ -198,6 +198,8 @@ export const RATE_LIMITS = {
   /** CarVolf Console app (/api/console/v1): password step per IP, code step per IP, every other request per person. */
   consoleSignInIp: { max: 5, windowSec: 60 },
   consoleMfaIp: { max: 10, windowSec: 10 * 60 },
+  /** Fingerprint sign-in per IP: two requests each time (challenge, then signature). */
+  consoleFingerprintIp: { max: 20, windowSec: 60 },
   consoleApiUser: { max: 120, windowSec: 60 },
   /** Settings → Backups: Back Up Now per garage, and password attempts before a restore per person. */
   backupNowGarage: { max: 3, windowSec: 10 * 60 },

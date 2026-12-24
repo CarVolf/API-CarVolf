@@ -1,4 +1,4 @@
-import { createHash, createHmac } from "node:crypto";
+import { createHash, createHmac, generateKeyPairSync, sign, type KeyObject } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { drizzle } from "drizzle-orm/node-postgres";
 import { and, eq, like } from "drizzle-orm";
@@ -56,7 +56,7 @@ describe.skipIf(!url)("console app API: two-step sign-in and first reads (integr
   let secret = "";
   let backupCodes: string[] = [];
   let auth: (typeof import("@bms-carvolf/core/server/auth/auth"))["auth"];
-  const routes = {} as Record<"signIn" | "totp" | "backup" | "signOut" | "me" | "overview" | "search" | "garage", Handler>;
+  const routes = {} as Record<"signIn" | "totp" | "backup" | "signOut" | "me" | "overview" | "search" | "garage" | "fpEnrol" | "fpForget" | "fpChallenge" | "fpSignIn", Handler>;
 
   /** One request through a real route handler, as the phone sends it. */
   async function send(handler: Handler, init: { method?: string; path: string; body?: unknown; token?: string; headers?: Record<string, string>; params?: Record<string, string> }) {
@@ -89,6 +89,10 @@ describe.skipIf(!url)("console app API: two-step sign-in and first reads (integr
     routes.totp = (await import("@/app/api/console/v1/auth/two-factor/totp/route")).POST as Handler;
     routes.backup = (await import("@/app/api/console/v1/auth/two-factor/backup-code/route")).POST as Handler;
     routes.signOut = (await import("@/app/api/console/v1/auth/sign-out/route")).POST as Handler;
+    routes.fpEnrol = (await import("@/app/api/console/v1/auth/fingerprint/route")).POST as Handler;
+    routes.fpForget = (await import("@/app/api/console/v1/auth/fingerprint/forget/route")).POST as Handler;
+    routes.fpChallenge = (await import("@/app/api/console/v1/auth/fingerprint/challenge/route")).POST as Handler;
+    routes.fpSignIn = (await import("@/app/api/console/v1/auth/fingerprint/sign-in/route")).POST as Handler;
     routes.me = (await import("@/app/api/console/v1/me/route")).GET as Handler;
     routes.overview = (await import("@/app/api/console/v1/overview/route")).GET as Handler;
     routes.search = (await import("@/app/api/console/v1/garages/search/route")).POST as Handler;
@@ -246,6 +250,139 @@ describe.skipIf(!url)("console app API: two-step sign-in and first reads (integr
     await resetAccountLimit();
     const forgotten = await send(routes.signIn, { path: "/auth/sign-in", body: { email, password, deviceToken: second } });
     expect(forgotten.json.data).toMatchObject({ twoFactorRequired: true });
+  });
+
+  describe("fingerprint sign-in", () => {
+    /** The phone's key: P-256, public half as base64 SPKI, DER signatures, as Android's Keystore gives them. */
+    const phone = (curve = "prime256v1") => {
+      const pair = generateKeyPairSync("ec", { namedCurve: curve });
+      return { publicKey: pair.publicKey.export({ format: "der", type: "spki" }).toString("base64"), privateKey: pair.privateKey };
+    };
+    const signed = (key: KeyObject, challenge: string, prefix = "carvolf-console-fingerprint-v1:") => sign("sha256", Buffer.from(prefix + challenge), key).toString("base64");
+    const codeSignIn = async () => {
+      const done = await send(routes.totp, { path: "/auth/two-factor/totp", body: { challenge: await challengeOf(), code: totp(secret) } });
+      expect(done.status, JSON.stringify(done.json)).toBe(200);
+      return done.json.data!.token as string;
+    };
+    const challenge = async (publicKey: string) => {
+      const res = await send(routes.fpChallenge, { path: "/auth/fingerprint/challenge", body: { publicKey } });
+      expect(res.status, JSON.stringify(res.json)).toBe(200);
+      return res.json.data!.challenge as string;
+    };
+    const signInWith = (body: Record<string, string>) => send(routes.fpSignIn, { path: "/auth/fingerprint/sign-in", body });
+    const enrol = async (publicKey: string) => send(routes.fpEnrol, { path: "/auth/fingerprint", token: await codeSignIn(), body: { publicKey } });
+    const enrolled = async () => {
+      const p = phone();
+      const res = await enrol(p.publicKey);
+      expect(res.status, JSON.stringify(res.json)).toBe(200);
+      return p;
+    };
+
+    it("an enrolled key and a signed challenge open a console session, with no password or code", async () => {
+      const p = await enrolled();
+      await db.delete(schema.session).where(eq(schema.session.userId, userId));
+      const c = await challenge(p.publicKey);
+      const done = await signInWith({ publicKey: p.publicKey, challenge: c, signature: signed(p.privateKey, c) });
+      expect(done.status, JSON.stringify(done.json)).toBe(200);
+      expect(done.json.data!.user).toMatchObject({ id: userId, email });
+      expect(done.json.data!.token as string).toMatch(/\./); // signed
+      expect(done.json.data!.deviceToken).toBeUndefined();
+      expect(await sessions()).toEqual([{ id: expect.any(String), app: "console" }]);
+      const me = await send(routes.me, { method: "GET", path: "/me", token: done.json.data!.token as string });
+      expect(me.status, JSON.stringify(me.json)).toBe(200);
+      const trail = await events();
+      expect(trail.some((e) => e.event === "mfa_device_trusted" && (e.detail as { method?: string } | null)?.method === "fingerprint")).toBe(true);
+      expect(trail.some((e) => e.event === "sign_in" && (e.detail as { mfa?: string } | null)?.mfa === "fingerprint")).toBe(true);
+
+      // The same signed challenge again: spent.
+      const replay = await signInWith({ publicKey: p.publicKey, challenge: c, signature: signed(p.privateKey, c) });
+      expect(replay.json.error?.code).toBe("fingerprint_refused");
+    });
+
+    it("refuses any proof but this key's signature over this challenge, and spends the challenge", async () => {
+      const p = await enrolled();
+      const other = await enrolled();
+      await db.delete(schema.session).where(eq(schema.session.userId, userId));
+      const bad = async (make: (c: string) => string) => {
+        const c = await challenge(p.publicKey);
+        const res = await signInWith({ publicKey: p.publicKey, challenge: c, signature: make(c) });
+        expect(res.status).toBe(401);
+        expect(res.json.error?.code).toBe("fingerprint_refused");
+        // Even the right signature is too late now.
+        expect((await signInWith({ publicKey: p.publicKey, challenge: c, signature: signed(p.privateKey, c) })).status).toBe(401);
+      };
+      await bad((c) => signed(other.privateKey, c));
+      await bad((c) => signed(p.privateKey, c, ""));
+      await bad(() => "AAAA");
+      // A challenge issued to another key.
+      const theirs = await challenge(other.publicKey);
+      expect((await signInWith({ publicKey: p.publicKey, challenge: theirs, signature: signed(p.privateKey, theirs) })).status).toBe(401);
+      // One never issued.
+      expect((await signInWith({ publicKey: p.publicKey, challenge: "made-up", signature: signed(p.privateKey, "made-up") })).status).toBe(401);
+      expect(await sessions()).toEqual([]);
+      expect((await events()).some((e) => e.event === "mfa_failed" && (e.detail as { stage?: string } | null)?.stage === "fingerprint")).toBe(true);
+    });
+
+    it("refuses an expired challenge and an expired key", async () => {
+      const p = await enrolled();
+      const c = await challenge(p.publicKey);
+      await db.update(schema.verification).set({ expiresAt: new Date(Date.now() - 1000) }).where(eq(schema.verification.identifier, `fingerprint-challenge-${c}`));
+      expect((await signInWith({ publicKey: p.publicKey, challenge: c, signature: signed(p.privateKey, c) })).status).toBe(401);
+      await db.update(schema.verification).set({ expiresAt: new Date(Date.now() - 1000) }).where(and(eq(schema.verification.value, userId), like(schema.verification.identifier, "trust-device-fp-%")));
+      expect((await send(routes.fpChallenge, { path: "/auth/fingerprint/challenge", body: { publicKey: p.publicKey } })).json.error?.code).toBe("fingerprint_refused");
+    });
+
+    it("needs a session to enrol, and takes only P-256 keys", async () => {
+      expect((await send(routes.fpEnrol, { path: "/auth/fingerprint", body: { publicKey: phone().publicKey } })).status).toBe(401);
+      expect((await enrol(phone("secp384r1").publicKey)).status).toBe(422);
+      expect((await enrol("bm90IGEga2V5")).status).toBe(422);
+      // Never enrolled: no challenge, so no row for a stranger.
+      expect((await send(routes.fpChallenge, { path: "/auth/fingerprint/challenge", body: { publicKey: phone().publicKey } })).status).toBe(401);
+    });
+
+    it("enrols only just after a sign-in, so a token stolen later can't outlive its session", async () => {
+      const token = await codeSignIn();
+      await db.delete(schema.verification).where(and(eq(schema.verification.value, userId), like(schema.verification.identifier, "trust-device-fp-%")));
+      await db.update(schema.session).set({ createdAt: new Date(Date.now() - 16 * 60_000) }).where(eq(schema.session.userId, userId));
+      const late = await send(routes.fpEnrol, { path: "/auth/fingerprint", token, body: { publicKey: phone().publicKey } });
+      expect(late.status).toBe(403);
+      expect(late.json.error?.code).toBe("recent_sign_in_required");
+      expect(await trustRows()).toEqual([]);
+      // The session itself goes on.
+      expect((await send(routes.me, { method: "GET", path: "/me", token })).status).toBe(200);
+    });
+
+    it("a trusted-device token is not a fingerprint: it still needs the password", async () => {
+      const done = await send(routes.totp, { path: "/auth/two-factor/totp", body: { challenge: await challengeOf(), code: totp(secret), trustDevice: true } });
+      const deviceToken = done.json.data!.deviceToken as string;
+      expect(deviceToken).toMatch(/trust-device-/);
+      expect((await send(routes.fpChallenge, { path: "/auth/fingerprint/challenge", body: { publicKey: deviceToken } })).status).toBe(422);
+      expect((await signInWith({ publicKey: phone().publicKey, challenge: "x", signature: "AAAA" })).status).toBe(401);
+    });
+
+    it("ends when the person switches it off, their trusted devices are forgotten, or they lose the console", async () => {
+      const off = await enrolled();
+      expect((await send(routes.fpForget, { path: "/auth/fingerprint/forget", token: await codeSignIn(), body: { publicKey: off.publicKey } })).status).toBe(200);
+      expect((await send(routes.fpChallenge, { path: "/auth/fingerprint/challenge", body: { publicKey: off.publicKey } })).status).toBe(401);
+
+      // A password change, a two-step reset and disabling the admin all call this. A challenge already issued dies too.
+      const p = await enrolled();
+      const c = await challenge(p.publicKey);
+      const { forgetTrustedDevices } = await import("@bms-carvolf/core/server/auth/revoke");
+      expect(await forgetTrustedDevices(db as never, [userId])).toBeGreaterThan(0);
+      expect((await signInWith({ publicKey: p.publicKey, challenge: c, signature: signed(p.privateKey, c) })).status).toBe(401);
+
+      // Disabled with the key somehow still there: the console-admin check refuses, and no session stays.
+      const q = await enrolled();
+      const c2 = await challenge(q.publicKey);
+      await db.delete(schema.session).where(eq(schema.session.userId, userId));
+      await db.update(schema.platformAdmin).set({ status: "disabled" }).where(eq(schema.platformAdmin.userId, userId));
+      const refused = await signInWith({ publicKey: q.publicKey, challenge: c2, signature: signed(q.privateKey, c2) });
+      await db.update(schema.platformAdmin).set({ status: "active" }).where(eq(schema.platformAdmin.userId, userId));
+      expect(refused.status).toBe(403);
+      expect(await sessions()).toEqual([]);
+      await forgetTrustedDevices(db as never, [userId]);
+    });
   });
 
   it("a challenge works once", async () => {
