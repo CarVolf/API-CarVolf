@@ -184,8 +184,20 @@ export async function codeStep(kind: "totp" | "backup_code", challenge: string, 
 /** The app forgets its key on this code and asks for the password. */
 const fingerprintRefused = () => new ApiError(401, "fingerprint_refused", "Fingerprint sign-in has ended on this phone. Sign in with your password once.");
 
-/** Enrols this phone's key for the signed-in admin (fingerprint.ts). */
+/** How soon after signing in a phone may enrol its key. */
+export const FINGERPRINT_ENROL_MINUTES = 15;
+
+/**
+ * Enrols this phone's key for the signed-in admin (fingerprint.ts). Only just after a sign-in: the key
+ * outlives the session, so a token stolen later in its 12 hours must not be able to make one. 403, not
+ * 401: the session itself is fine, and the app drops it on a 401.
+ */
 export async function enrolFingerprint(userId: string, publicKey: string): Promise<{ trustedUntil: string }> {
+  const current = await auth.api.getSession({ headers: await bareHeaders() });
+  const age = current ? Date.now() - new Date(current.session.createdAt).getTime() : Infinity;
+  if (current?.user.id !== userId || age > FINGERPRINT_ENROL_MINUTES * 60 * 1000) {
+    throw new ApiError(403, "recent_sign_in_required", "Sign in again to turn on fingerprint sign-in.");
+  }
   const enrolled = await enrolFingerprintKey(userId, publicKey);
   if (!enrolled) throw new ApiError(422, "validation_failed", "This phone's fingerprint key can't be used.");
   await recordSecurityEventSafely({ event: "mfa_device_trusted", userId, headers: await headers(), detail: { method: "fingerprint", days: FINGERPRINT_KEY_DAYS } });

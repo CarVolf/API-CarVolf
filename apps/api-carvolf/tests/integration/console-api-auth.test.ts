@@ -340,6 +340,18 @@ describe.skipIf(!url)("console app API: two-step sign-in and first reads (integr
       expect((await send(routes.fpChallenge, { path: "/auth/fingerprint/challenge", body: { publicKey: phone().publicKey } })).status).toBe(401);
     });
 
+    it("enrols only just after a sign-in, so a token stolen later can't outlive its session", async () => {
+      const token = await codeSignIn();
+      await db.delete(schema.verification).where(and(eq(schema.verification.value, userId), like(schema.verification.identifier, "trust-device-fp-%")));
+      await db.update(schema.session).set({ createdAt: new Date(Date.now() - 16 * 60_000) }).where(eq(schema.session.userId, userId));
+      const late = await send(routes.fpEnrol, { path: "/auth/fingerprint", token, body: { publicKey: phone().publicKey } });
+      expect(late.status).toBe(403);
+      expect(late.json.error?.code).toBe("recent_sign_in_required");
+      expect(await trustRows()).toEqual([]);
+      // The session itself goes on.
+      expect((await send(routes.me, { method: "GET", path: "/me", token })).status).toBe(200);
+    });
+
     it("a trusted-device token is not a fingerprint: it still needs the password", async () => {
       const done = await send(routes.totp, { path: "/auth/two-factor/totp", body: { challenge: await challengeOf(), code: totp(secret), trustDevice: true } });
       const deviceToken = done.json.data!.deviceToken as string;

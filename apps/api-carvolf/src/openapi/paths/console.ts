@@ -297,11 +297,11 @@ export const consolePaths: Paths = {
       tags: [TAG.auth],
       summary: "Turn on fingerprint sign-in on this phone",
       description:
-        "Enrols the phone's public key for the signed-in admin. The private half stays in the phone's secure hardware and signs only after the person's fingerprint. Lasts 30 days, renewed at each fingerprint sign-in; a password change, a two-step reset or disabling the admin ends it. Audited as mfa_device_trusted (method: fingerprint).",
+        "Enrols the phone's public key for the signed-in admin, within 15 minutes of signing in. The private half stays in the phone's secure hardware and signs only after the person's fingerprint. Lasts 30 days, renewed at each fingerprint sign-in; a password change, a two-step reset or disabling the admin ends it. Audited as mfa_device_trusted (method: fingerprint).",
       operationId: "consoleEnrolFingerprint",
       security: SECURITY.console,
       requestBody: jsonBody(obj({ publicKey: fingerprintKey })),
-      responses: { "200": envelope(obj({ trustedUntil: dateTime }), "Fingerprint sign-in is on."), ...authErrors, "422": errorEnvelope("`validation_failed`: not a P-256 public key.") },
+      responses: { "200": envelope(obj({ trustedUntil: dateTime }), "Fingerprint sign-in is on."), ...authErrors, "403": errorEnvelope("`recent_sign_in_required`: signed in more than 15 minutes ago (the session stays; enrol after the next sign-in); or `forbidden`, `mfa_setup_required`, `password_change_required`."), "422": errorEnvelope("`validation_failed`: not a P-256 public key.") },
     },
   },
   "/api/console/v1/auth/fingerprint/forget": {

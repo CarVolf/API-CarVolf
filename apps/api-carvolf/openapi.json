@@ -1674,7 +1674,7 @@
           "Console · Auth"
         ],
         "summary": "Turn on fingerprint sign-in on this phone",
-        "description": "Enrols the phone's public key for the signed-in admin. The private half stays in the phone's secure hardware and signs only after the person's fingerprint. Lasts 30 days, renewed at each fingerprint sign-in; a password change, a two-step reset or disabling the admin ends it. Audited as mfa_device_trusted (method: fingerprint).",
+        "description": "Enrols the phone's public key for the signed-in admin, within 15 minutes of signing in. The private half stays in the phone's secure hardware and signs only after the person's fingerprint. Lasts 30 days, renewed at each fingerprint sign-in; a password change, a two-step reset or disabling the admin ends it. Audited as mfa_device_trusted (method: fingerprint).",
         "operationId": "consoleEnrolFingerprint",
         "security": [
           {
@@ -1738,7 +1738,14 @@
             "$ref": "#/components/responses/Unauthenticated"
           },
           "403": {
-            "$ref": "#/components/responses/Forbidden"
+            "description": "`recent_sign_in_required`: signed in more than 15 minutes ago (the session stays; enrol after the next sign-in); or `forbidden`, `mfa_setup_required`, `password_change_required`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
           },
           "404": {
             "$ref": "#/components/responses/NotFound"
@@ -17347,6 +17354,7 @@
                   "invalid_code",
                   "challenge_expired",
                   "fingerprint_refused",
+                  "recent_sign_in_required",
                   "mfa_locked"
                 ]
               },

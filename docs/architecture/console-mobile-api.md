@@ -121,14 +121,14 @@ The app keeps the token sealed with a Keystore key that opens only after the per
 
 The console's 30 idle minutes meant a password and a code many times a day on the phone. With fingerprint unlock on, the app now gets a new session from the fingerprint alone. The session rules below don't change. `packages/core/src/server/auth/fingerprint.ts`.
 
-1. **Enrol.** The phone makes a P-256 key pair in its secure hardware. The private half never leaves it and signs only right after a strong fingerprint (not the phone PIN). A signed-in admin sends the public half to `POST /auth/fingerprint`. It is a `verification` row, `trust-device-fp-<SHA-256 of the key>` with the user id: no new table. Audited as `mfa_device_trusted` with `{ method: "fingerprint" }`.
+1. **Enrol.** The phone makes a P-256 key pair in its secure hardware. The private half never leaves it and signs only right after a strong fingerprint (not the phone PIN). An admin who signed in within the last 15 minutes sends the public half to `POST /auth/fingerprint` (later: `403 recent_sign_in_required`, and the app enrols after the next sign-in). It is a `verification` row, `trust-device-fp-<SHA-256 of the key>` with the user id: no new table. Audited as `mfa_device_trusted` with `{ method: "fingerprint" }`.
 2. **Sign in.** `POST /auth/fingerprint/challenge` gives an enrolled key a random challenge (2 minutes, one use). The phone signs `carvolf-console-fingerprint-v1:<challenge>` and `POST /auth/fingerprint/sign-in` returns a normal console session. `admitOrRefuse` runs with `{ mfa: "fingerprint" }`, so a disabled admin is refused. The key lasts 30 days, renewed at each sign-in.
-3. **Refused.** Anything else is `401 fingerprint_refused`: the app forgets its key and asks for the password.
+3. **Refused.** Anything else is `401 fingerprint_refused`. From the challenge step it means the key has ended: the app forgets it and asks for the password. From the sign-in step it can also be a late or spent challenge, so the app keeps the key and tries again.
 4. **Revoked with trusted devices.** `forgetTrustedDevices` deletes by the `trust-device-` prefix, here and in BMS-CarVolf's copy, so a password change, a two-step reset and disabling the admin all end it. Keep the prefix.
 
 Why not reuse `deviceToken`: every browser that ticked "Trust this device" holds the same kind of value, and it is safe there only because the password is still needed. A trusted-device token never opens a session by itself.
 
-What it rests on: the server can't see the fingerprint, only that the enrolled key signed. The app creates the key so that it needs one. Someone holding a live session token could enrol their own key and keep access past that session, until one of the revocations above; the audit event is the trace.
+What it rests on: the server can't see the fingerprint, only that the enrolled key signed. The app creates the key so that it needs one. A key outlives the session that made it, so a stolen token must not make one: hence the 15 minutes.
 
 ### Token lifetime and revocation
 

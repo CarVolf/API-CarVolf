@@ -33,6 +33,7 @@ export type ApiErrorCode =
   | "invalid_code"
   | "challenge_expired"
   | "fingerprint_refused"
+  | "recent_sign_in_required"
   | "mfa_locked";
 
 /** Thrown inside a handler to answer with a specific status and code. */
