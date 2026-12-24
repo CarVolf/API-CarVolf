@@ -40,6 +40,7 @@ const actions = vi.hoisted(() => ({
   markWorkComplete: vi.fn(),
   updateTask: vi.fn(),
   addRequestToSheet: vi.fn(),
+  assignSheetEngineer: vi.fn(),
   addLine: vi.fn(),
   removeLine: vi.fn(),
   addInspectionPointToSheet: vi.fn(),
@@ -139,7 +140,7 @@ describe("GET /api/v1/job-cards/{id}", () => {
     expect(res.status).toBe(200);
     const { data } = await res.json();
     expect(data).toMatchObject({ number: "CVG001_0214", customer: { name: "Priya Kulkarni", phone: "+919822012345" }, vehicle: { registrationNo: "MH 12 AB 3456" } });
-    expect(data.actions).toEqual({ start: false, pause: true, resume: false, complete: true, updateTasks: true, editLines: true, inspect: true });
+    expect(data.actions).toEqual({ start: false, pause: true, resume: false, complete: true, updateTasks: true, editLines: true, inspect: true, assign: true });
     expect(data.lines.map((l: { id: string; underWarranty: boolean }) => [l.id, l.underWarranty])).toEqual([["l1", false], ["l2", true]]);
     const body = JSON.stringify(data);
     for (const hidden of ["estimatedTotal", "unitPrice", "1245000", "171100", "27ABCDE1234F1Z5", "priya@example.test", "MA3XXXX"]) expect(body).not.toContain(hidden);
@@ -150,7 +151,7 @@ describe("GET /api/v1/job-cards/{id}", () => {
     queries.getJobSheet.mockResolvedValue(sheet("received"));
     const { GET } = await import("@/app/api/v1/job-cards/[id]/route");
     const { data } = await (await GET(new Request(`http://x/api/v1/job-cards/${WO}`, { headers: bearer }), route({ id: WO }))).json();
-    expect(data.actions).toEqual({ start: false, pause: false, resume: false, complete: false, updateTasks: false, editLines: false, inspect: false });
+    expect(data.actions).toEqual({ start: false, pause: false, resume: false, complete: false, updateTasks: false, editLines: false, inspect: false, assign: false });
   });
 
   it("allows lines on a paused sheet, and inspection points but no lines once it waits for QC", async () => {
@@ -160,9 +161,9 @@ describe("GET /api/v1/job-cards/{id}", () => {
       return (await (await GET(new Request(`http://x/api/v1/job-cards/${WO}`, { headers: bearer }), route({ id: WO }))).json()).data.actions;
     };
     expect(await actionsFor("paused")).toMatchObject({ editLines: true, inspect: true, updateTasks: false });
-    expect(await actionsFor("awaiting_qc")).toMatchObject({ editLines: false, inspect: true });
-    expect(await actionsFor("completed", true)).toMatchObject({ editLines: false, inspect: false });
-    expect(await actionsFor("delivered")).toMatchObject({ editLines: false, inspect: false });
+    expect(await actionsFor("awaiting_qc")).toMatchObject({ editLines: false, inspect: true, assign: true });
+    expect(await actionsFor("completed", true)).toMatchObject({ editLines: false, inspect: false, assign: true });
+    expect(await actionsFor("delivered")).toMatchObject({ editLines: false, inspect: false, assign: false });
   });
 
   it("answers 404 for a malformed id or a sheet the person can't see", async () => {
@@ -216,6 +217,32 @@ describe("job card workflow steps", () => {
     const res = await POST(new Request(`http://x/api/v1/job-cards/${WO}/start`, { method: "POST", headers: { cookie: "cvbms-local.session_token=x" } }), route({ id: WO }));
     expect(res.status).toBe(401);
     expect(actions.startWork).not.toHaveBeenCalled();
+  });
+});
+
+describe("PUT /api/v1/job-cards/{id}/engineer", () => {
+  const put = async (body: unknown) => {
+    const { PUT } = await import("@/app/api/v1/job-cards/[id]/engineer/route");
+    return PUT(new Request(`http://x/api/v1/job-cards/${WO}/engineer`, { method: "PUT", headers: { ...bearer, "content-type": "application/json" }, body: JSON.stringify(body) }), route({ id: WO }));
+  };
+
+  it("passes the engineer, or nobody, to assignSheetEngineer", async () => {
+    actions.assignSheetEngineer.mockResolvedValue({ ok: true, data: undefined, message: "Done." });
+    expect(await (await put({ engineerStaffId: "s1" })).json()).toEqual({ data: null, message: "Done." });
+    expect((await put({ engineerStaffId: "" })).status).toBe(200);
+    expect(actions.assignSheetEngineer.mock.calls).toEqual([[WO, { engineerStaffId: "s1" }], [WO, { engineerStaffId: "" }]]);
+  });
+
+  it("refuses a body without the field instead of clearing the engineer", async () => {
+    expect((await put({})).status).toBe(400);
+    expect((await put({ engineerStaffId: null })).status).toBe(400);
+    expect(actions.assignSheetEngineer).not.toHaveBeenCalled();
+  });
+
+  it("refuses a person who can't edit job cards", async () => {
+    state.access = advisor;
+    expect((await put({ engineerStaffId: "s1" })).status).toBe(403);
+    expect(actions.assignSheetEngineer).not.toHaveBeenCalled();
   });
 });
 

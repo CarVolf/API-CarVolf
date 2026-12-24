@@ -356,6 +356,29 @@ export async function assignWorkOrder(tx: Tx, ctx: ServiceActor, woId: string, i
   return { number: wo.number };
 }
 
+/** Change only the engineer: the bay and expected delivery stay as they are on the locked row. */
+export async function assignEngineer(tx: Tx, ctx: ServiceActor, woId: string, engineerStaffId: string | null) {
+  const g = ctx.garage.id;
+  const { wo, job: jobRow } = await lockSheet(tx, ctx, woId);
+  if (["delivered", "rwr", "cancelled"].includes(wo.status)) throw new WorkOrderError(`${wo.number} is closed.`);
+  let engineerName: string | null = null;
+  if (engineerStaffId) {
+    const [s] = await tx
+      .select({ name: staff.name })
+      .from(staff)
+      .where(and(eq(staff.id, engineerStaffId), eq(staff.garageId, g), eq(staff.status, "active"), isNull(staff.deletedAt)));
+    if (!s) throw new WorkOrderError("Engineer not found.");
+    engineerName = s.name;
+  }
+  if (engineerStaffId !== wo.engineerStaffId) {
+    await tx.update(workOrder).set({ engineerStaffId, updatedAt: sql`now()` }).where(and(eq(workOrder.id, wo.id), eq(workOrder.garageId, g)));
+    const change = engineerName ? `engineer ${engineerName}` : "no engineer";
+    await addJobEvent(tx, ctx, jobRow.id, "assigned", `${wo.number}: ${change}`, { workOrderId: wo.id, engineerStaffId });
+    await logActivity(tx, ctx, { action: "update", entityType: "work_order", entityId: wo.id, summary: `Updated ${wo.number}: ${change}` });
+  }
+  return { number: wo.number, engineer: engineerName };
+}
+
 export async function updateInstructions(tx: Tx, ctx: ServiceActor, woId: string, instructions: string | null) {
   const { wo } = await lockSheet(tx, ctx, woId);
   if (wo.isLocked || ["delivered", "rwr", "cancelled"].includes(wo.status)) throw new WorkOrderError(`${wo.number} is locked.`);

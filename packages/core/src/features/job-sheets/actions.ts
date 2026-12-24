@@ -25,6 +25,7 @@ import {
   addRecommendation,
   addSheetLine,
   addRequestedService,
+  assignEngineer,
   assignWorkOrder,
   completeAwaitingQc,
   completeWork,
@@ -44,6 +45,7 @@ import {
 } from "./workflow";
 import {
   addLineSchema,
+  assignEngineerSchema,
   assignSchema,
   indiaDateTime,
   inspectionPointSchema,
@@ -55,6 +57,7 @@ import {
   rwrSchema,
   TASK_STATUSES,
   type AddLineInput,
+  type AssignEngineerInput,
   type AssignInput,
   type ReasonInput,
   type ReopenInput,
@@ -377,6 +380,21 @@ export async function assignSheet(id: string, input: AssignInput): Promise<Actio
       }),
     );
     return { ok: true, data: undefined, message: `${r.number} updated.` };
+  } catch (err) {
+    return known(err);
+  }
+}
+
+/** Only the engineer, for the mobile app: assignSheet also replaces the bay and expected delivery. */
+export async function assignSheetEngineer(id: string, input: AssignEngineerInput): Promise<ActionResult> {
+  const g = await guard("job_sheets", "edit");
+  if (g.error) return g.error;
+  if (!isUuid(id)) return GONE;
+  const parsed = assignEngineerSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, message: "Choose an engineer from the list.", fieldErrors: { engineerStaffId: ["Choose an engineer from the list."] } };
+  try {
+    const r = await db.transaction((tx) => assignEngineer(tx, g.ctx, id, parsed.data.engineerStaffId));
+    return { ok: true, data: undefined, message: r.engineer ? `${r.number} assigned to ${r.engineer}.` : `${r.number} has no engineer now.` };
   } catch (err) {
     return known(err);
   }

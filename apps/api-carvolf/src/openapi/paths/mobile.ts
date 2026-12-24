@@ -234,6 +234,7 @@ const jobCardDetail = obj({
   expectedDeliveryAt: dateTimeOrNull,
   completedAt: dateTimeOrNull,
   engineer: strOrNull,
+  engineerStaffId: { anyOf: [uuid, nul] },
   bay: strOrNull,
   job: obj({
     id: uuid,
@@ -274,6 +275,7 @@ const jobCardDetail = obj({
       updateTasks: bool,
       editLines: { type: "boolean", description: "Add or remove requested services and lines (an open job card, paused included)." },
       inspect: { type: "boolean", description: "Add or remove inspection points (not closed, not locked)." },
+      assign: { type: "boolean", description: "Change the engineer (any job card that isn't delivered, returned without repair or cancelled)." },
     },
     undefined,
     { description: "The workflow buttons that apply for this sheet and person. The server re-checks every action." },
@@ -925,6 +927,16 @@ export const mobilePaths: Paths = {
       responses: { "200": nullData("Task updated."), ...writeErrors },
     }),
   },
+  "/api/v1/job-cards/{id}/engineer": {
+    put: op("Job cards", {
+      summary: "Assign engineer",
+      description: "Sets or clears the job card's engineer through assignSheetEngineer; the bay and expected delivery stay as they are. Any job card that isn't delivered, returned without repair or cancelled. Needs job_sheets/edit.",
+      operationId: "mobileAssignJobCardEngineer",
+      parameters: [jobCardIdParam],
+      requestBody: jsonBody(obj({ engineerStaffId: { type: "string", description: "An active staff member of the garage (options/job-card-engineers), or \"\" for nobody." } })),
+      responses: { "200": nullData("Engineer changed."), ...writeErrors },
+    }),
+  },
   "/api/v1/job-cards/{id}/requests": {
     post: op("Job cards", {
       summary: "Add requested service",
@@ -1044,6 +1056,14 @@ export const mobilePaths: Paths = {
         ),
         ...authErrors,
       },
+    }),
+  },
+  "/api/v1/options/job-card-engineers": {
+    get: op("Options", {
+      summary: "Assign Engineer options",
+      description: "The garage's active staff, for Assign Engineer on a job card. Needs job_sheets/edit.",
+      operationId: "mobileGetJobCardEngineerOptions",
+      responses: { "200": envelope(obj({ staff: arr(obj({ id: uuid, name: str })) })), ...authErrors },
     }),
   },
   "/api/v1/options/job-card-lines": {

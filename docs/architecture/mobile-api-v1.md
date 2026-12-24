@@ -175,7 +175,7 @@ For the app's Dashboard, Payments and Inventory tabs, at the chosen branch. Mone
 | `POST /job-cards/{id}/pause` and `/resume` | `pauseWork` and `resumeWork` | `job_sheets/edit` |
 | `POST /job-cards/{id}/complete` | `markWorkComplete` | `job_sheets/edit` |
 | `PATCH /job-cards/{id}/tasks/{taskId}` | `updateTask` | `job_sheets/edit` |
-| `POST /job-cards/{id}/assign` | `assignSheet` | `job_sheets/edit` |
+| `PUT /job-cards/{id}/engineer` | `assignSheetEngineer` (the engineer only; the bay and expected delivery stay) | `job_sheets/edit` |
 | `POST /job-cards/{id}/requests` | `addRequestToSheet` | `job_sheets/edit` |
 | `POST /job-cards/{id}/lines` | `addLine` (service, part, labour or other charge) | `job_sheets/edit` |
 | `DELETE /job-cards/{id}/lines/{lineId}` | `removeLine` | `job_sheets/edit` |
@@ -247,6 +247,7 @@ The app reads the garage's attendance QR with CameraX and ML Kit and sends the c
 |---|---|
 | `GET /options/customer-vehicle` | `customerVehicleFormOptions` (makes, models, variants, fuel types) |
 | `GET /options/job-card` | `staffOptions`, sources and fuel levels |
+| `GET /options/job-card-engineers` | `staffOptions`, for people who can edit job cards but not create them |
 | `GET /options/job-card-lines?jobCardId=` or `?vehicleId=` | `lineCatalogue`, cut to the parts that fit the car (`fittingCatalogue`) |
 | `GET /options/estimate` | `estimateFormOptions` and `lineCatalogue` |
 
@@ -356,6 +357,7 @@ The app's code moved out of this repository on 4 Dec 2026, into the private repo
 | 21 Dec 2026 | `GET /job-cards` rows also carry `requests` (the job card's tasks, in order) and `advisor` | Job Cards list cards: Service Requested and Advisor |
 | 21 Dec 2026 | `GET /options/customer-vehicle`, `POST /customer-vehicles` | Create Job Card: Register Vehicle, with a new customer when needed, when the vehicle isn't in the garage |
 | 22 Dec 2026 | `POST /job-cards/{id}/lines` takes `underWarranty` on a part; `GET /job-cards/{id}` lines carry `underWarranty` | Server only: the app doesn't use it yet. Needs migration 0054 in production first |
+| 24 Dec 2026 | `PUT /job-cards/{id}/engineer`, `GET /options/job-card-engineers`; `GET /job-cards/{id}` carries `engineerStaffId` and `actions.assign` | Job card: Assign Engineer |
 
 The create endpoints run the web's own actions and answer `201` with the action's message. Until 11 Dec 2026 Create Job Card from the app had no lines and the route dropped any it was sent; since then the route passes them to `createServiceOrder` (below). `POST /job-cards` on a vehicle with an open job answers `200 { openJob }` and creates nothing until the app sends `allowSecondOpenJob: true`. `Idempotency-Key` (section 8) isn't built yet: the app disables Save while a create is in flight and doesn't retry it.
 
