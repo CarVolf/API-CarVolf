@@ -34,7 +34,7 @@ export const garageAreaTag = (garageId: string, area: GarageCacheArea) => `garag
  */
 /** Data the garage itself edits (settings, tax rates, bays, roles). */
 export const GARAGE_CACHE_LIFE = { stale: 60, revalidate: 600, expire: 3600 };
-/** Data only the console edits (service catalogue, own part lists): at most a few minutes stale. */
+/** Data written where this app can't clear its cache (own part lists, services): at most a few minutes stale. */
 export const CONSOLE_CACHE_LIFE = { stale: 60, revalidate: 60, expire: 300 };
 
 /** Both tags for a cached reader: `cacheTag(...garageCacheTags(id, "tax"))`. */

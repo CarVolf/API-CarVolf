@@ -31,7 +31,8 @@ export const GET = consoleRoute<{ id: string }>({ area: "features" }, async (_re
 /**
  * POST /api/console/v1/features/garages/{id} with { moduleKeys, target: "on" | "off" | "plan", reason? }: switch
  * modules on or off for this garage, or back to its plan, through the web's own action. On and off need a reason,
- * saved in the garage's activity log.
+ * saved in the garage's activity log. job_services (Services) is a Super Admin's to change; anyone else gets a 409 and
+ * nothing changes.
  */
 export const POST = consoleRoute<{ id: string }>({ area: "features" }, async (request, _ctx, route) => {
   const { id } = await route.params;

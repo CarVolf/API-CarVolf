@@ -12,7 +12,8 @@ const idOf = async (params: Promise<{ id: string }>) => {
 
 /**
  * PUT /api/console/v1/plans/{id}: edit a plan through the web's own action. Left out, addonIds keeps the plan's
- * add-ons. A code garages have used can't change (422 on code). Super Admin only.
+ * add-ons, and billingCycle keeps its billing cycle. A cycle garages are on or have asked for can't be dropped (422 on
+ * billingCycle). A code garages have used can't change (422 on code). Super Admin only.
  */
 export const PUT = consoleRoute<{ id: string }>({ area: "plans", superAdmin: true }, async (request, _ctx, route) => {
   const id = await idOf(route.params);

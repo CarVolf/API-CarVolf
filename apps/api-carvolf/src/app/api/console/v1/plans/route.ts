@@ -7,7 +7,7 @@ import type { PlanInput } from "@bms-carvolf/core/features/platform/plans/schema
 /**
  * GET /api/console/v1/plans: the plans and add-ons garages can be on, with live usage, and the subscription
  * totals, as the web's Plans pages show them. Prices are in paise; null means "contact sales" (plans) or unlimited
- * (limits). Each plan carries what the edit form needs: its display order, the add-ons it offers, and whether garages
+ * (limits). billingCycle is the one cycle a plan is sold on; null means monthly and yearly. Each plan carries what the edit form needs: its display order, the add-ons it offers, and whether garages
  * have used it (then its code is locked).
  */
 export const GET = consoleRoute({ area: "plans" }, async () => {
@@ -18,6 +18,7 @@ export const GET = consoleRoute({ area: "plans" }, async () => {
       code: p.code,
       name: p.name,
       description: p.description,
+      billingCycle: p.billingCycle,
       priceMonthly: p.priceMonthly,
       priceYearly: p.priceYearly,
       maxBranches: p.maxBranches,
@@ -39,7 +40,8 @@ export const GET = consoleRoute({ area: "plans" }, async () => {
 
 /**
  * POST /api/console/v1/plans with the web form's fields (prices in rupees and limits as text, "" for contact sales or
- * unlimited; addonIds optional): create a plan through the web's own action. Super Admin only, as on the web.
+ * unlimited; addonIds optional): create a plan through the web's own action. Without a billingCycle it is refused (422),
+ * as the server can't tell which cycle was meant. Super Admin only, as on the web.
  */
 export const POST = consoleRoute({ area: "plans", superAdmin: true }, async (request) => {
   return fromAction(await savePlanAction(null, (await readJson(request)) as PlanInput), 201);

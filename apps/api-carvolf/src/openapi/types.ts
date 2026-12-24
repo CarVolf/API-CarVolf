@@ -22,6 +22,7 @@ export type Operation = {
   tags: string[];
   summary: string;
   description?: string;
+  deprecated?: boolean;
   operationId: string;
   security?: Record<string, string[]>[];
   parameters?: (Parameter | { $ref: string })[];

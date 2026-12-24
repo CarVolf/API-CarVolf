@@ -2932,7 +2932,7 @@
           "Console · Features"
         ],
         "summary": "Switch features for every garage",
-        "description": "Switch modules on or off for every garage, or back to each garage's plan, as the web's Features page does. allGarages must be sent as true (400 otherwise), so a request that lost its garage id can never reach every garage. On and off need a reason (422 fieldErrors.reason). Requires the `features` console area.",
+        "description": "Switch modules on or off for every garage, or back to each garage's plan, as the web's Features page does. allGarages must be sent as true (400 otherwise), so a request that lost its garage id can never reach every garage. On and off need a reason (422 fieldErrors.reason). job_services (Services) is changed only by a Super Admin: anyone else gets 409 and nothing changes. Requires the `features` console area.",
         "operationId": "consoleApplyFeaturesAllGarages",
         "security": [
           {
@@ -3253,7 +3253,7 @@
           "Console · Features"
         ],
         "summary": "Switch a garage's features",
-        "description": "Switch modules on or off for this garage, or back to its plan, through the web's own action. On and off need a reason, saved in the garage's activity log. Requires the `features` console area.",
+        "description": "Switch modules on or off for this garage, or back to its plan, through the web's own action. On and off need a reason, saved in the garage's activity log. job_services (Services) is changed only by a Super Admin: anyone else gets 409 and nothing changes. Requires the `features` console area.",
         "operationId": "consoleApplyGarageFeatures",
         "security": [
           {
@@ -3494,8 +3494,10 @@
                                   "enum": [
                                     "monthly",
                                     "yearly",
+                                    "infinite",
                                     null
-                                  ]
+                                  ],
+                                  "description": "infinite is for CarVolf's own use: free, no trial, never expires, never shown to garages."
                                 },
                                 "status": {
                                   "type": [
@@ -4099,8 +4101,10 @@
                                 "enum": [
                                   "monthly",
                                   "yearly",
+                                  "infinite",
                                   null
-                                ]
+                                ],
+                                "description": "infinite is for CarVolf's own use: free, no trial, never expires, never shown to garages."
                               },
                               "vehicles": {
                                 "type": "integer"
@@ -5885,8 +5889,8 @@
         "tags": [
           "Console · Master data"
         ],
-        "summary": "Service categories and facilities",
-        "description": "Service categories with their counts, and branch facilities. Read only. Requires the `service_master` console area.",
+        "summary": "Facilities",
+        "description": "Branch facilities. Read only. `categories` is always empty since 24 Dec 2026: garages manage their own services. It stays for app versions that still list it. Requires the `service_master` console area.",
         "operationId": "consoleListServiceMaster",
         "security": [
           {
@@ -6029,8 +6033,9 @@
         "tags": [
           "Console · Master data"
         ],
-        "summary": "Search service master",
-        "description": "Master services across categories, or in one, matched on name, SAC code or category. Each row's detail is its category and SAC code, its meta the default price, time and garages offering it; rows carry the master status. Counts: categories, services and active services. Read only. Requires the `service_master` console area.",
+        "summary": "Search service master (always empty)",
+        "deprecated": true,
+        "description": "Always an empty page, with counts of 0, since 24 Dec 2026: garages manage their own services and CarVolf has no service list. Kept for app versions that still open one. Requires the `service_master` console area.",
         "operationId": "consoleSearchServices",
         "security": [
           {
@@ -6810,7 +6815,7 @@
           "Console · Plans"
         ],
         "summary": "Plans, add-ons and totals",
-        "description": "The plans and add-ons garages can be on, with live usage, and the subscription totals, as the web's Plans pages show them. Prices in paise; a null price means \"contact sales\" and a null limit means unlimited. Each plan also carries what the edit form needs: display order, the add-ons it offers, and whether garages have used it (then its code is locked). Requires the `plans` console area.",
+        "description": "The plans and add-ons garages can be on, with live usage, and the subscription totals, as the web's Plans pages show them. Prices in paise; a null price means \"contact sales\" and a null limit means unlimited. Each plan also carries what the edit form needs: display order, the add-ons it offers, and whether garages have used it (then its code is locked). Infinite plans come last, then plans go by display order and name. Requires the `plans` console area.",
         "operationId": "consoleListPlans",
         "security": [
           {
@@ -6845,6 +6850,7 @@
                               "code",
                               "name",
                               "description",
+                              "billingCycle",
                               "priceMonthly",
                               "priceYearly",
                               "maxBranches",
@@ -6875,19 +6881,32 @@
                                   "null"
                                 ]
                               },
+                              "billingCycle": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "enum": [
+                                  "monthly",
+                                  "yearly",
+                                  "infinite",
+                                  null
+                                ],
+                                "description": "The one cycle the plan is sold on; null means monthly and yearly (plans made before 24 Dec 2026). infinite is for CarVolf's own use: free, no trial, never expires, never shown to garages."
+                              },
                               "priceMonthly": {
                                 "type": [
                                   "integer",
                                   "null"
                                 ],
-                                "description": "Paise; null when not set."
+                                "description": "Paise; null for contact sales, or when the plan isn't sold monthly."
                               },
                               "priceYearly": {
                                 "type": [
                                   "integer",
                                   "null"
                                 ],
-                                "description": "Paise; null when not set."
+                                "description": "Paise per month when billed yearly; null for contact sales, or when the plan isn't sold yearly."
                               },
                               "maxBranches": {
                                 "type": [
@@ -7043,7 +7062,7 @@
           "Console · Plans"
         ],
         "summary": "Create a plan",
-        "description": "Create a plan through the web's own action. Left out, addonIds gives the plan every active add-on. Choose its modules afterwards in Plan Access on the web. Requires the `plans` console area; Super Admin only.",
+        "description": "Create a plan through the web's own action. billingCycle is required: without it the answer is 422 on billingCycle and nothing is created. Left out, addonIds gives the plan every active add-on. Choose its modules afterwards in Plan Access on the web. Requires the `plans` console area; Super Admin only.",
         "operationId": "consoleCreatePlan",
         "security": [
           {
@@ -7068,7 +7087,8 @@
                   "sortOrder",
                   "isPopular",
                   "isPublic",
-                  "isActive"
+                  "isActive",
+                  "billingCycle"
                 ],
                 "properties": {
                   "code": {
@@ -7086,9 +7106,18 @@
                     "maxLength": 300,
                     "description": "\"\" for none."
                   },
+                  "billingCycle": {
+                    "type": "string",
+                    "enum": [
+                      "monthly",
+                      "yearly",
+                      "infinite"
+                    ],
+                    "description": "The one cycle the plan is sold on. infinite is for CarVolf's own use: free, no trial, never expires, never shown to garages."
+                  },
                   "priceMonthly": {
                     "type": "string",
-                    "description": "Monthly price in rupees; \"\" means contact sales.",
+                    "description": "Monthly price in rupees, GST included; \"\" means contact sales. Dropped when the plan isn't sold monthly.",
                     "examples": [
                       "2999",
                       "2999.50",
@@ -7097,7 +7126,7 @@
                   },
                   "priceYearly": {
                     "type": "string",
-                    "description": "Per-month price when billed yearly, in rupees; \"\" means contact sales.",
+                    "description": "Per-month price when billed yearly, in rupees, GST included; \"\" means contact sales. Dropped when the plan isn't sold yearly.",
                     "examples": [
                       "2999",
                       "2999.50",
@@ -7130,7 +7159,8 @@
                     "type": "boolean"
                   },
                   "isPublic": {
-                    "type": "boolean"
+                    "type": "boolean",
+                    "description": "Garages can see and choose it. Always saved as false on an infinite plan."
                   },
                   "isActive": {
                     "type": "boolean"
@@ -7212,7 +7242,7 @@
           "Console · Plans"
         ],
         "summary": "Edit a plan",
-        "description": "Edit a plan through the web's own action. Left out, addonIds keeps the plan's add-ons. A code garages have used can't change (422 on code). Requires the `plans` console area; Super Admin only.",
+        "description": "Edit a plan through the web's own action. Left out, addonIds keeps the plan's add-ons and billingCycle keeps its cycle. A cycle garages are on, or have asked for, can't be dropped (422 on billingCycle). A code garages have used can't change (422 on code). Requires the `plans` console area; Super Admin only.",
         "operationId": "consoleUpdatePlan",
         "security": [
           {
@@ -7267,9 +7297,23 @@
                     "maxLength": 300,
                     "description": "\"\" for none."
                   },
+                  "billingCycle": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "enum": [
+                      "monthly",
+                      "yearly",
+                      "infinite",
+                      "",
+                      null
+                    ],
+                    "description": "Left out, the plan keeps its cycle. \"\" or null means monthly and yearly, accepted only while the plan already has both. infinite is for CarVolf's own use: free, no trial, never expires, never shown to garages."
+                  },
                   "priceMonthly": {
                     "type": "string",
-                    "description": "Monthly price in rupees; \"\" means contact sales.",
+                    "description": "Monthly price in rupees, GST included; \"\" means contact sales. Dropped when the plan isn't sold monthly.",
                     "examples": [
                       "2999",
                       "2999.50",
@@ -7278,7 +7322,7 @@
                   },
                   "priceYearly": {
                     "type": "string",
-                    "description": "Per-month price when billed yearly, in rupees; \"\" means contact sales.",
+                    "description": "Per-month price when billed yearly, in rupees, GST included; \"\" means contact sales. Dropped when the plan isn't sold yearly.",
                     "examples": [
                       "2999",
                       "2999.50",
@@ -7311,7 +7355,8 @@
                     "type": "boolean"
                   },
                   "isPublic": {
-                    "type": "boolean"
+                    "type": "boolean",
+                    "description": "Garages can see and choose it. Always saved as false on an infinite plan."
                   },
                   "isActive": {
                     "type": "boolean"
@@ -7825,8 +7870,10 @@
                     "type": "string",
                     "enum": [
                       "monthly",
-                      "yearly"
-                    ]
+                      "yearly",
+                      "infinite"
+                    ],
+                    "description": "infinite is for CarVolf's own use: free, no trial, never expires, never shown to garages."
                   },
                   "planId": {
                     "$ref": "#/components/schemas/Uuid"
@@ -7915,8 +7962,10 @@
                                 "type": "string",
                                 "enum": [
                                   "monthly",
-                                  "yearly"
-                                ]
+                                  "yearly",
+                                  "infinite"
+                                ],
+                                "description": "infinite is for CarVolf's own use: free, no trial, never expires, never shown to garages."
                               },
                               "status": {
                                 "type": "string",
@@ -7936,7 +7985,8 @@
                                 "description": "Monthly figure in paise; null when unpriced."
                               },
                               "periodEnd": {
-                                "$ref": "#/components/schemas/DateTime"
+                                "$ref": "#/components/schemas/DateTime",
+                                "description": "End of the current period. 9999-12-31T00:00:00.000Z on a live infinite subscription: show it as No expiry."
                               },
                               "trialEndsAt": {
                                 "type": [
