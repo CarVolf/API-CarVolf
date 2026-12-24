@@ -7242,7 +7242,7 @@
           "Console · Plans"
         ],
         "summary": "Edit a plan",
-        "description": "Edit a plan through the web's own action. Left out, addonIds keeps the plan's add-ons and billingCycle keeps its cycle. A cycle garages are on, or have asked for, can't be dropped (422 on billingCycle). A code garages have used can't change (422 on code). Requires the `plans` console area; Super Admin only.",
+        "description": "Edit a plan through the web's own action. Left out, addonIds keeps the plan's add-ons and billingCycle keeps its cycle. Dropping a cycle garages are on moves them to the new one: without moveGarages true the answer is 422 with their names in fieldErrors.moveGarages, and nothing changes. A cycle garages have asked for can't be dropped (422 on billingCycle). A code garages have used can't change (422 on code). Requires the `plans` console area; Super Admin only.",
         "operationId": "consoleUpdatePlan",
         "security": [
           {
@@ -7368,6 +7368,10 @@
                     },
                     "maxItems": 200,
                     "description": "Add-ons garages on this plan can buy."
+                  },
+                  "moveGarages": {
+                    "type": "boolean",
+                    "description": "Send true once the admin has confirmed moving the garages named in fieldErrors.moveGarages to the new billing cycle."
                   }
                 }
               }

@@ -165,7 +165,7 @@ const rupeesText = (description: string): Schema => ({ type: "string", descripti
 const countText = (description: string): Schema => ({ type: "string", description: `${description} Whole number from 1 as text; "" for unlimited.` });
 
 /** The web's plan form (planFormSchema). */
-const planBody = (billingCycle: Schema, required: string[]) => obj(
+const planBody = (billingCycle: Schema, required: string[], extra: Record<string, Schema> = {}) => obj(
   {
     code: { type: "string", pattern: "^[a-z][a-z0-9_]{1,31}$", description: "2–32 lowercase letters, digits or _, starting with a letter. Locked once garages have used the plan." },
     name: { type: "string", minLength: 1, maxLength: 60 },
@@ -182,6 +182,7 @@ const planBody = (billingCycle: Schema, required: string[]) => obj(
     isPublic: { type: "boolean", description: "Garages can see and choose it. Always saved as false on an infinite plan." },
     isActive: bool,
     addonIds: { type: "array", items: uuid, maxItems: 200, description: "Add-ons garages on this plan can buy." },
+    ...extra,
   },
   ["code", "name", "priceMonthly", "priceYearly", "maxBranches", "maxStaff", "maxVehiclesPerMonth", "trialDays", "sortOrder", "isPopular", "isPublic", "isActive", ...required],
 );
@@ -193,6 +194,7 @@ const EditPlanBody = planBody(
     description: `Left out, the plan keeps its cycle. "" or null means monthly and yearly, accepted only while the plan already has both. ${INFINITE}`,
   },
   [],
+  { moveGarages: { type: "boolean", description: "Send true once the admin has confirmed moving the garages named in fieldErrors.moveGarages to the new billing cycle." } },
 );
 
 /** The web's add-on form (addonSchema). */
@@ -727,7 +729,7 @@ export const consolePaths: Paths = {
     put: {
       tags: [TAG.plans],
       summary: "Edit a plan",
-      description: `Edit a plan through the web's own action. Left out, addonIds keeps the plan's add-ons and billingCycle keeps its cycle. A cycle garages are on, or have asked for, can't be dropped (422 on billingCycle). A code garages have used can't change (422 on code). ${area("plans", true)}`,
+      description: `Edit a plan through the web's own action. Left out, addonIds keeps the plan's add-ons and billingCycle keeps its cycle. Dropping a cycle garages are on moves them to the new one: without moveGarages true the answer is 422 with their names in fieldErrors.moveGarages, and nothing changes. A cycle garages have asked for can't be dropped (422 on billingCycle). A code garages have used can't change (422 on code). ${area("plans", true)}`,
       operationId: "consoleUpdatePlan",
       security: SECURITY.console,
       parameters: [pathId("id", "Plan id (UUID). A malformed id answers 404.")],

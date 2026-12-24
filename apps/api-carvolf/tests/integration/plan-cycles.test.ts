@@ -208,10 +208,12 @@ describe.skipIf(!url)("plan billing cycles (integration)", () => {
     expect(await row(internal)).toMatchObject({ name: "Internal Renamed", billingCycle: "infinite", priceMonthly: null, priceYearly: null, trialDays: 0, isPublic: false, isPopular: false });
   });
 
-  it("can't drop a cycle a garage is on or has asked for, or go back to both", async () => {
+  it("can't drop a cycle a garage is on without confirming or has asked for, or go back to both", async () => {
     const id = await older("drop");
     await move(id, "yearly");
-    expect(await edit(id, "drop", { billingCycle: "monthly" })).toMatchObject(refused);
+    expect(await edit(id, "drop", { billingCycle: "monthly" })).toMatchObject({ status: 422, json: { error: { fieldErrors: { moveGarages: ["Balaji Auto Works"] } } } });
+    expect((await row(id)).billingCycle).toBeNull();
+    expect((await live()).cycle).toBe("yearly");
     await move(small, "monthly");
     expect((await ask(id, "monthly")).kind).toBe("requested");
     expect(await edit(id, "drop", { billingCycle: "yearly" })).toMatchObject(refused);
@@ -220,6 +222,32 @@ describe.skipIf(!url)("plan billing cycles (integration)", () => {
     expect((await edit(id, "drop", { billingCycle: "yearly" })).status).toBe(200);
     expect(await row(id)).toMatchObject({ billingCycle: "yearly", priceMonthly: null });
     expect(await edit(id, "drop", { billingCycle: "" })).toMatchObject(refused);
+  });
+
+  it("moves garages to the plan's new cycle once confirmed", async () => {
+    const id = await older("moves");
+    await move(id, "monthly");
+    const ends = new Date(Date.now() + 5 * 864e5);
+    await db.update(schema.garageSubscription).set({ status: "trialing", trialEndsAt: ends, currentPeriodEnd: ends }).where(eq(schema.garageSubscription.id, (await live()).id));
+
+    // A waiting request refuses even a confirmed move.
+    await ask(id, "yearly");
+    expect(await edit(id, "moves", { billingCycle: "infinite", moveGarages: true })).toMatchObject(refused);
+    await db.delete(schema.garageChangeRequest).where(eq(schema.garageChangeRequest.garageId, garageId));
+
+    // Monthly to yearly keeps the trial and its end date.
+    expect((await edit(id, "moves", { billingCycle: "yearly", moveGarages: true })).status).toBe(200);
+    expect(await live()).toMatchObject({ planId: id, cycle: "yearly", status: "trialing", price: 2490_00 * 12, trialEndsAt: ends, currentPeriodEnd: ends });
+
+    // Infinite: free, no trial, no end.
+    expect((await edit(id, "moves", { billingCycle: "infinite", moveGarages: true })).status).toBe(200);
+    expect(await live()).toMatchObject({ planId: id, cycle: "infinite", status: "active", price: 0, trialEndsAt: null, currentPeriodEnd: new Date("9999-12-31T00:00:00Z") });
+
+    // Back to a paid cycle starts a period now.
+    expect((await edit(id, "moves", { billingCycle: "monthly", moveGarages: true })).status).toBe(200);
+    const paid = await live();
+    expect(paid).toMatchObject({ cycle: "monthly", status: "active", price: 2999_00 });
+    expect(paid.currentPeriodEnd.getTime()).toBeLessThan(Date.now() + 32 * 864e5);
   });
 
   it("refuses a cycle the plan isn't sold on, from the console, the garage and a new garage", async () => {
