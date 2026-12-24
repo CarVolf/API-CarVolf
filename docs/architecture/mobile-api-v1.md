@@ -142,6 +142,23 @@ For the app's Dashboard, Payments and Inventory tabs, at the chosen branch. Mone
 | `DELETE /parts/{id}` | `inventory/parts/actions.deletePart` | `inventory/delete` |
 | `POST /parts/bulk-delete` | `inventory/parts/actions.deleteParts` | `inventory/delete` |
 
+### Services
+
+Settings → Services on the phone (built 24 Dec 2026). The app shows it when `GET /me` has `job_services` in `access.modules` and the person has `settings/view`. With Services off, every one of these answers 403. "Manage" below is `settings/settings` while Services is on (`features/services/guard.ts → assertManageServices`); CarVolf support mode is refused.
+
+| Method and path | Source | Permission |
+|---|---|---|
+| `GET /services` | `services/queries.listOwnServices`: every service, on or off, with its parts; `canEdit` | `settings/view`, Services on |
+| `POST /services` | `services/actions.saveGarageService` (`201 { id }`) | Manage |
+| `PUT /services/{id}` | `saveGarageService`: the whole form; `parts` left out stay as they are | Manage |
+| `DELETE /services/{id}` | `deleteGarageService`: `{ archived }` | Manage |
+| `POST /services/{id}/status` | `setGarageServiceActive`: `{ active }` | Manage |
+| `POST /services/categories/rename` | `renameServiceCategory`: `{ from, to }` | Manage |
+| `POST /services/categories/delete` | `deleteServiceCategory`: `{ name }`, in the body so names stay out of URLs | Manage |
+| `GET /options/service` | `servicePartOptions` and the GST rates | Manage |
+
+A change clears this API's cached service list, so the job card, estimate and counter sale pickers show it on their next read. The web app is a separate deployment and shows it when its own cached list expires.
+
 ### Check-in and jobs
 
 | Method and path | Source | Permission |
@@ -359,6 +376,7 @@ The app's code moved out of this repository on 4 Dec 2026, into the private repo
 | 22 Dec 2026 | `POST /job-cards/{id}/lines` takes `underWarranty` on a part; `GET /job-cards/{id}` lines carry `underWarranty` | Server only: the app doesn't use it yet. Needs migration 0054 in production first |
 | 24 Dec 2026 | `PUT /job-cards/{id}/engineer`, `GET /options/job-card-engineers`; `GET /job-cards/{id}` carries `engineerStaffId` and `actions.assign` | Job card: Assign Engineer |
 | 24 Dec 2026 | `GET /vehicles` and `POST /vehicles/search` rows also carry `odometerKm` | Vehicles tab: Mileage on the vehicle card |
+| 24 Dec 2026 | `GET` and `POST /services`, `PUT` and `DELETE /services/{id}`, `POST /services/{id}/status`, `POST /services/categories/rename` and `/delete`, `GET /options/service` | Settings → Services: the garage's own services, their categories and parts |
 
 The create endpoints run the web's own actions and answer `201` with the action's message. Until 11 Dec 2026 Create Job Card from the app had no lines and the route dropped any it was sent; since then the route passes them to `createServiceOrder` (below). `POST /job-cards` on a vehicle with an open job answers `200 { openJob }` and creates nothing until the app sends `allowSecondOpenJob: true`. `Idempotency-Key` (section 8) isn't built yet: the app disables Save while a create is in flight and doesn't retry it.
 

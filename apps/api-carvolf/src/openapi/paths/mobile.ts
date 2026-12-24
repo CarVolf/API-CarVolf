@@ -110,6 +110,37 @@ const vehicleDetail = obj({
   jobs: arr(obj({ id: uuid, jobNumber: str, stage: str, checkedInAt: dateTimeOrNull, complaint: strOrNull, odometerIn: intOrNull }), { description: "Newest first, at most 50." }),
 });
 
+// ---------- Services (features/services/schemas.ts) ----------
+
+const garageServiceRow = obj({
+  id: uuid,
+  name: str,
+  category: { ...strOrNull, description: "null: shown under Other Services." },
+  sacCode: strOrNull,
+  price: { ...paise, description: "Before GST, in paise." },
+  minutes: int,
+  taxRate: taxRateInt,
+  isActive: { ...bool, description: "false: kept here, in no picker." },
+  parts: arr(obj({ partId: uuid, quantity }), { description: "Added with the service on a job card. Parts no longer in the inventory are left out." }),
+});
+const manageServices = "Needs settings/settings (Garage Admin by default) while Services is on for the garage; 403 otherwise, CarVolf support mode included.";
+const serviceIdParam: Parameter = pathId("id", "Service id (UUID).");
+const serviceForm = (required: string[]) =>
+  obj(
+    {
+      name: { type: "string", minLength: 1, maxLength: 100 },
+      category: { type: "string", maxLength: 60, description: 'One in use or a new one; "" for none.' },
+      sacCode: { type: "string", pattern: "^(\\d{4,8})?$", description: '4 to 8 digits, or "" for none.' },
+      price: { ...rupees, description: 'Before GST, in rupees: "1499" or "1499.50".' },
+      minutes: { type: "string", description: 'In `timeUnit`: "45" minutes, or "1.5" hours. 5 minutes to 240 hours.' },
+      timeUnit: { type: "string", enum: ["min", "hr"], default: "min" },
+      taxRate: gstRateBp,
+      isActive: { type: "boolean", default: true },
+      parts: arr(obj({ partId: { type: "string", format: "uuid" }, quantity: { type: "string", description: 'Above 0, up to 3 decimals: "3.5".' } }), { maxItems: 30, description: "Active parts of this garage, each once." }),
+    },
+    required,
+  );
+
 // ---------- Line items shared by Create Job Card and Create Estimate (linesShape) ----------
 
 const serviceLine = obj(
@@ -632,6 +663,69 @@ export const mobilePaths: Paths = {
     }),
   },
 
+  // ----- Services (Settings → Services) -----
+  "/api/v1/services": {
+    get: op("Services", {
+      summary: "Garage services",
+      description:
+        "The garage's own services, on and off, by category then name (no category last), each with the parts it brings onto a job card. CarVolf's old copies and deleted services never appear. Needs settings/view while Services (`job_services` in `GET /me` access.modules) is on for the garage; 403 otherwise. `canEdit` says whether this person may change them.",
+      operationId: "mobileListServices",
+      responses: { "200": envelope(obj({ canEdit: bool, services: arr(garageServiceRow) })), ...authErrors },
+    }),
+    post: op("Services", {
+      summary: "Add service",
+      description: `Add Service. ${manageServices} The name must be new to the garage (422 on \`name\`). A category that differs from one in use only by capitals is that category.`,
+      operationId: "mobileCreateService",
+      requestBody: jsonBody(serviceForm(["name", "price", "minutes", "taxRate"])),
+      responses: { "201": envelope(obj({ id: uuid }), "Service added."), ...writeErrors },
+    }),
+  },
+  "/api/v1/services/{id}": {
+    put: op("Services", {
+      summary: "Edit service",
+      description: `Edit Service: send the whole form (a missing field is a 400), except \`parts\`, which stay as they are when left out; \`[]\` removes them all. Job cards, estimates and invoices already made keep their own lines. ${manageServices}`,
+      operationId: "mobileUpdateService",
+      parameters: [serviceIdParam],
+      requestBody: jsonBody(serviceForm(["name", "category", "sacCode", "price", "minutes", "timeUnit", "taxRate", "isActive"])),
+      responses: { "200": envelope(obj({ id: uuid }), "Service saved."), ...writeErrors },
+    }),
+    delete: op("Services", {
+      summary: "Delete service",
+      description: `Deletes a service. One that a job card, estimate or invoice uses is archived instead: gone from every list and picker, kept for those documents. Show \`message\`; it says which. ${manageServices}`,
+      operationId: "mobileDeleteService",
+      parameters: [serviceIdParam],
+      responses: { "200": envelope(obj({ archived: bool }), "Service deleted or archived."), ...writeErrors },
+    }),
+  },
+  "/api/v1/services/{id}/status": {
+    post: op("Services", {
+      summary: "Turn a service on or off",
+      description: `Off keeps the service in this list and out of every picker. ${manageServices}`,
+      operationId: "mobileSetServiceStatus",
+      parameters: [serviceIdParam],
+      requestBody: jsonBody(obj({ active: bool })),
+      responses: { "200": nullData("Service turned on or off."), ...writeErrors },
+    }),
+  },
+  "/api/v1/services/categories/rename": {
+    post: op("Services", {
+      summary: "Rename a service category",
+      description: `Renames the category on every service in it. Another category's name is a 422 on \`to\`. ${manageServices}`,
+      operationId: "mobileRenameServiceCategory",
+      requestBody: jsonBody(obj({ from: { type: "string", minLength: 1, maxLength: 200 }, to: { type: "string", minLength: 1, maxLength: 60 } })),
+      responses: { "200": nullData("Category renamed."), ...writeErrors },
+    }),
+  },
+  "/api/v1/services/categories/delete": {
+    post: op("Services", {
+      summary: "Delete a service category",
+      description: `Deletes the category. Its services stay, without a category (shown as Other Services). ${manageServices}`,
+      operationId: "mobileDeleteServiceCategory",
+      requestBody: jsonBody(obj({ name: { type: "string", minLength: 1 } })),
+      responses: { "200": nullData("Category deleted."), ...writeErrors },
+    }),
+  },
+
   // ----- Check-in -----
   "/api/v1/check-ins/vehicle-search": {
     post: op("Check-in", {
@@ -1131,6 +1225,14 @@ export const mobilePaths: Paths = {
         ),
         ...authErrors,
       },
+    }),
+  },
+  "/api/v1/options/service": {
+    get: op("Options", {
+      summary: "Add and Edit Service options",
+      description: `The garage's active parts, by name, and the GST rates a service may have (basis points). ${manageServices}`,
+      operationId: "mobileGetServiceOptions",
+      responses: { "200": envelope(obj({ parts: arr(obj({ id: uuid, name: str, partNumber: str, category: strOrNull, unit: str })), gstRates: arr(int) })), ...authErrors },
     }),
   },
   "/api/v1/options/estimate": {
