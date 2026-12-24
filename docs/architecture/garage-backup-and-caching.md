@@ -31,7 +31,7 @@ Readers live in `apps/garage/src/server/reference-cache.ts`. Tags and lifetimes 
 | `cachedTaxRates(garageId)` | Tax rates | Settings | `garage:<id>:tax` | garage |
 | `cachedBays(garageId, branchId)` | Bays at a branch | job card edit options, branch detail | `garage:<id>:bays` | garage |
 | `cachedRoles(garageId)` | Roles with permissions | staff add/edit sheet | `garage:<id>:roles` | garage |
-| `cachedServiceCatalogue(garageId, branchId)` | Garage service catalogue | estimate and invoice line pickers, job card edit options | `garage:<id>:services` | console |
+| `cachedServiceCatalogue(garageId, branchId)` | Garage service catalogue. Deleted services and CarVolf's old copies come back inactive, so no picker offers them | estimate and invoice line pickers, job card edit options | `garage:<id>:services` | console: garages edit services in the garage web app, which can't clear this API's cache |
 | `cachedOwnPartCatalog(garageId)` | The garage's own part categories and brands | part form | `garage:<id>:part-catalog` | console |
 
 Every entry also carries the umbrella tag `garage:<id>`.
@@ -62,7 +62,7 @@ Rules for every cached reader:
   - tax rates and document, alert and workflow settings (`features/settings/actions.ts`)
   - bays (`features/branches/actions.ts`)
   - roles (`features/staff/role-actions.ts`)
-  - the console's service reset (`features/platform/masters/service-actions.ts`)
+  - the garage's own service edits (`features/services/actions.ts`, run by the garage web app; they clear that app's cache, not this API's)
 - The support erase (`features/platform/support/erase-actions.ts`) clears the whole garage.
 - Route handlers and crons would call `expireGarageTags`, because `updateTag` works only in server actions. No route handler writes a cached table today, and none calls `updateTag`.
 - `tests/guardrails/cache-invalidation.test.ts` fails when a file writes a cached table (a Drizzle insert, update or delete, raw SQL, or `writeSetting`) without clearing a tag, unless the file is allow-listed with a reason. The same test checks that every reader takes `garageId` first, has `"use cache"`, and is tagged by the garage.

@@ -60,8 +60,10 @@ the same template rights but have no screens yet.
 | Settings (`settings`) | VCEDXS | V | — | — | — | — |
 | Plan Details (`subscription`) | VCEDXS | V | — | — | — | — |
 
-Feature switch `job_services` (Job Card Services) carries no role rights: it is on or off per
-garage, set by a Super Admin.
+Feature switch `job_services` (Services) carries no role rights: it is on or off per garage, off by
+default, and only a CarVolf Super Admin changes it (Garage Features; checked in
+`features/platform/features/actions.ts → applyModuleStateAction`). What it opens, Settings →
+Services, follows the Settings rights below.
 
 ### Restricted actions (enforced in code beyond the table)
 
@@ -83,6 +85,7 @@ garage, set by a Super Admin.
 | A report also needs **V** on the module it adds up: Sales and GST Summary need Invoices V, Collections Payments V, Stock Valuation Inventory V, Job Turnaround Job Cards V. Opening needs Reports V; CSV and print need Reports X (PERM-127) | `features/reports/reports.ts → canReport`, `/reports/[report]` page, export and print |
 | Plan changes from the garage side need **Plan Details S** | `features/subscription` |
 | A garage's brand colour (the staff app's primary colour) is set only by a CarVolf **Super Admin**, on the garage's console page (Overview → Brand Colour); the garage itself cannot set or clear it (since 16 Dec 2026; before that Garage Profile E could). Setting a colour needs the garage's subscription status to be `active` (not trialing, past due, cancelled or expired), checked in the action; going back to the default is always allowed. Changes are logged in the garage's history. `GET /api/v1/me` returns the colour only while the subscription is active (since 8 Dec 2026) | `features/platform/garages/brand-color-actions.ts → setGarageBrandColor`, `features/garage-profile/brand-color-store.ts` |
+| A garage's services and their categories (Settings → Services) are the garage's own since 24 Dec 2026: adding, editing, turning on or off, deleting, and renaming or deleting a category need **Settings S** (Garage Admin by default) while Services is on for the garage. **Settings V** sees the list read-only. CarVolf support mode is refused, though it acts as a Garage Admin: CarVolf only turns Services on or off. A deleted service that an estimate, job card or invoice uses is archived, not removed. New garages start with none, and the copies CarVolf gave garages before are never listed or offered. Every change is in the garage's activity log. The parts that go with a service are set in the same form | `features/services/guard.ts → assertManageServices`, `features/services/actions.ts`, `features/services/scope.ts` |
 | A purchase order can only be raised for one of the person's own branches | `features/inventory/purchase-orders/actions.ts` |
 | Force close (Work Complete while parts are pending) needs **Job Cards S**, as Reopen does, and a reason, checked in the action and the service. Pending parts are issued anyway, so stock can go below zero; the reason goes on the visit timeline (`force_closed`), the stock ledger note and the activity log. Open requested service items still block it (since 8 Dec 2026) | `features/job-sheets/actions.ts → forceCloseSheet`, `workflow.ts → forceCompleteWork`, `server/inventory/stock.ts → issueShortStock` |
 | Settings → Backups (since 9 Dec 2026): seeing backups, Back Up Now, the schedule and connecting or disconnecting Google Drive need **Settings S**; downloading a backup file and This Computer (saving the newest backup into a folder the browser picked) need **Settings X**; the encrypted file opens only on a CarVolf server; a readable Excel copy was offered until 21 Dec 2026 and is gone, so no garage data leaves CarVolf unencrypted through Backups; restoring needs **Settings D**, the person's own password and the typed garage code, and takes a safety backup first; deleting a backup (since 21 Dec 2026) needs **Settings D** after a confirmation naming the backup, removes CarVolf's copy and moves the Drive copy to the owner's Drive trash, is logged, and from the Drive list touches only a file the app tagged as a backup in that garage's own folder. Only Garage Admin holds these by default. CarVolf support mode can see the Backups tab but never changes, downloads, restores or deletes. A restore never writes staff, roles, branches, the plan or the activity log, so it can't give anyone access back. The Google Drive callback is bound to the garage and person who started it (signed state plus an httpOnly cookie) | `features/backup/actions.ts`, `api/backup/[id]/download`, `api/backup/google/callback`, `server/backup/restore.ts` |
@@ -104,10 +107,10 @@ garage, set by a Super Admin.
 |---|:-:|:-:|---|
 | Garages | ✓ | ✓ | edit garage details (profile, legal name, GSTIN, PAN, primary address; enforced since 3 Dec 2026), set or reset the garage's brand colour (since 16 Dec 2026), set owner temporary password, add/edit garage members, archive / restore / erase a garage |
 | Pending Approvals | ✓ | ✓ | — |
-| Plans | ✓ | view | every change: save/delete plan, add-ons, plan access, plan services |
-| Garage Features | ✓ | ✓ | — |
+| Plans | ✓ | view | every change: save/delete plan, add-ons, plan access |
+| Garage Features | ✓ | ✓ | Services (`job_services`) on or off, for one garage or all, and its Reset to Plan (since 24 Dec 2026) |
 | Vehicle Master | ✓ | ✓ | delete make/model/variant (force delete); Delete All on makes, models, variants and each option list (options in use stay); add, edit and delete fuel types, transmissions and segments (Options tabs, since 3 Dec 2026; an option in use can't be deleted by anyone) |
-| Service Master | ✓ | ✓ | delete service, offer services on plans; Delete All services and categories; Delete All facilities |
+| Facility Master (area key `service_master`; Service Master and Plan Services were removed on 24 Dec 2026, garages manage their own services) | ✓ | view | add, edit, import and delete facilities; Delete All facilities |
 | Locations | ✓ | ✓ | delete state/city; Delete All states and cities (states on invoices stay) |
 | Parts Master (Inventory Master sidebar entry) | ✓ | ✓ | delete brand/category; Delete All part categories, brands or Inventory Master items |
 | Admin Users | ✓ | view | invite, resend invite, update, enable/disable admins |
@@ -541,7 +544,7 @@ right changes: a request runs the same DAL and `assertPlatform` checks as the co
 | `POST /garages/{id}/status` | `garages`, then the action's own check | `setGarageStatus`: activate, deactivate or suspend; a reason is required to block, as on the web |
 | `POST /approvals/search` | `approvals` | Read only: the queue as on `/admin/approvals`, with a plan request's payment (amount, plan, reference and whether it is confirmed) and its warnings, as every console admin with this area sees them on the web. The supporting file is named, never served |
 | `POST /approvals/{id}/approve`, `POST /approvals/{id}/reject` | `approvals`, then the action's own check | `approveChangeRequestAction` / `rejectChangeRequestAction`. A stale request is refused until `acknowledgeStale`; reject needs a note. A plan request with a confirmed payment for the same plan and cycle (`planRequestPaid`) starts its paid period even during a trial. Attaching a supporting file stays on the web |
-| `POST /features/garages/{id}`, `POST /features` | `features`, then the action's own check | `applyModuleStateAction`: turn modules on or off, or back to the plan, for one garage or (`allGarages: true` required) every garage. On and off need a reason, saved in each garage's activity log; always-on modules are refused |
+| `POST /features/garages/{id}`, `POST /features` | `features`, then the action's own check | `applyModuleStateAction`: turn modules on or off, or back to the plan, for one garage or (`allGarages: true` required) every garage. `job_services` (Services) is changed only by a Super Admin: anyone else gets a 409 and nothing changes. On and off need a reason, saved in each garage's activity log; always-on modules are refused |
 | `GET /plans`, `POST /plans/subscriptions/search` | `plans` | Read only. Plans, add-ons, totals and every subscription; no Super Admin needed to read, as on the web. Each plan carries its display order, add-on ids and whether garages used it, for the edit form |
 | `POST /plans`, `PUT /plans/{id}`, `DELETE /plans/{id}` | Super Admin, then the action's own `assertPlatform("plans", { superAdmin: true })` | `savePlanAction` / `deletePlanAction`, with the web's own schema. A new plan needs a billing cycle; an edit without one keeps the plan's. An infinite plan (CarVolf's own use) is always saved hidden from garages, free and without a trial. A cycle garages are on or have asked for can't be dropped. A used plan's code is locked; a plan garages are on is refused (409), one they used before is archived. Audited (`activity_log` and `console_api_write`) |
 | `POST /plans/addons`, `PUT /plans/addons/{id}`, `DELETE /plans/addons/{id}` | Super Admin, then the action's own check | `saveAddonAction` / `deleteAddonAction`. A bought add-on's code is locked and it can't be deleted (409): mark it inactive. Plan access (modules) stays on the web for now |
@@ -560,7 +563,7 @@ right changes: a request runs the same DAL and `assertPlatform` checks as the co
 | `POST /master/parts/search` | `parts_master` | Read only. Part categories, part brands or the inventory master; category and brand rows carry their raw values for the edit form |
 | `POST /master/parts/{categories,brands}`, `PUT …/{categories,brands}/{id}` | `parts_master`, then the action's own check | `savePartCategory` / `savePartBrand`, with the web's own schema. Audited (`activity_log` and `console_api_write`) |
 | `DELETE /master/parts/{categories,brands}/{id}` | Super Admin, then the action's own check | `deletePartCategory` / `deletePartBrand`, never forced: one garages' parts use is refused (409). Super Admin only as this matrix says, though the web's action asks only for the area unless forced. Force delete stays on the web |
-| `GET /master/services` | `service_master` | Read only. Service categories and facilities |
-| `POST /master/services/search` | `service_master` | Read only. Master services, all or one category's, with default price, time and garages offering each |
+| `GET /master/services` | `service_master` | Read only. Facilities. `categories` is always empty since 24 Dec 2026: garages manage their own services |
+| `POST /master/services/search` | `service_master` | Read only. Always an empty page since 24 Dec 2026; kept for app versions that still open the list |
 
 Tests: `tests/unit/console-api-handler.test.ts`, `tests/integration/console-api-auth.test.ts`.

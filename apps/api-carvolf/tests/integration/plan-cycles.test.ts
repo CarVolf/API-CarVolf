@@ -95,14 +95,14 @@ describe.skipIf(!url)("plan billing cycles (integration)", () => {
   const move = (planId: string, cycle: "monthly" | "yearly" | "infinite") => db.transaction((tx) => subs.changePlan(tx, { kind: "platform", ctx }, garageId, planId, cycle));
   const garageCtx = () => auth.garage as Pick<GarageContext, "user" | "garage" | "staff">;
   const ask = (planId: string, cycle: "monthly" | "yearly" | "infinite") => db.transaction((tx) => subs.switchPlanFromGarage(tx, garageCtx(), planId, cycle));
-  const newGarage = (planId: string, cycle: string, owner: string, startTrial = false) =>
+  const newGarage = (planId: string, cycle: string, owner: string, startTrial = false, old: Record<string, unknown> = {}) =>
     provision.createGarage(
       db,
       ctx,
       provisionSchema.parse({
         basic: { name: "Balaji Auto Works", code: "", type: "independent", gstin: "", email: "workshop@example.test", phone: "9829012345", addressLine1: "MI Road", stateId, cityId: "", pincode: "" },
         team: { owner: { name: "Suresh Jain", email: `${owner}@${domain}`, phone: "9829012345" }, members: [] },
-        plan: { planId, cycle, startTrial, serviceIds: [] },
+        plan: { planId, cycle, startTrial, ...old },
         preferences: { requiresApproval: false },
       }),
       directory,
@@ -271,14 +271,12 @@ describe.skipIf(!url)("plan billing cycles (integration)", () => {
     const twin = await made("lasta", "monthly", { sortOrder: "50", name: "A Test plan" });
     const { plansForConsole, garageFilterOptions } = await import("@bms-carvolf/core/features/platform/garages/queries");
     const { planAccessData } = await import("@bms-carvolf/core/features/platform/plans/queries");
-    const { listPlanColumns } = await import("@bms-carvolf/core/features/platform/masters/service-queries");
     const { planOverview } = await import("@bms-carvolf/core/features/platform/overview/queries");
     const lists: Record<string, { id: string }[]> = {
       "GET /plans": (await send(routes.list, "GET", "/plans")).json.data!.plans as { id: string }[],
       pickers: await plansForConsole(),
       filters: (await garageFilterOptions()).plans,
       access: (await planAccessData()).plans,
-      services: await listPlanColumns(),
     };
     for (const [name, list] of Object.entries(lists)) {
       expect(list.map((p) => p.id).filter((id) => [paid, internal, twin].includes(id)), name).toEqual([twin, paid, internal]);
@@ -293,6 +291,24 @@ describe.skipIf(!url)("plan billing cycles (integration)", () => {
     for (const [id, owner] of [[paid, "split1"], [twin, "split2"]] as const) expect((await newGarage(id, "monthly", owner)).ok).toBe(true);
     const codes = (await planOverview()).byPlan.map((p) => p.code).filter((c) => /^last[pia]_/.test(c));
     expect(codes).toEqual([`lasta_${stamp}`, `lastp_${stamp}`, `lasti_${stamp}`]);
+  });
+
+  it("gives a new garage no services and adds none on a plan change, ignoring the old service choices", async () => {
+    const [category] = await db.insert(schema.serviceCategory).values({ name: `Cycle Services ${stamp}` }).returning();
+    const [master] = await db.insert(schema.serviceMaster).values({ categoryId: category!.id, name: "Oil Change", defaultPrice: 499_00, defaultMinutes: 60 }).returning();
+    try {
+      // The parts of the form older clients still send.
+      const r = await newGarage(small, "monthly", "noservices", false, { serviceIds: [master!.id], categoryIds: [category!.id] });
+      if (!r.ok) throw new Error(JSON.stringify(r));
+      const services = () => db.$count(schema.garageService, eq(schema.garageService.garageId, r.result.garageId));
+      expect(await services()).toBe(0);
+      const other = await made("nosvc", "monthly");
+      await db.transaction((tx) => subs.changePlan(tx, { kind: "platform", ctx }, r.result.garageId, other, "monthly"));
+      expect(await services()).toBe(0);
+    } finally {
+      await db.delete(schema.serviceMaster).where(eq(schema.serviceMaster.id, master!.id));
+      await db.delete(schema.serviceCategory).where(eq(schema.serviceCategory.id, category!.id));
+    }
   });
 
   it("starts a new garage on an infinite plan without a trial, whatever the plan row says", async () => {

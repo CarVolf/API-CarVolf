@@ -843,7 +843,7 @@ export const consolePaths: Paths = {
     post: {
       tags: [TAG.features],
       summary: "Switch features for every garage",
-      description: `Switch modules on or off for every garage, or back to each garage's plan, as the web's Features page does. allGarages must be sent as true (400 otherwise), so a request that lost its garage id can never reach every garage. On and off need a reason (422 fieldErrors.reason). ${area("features")}`,
+      description: `Switch modules on or off for every garage, or back to each garage's plan, as the web's Features page does. allGarages must be sent as true (400 otherwise), so a request that lost its garage id can never reach every garage. On and off need a reason (422 fieldErrors.reason). job_services (Services) is changed only by a Super Admin: anyone else gets 409 and nothing changes. ${area("features")}`,
       operationId: "consoleApplyFeaturesAllGarages",
       security: SECURITY.console,
       requestBody: jsonBody(obj({ allGarages: { type: "boolean", const: true }, ...FeatureChange }, ["allGarages", "moduleKeys", "target"])),
@@ -882,7 +882,7 @@ export const consolePaths: Paths = {
     post: {
       tags: [TAG.features],
       summary: "Switch a garage's features",
-      description: `Switch modules on or off for this garage, or back to its plan, through the web's own action. On and off need a reason, saved in the garage's activity log. ${area("features")}`,
+      description: `Switch modules on or off for this garage, or back to its plan, through the web's own action. On and off need a reason, saved in the garage's activity log. job_services (Services) is changed only by a Super Admin: anyone else gets 409 and nothing changes. ${area("features")}`,
       operationId: "consoleApplyGarageFeatures",
       security: SECURITY.console,
       parameters: [pathId("id", "Garage id (UUID).")],
@@ -1211,8 +1211,8 @@ export const consolePaths: Paths = {
   "/api/console/v1/master/services": {
     get: {
       tags: [TAG.master],
-      summary: "Service categories and facilities",
-      description: `Service categories with their counts, and branch facilities. Read only. ${area("service_master")}`,
+      summary: "Facilities",
+      description: `Branch facilities. Read only. \`categories\` is always empty since 24 Dec 2026: garages manage their own services. It stays for app versions that still list it. ${area("service_master")}`,
       operationId: "consoleListServiceMaster",
       security: SECURITY.console,
       responses: { "200": envelope(obj({ categories: arrayOf(masterRow()), facilities: arrayOf(masterRow()) })), ...authErrors },
@@ -1221,8 +1221,9 @@ export const consolePaths: Paths = {
   "/api/console/v1/master/services/search": {
     post: {
       tags: [TAG.master],
-      summary: "Search service master",
-      description: `Master services across categories, or in one, matched on name, SAC code or category. Each row's detail is its category and SAC code, its meta the default price, time and garages offering it; rows carry the master status. Counts: categories, services and active services. Read only. ${area("service_master")}`,
+      summary: "Search service master (always empty)",
+      deprecated: true,
+      description: `Always an empty page, with counts of 0, since 24 Dec 2026: garages manage their own services and CarVolf has no service list. Kept for app versions that still open one. ${area("service_master")}`,
       operationId: "consoleSearchServices",
       security: SECURITY.console,
       requestBody: masterSearchBody(["services"], { categoryId: { ...uuid, description: "Only this service category." } }),

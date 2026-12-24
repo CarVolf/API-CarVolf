@@ -2932,7 +2932,7 @@
           "Console · Features"
         ],
         "summary": "Switch features for every garage",
-        "description": "Switch modules on or off for every garage, or back to each garage's plan, as the web's Features page does. allGarages must be sent as true (400 otherwise), so a request that lost its garage id can never reach every garage. On and off need a reason (422 fieldErrors.reason). Requires the `features` console area.",
+        "description": "Switch modules on or off for every garage, or back to each garage's plan, as the web's Features page does. allGarages must be sent as true (400 otherwise), so a request that lost its garage id can never reach every garage. On and off need a reason (422 fieldErrors.reason). job_services (Services) is changed only by a Super Admin: anyone else gets 409 and nothing changes. Requires the `features` console area.",
         "operationId": "consoleApplyFeaturesAllGarages",
         "security": [
           {
@@ -3253,7 +3253,7 @@
           "Console · Features"
         ],
         "summary": "Switch a garage's features",
-        "description": "Switch modules on or off for this garage, or back to its plan, through the web's own action. On and off need a reason, saved in the garage's activity log. Requires the `features` console area.",
+        "description": "Switch modules on or off for this garage, or back to its plan, through the web's own action. On and off need a reason, saved in the garage's activity log. job_services (Services) is changed only by a Super Admin: anyone else gets 409 and nothing changes. Requires the `features` console area.",
         "operationId": "consoleApplyGarageFeatures",
         "security": [
           {
@@ -5889,8 +5889,8 @@
         "tags": [
           "Console · Master data"
         ],
-        "summary": "Service categories and facilities",
-        "description": "Service categories with their counts, and branch facilities. Read only. Requires the `service_master` console area.",
+        "summary": "Facilities",
+        "description": "Branch facilities. Read only. `categories` is always empty since 24 Dec 2026: garages manage their own services. It stays for app versions that still list it. Requires the `service_master` console area.",
         "operationId": "consoleListServiceMaster",
         "security": [
           {
@@ -6033,8 +6033,9 @@
         "tags": [
           "Console · Master data"
         ],
-        "summary": "Search service master",
-        "description": "Master services across categories, or in one, matched on name, SAC code or category. Each row's detail is its category and SAC code, its meta the default price, time and garages offering it; rows carry the master status. Counts: categories, services and active services. Read only. Requires the `service_master` console area.",
+        "summary": "Search service master (always empty)",
+        "deprecated": true,
+        "description": "Always an empty page, with counts of 0, since 24 Dec 2026: garages manage their own services and CarVolf has no service list. Kept for app versions that still open one. Requires the `service_master` console area.",
         "operationId": "consoleSearchServices",
         "security": [
           {

@@ -29,7 +29,8 @@ export const GET = consoleRoute({ area: "features" }, async () => {
 /**
  * POST /api/console/v1/features with { allGarages: true, moduleKeys, target: "on" | "off" | "plan", reason? }: switch
  * modules for every garage, as the web's Features page does. allGarages must be sent as true, so a request that
- * lost its garage id can never reach every garage.
+ * lost its garage id can never reach every garage. job_services (Services) is a Super Admin's to change; anyone else
+ * gets a 409 and nothing changes.
  */
 export const POST = consoleRoute({ area: "features" }, async (request) => {
   const body = await readJson(request);

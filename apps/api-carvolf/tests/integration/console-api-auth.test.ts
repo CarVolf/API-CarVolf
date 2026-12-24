@@ -483,38 +483,31 @@ describe.skipIf(!url)("console app API: two-step sign-in and first reads (integr
     }
   });
 
-  it("lists master services page by page, across categories or in one", async () => {
+  it("answers the old service lists empty, and still lists facilities", async () => {
+    const list = (await import("@/app/api/console/v1/master/services/route")).GET as Handler;
     const search = (await import("@/app/api/console/v1/master/services/search/route")).POST as Handler;
     const challenge = await challengeOf();
     const token = (await send(routes.totp, { path: "/auth/two-factor/totp", body: { challenge, code: totp(secret) } })).json.data!.token as string;
     const find = (body: unknown) => send(search, { path: "/master/services/search", token, body });
+    // Rows from before 24 Dec 2026 stay in the database.
     const [category] = await db.insert(schema.serviceCategory).values({ name: `Test Services ${stamp}`, sortOrder: 99 }).returning();
+    const [facility] = await db.insert(schema.facilityMaster).values({ name: `Test Lounge ${stamp}` }).returning();
     try {
-      const [alignment] = await db
-        .insert(schema.serviceMaster)
-        .values({ categoryId: category!.id, name: `Test Wheel Alignment ${stamp}`, sacCode: "9987", defaultPrice: 150_000, defaultMinutes: 90 })
-        .returning();
-      await db.insert(schema.serviceMaster).values({ categoryId: category!.id, name: `Test Coolant Flush ${stamp}`, defaultPrice: 99_950, defaultMinutes: 45, status: "inactive" });
+      await db.insert(schema.serviceMaster).values({ categoryId: category!.id, name: `Test Wheel Alignment ${stamp}`, defaultPrice: 150_000, defaultMinutes: 90 });
+      const all = await send(list, { method: "GET", path: "/master/services", token });
+      expect(all.status, JSON.stringify(all.json)).toBe(200);
+      expect(all.json.data!.categories).toEqual([]);
+      expect(all.json.data!.facilities).toContainEqual({ id: facility!.id, name: `Test Lounge ${stamp}`, detail: null, meta: "0 branches", status: null });
 
-      // One row per service: its category and SAC code, then price, time and garages offering it.
-      const found = await find({ kind: "services", q: `Test Wheel Alignment ${stamp}`, withSummary: true });
+      const found = await find({ kind: "services", q: "Test Wheel Alignment", categoryId: category!.id, withSummary: true });
       expect(found.status, JSON.stringify(found.json)).toBe(200);
-      expect(found.json.data).toMatchObject({ total: 1, page: 1, limit: 25 });
-      expect(found.json.data!.items).toEqual([
-        { id: alignment!.id, name: `Test Wheel Alignment ${stamp}`, detail: `Test Services ${stamp} · SAC 9987`, meta: "₹1,500 · 1 hr 30 min · 0 garages", status: "active" },
-      ]);
-      expect((found.json.data!.stats as { label: string }[]).map((x) => x.label)).toEqual(["Categories", "Services", "Active"]);
-
-      // One category's services, paged in name order (both share sort position 0); inactive ones are listed with their status.
-      const first = await find({ kind: "services", categoryId: category!.id, limit: 1 });
-      expect(first.json.data).toMatchObject({ total: 2, stats: null });
-      expect(first.json.data!.items).toEqual([expect.objectContaining({ name: `Test Coolant Flush ${stamp}`, detail: `Test Services ${stamp}`, meta: "₹999.50 · 45 min · 0 garages", status: "inactive" })]);
-      const second = await find({ kind: "services", categoryId: category!.id, limit: 1, page: 2 });
-      expect(second.json.data!.items).toEqual([expect.objectContaining({ id: alignment!.id })]);
+      expect(found.json.data).toEqual({ items: [], page: 1, limit: 25, total: 0, stats: [{ label: "Categories", value: 0 }, { label: "Services", value: 0 }, { label: "Active", value: 0 }] });
+      expect((await find({ kind: "services", page: 2, limit: 1 })).json.data).toEqual({ items: [], page: 2, limit: 1, total: 0, stats: null });
 
       expect((await find({ kind: "services", categoryId: "not-a-uuid" })).status).toBe(422);
       expect((await find({ kind: "makes" })).status).toBe(422);
     } finally {
+      await db.delete(schema.facilityMaster).where(eq(schema.facilityMaster.id, facility!.id));
       await db.delete(schema.serviceMaster).where(eq(schema.serviceMaster.categoryId, category!.id));
       await db.delete(schema.serviceCategory).where(eq(schema.serviceCategory.id, category!.id));
     }
@@ -851,6 +844,24 @@ describe.skipIf(!url)("console app API: two-step sign-in and first reads (integr
 
     const writes = (await events()).filter((e) => e.event === "console_api_write").map((e) => e.detail as { route: string; status: number });
     expect(writes).toEqual(expect.arrayContaining([expect.objectContaining({ route: "/features/garages/[id]", status: 200 })]));
+
+    // Services is a Super Admin's switch: an Admin with this area is refused, for one garage or all.
+    const services = { moduleKeys: ["job_services"], target: "on", reason: "Console app test" };
+    const servicesOn = async () =>
+      (await db.select().from(schema.garageModuleOverride).where(and(eq(schema.garageModuleOverride.garageId, garageId), eq(schema.garageModuleOverride.moduleKey, "job_services"))))[0]?.enabled;
+    await db.update(schema.platformAdmin).set({ role: "admin", areas: ["features"] }).where(eq(schema.platformAdmin.userId, userId));
+    try {
+      const refused = await send(one, { ...at(garageId), body: services });
+      expect(refused.status).toBe(409);
+      expect(refused.json.error?.message).toBe("Only a Super Admin can turn Services on or off.");
+      expect((await send(every, { path: "/features", token, body: { allGarages: true, ...services } })).status).toBe(409);
+      expect(await servicesOn()).toBeUndefined();
+    } finally {
+      await db.update(schema.platformAdmin).set({ role: "super_admin", areas: [] }).where(eq(schema.platformAdmin.userId, userId));
+    }
+    expect((await send(one, { ...at(garageId), body: services })).status).toBe(200);
+    expect(await servicesOn()).toBe(true);
+    expect((await send(one, { ...at(garageId), body: { moduleKeys: ["job_services"], target: "plan" } })).status).toBe(200);
 
     // An Admin with only Plans can't switch features.
     await db.update(schema.platformAdmin).set({ role: "admin", areas: ["plans"] }).where(eq(schema.platformAdmin.userId, userId));
