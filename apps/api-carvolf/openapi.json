@@ -11682,6 +11682,7 @@
                         "expectedDeliveryAt",
                         "completedAt",
                         "engineer",
+                        "engineerStaffId",
                         "bay",
                         "job",
                         "customer",
@@ -11756,6 +11757,16 @@
                           "type": [
                             "string",
                             "null"
+                          ]
+                        },
+                        "engineerStaffId": {
+                          "anyOf": [
+                            {
+                              "$ref": "#/components/schemas/Uuid"
+                            },
+                            {
+                              "type": "null"
+                            }
                           ]
                         },
                         "bay": {
@@ -12077,7 +12088,8 @@
                             "complete",
                             "updateTasks",
                             "editLines",
-                            "inspect"
+                            "inspect",
+                            "assign"
                           ],
                           "properties": {
                             "start": {
@@ -12102,6 +12114,10 @@
                             "inspect": {
                               "type": "boolean",
                               "description": "Add or remove inspection points (not closed, not locked)."
+                            },
+                            "assign": {
+                              "type": "boolean",
+                              "description": "Change the engineer (any job card that isn't delivered, returned without repair or cancelled)."
                             }
                           },
                           "description": "The workflow buttons that apply for this sheet and person. The server re-checks every action."
@@ -12167,6 +12183,100 @@
         "responses": {
           "200": {
             "description": "Completed, or waiting for QC (see message).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "null"
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "A confirmation to show, when the action has one."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/InvalidRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Rejected"
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationFailed"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "500": {
+            "$ref": "#/components/responses/Internal"
+          }
+        }
+      }
+    },
+    "/api/v1/job-cards/{id}/engineer": {
+      "put": {
+        "tags": [
+          "Mobile · Job cards"
+        ],
+        "security": [
+          {
+            "garageBearer": []
+          }
+        ],
+        "summary": "Assign engineer",
+        "description": "Sets or clears the job card's engineer through assignSheetEngineer; the bay and expected delivery stay as they are. Any job card that isn't delivered, returned without repair or cancelled. Needs job_sheets/edit.",
+        "operationId": "mobileAssignJobCardEngineer",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Job card (work order) id (UUID).",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "engineerStaffId"
+                ],
+                "properties": {
+                  "engineerStaffId": {
+                    "type": "string",
+                    "description": "An active staff member of the garage (options/job-card-engineers), or \"\" for nobody."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Engineer changed.",
             "content": {
               "application/json": {
                 "schema": {
@@ -14274,6 +14384,83 @@
                               "type": "null"
                             }
                           ]
+                        }
+                      }
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "A confirmation to show, when the action has one."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "500": {
+            "$ref": "#/components/responses/Internal"
+          }
+        }
+      }
+    },
+    "/api/v1/options/job-card-engineers": {
+      "get": {
+        "tags": [
+          "Mobile · Options"
+        ],
+        "security": [
+          {
+            "garageBearer": []
+          }
+        ],
+        "summary": "Assign Engineer options",
+        "description": "The garage's active staff, for Assign Engineer on a job card. Needs job_sheets/edit.",
+        "operationId": "mobileGetJobCardEngineerOptions",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "required": [
+                        "staff"
+                      ],
+                      "properties": {
+                        "staff": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "required": [
+                              "id",
+                              "name"
+                            ],
+                            "properties": {
+                              "id": {
+                                "$ref": "#/components/schemas/Uuid"
+                              },
+                              "name": {
+                                "type": "string"
+                              }
+                            }
+                          }
                         }
                       }
                     },

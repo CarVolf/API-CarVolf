@@ -46,6 +46,8 @@ export function allowedActions(status: string, isLocked: boolean, ctx: GarageCon
     editLines: edit && open,
     /** Add or remove inspection points (the workflow's assertInspectable: not closed, not locked). */
     inspect: edit && !isLocked && !CLOSED.includes(status),
+    /** Change the engineer (the web's Assign To: any job card that isn't closed, a completed one included). */
+    assign: edit && !CLOSED.includes(status),
   };
 }
 
@@ -61,6 +63,7 @@ export function jobCardDetail(d: JobSheetDetail, ctx: GarageContext) {
     expectedDeliveryAt: iso(d.wo.expectedDeliveryAt),
     completedAt: iso(d.wo.completedAt),
     engineer: d.engineer,
+    engineerStaffId: d.wo.engineerStaffId,
     bay: d.bayName,
     job: {
       id: d.job.id,

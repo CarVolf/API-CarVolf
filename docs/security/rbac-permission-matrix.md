@@ -423,6 +423,8 @@ Same rights as the job card page's Add Service, Add Part, Add Labour, Add Reques
 
 | Endpoint | Check | Notes |
 |---|---|---|
+| `PUT /api/v1/job-cards/{id}/engineer` | `job_sheets/edit`, then `assignSheetEngineer` | Not on delivered, returned or cancelled job cards (409). The engineer must be active staff of this garage. |
+| `GET /api/v1/options/job-card-engineers` | `job_sheets/edit` | Names and ids of this garage's active staff, as the web's Assign To shows. |
 | `POST /api/v1/job-cards/{id}/requests` | `job_sheets/edit`, then `addRequestToSheet` | Open job cards only (409 otherwise). |
 | `POST /api/v1/job-cards/{id}/lines` | `job_sheets/edit`, then `addLine` | Open job cards only. Services need the `job_services` feature; catalogue services and parts must be active in this garage. Inventory parts reserve stock through `stock.ts`. |
 | `DELETE /api/v1/job-cards/{id}/lines/{lineId}` | `job_sheets/edit`, then `removeLine` | Open job cards only; a reserved part is released back to stock. |

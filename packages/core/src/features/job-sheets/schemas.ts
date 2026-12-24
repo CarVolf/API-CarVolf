@@ -119,6 +119,10 @@ export const assignSchema = z.object({
 });
 export type AssignInput = z.input<typeof assignSchema>;
 
+/** Only the engineer; "" for nobody. */
+export const assignEngineerSchema = assignSchema.pick({ engineerStaffId: true });
+export type AssignEngineerInput = z.input<typeof assignEngineerSchema>;
+
 export const reasonSchema = z.object({ reason: z.string().trim().min(3, "Give a reason.").max(500) });
 export type ReasonInput = z.input<typeof reasonSchema>;
 
