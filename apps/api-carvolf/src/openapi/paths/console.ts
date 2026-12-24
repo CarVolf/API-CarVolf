@@ -554,7 +554,7 @@ export const consolePaths: Paths = {
     post: {
       tags: [TAG.approvals],
       summary: "Approve a change request",
-      description: `Approve a garage's change request and apply it, through the web's own action (which checks the approvals area again). A request whose current value changed since it was filed is refused with 422 fieldErrors.stale until acknowledgeStale is sent, as on the web. The supporting file stays on the web. ${area("approvals")}`,
+      description: `Approve a garage's change request and apply it, through the web's own action (which checks the approvals area again). A request whose current value changed since it was filed is refused with 422 fieldErrors.stale until acknowledgeStale is sent, as on the web. A plan request whose payment CarVolf has confirmed for the same plan and cycle starts its full paid period now; without one, a running trial keeps its end date. The supporting file stays on the web. ${area("approvals")}`,
       operationId: "consoleApproveChangeRequest",
       security: SECURITY.console,
       parameters: [pathId("id", "Change request id (UUID).")],
