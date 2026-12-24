@@ -32,6 +32,7 @@ export type ApiErrorCode =
   // The console app's two-step sign-in (docs/architecture/console-mobile-api.md, section 3).
   | "invalid_code"
   | "challenge_expired"
+  | "fingerprint_refused"
   | "mfa_locked";
 
 /** Thrown inside a handler to answer with a specific status and code. */

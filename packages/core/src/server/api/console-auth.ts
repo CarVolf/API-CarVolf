@@ -6,6 +6,7 @@ import { session as sessionTable } from "@bms-carvolf/database/schema";
 import { sessionPolicy } from "@bms-carvolf/authorization/session-policy";
 import { auth } from "../auth/auth";
 import { SESSION_TOKEN_HEADER, withoutCookies } from "../auth/bearer";
+import { FINGERPRINT_KEY_DAYS, enrolFingerprintKey, forgetFingerprintKey, startFingerprintChallenge, type FingerprintProof } from "../auth/fingerprint";
 import { recordSecurityEventSafely } from "../auth/security-events";
 import { db } from "../db";
 import { ApiError } from "./handler";
@@ -178,6 +179,44 @@ export async function codeStep(kind: "totp" | "backup_code", challenge: string, 
   if (!trust) return session;
   if (!deviceToken) throw new Error("The device was trusted without a trust_device cookie: has the two-factor plugin changed?");
   return { ...session, deviceToken, deviceTrustedUntil: await trustedUntil() };
+}
+
+/** The app forgets its key on this code and asks for the password. */
+const fingerprintRefused = () => new ApiError(401, "fingerprint_refused", "Fingerprint sign-in has ended on this phone. Sign in with your password once.");
+
+/** Enrols this phone's key for the signed-in admin (fingerprint.ts). */
+export async function enrolFingerprint(userId: string, publicKey: string): Promise<{ trustedUntil: string }> {
+  const enrolled = await enrolFingerprintKey(userId, publicKey);
+  if (!enrolled) throw new ApiError(422, "validation_failed", "This phone's fingerprint key can't be used.");
+  await recordSecurityEventSafely({ event: "mfa_device_trusted", userId, headers: await headers(), detail: { method: "fingerprint", days: FINGERPRINT_KEY_DAYS } });
+  return { trustedUntil: enrolled.trustedUntil.toISOString() };
+}
+
+/** The person switched it off on this phone. */
+export async function forgetFingerprint(userId: string, publicKey: string): Promise<void> {
+  await forgetFingerprintKey(userId, publicKey);
+}
+
+/** First half of a fingerprint sign-in: what the phone must sign. */
+export async function fingerprintChallenge(publicKey: string): Promise<{ challenge: string; challengeExpiresAt: string }> {
+  const started = await startFingerprintChallenge(publicKey);
+  if (!started) throw fingerprintRefused();
+  return { challenge: started.challenge, challengeExpiresAt: started.expiresAt.toISOString() };
+}
+
+/** Second half: the signed challenge for a session, with the console-admin check of every sign-in. */
+export async function fingerprintSignIn(proof: FingerprintProof): Promise<SignedIn> {
+  let result;
+  try {
+    result = await auth.api.signInFingerprint({ body: proof, headers: await bareHeaders(), returnHeaders: true });
+  } catch (err) {
+    await dropAuthCookies();
+    if (err instanceof APIError && err.status === "FORBIDDEN") throw new ApiError(403, "forbidden", err.message);
+    if (err instanceof APIError && err.status === "UNAUTHORIZED") throw fingerprintRefused();
+    throw err;
+  }
+  await dropAuthCookies();
+  return signedIn(result.headers, result.response.token, result.response.user);
 }
 
 /** The session a sign-in made, as the app gets it: the signed bearer token and when it ends. */

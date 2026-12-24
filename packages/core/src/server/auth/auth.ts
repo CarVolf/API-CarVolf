@@ -1,9 +1,10 @@
 import "server-only";
 import { createHash } from "node:crypto";
-import { betterAuth } from "better-auth";
-import { APIError, createAuthMiddleware, getSessionFromCtx } from "better-auth/api";
+import { betterAuth, type BetterAuthPlugin } from "better-auth";
+import { z } from "zod";
+import { APIError, createAuthEndpoint, createAuthMiddleware, getSessionFromCtx } from "better-auth/api";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
-import { deleteSessionCookie } from "better-auth/cookies";
+import { deleteSessionCookie, setSessionCookie } from "better-auth/cookies";
 import { nextCookies } from "better-auth/next-js";
 import { bearer, twoFactor } from "better-auth/plugins";
 import { and, eq, isNull } from "drizzle-orm";
@@ -15,6 +16,7 @@ import { authSecret } from "@bms-carvolf/authorization/auth-secret";
 import { db } from "../db";
 import * as schema from "@bms-carvolf/database/schema";
 import { ipAddressHeaders, limit, RATE_LIMITS, tooManyMessage } from "../rate-limit";
+import { checkFingerprintProof, renewFingerprintKey } from "./fingerprint";
 import { recordSecurityEventSafely } from "./security-events";
 import { currentSurface } from "../surface";
 
@@ -257,9 +259,45 @@ function createAuth(surface: Surface) {
        * route strips the plugin's set-auth-token header, so page scripts never see a session token.
        */
       ...(surface === "console" && !consoleApiEnabled() ? [] : [bearer({ requireSignature: true })]),
+      fingerprintSignIn(surface),
       nextCookies(), // must stay last
     ],
   });
+}
+
+/**
+ * auth.api.signInFingerprint: a session for a phone whose enrolled key signed a one-time challenge
+ * (fingerprint.ts). Server-only, so it has no URL on the browser's auth route; the console app's API
+ * calls it. It takes the proof, never a user id, so no caller can ask for a session without one. The
+ * account must still sign in with two-step, and the app's access rule applies as after a code.
+ */
+function fingerprintSignIn(surface: Surface) {
+  return {
+    id: "carvolf-fingerprint",
+    endpoints: {
+      signInFingerprint: createAuthEndpoint.serverOnly(
+        { method: "POST", body: z.object({ publicKey: z.string(), challenge: z.string(), signature: z.string() }) },
+        async (ctx) => {
+          const refuse = () => new APIError("UNAUTHORIZED", { code: "FINGERPRINT_REFUSED", message: "Fingerprint sign-in was refused." });
+          // The console's alone: garage staff have no such keys, and a console admin's never opens the garage app.
+          if (sessionPolicy(surface).mfa !== "required" && surface !== "all") throw refuse();
+          const proof = await checkFingerprintProof(ctx.body);
+          if (!proof.userId) {
+            const failed = "failedUserId" in proof ? proof.failedUserId : null;
+            if (failed) await recordSecurityEventSafely({ event: "mfa_failed", userId: failed, headers: hookHeaders(ctx), detail: { stage: "fingerprint" } });
+            throw refuse();
+          }
+          const user = await ctx.context.internalAdapter.findUserById(proof.userId);
+          if (!user || !(user as { twoFactorEnabled?: boolean | null }).twoFactorEnabled) throw refuse();
+          const session = await ctx.context.internalAdapter.createSession(user.id);
+          await admitOrRefuse(surface, ctx, { user, session }, { mfa: "fingerprint" });
+          await renewFingerprintKey(user.id, ctx.body.publicKey);
+          await setSessionCookie(ctx, { session, user });
+          return ctx.json({ token: session.token, user: { id: user.id, name: user.name, email: user.email } });
+        },
+      ),
+    },
+  } satisfies BetterAuthPlugin;
 }
 
 /**

@@ -69,6 +69,10 @@ The phone has no cookie jar, so the API passes that signed value to the app as a
 | `POST /api/console/v1/auth/sign-in` | `{ email, password, deviceToken? }` | `200 { data: { twoFactorRequired: true, challenge, challengeExpiresAt, methods: ["totp", "backup_code"] } }`, or on a trusted phone `200 { data: { twoFactorRequired: false, token, expiresAt, absoluteExpiresAt, user, deviceToken, deviceTrustedUntil } }` |
 | `POST /api/console/v1/auth/two-factor/totp` | `{ challenge, code, trustDevice? }` (6 digits) | `200 { data: { token, expiresAt, absoluteExpiresAt, user } }`, plus `deviceToken` and `deviceTrustedUntil` when `trustDevice` is true |
 | `POST /api/console/v1/auth/two-factor/backup-code` | `{ challenge, code }` | Same as TOTP, never with a device token. The code is used up. |
+| `POST /api/console/v1/auth/fingerprint` (signed in) | `{ publicKey }` | `200 { data: { trustedUntil } }` |
+| `POST /api/console/v1/auth/fingerprint/forget` (signed in) | `{ publicKey }` | `200` |
+| `POST /api/console/v1/auth/fingerprint/challenge` | `{ publicKey }` | `200 { data: { challenge, challengeExpiresAt } }` |
+| `POST /api/console/v1/auth/fingerprint/sign-in` | `{ publicKey, challenge, signature }` | `200 { data: { token, expiresAt, absoluteExpiresAt, user } }` |
 | `POST /api/console/v1/auth/sign-out` | none (bearer) | `200`. The session row is deleted. |
 
 Sign-in handler:
@@ -113,6 +117,19 @@ The code step can trust the phone, as "Trust this device" does on the web (`docs
 
 The app keeps the token sealed with a Keystore key that opens only after the person's fingerprint or screen lock, and sends it only for the email it was issued to. That is the app's own protection: the server can't see it, so it relies on the password and the token alone, as on the web.
 
+### Fingerprint sign-in (added 24 Dec 2026, user decision)
+
+The console's 30 idle minutes meant a password and a code many times a day on the phone. With fingerprint unlock on, the app now gets a new session from the fingerprint alone. The session rules below don't change. `packages/core/src/server/auth/fingerprint.ts`.
+
+1. **Enrol.** The phone makes a P-256 key pair in its secure hardware. The private half never leaves it and signs only right after a strong fingerprint (not the phone PIN). A signed-in admin sends the public half to `POST /auth/fingerprint`. It is a `verification` row, `trust-device-fp-<SHA-256 of the key>` with the user id: no new table. Audited as `mfa_device_trusted` with `{ method: "fingerprint" }`.
+2. **Sign in.** `POST /auth/fingerprint/challenge` gives an enrolled key a random challenge (2 minutes, one use). The phone signs `carvolf-console-fingerprint-v1:<challenge>` and `POST /auth/fingerprint/sign-in` returns a normal console session. `admitOrRefuse` runs with `{ mfa: "fingerprint" }`, so a disabled admin is refused. The key lasts 30 days, renewed at each sign-in.
+3. **Refused.** Anything else is `401 fingerprint_refused`: the app forgets its key and asks for the password.
+4. **Revoked with trusted devices.** `forgetTrustedDevices` deletes by the `trust-device-` prefix, here and in BMS-CarVolf's copy, so a password change, a two-step reset and disabling the admin all end it. Keep the prefix.
+
+Why not reuse `deviceToken`: every browser that ticked "Trust this device" holds the same kind of value, and it is safe there only because the password is still needed. A trusted-device token never opens a session by itself.
+
+What it rests on: the server can't see the fingerprint, only that the enrolled key signed. The app creates the key so that it needs one. Someone holding a live session token could enrol their own key and keep access past that session, until one of the revocations above; the audit event is the trace.
+
 ### Token lifetime and revocation
 
 The token is a Better Auth session tagged `app: "console"`, so it follows the console's policy unchanged:
@@ -121,7 +138,7 @@ The token is a Better Auth session tagged `app: "console"`, so it follows the co
 - **12 hours absolute** from sign-in (`absoluteMaxAge`), however active;
 - the row is read on every request (`cookieCacheMaxAge: null`), so a revocation stops the next call.
 
-On a phone, that means a password and a code at least once a working day, and again after half an hour in a pocket. This design keeps that rule; it doesn't loosen it for the phone (open question 2). The app may lock its own screen behind the device's biometrics. That is a local convenience only: it never extends the server session and never stores the password.
+On a phone, that means signing in again after half an hour in a pocket: with the fingerprint where it is enrolled (above), otherwise with a password and a code. The session itself is never extended for the phone, and the app never stores the password.
 
 `/me` and the code step return `expiresAt` and `absoluteExpiresAt`, so the app can warn before the 12-hour cut instead of failing mid-edit.
 
