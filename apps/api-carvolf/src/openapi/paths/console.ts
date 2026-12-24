@@ -662,7 +662,7 @@ export const consolePaths: Paths = {
     get: {
       tags: [TAG.plans],
       summary: "Plans, add-ons and totals",
-      description: `The plans and add-ons garages can be on, with live usage, and the subscription totals, as the web's Plans pages show them. Prices in paise; a null price means "contact sales" and a null limit means unlimited. Each plan also carries what the edit form needs: display order, the add-ons it offers, and whether garages have used it (then its code is locked). ${area("plans")}`,
+      description: `The plans and add-ons garages can be on, with live usage, and the subscription totals, as the web's Plans pages show them. Prices in paise; a null price means "contact sales" and a null limit means unlimited. Each plan also carries what the edit form needs: display order, the add-ons it offers, and whether garages have used it (then its code is locked). Infinite plans come last, then plans go by display order and name. ${area("plans")}`,
       operationId: "consoleListPlans",
       security: SECURITY.console,
       responses: {

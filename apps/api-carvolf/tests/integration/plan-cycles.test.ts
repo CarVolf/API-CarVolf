@@ -264,6 +264,37 @@ describe.skipIf(!url)("plan billing cycles (integration)", () => {
     expect((await live()).planId).toBe(internal);
   });
 
+  it("lists infinite plans last everywhere, whatever their display order", async () => {
+    const paid = await made("lastp", "monthly", { sortOrder: "50" });
+    const internal = await made("lasti", "infinite", { sortOrder: "0" });
+    // Same display order as the paid plan: the name decides.
+    const twin = await made("lasta", "monthly", { sortOrder: "50", name: "A Test plan" });
+    const { plansForConsole, garageFilterOptions } = await import("@bms-carvolf/core/features/platform/garages/queries");
+    const { planAccessData } = await import("@bms-carvolf/core/features/platform/plans/queries");
+    const { listPlanColumns } = await import("@bms-carvolf/core/features/platform/masters/service-queries");
+    const { planOverview } = await import("@bms-carvolf/core/features/platform/overview/queries");
+    const lists: Record<string, { id: string }[]> = {
+      "GET /plans": (await send(routes.list, "GET", "/plans")).json.data!.plans as { id: string }[],
+      pickers: await plansForConsole(),
+      filters: (await garageFilterOptions()).plans,
+      access: (await planAccessData()).plans,
+      services: await listPlanColumns(),
+    };
+    for (const [name, list] of Object.entries(lists)) {
+      expect(list.map((p) => p.id).filter((id) => [paid, internal, twin].includes(id)), name).toEqual([twin, paid, internal]);
+    }
+
+    // Garages never see an infinite plan; theirs follow display order, then name.
+    const { getSubscriptionOverview } = await import("@bms-carvolf/core/features/subscription/queries");
+    expect((await getSubscriptionOverview()).plans.map((p) => p.id).filter((id) => [paid, internal, twin].includes(id))).toEqual([twin, paid]);
+
+    // The overview's split counts live subscriptions, so each plan needs a garage.
+    await move(internal, "infinite");
+    for (const [id, owner] of [[paid, "split1"], [twin, "split2"]] as const) expect((await newGarage(id, "monthly", owner)).ok).toBe(true);
+    const codes = (await planOverview()).byPlan.map((p) => p.code).filter((c) => /^last[pia]_/.test(c));
+    expect(codes).toEqual([`lasta_${stamp}`, `lastp_${stamp}`, `lasti_${stamp}`]);
+  });
+
   it("starts a new garage on an infinite plan without a trial, whatever the plan row says", async () => {
     const internal = await made("start", "infinite");
     await db.update(schema.plan).set({ trialDays: 14 }).where(eq(schema.plan.id, internal));

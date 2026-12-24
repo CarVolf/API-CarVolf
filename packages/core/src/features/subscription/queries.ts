@@ -6,6 +6,7 @@ import { requireModule } from "../../server/auth/session";
 import { ALWAYS_ON, CURRENT_RELEASE, MODULES, type ModuleKey } from "@bms-carvolf/config/modules";
 import { PLAN_REQUEST, type PlanRequestValue } from "../platform/subscriptions";
 import { garageUsage, liveSubscription } from "./usage";
+import { planOrder } from "./plan-order";
 
 /** Everything the owner's /subscription screen shows, for the signed-in garage only. */
 export async function getSubscriptionOverview() {
@@ -30,7 +31,7 @@ export async function getSubscriptionOverview() {
       })
       .from(plan)
       .where(and(eq(plan.isActive, true), eq(plan.isPublic, true)))
-      .orderBy(asc(plan.sortOrder)),
+      .orderBy(...planOrder),
     db.select({ planId: planModule.planId, key: planModule.moduleKey }).from(planModule),
     db.select({ id: addon.id, name: addon.name, unit: addon.unit, price: addon.price }).from(addon).where(eq(addon.isActive, true)).orderBy(asc(addon.name)),
     db.select({ planId: planAddon.planId, addonId: planAddon.addonId }).from(planAddon),

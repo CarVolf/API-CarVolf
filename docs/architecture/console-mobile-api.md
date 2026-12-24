@@ -295,6 +295,8 @@ Billing cycles (24 Dec 2026): a plan is sold on one cycle, `billingCycle`: `mont
 - Edit without it keeps the plan's cycle. A price for a cycle the plan isn't sold on is dropped, and an infinite plan stays hidden, free and without a trial whatever the app sent.
 - `cycle` in the garage and subscription answers can now be `infinite`.
 
+Every plan list puts infinite plans last, then follows display order and name (`planOrder` in `features/subscription/plan-order.ts`). Clients show the order they get.
+
 ### Phase 5: masters
 
 One sub-tree per master area, each asserting its own area:
