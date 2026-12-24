@@ -358,6 +358,7 @@ The app's code moved out of this repository on 4 Dec 2026, into the private repo
 | 21 Dec 2026 | `GET /options/customer-vehicle`, `POST /customer-vehicles` | Create Job Card: Register Vehicle, with a new customer when needed, when the vehicle isn't in the garage |
 | 22 Dec 2026 | `POST /job-cards/{id}/lines` takes `underWarranty` on a part; `GET /job-cards/{id}` lines carry `underWarranty` | Server only: the app doesn't use it yet. Needs migration 0054 in production first |
 | 24 Dec 2026 | `PUT /job-cards/{id}/engineer`, `GET /options/job-card-engineers`; `GET /job-cards/{id}` carries `engineerStaffId` and `actions.assign` | Job card: Assign Engineer |
+| 24 Dec 2026 | `GET /vehicles` and `POST /vehicles/search` rows also carry `odometerKm` | Vehicles tab: Mileage on the vehicle card |
 
 The create endpoints run the web's own actions and answer `201` with the action's message. Until 11 Dec 2026 Create Job Card from the app had no lines and the route dropped any it was sent; since then the route passes them to `createServiceOrder` (below). `POST /job-cards` on a vehicle with an open job answers `200 { openJob }` and creates nothing until the app sends `allowSecondOpenJob: true`. `Idempotency-Key` (section 8) isn't built yet: the app disables Save while a create is in flight and doesn't retry it.
 

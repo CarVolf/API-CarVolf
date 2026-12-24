@@ -16464,7 +16464,8 @@
                               "fuelName",
                               "status",
                               "owner",
-                              "lastService"
+                              "lastService",
+                              "odometerKm"
                             ],
                             "properties": {
                               "id": {
@@ -16542,6 +16543,13 @@
                                   }
                                 ],
                                 "description": "When its last visit (not cancelled) checked in."
+                              },
+                              "odometerKm": {
+                                "type": [
+                                  "integer",
+                                  "null"
+                                ],
+                                "description": "The last odometer reading, in km."
                               }
                             }
                           }
@@ -17358,7 +17366,8 @@
                               "fuelName",
                               "status",
                               "owner",
-                              "lastService"
+                              "lastService",
+                              "odometerKm"
                             ],
                             "properties": {
                               "id": {
@@ -17436,6 +17445,13 @@
                                   }
                                 ],
                                 "description": "When its last visit (not cancelled) checked in."
+                              },
+                              "odometerKm": {
+                                "type": [
+                                  "integer",
+                                  "null"
+                                ],
+                                "description": "The last odometer reading, in km."
                               }
                             }
                           }
