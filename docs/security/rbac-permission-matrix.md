@@ -369,24 +369,30 @@ Second pass, after the owner's decisions (3 Dec 2026):
 
 Tests: `security-branch-scope`, `platform-garages`, `ratings-owner-emails`, `security-mfa-garage`.
 
-### Product lines (Garage and Inventory)
+### Product lines (Garage, Inventory and Detailing Studio)
 
 Each garage has product lines (`garage_product`), and a branch inherits them unless it has its own list
 (`branch_product`). They only narrow access: a module opens when the plan and overrides allow it, the
 active branch has one of the module's product lines (`MODULE_PRODUCTS` in `packages/config/src/products.ts`;
-shared modules need none) and the role has the right. Every garage starts with both.
+shared modules need none) and the role has the right. A garage starts with the lines chosen in Add Garage,
+both unless a Super Admin changes them.
 
 | Action | Who | Enforced by |
 |---|---|---|
 | Turn a product line on or off for a garage | Super Admin only, with a reason | `changeBusinessProduct`: `assertPlatform("features", { superAdmin: true })`; logged |
+| Choose a new garage's product lines in Add Garage | Super Admin only; other admins' garages get both | `provisionGarage` refuses anything but the defaults from other admins; logged with the garage's creation |
 | Choose a branch's product lines | Garage Admin with branches:settings; never in support mode; only lines the garage has | `changeBranchProducts`: `assertCan("branches", "settings")`, role check in `setBranchProducts`; logged |
 | Turn off a line that has records | Nobody | `assertUnused` |
+| Give a garage Detailing Studio | Nobody yet: held back until both repositories are deployed. Then Super Admin only; it also turns on Services | `ASSIGNABLE_PRODUCT_KEYS`; `turnOnServices` in `setBusinessProduct` and `provisionGarage` |
+| Choose a job's product line | Whoever may open the job: Job Cards create, or Check-In create. Only a line the job's own branch uses | `newJobProduct` in `checkInVehicle`; the `job_product_access` trigger |
+| Set a car's size, add or remove condition photos | Job Cards edit, while the card isn't closed or locked | `setCarSize`, `addConditionPhoto`, `removeInspectionPoint`: `assertCan("job_sheets", "edit")`, `lockSheet`; logged |
 
-Database triggers (migration 0056) refuse job, part, supplier, purchase order and stock writes for a line
+Database triggers (migrations 0056 and 0059) refuse job, part, supplier, purchase order and stock writes for a line
 that is off. No API endpoint changes product lines: the web apps do. `GET /api/v1/me` returns `products`,
 `branchProducts` and the narrowed `access.modules`; `GET /api/console/v1/garages/{id}` returns `products`.
 Details: `docs/architecture/product-lines.md`. Tests: `products.test.ts` in `packages/authorization/test`
-and `packages/config/test`, `single-deployment.test.ts` here, and `apps/garage/tests/integration/products.test.ts`
+and `packages/config/test`, `single-deployment.test.ts`, `product-lines-api.test.ts`, `job-product-lines.test.ts` and
+`detailing.test.ts` here, and `apps/garage/tests/integration/products.test.ts`
 in BMS-CarVolf.
 
 ### Mobile API sign-in (spike, 3 Dec 2026, not released)
@@ -433,8 +439,10 @@ Same rights as the job card page's Add Service, Add Part, Add Labour, Add Reques
 | `DELETE /api/v1/job-cards/{id}/lines/{lineId}` | `job_sheets/edit`, then `removeLine` | Open job cards only; a reserved part is released back to stock. |
 | `POST /api/v1/job-cards/{id}/inspection-points` | `job_sheets/edit`, then `addInspectionPointToSheet` | `multipart/form-data` only. The photo is checked (type, size, content) and stored under the garage's own folder. Not on closed or locked job cards. |
 | `DELETE /api/v1/job-cards/{id}/inspection-points/{pointId}` | `job_sheets/edit`, then `removeInspectionPoint` | The point must belong to that job card in this garage; its photo is deleted after commit. |
+| `POST /api/v1/job-cards/{id}/photos` (31 Dec 2026) | `job_sheets/edit`, then `addConditionPhoto` | A before or after photo; `multipart/form-data` only, checked and stored as an inspection photo. Not on closed or locked job cards. Removed with the inspection point route above. |
+| `PUT /api/v1/job-cards/{id}/car-size` (31 Dec 2026) | `job_sheets/edit`, then `setCarSize` | Saves the size on the job card's vehicle, which must be in this garage. Doesn't need Vehicles edit, as on the web: it changes only the size. Not on closed or locked job cards. |
 | `GET /api/v1/options/job-card-lines?jobCardId=` | `job_sheets/edit`, then `getJobSheet`'s visible-branch check (404 otherwise) | Catalogue at the job card's branch. Shows selling prices and available stock to anyone with Job Cards edit, as the web's Add Part does; the job card detail itself still leaves prices out. |
-| `GET /api/v1/options/job-card-lines?vehicleId=` | `job_sheets/create` | Catalogue at the person's chosen branch; the vehicle is used only for fitment, within this garage. |
+| `GET /api/v1/options/job-card-lines?vehicleId=` | `job_sheets/create` | Catalogue at the person's chosen branch; the vehicle is used only for fitment and the car size, within this garage: another garage's vehicle gives neither. |
 
 Every change writes `activity_log` in the same transaction, and all but removing an inspection point also add a `job_event` to the timeline, as on the web. Tests: `tests/unit/mobile-api-job-cards.test.ts`, `tests/unit/mobile-api-create.test.ts`, `tests/unit/mobile-api-create-contract.test.ts`.
 
@@ -498,8 +506,8 @@ Same rights as the web's Create Job Card, Create Estimate and Create Counter Sal
 | Endpoint | Check | Notes |
 |---|---|---|
 | `POST /api/v1/check-ins/vehicle-search` | `searchCheckInVehicles`: `check_in/create` or `job_sheets/create` | Search text in the body. |
-| `GET /api/v1/options/job-card` | `job_sheets/create` | Sources, fuel levels, active staff (id and name). |
-| `POST /api/v1/job-cards` | `job_sheets/create`, then `createServiceOrder` | Active branch. Since 11 Dec 2026 the services, parts and charges sent are passed on (before that they were dropped): inventory parts reserve stock, as on the web, and services need the `job_services` feature. An open job on the vehicle answers 200 `{ openJob }` and creates nothing until `allowSecondOpenJob`. Optional since 17 Dec 2026: `party` (`same_owner` when left out, as before), `expectedOwnerId`, `partyCustomerId` and the `broughtBy*` fields; `party: "new_owner"` also needs `vehicles/edit`. |
+| `GET /api/v1/options/job-card` | `job_sheets/create` | Sources, fuel levels, active staff (id and name), and the chosen branch's job lines. |
+| `POST /api/v1/job-cards` | `job_sheets/create`, then `createServiceOrder` | Active branch. Since 11 Dec 2026 the services, parts and charges sent are passed on (before that they were dropped): inventory parts reserve stock, as on the web, and services need the `job_services` feature. An open job on the vehicle answers 200 `{ openJob }` and creates nothing until `allowSecondOpenJob`. Optional since 17 Dec 2026: `party` (`same_owner` when left out, as before), `expectedOwnerId`, `partyCustomerId` and the `broughtBy*` fields; `party: "new_owner"` also needs `vehicles/edit`. Optional since 31 Dec 2026: `productKey`; one the branch doesn't take is 409. |
 | `GET /api/v1/estimates/open-jobs` | `estimates/view` and `estimates/create` | Active branch's open visits (`openJobsForEstimate`). |
 | `GET /api/v1/options/estimate?jobId=` | `estimates/create` | Job in this garage (404 otherwise) and not closed; active catalogue at the job's branch. `canSend` = `estimates/edit`. |
 | `POST /api/v1/estimates` | `estimates/create`, then `saveEstimate` | `intent: "send"` also needs `estimates/edit` (409 otherwise, as on the web). A job with an estimate already is refused (409). |
