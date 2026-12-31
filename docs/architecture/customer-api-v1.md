@@ -77,7 +77,7 @@ The details describe the main branch. `branches` lists them all, and a request m
 
 - Always `requested`. A past time, closed hours, a holiday, or a service no longer offered is refused with the reason.
 - Requesting registers the customer with the garage if they aren't. A customer the garage declined or removed is refused, without its reason.
-- Limits: 5 requests waiting for a customer, 10 requests a day for a customer, 50 a day for a garage, 10 new registrations a day for a customer. Refused requests don't count.
+- Limits: 5 requests waiting for a customer, 10 requests a day for a customer, 50 a day for a garage, 10 new registrations a day for a customer. A customer is counted by number, so deleting the account doesn't start the count again. Refused requests don't count.
 - `POST /appointments` needs an `Idempotency-Key`: a new UUID each time the customer sends the form, the same one when that attempt is retried. Repeats within 24 hours get the first answer, refusals included. The key is also kept, hashed with the account, on the appointment, so a retry after a crash finds it.
 - The garage's staff with `appointments/view` get a notification for a new registration and for a new request, written in the same transaction. Customer changes are in the garage's activity log as "Customer (CarVolf app)".
 
@@ -87,6 +87,7 @@ The details describe the main branch. `branches` lists them all, and a request m
 - Never returned: `notes`, staff names, the garage's customer or vehicle record, why it declined a registration, or why it cancelled. A decline reason for an appointment is returned; the garage's screen says so.
 - Numbers, names and codes stay out of URLs and logs. Unexpected errors are cleaned before they are logged or sent to Sentry, because a failed query's message lists its values.
 - Deleting the account cancels requested and confirmed appointments, then removes the sign-in, sessions, vehicles, registrations and stored answers. The garage keeps its jobs, invoices and appointments. An appointment holds the name and number given with it.
+- Restoring a garage backup keeps registrations as they are today and links nobody to another record (tested). An appointment whose customer deleted the account since comes back as it was in the backup, open again and tied to no account; staff have to close it.
 
 ## 7. Gaps in BMS-CarVolf
 
@@ -98,6 +99,7 @@ The details describe the main branch. `branches` lists them all, and a request m
 | The booked vehicle's id, make, model and fuel | `appointment` keeps the registration and one name ("Maruti Suzuki Swift VXi") |
 | Whether customers see prices | No setting, so no price is sent |
 | Consent at registration (design section 9) | No column |
+| A refusal that outlives the account | A customer the garage declined or removed can delete the account, sign in again and ask again, because the refusal is on the deleted registration. Keeping it needs a keyed hash of the number for each garage |
 
 **The apps' types**
 

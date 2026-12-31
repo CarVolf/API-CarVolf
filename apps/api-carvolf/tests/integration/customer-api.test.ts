@@ -29,6 +29,7 @@ const VARS = {
   MOBILE_API_ENABLED: "true",
   CONSOLE_API_ENABLED: "true",
   CUSTOMER_API_ENABLED: "true",
+  BACKUP_ENCRYPTION_KEY: Buffer.alloc(32, 7).toString("base64"),
   CUSTOMER_AUTH_SECRET: "customer-only-test-secret-not-a-staff-one-00000",
 };
 const saved = Object.fromEntries(Object.keys(VARS).map((k) => [k, process.env[k]]));
@@ -114,8 +115,7 @@ describe.skipIf(!url)("customer API (integration)", () => {
   const wrong = (code: string) => String((Number(code) + 1) % 1_000_000).padStart(6, "0");
 
   type Person = { mobile: string; token: string; vehicleId: string; id: string };
-  async function person(name = "Ramesh Sharma"): Promise<Person> {
-    const mobile = newMobile();
+  async function person(name = "Ramesh Sharma", mobile = newMobile()): Promise<Person> {
     const { code } = await askCode(mobile);
     const token = (await verify(mobile, code)).json.data.token as string;
     expect((await call("PATCH", `${BASE}/me`, { token, body: { name } })).status).toBe(200);
@@ -206,6 +206,7 @@ describe.skipIf(!url)("customer API (integration)", () => {
       await db.delete(schema.appointment).where(inArray(schema.appointment.garageId, all));
       await db.delete(schema.staff).where(inArray(schema.staff.garageId, all));
       await db.delete(schema.garageSubscription).where(inArray(schema.garageSubscription.garageId, all));
+      await db.delete(schema.vehicle).where(inArray(schema.vehicle.garageId, all));
       await db.delete(schema.customer).where(inArray(schema.customer.garageId, all));
       await db.delete(schema.branch).where(inArray(schema.branch.garageId, all));
       await db.delete(schema.garage).where(inArray(schema.garage.id, all));
@@ -802,7 +803,38 @@ describe.skipIf(!url)("customer API (integration)", () => {
         if (r.status === 201) await call("POST", `${BASE}/appointments/${r.json.data.id}/cancel`, { token: p.token, body: { reason: "Other" } });
       }
       expect(statuses).toEqual([...Array<number>(10).fill(201), 429]);
+      // Deleting the account and signing up again with the same number doesn't start the count again.
+      expect((await call("DELETE", `${BASE}/me`, { token: p.token })).status).toBe(200);
+      const again = await person("Ramesh Sharma", p.mobile);
+      expect(again.id).not.toBe(p.id);
+      expect((await request(again)).status).toBe(429);
     });
+  });
+
+  it("a garage backup restores after a customer deleted their account, and links nobody to the wrong record", async () => {
+    const [stays, leaves] = [await person("Imran Khan"), await person("Pooja Nair")];
+    const [kept, orphan] = [(await request(stays)).json.data.id as string, (await request(leaves)).json.data.id as string];
+    const link = await linkOf(stays);
+    const accepted = await asStaff((tx, ctx, s) => s.acceptRegistration(tx, ctx, link!.id, { customerId: null, addVehicle: true }));
+    const { createBackup } = await import("@bms-carvolf/core/server/backup/create");
+    const { openBackupFor, restoreBackup } = await import("@bms-carvolf/core/server/backup/restore");
+    const garageId = garages.open!;
+    const backup = await createBackup({ garageId, kind: "manual", userId: staffUser });
+    expect((await call("DELETE", `${BASE}/me`, { token: leaves.token })).status).toBe(200);
+
+    const actor = { user: { id: staffUser, name: "Sunita Rao", email: "" }, garage: { id: garageId, name: "", code: "", status: "active" }, staff: null };
+    const { runAsSurface } = await import("@bms-carvolf/core/server/surface");
+    await runAsSurface("garage", () => restoreBackup({ garageId, opened: openBackupFor(garageId, backup.file), backupId: backup.id, safetyBackupId: backup.id, actor }));
+
+    // The one who stayed: same registration, same garage record, same appointment.
+    expect(await linkOf(stays)).toMatchObject({ status: "linked", customerId: accepted.customerId });
+    expect(await db.select({ name: schema.customer.name }).from(schema.customer).where(eq(schema.customer.id, accepted.customerId))).toEqual([{ name: "Imran Khan" }]);
+    expect((await call("GET", `${BASE}/appointments`, { token: stays.token })).json.data.map((a: { id: string }) => a.id)).toEqual([kept]);
+    // The one who left: the garage's record comes back as it was then, open again, tied to nobody.
+    const [old] = await db.select().from(schema.appointment).where(eq(schema.appointment.id, orphan));
+    expect(old).toMatchObject({ status: "requested", customerLinkId: null });
+    const back = await person("Pooja Nair", leaves.mobile);
+    expect((await call("GET", `${BASE}/appointments`, { token: back.token })).json.data).toEqual([]);
   });
 
   it("puts no number, name or code in the request log", async () => {
