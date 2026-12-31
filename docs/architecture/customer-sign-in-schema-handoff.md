@@ -27,7 +27,7 @@ Nothing else is required. The existing tables hold the rest:
 
 ## When copying
 
-- **Copy before releasing.** This repository's copy still lists `phone_number_verified`, and Better Auth reads every listed column. Against a database without it, signed-in customer requests fail.
+- **Copy before releasing.** This repository's copy still lists `phone_number_verified`, and both the sign-in and Better Auth name every listed column. Against a database without it, sign-in and every signed-in request fail.
 - **The migration numbers differ.** `0059` and `0060` here are the customer tables. In BMS-CarVolf those numbers are product lines and Detailing Studio, and the customer tables are all in `0061`. Replace the whole `src` and `drizzle` folders, as `packages/database/README.md` says, and make local and test databases again.
 - **It brings more than this.** The copy includes the product line and Detailing Studio changes already on BMS-CarVolf's `main`.
 - Remove the `alter table` line at the start of `tests/integration/customer-api.test.ts`.
