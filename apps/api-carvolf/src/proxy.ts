@@ -16,7 +16,7 @@ const notFound = () => Response.json({ error: { code: "not_found", message: "Not
  *    SURFACE_HEADER, always overwriting what the client sent, and the route wrappers
  *    (packages/core/src/server/surface.ts) run the handler as that surface: its own auth instance,
  *    cookie names, secret and session rules.
- * 2. For the cookie-session endpoints (notifications, backups), the checks apps/garage/src/proxy.ts
+ * 2. For the cookie-session endpoints (notifications, backups, the web apps' files), the checks apps/garage/src/proxy.ts
  *    made before they moved here: the surface's routing rules (the console serves garage endpoints
  *    only in support mode) and an optimistic "has a session cookie" check. It does NOT validate the
  *    session; the handlers do (packages/core/src/server/auth/session.ts).
@@ -30,7 +30,7 @@ export function proxy(request: NextRequest) {
   const { surface, path } = apiRequestRoute(pathname);
   if (sessionChecked(path)) {
     const web = webOrigin(request, surface);
-    const route = routeFor(surface, path, request.cookies.has(SUPPORT_COOKIE));
+    const route = routeFor(surface, pagePath(path), request.cookies.has(SUPPORT_COOKIE));
     if (route.kind === "not-found") return notFound();
     if (route.kind === "redirect") return NextResponse.redirect(new URL(route.to, web));
     if (!getSessionCookie(request, { cookiePrefix: sessionPolicy(surface).cookiePrefix })) {
@@ -43,6 +43,14 @@ export function proxy(request: NextRequest) {
   const url = request.nextUrl.clone();
   url.pathname = path;
   return NextResponse.rewrite(url, { request: { headers } });
+}
+
+/**
+ * /api/files/<page path> is the web apps' /<page path> (downloads, uploads and files beside a page),
+ * so it follows that page's rules: /api/files/admin/... is the console's, the rest is the garage's.
+ */
+export function pagePath(path: string): string {
+  return path.startsWith("/api/files/") ? path.slice("/api/files".length) : path;
 }
 
 /** The endpoints browsers call with a session cookie. Not: auth API, health, cron jobs (own secret), mobile APIs (bearer tokens). */

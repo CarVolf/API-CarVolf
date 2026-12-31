@@ -177,6 +177,23 @@ const selfCheckBody = obj(
 const selfCheckRules =
   "The garage's attendance settings decide whether the poster's code and the phone's location are needed (`requireQr`, `requireLocation` in GET /api/v1/attendance/me): 422 names the field, `code` or `location`. 409 for any other refusal, such as already checked in or on leave, and after 10 tries in 10 minutes. Only the distance from the garage is saved, never the location. Own record only, whatever the role.";
 
+// ---------- Product lines (packages/config/src/products.ts) and car sizes (features/services/car-size.ts) ----------
+
+const productKey: Schema = { type: "string", enum: ["garage", "inventory", "detailing"] };
+const jobProductKey: Schema = { type: "string", enum: ["garage", "detailing"], description: "The product line the job is for." };
+const CAR_SIZES = ["hatchback", "sedan", "suv", "luxury"];
+const carSizeFields = {
+  carSize: obj(
+    {
+      size: { type: ["string", "null"], enum: [...CAR_SIZES, null], description: "null: not known; services are at their own price." },
+      suggested: { type: "boolean", description: "true: nobody has set it; it comes from the Vehicle Master. Set it with PUT /api/v1/job-cards/{id}/car-size." },
+    },
+    undefined,
+    { description: "The car size `services` are priced for." },
+  ),
+  pricedBySize: { type: "boolean", description: "At least one service has a price by car size: show the size and let the person change it." },
+} satisfies Record<string, Schema>;
+
 // ---------- Services (features/services/schemas.ts) ----------
 
 const garageServiceRow = obj({
@@ -185,6 +202,10 @@ const garageServiceRow = obj({
   category: { ...strOrNull, description: "null: shown under Other Services." },
   sacCode: strOrNull,
   price: { ...paise, description: "Before GST, in paise." },
+  sizePrices: {
+    anyOf: [obj({ hatchback: paise, sedan: paise, suv: paise, luxury: paise }, []), nul],
+    description: "Before GST, in paise, for the car sizes that differ from `price`; null when none do.",
+  },
   minutes: int,
   taxRate: taxRateInt,
   isActive: { ...bool, description: "false: kept here, in no picker." },
@@ -199,6 +220,9 @@ const serviceForm = (required: string[]) =>
       category: { type: "string", maxLength: 60, description: 'One in use or a new one; "" for none.' },
       sacCode: { type: "string", pattern: "^(\\d{4,8})?$", description: '4 to 8 digits, or "" for none.' },
       price: { ...rupees, description: 'Before GST, in rupees: "1499" or "1499.50".' },
+      sizePrices: obj(Object.fromEntries(CAR_SIZES.map((s) => [s, optionalRupees])), [], {
+        description: 'Prices by car size, in rupees before GST, where they differ from `price`; "" for a size charged at `price`. Left out: the service keeps the size prices it has. Sent: replaces them all, so a size left out is cleared.',
+      }),
       minutes: { type: "string", description: 'In `timeUnit`: "45" minutes, or "1.5" hours. 5 minutes to 240 hours.' },
       timeUnit: { type: "string", enum: ["min", "hr"], default: "min" },
       taxRate: gstRateBp,
@@ -279,8 +303,8 @@ const meData = obj({
   branches: arr(obj({ id: uuid, name: str, code: str, isPrimary: bool })),
   staff: { anyOf: [obj({ id: uuid, name: str, roleKey: strOrNull, roleName: strOrNull }), nul] },
   access: { anyOf: [garageAccess, nul] },
-  products: arr({ type: "string", enum: ["garage", "inventory"] }),
-  branchProducts: arr({ type: "string", enum: ["garage", "inventory"] }),
+  products: arr(productKey, { description: "The garage's product lines." }),
+  branchProducts: arr(productKey, { description: "The chosen branch's product lines. Ignore a key the app doesn't know." }),
 });
 
 const checkInVehicleOption = obj(
@@ -306,6 +330,7 @@ const jobStage: Schema = { type: "string", enum: ["checked_in", "inspection", "e
 
 const jobCardRow = obj({
   id: uuid,
+  productKey: jobProductKey,
   number: str,
   jobNumber: str,
   customerName: str,
@@ -325,6 +350,7 @@ const jobCardRow = obj({
 
 const jobCardDetail = obj({
   id: uuid,
+  productKey: jobProductKey,
   number: str,
   status: woStatus,
   isLocked: bool,
@@ -363,7 +389,7 @@ const jobCardDetail = obj({
     { description: "No prices: the app's job card is the workshop view." },
   ),
   inspectionPoints: arr(
-    obj({ id: uuid, title: str, result: { type: "string", enum: ["ok", "attention", "issue"] }, note: strOrNull, photoUrl: { type: ["string", "null"], format: "uri" }, author: strOrNull, createdAt: dateTimeOrNull }),
+    obj({ id: uuid, title: str, result: { type: "string", enum: ["ok", "attention", "issue"] }, note: strOrNull, photoUrl: { type: ["string", "null"], format: "uri" }, phase: { type: ["string", "null"], enum: ["before", "after", null], description: "before or after: a photo of the car's condition, titled \"Before: Bonnet\", result always ok. null: a point checked." }, author: strOrNull, createdAt: dateTimeOrNull }),
   ),
   actions: obj(
     {
@@ -373,7 +399,7 @@ const jobCardDetail = obj({
       complete: bool,
       updateTasks: bool,
       editLines: { type: "boolean", description: "Add or remove requested services and lines (an open job card, paused included)." },
-      inspect: { type: "boolean", description: "Add or remove inspection points (not closed, not locked)." },
+      inspect: { type: "boolean", description: "Add or remove inspection points and before/after photos, and set the car size (not closed, not locked)." },
       assign: { type: "boolean", description: "Change the engineer (any job card that isn't delivered, returned without repair or cancelled)." },
     },
     undefined,
@@ -751,7 +777,7 @@ export const mobilePaths: Paths = {
   "/api/v1/services/{id}": {
     put: op("Services", {
       summary: "Edit service",
-      description: `Edit Service: send the whole form (a missing field is a 400), except \`parts\`, which stay as they are when left out; \`[]\` removes them all. Job cards, estimates and invoices already made keep their own lines. ${manageServices}`,
+      description: `Edit Service: send the whole form (a missing field is a 400), except \`parts\` and \`sizePrices\`, which stay as they are when left out; \`parts: []\` removes every part. Job cards, estimates and invoices already made keep their own lines. ${manageServices}`,
       operationId: "mobileUpdateService",
       parameters: [serviceIdParam],
       requestBody: jsonBody(serviceForm(["name", "category", "sacCode", "price", "minutes", "timeUnit", "taxRate", "isActive"])),
@@ -997,7 +1023,7 @@ export const mobilePaths: Paths = {
     post: op("Job cards", {
       summary: "Create job card",
       description:
-        "Create Job Card, through the web's createServiceOrder (job_sheets/create). Opens the visit (Job ID) and its job card at the chosen branch with the services, parts and charges sent; inventory parts reserve stock. Parts sent here are charged: add a part under warranty with POST /api/v1/job-cards/{id}/lines. Fields left out keep the web form's defaults (walk_in, no lines, with GST); other fields are dropped. When the vehicle already has an open job the answer is 200 { openJob } and nothing is created: send again with allowSecondOpenJob: true once the person confirms. Not idempotent yet: don't retry automatically.",
+        "Create Job Card, through the web's createServiceOrder (job_sheets/create). Opens the visit (Job ID) and its job card at the chosen branch with the services, parts and charges sent; inventory parts reserve stock, except at a branch that doesn't use Inventory, where they go on as outside parts. Parts sent here are charged: add a part under warranty with POST /api/v1/job-cards/{id}/lines. Fields left out keep the web form's defaults (walk_in, no lines, with GST); other fields are dropped. A productKey the branch doesn't take is 409. When the vehicle already has an open job the answer is 200 { openJob } and nothing is created: send again with allowSecondOpenJob: true once the person confirms. Not idempotent yet: don't retry automatically.",
       operationId: "mobileCreateJobCard",
       requestBody: jsonBody(
         obj(
@@ -1006,6 +1032,7 @@ export const mobilePaths: Paths = {
             odometerIn: { type: "string", description: 'Odometer in km, digits only (commas and spaces are stripped), e.g. "45210".' },
             fuelIn: { type: "string", deprecated: true, description: "Ignored: fuel level is no longer recorded. Accepted so older app builds keep working." },
             source: { type: "string", enum: ["walk_in", "appointment", "pick_up", "tow_in"], default: "walk_in" },
+            productKey: { ...jobProductKey, description: "The job's product line: one of `productLines` in options/job-card. Left out: the branch's first (`defaultProductKey`)." },
             complaint: { type: "string", maxLength: 1000, description: "Work requested; one point per line." },
             advisorStaffId: { type: "string", description: 'Staff id (UUID) or "".' },
             engineerStaffId: { type: "string", description: 'Staff id (UUID) or "".' },
@@ -1098,6 +1125,42 @@ export const mobilePaths: Paths = {
       parameters: [jobCardIdParam],
       requestBody: jsonBody(obj({ engineerStaffId: { type: "string", description: "An active staff member of the garage (options/job-card-engineers), or \"\" for nobody." } })),
       responses: { "200": nullData("Engineer changed."), ...writeErrors },
+    }),
+  },
+  "/api/v1/job-cards/{id}/car-size": {
+    put: op("Job cards", {
+      summary: "Set car size",
+      description:
+        "Saves the car size on the job card's vehicle, for this and later visits, through the web's setCarSize. Services are then offered at that size's price; lines already on the card keep theirs, so read options/job-card-lines again before adding more. Not on a closed or locked job card (409). Needs job_sheets/edit.",
+      operationId: "mobileSetJobCardCarSize",
+      parameters: [jobCardIdParam],
+      requestBody: jsonBody(obj({ carSize: { type: "string", enum: CAR_SIZES } })),
+      responses: { "200": nullData("Car size saved."), ...writeErrors },
+    }),
+  },
+  "/api/v1/job-cards/{id}/photos": {
+    post: op("Job cards", {
+      summary: "Add before or after photo",
+      description:
+        "Adds one photo of the car's condition before or after the work, through the web's addConditionPhoto. Must be multipart/form-data; any other content type is 400. It comes back in the job card's `inspectionPoints` with its `phase`; remove it with DELETE /api/v1/job-cards/{id}/inspection-points/{pointId}. Not on a closed or locked job card (409). Needs job_sheets/edit. Not idempotent yet.",
+      operationId: "mobileAddJobCardPhoto",
+      parameters: [jobCardIdParam],
+      requestBody: {
+        required: true,
+        content: {
+          "multipart/form-data": {
+            schema: obj(
+              {
+                phase: { type: "string", enum: ["before", "after"] },
+                area: { type: "string", maxLength: 60, description: "The area shown, e.g. Bonnet. Optional." },
+                photo: { type: "string", format: "binary", contentMediaType: "image/jpeg", description: "JPEG, PNG or WebP, up to 3 MB. HEIC is refused with 422: convert iPhone photos to JPEG on the device." },
+              },
+              ["phase", "photo"],
+            ),
+          },
+        },
+      },
+      responses: { "201": envelope(obj({ id: uuid }), "Photo added."), ...writeErrors },
     }),
   },
   "/api/v1/job-cards/{id}/requests": {
@@ -1215,6 +1278,8 @@ export const mobilePaths: Paths = {
             fuelLevels: { ...arr(obj({ key: { type: "string", enum: ["empty", "quarter", "half", "three_quarter", "full"] }, label: str })), deprecated: true, description: "For older app builds only: fuel level is no longer recorded." },
             staff: arr(obj({ id: uuid, name: str })),
             defaultAdvisorId: { anyOf: [uuid, nul] },
+            productLines: arr(obj({ key: jobProductKey, label: str }), { description: "The lines a job at the chosen branch can be for. Ask for one only when there are two or more." }),
+            defaultProductKey: { type: ["string", "null"], enum: ["garage", "detailing", null], description: "The line a job gets when no productKey is sent." },
           }),
         ),
         ...authErrors,
@@ -1233,11 +1298,11 @@ export const mobilePaths: Paths = {
     get: op("Options", {
       summary: "Job card line options",
       description:
-        "The services, parts (with available stock), charge kinds and GST rates the line picker offers. With jobCardId (adding lines to a job card; job_sheets/edit): at the job card's branch, cut to the parts that fit its car, plus `jobCard`. Otherwise (Create Job Card; job_sheets/create): at the chosen branch and, with vehicleId, that vehicle's car. The car is placed by its variant, else by its make and model as typed; parts fit by model (by make when only the make is known), plus universal parts. Parts with no models recorded are left out; all=1 returns every part. Active items only. Prices in paise before GST, taxRate in basis points.",
+        "The services, parts (with available stock), charge kinds and GST rates the line picker offers. With jobCardId (adding lines to a job card; job_sheets/edit): at the job card's branch, cut to the parts that fit its car, plus `jobCard`. Otherwise (Create Job Card; job_sheets/create): at the chosen branch and, with vehicleId, that vehicle's car. The car is placed by its variant, else by its make and model as typed; parts fit by model (by make when only the make is known), plus universal parts. Parts with no models recorded are left out; all=1 returns every part. Services are at the price for the car's size where they have one. Active items only. Prices in paise before GST, taxRate in basis points.",
       operationId: "mobileGetJobCardLineOptions",
       parameters: [
         query("jobCardId", { type: "string", format: "uuid" }, "Job card to add lines to."),
-        query("vehicleId", { type: "string", format: "uuid" }, "Create Job Card: the vehicle, for part fitment. Ignored when jobCardId is sent."),
+        query("vehicleId", { type: "string", format: "uuid" }, "Create Job Card: the vehicle, for part fitment and prices by car size. Ignored when jobCardId is sent."),
         query("all", { type: "string", enum: ["1"] }, "1: every part, not only those that fit the car (Show All Parts)."),
       ],
       responses: {
@@ -1246,6 +1311,7 @@ export const mobilePaths: Paths = {
             {
               jobCard: obj({ id: uuid, number: str }, undefined, { description: "Only with jobCardId." }),
               servicesEnabled: { type: "boolean", description: "Off: the garage adds work as labour; service lines are refused." },
+              ...carSizeFields,
               services: arr(
                 obj({
                   id: uuid,
@@ -1267,7 +1333,7 @@ export const mobilePaths: Paths = {
               chargeKinds: arr(obj({ key: { type: "string", enum: ["labour", "other"] }, label: str })),
               gstRates: arr({ type: "integer", enum: [0, 500, 1200, 1800, 2800] }),
             },
-            ["servicesEnabled", "services", "parts", "trackQuantity", "chargeKinds", "gstRates"],
+            ["servicesEnabled", "carSize", "pricedBySize", "services", "parts", "trackQuantity", "chargeKinds", "gstRates"],
           ),
         ),
         ...authErrors,
@@ -1308,13 +1374,14 @@ export const mobilePaths: Paths = {
     get: op("Options", {
       summary: "Create Estimate options",
       description:
-        "The line catalogue Create Estimate offers for a job: active services (pre-tax price) and every active part with stock available at the job's branch; `fitsVehicle` marks the parts that fit the job's car (or are universal), for the app's filter. `canSend` says whether the person may Save & Send (estimates/edit) or only save a draft. A closed job is 409. Needs estimates/create.",
+        "The line catalogue Create Estimate offers for a job: active services (pre-tax price, for the car's size where they have one) and every active part with stock available at the job's branch; `fitsVehicle` marks the parts that fit the job's car (or are universal), for the app's filter. `canSend` says whether the person may Save & Send (estimates/edit) or only save a draft. A closed job is 409. Needs estimates/create.",
       operationId: "mobileGetEstimateOptions",
       parameters: [{ ...query("jobId", { type: "string", format: "uuid" }, "The open job to quote for."), required: true }],
       responses: {
         "200": envelope(
           obj({
             job: obj({ id: uuid, jobNumber: str }),
+            ...carSizeFields,
             services: arr(obj({ id: uuid, name: str, category: strOrNull, minutes: int, unitPrice: paise, taxRate: taxRateInt })),
             parts: arr(obj({ id: uuid, partNumber: str, name: str, brand: strOrNull, unit: str, unitPrice: paise, taxRate: taxRateInt, ...stockFields, ...fitFields })),
             trackQuantity: { type: "boolean", description: "false: the garage doesn't count stock; `available` is \"0\", show inStock only." },

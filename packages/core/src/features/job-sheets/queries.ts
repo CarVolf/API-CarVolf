@@ -1,4 +1,7 @@
 import "server-only";
+import { JOB_PRODUCT_KEYS } from "@bms-carvolf/config/products";
+import { cleanSizePrices, priceForSize } from "../services/car-size";
+import { carSizeOf } from "../services/car-size-queries";
 import { getInventorySettings } from "../settings/settings-store";
 import { stockOption } from "../inventory/parts/stock-helpers";
 import { resolveServiceParts } from "../service-parts/resolve";
@@ -71,9 +74,10 @@ export type JobSheetRow = {
   overdue: boolean;
   status: WoStatus;
   estimatedTotal: number;
+  productKey: string;
 };
 
-export type JobSheetFilters = { tab: JobSheetTab; status?: string; engineer?: string; date?: string };
+export type JobSheetFilters = { tab: JobSheetTab; status?: string; engineer?: string; date?: string; line?: string };
 
 /**
  * For the app's Job Cards list cards: each job card's requested services (its tasks, in order) and the visit's
@@ -133,6 +137,7 @@ export async function listJobSheets(params: ListParams, filters: JobSheetFilters
     status ? eq(workOrder.status, status) : undefined,
     engineerFilter(filters.engineer, ctx.staff.id),
     dateFilter(filters.date),
+    (JOB_PRODUCT_KEYS as readonly string[]).includes(filters.line ?? "") ? eq(job.productKey, filters.line!) : undefined,
     q
       ? or(
           ilike(workOrder.number, `%${q}%`),
@@ -165,6 +170,7 @@ export async function listJobSheets(params: ListParams, filters: JobSheetFilters
       overdue: sql<boolean>`(${workOrder.expectedDeliveryAt} < now() and ${workOrder.status} not in ('completed','delivered','rwr','cancelled'))`,
       status: workOrder.status,
       estimatedTotal: workOrder.estimatedTotal,
+      productKey: job.productKey,
     })
     .from(workOrder)
     .innerJoin(job, eq(job.id, workOrder.jobId))
@@ -213,6 +219,7 @@ export async function listJobSheets(params: ListParams, filters: JobSheetFilters
         overdue: Boolean(r.overdue),
         status: r.status,
         estimatedTotal: r.estimatedTotal,
+        productKey: r.productKey,
       }),
     ),
   };
@@ -275,6 +282,7 @@ export async function getJobSheet(id: string) {
     .select({
       wo: workOrder,
       branchId: job.branchId,
+      productKey: job.productKey,
       engineer: staff.name,
       bayName: bay.name,
       inspectionNumber: inspection.number,
@@ -334,6 +342,7 @@ export async function getJobSheet(id: string) {
   if (!summary) return null;
   return {
     wo: sheet,
+    productKey: wo.productKey,
     engineer: wo.engineer,
     bayName: wo.bayName,
     inspection: sheet.sourceInspectionId && wo.inspectionNumber ? { id: sheet.sourceInspectionId, number: wo.inspectionNumber } : null,
@@ -359,6 +368,7 @@ export async function inspectionPoints(garageId: string, woId: string) {
       result: workOrderInspectionPoint.result,
       note: workOrderInspectionPoint.note,
       photoUrl: workOrderInspectionPoint.photoUrl,
+      phase: workOrderInspectionPoint.phase,
       author: user.name,
       createdAt: workOrderInspectionPoint.createdAt,
     })
@@ -378,14 +388,20 @@ export type InspectionPointRow = Awaited<ReturnType<typeof inspectionPoints>>[nu
 export async function jobSheetEditOptions(branchId: string, jobId?: string) {
   const ctx = await requireModule("job_sheets");
   const g = ctx.garage.id;
-  if (!ctx.branches.some((b) => b.id === branchId)) return { bays: [], engineers: [], services: [], parts: [], car: null };
+  if (!ctx.branches.some((b) => b.id === branchId)) return { bays: [], engineers: [], services: [], parts: [], car: null, carSize: null, pricedBySize: false };
+  const [visit] = jobId ? await db.select({ vehicleId: job.vehicleId }).from(job).where(and(eq(job.id, jobId), eq(job.garageId, g))) : [];
+  const carSize = await carSizeOf(g, visit?.vehicleId);
+  let pricedBySize = false;
   const [bays, engineers, services, parts, fits, car, inventory] = await Promise.all([
     cachedBays(g, branchId).then((rows) => rows.filter((b) => b.isActive).map((b) => ({ value: b.id, label: b.name }))),
     engineerOptions(),
     cachedServiceCatalogue(g, branchId).then((rows) =>
       rows
         .filter((s) => s.isActive)
-        .map(({ id, name, category, price, priceIncludesTax, taxRate, minutes }) => ({ id, name, category, price, priceIncludesTax, taxRate, minutes }))
+        .map(({ id, name, category, price, sizePrices, priceIncludesTax, taxRate, minutes }) => {
+          pricedBySize ||= cleanSizePrices(sizePrices) !== null;
+          return { id, name, category, price: priceForSize(price, sizePrices, carSize.size), priceIncludesTax, taxRate, minutes };
+        })
         .sort((a, b) => a.name.localeCompare(b.name)),
     ),
     db
@@ -408,13 +424,7 @@ export async function jobSheetEditOptions(branchId: string, jobId?: string) {
       .orderBy(asc(part.name)),
     partFitIndex(g),
     // The job's car, placed in the Vehicle Master (by variant, else by its make and model).
-    jobId
-      ? db
-          .select({ vehicleId: job.vehicleId })
-          .from(job)
-          .where(and(eq(job.id, jobId), eq(job.garageId, g)))
-          .then((rows) => vehicleFit(g, rows[0]?.vehicleId))
-      : Promise.resolve(null),
+    vehicleFit(g, visit?.vehicleId),
     getInventorySettings(g),
   ]);
   const track = inventory.trackQuantity;
@@ -436,6 +446,9 @@ export async function jobSheetEditOptions(branchId: string, jobId?: string) {
     services: fitting.services,
     parts: fitting.parts,
     car,
+    carSize,
+    /** At least one service costs more or less by car size, so the card asks for it. */
+    pricedBySize,
   };
 }
 

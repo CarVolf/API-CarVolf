@@ -82,7 +82,11 @@ function sheet(status: string, isLocked = false) {
       { id: "l1", kind: "part", description: "Brake pads — front", partNumber: "BP-SW-1", quantity: "1", unit: "nos", availability: "reserved", underWarranty: false, unitPrice: 145000, total: 171100 },
       { id: "l2", kind: "part", description: "Brake disc — front", partNumber: "BD-SW-1", quantity: "1", unit: "nos", availability: "reserved", underWarranty: true, unitPrice: 0, total: 0 },
     ],
-    inspectionPoints: [],
+    productKey: "garage",
+    inspectionPoints: [
+      { id: "p1", title: "Tyres", result: "attention", note: null, photoUrl: null, phase: null, author: "Neha Joshi", createdAt: null },
+      { id: "p2", title: "Before: Bonnet", result: "ok", note: null, photoUrl: "/x.jpg", phase: "before", author: "Neha Joshi", createdAt: null },
+    ],
   };
 }
 
@@ -141,6 +145,8 @@ describe("GET /api/v1/job-cards/{id}", () => {
     const { data } = await res.json();
     expect(data).toMatchObject({ number: "CVG001_0214", customer: { name: "Priya Kulkarni", phone: "+919822012345" }, vehicle: { registrationNo: "MH 12 AB 3456" } });
     expect(data.actions).toEqual({ start: false, pause: true, resume: false, complete: true, updateTasks: true, editLines: true, inspect: true, assign: true });
+    expect(data.productKey).toBe("garage");
+    expect(data.inspectionPoints.map((p: { phase: string | null }) => p.phase)).toEqual([null, "before"]);
     expect(data.lines.map((l: { id: string; underWarranty: boolean }) => [l.id, l.underWarranty])).toEqual([["l1", false], ["l2", true]]);
     const body = JSON.stringify(data);
     for (const hidden of ["estimatedTotal", "unitPrice", "1245000", "171100", "27ABCDE1234F1Z5", "priya@example.test", "MA3XXXX"]) expect(body).not.toContain(hidden);
@@ -390,9 +396,9 @@ describe("GET /api/v1/options/job-card-lines", () => {
     const res = await GET(get(`?jobCardId=${WO}`), route({}));
     expect(res.status).toBe(200);
     expect(options.vehicleCar).toHaveBeenCalledWith("g1", "v1");
-    expect(options.lineOptions).toHaveBeenCalledWith(expect.objectContaining({ garage: expect.objectContaining({ id: "g1" }) }), "b2", car, false);
+    expect(options.lineOptions).toHaveBeenCalledWith(expect.objectContaining({ garage: expect.objectContaining({ id: "g1" }) }), "b2", car, false, "v1");
     await GET(get(`?jobCardId=${WO}&all=1`), route({}));
-    expect(options.lineOptions).toHaveBeenLastCalledWith(expect.anything(), "b2", car, true);
+    expect(options.lineOptions).toHaveBeenLastCalledWith(expect.anything(), "b2", car, true, "v1");
     expect((await res.json()).data).toMatchObject({ jobCard: { id: WO, number: "CVG001_0214" }, servicesEnabled: true });
   });
 
@@ -413,9 +419,9 @@ describe("GET /api/v1/options/job-card-lines", () => {
     const { GET } = await import("@/app/api/v1/options/job-card-lines/route");
     expect((await GET(get(`?vehicleId=${VEHICLE}`), route({}))).status).toBe(200);
     expect(options.vehicleCar).toHaveBeenCalledWith("g1", VEHICLE);
-    expect(options.lineOptions).toHaveBeenCalledWith(expect.anything(), "b1", car, false);
+    expect(options.lineOptions).toHaveBeenCalledWith(expect.anything(), "b1", car, false, VEHICLE);
     expect((await GET(get(""), route({}))).status).toBe(200);
-    expect(options.lineOptions).toHaveBeenLastCalledWith(expect.anything(), "b1", null, false);
+    expect(options.lineOptions).toHaveBeenLastCalledWith(expect.anything(), "b1", null, false, null);
     expect((await GET(get("?vehicleId=nope"), route({}))).status).toBe(404);
     state.access = technician;
     expect((await GET(get(""), route({}))).status).toBe(403);

@@ -32,6 +32,12 @@ export function apiSecurityHeaders(opts: { prod: boolean; https: boolean }): { k
 export const DOCS_CSP =
   "default-src 'none'; script-src 'self' https://cdn.jsdelivr.net; style-src https://cdn.jsdelivr.net 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
 
+/**
+ * An approval's PDF or image opens in the browser itself, whose own viewer sets inline styles.
+ * Everything else stays blocked, scripts included. The path is the one the console forwards.
+ */
+export const VIEWED_FILE_CSP = "default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
+
 const nextConfig: NextConfig = {
   // Core's cached readers use "use cache" (packages/core/src/server/reference-cache.ts).
   cacheComponents: true,
@@ -43,6 +49,7 @@ const nextConfig: NextConfig = {
     return [
       { source: "/:path*", headers: apiSecurityHeaders({ prod: isProd, https }) },
       // Later entries override earlier ones for the same key (Next headers docs).
+      { source: "/:prefix(console|garage)?/api/files/admin/approvals/:id/file", headers: [{ key: "Content-Security-Policy", value: VIEWED_FILE_CSP }] },
       { source: "/docs", headers: [{ key: "Content-Security-Policy", value: DOCS_CSP }] },
     ];
   },

@@ -14,7 +14,8 @@ import { getJobSheet } from "@bms-carvolf/core/features/job-sheets/queries";
  * whose make isn't in the Vehicle Master gets universal parts only.
  * all=1 returns every part (Show All Parts); `filteredByVehicle` says whether the list was cut.
  * Each part carries `fits` (the cars it fits, as text) and `fitsVehicle`. Prices in paise before
- * GST, taxRate in basis points.
+ * GST, taxRate in basis points. Services are priced for the car's size (`carSize`; `suggested` while
+ * it comes from the Vehicle Master); `pricedBySize` says whether any service has such prices.
  */
 export const GET = apiRoute(async (request) => {
   const url = new URL(request.url);
@@ -25,10 +26,11 @@ export const GET = apiRoute(async (request) => {
     const sheet = await getJobSheet(idFromPath(jobCardId));
     if (!sheet) throw new ApiError(404, "not_found", "This job card no longer exists.");
     const car = await vehicleCar(ctx.garage.id, sheet.job.vehicle.id);
-    return ok({ jobCard: { id: sheet.wo.id, number: sheet.wo.number }, ...(await lineOptions(ctx, sheet.job.branchId, car, showAll)) });
+    return ok({ jobCard: { id: sheet.wo.id, number: sheet.wo.number }, ...(await lineOptions(ctx, sheet.job.branchId, car, showAll, sheet.job.vehicle.id)) });
   }
   const ctx = await assertCan("job_sheets", "create");
   const vehicleId = url.searchParams.get("vehicleId");
-  const car = vehicleId ? await vehicleCar(ctx.garage.id, idFromPath(vehicleId, "This vehicle is no longer in your garage.")) : null;
-  return ok(await lineOptions(ctx, ctx.branch.id, car, showAll));
+  const id = vehicleId ? idFromPath(vehicleId, "This vehicle is no longer in your garage.") : null;
+  const car = id ? await vehicleCar(ctx.garage.id, id) : null;
+  return ok(await lineOptions(ctx, ctx.branch.id, car, showAll, id));
 });

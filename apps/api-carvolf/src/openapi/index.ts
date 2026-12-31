@@ -1,6 +1,7 @@
 import { version } from "../../package.json";
 import { components } from "./components";
 import { consolePaths } from "./paths/console";
+import { filePaths } from "./paths/files";
 import { mobilePaths } from "./paths/mobile";
 import { servicePaths } from "./paths/service";
 import type { Paths } from "./types";
@@ -32,7 +33,7 @@ function tagsFor(paths: Paths) {
 }
 
 export function buildOpenApiDocument() {
-  const paths = sortPaths({ ...servicePaths, ...mobilePaths, ...consolePaths });
+  const paths = sortPaths({ ...servicePaths, ...filePaths, ...mobilePaths, ...consolePaths });
   return {
     openapi: "3.1.0",
     info: {

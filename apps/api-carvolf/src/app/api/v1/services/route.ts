@@ -7,7 +7,7 @@ import type { GarageServiceInput } from "@bms-carvolf/core/features/services/sch
 /**
  * GET /api/v1/services: the garage's own services, on and off, by category then name, as Settings → Services on
  * the web. Needs settings/view and Services (job_services) on for the garage; 403 otherwise. `canEdit` says
- * whether this person may change them. Price in paise before GST, taxRate in basis points.
+ * whether this person may change them. Price and sizePrices in paise before GST, taxRate in basis points.
  */
 export const GET = apiRoute(async () => {
   const { canEdit } = await assertViewServices();
