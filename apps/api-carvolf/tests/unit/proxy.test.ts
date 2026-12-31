@@ -45,7 +45,7 @@ describe("api proxy: cookie endpoint checks (as the garage proxy made them)", ()
   it("checks only the cookie endpoints", () => {
     expect(sessionChecked("/api/notifications")).toBe(true);
     expect(sessionChecked("/api/backup/x/download")).toBe(true);
-    for (const p of ["/api/auth/sign-in/email", "/api/health", "/api/cron/garage-backups", "/api/v1/me", "/api/console/v1/me"]) expect(sessionChecked(p)).toBe(false);
+    for (const p of ["/api/auth/sign-in/email", "/api/health", "/api/cron/garage-backups", "/api/v1/me", "/api/console/v1/me", "/api/customer/v1/me"]) expect(sessionChecked(p)).toBe(false);
   });
 
   it("falls back to the request origin when the configured URL is missing or malformed", () => {

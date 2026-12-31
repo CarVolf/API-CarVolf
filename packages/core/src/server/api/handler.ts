@@ -34,7 +34,12 @@ export type ApiErrorCode =
   | "challenge_expired"
   | "fingerprint_refused"
   | "recent_sign_in_required"
-  | "mfa_locked";
+  | "mfa_locked"
+  // The customer app (docs/architecture/customer-api-v1.md).
+  | "name_required"
+  | "sms_unavailable"
+  | "idempotency_key_reused"
+  | "request_in_progress";
 
 /** Thrown inside a handler to answer with a specific status and code. */
 export class ApiError extends Error {

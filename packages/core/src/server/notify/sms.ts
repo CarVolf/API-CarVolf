@@ -35,6 +35,9 @@ function pickDriver(): SmsDriver {
   return consoleDriver;
 }
 
+/** Whether a message can go anywhere. False in production until a provider is chosen. */
+export const smsAvailable = () => pickDriver() !== noneDriver;
+
 /** Send a text message to an E.164 number (+919829012345). Never throws for delivery failures. */
 export async function sendSms(to: string, text: string): Promise<SmsResult> {
   const driver = pickDriver();

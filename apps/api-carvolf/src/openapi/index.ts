@@ -1,6 +1,7 @@
 import { version } from "../../package.json";
 import { components } from "./components";
 import { consolePaths } from "./paths/console";
+import { customerPaths } from "./paths/customer";
 import { mobilePaths } from "./paths/mobile";
 import { servicePaths } from "./paths/service";
 import type { Paths } from "./types";
@@ -16,10 +17,11 @@ const sortPaths = (paths: Paths): Paths => Object.fromEntries(Object.entries(pat
 const TAG_DESCRIPTIONS: Record<string, string> = {
   "Mobile · Auth": "Garage mobile app: sign-in with email and password, bearer tokens.",
   "Console · Auth": "CarVolf Console app: sign-in with two-step verification.",
+  "Customer · Auth": "Customer website and app: sign-in with a mobile number and one-time code.",
 };
-const GROUP_ORDER = ["Mobile", "Console", "Service"];
+const GROUP_ORDER = ["Mobile", "Console", "Customer", "Service"];
 
-/** Every tag the operations use, grouped Mobile, Console, Service, then by name. */
+/** Every tag the operations use, grouped Mobile, Console, Customer, Service, then by name. */
 function tagsFor(paths: Paths) {
   const names = new Set(Object.values(paths).flatMap((item) => Object.values(item).flatMap((op) => op?.tags ?? [])));
   const group = (t: string) => {
@@ -32,18 +34,18 @@ function tagsFor(paths: Paths) {
 }
 
 export function buildOpenApiDocument() {
-  const paths = sortPaths({ ...servicePaths, ...mobilePaths, ...consolePaths });
+  const paths = sortPaths({ ...servicePaths, ...mobilePaths, ...consolePaths, ...customerPaths });
   return {
     openapi: "3.1.0",
     info: {
       title: "CarVolf-API",
       version,
       description: [
-        "Every /api/* endpoint of CarVolf BMS: the garage mobile app's API (/api/v1), the CarVolf Console app's API (/api/console/v1), authentication, notifications, backups, scheduled jobs and health.",
+        "Every /api/* endpoint of CarVolf BMS: the garage mobile app's API (/api/v1), the CarVolf Console app's API (/api/console/v1), the customer website's and app's API (/api/customer/v1), authentication, notifications, backups, scheduled jobs and health.",
         "",
         "**Envelopes.** Successful JSON answers are `{ data, message? }`; errors are `{ error: { code, message, fieldErrors? } }` (service routes noted otherwise). Every answer is `cache-control: private, no-store`.",
         "",
-        "**Switches.** /api/v1 answers 404 unless MOBILE_API_ENABLED=true; /api/console/v1 answers 404 unless CONSOLE_API_ENABLED=true.",
+        "**Switches.** /api/v1 answers 404 unless MOBILE_API_ENABLED=true; /api/console/v1 answers 404 unless CONSOLE_API_ENABLED=true; /api/customer/v1 answers 404 unless CUSTOMER_API_ENABLED=true.",
         "",
         "**Money.** Request bodies send amounts as rupee decimal strings (\"1250.00\"), as the web forms do. Responses return integer paise (1 rupee = 100 paise). Each field's schema says which.",
         "",

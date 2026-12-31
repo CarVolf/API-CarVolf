@@ -1,0 +1,244 @@
+import { CANCEL_REASONS, CATEGORIES, FUELS, MAX_APPOINTMENTS, MAX_GARAGES, MAX_OPEN_REQUESTS, MAX_VEHICLES } from "@bms-carvolf/core/features/customer-app/schemas";
+import type { Operation, Parameter, Paths, Response, Schema } from "../types";
+import { authErrors, envelope, jsonBody, pathId, ref, SECURITY } from "../components";
+
+/*
+ * The customer website's and app's API (/api/customer/v1, docs/architecture/customer-api-v1.md). Every
+ * route goes through customerRoute (a customer's bearer token, CUSTOMER_API_ENABLED, per-account rate
+ * limit) except the two sign-in steps. Shapes follow packages/core/src/features/customer-app.
+ */
+
+const r = (name: string) => ({ $ref: `#/components/responses/${name}` });
+const str: Schema = { type: "string" };
+const strOrNull: Schema = { type: ["string", "null"] };
+const uuid = ref("Uuid");
+const uuidOrNull: Schema = { type: ["string", "null"], format: "uuid" };
+const nul: Schema = { type: "null" };
+const TIME = "^\\d{4}-\\d{2}-\\d{2}T([01]\\d|2[0-3]):[0-5]\\d$";
+const indiaTime: Schema = { type: "string", pattern: TIME, description: "India time without a zone.", example: "2027-01-02T10:00" };
+const indiaTimeOrNull: Schema = { type: ["string", "null"], pattern: TIME, description: "India time without a zone." };
+const obj = (properties: Record<string, Schema>, required: string[] = Object.keys(properties)): Schema => ({ type: "object", required, properties });
+const arr = (items: Schema, extra: Schema = {}): Schema => ({ type: "array", items, ...extra });
+
+const failure = (description: string, example: { code: string; message: string }): Response => ({
+  description,
+  content: { "application/json": { schema: { ...ref("ErrorEnvelope"), example: { error: example } } } },
+});
+
+const nameRequired = failure("Signed in, but no name given yet: send PATCH /api/customer/v1/me first.", { code: "name_required", message: "Enter your name first." });
+const errors = { ...authErrors, "403": nameRequired };
+const writes = { ...errors, "400": r("InvalidRequest"), "409": r("Rejected"), "422": r("ValidationFailed") };
+/** /me and sign-out also serve someone who hasn't given a name. */
+const { "401": unauthenticated, "404": notFound, "429": rateLimited, "500": internal } = authErrors;
+const namelessErrors = { "401": unauthenticated, "404": notFound, "429": rateLimited, "500": internal };
+
+const op = (tag: string, o: Omit<Operation, "tags" | "security"> & { security?: Operation["security"] }): Operation => ({ tags: [`Customer · ${tag}`], security: SECURITY.customer, ...o });
+
+const accountFields = {
+  state: { type: "string", enum: ["needs_details", "signed_in"], description: "needs_details until the customer gives a name." },
+  customer: obj({ mobile: { type: "string", description: "Ten digits, without +91." }, name: { type: "string", description: "Empty until given." } }),
+};
+const mobile: Schema = { type: "string", description: "An Indian mobile number, with or without +91 or spaces.", example: "98290 12345" };
+
+const newVehicle = {
+  registration: { type: "string", description: "As on the number plate; spaces and hyphens don't matter.", example: "RJ 14 CB 7781" },
+  make: { type: "string", maxLength: 60 },
+  model: { type: "string", maxLength: 60 },
+  fuel: { type: "string", enum: [...FUELS] },
+} satisfies Record<string, Schema>;
+const vehicle = obj({ id: uuid, registration: { type: "string", description: "Letters and digits only.", example: "RJ14CB7781" }, make: str, model: str, fuel: { type: ["string", "null"], enum: [...FUELS, null] } });
+
+const day = obj({ open: { type: "boolean" }, from: { type: "string", example: "09:00" }, to: { type: "string", example: "19:00" } });
+const place = {
+  area: str,
+  city: str,
+  pincode: str,
+  address: str,
+  phone: { type: "string", description: "E.164, or empty." },
+  hours: { ...obj({ mon: day, tue: day, wed: day, thu: day, fri: day, sat: day, sun: day }), description: "Hours for each day. A visit must start at or after `from` and before `to`." },
+} satisfies Record<string, Schema>;
+const garage = obj({
+  id: uuid,
+  name: str,
+  ...place,
+  holidays: arr(obj({ day: { type: "string", format: "date" }, name: str }), { description: "Coming days the garage is closed." }),
+  categories: arr({ type: "string", enum: [...CATEGORIES] }),
+  offers: { type: "string", description: "Services Offered from the garage's profile, in one line." },
+  services: arr(obj({ id: uuid, name: str, minutes: { type: "integer" }, pricePaise: { type: "null", description: "Always null: garages can't choose to show prices yet." } }), {
+    description: "What the customer can pick at the main branch. Empty: the garage has no list, so they describe the problem.",
+  }),
+  showPrices: { type: "boolean", description: "Always false for now." },
+  branchId: { ...uuid, description: "The main branch: the one described above, and booked when a request names none." },
+  branches: arr(obj({ id: uuid, name: str, ...place }), { description: "Every branch that takes bookings, the main one first." }),
+});
+
+const appointment = obj({
+  id: uuid,
+  garage: obj({ id: uuid, name: str, area: str, city: str, address: str, phone: str }),
+  vehicle: obj({ id: { ...uuidOrNull, description: "Null once the customer removes the vehicle." }, registration: str, name: { type: "string", description: "Make and model as booked.", example: "Maruti Suzuki Swift VXi" } }),
+  services: arr(str, { description: "Names as booked." }),
+  problem: strOrNull,
+  requestedFor: indiaTime,
+  status: { type: "string", enum: ["requested", "confirmed", "declined", "cancelled", "checked_in", "no_show"] },
+  requestedAt: indiaTime,
+  confirmedFor: { ...indiaTimeOrNull, description: "The time that stands, once the garage has confirmed. It can differ from requestedFor." },
+  confirmedAt: indiaTimeOrNull,
+  closedAt: indiaTimeOrNull,
+  cancelledBy: { type: ["string", "null"], enum: ["customer", "garage", null] },
+  cancelReason: { type: ["string", "null"], description: "Only for a cancellation by the customer." },
+  declineReason: strOrNull,
+});
+
+const idempotencyKey: Parameter = {
+  name: "Idempotency-Key",
+  in: "header",
+  required: true,
+  description: "A new UUID each time the customer sends the form; the same one when that request is retried. A repeat within 24 hours gets the first answer, refusals included.",
+  schema: { type: "string", pattern: "^[A-Za-z0-9_-]{8,64}$" },
+};
+
+export const customerPaths: Paths = {
+  "/api/customer/v1/auth/code": {
+    post: op("Auth", {
+      operationId: "customerRequestCode",
+      security: SECURITY.none,
+      summary: "Send a one-time code",
+      description: "Sends a 6-digit code that works for 5 minutes and replaces any earlier one. The answer never says whether the number has an account. Limits: 3 codes in 10 minutes and 8 a day for a number, 20 in 15 minutes for an IP address.",
+      requestBody: jsonBody(obj({ mobile })),
+      responses: {
+        "200": envelope(nul, "Sent."),
+        "400": r("InvalidRequest"),
+        "404": notFound,
+        "422": r("ValidationFailed"),
+        "429": rateLimited,
+        "500": internal,
+        "503": failure("No code could be sent. Always the answer in production until an SMS provider is set up.", { code: "sms_unavailable", message: "We can't send codes right now. Try again later." }),
+      },
+    }),
+  },
+  "/api/customer/v1/auth/verify": {
+    post: op("Auth", {
+      operationId: "customerVerifyCode",
+      security: SECURITY.none,
+      summary: "Sign in with the code",
+      description: "A right code is used up and starts a session; the first one from a number makes its account. After 5 wrong tries the code stops working. Limits: 10 tries an hour for a number, 40 in 15 minutes for an IP address.",
+      requestBody: jsonBody(obj({ mobile, code: { type: "string", pattern: "^[0-9]{6}$" } })),
+      responses: {
+        "200": envelope(obj({ token: str, expiresAt: ref("DateTime"), ...accountFields }), "Signed in."),
+        "400": r("InvalidRequest"),
+        "404": notFound,
+        "422": failure("The code is wrong, used or expired (invalid_code), or a field is malformed (validation_failed).", { code: "invalid_code", message: "That code is wrong or has expired. Check it, or ask for a new one." }),
+        "429": rateLimited,
+        "500": internal,
+      },
+    }),
+  },
+  "/api/customer/v1/auth/sign-out": {
+    post: op("Auth", { operationId: "customerSignOut", summary: "Sign out", description: "Ends this token's session.", responses: { "200": envelope(nul), ...namelessErrors } }),
+  },
+  "/api/customer/v1/me": {
+    get: op("Account", { operationId: "customerMe", summary: "Who is signed in", responses: { "200": envelope(obj(accountFields)), ...namelessErrors } }),
+    patch: op("Account", {
+      operationId: "customerSaveName",
+      summary: "Give or change the name",
+      requestBody: jsonBody(obj({ name: { type: "string", minLength: 2, maxLength: 60 } })),
+      responses: { "200": envelope(obj(accountFields)), ...namelessErrors, "400": r("InvalidRequest"), "422": r("ValidationFailed") },
+    }),
+    delete: op("Account", {
+      operationId: "customerDeleteAccount",
+      summary: "Delete the account",
+      description: "Cancels requested and confirmed appointments, then removes the sign-in, every session, the vehicles and the garage registrations. Garages keep their own job, invoice and appointment records. Can't be undone.",
+      responses: { "200": envelope(nul), ...namelessErrors },
+    }),
+  },
+  "/api/customer/v1/vehicles": {
+    get: op("Vehicles", { operationId: "customerListVehicles", summary: "The customer's vehicles", description: "Newest first. Which vehicle is current isn't stored yet.", responses: { "200": envelope(arr(vehicle)), ...errors } }),
+    post: op("Vehicles", {
+      operationId: "customerAddVehicle",
+      summary: "Add a vehicle",
+      description: `At most ${MAX_VEHICLES}. A registration already in the account is refused (409), so a retry never adds two.`,
+      requestBody: jsonBody(obj(newVehicle)),
+      responses: { "201": envelope(vehicle, "Added."), ...writes },
+    }),
+  },
+  "/api/customer/v1/vehicles/{id}": {
+    delete: op("Vehicles", {
+      operationId: "customerRemoveVehicle",
+      summary: "Remove a vehicle",
+      description: "Refused (409) while the vehicle has a requested or confirmed appointment.",
+      parameters: [pathId()],
+      responses: { "200": envelope(nul), ...errors, "409": r("Rejected") },
+    }),
+  },
+  "/api/customer/v1/garages/search": {
+    post: op("Garages", {
+      operationId: "customerSearchGarages",
+      summary: "Find garages",
+      description: `Garages that take bookings: trial or active, Online Bookings on, Appointments turned on by CarVolf, and an active branch. \`query\` matches a city, area, PIN code or garage name at any branch; blank means all. At most ${MAX_GARAGES}, by name.`,
+      requestBody: jsonBody(obj({ query: { type: "string", maxLength: 80 }, category: { type: ["string", "null"], enum: [...CATEGORIES, null] } }, [])),
+      responses: { "200": envelope(arr(garage)), ...errors, "400": r("InvalidRequest"), "422": r("ValidationFailed") },
+    }),
+  },
+  "/api/customer/v1/garages/recent": {
+    get: op("Garages", {
+      operationId: "customerRecentGarage",
+      summary: "The garage the customer asked last",
+      description: "Null when they have asked none, or it no longer takes bookings.",
+      responses: { "200": envelope({ anyOf: [garage, nul] }), ...errors },
+    }),
+  },
+  "/api/customer/v1/garages/{id}": {
+    get: op("Garages", { operationId: "customerGetGarage", summary: "Garage details", description: "404 for a garage that doesn't take bookings.", parameters: [pathId()], responses: { "200": envelope(garage), ...errors } }),
+  },
+  "/api/customer/v1/garages/{id}/registration": {
+    post: op("Garages", {
+      operationId: "customerRegisterWithGarage",
+      summary: "Register with a garage",
+      description: "Asks the garage to accept the customer, and tells its staff. `linked` once staff have accepted. Registering again changes nothing. Refused (409) if the garage declined or removed them. Requesting an appointment registers too, so this is only for registering without one.",
+      parameters: [pathId()],
+      requestBody: jsonBody(obj({ vehicleId: { ...uuidOrNull, description: "The vehicle to add at the garage when it accepts." } }, [])),
+      responses: { "200": envelope(obj({ garageId: uuid, status: { type: "string", enum: ["requested", "linked"] } }), "Already registered."), "201": envelope(obj({ garageId: uuid, status: { type: "string", enum: ["requested"] } }), "Registered."), ...writes },
+    }),
+  },
+  "/api/customer/v1/appointments": {
+    get: op("Appointments", { operationId: "customerListAppointments", summary: "The customer's appointments", description: `Newest request first, at most ${MAX_APPOINTMENTS}. Only those made in the app, never the garage's earlier records.`, responses: { "200": envelope(arr(appointment)), ...errors } }),
+    post: op("Appointments", {
+      operationId: "customerRequestAppointment",
+      summary: "Request an appointment",
+      description: `Always \`requested\`: only the garage confirms. Registers the customer with the garage if they aren't, and tells its staff. Refused (409) for a past time, closed hours or a holiday, a service no longer offered, more than ${MAX_OPEN_REQUESTS} requests waiting, or a garage that declined or removed them. Limits (429): 10 requests a day for a customer, 50 for a garage.`,
+      parameters: [idempotencyKey],
+      requestBody: jsonBody(
+        obj(
+          {
+            garageId: uuid,
+            branchId: { ...uuidOrNull, description: "Left out: the main branch." },
+            vehicleId: uuid,
+            serviceIds: arr(uuid, { maxItems: 20, description: "At least one when the garage has a service list." }),
+            problem: { type: ["string", "null"], maxLength: 500, description: "Needed, 10 characters or more, when the garage has no service list." },
+            preferredTime: indiaTime,
+          },
+          ["garageId", "vehicleId", "preferredTime"],
+        ),
+      ),
+      responses: {
+        "201": envelope(appointment, "Requested."),
+        ...writes,
+        "409": failure("Refused by a rule (rejected), or the first try is still running (request_in_progress).", { code: "rejected", message: "Closed on Sundays. Choose another time." }),
+        "422": failure("A field is wrong (validation_failed), or the key was used for a different request (idempotency_key_reused).", { code: "validation_failed", message: "Choose a time." }),
+      },
+    }),
+  },
+  "/api/customer/v1/appointments/{id}": {
+    get: op("Appointments", { operationId: "customerGetAppointment", summary: "One appointment", parameters: [pathId()], responses: { "200": envelope(appointment), ...errors } }),
+  },
+  "/api/customer/v1/appointments/{id}/cancel": {
+    post: op("Appointments", {
+      operationId: "customerCancelAppointment",
+      summary: "Cancel an appointment",
+      description: "While it is requested or confirmed. Refused (409) once it is closed.",
+      parameters: [pathId()],
+      requestBody: jsonBody(obj({ reason: { type: "string", enum: [...CANCEL_REASONS] } })),
+      responses: { "200": envelope(appointment, "Cancelled."), ...writes },
+    }),
+  },
+};

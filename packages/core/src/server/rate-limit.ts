@@ -201,6 +201,23 @@ export const RATE_LIMITS = {
   /** Fingerprint sign-in per IP: two requests each time (challenge, then signature). */
   consoleFingerprintIp: { max: 20, windowSec: 60 },
   consoleApiUser: { max: 120, windowSec: 60 },
+  /**
+   * Customer app (/api/customer/v1). Codes sent: per number in a short window and per day (SMS cost, and
+   * a stranger's phone can't be flooded), and per IP. Codes checked: per number across codes, because a
+   * new code starts its own count, and per IP. The IP limits are loose: Indian mobile networks put many
+   * people behind one address.
+   */
+  customerCodeSendNumber: { max: 3, windowSec: 10 * 60 },
+  customerCodeSendNumberDay: { max: 8, windowSec: 24 * 60 * 60 },
+  customerCodeSendIp: { max: 20, windowSec: 15 * 60 },
+  customerCodeCheckNumber: { max: 10, windowSec: 60 * 60 },
+  customerCodeCheckIp: { max: 40, windowSec: 15 * 60 },
+  /** Every signed-in customer request, per account. */
+  customerApiAccount: { max: 120, windowSec: 60 },
+  /** Appointment requests per account and per garage, and new registrations per account, each day. */
+  customerRequestsAccountDay: { max: 10, windowSec: 24 * 60 * 60 },
+  customerRequestsGarageDay: { max: 50, windowSec: 24 * 60 * 60 },
+  customerRegistrationsAccountDay: { max: 10, windowSec: 24 * 60 * 60 },
   /** Settings → Backups: Back Up Now per garage, and password attempts before a restore per person. */
   backupNowGarage: { max: 3, windowSec: 10 * 60 },
   restoreUser: { max: 5, windowSec: 15 * 60 },

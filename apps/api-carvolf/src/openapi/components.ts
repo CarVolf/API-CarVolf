@@ -26,6 +26,10 @@ export const API_ERROR_CODES = [
   "fingerprint_refused",
   "recent_sign_in_required",
   "mfa_locked",
+  "name_required",
+  "sms_unavailable",
+  "idempotency_key_reused",
+  "request_in_progress",
 ] as const;
 
 export const ref = (name: string) => ({ $ref: `#/components/schemas/${name}` });
@@ -68,6 +72,7 @@ export const publicErrors = { "400": r("InvalidRequest"), "404": r("NotFound"), 
 export const SECURITY = {
   mobile: [{ garageBearer: [] }],
   console: [{ consoleBearer: [] }],
+  customer: [{ customerBearer: [] }],
   cookie: [{ garageSession: [] }],
   cron: [{ cronSecret: [] }],
   none: [] as Record<string, string[]>[],
@@ -92,6 +97,12 @@ export const components = {
       scheme: "bearer",
       description:
         "CarVolf Console app (/api/console/v1). The token from POST /api/console/v1/auth/sign-in (or its two-factor step). The account must be an active console admin with the route's area. Answers 404 unless CONSOLE_API_ENABLED=true.",
+    },
+    customerBearer: {
+      type: "http",
+      scheme: "bearer",
+      description:
+        "Customer website and app (/api/customer/v1). The `token` from POST /api/customer/v1/auth/verify. Customers are a separate identity: staff tokens are refused here and customer tokens everywhere else. Cookies are never read. Answers 404 unless CUSTOMER_API_ENABLED=true.",
     },
     garageSession: {
       type: "apiKey",
