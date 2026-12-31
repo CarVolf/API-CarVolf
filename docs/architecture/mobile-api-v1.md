@@ -150,7 +150,7 @@ Settings → Services on the phone (built 24 Dec 2026). The app shows it when `G
 |---|---|---|
 | `GET /services` | `services/queries.listOwnServices`: every service, on or off, with its parts; `canEdit` | `settings/view`, Services on |
 | `POST /services` | `services/actions.saveGarageService` (`201 { id }`) | Manage |
-| `PUT /services/{id}` | `saveGarageService`: the whole form; `parts` left out stay as they are | Manage |
+| `PUT /services/{id}` | `saveGarageService`: the whole form; `parts` and `sizePrices` left out stay as they are | Manage |
 | `DELETE /services/{id}` | `deleteGarageService`: `{ archived }` | Manage |
 | `POST /services/{id}/status` | `setGarageServiceActive`: `{ active }` | Manage |
 | `POST /services/categories/rename` | `renameServiceCategory`: `{ from, to }` | Manage |
@@ -198,6 +198,8 @@ A change clears this API's cached service list, so the job card, estimate and co
 | `DELETE /job-cards/{id}/lines/{lineId}` | `removeLine` | `job_sheets/edit` |
 | `POST /job-cards/{id}/inspection-points` | `addInspectionPointToSheet` (multipart, with photo) | `job_sheets/edit` |
 | `DELETE /job-cards/{id}/inspection-points/{pointId}` | `removeInspectionPoint` | `job_sheets/edit` |
+| `POST /job-cards/{id}/photos` | `addConditionPhoto` (multipart: a before or after photo) | `job_sheets/edit` |
+| `PUT /job-cards/{id}/car-size` | `setCarSize` | `job_sheets/edit` |
 
 ### Quality control
 
@@ -263,9 +265,9 @@ The app reads the garage's attendance QR with CameraX and ML Kit and sends the c
 | Method and path | Source |
 |---|---|
 | `GET /options/customer-vehicle` | `customerVehicleFormOptions` (makes, models, variants, fuel types) |
-| `GET /options/job-card` | `staffOptions`, sources and fuel levels |
+| `GET /options/job-card` | `staffOptions`, sources, fuel levels and the branch's job lines |
 | `GET /options/job-card-engineers` | `staffOptions`, for people who can edit job cards but not create them |
-| `GET /options/job-card-lines?jobCardId=` or `?vehicleId=` | `lineCatalogue`, cut to the parts that fit the car (`fittingCatalogue`) |
+| `GET /options/job-card-lines?jobCardId=` or `?vehicleId=` | `lineCatalogue`, cut to the parts that fit the car (`fittingCatalogue`), services priced for its size (`carSizeOf`) |
 | `GET /options/estimate` | `estimateFormOptions` and `lineCatalogue` |
 
 Archive actions (`archiveCustomer`, `archiveVehicle`) are left out of v1 on purpose. They stay on the web, where the confirmation dialogs already exist. Removing a job card line or inspection point is in the API since 11 Dec 2026; the app must ask the person to confirm first.
@@ -378,10 +380,21 @@ The app's code moved out of this repository on 4 Dec 2026, into the private repo
 | 24 Dec 2026 | `GET /vehicles` and `POST /vehicles/search` rows also carry `odometerKm` | Vehicles tab: Mileage on the vehicle card |
 | 24 Dec 2026 | `GET` and `POST /services`, `PUT` and `DELETE /services/{id}`, `POST /services/{id}/status`, `POST /services/categories/rename` and `/delete`, `GET /options/service` | Settings → Services: the garage's own services, their categories and parts |
 | 31 Dec 2026 | `GET /attendance/me`, `POST /attendance/check-in`, `POST /attendance/check-out`, `GET /staff`, `POST /staff/search` | Bottom bar: Staff (the staff list) for Garage Admins, Attendance (own month, check in and out) for everyone else |
+| 31 Dec 2026 | `POST /job-cards` takes `productKey`; `productKey` on `GET /job-cards` rows and `GET /job-cards/{id}`, and `phase` on its inspection points; `productLines` and `defaultProductKey` on `GET /options/job-card`; `carSize` and `pricedBySize` on `GET /options/job-card-lines` and `/options/estimate`; `sizePrices` on services; `PUT /job-cards/{id}/car-size`; `POST /job-cards/{id}/photos` | Server only: the app doesn't use them yet. Needs migrations 0059 and 0060 in production first |
 
 The create endpoints run the web's own actions and answer `201` with the action's message. Until 11 Dec 2026 Create Job Card from the app had no lines and the route dropped any it was sent; since then the route passes them to `createServiceOrder` (below). `POST /job-cards` on a vehicle with an open job answers `200 { openJob }` and creates nothing until the app sends `allowSecondOpenJob: true`. `Idempotency-Key` (section 8) isn't built yet: the app disables Save while a create is in flight and doesn't retry it.
 
 The job card response is the workshop view: no prices or totals, and only the customer's name and phone. It carries `actions` (the buttons that apply, mirroring the web) and `qc` (whether completing sends the job card to QC). Each line has `underWarranty`, true for a part covered by warranty.
+
+### Product lines, car size and condition photos (31 Dec 2026)
+
+For Detailing Studio (`docs/architecture/product-lines.md`), which no business can be given yet. Everything here is an added field, an optional field or a new endpoint, so installed apps keep working: a job card they create gets the branch's first job line, and before and after photos show in their inspection list by title ("Before: Bonnet").
+
+**Product line.** `GET /options/job-card` returns `productLines`, the lines a job at the chosen branch can be for (`[{ key, label }]`), and `defaultProductKey`. Ask only when there are two or more, and send the choice as `productKey` on `POST /job-cards`. A line the branch doesn't take is `409` with the reason, an unknown one `422` on `productKey`. A branch with no job line has no `job_sheets` in `access.modules`, so it answers `403`. `GET /me` may list `detailing` in `products` and `branchProducts`: ignore keys the app doesn't know.
+
+**Car size.** Services can cost more or less by car size (`hatchback`, `sedan`, `suv`, `luxury`). `GET /options/job-card-lines` and `GET /options/estimate` give each service's `unitPrice` for the vehicle's size, with `carSize: { size, suggested }` and `pricedBySize`. `suggested: true` means nobody has set the size: it comes from the Vehicle Master. When `pricedBySize` is true, show the size on the job card and let the person correct it with `PUT /job-cards/{id}/car-size` `{ "carSize": "suv" }`, then load the options again. The size is saved on the vehicle, so a later visit and an estimate use it too. Lines already added keep their price. There must be a job card to set it on: on Create Job Card, and on an estimate for a visit without a job card, the app can only show it.
+
+**Condition photos.** `POST /job-cards/{id}/photos` takes `multipart/form-data`: `phase` (`before` or `after`), `photo` (JPEG, PNG or WebP, up to 3 MB) and `area` (optional, up to 60 characters). It answers `201 { id }`. The photos come back in `inspectionPoints` with their `phase`, which is null on a point that was checked, and are removed with `DELETE /job-cards/{id}/inspection-points/{pointId}`. `actions.inspect` says whether photos and the car size can be changed.
 
 ### Job card lines, requests and inspection points (11 Dec 2026)
 

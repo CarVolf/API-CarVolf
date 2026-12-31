@@ -5,7 +5,7 @@ import { assertManageServices } from "@bms-carvolf/core/features/services/guard"
 import type { GarageServiceInput } from "@bms-carvolf/core/features/services/schemas";
 
 const GONE = "This service no longer exists.";
-/** The action saves the whole form, so a field left out would be reset without anyone asking. `parts` may be: they then stay. */
+/** The action saves the whole form, so a field left out would be reset without anyone asking. `parts` and `sizePrices` may be: they then stay. */
 const FORM = ["name", "category", "sacCode", "price", "minutes", "timeUnit", "taxRate", "isActive"];
 
 /** PUT /api/v1/services/{id}: Edit Service, the whole form. Documents already made keep their own lines and prices. */

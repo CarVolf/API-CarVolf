@@ -44,7 +44,7 @@ export function allowedActions(status: string, isLocked: boolean, ctx: GarageCon
     updateTasks: edit && open && status !== "paused",
     /** Add or remove requested services and service, part, labour and other-charge lines (the workflow's assertOpen). */
     editLines: edit && open,
-    /** Add or remove inspection points (the workflow's assertInspectable: not closed, not locked). */
+    /** Add or remove inspection points and before/after photos, or set the car size (the workflow's assertInspectable: not closed, not locked). */
     inspect: edit && !isLocked && !CLOSED.includes(status),
     /** Change the engineer (the web's Assign To: any job card that isn't closed, a completed one included). */
     assign: edit && !CLOSED.includes(status),
@@ -57,6 +57,8 @@ export function jobCardDetail(d: JobSheetDetail, ctx: GarageContext) {
     id: d.wo.id,
     number: d.wo.number,
     status: d.wo.status,
+    /** The product line the job is for: "garage" or "detailing". */
+    productKey: d.productKey,
     isLocked: d.wo.isLocked,
     instructions: d.wo.instructions,
     startedAt: iso(d.wo.startedAt),
@@ -88,7 +90,8 @@ export function jobCardDetail(d: JobSheetDetail, ctx: GarageContext) {
     tasks: d.tasks.map((t) => ({ id: t.id, title: t.title, action: t.action, status: t.status, estimatedMinutes: t.estimatedMinutes, completedAt: iso(t.completedAt) })),
     // Prices stay on the web: the app's job card is the workshop view. underWarranty: the customer isn't charged for the part.
     lines: d.lines.map((l) => ({ id: l.id, kind: l.kind, description: l.description, partNumber: l.partNumber, quantity: l.quantity, unit: l.unit, availability: l.availability, underWarranty: l.underWarranty })),
-    inspectionPoints: d.inspectionPoints.map((p) => ({ id: p.id, title: p.title, result: p.result, note: p.note, photoUrl: p.photoUrl, author: p.author, createdAt: iso(p.createdAt) })),
+    // phase "before" or "after": a photo of the car's condition, titled "Before: Bonnet"; null: a point checked.
+    inspectionPoints: d.inspectionPoints.map((p) => ({ id: p.id, title: p.title, result: p.result, note: p.note, photoUrl: p.photoUrl, phase: p.phase, author: p.author, createdAt: iso(p.createdAt) })),
     actions: allowedActions(d.wo.status, d.wo.isLocked, ctx),
     /** QC on: completing sends the sheet to the QC inspector instead of locking it. */
     qc: ctx.access.modules.includes("qc"),

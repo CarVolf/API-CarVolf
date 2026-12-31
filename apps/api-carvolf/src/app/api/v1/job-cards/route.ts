@@ -10,8 +10,8 @@ import { parseListParams } from "@bms-carvolf/core/lib/list-params";
 /**
  * GET /api/v1/job-cards?tab=in_progress|awaiting_parts|awaiting_qc|all&assigned=me&q=&page=&size=
  * Open job cards at the chosen branch, newest activity first, as on the web's Job Cards list. Each row also carries
- * its requested services (`requests`, the job card's tasks in order) and the visit's service `advisor`, for the
- * app's list cards.
+ * its product line (`productKey`), its requested services (`requests`, the job card's tasks in order) and the visit's
+ * service `advisor`, for the app's list cards.
  */
 export const GET = apiRoute(async (request) => {
   const ctx = await assertCan("job_sheets", "view");
@@ -28,6 +28,8 @@ const BLANK: CreateServiceOrderInput = {
   vehicleId: "",
   odometerIn: "",
   source: "walk_in",
+  // Left out (every app build before product lines): the branch's first job line.
+  productKey: undefined,
   complaint: "",
   advisorStaffId: "",
   engineerStaffId: "",
@@ -59,8 +61,9 @@ const BLANK: CreateServiceOrderInput = {
  * expectedOwnerId (the owner the person saw; refused if it changed since), partyCustomerId (the new
  * owner, or the profile of who brought it), or broughtByName / broughtByPhone typed, plus
  * broughtByRelation and broughtByAuthorized. new_owner also needs vehicles/edit. With no party the
- * owner brought it. 201 { id, number, jobNumber }. When the vehicle already has an open job the answer is
- * 200 { openJob: { jobNumber } } and nothing is created; send again with allowSecondOpenJob: true
+ * owner brought it. productKey is the job's product line, one of options/job-card's productLines; left
+ * out, the branch's first. A line the branch doesn't take is 409. 201 { id, number, jobNumber }. When
+ * the vehicle already has an open job the answer is 200 { openJob: { jobNumber } } and nothing is created; send again with allowSecondOpenJob: true
  * once the person confirms.
  */
 export const POST = apiRoute(async (request) => {

@@ -3471,7 +3471,8 @@
                             "type": "string",
                             "enum": [
                               "garage",
-                              "inventory"
+                              "inventory",
+                              "detailing"
                             ]
                           }
                         },
@@ -11699,6 +11700,7 @@
                             "type": "object",
                             "required": [
                               "id",
+                              "productKey",
                               "number",
                               "jobNumber",
                               "customerName",
@@ -11718,6 +11720,14 @@
                             "properties": {
                               "id": {
                                 "$ref": "#/components/schemas/Uuid"
+                              },
+                              "productKey": {
+                                "type": "string",
+                                "enum": [
+                                  "garage",
+                                  "detailing"
+                                ],
+                                "description": "The product line the job is for."
                               },
                               "number": {
                                 "type": "string"
@@ -11877,7 +11887,7 @@
           }
         ],
         "summary": "Create job card",
-        "description": "Create Job Card, through the web's createServiceOrder (job_sheets/create). Opens the visit (Job ID) and its job card at the chosen branch with the services, parts and charges sent; inventory parts reserve stock. Parts sent here are charged: add a part under warranty with POST /api/v1/job-cards/{id}/lines. Fields left out keep the web form's defaults (walk_in, no lines, with GST); other fields are dropped. When the vehicle already has an open job the answer is 200 { openJob } and nothing is created: send again with allowSecondOpenJob: true once the person confirms. Not idempotent yet: don't retry automatically.",
+        "description": "Create Job Card, through the web's createServiceOrder (job_sheets/create). Opens the visit (Job ID) and its job card at the chosen branch with the services, parts and charges sent; inventory parts reserve stock. Parts sent here are charged: add a part under warranty with POST /api/v1/job-cards/{id}/lines. Fields left out keep the web form's defaults (walk_in, no lines, with GST); other fields are dropped. A productKey the branch doesn't take is 409. When the vehicle already has an open job the answer is 200 { openJob } and nothing is created: send again with allowSecondOpenJob: true once the person confirms. Not idempotent yet: don't retry automatically.",
         "operationId": "mobileCreateJobCard",
         "requestBody": {
           "required": true,
@@ -11912,6 +11922,14 @@
                       "tow_in"
                     ],
                     "default": "walk_in"
+                  },
+                  "productKey": {
+                    "type": "string",
+                    "enum": [
+                      "garage",
+                      "detailing"
+                    ],
+                    "description": "The job's product line: one of `productLines` in options/job-card. Left out: the branch's first (`defaultProductKey`)."
                   },
                   "complaint": {
                     "type": "string",
@@ -12263,6 +12281,7 @@
                       "type": "object",
                       "required": [
                         "id",
+                        "productKey",
                         "number",
                         "status",
                         "isLocked",
@@ -12285,6 +12304,14 @@
                       "properties": {
                         "id": {
                           "$ref": "#/components/schemas/Uuid"
+                        },
+                        "productKey": {
+                          "type": "string",
+                          "enum": [
+                            "garage",
+                            "detailing"
+                          ],
+                          "description": "The product line the job is for."
                         },
                         "number": {
                           "type": "string"
@@ -12618,6 +12645,7 @@
                               "result",
                               "note",
                               "photoUrl",
+                              "phase",
                               "author",
                               "createdAt"
                             ],
@@ -12648,6 +12676,18 @@
                                   "null"
                                 ],
                                 "format": "uri"
+                              },
+                              "phase": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "enum": [
+                                  "before",
+                                  "after",
+                                  null
+                                ],
+                                "description": "before or after: a photo of the car's condition, titled \"Before: Bonnet\", result always ok. null: a point checked."
                               },
                               "author": {
                                 "type": [
@@ -12702,7 +12742,7 @@
                             },
                             "inspect": {
                               "type": "boolean",
-                              "description": "Add or remove inspection points (not closed, not locked)."
+                              "description": "Add or remove inspection points and before/after photos, and set the car size (not closed, not locked)."
                             },
                             "assign": {
                               "type": "boolean",
@@ -12734,6 +12774,105 @@
           },
           "404": {
             "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "500": {
+            "$ref": "#/components/responses/Internal"
+          }
+        }
+      }
+    },
+    "/api/v1/job-cards/{id}/car-size": {
+      "put": {
+        "tags": [
+          "Mobile · Job cards"
+        ],
+        "security": [
+          {
+            "garageBearer": []
+          }
+        ],
+        "summary": "Set car size",
+        "description": "Saves the car size on the job card's vehicle, for this and later visits, through the web's setCarSize. Services are then offered at that size's price; lines already on the card keep theirs, so read options/job-card-lines again before adding more. Not on a closed or locked job card (409). Needs job_sheets/edit.",
+        "operationId": "mobileSetJobCardCarSize",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Job card (work order) id (UUID).",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "carSize"
+                ],
+                "properties": {
+                  "carSize": {
+                    "type": "string",
+                    "enum": [
+                      "hatchback",
+                      "sedan",
+                      "suv",
+                      "luxury"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Car size saved.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "null"
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "A confirmation to show, when the action has one."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/InvalidRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Rejected"
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationFailed"
           },
           "429": {
             "$ref": "#/components/responses/RateLimited"
@@ -13550,6 +13689,123 @@
         }
       }
     },
+    "/api/v1/job-cards/{id}/photos": {
+      "post": {
+        "tags": [
+          "Mobile · Job cards"
+        ],
+        "security": [
+          {
+            "garageBearer": []
+          }
+        ],
+        "summary": "Add before or after photo",
+        "description": "Adds one photo of the car's condition before or after the work, through the web's addConditionPhoto. Must be multipart/form-data; any other content type is 400. It comes back in the job card's `inspectionPoints` with its `phase`; remove it with DELETE /api/v1/job-cards/{id}/inspection-points/{pointId}. Not on a closed or locked job card (409). Needs job_sheets/edit. Not idempotent yet.",
+        "operationId": "mobileAddJobCardPhoto",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Job card (work order) id (UUID).",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "phase",
+                  "photo"
+                ],
+                "properties": {
+                  "phase": {
+                    "type": "string",
+                    "enum": [
+                      "before",
+                      "after"
+                    ]
+                  },
+                  "area": {
+                    "type": "string",
+                    "maxLength": 60,
+                    "description": "The area shown, e.g. Bonnet. Optional."
+                  },
+                  "photo": {
+                    "type": "string",
+                    "format": "binary",
+                    "contentMediaType": "image/jpeg",
+                    "description": "JPEG, PNG or WebP, up to 3 MB. HEIC is refused with 422: convert iPhone photos to JPEG on the device."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Photo added.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "required": [
+                        "id"
+                      ],
+                      "properties": {
+                        "id": {
+                          "$ref": "#/components/schemas/Uuid"
+                        }
+                      }
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "A confirmation to show, when the action has one."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/InvalidRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Rejected"
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationFailed"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "500": {
+            "$ref": "#/components/responses/Internal"
+          }
+        }
+      }
+    },
     "/api/v1/job-cards/{id}/requests": {
       "post": {
         "tags": [
@@ -14163,9 +14419,11 @@
                             "type": "string",
                             "enum": [
                               "garage",
-                              "inventory"
+                              "inventory",
+                              "detailing"
                             ]
-                          }
+                          },
+                          "description": "The garage's product lines."
                         },
                         "branchProducts": {
                           "type": "array",
@@ -14173,9 +14431,11 @@
                             "type": "string",
                             "enum": [
                               "garage",
-                              "inventory"
+                              "inventory",
+                              "detailing"
                             ]
-                          }
+                          },
+                          "description": "The chosen branch's product lines. Ignore a key the app doesn't know."
                         }
                       }
                     },
@@ -14460,7 +14720,7 @@
           }
         ],
         "summary": "Create Estimate options",
-        "description": "The line catalogue Create Estimate offers for a job: active services (pre-tax price) and every active part with stock available at the job's branch; `fitsVehicle` marks the parts that fit the job's car (or are universal), for the app's filter. `canSend` says whether the person may Save & Send (estimates/edit) or only save a draft. A closed job is 409. Needs estimates/create.",
+        "description": "The line catalogue Create Estimate offers for a job: active services (pre-tax price, for the car's size where they have one) and every active part with stock available at the job's branch; `fitsVehicle` marks the parts that fit the job's car (or are universal), for the app's filter. `canSend` says whether the person may Save & Send (estimates/edit) or only save a draft. A closed job is 409. Needs estimates/create.",
         "operationId": "mobileGetEstimateOptions",
         "parameters": [
           {
@@ -14489,6 +14749,8 @@
                       "type": "object",
                       "required": [
                         "job",
+                        "carSize",
+                        "pricedBySize",
                         "services",
                         "parts",
                         "trackQuantity",
@@ -14509,6 +14771,38 @@
                               "type": "string"
                             }
                           }
+                        },
+                        "carSize": {
+                          "type": "object",
+                          "required": [
+                            "size",
+                            "suggested"
+                          ],
+                          "properties": {
+                            "size": {
+                              "type": [
+                                "string",
+                                "null"
+                              ],
+                              "enum": [
+                                "hatchback",
+                                "sedan",
+                                "suv",
+                                "luxury",
+                                null
+                              ],
+                              "description": "null: not known; services are at their own price."
+                            },
+                            "suggested": {
+                              "type": "boolean",
+                              "description": "true: nobody has set it; it comes from the Vehicle Master. Set it with PUT /api/v1/job-cards/{id}/car-size."
+                            }
+                          },
+                          "description": "The car size `services` are priced for."
+                        },
+                        "pricedBySize": {
+                          "type": "boolean",
+                          "description": "At least one service has a price by car size: show the size and let the person change it."
                         },
                         "services": {
                           "type": "array",
@@ -14892,7 +15186,9 @@
                         "sources",
                         "fuelLevels",
                         "staff",
-                        "defaultAdvisorId"
+                        "defaultAdvisorId",
+                        "productLines",
+                        "defaultProductKey"
                       ],
                       "properties": {
                         "sources": {
@@ -14973,6 +15269,42 @@
                               "type": "null"
                             }
                           ]
+                        },
+                        "productLines": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "required": [
+                              "key",
+                              "label"
+                            ],
+                            "properties": {
+                              "key": {
+                                "type": "string",
+                                "enum": [
+                                  "garage",
+                                  "detailing"
+                                ],
+                                "description": "The product line the job is for."
+                              },
+                              "label": {
+                                "type": "string"
+                              }
+                            }
+                          },
+                          "description": "The lines a job at the chosen branch can be for. Ask for one only when there are two or more."
+                        },
+                        "defaultProductKey": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "enum": [
+                            "garage",
+                            "detailing",
+                            null
+                          ],
+                          "description": "The line a job gets when no productKey is sent."
                         }
                       }
                     },
@@ -15091,7 +15423,7 @@
           }
         ],
         "summary": "Job card line options",
-        "description": "The services, parts (with available stock), charge kinds and GST rates the line picker offers. With jobCardId (adding lines to a job card; job_sheets/edit): at the job card's branch, cut to the parts that fit its car, plus `jobCard`. Otherwise (Create Job Card; job_sheets/create): at the chosen branch and, with vehicleId, that vehicle's car. The car is placed by its variant, else by its make and model as typed; parts fit by model (by make when only the make is known), plus universal parts. Parts with no models recorded are left out; all=1 returns every part. Active items only. Prices in paise before GST, taxRate in basis points.",
+        "description": "The services, parts (with available stock), charge kinds and GST rates the line picker offers. With jobCardId (adding lines to a job card; job_sheets/edit): at the job card's branch, cut to the parts that fit its car, plus `jobCard`. Otherwise (Create Job Card; job_sheets/create): at the chosen branch and, with vehicleId, that vehicle's car. The car is placed by its variant, else by its make and model as typed; parts fit by model (by make when only the make is known), plus universal parts. Parts with no models recorded are left out; all=1 returns every part. Services are at the price for the car's size where they have one. Active items only. Prices in paise before GST, taxRate in basis points.",
         "operationId": "mobileGetJobCardLineOptions",
         "parameters": [
           {
@@ -15106,7 +15438,7 @@
           {
             "name": "vehicleId",
             "in": "query",
-            "description": "Create Job Card: the vehicle, for part fitment. Ignored when jobCardId is sent.",
+            "description": "Create Job Card: the vehicle, for part fitment and prices by car size. Ignored when jobCardId is sent.",
             "schema": {
               "type": "string",
               "format": "uuid"
@@ -15139,6 +15471,8 @@
                       "type": "object",
                       "required": [
                         "servicesEnabled",
+                        "carSize",
+                        "pricedBySize",
                         "services",
                         "parts",
                         "trackQuantity",
@@ -15165,6 +15499,38 @@
                         "servicesEnabled": {
                           "type": "boolean",
                           "description": "Off: the garage adds work as labour; service lines are refused."
+                        },
+                        "carSize": {
+                          "type": "object",
+                          "required": [
+                            "size",
+                            "suggested"
+                          ],
+                          "properties": {
+                            "size": {
+                              "type": [
+                                "string",
+                                "null"
+                              ],
+                              "enum": [
+                                "hatchback",
+                                "sedan",
+                                "suv",
+                                "luxury",
+                                null
+                              ],
+                              "description": "null: not known; services are at their own price."
+                            },
+                            "suggested": {
+                              "type": "boolean",
+                              "description": "true: nobody has set it; it comes from the Vehicle Master. Set it with PUT /api/v1/job-cards/{id}/car-size."
+                            }
+                          },
+                          "description": "The car size `services` are priced for."
+                        },
+                        "pricedBySize": {
+                          "type": "boolean",
+                          "description": "At least one service has a price by car size: show the size and let the person change it."
                         },
                         "services": {
                           "type": "array",
@@ -17091,6 +17457,7 @@
                               "category",
                               "sacCode",
                               "price",
+                              "sizePrices",
                               "minutes",
                               "taxRate",
                               "isActive",
@@ -17119,6 +17486,32 @@
                               "price": {
                                 "$ref": "#/components/schemas/Paise",
                                 "description": "Before GST, in paise."
+                              },
+                              "sizePrices": {
+                                "anyOf": [
+                                  {
+                                    "type": "object",
+                                    "required": [],
+                                    "properties": {
+                                      "hatchback": {
+                                        "$ref": "#/components/schemas/Paise"
+                                      },
+                                      "sedan": {
+                                        "$ref": "#/components/schemas/Paise"
+                                      },
+                                      "suv": {
+                                        "$ref": "#/components/schemas/Paise"
+                                      },
+                                      "luxury": {
+                                        "$ref": "#/components/schemas/Paise"
+                                      }
+                                    }
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ],
+                                "description": "Before GST, in paise, for the car sizes that differ from `price`; null when none do."
                               },
                               "minutes": {
                                 "type": "integer"
@@ -17225,6 +17618,29 @@
                   "price": {
                     "$ref": "#/components/schemas/Rupees",
                     "description": "Before GST, in rupees: \"1499\" or \"1499.50\"."
+                  },
+                  "sizePrices": {
+                    "type": "object",
+                    "required": [],
+                    "properties": {
+                      "hatchback": {
+                        "type": "string",
+                        "description": "Rupees as a string (\"100\", \"450.50\"), or empty / left out for none."
+                      },
+                      "sedan": {
+                        "type": "string",
+                        "description": "Rupees as a string (\"100\", \"450.50\"), or empty / left out for none."
+                      },
+                      "suv": {
+                        "type": "string",
+                        "description": "Rupees as a string (\"100\", \"450.50\"), or empty / left out for none."
+                      },
+                      "luxury": {
+                        "type": "string",
+                        "description": "Rupees as a string (\"100\", \"450.50\"), or empty / left out for none."
+                      }
+                    },
+                    "description": "Prices by car size, in rupees before GST, where they differ from `price`; \"\" for a size charged at `price`. Left out: the service keeps the size prices it has. Sent: replaces them all, so a size left out is cleared."
                   },
                   "minutes": {
                     "type": "string",
@@ -17349,7 +17765,7 @@
           }
         ],
         "summary": "Edit service",
-        "description": "Edit Service: send the whole form (a missing field is a 400), except `parts`, which stay as they are when left out; `[]` removes them all. Job cards, estimates and invoices already made keep their own lines. Needs settings/settings (Garage Admin by default) while Services is on for the garage; 403 otherwise, CarVolf support mode included.",
+        "description": "Edit Service: send the whole form (a missing field is a 400), except `parts` and `sizePrices`, which stay as they are when left out; `parts: []` removes every part. Job cards, estimates and invoices already made keep their own lines. Needs settings/settings (Garage Admin by default) while Services is on for the garage; 403 otherwise, CarVolf support mode included.",
         "operationId": "mobileUpdateService",
         "parameters": [
           {
@@ -17398,6 +17814,29 @@
                   "price": {
                     "$ref": "#/components/schemas/Rupees",
                     "description": "Before GST, in rupees: \"1499\" or \"1499.50\"."
+                  },
+                  "sizePrices": {
+                    "type": "object",
+                    "required": [],
+                    "properties": {
+                      "hatchback": {
+                        "type": "string",
+                        "description": "Rupees as a string (\"100\", \"450.50\"), or empty / left out for none."
+                      },
+                      "sedan": {
+                        "type": "string",
+                        "description": "Rupees as a string (\"100\", \"450.50\"), or empty / left out for none."
+                      },
+                      "suv": {
+                        "type": "string",
+                        "description": "Rupees as a string (\"100\", \"450.50\"), or empty / left out for none."
+                      },
+                      "luxury": {
+                        "type": "string",
+                        "description": "Rupees as a string (\"100\", \"450.50\"), or empty / left out for none."
+                      }
+                    },
+                    "description": "Prices by car size, in rupees before GST, where they differ from `price`; \"\" for a size charged at `price`. Left out: the service keeps the size prices it has. Sent: replaces them all, so a size left out is cleared."
                   },
                   "minutes": {
                     "type": "string",
