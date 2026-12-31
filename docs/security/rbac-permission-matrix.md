@@ -466,6 +466,18 @@ Same rights as Settings → Services on the web; no role, right or module change
 
 Tests: `tests/integration/services-api.test.ts`.
 
+#### Staff and attendance endpoints (31 Dec 2026)
+
+Same rights as the web's Staff list and My Attendance; no role, right or module changes.
+
+| Endpoint | Check | Notes |
+|---|---|---|
+| `GET /api/v1/staff`, `POST /api/v1/staff/search` | `staff/view` | This garage only. Work details and phone number; no email, address or documents. Search text goes in the body. |
+| `GET /api/v1/attendance/me` | `hasSelfAttendance` (the garage has the Attendance module) | Own record only: the request can't name anyone else. Doesn't return the poster's code or the garage's coordinates. |
+| `POST /api/v1/attendance/check-in`, `/check-out` | `assertSelf` in `selfCheckIn` / `selfCheckOut` | Own record only, not CarVolf support. Poster code and location as the garage's settings ask; 10 tries in 10 minutes. |
+
+Tests: `tests/integration/staff-attendance-api.test.ts`.
+
 #### Delivery and gate endpoints (8 Dec 2026, not released)
 
 Same rights as the web's Delivery list and `/delivery/gate`; no role, right or module changes.
