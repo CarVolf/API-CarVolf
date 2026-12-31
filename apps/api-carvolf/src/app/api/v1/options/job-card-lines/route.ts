@@ -10,7 +10,8 @@ import { getJobSheet } from "@bms-carvolf/core/features/job-sheets/queries";
  * The services, parts (with available stock), charge kinds and GST rates the line picker offers:
  * at the job card's branch and cut to the parts that fit its car, or at the chosen branch and the
  * given vehicle's car for Create Job Card. The car is placed by its variant, else by its make and
- * model; parts fit by model, or by make when only the make is known, plus universal parts.
+ * model; parts fit by model, or by make when only the make is known, plus universal parts. A car
+ * whose make isn't in the Vehicle Master gets universal parts only.
  * all=1 returns every part (Show All Parts); `filteredByVehicle` says whether the list was cut.
  * Each part carries `fits` (the cars it fits, as text) and `fitsVehicle`. Prices in paise before
  * GST, taxRate in basis points.

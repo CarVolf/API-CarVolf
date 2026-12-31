@@ -14604,7 +14604,7 @@
                               },
                               "fitsVehicle": {
                                 "type": "boolean",
-                                "description": "Fits the document's car by model (by make when only the make is known), or is universal. true for every part when the car isn't in the Vehicle Master."
+                                "description": "Fits the document's car by model (by make when only the make is known), or is universal. When the car isn't in the Vehicle Master, true for universal parts only."
                               }
                             }
                           }
@@ -15311,7 +15311,7 @@
                               },
                               "fitsVehicle": {
                                 "type": "boolean",
-                                "description": "Fits the document's car by model (by make when only the make is known), or is universal. true for every part when the car isn't in the Vehicle Master."
+                                "description": "Fits the document's car by model (by make when only the make is known), or is universal. When the car isn't in the Vehicle Master, true for universal parts only."
                               }
                             }
                           }

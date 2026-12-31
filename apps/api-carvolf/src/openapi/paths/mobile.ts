@@ -444,7 +444,7 @@ const stockFields = {
 /** The cars a part fits, for the part pickers. */
 const fitFields = {
   fits: { type: "string", description: 'The cars the part fits, models grouped by make: "Maruti Suzuki Swift, Dzire; Hyundai i20", "Universal", or "" when none are recorded.' },
-  fitsVehicle: { type: "boolean", description: "Fits the document's car by model (by make when only the make is known), or is universal. true for every part when the car isn't in the Vehicle Master." },
+  fitsVehicle: { type: "boolean", description: "Fits the document's car by model (by make when only the make is known), or is universal. When the car isn't in the Vehicle Master, true for universal parts only." },
 };
 
 // ---------- Paths ----------
