@@ -143,7 +143,7 @@ The details describe the main branch. `branches` lists them all, and a request m
 
 ## 8. Turning it on
 
-1. BMS-CarVolf merges `Sufiyan/customer-self-service-app-ddead4` and its garage deploy applies `0061_loose_wiccan` to production. `packages/database` here is a copy of that branch at `b396e35a`; if the migration is regenerated before it merges, copy it again. **Deploying this repository before that breaks more than this API:** garage backups now read the `appointment` table and would all fail.
+1. BMS-CarVolf merges `Sufiyan/customer-self-service-app-ddead4` and its garage deploy applies `0062_customer_app` to production. `packages/database` here is a copy of that branch at `3f24ff5a`; if the migration is regenerated before it merges, copy it again. **Deploying this repository before that breaks more than this API:** garage backups now read the `appointment` table and would all fail.
 2. A person sets `RESEND_API_KEY` and `EMAIL_FROM` on `api-carvolf`, with the sender's domain verified in Resend.
 3. A person creates the Google OAuth clients: a "Web application" one, and an "Android" one for each key that signs the app. The Web client's ID goes in `CUSTOMER_GOOGLE_CLIENT_ID`, and the Android app and website use the same ID.
 4. A person sets `CUSTOMER_AUTH_SECRET` (new, not a copy) and `CUSTOMER_API_ENABLED=true` on `api-carvolf`. If the secret is missing, short or repeats a staff one, only the customer routes fail.
