@@ -6,4 +6,4 @@ import { signOutCustomer } from "@bms-carvolf/core/server/customer/auth";
 export const POST = customerRoute(async (request) => {
   await signOutCustomer(request.headers);
   return ok(null, { message: "Signed out." });
-}, { nameless: true });
+}, { unfinished: true });

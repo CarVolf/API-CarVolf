@@ -26,8 +26,10 @@ export const API_ERROR_CODES = [
   "fingerprint_refused",
   "recent_sign_in_required",
   "mfa_locked",
-  "name_required",
-  "sms_unavailable",
+  "details_required",
+  "email_unavailable",
+  "google_unavailable",
+  "invalid_google_token",
   "idempotency_key_reused",
   "request_in_progress",
 ] as const;

@@ -3,12 +3,12 @@ import { and, count, desc, eq, inArray, sql } from "drizzle-orm";
 import { apiIdempotency, appointment, customerAccount, customerAccountVehicle, customerLink } from "@bms-carvolf/database/schema";
 import { registrationKey } from "../../lib/numbering";
 import { ApiError } from "../../server/api/handler";
-import type { Customer } from "../../server/customer/auth";
+import { isRegistered, type Customer } from "../../server/customer/auth";
 import { dropCode } from "../../server/customer/codes";
 import { db } from "../../server/db";
 import type { Tx } from "../../server/db/types";
 import { closeAsCustomer, OPEN_STATUSES } from "./appointments";
-import { ACCOUNT_DELETED, fuelCode, fuelName, MAX_VEHICLES, type NameValues, type VehicleValues } from "./schemas";
+import { ACCOUNT_DELETED, fuelCode, fuelName, MAX_VEHICLES, type DetailsValues, type VehicleValues } from "./schemas";
 import { lockAccount } from "./lock";
 
 /*
@@ -20,14 +20,23 @@ const CONSENT_NEEDED = "Agree to the terms to finish registering.";
 const VEHICLE_GONE = "This vehicle is no longer in your account.";
 const refuse = (message: string) => new ApiError(409, "rejected", message);
 
-/** `mobile` is the ten digits, as the apps show it. */
-export const accountView = (c: Customer) => ({ state: c.name ? ("signed_in" as const) : ("needs_details" as const), customer: { mobile: c.phone.replace(/^\+91/, ""), name: c.name } });
+/** What is known of them, and whether that is everything registration needs. `mobile` is the ten digits, as the apps show it. */
+export const accountView = (c: Customer) => ({
+  state: isRegistered(c) ? ("signed_in" as const) : ("needs_details" as const),
+  customer: { email: c.email, mobile: c.phone?.replace(/^\+91/, "") ?? null, name: c.name },
+});
 
-/** Finishes registration, which needs their consent, or changes the name later, which doesn't. Name and consent are saved together. */
-export async function saveName(c: Customer, { name, consentVersion }: NameValues) {
-  if (!c.name && !consentVersion) throw new ApiError(422, "validation_failed", CONSENT_NEEDED, { consentVersion: [CONSENT_NEEDED] });
-  await db.update(customerAccount).set({ name, ...(consentVersion ? { consentVersion, consentAt: new Date() } : {}) }).where(eq(customerAccount.id, c.id));
-  return accountView({ ...c, name });
+/** The answer to either way of signing in: the same as `me`, with the new token. */
+export const signInView = ({ token, expiresAt, customer }: { token: string; expiresAt: Date; customer: Customer }) => ({ token, expiresAt: expiresAt.toISOString(), ...accountView(customer) });
+
+/**
+ * Finishes registration, which needs their consent, or changes the details later, which doesn't. Saved
+ * together. Two customers may give the same mobile number: families share one, and nobody checks it.
+ */
+export async function saveDetails(c: Customer, { name, mobile, consentVersion }: DetailsValues) {
+  if (!c.consented && !consentVersion) throw new ApiError(422, "validation_failed", CONSENT_NEEDED, { consentVersion: [CONSENT_NEEDED] });
+  await db.update(customerAccount).set({ name, phoneNumber: mobile, ...(consentVersion ? { consentVersion, consentAt: new Date() } : {}) }).where(eq(customerAccount.id, c.id));
+  return accountView({ ...c, name, phone: mobile, consented: true });
 }
 
 /**
@@ -50,7 +59,7 @@ export async function deleteAccount(c: Customer): Promise<void> {
     await tx.delete(apiIdempotency).where(and(eq(apiIdempotency.principal, "customer"), eq(apiIdempotency.principalId, c.id)));
     await tx.delete(customerAccount).where(eq(customerAccount.id, c.id));
   });
-  await dropCode(c.phone);
+  await dropCode(c.email);
 }
 
 // ---------- Vehicles ----------

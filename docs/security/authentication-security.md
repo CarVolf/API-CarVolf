@@ -23,16 +23,18 @@ Better Auth 1.7 (`apps/garage/src/server/auth/auth.ts`), one instance per deploy
 
 ## Customers (off, not released)
 
-Car owners sign in with a mobile number and one-time code through a separate Better Auth instance
+Car owners sign in with Google or a one-time code sent to their email, through a separate Better Auth instance
 (`docs/architecture/customer-api-v1.md` §2).
 
 | Requirement | How it is met |
 |---|---|
-| Code storage | HMAC-SHA256 of number and code, keyed from `CUSTOMER_AUTH_SECRET`; the number beside it is hashed too |
+| Code storage | HMAC-SHA256 of address and code, keyed from `CUSTOMER_AUTH_SECRET`; the address beside it is hashed too |
+| Google tokens | Checked on the server: RS256 signature by Google's keys, `iss`, `aud`, `exp`, `email_verified`. Each works once (keyed hash of the signed part, kept past its expiry), also for simultaneous requests (tested) |
+| Identity | The verified email, or Google's `sub`. The mobile number is unchecked, not unique, and never used to sign in or find a record |
 | Single use, wrong tries | Row lock while checking; 5 wrong tries, 5 minutes. Holds for simultaneous requests (tested) |
-| Guessing across codes | 10 checks an hour per number, whatever code they are for |
-| SMS flooding and cost | 3 codes in 10 minutes and 8 a day per number, 20 in 15 minutes per IP |
-| Enumeration | Asking for a code answers the same for every number; one message for wrong, used, expired and locked codes |
+| Guessing across codes | 10 checks an hour per address, whatever code they are for |
+| Email flooding and cost | 3 codes in 10 minutes and 8 a day per address; 20 in 15 minutes and 40 a day per IP; 80 a day in all, with a warning at 60 |
+| Enumeration | Asking for a code answers the same for every address; one message for wrong, used, expired and locked codes |
 | Session | 30 days from the last day of use, bearer only, ended by sign-out or account deletion |
 
 ## Console-specific policies

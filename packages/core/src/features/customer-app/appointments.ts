@@ -8,8 +8,8 @@ import { registrationKey } from "../../lib/numbering";
 import type { AuditAction } from "../../server/audit";
 import { ApiError } from "../../server/api/handler";
 import { ownKey } from "../../server/api/idempotency";
-import type { Customer } from "../../server/customer/auth";
-import { phoneHash } from "../../server/customer/codes";
+import type { Customer, RegisteredCustomer } from "../../server/customer/auth";
+import { emailHash } from "../../server/customer/codes";
 import { db } from "../../server/db";
 import type { DbOrTx, Tx } from "../../server/db/types";
 import { limit, RATE_LIMITS, tooManyMessage, type LimitRule } from "../../server/rate-limit";
@@ -44,7 +44,7 @@ async function logCustomerActivity(tx: Tx, garageId: string, entry: { action: Au
 
 /**
  * Counts towards a daily limit in this transaction: a refused or failed request takes nothing. A
- * customer's limits are kept by number, not account id, or deleting the account would start them again.
+ * customer's limits are kept by email: deleting the account or typing another mobile number doesn't start them again.
  */
 async function countToday(tx: Tx, key: string, rule: LimitRule, message: (retryAfter: number) => string) {
   const r = await limit(key, rule, tx);
@@ -76,14 +76,14 @@ export async function registerWithGarage(c: Customer, garageId: string, vehicleI
     const g = await bookableGarage(tx, garageId);
     if (vehicleId && !(await ownVehicle(tx, c, vehicleId))) throw refuse("Choose a vehicle.");
     const { link, isNew } = await ensureLink(tx, c, g, vehicleId);
-    if (isNew) await countToday(tx, `customer-registrations:number:${phoneHash(c.phone)}`, RATE_LIMITS.customerRegistrationsCustomerDay, (s) => tooManyMessage(s, "registrations"));
+    if (isNew) await countToday(tx, `customer-registrations:email:${emailHash(c.email)}`, RATE_LIMITS.customerRegistrationsCustomerDay, (s) => tooManyMessage(s, "registrations"));
     return { created: isNew, registration: { garageId, status: link.status as "requested" | "linked" } };
   });
 }
 
 // ---------- Requesting ----------
 
-export async function requestAppointment(c: Customer, v: BookingValues, idempotencyKey: string): Promise<AppointmentView> {
+export async function requestAppointment(c: RegisteredCustomer, v: BookingValues, idempotencyKey: string): Promise<AppointmentView> {
   const key = ownKey({ principal: "customer", principalId: c.id }, idempotencyKey);
   const id = await db.transaction(async (tx) => {
     await lockAccount(tx, c.id);
@@ -121,7 +121,7 @@ export async function requestAppointment(c: Customer, v: BookingValues, idempote
     if (waiting!.n >= MAX_OPEN_REQUESTS) throw refuse(`You have ${MAX_OPEN_REQUESTS} requests waiting for an answer. Cancel one, or wait for a garage to reply.`);
 
     const { link } = await ensureLink(tx, c, g, car.id);
-    await countToday(tx, `customer-requests:number:${phoneHash(c.phone)}`, RATE_LIMITS.customerRequestsCustomerDay, (s) => tooManyMessage(s, "requests"));
+    await countToday(tx, `customer-requests:email:${emailHash(c.email)}`, RATE_LIMITS.customerRequestsCustomerDay, (s) => tooManyMessage(s, "requests"));
     await countToday(tx, `customer-requests:garage:${g.id}`, RATE_LIMITS.customerRequestsGarageDay, () => "This garage has too many requests today. Call it, or try again tomorrow.");
 
     // The garage's record, once staff linked one. It may have gone since (customer_link has no foreign key to it).

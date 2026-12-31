@@ -36,8 +36,10 @@ export type ApiErrorCode =
   | "recent_sign_in_required"
   | "mfa_locked"
   // The customer app (docs/architecture/customer-api-v1.md).
-  | "name_required"
-  | "sms_unavailable"
+  | "details_required"
+  | "email_unavailable"
+  | "google_unavailable"
+  | "invalid_google_token"
   | "idempotency_key_reused"
   | "request_in_progress";
 

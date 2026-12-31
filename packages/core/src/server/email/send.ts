@@ -27,12 +27,17 @@ export type Outgoing = RenderedEmail & {
   tag: string;
   /** Files the email service fetches from these absolute URLs and attaches. */
   attachments?: { filename: string; url: string }[];
+  /** Keeps the address, and the email service's own message (which can quote it), out of the logs. */
+  unnamed?: boolean;
 };
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 /** Why email can't go out from this server: the settings it needs aren't there. */
 export const NOT_SET_UP = "Email isn't set up on this server: RESEND_API_KEY and EMAIL_FROM are missing. Add them to the deploy's environment and redeploy.";
+
+/** Whether an email can go anywhere: sent by the service or, outside production, written to a file. */
+export const emailAvailable = () => Boolean(process.env.RESEND_API_KEY && process.env.EMAIL_FROM) || process.env.NODE_ENV !== "production";
 
 /**
  * What went wrong, in words a Super Admin can act on, from the email service's answer. Resend's
@@ -58,11 +63,12 @@ export async function sendEmail(msg: Outgoing): Promise<SendResult> {
   if (!EMAIL.test(msg.to)) return { sent: false, reason: "No valid email address." };
   const key = process.env.RESEND_API_KEY;
   const from = process.env.EMAIL_FROM;
+  const what = msg.unnamed ? msg.tag : `${msg.tag} to ${msg.to}`;
 
   if (!key || !from) {
     if (process.env.NODE_ENV === "test") return { sent: false, reason: "Not sent in tests." };
     if (process.env.NODE_ENV === "production") {
-      console.warn(`[email] ${msg.tag} to ${msg.to} not sent: RESEND_API_KEY / EMAIL_FROM not set`);
+      console.warn(`[email] ${what} not sent: RESEND_API_KEY / EMAIL_FROM not set`);
       return { sent: false, reason: NOT_SET_UP };
     }
     const dir = process.env.LOCAL_EMAIL_DIR ?? path.join(process.cwd(), ".emails");
@@ -71,7 +77,7 @@ export async function sendEmail(msg: Outgoing): Promise<SendResult> {
     await writeFile(path.join(dir, `${id}.html`), msg.html);
     const files = msg.attachments?.length ? `Attachments:\n${msg.attachments.map((a) => `  ${a.filename} (${a.url})`).join("\n")}\n` : "";
     await writeFile(path.join(dir, `${id}.txt`), `To: ${msg.to}\nSubject: ${msg.subject}\n${files}\n${msg.text}`);
-    console.info(`[email] ${msg.tag} to ${msg.to} written to ${path.join(dir, id)}.html`);
+    console.info(`[email] ${what} written to ${path.join(dir, id)}.html`);
     return { sent: true, id };
   }
 
@@ -92,14 +98,15 @@ export async function sendEmail(msg: Outgoing): Promise<SendResult> {
       // Fetching attachments takes the service longer.
       signal: AbortSignal.timeout(msg.attachments?.length ? 30_000 : 10_000),
     });
-    const body = (await res.json().catch(() => ({}))) as { id?: string; message?: string };
+    const body = (await res.json().catch(() => ({}))) as { id?: string; name?: string; message?: string };
     if (!res.ok || !body.id) {
-      console.error(`[email] ${msg.tag} to ${msg.to} failed: ${res.status} ${body.message ?? ""}`);
+      // `name` is the kind of error ("daily_quota_exceeded").
+      console.error(`[email] ${what} failed: ${res.status} ${(msg.unnamed ? body.name : body.message) ?? ""}`);
       return { sent: false, reason: sendFailureReason(res.status, body.message, from) };
     }
     return { sent: true, id: body.id };
   } catch (err) {
-    console.error(`[email] ${msg.tag} to ${msg.to} failed`, err);
+    console.error(`[email] ${what} failed`, msg.unnamed ? (err instanceof Error ? err.name : "unknown") : err);
     return { sent: false, reason: "The email service didn't answer in time. Try again." };
   }
 }

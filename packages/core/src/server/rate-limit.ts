@@ -202,16 +202,20 @@ export const RATE_LIMITS = {
   consoleFingerprintIp: { max: 20, windowSec: 60 },
   consoleApiUser: { max: 120, windowSec: 60 },
   /**
-   * Customer app (/api/customer/v1). Codes sent: per number in a short window and per day (SMS cost, and
-   * a stranger's phone can't be flooded), and per IP. Codes checked: per number across codes, because a
-   * new code starts its own count, and per IP. The IP limits are loose: Indian mobile networks put many
-   * people behind one address.
+   * Customer app (/api/customer/v1). Codes sent: per email address in a short window and per day (a
+   * stranger's inbox can't be flooded), per IP, and in all. Codes checked: per address across codes,
+   * because a new code starts its own count, and per IP. The short IP limits are loose: Indian mobile
+   * networks put many people behind one address. The daily one stops a single address using up everyone's.
    */
-  customerCodeSendNumber: { max: 3, windowSec: 10 * 60 },
-  customerCodeSendNumberDay: { max: 8, windowSec: 24 * 60 * 60 },
+  customerCodeSendEmail: { max: 3, windowSec: 10 * 60 },
+  customerCodeSendEmailDay: { max: 8, windowSec: 24 * 60 * 60 },
   customerCodeSendIp: { max: 20, windowSec: 15 * 60 },
-  customerCodeCheckNumber: { max: 10, windowSec: 60 * 60 },
+  customerCodeSendIpDay: { max: 40, windowSec: 24 * 60 * 60 },
+  /** Resend's free plan stops at 100 emails a day for everything CarVolf sends; the rest is for garages. Raise it with the plan. */
+  customerCodeSendDay: { max: 80, windowSec: 24 * 60 * 60 },
+  customerCodeCheckEmail: { max: 10, windowSec: 60 * 60 },
   customerCodeCheckIp: { max: 40, windowSec: 15 * 60 },
+  customerGoogleIp: { max: 40, windowSec: 15 * 60 },
   /** Every signed-in customer request, per account. */
   customerApiAccount: { max: 120, windowSec: 60 },
   /** Appointment requests per customer and per garage, and new registrations per customer, each day. */

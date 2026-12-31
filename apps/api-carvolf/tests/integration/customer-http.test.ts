@@ -1,5 +1,7 @@
 import { spawn, type ChildProcess } from "node:child_process";
+import { mkdtemp, readdir, readFile, rm } from "node:fs/promises";
 import { createServer, type AddressInfo } from "node:net";
+import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { eq } from "drizzle-orm";
@@ -10,8 +12,8 @@ import * as schema from "@bms-carvolf/database/schema";
 /*
  * The customer's whole journey over HTTP against a running CarVolf-API (`next dev`), so Next's own
  * routing and the proxy are included: code, sign-in, vehicle, garage, request, the garage's
- * confirmation, cancellation, account deletion. The code is read from the server's console, where
- * development prints it. The garage confirms through its own service code: its screens are in
+ * confirmation, cancellation, account deletion. The code is read from the email, which
+ * development writes to a file. The garage confirms through its own service code: its screens are in
  * BMS-CarVolf. Next runs one dev server per app, so stop `pnpm dev` before running this file.
  */
 const url = process.env.TEST_DATABASE_URL;
@@ -30,6 +32,8 @@ describe.skipIf(!url)("customer journey over HTTP (integration)", () => {
   const db = drizzle(pool, { schema, casing: "snake_case" });
   const stamp = String(Date.now()).slice(-8);
   const mobile = `8${stamp}7`;
+  const email = `http-journey-${stamp}@example.test`;
+  let outbox = "";
   const key = crypto.randomUUID();
   let server: ChildProcess;
   let output = "";
@@ -65,6 +69,7 @@ describe.skipIf(!url)("customer journey over HTTP (integration)", () => {
     Object.assign(ids, { branch: b!.id, service: s!.id });
     await db.insert(schema.user).values({ id: ids.user, name: "Sunita Rao", email: `${ids.user}@example.test` });
 
+    outbox = await mkdtemp(path.join(tmpdir(), "carvolf-emails-"));
     const port = await freePort();
     origin = `http://127.0.0.1:${port}`;
     server = spawn(process.execPath, [path.join(ROOT, "node_modules/next/dist/bin/next"), "dev", "--port", String(port), "--hostname", "127.0.0.1"], {
@@ -81,6 +86,11 @@ describe.skipIf(!url)("customer journey over HTTP (integration)", () => {
         MOBILE_API_ENABLED: "true",
         CUSTOMER_API_ENABLED: "true",
         CUSTOMER_AUTH_SECRET: "customer-only-test-secret-not-a-staff-one-00000",
+        LOCAL_EMAIL_DIR: outbox,
+        // Whatever the developer has set: this test sends nothing.
+        RESEND_API_KEY: "",
+        EMAIL_FROM: "",
+        CUSTOMER_GOOGLE_CLIENT_ID: "",
       },
     });
     for (const stream of [server.stdout, server.stderr]) stream!.on("data", (d: Buffer) => (output += d.toString()));
@@ -94,23 +104,26 @@ describe.skipIf(!url)("customer journey over HTTP (integration)", () => {
       process.kill(-server.pid, "SIGTERM");
       await gone;
     }
-    await db.delete(schema.customerAccount).where(eq(schema.customerAccount.phoneNumber, `+91${mobile}`));
+    await db.delete(schema.customerAccount).where(eq(schema.customerAccount.email, email));
     await db.delete(schema.appointment).where(eq(schema.appointment.garageId, ids.garage));
     await db.delete(schema.branch).where(eq(schema.branch.garageId, ids.garage));
     await db.delete(schema.garage).where(eq(schema.garage.id, ids.garage));
     await db.delete(schema.user).where(eq(schema.user.id, ids.user));
     await pool.end();
+    if (outbox) await rm(outbox, { recursive: true, force: true });
   }, 30_000);
 
   it("goes from code to request, confirmation, cancellation and deletion", async () => {
-    expect((await send("POST", "auth/code", { mobile })).status).toBe(200);
-    const sent = () => new RegExp(`\\+91${mobile}: (\\d{6}) is your CarVolf code`).exec(output)?.[1];
-    await until("The code", () => Boolean(sent()), 10);
-    const signedIn = await send("POST", "auth/verify", { mobile, code: sent() });
-    expect(signedIn.json.data, output.slice(-2000)).toMatchObject({ state: "needs_details" });
+    expect((await send("POST", "auth/google", { idToken: "x" })).json.error.code).toBe("google_unavailable");
+    expect((await send("POST", "auth/code", { email })).status).toBe(200);
+    const [file] = (await readdir(outbox)).filter((f) => f.endsWith(".txt"));
+    const mail = await readFile(path.join(outbox, file!), "utf8");
+    expect(mail).toContain(`To: ${email}`);
+    const signedIn = await send("POST", "auth/verify", { email, code: /: (\d{6})$/m.exec(mail)?.[1] });
+    expect(signedIn.json.data, output.slice(-2000)).toMatchObject({ state: "needs_details", customer: { email, mobile: null, name: "" } });
     expect(signedIn.headers.get("set-cookie")).toBeNull();
     token = signedIn.json.data.token;
-    expect((await send("PATCH", "me", { name: "Ramesh Sharma", consentVersion: "2026-12-31" })).json.data.state).toBe("signed_in");
+    expect((await send("PATCH", "me", { name: "Ramesh Sharma", mobile, consentVersion: "2026-12-31" })).json.data.state).toBe("signed_in");
 
     const car = (await send("POST", "vehicles", { registration: "RJ14CB7781", make: "Maruti Suzuki", model: "Swift VXi", fuel: "Petrol" })).json.data;
     const found = (await send("POST", "garages/search", { query: `Care ${stamp}` })).json.data;
@@ -138,8 +151,6 @@ describe.skipIf(!url)("customer journey over HTTP (integration)", () => {
     expect((await fetch(`${origin}/api/v1/me`, { headers: { authorization: `Bearer ${token}` } })).status).toBe(401);
     expect((await send("DELETE", "me")).status).toBe(200);
     expect((await send("GET", "me")).status).toBe(401);
-    // The request log, where the code itself is the only thing development prints on purpose.
-    const logged = output.split("\n").filter((l) => !l.includes("[sms:console]")).join("\n");
-    expect(logged).not.toMatch(new RegExp(`${mobile}|Ramesh`));
+    expect(output).not.toMatch(new RegExp(`${mobile}|${email}|Ramesh`));
   }, 90_000);
 });

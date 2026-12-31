@@ -53,22 +53,36 @@ export function indiaTime(at: Date): string {
 
 // ---------- Bodies ----------
 
-export const mobileSchema = z.object({ mobile: z.string({ error: "Enter your mobile number." }).max(30, "Enter a 10-digit mobile number.").pipe(indianMobile) });
-export const codeSchema = mobileSchema.extend({ code: z.string({ error: "Enter the 6-digit code." }).trim().regex(/^[0-9]{6}$/, "Enter the 6-digit code.") });
+/** An address as accounts and codes keep it: trimmed and in small letters. Checked first, so only plain letters are changed. */
+export const customerEmail = z
+  .string({ error: "Enter your email." })
+  .trim()
+  .min(1, "Enter your email.")
+  .max(254, "Enter a full email, such as name@example.com.")
+  .pipe(z.email("Enter a full email, such as name@example.com."))
+  .transform((v) => v.toLowerCase());
 
-export const nameSchema = z.object({
-  name: z
-    .string({ error: "Enter your name." })
-    .trim()
-    .min(1, "Enter your name.")
-    .max(60, "Use 60 characters or fewer.")
-    .refine((v) => !/\p{Nd}/u.test(v), "A name cannot have numbers in it.")
-    .refine((v) => v.length >= 2 && /\p{L}/u.test(v), "Enter your full name.")
-    .refine((v) => !/\p{Cc}/u.test(v), "Enter your name on one line."),
-  /** Which wording of the terms they agreed to, such as "2026-12-31". The website keeps the wording. */
+export const customerName = z
+  .string({ error: "Enter your name." })
+  .trim()
+  .min(1, "Enter your name.")
+  .max(60, "Use 60 characters or fewer.")
+  .refine((v) => !/\p{Nd}/u.test(v), "A name cannot have numbers in it.")
+  .refine((v) => v.length >= 2 && /\p{L}/u.test(v), "Enter your full name.")
+  .refine((v) => !/\p{Cc}/u.test(v), "Enter your name on one line.");
+
+export const emailSchema = z.object({ email: customerEmail });
+export const codeSchema = emailSchema.extend({ code: z.string({ error: "Enter the 6-digit code." }).trim().regex(/^[0-9]{6}$/, "Enter the 6-digit code.") });
+/** Google's ID tokens are about 1,200 characters. */
+export const googleSchema = z.object({ idToken: z.string({ error: "Sign in with Google again." }).min(1, "Sign in with Google again.").max(8192, "Sign in with Google again.") });
+
+export const detailsSchema = z.object({
+  name: customerName,
+  mobile: z.string({ error: "Enter your mobile number." }).max(30, "Enter a 10-digit mobile number.").pipe(indianMobile),
+  /** Which wording of the terms they agreed to, such as "draft-2026-12-31-2". The app and website keep the wording. */
   consentVersion: z.string().trim().regex(/^[\w.-]{1,40}$/, "Send a consent version of 40 letters, digits, dots or hyphens at most.").nullish(),
 });
-export type NameValues = z.output<typeof nameSchema>;
+export type DetailsValues = z.output<typeof detailsSchema>;
 
 const carText = z.string({ error: "Choose the make and model." }).trim().min(1, "Choose the make and model.").max(60, "Choose the make and model.");
 export const vehicleSchema = z.object({

@@ -99,6 +99,12 @@ export const envSchema = z
      */
     CUSTOMER_AUTH_SECRET: optional,
     /**
+     * The Google "Web application" OAuth client the customer app and website ask for ID tokens with; the
+     * API accepts tokens made for it and no other. Not GOOGLE_OAUTH_CLIENT_ID (backups to Drive). Public,
+     * not a secret. Without it only the customers' Google sign-in is refused.
+     */
+    CUSTOMER_GOOGLE_CLIENT_ID: optional,
+    /**
      * Shared with the customer website's server: proves a visitor's address really comes from it
      * (customerWebKey). Its length isn't checked here either, for the same reason.
      */
@@ -218,6 +224,11 @@ export function customerAuthSecret(): string {
 export function customerWebKey(): string | null {
   const key = env.CUSTOMER_WEB_KEY;
   return key && key.length >= 32 ? key : null;
+}
+
+/** The client ID customers' Google tokens must be made for, or null while Google sign-in isn't set up. */
+export function customerGoogleClientId(): string | null {
+  return env.CUSTOMER_GOOGLE_CLIENT_ID ?? null;
 }
 
 /** Key for links made in one app and checked in the other (see LINK_SIGNING_SECRET). */

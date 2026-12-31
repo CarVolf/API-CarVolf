@@ -147,7 +147,7 @@ async function lockRegistration(tx: Tx, ctx: Actor, id: string) {
   if (!link) throw new AppointmentError("This registration no longer exists.");
   if (link.status !== "requested") throw new AppointmentError("This registration was already answered. Refresh the page.");
   const [account] = await tx.select({ name: customerAccount.name, phone: customerAccount.phoneNumber }).from(customerAccount).where(eq(customerAccount.id, link.customerAccountId));
-  if (!account?.phone) throw new AppointmentError("This registration has no verified mobile number.");
+  if (!account?.phone) throw new AppointmentError("This registration has no mobile number yet.");
   return { link, account: { name: account.name, phone: account.phone } };
 }
 

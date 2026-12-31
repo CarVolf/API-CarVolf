@@ -1,4 +1,5 @@
 import path from "node:path";
+import { exportJWK, generateKeyPair, SignJWT, type JWTPayload } from "jose";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { and, eq, inArray, like, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/node-postgres";
@@ -32,7 +33,12 @@ const VARS = {
   BACKUP_ENCRYPTION_KEY: Buffer.alloc(32, 7).toString("base64"),
   CUSTOMER_WEB_KEY: "customer-website-test-key-not-used-elsewhere-000",
   CUSTOMER_AUTH_SECRET: "customer-only-test-secret-not-a-staff-one-00000",
+  CUSTOMER_GOOGLE_CLIENT_ID: "web-client.apps.googleusercontent.test",
+  RESEND_API_KEY: "test-key-nothing-is-sent",
+  EMAIL_FROM: "CarVolf <no-reply@example.test>",
 };
+const GOOGLE_KEYS = "https://www.googleapis.com/oauth2/v3/certs";
+const RESEND = "https://api.resend.com/emails";
 const saved = Object.fromEntries(Object.keys(VARS).map((k) => [k, process.env[k]]));
 
 const API = path.resolve(import.meta.dirname, "../../src/app/api");
@@ -93,36 +99,46 @@ describe.skipIf(!url)("customer API (integration)", () => {
   const db = drizzle(pool, { schema, casing: "snake_case" });
   const stamp = String(Date.now()).slice(-7);
   const password = `Customer-api-${stamp}`;
-  let phones = 0;
+  let people = 0;
   let ips = 0;
   let staffToken = "";
   let staffUser = "";
   const garages: Record<string, string> = {};
   const ids = { cityId: "", main: "", second: "", service: "", hiddenService: "", offService: "" };
-  const sms = vi.spyOn(console, "info");
+  const info = vi.spyOn(console, "info");
 
-  /** A mobile no other test uses. */
-  const newMobile = () => `9${stamp.slice(-6)}${String(phones++).padStart(3, "0")}`;
+  /** The two services the sign-in calls. Nothing leaves this machine: any other address is refused. */
+  const outside = { mail: [] as { to: string; subject: string; text: string }[], resend: null as null | (() => Response), googleKeys: null as null | (() => Response), jwk: {} as object };
+  const outbound = vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
+    const to = input instanceof Request ? input.url : String(input);
+    if (to === GOOGLE_KEYS) return outside.googleKeys?.() ?? Response.json({ keys: [outside.jwk] });
+    if (to !== RESEND) throw new Error(`Unexpected request to ${to}`);
+    if (outside.resend) return outside.resend();
+    const mail = JSON.parse(String(init!.body)) as { to: string[]; subject: string; text: string };
+    outside.mail.push({ ...mail, to: mail.to[0]! });
+    return Response.json({ id: `test-${outside.mail.length}` });
+  });
+
+  /** An address and a mobile no other test uses. */
+  const newEmail = () => `customer-${stamp}-${people++}@example.test`;
+  const newMobile = () => `9${stamp.slice(-6)}${String(people++).padStart(3, "0")}`;
   const newIp = () => `198.51.100.${(ips++ % 250) + 1}`;
-  const lastCode = (mobile: string) => {
-    const line = sms.mock.calls.map((c) => String(c[0])).filter((l) => l.startsWith(`[sms:console] to +91${mobile}: `)).at(-1);
-    return /: (\d{6}) is/.exec(line ?? "")?.[1] ?? "";
+  const lastCode = (email: string) => /: (\d{6})$/m.exec(outside.mail.filter((m) => m.to === email).at(-1)?.text ?? "")?.[1] ?? "";
+  const askCode = async (email: string, ip = newIp()) => {
+    const r = await call("POST", `${BASE}/auth/code`, { body: { email }, ip });
+    return { ...r, code: lastCode(email) };
   };
-  const askCode = async (mobile: string, ip = newIp()) => {
-    const r = await call("POST", `${BASE}/auth/code`, { body: { mobile }, ip });
-    return { ...r, code: lastCode(mobile) };
-  };
-  const verify = (mobile: string, code: string, ip = newIp()) => call("POST", `${BASE}/auth/verify`, { body: { mobile, code }, ip });
+  const verify = (email: string, code: string, ip = newIp()) => call("POST", `${BASE}/auth/verify`, { body: { email, code }, ip });
+  const accountsOf = (email: string) => db.select().from(schema.customerAccount).where(eq(schema.customerAccount.email, email));
   const wrong = (code: string) => String((Number(code) + 1) % 1_000_000).padStart(6, "0");
 
-  type Person = { mobile: string; token: string; vehicleId: string; id: string };
-  async function person(name = "Ramesh Sharma", mobile = newMobile()): Promise<Person> {
-    const { code } = await askCode(mobile);
-    const token = (await verify(mobile, code)).json.data.token as string;
-    expect((await call("PATCH", `${BASE}/me`, { token, body: { name, consentVersion: "2026-12-31" } })).status).toBe(200);
+  type Person = { email: string; mobile: string; token: string; vehicleId: string; id: string };
+  async function person(name = "Ramesh Sharma", email = newEmail(), mobile = newMobile()): Promise<Person> {
+    const { code } = await askCode(email);
+    const token = (await verify(email, code)).json.data.token as string;
+    expect((await call("PATCH", `${BASE}/me`, { token, body: { name, mobile, consentVersion: "2026-12-31" } })).status).toBe(200);
     const car = await call("POST", `${BASE}/vehicles`, { token, body: { registration: "RJ 14 CB 7781", make: "Maruti Suzuki", model: "Swift VXi", fuel: "Petrol" } });
-    const [row] = await db.select({ id: schema.customerAccount.id }).from(schema.customerAccount).where(eq(schema.customerAccount.phoneNumber, `+91${mobile}`));
-    return { mobile, token, vehicleId: car.json.data.id, id: row!.id };
+    return { email, mobile, token, vehicleId: car.json.data.id, id: (await accountsOf(email))[0]!.id };
   }
   const booking = (p: Person, over: Record<string, unknown> = {}) => ({ garageId: garages.open, vehicleId: p.vehicleId, serviceIds: [ids.service], preferredTime: ahead(2), ...over });
   const request = (p: Person, over: Record<string, unknown> = {}, key: string = crypto.randomUUID()) =>
@@ -141,6 +157,9 @@ describe.skipIf(!url)("customer API (integration)", () => {
 
   beforeAll(async () => {
     Object.assign(process.env, VARS);
+    // BMS-CarVolf's schema no longer has this (docs/architecture/customer-sign-in-schema-handoff.md). Remove
+    // the line once its migrations are copied here; until then it changes only the test database.
+    await db.execute(sql`alter table customer_account drop constraint if exists "customer_account_phoneNumber_unique"`);
     const [state] = await db.insert(schema.state).values({ name: `Test State ${stamp}`, code: `T${stamp}`, gstCode: `T${stamp}` }).returning();
     const [city] = await db.insert(schema.city).values({ stateId: state!.id, name: `Jaipur${stamp}` }).returning();
     ids.cityId = city!.id;
@@ -192,7 +211,8 @@ describe.skipIf(!url)("customer API (integration)", () => {
   }, 60_000);
 
   beforeEach(async () => {
-    // One test's traffic must not spend another's limits. Tests of the limits use one number or garage of their own.
+    outside.resend = outside.googleKeys = null;
+    // One test's traffic must not spend another's limits. Tests of the limits use one address or garage of their own.
     await db.delete(schema.rateLimit).where(like(schema.rateLimit.key, "app:customer-%"));
   });
 
@@ -202,7 +222,7 @@ describe.skipIf(!url)("customer API (integration)", () => {
       else process.env[k] = v;
     }
     const all = Object.values(garages);
-    await db.delete(schema.customerAccount).where(like(schema.customerAccount.phoneNumber, `+919${stamp.slice(-6)}%`));
+    await db.delete(schema.customerAccount).where(like(schema.customerAccount.email, `%-${stamp}-%`));
     if (all.length) {
       await db.delete(schema.appointment).where(inArray(schema.appointment.garageId, all));
       await db.delete(schema.staff).where(inArray(schema.staff.garageId, all));
@@ -219,7 +239,8 @@ describe.skipIf(!url)("customer API (integration)", () => {
     }
     await db.delete(schema.city).where(eq(schema.city.name, `Jaipur${stamp}`));
     await db.delete(schema.state).where(eq(schema.state.code, `T${stamp}`));
-    sms.mockRestore();
+    info.mockRestore();
+    outbound.mockRestore();
     await pool.end();
   });
 
@@ -227,7 +248,7 @@ describe.skipIf(!url)("customer API (integration)", () => {
 
   describe("customers and staff stay apart", () => {
     const customerRoutes = table.filter((r) => r.pattern.startsWith("/api/customer/"));
-    const signInSteps = [`${BASE}/auth/code`, `${BASE}/auth/verify`];
+    const signInSteps = [`${BASE}/auth/code`, `${BASE}/auth/verify`, `${BASE}/auth/google`];
     /** Served without a person: sign-in steps, health, and the crons' own secret. */
     const open = /^\/api\/(health|auth\/|v1\/auth\/sign-in$|console\/v1\/auth\/(sign-in|two-factor|fingerprint\/(challenge|sign-in)))/;
     const staffRoutes = table.filter((r) => !r.pattern.startsWith("/api/customer/") && !open.test(r.pattern));
@@ -275,12 +296,12 @@ describe.skipIf(!url)("customer API (integration)", () => {
     });
 
     it("isn't served to the console", async () => {
-      expect((await call("POST", `/console${BASE}/auth/code`, { body: { mobile: newMobile() } })).status).toBe(404);
+      expect((await call("POST", `/console${BASE}/auth/code`, { body: { email: newEmail() } })).status).toBe(404);
     });
 
     it("sets no cookie at sign-in", async () => {
-      const mobile = newMobile();
-      const r = await verify(mobile, (await askCode(mobile)).code);
+      const email = newEmail();
+      const r = await verify(email, (await askCode(email)).code);
       expect(r.status).toBe(200);
       expect(r.headers.get("set-cookie")).toBeNull();
       expect(r.headers.get("cache-control")).toContain("no-store");
@@ -298,7 +319,7 @@ describe.skipIf(!url)("customer API (integration)", () => {
         for (const { file, pattern } of table.filter((r) => r.pattern.startsWith("/api/customer/"))) {
           const mod = await load(file);
           for (const method of METHODS.filter((m) => mod[m])) {
-            const r = await call(method, pattern.replace(/\[\w+\]/g, DUMMY), { token: p.token, body: method === "GET" ? undefined : { mobile: p.mobile } });
+            const r = await call(method, pattern.replace(/\[\w+\]/g, DUMMY), { token: p.token, body: method === "GET" ? undefined : { email: p.email } });
             expect(r.status, `${method} ${pattern}`).toBe(404);
             expect(r.json).toEqual({ error: { code: "not_found", message: "Not found." } });
           }
@@ -312,12 +333,12 @@ describe.skipIf(!url)("customer API (integration)", () => {
   // ---------- Codes ----------
 
   describe("one-time codes", () => {
-    it("are never stored in clear text, nor is the number beside them", async () => {
-      const mobile = newMobile();
-      const { code, status } = await askCode(mobile);
+    it("are never stored in clear text, nor is the address beside them", async () => {
+      const email = newEmail();
+      const { code, status } = await askCode(email);
       expect(status).toBe(200);
       expect(code).toMatch(/^\d{6}$/);
-      const rows = await db.select().from(schema.customerVerification);
+      const rows = await db.select().from(schema.customerVerification).where(like(schema.customerVerification.id, "code:%"));
       const limits = await db.select().from(schema.rateLimit).where(like(schema.rateLimit.key, "app:customer-code-%"));
       expect(rows.length).toBeGreaterThan(0);
       for (const row of rows) {
@@ -326,103 +347,104 @@ describe.skipIf(!url)("customer API (integration)", () => {
         expect(row.identifier).toMatch(/^[A-Za-z0-9_-]{43}$/);
         expect(row.id).toBe(`code:${row.identifier}`);
       }
-      expect(JSON.stringify([rows, limits])).not.toContain(mobile);
+      expect(JSON.stringify([rows, limits])).not.toContain(email);
     });
 
     it("work once", async () => {
-      const mobile = newMobile();
-      const { code } = await askCode(mobile);
-      expect((await verify(mobile, code)).status).toBe(200);
-      const again = await verify(mobile, code);
+      const email = newEmail();
+      const { code } = await askCode(email);
+      expect((await verify(email, code)).status).toBe(200);
+      const again = await verify(email, code);
       expect(again.status).toBe(422);
       expect(again.json.error.code).toBe("invalid_code");
     });
 
     it("work once when eight requests arrive together", async () => {
-      const mobile = newMobile();
-      const { code } = await askCode(mobile);
-      const all = await Promise.all(Array.from({ length: 8 }, () => verify(mobile, code)));
+      const email = newEmail();
+      const { code } = await askCode(email);
+      const all = await Promise.all(Array.from({ length: 8 }, () => verify(email, code)));
       expect(all.map((r) => r.status).sort()).toEqual([200, ...Array<number>(7).fill(422)]);
-      const accounts = await db.select({ id: schema.customerAccount.id }).from(schema.customerAccount).where(eq(schema.customerAccount.phoneNumber, `+91${mobile}`));
+      const accounts = await db.select({ id: schema.customerAccount.id }).from(schema.customerAccount).where(eq(schema.customerAccount.email, email));
       expect(accounts).toHaveLength(1);
       expect(await db.select().from(schema.customerSession).where(eq(schema.customerSession.userId, accounts[0]!.id))).toHaveLength(1);
     });
 
     it("stop after five wrong tries, one after another", async () => {
-      const mobile = newMobile();
-      const { code } = await askCode(mobile);
-      for (let i = 0; i < 5; i++) expect((await verify(mobile, wrong(code))).status).toBe(422);
-      expect((await verify(mobile, code)).status).toBe(422);
+      const email = newEmail();
+      const { code } = await askCode(email);
+      for (let i = 0; i < 5; i++) expect((await verify(email, wrong(code))).status).toBe(422);
+      expect((await verify(email, code)).status).toBe(422);
     });
 
     it("count every wrong try made at the same moment", async () => {
       // Straight to codes.ts: through the route, the hourly limit on checks would stop some of these first.
       const { checkCode, issueCode } = await import("@bms-carvolf/core/server/customer/codes");
-      const phone = `+91${newMobile()}`;
-      const code = await issueCode(phone);
-      expect(await Promise.all(Array.from({ length: 5 }, () => checkCode(phone, wrong(code))))).toEqual(Array(5).fill(false));
-      expect(await checkCode(phone, code)).toBe(false);
-      const fresh = await issueCode(phone);
-      expect(await Promise.all(Array.from({ length: 4 }, () => checkCode(phone, wrong(fresh))))).toEqual(Array(4).fill(false));
-      expect(await checkCode(phone, fresh)).toBe(true);
+      const email = newEmail();
+      const code = await issueCode(email);
+      expect(await Promise.all(Array.from({ length: 5 }, () => checkCode(email, wrong(code))))).toEqual(Array(5).fill(false));
+      expect(await checkCode(email, code)).toBe(false);
+      const fresh = await issueCode(email);
+      expect(await Promise.all(Array.from({ length: 4 }, () => checkCode(email, wrong(fresh))))).toEqual(Array(4).fill(false));
+      expect(await checkCode(email, fresh)).toBe(true);
     });
 
     it("limit checks across codes, so asking for a new one doesn't buy endless guesses", async () => {
-      const mobile = newMobile();
+      const email = newEmail();
       let refused = 0;
       let code = "";
       for (let i = 0; i < 12; i++) {
-        if (i % 5 === 0) code = (await askCode(mobile)).code;
-        if ((await verify(mobile, wrong(code))).status === 429) refused++;
+        if (i % 5 === 0) code = (await askCode(email)).code;
+        if ((await verify(email, wrong(code))).status === 429) refused++;
       }
       expect(refused).toBe(2);
-      const right = await verify(mobile, code);
+      const right = await verify(email, code);
       expect(right.status).toBe(429);
       expect(Number(right.headers.get("retry-after"))).toBeGreaterThan(0);
     });
 
     it("expire, and a new one replaces the last", async () => {
-      const mobile = newMobile();
-      const first = (await askCode(mobile)).code;
-      const second = (await askCode(mobile)).code;
-      if (first !== second) expect((await verify(mobile, first)).status).toBe(422);
+      const email = newEmail();
+      const first = (await askCode(email)).code;
+      const second = (await askCode(email)).code;
+      if (first !== second) expect((await verify(email, first)).status).toBe(422);
       await db.update(schema.customerVerification).set({ expiresAt: new Date(Date.now() - 1000) });
-      expect((await verify(mobile, second)).status).toBe(422);
+      expect((await verify(email, second)).status).toBe(422);
     });
 
-    it("are limited per number in ten minutes and a day, also in parallel", async () => {
-      const mobile = newMobile();
-      const burst = await Promise.all(Array.from({ length: 6 }, () => askCode(mobile)));
+    it("are limited per address in ten minutes and a day, also in parallel", async () => {
+      const email = newEmail();
+      const burst = await Promise.all(Array.from({ length: 6 }, () => askCode(email)));
       expect(burst.filter((r) => r.status === 200)).toHaveLength(3);
       expect(burst.filter((r) => r.status === 429)).toHaveLength(3);
-      const other = newMobile();
+      const other = newEmail();
       let sent = 0;
       for (let i = 0; i < 12; i++) {
-        await db.delete(schema.rateLimit).where(like(schema.rateLimit.key, "app:customer-code-send:number:%"));
+        await db.delete(schema.rateLimit).where(like(schema.rateLimit.key, "app:customer-code-send:email:%"));
         if ((await askCode(other)).status === 200) sent++;
       }
       expect(sent).toBe(8);
     });
 
-    it("are limited per IP address across numbers, without spending the numbers' own limits", async () => {
+    it("are limited per IP address across emails, without spending the emails' own limits", async () => {
       const ip = "198.51.100.251";
-      const all = await Promise.all(Array.from({ length: 23 }, () => askCode(newMobile(), ip)));
+      const all = await Promise.all(Array.from({ length: 23 }, () => askCode(newEmail(), ip)));
       expect(all.filter((r) => r.status === 429)).toHaveLength(3);
-      const counted = await db.select().from(schema.rateLimit).where(like(schema.rateLimit.key, "app:customer-code-send-day:%"));
+      const counted = await db.select().from(schema.rateLimit).where(like(schema.rateLimit.key, "app:customer-code-send-day:email:%"));
       expect(counted).toHaveLength(20);
     });
 
     describe("a visitor's address from the website", () => {
       const env = async () => (await import("@bms-carvolf/core/env")).env as { CUSTOMER_WEB_KEY?: string };
       const web = "198.51.100.252"; // the website's own server
-      const ask = (visitor: string, key?: string) => call("POST", `${BASE}/auth/code`, { body: { mobile: newMobile() }, ip: web, headers: { "x-carvolf-client-ip": visitor, ...(key === undefined ? {} : { "x-carvolf-web-key": key }) } });
+      const ask = (visitor: string, key?: string) => call("POST", `${BASE}/auth/code`, { body: { email: newEmail() }, ip: web, headers: { "x-carvolf-client-ip": visitor, ...(key === undefined ? {} : { "x-carvolf-web-key": key }) } });
+      /** Each sender counts twice: for the quarter hour and for the day. */
       const counted = async () => (await db.select({ key: schema.rateLimit.key }).from(schema.rateLimit).where(like(schema.rateLimit.key, "app:customer-code-%:ip:%"))).map((r) => r.key.split(":ip:")[1]).sort();
 
       it("counts instead of the website's, with the right key", async () => {
         for (const v of ["192.0.2.1", "192.0.2.1", "2001:db8::7"]) expect((await ask(v, VARS.CUSTOMER_WEB_KEY)).status).toBe(200);
-        const mobile = newMobile();
-        await call("POST", `${BASE}/auth/verify`, { body: { mobile, code: "000000" }, ip: web, headers: { "x-carvolf-client-ip": "192.0.2.9", "x-carvolf-web-key": VARS.CUSTOMER_WEB_KEY } });
-        expect(await counted()).toEqual(["192.0.2.1", "192.0.2.9", "2001:db8::7"]);
+        const email = newEmail();
+        await call("POST", `${BASE}/auth/verify`, { body: { email, code: "000000" }, ip: web, headers: { "x-carvolf-client-ip": "192.0.2.9", "x-carvolf-web-key": VARS.CUSTOMER_WEB_KEY } });
+        expect(await counted()).toEqual(["192.0.2.1", "192.0.2.1", "192.0.2.9", "2001:db8::7", "2001:db8::7"]);
         // One visitor's limit is theirs alone.
         const many = await Promise.all(Array.from({ length: 21 }, () => ask("192.0.2.1", VARS.CUSTOMER_WEB_KEY)));
         expect(many.filter((r) => r.status === 429)).toHaveLength(3);
@@ -434,7 +456,7 @@ describe.skipIf(!url)("customer API (integration)", () => {
         const all: number[] = [];
         for (let i = 0; i < 24; i++) all.push((await ask(`192.0.2.${i + 1}`, wrong[i % wrong.length])).status);
         expect(all).toEqual([...Array<number>(20).fill(200), ...Array<number>(4).fill(429)]);
-        expect(await counted()).toEqual([web]);
+        expect(await counted()).toEqual([web, web]);
       });
 
       it("is ignored while the key is unset or too short to trust", async () => {
@@ -448,15 +470,15 @@ describe.skipIf(!url)("customer API (integration)", () => {
         } finally {
           e.CUSTOMER_WEB_KEY = VARS.CUSTOMER_WEB_KEY;
         }
-        expect(await counted()).toEqual([web]);
+        expect(await counted()).toEqual([web, web]);
       });
 
       it("is ignored when it isn't an address, and isn't kept with the session", async () => {
         for (const v of ["", "somewhere", "192.0.2.1, 192.0.2.2"]) expect((await ask(v, VARS.CUSTOMER_WEB_KEY)).status).toBe(200);
-        expect(await counted()).toEqual([web]);
-        const mobile = newMobile();
-        const { code } = await askCode(mobile);
-        await call("POST", `${BASE}/auth/verify`, { body: { mobile, code }, ip: web, headers: { "x-carvolf-client-ip": "192.0.2.77", "x-carvolf-web-key": VARS.CUSTOMER_WEB_KEY } });
+        expect(await counted()).toEqual([web, web]);
+        const email = newEmail();
+        const { code } = await askCode(email);
+        await call("POST", `${BASE}/auth/verify`, { body: { email, code }, ip: web, headers: { "x-carvolf-client-ip": "192.0.2.77", "x-carvolf-web-key": VARS.CUSTOMER_WEB_KEY } });
         expect(await db.select().from(schema.customerSession).where(eq(schema.customerSession.ipAddress, "192.0.2.77"))).toEqual([]);
       });
 
@@ -466,83 +488,201 @@ describe.skipIf(!url)("customer API (integration)", () => {
       });
     });
 
-    it("refuse a number that isn't an Indian mobile", async () => {
-      for (const mobile of ["12345", "5829012345", "+14155550100", "", 98]) expect((await call("POST", `${BASE}/auth/code`, { body: { mobile } })).status).toBe(422);
+    it("find one account and one limit however the address is typed, and refuse what isn't one", async () => {
+      const email = newEmail();
+      const { code } = await askCode(email);
+      expect((await verify(`  ${email.toUpperCase()} `, code)).json.data.customer.email).toBe(email);
+      for (const bad of ["", "asha", "asha@", "asha@example", "a b@example.com", `${"a".repeat(250)}@example.com`, "ashÄ@example.com", 98, null]) expect((await call("POST", `${BASE}/auth/code`, { body: { email: bad } })).status, String(bad)).toBe(422);
+      expect((await call("POST", `${BASE}/auth/code`, { body: { mobile: "9829012345" } })).status).toBe(422);
     });
 
-    it("in production without an SMS provider: a clear refusal, no code made, nothing logged", async () => {
-      const mobile = newMobile();
-      const output = [vi.spyOn(console, "warn"), vi.spyOn(console, "error"), vi.spyOn(console, "log")];
-      sms.mockClear();
-      vi.stubEnv("NODE_ENV", "production");
+    it("are asked for with the same answer whether or not the address is known", async () => {
+      const known = await person();
+      const [a, b] = [await askCode(known.email), await askCode(newEmail())];
+      expect([a.status, a.json]).toEqual([b.status, b.json]);
+      expect([a.code, b.code]).toEqual([expect.stringMatching(/^\d{6}$/), expect.stringMatching(/^\d{6}$/)]);
+    });
+
+    it("arrive in an email that keeps the code out of the subject", async () => {
+      const email = newEmail();
+      const { code } = await askCode(email);
+      const mail = outside.mail.at(-1)!;
+      expect(mail).toMatchObject({ to: email, subject: "Your CarVolf sign-in code" });
+      expect(mail.text).toContain("for 5 minutes");
+      expect(mail.text).toContain(code);
+    });
+
+    it("stop at 80 a day for everyone together, and warn once at 60", async () => {
+      const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+      const error = vi.spyOn(console, "error").mockImplementation(() => undefined);
+      const total = (count: number) => db.insert(schema.rateLimit).values({ id: `total${stamp}`, key: "app:customer-code-send-day:total", count, lastRequest: Date.now() + 3_600_000 }).onConflictDoUpdate({ target: schema.rateLimit.key, set: { count } });
       try {
-        const r = await call("POST", `${BASE}/auth/code`, { body: { mobile } });
-        expect(r.status).toBe(503);
-        expect(r.json.error).toEqual({ code: "sms_unavailable", message: "We can't send codes right now. Try again later." });
+        await total(58);
+        for (let i = 0; i < 3; i++) expect((await askCode(newEmail())).status).toBe(200);
+        expect(warn.mock.calls.filter((c) => String(c[0]).includes("customer_codes.near_daily_total"))).toHaveLength(1);
+        await total(79);
+        expect((await askCode(newEmail())).status).toBe(200);
+        const r = await askCode(newEmail());
+        expect([r.status, r.json.error.code, r.code]).toEqual([429, "rate_limited", ""]);
+        expect(Number(r.headers.get("retry-after"))).toBeGreaterThan(0);
       } finally {
-        vi.unstubAllEnvs();
+        warn.mockRestore();
+        error.mockRestore();
       }
-      const { phoneHash } = await import("@bms-carvolf/core/server/customer/codes");
-      expect(await db.select().from(schema.customerVerification).where(eq(schema.customerVerification.identifier, phoneHash(`+91${mobile}`)))).toEqual([]);
-      const logged = JSON.stringify([...sms.mock.calls, ...output.flatMap((o) => o.mock.calls)]);
-      expect(logged).not.toContain(mobile);
-      expect(logged).not.toMatch(/\b\d{6}\b is your/);
-      output.forEach((o) => o.mockRestore());
     });
 
-    it("keep numbers out of the error log when the database fails", async () => {
+    it("stop at 40 a day for one IP address, so it can't use up everyone's", async () => {
+      const ip = "198.51.100.253";
+      await db.insert(schema.rateLimit).values({ id: `ipday${stamp}`, key: `app:customer-code-send-day:ip:${ip}`, count: 39, lastRequest: Date.now() + 3_600_000 });
+      expect([(await askCode(newEmail(), ip)).status, (await askCode(newEmail(), ip)).status]).toEqual([200, 429]);
+    });
+
+    describe("that can't be sent", () => {
+      /** Everything logged while `work` runs. */
+      async function logged(work: () => Promise<void>): Promise<string> {
+        const output = (["warn", "error", "log"] as const).map((k) => vi.spyOn(console, k).mockImplementation(() => undefined));
+        info.mockClear();
+        try {
+          await work();
+          return JSON.stringify([...info.mock.calls, ...output.flatMap((o) => o.mock.calls)]);
+        } finally {
+          output.forEach((o) => o.mockRestore());
+        }
+      }
+      const noCode = async (email: string) => {
+        const { emailHash } = await import("@bms-carvolf/core/server/customer/codes");
+        expect(await db.select().from(schema.customerVerification).where(eq(schema.customerVerification.identifier, emailHash(email)))).toEqual([]);
+      };
+      const UNAVAILABLE = { code: "email_unavailable", message: "We can't send codes right now. Try again later." };
+
+      it("because production has no email service: an error, with no code made and nothing counted", async () => {
+        const email = newEmail();
+        const text = await logged(async () => {
+          vi.stubEnv("NODE_ENV", "production");
+          vi.stubEnv("RESEND_API_KEY", "");
+          try {
+            const r = await call("POST", `${BASE}/auth/code`, { body: { email } });
+            expect([r.status, r.json.error]).toEqual([503, UNAVAILABLE]);
+          } finally {
+            vi.unstubAllEnvs();
+          }
+        });
+        await noCode(email);
+        expect(await db.select().from(schema.rateLimit).where(like(schema.rateLimit.key, "app:customer-code-%"))).toEqual([]);
+        expect(text).toContain("customer_codes.email_not_set_up");
+        expect(text).not.toContain(email);
+      });
+
+      it.each([
+        ["the service refuses it", (email: string) => Response.json({ name: "daily_quota_exceeded", message: `Can't send to ${email}` }, { status: 429 }), "daily_quota_exceeded"],
+        ["the service can't be reached", (email: string): Response => { throw new TypeError(`fetch failed for ${email}`); }, "TypeError"],
+      ])("because %s: an error, the code is dropped, and the log says why without the address", async (_why, answer, reason) => {
+        const email = newEmail();
+        outside.resend = () => answer(email);
+        const text = await logged(async () => {
+          const r = await call("POST", `${BASE}/auth/code`, { body: { email } });
+          expect([r.status, r.json.error]).toEqual([503, UNAVAILABLE]);
+        });
+        await noCode(email);
+        expect(text).toContain(reason);
+        expect(text).not.toContain(email);
+      });
+    });
+
+    it("keep addresses, numbers and names out of the error log when the database fails", async () => {
       const { customerErrorResponse } = await import("@bms-carvolf/core/server/api/customer-handler");
       const errors = vi.spyOn(console, "error").mockImplementation(() => undefined);
-      const failure = await db.execute(sql`select ${"+919829012345"}::int, ${"Ramesh Sharma"}`).catch((e: unknown) => e);
+      const failure = await db.execute(sql`select ${"+919829012345"}::int, ${"Ramesh Sharma"}, ${"ramesh@example.com"}`).catch((e: unknown) => e);
       expect(String(failure)).toContain("Ramesh");
       expect(customerErrorResponse(failure).status).toBe(500);
       const logged = JSON.stringify(errors.mock.calls);
       errors.mockRestore();
       expect(logged).toContain("api.error");
       expect(logged).toContain("22003"); // the Postgres code stays, to find the fault by
-      expect(logged).not.toMatch(/9829012345|Ramesh/);
+      expect(logged).not.toMatch(/9829012345|ramesh/i);
     });
   });
 
   // ---------- Account ----------
 
   describe("account", () => {
-    it("asks for a name first, and hides the number and any email from the stored profile's name", async () => {
+    it("asks for the name, the mobile number and the consent, and stores them together", async () => {
+      const email = newEmail();
       const mobile = newMobile();
-      const r = await verify(mobile, (await askCode(mobile)).code);
-      expect(r.json.data).toMatchObject({ state: "needs_details", customer: { mobile, name: "" } });
+      const r = await verify(email, (await askCode(email)).code);
+      expect(r.json.data).toEqual({ token: expect.any(String), expiresAt: expect.any(String), state: "needs_details", customer: { email, mobile: null, name: "" } });
       const token = r.json.data.token as string;
-      const [row] = await db.select().from(schema.customerAccount).where(eq(schema.customerAccount.phoneNumber, `+91${mobile}`));
-      expect(row!.email).toMatch(/^[0-9a-f-]{36}@customer\.carvolf\.invalid$/);
       const early = await call("GET", `${BASE}/vehicles`, { token });
-      expect([early.status, early.json.error.code]).toEqual([403, "name_required"]);
+      expect([early.status, early.json.error.code]).toEqual([403, "details_required"]);
       const save = (body: unknown) => call("PATCH", `${BASE}/me`, { token, body });
-      const consentVersion = "2026-12-31";
-      for (const name of ["", "R", "Ramesh 2", "x".repeat(61)]) expect((await save({ name, consentVersion })).status).toBe(422);
+      const consentVersion = "draft-2026-12-31-2";
+      const name = "Ramesh Sharma";
+      for (const bad of ["", "R", "Ramesh 2", "x".repeat(61), null]) expect((await save({ name: bad, mobile, consentVersion })).status).toBe(422);
+      for (const bad of ["", "12345", "5829012345", "+14155550100", null, 98, undefined]) expect((await save({ name, mobile: bad, consentVersion })).status, String(bad)).toBe(422);
 
       // Finishing registration needs the consent; nothing is saved without it.
       for (const without of [{}, { consentVersion: null }]) {
-        const refused = await save({ name: "Ramesh Sharma", ...without });
+        const refused = await save({ name, mobile, ...without });
         expect([refused.status, refused.json.error.message]).toEqual([422, "Agree to the terms to finish registering."]);
       }
-      for (const bad of ["", "x".repeat(41), "two words", 2026]) expect((await save({ name: "Ramesh Sharma", consentVersion: bad })).status).toBe(422);
-      expect((await call("GET", `${BASE}/me`, { token })).json.data.state).toBe("needs_details");
-      expect((await save({ name: " Ramesh Sharma ", consentVersion })).json.data).toEqual({ state: "signed_in", customer: { mobile, name: "Ramesh Sharma" } });
-      const stored = async () => (await db.select().from(schema.customerAccount).where(eq(schema.customerAccount.phoneNumber, `+91${mobile}`)))[0]!;
+      for (const bad of ["", "x".repeat(41), "two words", 2026]) expect((await save({ name, mobile, consentVersion: bad })).status).toBe(422);
+      expect((await call("GET", `${BASE}/me`, { token })).json.data).toEqual({ state: "needs_details", customer: { email, mobile: null, name: "" } });
+      const signedIn = { state: "signed_in", customer: { email, mobile, name } };
+      expect((await save({ name: " Ramesh Sharma ", mobile: `+91 ${mobile.slice(0, 5)} ${mobile.slice(5)}`, consentVersion })).json.data).toEqual(signedIn);
+      expect((await call("GET", `${BASE}/me`, { token })).json.data).toEqual(signedIn);
+      const stored = async () => (await accountsOf(email))[0]!;
       const agreed = await stored();
-      expect(agreed.consentVersion).toBe(consentVersion);
+      expect(agreed).toMatchObject({ consentVersion, emailVerified: true, phoneNumber: `+91${mobile}` });
       expect(Math.abs(agreed.consentAt!.getTime() - Date.now())).toBeLessThan(10_000);
 
       // Later changes don't, and leave what they agreed to alone; a newer version replaces it.
-      expect((await save({ name: "Ramesh K Sharma" })).status).toBe(200);
-      expect(await stored()).toMatchObject({ name: "Ramesh K Sharma", consentVersion, consentAt: agreed.consentAt });
-      expect((await save({ name: "Ramesh K Sharma", consentVersion: "2027-02-01" })).status).toBe(200);
+      const other = newMobile();
+      expect((await save({ name: "Ramesh K Sharma", mobile: other })).json.data.customer).toEqual({ email, mobile: other, name: "Ramesh K Sharma" });
+      expect(await stored()).toMatchObject({ name: "Ramesh K Sharma", phoneNumber: `+91${other}`, consentVersion, consentAt: agreed.consentAt });
+      expect((await save({ name: "Ramesh K Sharma", mobile: other, consentVersion: "2027-02-01" })).status).toBe(200);
       expect((await stored()).consentVersion).toBe("2027-02-01");
+    });
+
+    it.each([["name", { name: "" }], ["mobile number", { phoneNumber: null }], ["consent", { consentAt: null, consentVersion: null }]])("needs details, and says what is known, while the %s is missing", async (_what, missing) => {
+      const p = await person();
+      await db.update(schema.customerAccount).set(missing).where(eq(schema.customerAccount.id, p.id));
+      const customer = { email: p.email, mobile: "phoneNumber" in missing ? null : p.mobile, name: "name" in missing ? "" : "Ramesh Sharma" };
+      expect((await call("GET", `${BASE}/me`, { token: p.token })).json.data).toEqual({ state: "needs_details", customer });
+      expect((await verify(p.email, (await askCode(p.email)).code)).json.data).toMatchObject({ state: "needs_details", customer });
+      expect((await request(p)).status).toBe(403);
+    });
+
+    it("two customers with one mobile number see nothing of each other's", async () => {
+      const mobile = newMobile();
+      const [a, b] = [await person("Asha Patel", newEmail(), mobile), await person("Vikram Singh", newEmail(), mobile)];
+      expect(a.id).not.toBe(b.id);
+      const mine = (await request(a)).json.data.id as string;
+      const seen = async (p: Person) => (await Promise.all(["me", "vehicles", "appointments", "garages/recent"].map((r) => call("GET", `${BASE}/${r}`, { token: p.token })))).map((r) => r.json.data);
+      const [me, cars, visits, recent] = await seen(b);
+      expect(me.customer).toEqual({ email: b.email, mobile, name: "Vikram Singh" });
+      expect(cars.map((v: { id: string }) => v.id)).toEqual([b.vehicleId]);
+      expect([visits, recent]).toEqual([[], null]);
+      expect((await call("GET", `${BASE}/appointments/${mine}`, { token: b.token })).status).toBe(404);
+      // Each comes back to their own account, not to the other's by the number.
+      expect((await verify(b.email, (await askCode(b.email)).code)).json.data.customer).toEqual({ email: b.email, mobile, name: "Vikram Singh" });
+      expect((await call("DELETE", `${BASE}/me`, { token: b.token })).status).toBe(200);
+      expect((await seen(a))[2]).toHaveLength(1);
+    });
+
+    it("a known customer is signed in at once, with their cars, garage and appointments", async () => {
+      const p = await person();
+      const visit = (await request(p)).json.data.id;
+      const again = (await verify(p.email, (await askCode(p.email)).code)).json.data;
+      expect(again).toMatchObject({ state: "signed_in", customer: { email: p.email, mobile: p.mobile, name: "Ramesh Sharma" } });
+      const get = async (r: string) => (await call("GET", `${BASE}/${r}`, { token: again.token })).json.data;
+      expect((await get("vehicles"))[0].id).toBe(p.vehicleId);
+      expect((await get("appointments"))[0].id).toBe(visit);
+      expect((await get("garages/recent")).id).toBe(garages.open);
     });
 
     it("comes back to the same account with a new code, and signing out ends only that token", async () => {
       const p = await person();
-      const again = await verify(p.mobile, (await askCode(p.mobile)).code);
+      const again = await verify(p.email, (await askCode(p.email)).code);
       expect(again.json.data).toMatchObject({ state: "signed_in", customer: { name: "Ramesh Sharma" } });
       expect((await call("POST", `${BASE}/auth/sign-out`, { token: p.token })).status).toBe(200);
       expect((await call("GET", `${BASE}/me`, { token: p.token })).status).toBe(401);
@@ -554,7 +694,7 @@ describe.skipIf(!url)("customer API (integration)", () => {
       const waiting = (await request(p)).json.data.id as string;
       const agreed = (await request(p, { preferredTime: ahead(3) })).json.data.id as string;
       await asStaff((tx, ctx, s) => s.confirmAppointment(tx, ctx, agreed, slot(ahead(3))));
-      const second = (await verify(p.mobile, (await askCode(p.mobile)).code)).json.data.token as string;
+      const second = (await verify(p.email, (await askCode(p.email)).code)).json.data.token as string;
       expect((await call("DELETE", `${BASE}/me`, { token: p.token })).status).toBe(200);
 
       for (const token of [p.token, second]) expect((await call("GET", `${BASE}/me`, { token })).status).toBe(401);
@@ -565,9 +705,241 @@ describe.skipIf(!url)("customer API (integration)", () => {
       expect(await db.select().from(schema.apiIdempotency).where(eq(schema.apiIdempotency.principalId, p.id))).toEqual([]);
       const kept = await db.select().from(schema.appointment).where(inArray(schema.appointment.id, [waiting, agreed]));
       expect(kept.map((a) => [a.status, a.closedBy, a.customerLinkId])).toEqual([["cancelled", "customer", null], ["cancelled", "customer", null]]);
-      // The same number starts again with nothing.
-      const fresh = (await verify(p.mobile, (await askCode(p.mobile)).code)).json.data;
-      expect(fresh.state).toBe("needs_details");
+      // The same address starts again with nothing.
+      const fresh = (await verify(p.email, (await askCode(p.email)).code)).json.data;
+      expect(fresh).toMatchObject({ state: "needs_details", customer: { mobile: null, name: "" } });
+    });
+  });
+
+  // ---------- Google ----------
+
+  describe("Google sign-in", () => {
+    type Keys = Awaited<ReturnType<typeof generateKeyPair>>;
+    let keys: Keys;
+    let subs = 0;
+    const newSub = () => `10${stamp}${String(subs++).padStart(12, "0")}`;
+    const now = () => Math.floor(Date.now() / 1000);
+
+    beforeAll(async () => {
+      keys = await generateKeyPair("RS256", { extractable: true });
+      outside.jwk = { ...(await exportJWK(keys.publicKey)), kid: "test-key", alg: "RS256", use: "sig" };
+    });
+
+    /** What Google sends the app, with anything changed or left out (undefined). */
+    const token = (over: JWTPayload = {}, key = keys.privateKey, header: object = {}) =>
+      new SignJWT({ iss: "https://accounts.google.com", aud: VARS.CUSTOMER_GOOGLE_CLIENT_ID, azp: "android-client", sub: newSub(), email: newEmail(), email_verified: true, name: "Asha Verma", iat: now(), exp: now() + 3600, jti: crypto.randomUUID(), ...over })
+        .setProtectedHeader({ alg: "RS256", kid: "test-key", typ: "JWT", ...header })
+        .sign(key);
+    const google = (idToken: unknown, ip = newIp()) => call("POST", `${BASE}/auth/google`, { body: { idToken }, ip });
+    const linksOf = (accountId: string) => db.select().from(schema.customerAuthAccount).where(eq(schema.customerAuthAccount.userId, accountId));
+    const quiet = async (work: () => Promise<void>) => {
+      const output = (["warn", "error"] as const).map((k) => vi.spyOn(console, k).mockImplementation(() => undefined));
+      try {
+        await work();
+        return output.flatMap((o) => o.mock.calls.map((c) => String(c[0]))).join("\n");
+      } finally {
+        output.forEach((o) => o.mockRestore());
+      }
+    };
+
+    it("makes an account with what Google knows, and still asks for the rest", async () => {
+      const email = newEmail();
+      const sub = newSub();
+      const r = await google(await token({ sub, email: email.toUpperCase() }));
+      expect([r.status, r.json.data]).toEqual([200, { token: expect.any(String), expiresAt: expect.any(String), state: "needs_details", customer: { email, mobile: null, name: "Asha Verma" } }]);
+      expect(r.headers.get("set-cookie")).toBeNull();
+      const [account] = await accountsOf(email);
+      expect(await linksOf(account!.id)).toMatchObject([{ providerId: "google", accountId: sub, idToken: null, accessToken: null }]);
+      // A name from Google isn't consent.
+      const save = (body: object) => call("PATCH", `${BASE}/me`, { token: r.json.data.token, body: { name: "Asha Verma", mobile: newMobile(), ...body } });
+      expect((await save({})).status).toBe(422);
+      expect((await save({ consentVersion: "2026-12-31" })).json.data.state).toBe("signed_in");
+      expect((await google(await token({ sub, email, name: "Someone Else" }))).json.data).toMatchObject({ state: "signed_in", customer: { name: "Asha Verma" } });
+    });
+
+    it("leaves the name empty when Google's isn't one a customer could give", async () => {
+      for (const name of [undefined, "Asha 2", "", "x".repeat(80)]) expect((await google(await token({ name }))).json.data.customer.name).toBe("");
+    });
+
+    it("refuses a token that is expired, not yet valid, for another audience or issuer, unverified, incomplete, forged or not a token", async () => {
+      const other = await generateKeyPair("RS256");
+      const email = newEmail();
+      const [head, body, signature] = (await token({ email })).split(".") as [string, string, string];
+      const changed = Buffer.from(JSON.stringify({ ...JSON.parse(Buffer.from(body, "base64url").toString()), email: "victim@example.test" })).toString("base64url");
+      const unsigned = Buffer.from(JSON.stringify({ alg: "none", kid: "test-key" })).toString("base64url");
+      const bad: Record<string, string> = {
+        expired: await token({ email, iat: now() - 7200, exp: now() - 60 }),
+        "no expiry": await token({ email, exp: undefined }),
+        "not yet valid": await token({ email, nbf: now() + 600 }),
+        "another audience": await token({ email, aud: "android-client" }),
+        "no audience": await token({ email, aud: undefined }),
+        "another issuer": await token({ email, iss: "https://accounts.example.com" }),
+        "unverified email": await token({ email, email_verified: false }),
+        "verified as text": await token({ email, email_verified: "true" }),
+        "no word on the email": await token({ email, email_verified: undefined }),
+        "no email": await token({ email: undefined }),
+        "no sub": await token({ email, sub: undefined }),
+        "signed by someone else": await token({ email }, other.privateKey),
+        "an unknown key": await token({ email }, other.privateKey, { kid: "other-key" }),
+        "changed after signing": `${head}.${changed}.${signature}`,
+        "an HMAC made with the public key": await new SignJWT({ iss: "https://accounts.google.com", aud: VARS.CUSTOMER_GOOGLE_CLIENT_ID, sub: "1", email, email_verified: true, exp: now() + 3600 }).setProtectedHeader({ alg: "HS256", kid: "test-key" }).sign(new TextEncoder().encode(JSON.stringify(outside.jwk))),
+        "no signature": `${unsigned}.${body}.`,
+        "not a token": "hello",
+      };
+      const logged = await quiet(async () => {
+        for (const [why, t] of Object.entries(bad)) {
+          const r = await google(t);
+          expect([r.status, r.json.error], why).toEqual([422, { code: "invalid_google_token", message: "Google sign-in did not work. Try again, or use your email." }]);
+        }
+        for (const t of ["", null, undefined, 5, "x".repeat(8193)]) expect((await google(t)).status).toBe(422);
+      });
+      expect(await accountsOf(email)).toEqual([]);
+      expect(await accountsOf("victim@example.test")).toEqual([]);
+      expect(logged).toContain("ERR_JWT_CLAIM_VALIDATION_FAILED:aud");
+      expect(logged).not.toMatch(new RegExp(`${email}|Asha|${body.slice(0, 40)}`));
+    });
+
+    it("accepts a token once, also when it is sent eight times together or its signature is written another way", async () => {
+      const email = newEmail();
+      const t = await token({ email });
+      // The last character of the signature has spare bits that decoders ignore.
+      const last = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
+      const rewrite = (text: string) => `${text.slice(0, -1)}${last[last.indexOf(text.at(-1)!) ^ 1]}`;
+      const twin = rewrite(t);
+      expect((await google(rewrite(await token()))).status, "a rewritten one is a valid token").toBe(200);
+      expect(Buffer.from(twin.split(".")[2]!, "base64url")).toEqual(Buffer.from(t.split(".")[2]!, "base64url"));
+      await quiet(async () => {
+        const all = await Promise.all(Array.from({ length: 8 }, (_, i) => google(i % 2 ? t : twin)));
+        expect(all.map((r) => r.status).sort()).toEqual([200, ...Array<number>(7).fill(422)]);
+        for (const again of [t, twin]) expect((await google(again)).status).toBe(422);
+      });
+      const [account, ...more] = await accountsOf(email);
+      expect(more).toEqual([]);
+      expect(await db.select().from(schema.customerSession).where(eq(schema.customerSession.userId, account!.id))).toHaveLength(1);
+      const kept = JSON.stringify(await db.select().from(schema.customerVerification));
+      expect(kept).toContain("google-token:");
+      expect(kept).not.toContain(t.split(".")[1]);
+    });
+
+    it("remembers a used token until it has expired, whatever else is cleared", async () => {
+      const t = await token();
+      expect((await google(t)).status).toBe(200);
+      await askCode(newEmail()); // clears expired rows
+      await quiet(async () => expect((await google(t)).status).toBe(422));
+    });
+
+    it("a sign-in that fails after the check leaves the token usable", async () => {
+      const { useGoogleToken } = await import("@bms-carvolf/core/server/customer/google");
+      const t = await token();
+      const failed = db.transaction(async (tx) => {
+        expect(await useGoogleToken(tx as never, t, new Date(Date.now() + 3_600_000))).toBe(true);
+        throw new Error("connection lost");
+      });
+      await expect(failed).rejects.toThrow("connection lost");
+      expect((await google(t)).status).toBe(200);
+    });
+
+    it("reaches the same account as an emailed code, from either side", async () => {
+      const p = await person();
+      const byGoogle = await google(await token({ email: p.email, name: "Google Name" }));
+      expect(byGoogle.json.data).toMatchObject({ state: "signed_in", customer: { email: p.email, mobile: p.mobile, name: "Ramesh Sharma" } });
+      expect((await call("GET", `${BASE}/vehicles`, { token: byGoogle.json.data.token })).json.data[0].id).toBe(p.vehicleId);
+
+      const email = newEmail();
+      await google(await token({ email }));
+      expect((await verify(email, (await askCode(email)).code)).json.data.customer).toEqual({ email, mobile: null, name: "Asha Verma" });
+      expect(await accountsOf(email)).toHaveLength(1);
+    });
+
+    it("makes one account when a code and several Google tokens arrive together", async () => {
+      const email = newEmail();
+      const sub = newSub();
+      const { code } = await askCode(email);
+      const tokens = await Promise.all(Array.from({ length: 5 }, () => token({ email, sub })));
+      const all = await Promise.all([verify(email, code), ...tokens.map((t) => google(t))]);
+      expect(all.map((r) => r.status)).toEqual(Array(6).fill(200));
+      const accounts = await accountsOf(email);
+      expect(accounts).toHaveLength(1);
+      expect(await linksOf(accounts[0]!.id)).toHaveLength(1);
+      expect(await db.select().from(schema.customerSession).where(eq(schema.customerSession.userId, accounts[0]!.id))).toHaveLength(6);
+    });
+
+    it("finds a returning customer by Google's id after their address changed, and follows the change", async () => {
+      const p = await person();
+      const sub = newSub();
+      await google(await token({ sub, email: p.email }));
+      const moved = newEmail();
+      expect((await google(await token({ sub, email: moved }))).json.data).toMatchObject({ state: "signed_in", customer: { email: moved, mobile: p.mobile } });
+      expect((await accountsOf(moved))[0]!.id).toBe(p.id);
+      // Whoever has the old address now starts with nothing.
+      expect((await verify(p.email, (await askCode(p.email)).code)).json.data.state).toBe("needs_details");
+    });
+
+    it("merges nothing when the new address already has an account", async () => {
+      const [a, b] = [await person("Asha Patel"), await person("Vikram Singh")];
+      const sub = newSub();
+      await google(await token({ sub, email: a.email }));
+      expect((await google(await token({ sub, email: b.email }))).json.data.customer).toMatchObject({ email: a.email, name: "Asha Patel" });
+      expect((await accountsOf(b.email))[0]).toMatchObject({ id: b.id, name: "Vikram Singh" });
+      expect(await linksOf(b.id)).toEqual([]);
+    });
+
+    it("an address that passed to another Google customer no longer lets the first one in", async () => {
+      const email = newEmail();
+      const [first, second] = [newSub(), newSub()];
+      await google(await token({ sub: first, email }));
+      await google(await token({ sub: second, email }));
+      const [account] = await accountsOf(email);
+      expect((await linksOf(account!.id)).map((l) => l.accountId)).toEqual([second]);
+      const elsewhere = newEmail();
+      await google(await token({ sub: first, email: elsewhere }));
+      expect((await accountsOf(elsewhere))[0]!.id).not.toBe(account!.id);
+    });
+
+    it("goes with the account when it is deleted", async () => {
+      const sub = newSub();
+      const email = newEmail();
+      const r = await google(await token({ sub, email }));
+      expect((await call("DELETE", `${BASE}/me`, { token: r.json.data.token })).status).toBe(200);
+      expect(await db.select().from(schema.customerAuthAccount).where(eq(schema.customerAuthAccount.accountId, sub))).toEqual([]);
+    });
+
+    it("without the client ID only Google sign-in fails, clearly, and no token is accepted", async () => {
+      const env = (await import("@bms-carvolf/core/env")).env as { CUSTOMER_GOOGLE_CLIENT_ID?: string };
+      const email = newEmail();
+      env.CUSTOMER_GOOGLE_CLIENT_ID = undefined;
+      try {
+        const logged = await quiet(async () => {
+          for (const over of [{}, { aud: undefined }, { aud: "undefined" }]) {
+            const r = await google(await token({ email, ...over }));
+            expect([r.status, r.json.error]).toEqual([503, { code: "google_unavailable", message: "Google sign-in isn't available right now. Use your email instead." }]);
+          }
+        });
+        expect(logged).toContain("CUSTOMER_GOOGLE_CLIENT_ID");
+        expect((await verify(email, (await askCode(email)).code)).status).toBe(200);
+      } finally {
+        env.CUSTOMER_GOOGLE_CLIENT_ID = VARS.CUSTOMER_GOOGLE_CLIENT_ID;
+      }
+    });
+
+    it("says Google is unavailable, not that the token is wrong, when its keys can't be read", async () => {
+      vi.resetModules(); // jose keeps the keys it has already read
+      const { checkGoogleToken } = await import("@bms-carvolf/core/server/customer/google");
+      const t = await token();
+      for (const answer of [() => new Response("down", { status: 500 }), (): Response => { throw new TypeError("fetch failed"); }, () => new Response("not json")]) {
+        outside.googleKeys = answer;
+        expect(await checkGoogleToken(t, VARS.CUSTOMER_GOOGLE_CLIENT_ID)).toMatchObject({ ok: false, unreachable: true });
+      }
+      outside.googleKeys = null;
+      expect(await checkGoogleToken(t, VARS.CUSTOMER_GOOGLE_CLIENT_ID)).toMatchObject({ ok: true });
+      vi.resetModules();
+    });
+
+    it("is limited per IP address", async () => {
+      await quiet(async () => {
+        const all = await Promise.all(Array.from({ length: 42 }, () => google("hello", "198.51.100.254")));
+        expect(all.filter((r) => r.status === 429)).toHaveLength(2);
+      });
     });
   });
 
@@ -716,8 +1088,10 @@ describe.skipIf(!url)("customer API (integration)", () => {
   describe("registering", () => {
     it("asks once, tells the garage's staff once, and links nothing by itself", async () => {
       const p = await person("Farhan Ali");
-      // The garage already knows this number: a hint for staff, never access.
-      await db.insert(schema.customer).values({ garageId: garages.open!, code: `CU-${p.mobile}`, name: "GARAGE-RECORD", phone: `+91${p.mobile}` });
+      // The garage already knows this number and this email: neither gives access.
+      await db.insert(schema.customer).values({ garageId: garages.open!, code: `CU-${p.mobile}`, name: "GARAGE-RECORD", phone: `+91${p.mobile}`, email: p.email });
+      await verify(p.email, (await askCode(p.email)).code);
+      expect(await linkOf(p), "signing in links nothing").toBeUndefined();
       const register = () => call("POST", `${BASE}/garages/${garages.open}/registration`, { token: p.token, body: { vehicleId: p.vehicleId } });
       const all = await Promise.all([register(), register(), register()]);
       expect(all.map((r) => r.status).sort()).toEqual([200, 200, 201]);
@@ -726,7 +1100,7 @@ describe.skipIf(!url)("customer API (integration)", () => {
       expect(link).toMatchObject({ status: "requested", customerId: null, accountVehicleId: p.vehicleId });
       const told = await db.select().from(schema.notification).where(eq(schema.notification.entityId, link!.id));
       expect(told.map((n) => [n.userId, n.type])).toEqual([[staffUser, "registration_requested"]]);
-      expect(JSON.stringify(told)).not.toContain(p.mobile);
+      expect(JSON.stringify(told)).not.toMatch(new RegExp(`${p.mobile}|${p.email}`));
       const seen = await Promise.all(["me", "vehicles", "appointments", "garages/recent", `garages/${garages.open}`].map((r) => call("GET", `${BASE}/${r}`, { token: p.token })));
       expect(JSON.stringify(seen.map((s) => s.json))).not.toContain("GARAGE-RECORD");
     });
@@ -943,9 +1317,11 @@ describe.skipIf(!url)("customer API (integration)", () => {
         if (r.status === 201) await call("POST", `${BASE}/appointments/${r.json.data.id}/cancel`, { token: p.token, body: { reason: "Other" } });
       }
       expect(statuses).toEqual([...Array<number>(10).fill(201), 429]);
-      // Deleting the account and signing up again with the same number doesn't start the count again.
+      // Deleting the account and signing up again with the same address doesn't start the count again, and nor does another number.
+      expect((await call("PATCH", `${BASE}/me`, { token: p.token, body: { name: "Ramesh Sharma", mobile: newMobile() } })).status).toBe(200);
+      expect((await request(p)).status).toBe(429);
       expect((await call("DELETE", `${BASE}/me`, { token: p.token })).status).toBe(200);
-      const again = await person("Ramesh Sharma", p.mobile);
+      const again = await person("Ramesh Sharma", p.email);
       expect(again.id).not.toBe(p.id);
       expect((await request(again)).status).toBe(429);
     });
@@ -973,16 +1349,16 @@ describe.skipIf(!url)("customer API (integration)", () => {
     // The one who left: the garage's record comes back as it was then, open again, tied to nobody.
     const [old] = await db.select().from(schema.appointment).where(eq(schema.appointment.id, orphan));
     expect(old).toMatchObject({ status: "requested", customerLinkId: null });
-    const back = await person("Pooja Nair", leaves.mobile);
+    const back = await person("Pooja Nair", leaves.email);
     expect((await call("GET", `${BASE}/appointments`, { token: back.token })).json.data).toEqual([]);
   });
 
   it("puts no number, name or code in the request log", async () => {
-    sms.mockClear();
+    info.mockClear();
     const p = await person("Logged Name");
     await search(p, { query: "Logged Search" });
-    const lines = sms.mock.calls.map((c) => String(c[0])).filter((l) => !l.startsWith("[sms:console]"));
+    const lines = info.mock.calls.map((c) => String(c[0]));
     expect(lines.length).toBeGreaterThan(3);
-    expect(lines.join("\n")).not.toMatch(new RegExp(`${p.mobile}|Logged`));
+    expect(lines.join("\n")).not.toMatch(new RegExp(`${p.mobile}|${p.email}|Logged`));
   });
 });

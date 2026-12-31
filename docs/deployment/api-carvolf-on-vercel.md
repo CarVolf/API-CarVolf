@@ -32,7 +32,7 @@ moved here from `apps/garage/vercel.json`.
    | `DATABASE_URL` | the production Neon URL (as on `garage-carvolf`) |
    | `BLOB_READ_WRITE_TOKEN` | the Blob store token. Not set on either web project yet, so uploads are refused there too |
    | `MOBILE_API_ENABLED`, `CONSOLE_API_ENABLED`, `BACKUP_*`, `GOOGLE_OAUTH_*`, `SENTRY_*`, `GARAGE_APP_URL` (optional) | as on the web projects; see `apps/api-carvolf/.env.example` |
-   | `CUSTOMER_API_ENABLED`, `CUSTOMER_AUTH_SECRET`, `CUSTOMER_WEB_KEY` | leave unset until the customer API is released (`docs/architecture/customer-api-v1.md` §8). The secret is a new value, not a copy; the key is new too, and the same on the customer website |
+   | `CUSTOMER_API_ENABLED`, `CUSTOMER_AUTH_SECRET`, `CUSTOMER_GOOGLE_CLIENT_ID`, `CUSTOMER_WEB_KEY` | leave unset until the customer API is released (`docs/architecture/customer-api-v1.md` §8). The secret is a new value, not a copy; the client ID is Google's "Web application" client, not the Drive one; the key is new too, and the same on the customer website. `RESEND_API_KEY` and `EMAIL_FROM` must be set for sign-in codes |
 
    Never connect the Neon integration to this project as a second store: removing a store deletes its
    database. Paste `DATABASE_URL` by hand.

@@ -5,7 +5,7 @@ import { authErrors, envelope, jsonBody, pathId, ref, SECURITY } from "../compon
 /*
  * The customer website's and app's API (/api/customer/v1, docs/architecture/customer-api-v1.md). Every
  * route goes through customerRoute (a customer's bearer token, CUSTOMER_API_ENABLED, per-account rate
- * limit) except the two sign-in steps. Shapes follow packages/core/src/features/customer-app.
+ * limit) except the three sign-in calls. Shapes follow packages/core/src/features/customer-app.
  */
 
 const r = (name: string) => ({ $ref: `#/components/responses/${name}` });
@@ -25,20 +25,25 @@ const failure = (description: string, example: { code: string; message: string }
   content: { "application/json": { schema: { ...ref("ErrorEnvelope"), example: { error: example } } } },
 });
 
-const nameRequired = failure("Signed in, but no name given yet: send PATCH /api/customer/v1/me first.", { code: "name_required", message: "Enter your name first." });
-const errors = { ...authErrors, "403": nameRequired };
+const detailsRequired = failure("Signed in, but the name, mobile number or consent is missing: send PATCH /api/customer/v1/me first.", { code: "details_required", message: "Finish your details first." });
+const errors = { ...authErrors, "403": detailsRequired };
 const writes = { ...errors, "400": r("InvalidRequest"), "409": r("Rejected"), "422": r("ValidationFailed") };
-/** /me and sign-out also serve someone who hasn't given a name. */
+/** /me and sign-out also serve someone who hasn't finished their details. */
 const { "401": unauthenticated, "404": notFound, "429": rateLimited, "500": internal } = authErrors;
-const namelessErrors = { "401": unauthenticated, "404": notFound, "429": rateLimited, "500": internal };
+const unfinishedErrors = { "401": unauthenticated, "404": notFound, "429": rateLimited, "500": internal };
 
 const op = (tag: string, o: Omit<Operation, "tags" | "security"> & { security?: Operation["security"] }): Operation => ({ tags: [`Customer · ${tag}`], security: SECURITY.customer, ...o });
 
 const accountFields = {
-  state: { type: "string", enum: ["needs_details", "signed_in"], description: "needs_details until the customer gives a name." },
-  customer: obj({ mobile: { type: "string", description: "Ten digits, without +91." }, name: { type: "string", description: "Empty until given." } }),
+  state: { type: "string", enum: ["needs_details", "signed_in"], description: "signed_in once a name, a mobile number and consent are all saved. Until then needs_details, with whatever is known." },
+  customer: obj({
+    email: { type: "string", format: "email", description: "Verified, in small letters. It is who the customer is." },
+    mobile: { type: ["string", "null"], description: "Ten digits, without +91. Null until given. Nobody has checked it, and other customers may have given the same one.", example: "9829012345" },
+    name: { type: "string", description: "Empty until given. Google's name is filled in for a new customer." },
+  }),
 };
-const mobile: Schema = { type: "string", description: "An Indian mobile number, with or without +91 or spaces.", example: "98290 12345" };
+const session = obj({ token: { type: "string", description: "Send it as a bearer token." }, expiresAt: ref("DateTime"), ...accountFields });
+const email: Schema = { type: "string", format: "email", maxLength: 254, description: "Capitals and spaces around it don't matter.", example: "asha@example.com" };
 
 const newVehicle = {
   registration: { type: "string", description: "As on the number plate; spaces and hyphens don't matter.", example: "RJ 14 CB 7781" },
@@ -108,10 +113,10 @@ export const customerPaths: Paths = {
     post: op("Auth", {
       operationId: "customerRequestCode",
       security: SECURITY.none,
-      summary: "Send a one-time code",
-      description: "Sends a 6-digit code that works for 5 minutes and replaces any earlier one. The answer never says whether the number has an account. Limits: 3 codes in 10 minutes and 8 a day for a number, 20 in 15 minutes for an IP address.",
+      summary: "Email a one-time code",
+      description: "Sends a 6-digit code that works for 5 minutes and replaces any earlier one. The answer is the same whether or not the address has an account. Limits: 3 codes in 10 minutes and 8 a day for an address, 20 in 15 minutes and 40 a day for an IP address, 80 a day in all.",
       parameters: visitor,
-      requestBody: jsonBody(obj({ mobile })),
+      requestBody: jsonBody(obj({ email })),
       responses: {
         "200": envelope(nul, "Sent."),
         "400": r("InvalidRequest"),
@@ -119,7 +124,7 @@ export const customerPaths: Paths = {
         "422": r("ValidationFailed"),
         "429": rateLimited,
         "500": internal,
-        "503": failure("No code could be sent. Always the answer in production until an SMS provider is set up.", { code: "sms_unavailable", message: "We can't send codes right now. Try again later." }),
+        "503": failure("The email couldn't be sent.", { code: "email_unavailable", message: "We can't send codes right now. Try again later." }),
       },
     }),
   },
@@ -127,12 +132,12 @@ export const customerPaths: Paths = {
     post: op("Auth", {
       operationId: "customerVerifyCode",
       security: SECURITY.none,
-      summary: "Sign in with the code",
-      description: "A right code is used up and starts a session; the first one from a number makes its account. After 5 wrong tries the code stops working. Limits: 10 tries an hour for a number, 40 in 15 minutes for an IP address.",
+      summary: "Sign in with an emailed code",
+      description: "A right code is used up and starts a session; the first sign-in with an address makes its account. After 5 wrong tries the code stops working. Limits: 10 tries an hour for an address, 40 in 15 minutes for an IP address.",
       parameters: visitor,
-      requestBody: jsonBody(obj({ mobile, code: { type: "string", pattern: "^[0-9]{6}$" } })),
+      requestBody: jsonBody(obj({ email, code: { type: "string", pattern: "^[0-9]{6}$" } })),
       responses: {
-        "200": envelope(obj({ token: str, expiresAt: ref("DateTime"), ...accountFields }), "Signed in."),
+        "200": envelope(session, "Signed in."),
         "400": r("InvalidRequest"),
         "404": notFound,
         "422": failure("The code is wrong, used or expired (invalid_code), or a field is malformed (validation_failed).", { code: "invalid_code", message: "That code is wrong or has expired. Check it, or ask for a new one." }),
@@ -141,23 +146,51 @@ export const customerPaths: Paths = {
       },
     }),
   },
+  "/api/customer/v1/auth/google": {
+    post: op("Auth", {
+      operationId: "customerGoogleSignIn",
+      security: SECURITY.none,
+      summary: "Sign in with Google",
+      description: "Takes the ID token Google gave the app for CarVolf's Web client ID, and answers like auth/verify. The same verified address reaches the same account by either way. Each token works once: get a new one to try again. Limit: 40 in 15 minutes for an IP address.",
+      parameters: visitor,
+      requestBody: jsonBody(obj({ idToken: { type: "string", maxLength: 8192 } })),
+      responses: {
+        "200": envelope(session, "Signed in."),
+        "400": r("InvalidRequest"),
+        "404": notFound,
+        "422": failure("The token is expired, used, made for another app, has an unverified address, or isn't Google's (invalid_google_token), or the field is malformed (validation_failed).", { code: "invalid_google_token", message: "Google sign-in did not work. Try again, or use your email." }),
+        "429": rateLimited,
+        "500": internal,
+        "503": failure("Google sign-in isn't set up on this server, or Google can't be reached. Emailed codes still work.", { code: "google_unavailable", message: "Google sign-in isn't available right now. Use your email instead." }),
+      },
+    }),
+  },
   "/api/customer/v1/auth/sign-out": {
-    post: op("Auth", { operationId: "customerSignOut", summary: "Sign out", description: "Ends this token's session.", responses: { "200": envelope(nul), ...namelessErrors } }),
+    post: op("Auth", { operationId: "customerSignOut", summary: "Sign out", description: "Ends this token's session.", responses: { "200": envelope(nul), ...unfinishedErrors } }),
   },
   "/api/customer/v1/me": {
-    get: op("Account", { operationId: "customerMe", summary: "Who is signed in", responses: { "200": envelope(obj(accountFields)), ...namelessErrors } }),
+    get: op("Account", { operationId: "customerMe", summary: "Who is signed in", responses: { "200": envelope(obj(accountFields)), ...unfinishedErrors } }),
     patch: op("Account", {
-      operationId: "customerSaveName",
-      summary: "Give or change the name",
-      description: "The first name finishes registration and needs `consentVersion` (422 without it). Changing the name later doesn't. When sent, the version is stored with the time.",
-      requestBody: jsonBody(obj({ name: { type: "string", minLength: 2, maxLength: 60 }, consentVersion: { type: ["string", "null"], pattern: "^[A-Za-z0-9_.-]{1,40}$", description: "Which wording of the terms the customer agreed to.", example: "2026-12-31" } }, ["name"])),
-      responses: { "200": envelope(obj(accountFields)), ...namelessErrors, "400": r("InvalidRequest"), "422": r("ValidationFailed") },
+      operationId: "customerSaveDetails",
+      summary: "Give or change the name and mobile number",
+      description: "Finishing registration needs `consentVersion` (422 without it). Changing the details later doesn't. When sent, the version is stored with the time.",
+      requestBody: jsonBody(
+        obj(
+          {
+            name: { type: "string", minLength: 2, maxLength: 60 },
+            mobile: { type: "string", description: "An Indian mobile number, with or without +91 or spaces.", example: "98290 12345" },
+            consentVersion: { type: ["string", "null"], pattern: "^[A-Za-z0-9_.-]{1,40}$", description: "Which wording of the terms the customer agreed to.", example: "draft-2026-12-31-2" },
+          },
+          ["name", "mobile"],
+        ),
+      ),
+      responses: { "200": envelope(obj(accountFields)), ...unfinishedErrors, "400": r("InvalidRequest"), "422": r("ValidationFailed") },
     }),
     delete: op("Account", {
       operationId: "customerDeleteAccount",
       summary: "Delete the account",
       description: "Cancels requested and confirmed appointments, then removes the sign-in, every session, the vehicles and the garage registrations. Garages keep their own job, invoice and appointment records. Can't be undone.",
-      responses: { "200": envelope(nul), ...namelessErrors },
+      responses: { "200": envelope(nul), ...unfinishedErrors },
     }),
   },
   "/api/customer/v1/vehicles": {

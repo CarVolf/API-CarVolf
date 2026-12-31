@@ -8525,15 +8525,15 @@
             "$ref": "#/components/responses/Unauthenticated"
           },
           "403": {
-            "description": "Signed in, but no name given yet: send PATCH /api/customer/v1/me first.",
+            "description": "Signed in, but the name, mobile number or consent is missing: send PATCH /api/customer/v1/me first.",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorEnvelope",
                   "example": {
                     "error": {
-                      "code": "name_required",
-                      "message": "Enter your name first."
+                      "code": "details_required",
+                      "message": "Finish your details first."
                     }
                   }
                 }
@@ -8820,15 +8820,15 @@
             "$ref": "#/components/responses/Unauthenticated"
           },
           "403": {
-            "description": "Signed in, but no name given yet: send PATCH /api/customer/v1/me first.",
+            "description": "Signed in, but the name, mobile number or consent is missing: send PATCH /api/customer/v1/me first.",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorEnvelope",
                   "example": {
                     "error": {
-                      "code": "name_required",
-                      "message": "Enter your name first."
+                      "code": "details_required",
+                      "message": "Finish your details first."
                     }
                   }
                 }
@@ -9092,15 +9092,15 @@
             "$ref": "#/components/responses/Unauthenticated"
           },
           "403": {
-            "description": "Signed in, but no name given yet: send PATCH /api/customer/v1/me first.",
+            "description": "Signed in, but the name, mobile number or consent is missing: send PATCH /api/customer/v1/me first.",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorEnvelope",
                   "example": {
                     "error": {
-                      "code": "name_required",
-                      "message": "Enter your name first."
+                      "code": "details_required",
+                      "message": "Finish your details first."
                     }
                   }
                 }
@@ -9362,15 +9362,15 @@
             "$ref": "#/components/responses/Unauthenticated"
           },
           "403": {
-            "description": "Signed in, but no name given yet: send PATCH /api/customer/v1/me first.",
+            "description": "Signed in, but the name, mobile number or consent is missing: send PATCH /api/customer/v1/me first.",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorEnvelope",
                   "example": {
                     "error": {
-                      "code": "name_required",
-                      "message": "Enter your name first."
+                      "code": "details_required",
+                      "message": "Finish your details first."
                     }
                   }
                 }
@@ -9402,8 +9402,8 @@
         ],
         "security": [],
         "operationId": "customerRequestCode",
-        "summary": "Send a one-time code",
-        "description": "Sends a 6-digit code that works for 5 minutes and replaces any earlier one. The answer never says whether the number has an account. Limits: 3 codes in 10 minutes and 8 a day for a number, 20 in 15 minutes for an IP address.",
+        "summary": "Email a one-time code",
+        "description": "Sends a 6-digit code that works for 5 minutes and replaces any earlier one. The answer is the same whether or not the address has an account. Limits: 3 codes in 10 minutes and 8 a day for an address, 20 in 15 minutes and 40 a day for an IP address, 80 a day in all.",
         "parameters": [
           {
             "name": "X-CarVolf-Client-Ip",
@@ -9429,13 +9429,15 @@
               "schema": {
                 "type": "object",
                 "required": [
-                  "mobile"
+                  "email"
                 ],
                 "properties": {
-                  "mobile": {
+                  "email": {
                     "type": "string",
-                    "description": "An Indian mobile number, with or without +91 or spaces.",
-                    "example": "98290 12345"
+                    "format": "email",
+                    "maxLength": 254,
+                    "description": "Capitals and spaces around it don't matter.",
+                    "example": "asha@example.com"
                   }
                 }
               }
@@ -9481,15 +9483,181 @@
             "$ref": "#/components/responses/Internal"
           },
           "503": {
-            "description": "No code could be sent. Always the answer in production until an SMS provider is set up.",
+            "description": "The email couldn't be sent.",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorEnvelope",
                   "example": {
                     "error": {
-                      "code": "sms_unavailable",
+                      "code": "email_unavailable",
                       "message": "We can't send codes right now. Try again later."
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/customer/v1/auth/google": {
+      "post": {
+        "tags": [
+          "Customer · Auth"
+        ],
+        "security": [],
+        "operationId": "customerGoogleSignIn",
+        "summary": "Sign in with Google",
+        "description": "Takes the ID token Google gave the app for CarVolf's Web client ID, and answers like auth/verify. The same verified address reaches the same account by either way. Each token works once: get a new one to try again. Limit: 40 in 15 minutes for an IP address.",
+        "parameters": [
+          {
+            "name": "X-CarVolf-Client-Ip",
+            "in": "header",
+            "description": "The visitor's address, for the per-address limit. Counts only with the right X-CarVolf-Web-Key; otherwise ignored.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-CarVolf-Web-Key",
+            "in": "header",
+            "description": "CUSTOMER_WEB_KEY, known to the website's server. Never send it from a browser or an app.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "idToken"
+                ],
+                "properties": {
+                  "idToken": {
+                    "type": "string",
+                    "maxLength": 8192
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Signed in.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "required": [
+                        "token",
+                        "expiresAt",
+                        "state",
+                        "customer"
+                      ],
+                      "properties": {
+                        "token": {
+                          "type": "string",
+                          "description": "Send it as a bearer token."
+                        },
+                        "expiresAt": {
+                          "$ref": "#/components/schemas/DateTime"
+                        },
+                        "state": {
+                          "type": "string",
+                          "enum": [
+                            "needs_details",
+                            "signed_in"
+                          ],
+                          "description": "signed_in once a name, a mobile number and consent are all saved. Until then needs_details, with whatever is known."
+                        },
+                        "customer": {
+                          "type": "object",
+                          "required": [
+                            "email",
+                            "mobile",
+                            "name"
+                          ],
+                          "properties": {
+                            "email": {
+                              "type": "string",
+                              "format": "email",
+                              "description": "Verified, in small letters. It is who the customer is."
+                            },
+                            "mobile": {
+                              "type": [
+                                "string",
+                                "null"
+                              ],
+                              "description": "Ten digits, without +91. Null until given. Nobody has checked it, and other customers may have given the same one.",
+                              "example": "9829012345"
+                            },
+                            "name": {
+                              "type": "string",
+                              "description": "Empty until given. Google's name is filled in for a new customer."
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "A confirmation to show, when the action has one."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/InvalidRequest"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "422": {
+            "description": "The token is expired, used, made for another app, has an unverified address, or isn't Google's (invalid_google_token), or the field is malformed (validation_failed).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope",
+                  "example": {
+                    "error": {
+                      "code": "invalid_google_token",
+                      "message": "Google sign-in did not work. Try again, or use your email."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "500": {
+            "$ref": "#/components/responses/Internal"
+          },
+          "503": {
+            "description": "Google sign-in isn't set up on this server, or Google can't be reached. Emailed codes still work.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope",
+                  "example": {
+                    "error": {
+                      "code": "google_unavailable",
+                      "message": "Google sign-in isn't available right now. Use your email instead."
                     }
                   }
                 }
@@ -9557,8 +9725,8 @@
         ],
         "security": [],
         "operationId": "customerVerifyCode",
-        "summary": "Sign in with the code",
-        "description": "A right code is used up and starts a session; the first one from a number makes its account. After 5 wrong tries the code stops working. Limits: 10 tries an hour for a number, 40 in 15 minutes for an IP address.",
+        "summary": "Sign in with an emailed code",
+        "description": "A right code is used up and starts a session; the first sign-in with an address makes its account. After 5 wrong tries the code stops working. Limits: 10 tries an hour for an address, 40 in 15 minutes for an IP address.",
         "parameters": [
           {
             "name": "X-CarVolf-Client-Ip",
@@ -9584,14 +9752,16 @@
               "schema": {
                 "type": "object",
                 "required": [
-                  "mobile",
+                  "email",
                   "code"
                 ],
                 "properties": {
-                  "mobile": {
+                  "email": {
                     "type": "string",
-                    "description": "An Indian mobile number, with or without +91 or spaces.",
-                    "example": "98290 12345"
+                    "format": "email",
+                    "maxLength": 254,
+                    "description": "Capitals and spaces around it don't matter.",
+                    "example": "asha@example.com"
                   },
                   "code": {
                     "type": "string",
@@ -9623,7 +9793,8 @@
                       ],
                       "properties": {
                         "token": {
-                          "type": "string"
+                          "type": "string",
+                          "description": "Send it as a bearer token."
                         },
                         "expiresAt": {
                           "$ref": "#/components/schemas/DateTime"
@@ -9634,22 +9805,32 @@
                             "needs_details",
                             "signed_in"
                           ],
-                          "description": "needs_details until the customer gives a name."
+                          "description": "signed_in once a name, a mobile number and consent are all saved. Until then needs_details, with whatever is known."
                         },
                         "customer": {
                           "type": "object",
                           "required": [
+                            "email",
                             "mobile",
                             "name"
                           ],
                           "properties": {
-                            "mobile": {
+                            "email": {
                               "type": "string",
-                              "description": "Ten digits, without +91."
+                              "format": "email",
+                              "description": "Verified, in small letters. It is who the customer is."
+                            },
+                            "mobile": {
+                              "type": [
+                                "string",
+                                "null"
+                              ],
+                              "description": "Ten digits, without +91. Null until given. Nobody has checked it, and other customers may have given the same one.",
+                              "example": "9829012345"
                             },
                             "name": {
                               "type": "string",
-                              "description": "Empty until given."
+                              "description": "Empty until given. Google's name is filled in for a new customer."
                             }
                           }
                         }
@@ -10246,15 +10427,15 @@
             "$ref": "#/components/responses/Unauthenticated"
           },
           "403": {
-            "description": "Signed in, but no name given yet: send PATCH /api/customer/v1/me first.",
+            "description": "Signed in, but the name, mobile number or consent is missing: send PATCH /api/customer/v1/me first.",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorEnvelope",
                   "example": {
                     "error": {
-                      "code": "name_required",
-                      "message": "Enter your name first."
+                      "code": "details_required",
+                      "message": "Finish your details first."
                     }
                   }
                 }
@@ -10402,15 +10583,15 @@
             "$ref": "#/components/responses/Unauthenticated"
           },
           "403": {
-            "description": "Signed in, but no name given yet: send PATCH /api/customer/v1/me first.",
+            "description": "Signed in, but the name, mobile number or consent is missing: send PATCH /api/customer/v1/me first.",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorEnvelope",
                   "example": {
                     "error": {
-                      "code": "name_required",
-                      "message": "Enter your name first."
+                      "code": "details_required",
+                      "message": "Finish your details first."
                     }
                   }
                 }
@@ -10981,15 +11162,15 @@
             "$ref": "#/components/responses/Unauthenticated"
           },
           "403": {
-            "description": "Signed in, but no name given yet: send PATCH /api/customer/v1/me first.",
+            "description": "Signed in, but the name, mobile number or consent is missing: send PATCH /api/customer/v1/me first.",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorEnvelope",
                   "example": {
                     "error": {
-                      "code": "name_required",
-                      "message": "Enter your name first."
+                      "code": "details_required",
+                      "message": "Finish your details first."
                     }
                   }
                 }
@@ -11585,15 +11766,15 @@
             "$ref": "#/components/responses/Unauthenticated"
           },
           "403": {
-            "description": "Signed in, but no name given yet: send PATCH /api/customer/v1/me first.",
+            "description": "Signed in, but the name, mobile number or consent is missing: send PATCH /api/customer/v1/me first.",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorEnvelope",
                   "example": {
                     "error": {
-                      "code": "name_required",
-                      "message": "Enter your name first."
+                      "code": "details_required",
+                      "message": "Finish your details first."
                     }
                   }
                 }
@@ -11651,22 +11832,32 @@
                             "needs_details",
                             "signed_in"
                           ],
-                          "description": "needs_details until the customer gives a name."
+                          "description": "signed_in once a name, a mobile number and consent are all saved. Until then needs_details, with whatever is known."
                         },
                         "customer": {
                           "type": "object",
                           "required": [
+                            "email",
                             "mobile",
                             "name"
                           ],
                           "properties": {
-                            "mobile": {
+                            "email": {
                               "type": "string",
-                              "description": "Ten digits, without +91."
+                              "format": "email",
+                              "description": "Verified, in small letters. It is who the customer is."
+                            },
+                            "mobile": {
+                              "type": [
+                                "string",
+                                "null"
+                              ],
+                              "description": "Ten digits, without +91. Null until given. Nobody has checked it, and other customers may have given the same one.",
+                              "example": "9829012345"
                             },
                             "name": {
                               "type": "string",
-                              "description": "Empty until given."
+                              "description": "Empty until given. Google's name is filled in for a new customer."
                             }
                           }
                         }
@@ -11704,9 +11895,9 @@
             "customerBearer": []
           }
         ],
-        "operationId": "customerSaveName",
-        "summary": "Give or change the name",
-        "description": "The first name finishes registration and needs `consentVersion` (422 without it). Changing the name later doesn't. When sent, the version is stored with the time.",
+        "operationId": "customerSaveDetails",
+        "summary": "Give or change the name and mobile number",
+        "description": "Finishing registration needs `consentVersion` (422 without it). Changing the details later doesn't. When sent, the version is stored with the time.",
         "requestBody": {
           "required": true,
           "content": {
@@ -11714,13 +11905,19 @@
               "schema": {
                 "type": "object",
                 "required": [
-                  "name"
+                  "name",
+                  "mobile"
                 ],
                 "properties": {
                   "name": {
                     "type": "string",
                     "minLength": 2,
                     "maxLength": 60
+                  },
+                  "mobile": {
+                    "type": "string",
+                    "description": "An Indian mobile number, with or without +91 or spaces.",
+                    "example": "98290 12345"
                   },
                   "consentVersion": {
                     "type": [
@@ -11729,7 +11926,7 @@
                     ],
                     "pattern": "^[A-Za-z0-9_.-]{1,40}$",
                     "description": "Which wording of the terms the customer agreed to.",
-                    "example": "2026-12-31"
+                    "example": "draft-2026-12-31-2"
                   }
                 }
               }
@@ -11760,22 +11957,32 @@
                             "needs_details",
                             "signed_in"
                           ],
-                          "description": "needs_details until the customer gives a name."
+                          "description": "signed_in once a name, a mobile number and consent are all saved. Until then needs_details, with whatever is known."
                         },
                         "customer": {
                           "type": "object",
                           "required": [
+                            "email",
                             "mobile",
                             "name"
                           ],
                           "properties": {
-                            "mobile": {
+                            "email": {
                               "type": "string",
-                              "description": "Ten digits, without +91."
+                              "format": "email",
+                              "description": "Verified, in small letters. It is who the customer is."
+                            },
+                            "mobile": {
+                              "type": [
+                                "string",
+                                "null"
+                              ],
+                              "description": "Ten digits, without +91. Null until given. Nobody has checked it, and other customers may have given the same one.",
+                              "example": "9829012345"
                             },
                             "name": {
                               "type": "string",
-                              "description": "Empty until given."
+                              "description": "Empty until given. Google's name is filled in for a new customer."
                             }
                           }
                         }
@@ -11939,15 +12146,15 @@
             "$ref": "#/components/responses/Unauthenticated"
           },
           "403": {
-            "description": "Signed in, but no name given yet: send PATCH /api/customer/v1/me first.",
+            "description": "Signed in, but the name, mobile number or consent is missing: send PATCH /api/customer/v1/me first.",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorEnvelope",
                   "example": {
                     "error": {
-                      "code": "name_required",
-                      "message": "Enter your name first."
+                      "code": "details_required",
+                      "message": "Finish your details first."
                     }
                   }
                 }
@@ -12083,15 +12290,15 @@
             "$ref": "#/components/responses/Unauthenticated"
           },
           "403": {
-            "description": "Signed in, but no name given yet: send PATCH /api/customer/v1/me first.",
+            "description": "Signed in, but the name, mobile number or consent is missing: send PATCH /api/customer/v1/me first.",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorEnvelope",
                   "example": {
                     "error": {
-                      "code": "name_required",
-                      "message": "Enter your name first."
+                      "code": "details_required",
+                      "message": "Finish your details first."
                     }
                   }
                 }
@@ -12168,15 +12375,15 @@
             "$ref": "#/components/responses/Unauthenticated"
           },
           "403": {
-            "description": "Signed in, but no name given yet: send PATCH /api/customer/v1/me first.",
+            "description": "Signed in, but the name, mobile number or consent is missing: send PATCH /api/customer/v1/me first.",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorEnvelope",
                   "example": {
                     "error": {
-                      "code": "name_required",
-                      "message": "Enter your name first."
+                      "code": "details_required",
+                      "message": "Finish your details first."
                     }
                   }
                 }
@@ -12289,15 +12496,15 @@
             "$ref": "#/components/responses/Unauthenticated"
           },
           "403": {
-            "description": "Signed in, but no name given yet: send PATCH /api/customer/v1/me first.",
+            "description": "Signed in, but the name, mobile number or consent is missing: send PATCH /api/customer/v1/me first.",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorEnvelope",
                   "example": {
                     "error": {
-                      "code": "name_required",
-                      "message": "Enter your name first."
+                      "code": "details_required",
+                      "message": "Finish your details first."
                     }
                   }
                 }
@@ -23445,8 +23652,10 @@
                   "fingerprint_refused",
                   "recent_sign_in_required",
                   "mfa_locked",
-                  "name_required",
-                  "sms_unavailable",
+                  "details_required",
+                  "email_unavailable",
+                  "google_unavailable",
+                  "invalid_google_token",
                   "idempotency_key_reused",
                   "request_in_progress"
                 ]

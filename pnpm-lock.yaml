@@ -106,6 +106,9 @@ importers:
       eslint-config-next:
         specifier: 16.4.6
         version: 16.4.6(@typescript-eslint/parser@8.74.0(eslint@9.39.5(jiti@2.7.0))(typescript@5.9.3))(eslint@9.39.5(jiti@2.7.0))(typescript@5.9.3)
+      jose:
+        specifier: 6.2.19
+        version: 6.2.19
       typescript:
         specifier: ^5
         version: 5.9.3
@@ -158,6 +161,9 @@ importers:
       fflate:
         specifier: 0.8.4
         version: 0.8.4
+      jose:
+        specifier: 6.2.19
+        version: 6.2.19
       server-only:
         specifier: ^0.0.1
         version: 0.0.1
