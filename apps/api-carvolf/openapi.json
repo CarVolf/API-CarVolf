@@ -101,6 +101,9 @@
     },
     {
       "name": "Service · Notifications"
+    },
+    {
+      "name": "Service · Web files"
     }
   ],
   "paths": {
@@ -8303,6 +8306,1406 @@
             }
           }
         }
+      }
+    },
+    "/api/files/admin/approvals/{id}/file": {
+      "get": {
+        "tags": [
+          "Service · Web files"
+        ],
+        "security": [
+          {
+            "garageSession": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The PDF or image, inline.",
+            "content": {
+              "application/octet-stream": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "307": {
+            "description": "No session cookie (to the web app's /login), or a garage file asked for through the console outside support mode (to /admin)."
+          },
+          "404": {
+            "description": "No such file, or no right to it.",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Approval file",
+        "description": "Console: the supporting file on an approval decision, shown in the browser. Needs the Approvals area; anyone else gets 404.",
+        "operationId": "webApprovalFile",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "The change request.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      }
+    },
+    "/api/files/admin/emails/attachments": {
+      "post": {
+        "tags": [
+          "Service · Web files"
+        ],
+        "summary": "Attach a file to an owner email",
+        "description": "Console, Super Admin only. With file storage set up, answers Vercel Blob's client-upload request with a one-time permission (10 MB, no images) and the browser uploads straight to storage. Without it, outside production, takes the file as form data.",
+        "operationId": "webEmailAttachment",
+        "security": [
+          {
+            "garageSession": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "file": {
+                    "type": "string",
+                    "format": "binary"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The upload permission, or `{ url }` for a file kept locally.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "307": {
+            "description": "No session cookie (to the web app's /login), or a garage file asked for through the console outside support mode (to /admin)."
+          },
+          "400": {
+            "description": "`{ error }`: the file can't be attached.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`{ error }`: not a Super Admin.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`{ error }`: file storage isn't set up.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/files/admin/garages/export": {
+      "get": {
+        "tags": [
+          "Service · Web files"
+        ],
+        "security": [
+          {
+            "garageSession": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The CSV file, dated in its name (Content-Disposition: attachment). At most 5,000 rows.",
+            "content": {
+              "text/csv": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "307": {
+            "description": "No session cookie (to the web app's /login), or a garage file asked for through the console outside support mode (to /admin)."
+          },
+          "403": {
+            "description": "The person doesn't have the right.",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many exports by this person; Retry-After says how long to wait.",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Garages CSV",
+        "description": "Console: garages with the list's filters. Needs the Garages area. Logged as an export.",
+        "operationId": "webExportGarages",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "description": "Search text.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "description": "Garage status.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "plan",
+            "in": "query",
+            "description": "Plan.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "city",
+            "in": "query",
+            "description": "City.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/files/admin/master/export/{kind}": {
+      "get": {
+        "tags": [
+          "Service · Web files"
+        ],
+        "security": [
+          {
+            "garageSession": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The CSV file, dated in its name (Content-Disposition: attachment). At most 5,000 rows.",
+            "content": {
+              "text/csv": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "307": {
+            "description": "No session cookie (to the web app's /login), or a garage file asked for through the console outside support mode (to /admin)."
+          },
+          "403": {
+            "description": "The person doesn't have the right.",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such list.",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many exports by this person; Retry-After says how long to wait.",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Master list CSV",
+        "description": "Console: a whole master list in its import columns, to edit and import back. Needs the list's area. Logged as an export.",
+        "operationId": "webExportMasterList",
+        "parameters": [
+          {
+            "name": "kind",
+            "in": "path",
+            "required": true,
+            "description": "The master list.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/files/admin/master/inventory/template": {
+      "get": {
+        "tags": [
+          "Service · Web files"
+        ],
+        "security": [
+          {
+            "garageSession": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The workbook.",
+            "content": {
+              "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "307": {
+            "description": "No session cookie (to the web app's /login), or a garage file asked for through the console outside support mode (to /admin)."
+          },
+          "403": {
+            "description": "The person doesn't have the right.",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many exports by this person; Retry-After says how long to wait.",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Inventory Master template",
+        "description": "Console: the bulk-update workbook with every current item. Super Admin with the Parts Master area. Logged as an export.",
+        "operationId": "webInventoryTemplate"
+      }
+    },
+    "/api/files/attendance/leave/export": {
+      "get": {
+        "tags": [
+          "Service · Web files"
+        ],
+        "security": [
+          {
+            "garageSession": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The CSV file, dated in its name (Content-Disposition: attachment). At most 5,000 rows.",
+            "content": {
+              "text/csv": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "307": {
+            "description": "No session cookie (to the web app's /login), or a garage file asked for through the console outside support mode (to /admin)."
+          },
+          "403": {
+            "description": "The person doesn't have the right.",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many exports by this person; Retry-After says how long to wait.",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Leave requests CSV",
+        "description": "Leave requests as CSV, with the list's own filters from its page address. Needs attendance:export. Logged as an export.",
+        "operationId": "webExportLeaveRequests",
+        "parameters": [
+          {
+            "name": "tab",
+            "in": "query",
+            "description": "Status tab on screen; pending when missing.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/files/attendance/register/export": {
+      "get": {
+        "tags": [
+          "Service · Web files"
+        ],
+        "security": [
+          {
+            "garageSession": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The CSV file, dated in its name (Content-Disposition: attachment). At most 5,000 rows.",
+            "content": {
+              "text/csv": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "307": {
+            "description": "No session cookie (to the web app's /login), or a garage file asked for through the console outside support mode (to /admin)."
+          },
+          "403": {
+            "description": "The person doesn't have the right.",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many exports by this person; Retry-After says how long to wait.",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Attendance register CSV",
+        "description": "Attendance register as CSV, with the list's own filters from its page address. Needs attendance:export. Logged as an export.",
+        "operationId": "webExportAttendanceRegister",
+        "parameters": [
+          {
+            "name": "month",
+            "in": "query",
+            "description": "Month as YYYY-MM.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/files/completed/export": {
+      "get": {
+        "tags": [
+          "Service · Web files"
+        ],
+        "security": [
+          {
+            "garageSession": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The CSV file, dated in its name (Content-Disposition: attachment). At most 5,000 rows.",
+            "content": {
+              "text/csv": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "307": {
+            "description": "No session cookie (to the web app's /login), or a garage file asked for through the console outside support mode (to /admin)."
+          },
+          "403": {
+            "description": "The person doesn't have the right.",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many exports by this person; Retry-After says how long to wait.",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Completed jobs CSV",
+        "description": "Completed jobs as CSV, with the list's own filters from its page address. Needs completed:export. Logged as an export.",
+        "operationId": "webExportCompletedJobs"
+      }
+    },
+    "/api/files/customers/export": {
+      "get": {
+        "tags": [
+          "Service · Web files"
+        ],
+        "security": [
+          {
+            "garageSession": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The CSV file, dated in its name (Content-Disposition: attachment). At most 5,000 rows.",
+            "content": {
+              "text/csv": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "307": {
+            "description": "No session cookie (to the web app's /login), or a garage file asked for through the console outside support mode (to /admin)."
+          },
+          "403": {
+            "description": "The person doesn't have the right.",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many exports by this person; Retry-After says how long to wait.",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Customers CSV",
+        "description": "Customers as CSV, with the list's own filters from its page address. Needs customers:export. Logged as an export.",
+        "operationId": "webExportCustomers",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "description": "Search text.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "type",
+            "in": "query",
+            "description": "Customer type.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "description": "Sort key; a leading \"-\" sorts descending.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/files/delivery/export": {
+      "get": {
+        "tags": [
+          "Service · Web files"
+        ],
+        "security": [
+          {
+            "garageSession": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The CSV file, dated in its name (Content-Disposition: attachment). At most 5,000 rows.",
+            "content": {
+              "text/csv": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "307": {
+            "description": "No session cookie (to the web app's /login), or a garage file asked for through the console outside support mode (to /admin)."
+          },
+          "403": {
+            "description": "The person doesn't have the right.",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many exports by this person; Retry-After says how long to wait.",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Deliveries CSV",
+        "description": "Deliveries as CSV, with the list's own filters from its page address. Needs delivery:export. Logged as an export.",
+        "operationId": "webExportDeliveries"
+      }
+    },
+    "/api/files/estimates/export": {
+      "get": {
+        "tags": [
+          "Service · Web files"
+        ],
+        "security": [
+          {
+            "garageSession": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The CSV file, dated in its name (Content-Disposition: attachment). At most 5,000 rows.",
+            "content": {
+              "text/csv": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "307": {
+            "description": "No session cookie (to the web app's /login), or a garage file asked for through the console outside support mode (to /admin)."
+          },
+          "403": {
+            "description": "The person doesn't have the right.",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many exports by this person; Retry-After says how long to wait.",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Estimates CSV",
+        "description": "Estimates as CSV, with the list's own filters from its page address. Needs estimates:export. Logged as an export.",
+        "operationId": "webExportEstimates",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "description": "Search text.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "description": "The list's view; every status when missing.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "description": "Sort key; a leading \"-\" sorts descending.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/files/inventory/parts/export": {
+      "get": {
+        "tags": [
+          "Service · Web files"
+        ],
+        "security": [
+          {
+            "garageSession": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The CSV file, dated in its name (Content-Disposition: attachment). At most 5,000 rows.",
+            "content": {
+              "text/csv": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "307": {
+            "description": "No session cookie (to the web app's /login), or a garage file asked for through the console outside support mode (to /admin)."
+          },
+          "403": {
+            "description": "The person doesn't have the right.",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many exports by this person; Retry-After says how long to wait.",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Parts CSV",
+        "description": "Parts as CSV, with the list's own filters from its page address. Needs inventory:export. Logged as an export.",
+        "operationId": "webExportParts"
+      }
+    },
+    "/api/files/inventory/purchase-orders/export": {
+      "get": {
+        "tags": [
+          "Service · Web files"
+        ],
+        "security": [
+          {
+            "garageSession": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The CSV file, dated in its name (Content-Disposition: attachment). At most 5,000 rows.",
+            "content": {
+              "text/csv": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "307": {
+            "description": "No session cookie (to the web app's /login), or a garage file asked for through the console outside support mode (to /admin)."
+          },
+          "403": {
+            "description": "The person doesn't have the right.",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many exports by this person; Retry-After says how long to wait.",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Purchase orders CSV",
+        "description": "Purchase orders as CSV, with the list's own filters from its page address. Needs inventory:export. Logged as an export.",
+        "operationId": "webExportPurchaseOrders"
+      }
+    },
+    "/api/files/inventory/suppliers/export": {
+      "get": {
+        "tags": [
+          "Service · Web files"
+        ],
+        "security": [
+          {
+            "garageSession": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The CSV file, dated in its name (Content-Disposition: attachment). At most 5,000 rows.",
+            "content": {
+              "text/csv": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "307": {
+            "description": "No session cookie (to the web app's /login), or a garage file asked for through the console outside support mode (to /admin)."
+          },
+          "403": {
+            "description": "The person doesn't have the right.",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many exports by this person; Retry-After says how long to wait.",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Suppliers CSV",
+        "description": "Suppliers as CSV, with the list's own filters from its page address. Needs inventory:export. Logged as an export.",
+        "operationId": "webExportSuppliers"
+      }
+    },
+    "/api/files/invoices/export": {
+      "get": {
+        "tags": [
+          "Service · Web files"
+        ],
+        "security": [
+          {
+            "garageSession": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The CSV file, dated in its name (Content-Disposition: attachment). At most 5,000 rows.",
+            "content": {
+              "text/csv": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "307": {
+            "description": "No session cookie (to the web app's /login), or a garage file asked for through the console outside support mode (to /admin)."
+          },
+          "403": {
+            "description": "The person doesn't have the right.",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many exports by this person; Retry-After says how long to wait.",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Invoices CSV",
+        "description": "Invoices as CSV, with the list's own filters from its page address. Needs invoices:export. Logged as an export.",
+        "operationId": "webExportInvoices"
+      }
+    },
+    "/api/files/job-sheets/export": {
+      "get": {
+        "tags": [
+          "Service · Web files"
+        ],
+        "security": [
+          {
+            "garageSession": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The CSV file, dated in its name (Content-Disposition: attachment). At most 5,000 rows.",
+            "content": {
+              "text/csv": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "307": {
+            "description": "No session cookie (to the web app's /login), or a garage file asked for through the console outside support mode (to /admin)."
+          },
+          "403": {
+            "description": "The person doesn't have the right.",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many exports by this person; Retry-After says how long to wait.",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Job cards CSV",
+        "description": "Job cards as CSV, with the list's own filters from its page address. Needs job_sheets:export. Logged as an export.",
+        "operationId": "webExportJobCards"
+      }
+    },
+    "/api/files/overview/export": {
+      "get": {
+        "tags": [
+          "Service · Web files"
+        ],
+        "security": [
+          {
+            "garageSession": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The CSV file, dated in its name (Content-Disposition: attachment). At most 5,000 rows.",
+            "content": {
+              "text/csv": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "307": {
+            "description": "No session cookie (to the web app's /login), or a garage file asked for through the console outside support mode (to /admin)."
+          },
+          "403": {
+            "description": "The person doesn't have the right.",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many exports by this person; Retry-After says how long to wait.",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Dashboard overview CSV",
+        "description": "Dashboard overview as CSV, with the list's own filters from its page address. Needs dashboard:export. Logged as an export.",
+        "operationId": "webExportOverview",
+        "parameters": [
+          {
+            "name": "period",
+            "in": "query",
+            "description": "Overview period.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "branch",
+            "in": "query",
+            "description": "Branch id, or all.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "line",
+            "in": "query",
+            "description": "Product line, where the branch has more than one.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/files/payments/export": {
+      "get": {
+        "tags": [
+          "Service · Web files"
+        ],
+        "security": [
+          {
+            "garageSession": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The CSV file, dated in its name (Content-Disposition: attachment). At most 5,000 rows.",
+            "content": {
+              "text/csv": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "307": {
+            "description": "No session cookie (to the web app's /login), or a garage file asked for through the console outside support mode (to /admin)."
+          },
+          "403": {
+            "description": "The person doesn't have the right.",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many exports by this person; Retry-After says how long to wait.",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Payments CSV",
+        "description": "Payments as CSV, with the list's own filters from its page address. Needs payments:export. Logged as an export.",
+        "operationId": "webExportPayments"
+      }
+    },
+    "/api/files/qc/history/export": {
+      "get": {
+        "tags": [
+          "Service · Web files"
+        ],
+        "security": [
+          {
+            "garageSession": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The CSV file, dated in its name (Content-Disposition: attachment). At most 5,000 rows.",
+            "content": {
+              "text/csv": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "307": {
+            "description": "No session cookie (to the web app's /login), or a garage file asked for through the console outside support mode (to /admin)."
+          },
+          "403": {
+            "description": "The person doesn't have the right.",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many exports by this person; Retry-After says how long to wait.",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "summary": "QC history CSV",
+        "description": "QC history as CSV, with the list's own filters from its page address. Needs qc:export. Logged as an export.",
+        "operationId": "webExportQcHistory"
+      }
+    },
+    "/api/files/reports/{report}/export": {
+      "get": {
+        "tags": [
+          "Service · Web files"
+        ],
+        "security": [
+          {
+            "garageSession": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The CSV file, dated in its name (Content-Disposition: attachment). At most 5,000 rows.",
+            "content": {
+              "text/csv": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "307": {
+            "description": "No session cookie (to the web app's /login), or a garage file asked for through the console outside support mode (to /admin)."
+          },
+          "403": {
+            "description": "The person doesn't have the right.",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such report or GSTR-1 table.",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many exports by this person; Retry-After says how long to wait.",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Report CSV",
+        "description": "One report as CSV. Needs reports:export and view on the report's source module. Logged as an export.",
+        "operationId": "webExportReport",
+        "parameters": [
+          {
+            "name": "report",
+            "in": "path",
+            "required": true,
+            "description": "sales, collections, gst, stock or turnaround.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "period",
+            "in": "query",
+            "description": "Report period.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "branch",
+            "in": "query",
+            "description": "Branch id, or all.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "section",
+            "in": "query",
+            "description": "GST only: one GSTR-1 table (b2b, b2cl, b2cs, exemp, hsnb2b, hsnb2c, docs).",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/files/rwr/export": {
+      "get": {
+        "tags": [
+          "Service · Web files"
+        ],
+        "security": [
+          {
+            "garageSession": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The CSV file, dated in its name (Content-Disposition: attachment). At most 5,000 rows.",
+            "content": {
+              "text/csv": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "307": {
+            "description": "No session cookie (to the web app's /login), or a garage file asked for through the console outside support mode (to /admin)."
+          },
+          "403": {
+            "description": "The person doesn't have the right.",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many exports by this person; Retry-After says how long to wait.",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Returned without repair CSV",
+        "description": "Returned without repair as CSV, with the list's own filters from its page address. Needs rwr:export. Logged as an export.",
+        "operationId": "webExportRwr"
+      }
+    },
+    "/api/files/staff/export": {
+      "get": {
+        "tags": [
+          "Service · Web files"
+        ],
+        "security": [
+          {
+            "garageSession": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The CSV file, dated in its name (Content-Disposition: attachment). At most 5,000 rows.",
+            "content": {
+              "text/csv": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "307": {
+            "description": "No session cookie (to the web app's /login), or a garage file asked for through the console outside support mode (to /admin)."
+          },
+          "403": {
+            "description": "The person doesn't have the right.",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many exports by this person; Retry-After says how long to wait.",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Staff CSV",
+        "description": "Staff as CSV, with the list's own filters from its page address. Needs staff:export. Logged as an export.",
+        "operationId": "webExportStaff"
+      }
+    },
+    "/api/files/vehicles/export": {
+      "get": {
+        "tags": [
+          "Service · Web files"
+        ],
+        "security": [
+          {
+            "garageSession": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The CSV file, dated in its name (Content-Disposition: attachment). At most 5,000 rows.",
+            "content": {
+              "text/csv": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "307": {
+            "description": "No session cookie (to the web app's /login), or a garage file asked for through the console outside support mode (to /admin)."
+          },
+          "403": {
+            "description": "The person doesn't have the right.",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many exports by this person; Retry-After says how long to wait.",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Vehicles CSV",
+        "description": "Vehicles as CSV, with the list's own filters from its page address. Needs vehicles:export. Logged as an export.",
+        "operationId": "webExportVehicles"
       }
     },
     "/api/health": {

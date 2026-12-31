@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { NextRequest } from "next/server";
-import { proxy, sessionChecked, webOrigin } from "@/proxy";
+import { pagePath, proxy, sessionChecked, webOrigin } from "@/proxy";
 
 const WEB = "https://garage.example.test";
 const CONSOLE_WEB = "https://console.example.test";
@@ -89,5 +89,37 @@ describe("api proxy on CarVolf-API (APP_SURFACE=api, both surfaces)", () => {
   it("does not let a garage cookie pass the console's check", () => {
     const res = call("/console/api/notifications", { surface: "api", cookie: "__Secure-cvbms-garage.session_token=abc; cv_support=1" });
     expect(res.headers.get("location")).toBe(`${CONSOLE_WEB}/login`);
+  });
+});
+
+describe("api proxy: the web apps' files (/api/files/<page path>)", () => {
+  const GARAGE = "__Secure-cvbms-garage.session_token=abc";
+  const CONSOLE = "__Secure-cvbms-console.session_token=abc";
+
+  it("follows the page's own rules", () => {
+    expect(pagePath("/api/files/admin/garages/export")).toBe("/admin/garages/export");
+    expect(pagePath("/api/files/customers/export")).toBe("/customers/export");
+    expect(pagePath("/api/backup/x/download")).toBe("/api/backup/x/download");
+    expect(sessionChecked("/api/files/customers/export")).toBe(true);
+  });
+
+  it("serves garage files to the garage app and console files to the console", () => {
+    expect(call("/garage/api/files/customers/export?q=a", { surface: "api", cookie: GARAGE }).headers.get("x-middleware-rewrite")).toBe("https://api.example.test/api/files/customers/export?q=a");
+    expect(call("/console/api/files/admin/garages/export", { surface: "api", cookie: CONSOLE }).headers.get("x-middleware-rewrite")).toBe("https://api.example.test/api/files/admin/garages/export");
+  });
+
+  it("hides console files from the garage app, with its cookie or the console's", () => {
+    for (const cookie of [GARAGE, CONSOLE, undefined]) expect(call("/garage/api/files/admin/garages/export", { surface: "api", cookie }).status).toBe(404);
+    expect(call("/api/files/admin/garages/export", { surface: "api", cookie: CONSOLE }).status).toBe(404);
+  });
+
+  it("serves garage files on the console in support mode only", () => {
+    expect(call("/console/api/files/customers/export", { surface: "api", cookie: CONSOLE }).headers.get("location")).toBe(`${CONSOLE_WEB}/admin`);
+    expect(call("/console/api/files/customers/export", { surface: "api", cookie: `${CONSOLE}; cv_support=1` }).headers.get("x-middleware-rewrite")).toBe("https://api.example.test/api/files/customers/export");
+  });
+
+  it("sends a visitor with no session to that app's sign-in page", () => {
+    expect(call("/garage/api/files/customers/export", { surface: "api" }).headers.get("location")).toBe(`${WEB}/login`);
+    expect(call("/console/api/files/admin/garages/export", { surface: "api" }).headers.get("location")).toBe(`${CONSOLE_WEB}/login`);
   });
 });
