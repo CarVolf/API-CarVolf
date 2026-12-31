@@ -93,7 +93,7 @@ The details describe the main branch. `branches` lists them all, and a request m
 
 **Services** come from the garage's own list when it uses one (`job_services`), without those it switched off or hid from customers. `services` holds everything offered at any listed branch, and each branch's `serviceIds` says which it does. A request is checked against the chosen branch: a service it doesn't do is refused, and a branch with no services needs a description of the problem.
 
-**Prices** are sent only while the garage has Service Prices (`showPrices`) on in its preferences; it is off by default. Otherwise `pricePaise` is `null`. Garages enter prices before GST, so `priceIncludesTax` is sent beside each: when it is false, tell the customer that GST is extra. A price of 0 is what the garage typed.
+**Prices** are sent only while the garage has Service Prices (`showPrices`) on in its preferences; it is off by default. Otherwise `pricePaise` is `null`. Garages enter prices before GST, so `priceIncludesTax` is sent beside each: when it is false, tell the customer that GST is extra. Some services cost more on bigger cars: `pricePaise` is then the lowest and `priceFrom` is true, so show "From ₹3,499". A price of 0 is what the garage typed.
 
 ## 5. Requests
 
@@ -107,6 +107,7 @@ The details describe the main branch. `branches` lists them all, and a request m
 
 - A customer reaches an appointment only through their own registration (`customer_link.customer_account_id`). A mobile number or email the garage already has shows them nothing, and neither do visits the garage booked by phone, even after staff link them.
 - Never returned: `notes`, staff names, the garage's customer or vehicle record, why it declined a registration, or why it cancelled. A decline reason for an appointment is returned; the garage's screen says so.
+- A customer's email is never sent to a garage, in an answer, a notification or the activity log: the consent wording doesn't cover it. Staff learn only that it matches a customer they already have.
 - Email addresses, numbers, names, codes and tokens stay out of URLs and logs. Unexpected errors are cleaned before they are logged or sent to Sentry, because a failed query's message lists its values.
 - Deleting the account cancels requested and confirmed appointments, then removes the sign-in, sessions, vehicles, registrations and stored answers. The garage keeps its jobs, invoices and appointments. An appointment holds the name and number given with it.
 - Restoring a garage backup keeps registrations as they are today and links nobody to another record (tested). An appointment whose customer deleted the account since comes back as it was in the backup, open again and tied to no account; staff have to close it.
@@ -130,7 +131,7 @@ The details describe the main branch. `branches` lists them all, and a request m
 - The garage isn't told when a customer cancels.
 - Old appointments keep the name and number after the account is deleted.
 
-**The website has to change** (BMS-CarVolf `apps/customer`, still built for mobile sign-in):
+**What changed from mobile sign-in** (for BMS-CarVolf's `apps/customer`, which is moving to it):
 
 - `POST /auth/code` and `POST /auth/verify` take `email`, not `mobile`. A body with only `mobile` answers 422.
 - `customer` has `email`, and `mobile` can be `null`.
@@ -142,7 +143,7 @@ The details describe the main branch. `branches` lists them all, and a request m
 
 ## 8. Turning it on
 
-1. BMS-CarVolf merges its schema and its garage deploy migrates production, then its `packages/database` is copied here ([customer-sign-in-schema-handoff.md](customer-sign-in-schema-handoff.md)). **Deploying this repository before that breaks more than this API:** garage backups now read the `appointment` table and would all fail.
+1. BMS-CarVolf merges `Sufiyan/customer-self-service-app-ddead4` and its garage deploy applies `0061_loose_wiccan` to production. `packages/database` here is a copy of that branch at `b396e35a`; if the migration is regenerated before it merges, copy it again. **Deploying this repository before that breaks more than this API:** garage backups now read the `appointment` table and would all fail.
 2. A person sets `RESEND_API_KEY` and `EMAIL_FROM` on `api-carvolf`, with the sender's domain verified in Resend.
 3. A person creates the Google OAuth clients: a "Web application" one, and an "Android" one for each key that signs the app. The Web client's ID goes in `CUSTOMER_GOOGLE_CLIENT_ID`, and the Android app and website use the same ID.
 4. A person sets `CUSTOMER_AUTH_SECRET` (new, not a copy) and `CUSTOMER_API_ENABLED=true` on `api-carvolf`. If the secret is missing, short or repeats a staff one, only the customer routes fail.

@@ -157,9 +157,6 @@ describe.skipIf(!url)("customer API (integration)", () => {
 
   beforeAll(async () => {
     Object.assign(process.env, VARS);
-    // BMS-CarVolf's schema no longer has this (docs/architecture/customer-sign-in-schema-handoff.md). Remove
-    // the line once its migrations are copied here; until then it changes only the test database.
-    await db.execute(sql`alter table customer_account drop constraint if exists "customer_account_phoneNumber_unique"`);
     const [state] = await db.insert(schema.state).values({ name: `Test State ${stamp}`, code: `T${stamp}`, gstCode: `T${stamp}` }).returning();
     const [city] = await db.insert(schema.city).values({ stateId: state!.id, name: `Jaipur${stamp}` }).returning();
     ids.cityId = city!.id;
@@ -252,7 +249,9 @@ describe.skipIf(!url)("customer API (integration)", () => {
     /** Served without a person: sign-in steps, health, and the crons' own secret. */
     const open = /^\/api\/(health|auth\/|v1\/auth\/sign-in$|console\/v1\/auth\/(sign-in|two-factor|fingerprint\/(challenge|sign-in)))/;
     const staffRoutes = table.filter((r) => !r.pattern.startsWith("/api/customer/") && !open.test(r.pattern));
-    const fill = (pattern: string) => pattern.replace(/\[\w+\]/g, DUMMY);
+    /** Real names where a path takes one: an unknown name is a 404 before anyone's sign-in is looked at. */
+    const NAMES: Record<string, string> = { "[report]": "sales", "[kind]": "inventory" };
+    const fill = (pattern: string) => pattern.replace(/\[\w+\]/g, (name) => NAMES[name] ?? DUMMY);
 
     it("a customer token opens no staff route", async () => {
       const p = await person();
@@ -262,7 +261,9 @@ describe.skipIf(!url)("customer API (integration)", () => {
         const mod = await load(file);
         for (const method of METHODS.filter((m) => mod[m])) {
           const body = method === "GET" ? undefined : {};
-          const r = await call(method, fill(pattern), { token: p.token, body, headers: { cookie: `cvbms-garage.session_token=${p.token}; __Secure-cvbms-garage.session_token=${p.token}` } });
+          // The console's files answer 404 on the garage's side, whoever asks. Its own side checks the person.
+          const side = pattern.startsWith("/api/files/admin/") ? "/console" : "";
+          const r = await call(method, `${side}${fill(pattern)}`, { token: p.token, body, headers: { cookie: `cvbms-garage.session_token=${p.token}; __Secure-cvbms-garage.session_token=${p.token}` } });
           // 303: the Google Drive callback, a page load, sends anyone without the right back with a refusal.
           if (r.status === 303) expect(r.headers.get("location"), pattern).toMatch(/[?&]drive=(not_set_up|expired|forbidden)$/);
           else expect([401, 403, 307], `${method} ${pattern} answered ${r.status}`).toContain(r.status);
@@ -1048,6 +1049,20 @@ describe.skipIf(!url)("customer API (integration)", () => {
         }
         await set({ showPrices: true });
         for (const g of (await everywhere()).garages) expect([g.showPrices, g.services[0].pricePaise, g.services[0].priceIncludesTax]).toEqual([true, 349900, false]);
+        // Dearer or cheaper on some sizes: the lowest, marked as "from". Hidden again, it says nothing.
+        const sizes = (sizePrices: Record<string, number> | null) => db.update(schema.garageService).set({ sizePrices }).where(eq(schema.garageService.id, ids.service));
+        const shown = async () => (await everywhere()).garages.map((g) => [g.services[0].pricePaise, g.services[0].priceFrom]);
+        try {
+          for (const [sizePrices, expected] of [[null, [349900, false]], [{ suv: 449900 }, [349900, true]], [{ hatchback: 299900 }, [299900, true]], [{ suv: 349900 }, [349900, false]]] as const) {
+            await sizes(sizePrices);
+            expect(await shown(), JSON.stringify(sizePrices)).toEqual(Array(3).fill(expected));
+          }
+          await sizes({ suv: 449900 });
+          await set({ showPrices: false });
+          expect(await shown()).toEqual(Array(3).fill([null, false]));
+        } finally {
+          await sizes(null);
+        }
       } finally {
         await db.update(schema.garage).set({ profile: before!.profile }).where(eq(schema.garage.id, garages.open!));
       }
@@ -1076,7 +1091,7 @@ describe.skipIf(!url)("customer API (integration)", () => {
       const p = await person();
       const g = (await call("GET", `${BASE}/garages/${garages.open}`, { token: p.token })).json.data;
       expect(g).toMatchObject({ area: `Malviya${stamp}`, city: `Jaipur${stamp}`, pincode: "302017", address: "Plot 14, Tonk Road", categories: ["Periodic", "AC"], showPrices: false, branchId: ids.main });
-      expect(g.services).toEqual([{ id: ids.service, name: "Periodic Service", minutes: 180, pricePaise: null, priceIncludesTax: null }]);
+      expect(g.services).toEqual([{ id: ids.service, name: "Periodic Service", minutes: 180, pricePaise: null, priceFrom: false, priceIncludesTax: null }]);
       expect(g.branches.map((b: { id: string }) => b.id)).toEqual([ids.main, ids.second]);
       expect(g.holidays).toEqual([{ day: ahead(20).slice(0, 10), name: "Stocktaking" }]);
       expect(JSON.stringify(g)).not.toMatch(/SECRET|349900|Sunita/);

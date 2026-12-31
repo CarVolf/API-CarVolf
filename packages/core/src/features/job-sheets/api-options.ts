@@ -4,8 +4,9 @@ import type { GarageContext } from "../../server/auth/session";
 import { lineCatalogue } from "../estimates/queries";
 import { getInventorySettings } from "../settings/settings-store";
 import { CHARGE_KIND_LABELS, CHARGE_KINDS } from "../estimates/schemas";
-import { canFilter, fittingCatalogue, partFits, type CarFit } from "./fitment";
+import { canFilter, fittingCatalogue, isPlaced, partFits, type CarFit } from "./fitment";
 import { vehicleFit } from "../inventory/parts/fit-queries";
+import { carSizeOf } from "../services/car-size-queries";
 import { GST_RATES } from "./schemas";
 
 /*
@@ -22,16 +23,23 @@ import { GST_RATES } from "./schemas";
  */
 
 /** Where the vehicle sits in the Vehicle Master, for fitment; unplaced for a vehicle not in this garage. */
-export async function vehicleCar(garageId: string, vehicleId: string): Promise<CarFit> {
+export async function vehicleCar(garageId: string, vehicleId: string): Promise<CarFit | null> {
   return vehicleFit(garageId, vehicleId);
+}
+
+/** `vehicleInMaster`: whether the Vehicle Master knows the car's make, so the app can ask for it to be corrected; null with no vehicle. */
+export function vehicleInMaster(car: CarFit | null): boolean | null {
+  return car && isPlaced(car);
 }
 
 /**
  * `showAll` (?all=1): every part, for a part the data doesn't link to this car yet. Otherwise the
- * parts that fit the car and universal parts; every part when the car can't be placed.
+ * parts that fit the car and universal parts; universal parts only when the car can't be placed.
+ * `vehicleId`: services are priced for that vehicle's size; left out, at their own price.
  */
-export async function lineOptions(ctx: GarageContext, branchId: string, car: CarFit | null, showAll = false) {
-  const catalogue = await lineCatalogue(ctx.garage.id, branchId);
+export async function lineOptions(ctx: GarageContext, branchId: string, car: CarFit | null, showAll = false, vehicleId: string | null = null) {
+  const carSize = await carSizeOf(ctx.garage.id, vehicleId);
+  const catalogue = await lineCatalogue(ctx.garage.id, branchId, carSize.size);
   const fitting = fittingCatalogue(
     { parts: catalogue.parts.filter((p) => p.isActive), services: catalogue.services.filter((s) => s.isActive) },
     car,
@@ -40,6 +48,10 @@ export async function lineOptions(ctx: GarageContext, branchId: string, car: Car
   return {
     /** Off: the garage adds work as labour; service lines are refused. */
     servicesEnabled: hasFeature(ctx.access, "job_services"),
+    /** The size `services` are priced for; `suggested` while nobody has set it on the vehicle. */
+    carSize,
+    /** At least one service has a price by car size: ask for the size. */
+    pricedBySize: catalogue.pricedBySize,
     services: fitting.services.map((s) => ({
       id: s.id,
       name: s.name,
@@ -54,6 +66,7 @@ export async function lineOptions(ctx: GarageContext, branchId: string, car: Car
     parts: fitting.parts.map((p) => ({ id: p.id, partNumber: p.partNumber, name: p.name, brand: p.brand, unit: p.unit, unitPrice: p.sellingPrice, taxRate: p.taxRate, available: p.available, inStock: p.inStock, fits: p.fits, fitsVehicle: partFits(p, car) })),
     /** true: `parts` is cut to the vehicle's fitting parts; ask again with all=1 for every part. */
     filteredByVehicle: canFilter(car) && !showAll,
+    vehicleInMaster: vehicleInMaster(car),
     /** false: the garage doesn't count stock; `available` is "0", show inStock only. */
     trackQuantity: catalogue.parts[0]?.trackQuantity ?? (await getInventorySettings(ctx.garage.id)).trackQuantity,
     chargeKinds: CHARGE_KINDS.map((key) => ({ key, label: CHARGE_KIND_LABELS[key] })),

@@ -69,7 +69,7 @@ const garage = obj({
   holidays: arr(obj({ day: { type: "string", format: "date" }, name: str }), { description: "Coming days the garage is closed." }),
   categories: arr({ type: "string", enum: [...CATEGORIES] }),
   offers: { type: "string", description: "Services Offered from the garage's profile, in one line." },
-  services: arr(obj({ id: uuid, name: str, minutes: { type: "integer" }, pricePaise: { type: ["integer", "null"], description: "In paise. Null unless the garage shows its prices." }, priceIncludesTax: { type: ["boolean", "null"], description: "False: GST is added to the price. Null with a hidden price." } }), {
+  services: arr(obj({ id: uuid, name: str, minutes: { type: "integer" }, pricePaise: { type: ["integer", "null"], description: "In paise. The lowest, when it differs by car size. Null unless the garage shows its prices." }, priceFrom: { type: "boolean", description: "True: the price differs by car size, so show it as \"From\". False with a hidden price." }, priceIncludesTax: { type: ["boolean", "null"], description: "False: GST is added to the price. Null with a hidden price." } }), {
     description: "Everything the garage offers at any of its branches; `branches[].serviceIds` says where. Empty: the garage has no list, so the customer describes the problem.",
   }),
   showPrices: { type: "boolean", description: "Whether the garage chose to show its prices." },

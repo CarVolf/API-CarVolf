@@ -117,6 +117,9 @@
     },
     {
       "name": "Service · Notifications"
+    },
+    {
+      "name": "Service · Web files"
     }
   ],
   "paths": {
@@ -3487,7 +3490,8 @@
                             "type": "string",
                             "enum": [
                               "garage",
-                              "inventory"
+                              "inventory",
+                              "detailing"
                             ]
                           }
                         },
@@ -10163,6 +10167,7 @@
                               "name",
                               "minutes",
                               "pricePaise",
+                              "priceFrom",
                               "priceIncludesTax"
                             ],
                             "properties": {
@@ -10180,7 +10185,11 @@
                                   "integer",
                                   "null"
                                 ],
-                                "description": "In paise. Null unless the garage shows its prices."
+                                "description": "In paise. The lowest, when it differs by car size. Null unless the garage shows its prices."
+                              },
+                              "priceFrom": {
+                                "type": "boolean",
+                                "description": "True: the price differs by car size, so show it as \"From\". False with a hidden price."
                               },
                               "priceIncludesTax": {
                                 "type": [
@@ -10893,6 +10902,7 @@
                                   "name",
                                   "minutes",
                                   "pricePaise",
+                                  "priceFrom",
                                   "priceIncludesTax"
                                 ],
                                 "properties": {
@@ -10910,7 +10920,11 @@
                                       "integer",
                                       "null"
                                     ],
-                                    "description": "In paise. Null unless the garage shows its prices."
+                                    "description": "In paise. The lowest, when it differs by car size. Null unless the garage shows its prices."
+                                  },
+                                  "priceFrom": {
+                                    "type": "boolean",
+                                    "description": "True: the price differs by car size, so show it as \"From\". False with a hidden price."
                                   },
                                   "priceIncludesTax": {
                                     "type": [
@@ -11498,6 +11512,7 @@
                                 "name",
                                 "minutes",
                                 "pricePaise",
+                                "priceFrom",
                                 "priceIncludesTax"
                               ],
                               "properties": {
@@ -11515,7 +11530,11 @@
                                     "integer",
                                     "null"
                                   ],
-                                  "description": "In paise. Null unless the garage shows its prices."
+                                  "description": "In paise. The lowest, when it differs by car size. Null unless the garage shows its prices."
+                                },
+                                "priceFrom": {
+                                  "type": "boolean",
+                                  "description": "True: the price differs by car size, so show it as \"From\". False with a hidden price."
                                 },
                                 "priceIncludesTax": {
                                   "type": [
@@ -12521,6 +12540,1406 @@
             "$ref": "#/components/responses/Internal"
           }
         }
+      }
+    },
+    "/api/files/admin/approvals/{id}/file": {
+      "get": {
+        "tags": [
+          "Service · Web files"
+        ],
+        "security": [
+          {
+            "garageSession": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The PDF or image, inline.",
+            "content": {
+              "application/octet-stream": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "307": {
+            "description": "No session cookie (to the web app's /login), or a garage file asked for through the console outside support mode (to /admin)."
+          },
+          "404": {
+            "description": "No such file, or no right to it.",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Approval file",
+        "description": "Console: the supporting file on an approval decision, shown in the browser. Needs the Approvals area; anyone else gets 404.",
+        "operationId": "webApprovalFile",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "The change request.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      }
+    },
+    "/api/files/admin/emails/attachments": {
+      "post": {
+        "tags": [
+          "Service · Web files"
+        ],
+        "summary": "Attach a file to an owner email",
+        "description": "Console, Super Admin only. With file storage set up, answers Vercel Blob's client-upload request with a one-time permission (10 MB, no images) and the browser uploads straight to storage. Without it, outside production, takes the file as form data.",
+        "operationId": "webEmailAttachment",
+        "security": [
+          {
+            "garageSession": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "file": {
+                    "type": "string",
+                    "format": "binary"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The upload permission, or `{ url }` for a file kept locally.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "307": {
+            "description": "No session cookie (to the web app's /login), or a garage file asked for through the console outside support mode (to /admin)."
+          },
+          "400": {
+            "description": "`{ error }`: the file can't be attached.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`{ error }`: not a Super Admin.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`{ error }`: file storage isn't set up.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/files/admin/garages/export": {
+      "get": {
+        "tags": [
+          "Service · Web files"
+        ],
+        "security": [
+          {
+            "garageSession": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The CSV file, dated in its name (Content-Disposition: attachment). At most 5,000 rows.",
+            "content": {
+              "text/csv": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "307": {
+            "description": "No session cookie (to the web app's /login), or a garage file asked for through the console outside support mode (to /admin)."
+          },
+          "403": {
+            "description": "The person doesn't have the right.",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many exports by this person; Retry-After says how long to wait.",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Garages CSV",
+        "description": "Console: garages with the list's filters. Needs the Garages area. Logged as an export.",
+        "operationId": "webExportGarages",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "description": "Search text.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "description": "Garage status.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "plan",
+            "in": "query",
+            "description": "Plan.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "city",
+            "in": "query",
+            "description": "City.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/files/admin/master/export/{kind}": {
+      "get": {
+        "tags": [
+          "Service · Web files"
+        ],
+        "security": [
+          {
+            "garageSession": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The CSV file, dated in its name (Content-Disposition: attachment). At most 5,000 rows.",
+            "content": {
+              "text/csv": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "307": {
+            "description": "No session cookie (to the web app's /login), or a garage file asked for through the console outside support mode (to /admin)."
+          },
+          "403": {
+            "description": "The person doesn't have the right.",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such list.",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many exports by this person; Retry-After says how long to wait.",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Master list CSV",
+        "description": "Console: a whole master list in its import columns, to edit and import back. Needs the list's area. Logged as an export.",
+        "operationId": "webExportMasterList",
+        "parameters": [
+          {
+            "name": "kind",
+            "in": "path",
+            "required": true,
+            "description": "The master list.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/files/admin/master/inventory/template": {
+      "get": {
+        "tags": [
+          "Service · Web files"
+        ],
+        "security": [
+          {
+            "garageSession": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The workbook.",
+            "content": {
+              "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "307": {
+            "description": "No session cookie (to the web app's /login), or a garage file asked for through the console outside support mode (to /admin)."
+          },
+          "403": {
+            "description": "The person doesn't have the right.",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many exports by this person; Retry-After says how long to wait.",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Inventory Master template",
+        "description": "Console: the bulk-update workbook with every current item. Super Admin with the Parts Master area. Logged as an export.",
+        "operationId": "webInventoryTemplate"
+      }
+    },
+    "/api/files/attendance/leave/export": {
+      "get": {
+        "tags": [
+          "Service · Web files"
+        ],
+        "security": [
+          {
+            "garageSession": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The CSV file, dated in its name (Content-Disposition: attachment). At most 5,000 rows.",
+            "content": {
+              "text/csv": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "307": {
+            "description": "No session cookie (to the web app's /login), or a garage file asked for through the console outside support mode (to /admin)."
+          },
+          "403": {
+            "description": "The person doesn't have the right.",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many exports by this person; Retry-After says how long to wait.",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Leave requests CSV",
+        "description": "Leave requests as CSV, with the list's own filters from its page address. Needs attendance:export. Logged as an export.",
+        "operationId": "webExportLeaveRequests",
+        "parameters": [
+          {
+            "name": "tab",
+            "in": "query",
+            "description": "Status tab on screen; pending when missing.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/files/attendance/register/export": {
+      "get": {
+        "tags": [
+          "Service · Web files"
+        ],
+        "security": [
+          {
+            "garageSession": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The CSV file, dated in its name (Content-Disposition: attachment). At most 5,000 rows.",
+            "content": {
+              "text/csv": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "307": {
+            "description": "No session cookie (to the web app's /login), or a garage file asked for through the console outside support mode (to /admin)."
+          },
+          "403": {
+            "description": "The person doesn't have the right.",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many exports by this person; Retry-After says how long to wait.",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Attendance register CSV",
+        "description": "Attendance register as CSV, with the list's own filters from its page address. Needs attendance:export. Logged as an export.",
+        "operationId": "webExportAttendanceRegister",
+        "parameters": [
+          {
+            "name": "month",
+            "in": "query",
+            "description": "Month as YYYY-MM.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/files/completed/export": {
+      "get": {
+        "tags": [
+          "Service · Web files"
+        ],
+        "security": [
+          {
+            "garageSession": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The CSV file, dated in its name (Content-Disposition: attachment). At most 5,000 rows.",
+            "content": {
+              "text/csv": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "307": {
+            "description": "No session cookie (to the web app's /login), or a garage file asked for through the console outside support mode (to /admin)."
+          },
+          "403": {
+            "description": "The person doesn't have the right.",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many exports by this person; Retry-After says how long to wait.",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Completed jobs CSV",
+        "description": "Completed jobs as CSV, with the list's own filters from its page address. Needs completed:export. Logged as an export.",
+        "operationId": "webExportCompletedJobs"
+      }
+    },
+    "/api/files/customers/export": {
+      "get": {
+        "tags": [
+          "Service · Web files"
+        ],
+        "security": [
+          {
+            "garageSession": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The CSV file, dated in its name (Content-Disposition: attachment). At most 5,000 rows.",
+            "content": {
+              "text/csv": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "307": {
+            "description": "No session cookie (to the web app's /login), or a garage file asked for through the console outside support mode (to /admin)."
+          },
+          "403": {
+            "description": "The person doesn't have the right.",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many exports by this person; Retry-After says how long to wait.",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Customers CSV",
+        "description": "Customers as CSV, with the list's own filters from its page address. Needs customers:export. Logged as an export.",
+        "operationId": "webExportCustomers",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "description": "Search text.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "type",
+            "in": "query",
+            "description": "Customer type.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "description": "Sort key; a leading \"-\" sorts descending.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/files/delivery/export": {
+      "get": {
+        "tags": [
+          "Service · Web files"
+        ],
+        "security": [
+          {
+            "garageSession": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The CSV file, dated in its name (Content-Disposition: attachment). At most 5,000 rows.",
+            "content": {
+              "text/csv": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "307": {
+            "description": "No session cookie (to the web app's /login), or a garage file asked for through the console outside support mode (to /admin)."
+          },
+          "403": {
+            "description": "The person doesn't have the right.",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many exports by this person; Retry-After says how long to wait.",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Deliveries CSV",
+        "description": "Deliveries as CSV, with the list's own filters from its page address. Needs delivery:export. Logged as an export.",
+        "operationId": "webExportDeliveries"
+      }
+    },
+    "/api/files/estimates/export": {
+      "get": {
+        "tags": [
+          "Service · Web files"
+        ],
+        "security": [
+          {
+            "garageSession": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The CSV file, dated in its name (Content-Disposition: attachment). At most 5,000 rows.",
+            "content": {
+              "text/csv": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "307": {
+            "description": "No session cookie (to the web app's /login), or a garage file asked for through the console outside support mode (to /admin)."
+          },
+          "403": {
+            "description": "The person doesn't have the right.",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many exports by this person; Retry-After says how long to wait.",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Estimates CSV",
+        "description": "Estimates as CSV, with the list's own filters from its page address. Needs estimates:export. Logged as an export.",
+        "operationId": "webExportEstimates",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "description": "Search text.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "description": "The list's view; every status when missing.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "description": "Sort key; a leading \"-\" sorts descending.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/files/inventory/parts/export": {
+      "get": {
+        "tags": [
+          "Service · Web files"
+        ],
+        "security": [
+          {
+            "garageSession": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The CSV file, dated in its name (Content-Disposition: attachment). At most 5,000 rows.",
+            "content": {
+              "text/csv": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "307": {
+            "description": "No session cookie (to the web app's /login), or a garage file asked for through the console outside support mode (to /admin)."
+          },
+          "403": {
+            "description": "The person doesn't have the right.",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many exports by this person; Retry-After says how long to wait.",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Parts CSV",
+        "description": "Parts as CSV, with the list's own filters from its page address. Needs inventory:export. Logged as an export.",
+        "operationId": "webExportParts"
+      }
+    },
+    "/api/files/inventory/purchase-orders/export": {
+      "get": {
+        "tags": [
+          "Service · Web files"
+        ],
+        "security": [
+          {
+            "garageSession": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The CSV file, dated in its name (Content-Disposition: attachment). At most 5,000 rows.",
+            "content": {
+              "text/csv": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "307": {
+            "description": "No session cookie (to the web app's /login), or a garage file asked for through the console outside support mode (to /admin)."
+          },
+          "403": {
+            "description": "The person doesn't have the right.",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many exports by this person; Retry-After says how long to wait.",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Purchase orders CSV",
+        "description": "Purchase orders as CSV, with the list's own filters from its page address. Needs inventory:export. Logged as an export.",
+        "operationId": "webExportPurchaseOrders"
+      }
+    },
+    "/api/files/inventory/suppliers/export": {
+      "get": {
+        "tags": [
+          "Service · Web files"
+        ],
+        "security": [
+          {
+            "garageSession": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The CSV file, dated in its name (Content-Disposition: attachment). At most 5,000 rows.",
+            "content": {
+              "text/csv": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "307": {
+            "description": "No session cookie (to the web app's /login), or a garage file asked for through the console outside support mode (to /admin)."
+          },
+          "403": {
+            "description": "The person doesn't have the right.",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many exports by this person; Retry-After says how long to wait.",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Suppliers CSV",
+        "description": "Suppliers as CSV, with the list's own filters from its page address. Needs inventory:export. Logged as an export.",
+        "operationId": "webExportSuppliers"
+      }
+    },
+    "/api/files/invoices/export": {
+      "get": {
+        "tags": [
+          "Service · Web files"
+        ],
+        "security": [
+          {
+            "garageSession": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The CSV file, dated in its name (Content-Disposition: attachment). At most 5,000 rows.",
+            "content": {
+              "text/csv": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "307": {
+            "description": "No session cookie (to the web app's /login), or a garage file asked for through the console outside support mode (to /admin)."
+          },
+          "403": {
+            "description": "The person doesn't have the right.",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many exports by this person; Retry-After says how long to wait.",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Invoices CSV",
+        "description": "Invoices as CSV, with the list's own filters from its page address. Needs invoices:export. Logged as an export.",
+        "operationId": "webExportInvoices"
+      }
+    },
+    "/api/files/job-sheets/export": {
+      "get": {
+        "tags": [
+          "Service · Web files"
+        ],
+        "security": [
+          {
+            "garageSession": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The CSV file, dated in its name (Content-Disposition: attachment). At most 5,000 rows.",
+            "content": {
+              "text/csv": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "307": {
+            "description": "No session cookie (to the web app's /login), or a garage file asked for through the console outside support mode (to /admin)."
+          },
+          "403": {
+            "description": "The person doesn't have the right.",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many exports by this person; Retry-After says how long to wait.",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Job cards CSV",
+        "description": "Job cards as CSV, with the list's own filters from its page address. Needs job_sheets:export. Logged as an export.",
+        "operationId": "webExportJobCards"
+      }
+    },
+    "/api/files/overview/export": {
+      "get": {
+        "tags": [
+          "Service · Web files"
+        ],
+        "security": [
+          {
+            "garageSession": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The CSV file, dated in its name (Content-Disposition: attachment). At most 5,000 rows.",
+            "content": {
+              "text/csv": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "307": {
+            "description": "No session cookie (to the web app's /login), or a garage file asked for through the console outside support mode (to /admin)."
+          },
+          "403": {
+            "description": "The person doesn't have the right.",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many exports by this person; Retry-After says how long to wait.",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Dashboard overview CSV",
+        "description": "Dashboard overview as CSV, with the list's own filters from its page address. Needs dashboard:export. Logged as an export.",
+        "operationId": "webExportOverview",
+        "parameters": [
+          {
+            "name": "period",
+            "in": "query",
+            "description": "Overview period.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "branch",
+            "in": "query",
+            "description": "Branch id, or all.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "line",
+            "in": "query",
+            "description": "Product line, where the branch has more than one.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/files/payments/export": {
+      "get": {
+        "tags": [
+          "Service · Web files"
+        ],
+        "security": [
+          {
+            "garageSession": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The CSV file, dated in its name (Content-Disposition: attachment). At most 5,000 rows.",
+            "content": {
+              "text/csv": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "307": {
+            "description": "No session cookie (to the web app's /login), or a garage file asked for through the console outside support mode (to /admin)."
+          },
+          "403": {
+            "description": "The person doesn't have the right.",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many exports by this person; Retry-After says how long to wait.",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Payments CSV",
+        "description": "Payments as CSV, with the list's own filters from its page address. Needs payments:export. Logged as an export.",
+        "operationId": "webExportPayments"
+      }
+    },
+    "/api/files/qc/history/export": {
+      "get": {
+        "tags": [
+          "Service · Web files"
+        ],
+        "security": [
+          {
+            "garageSession": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The CSV file, dated in its name (Content-Disposition: attachment). At most 5,000 rows.",
+            "content": {
+              "text/csv": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "307": {
+            "description": "No session cookie (to the web app's /login), or a garage file asked for through the console outside support mode (to /admin)."
+          },
+          "403": {
+            "description": "The person doesn't have the right.",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many exports by this person; Retry-After says how long to wait.",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "summary": "QC history CSV",
+        "description": "QC history as CSV, with the list's own filters from its page address. Needs qc:export. Logged as an export.",
+        "operationId": "webExportQcHistory"
+      }
+    },
+    "/api/files/reports/{report}/export": {
+      "get": {
+        "tags": [
+          "Service · Web files"
+        ],
+        "security": [
+          {
+            "garageSession": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The CSV file, dated in its name (Content-Disposition: attachment). At most 5,000 rows.",
+            "content": {
+              "text/csv": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "307": {
+            "description": "No session cookie (to the web app's /login), or a garage file asked for through the console outside support mode (to /admin)."
+          },
+          "403": {
+            "description": "The person doesn't have the right.",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such report or GSTR-1 table.",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many exports by this person; Retry-After says how long to wait.",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Report CSV",
+        "description": "One report as CSV. Needs reports:export and view on the report's source module. Logged as an export.",
+        "operationId": "webExportReport",
+        "parameters": [
+          {
+            "name": "report",
+            "in": "path",
+            "required": true,
+            "description": "sales, collections, gst, stock or turnaround.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "period",
+            "in": "query",
+            "description": "Report period.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "branch",
+            "in": "query",
+            "description": "Branch id, or all.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "section",
+            "in": "query",
+            "description": "GST only: one GSTR-1 table (b2b, b2cl, b2cs, exemp, hsnb2b, hsnb2c, docs).",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/files/rwr/export": {
+      "get": {
+        "tags": [
+          "Service · Web files"
+        ],
+        "security": [
+          {
+            "garageSession": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The CSV file, dated in its name (Content-Disposition: attachment). At most 5,000 rows.",
+            "content": {
+              "text/csv": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "307": {
+            "description": "No session cookie (to the web app's /login), or a garage file asked for through the console outside support mode (to /admin)."
+          },
+          "403": {
+            "description": "The person doesn't have the right.",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many exports by this person; Retry-After says how long to wait.",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Returned without repair CSV",
+        "description": "Returned without repair as CSV, with the list's own filters from its page address. Needs rwr:export. Logged as an export.",
+        "operationId": "webExportRwr"
+      }
+    },
+    "/api/files/staff/export": {
+      "get": {
+        "tags": [
+          "Service · Web files"
+        ],
+        "security": [
+          {
+            "garageSession": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The CSV file, dated in its name (Content-Disposition: attachment). At most 5,000 rows.",
+            "content": {
+              "text/csv": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "307": {
+            "description": "No session cookie (to the web app's /login), or a garage file asked for through the console outside support mode (to /admin)."
+          },
+          "403": {
+            "description": "The person doesn't have the right.",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many exports by this person; Retry-After says how long to wait.",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Staff CSV",
+        "description": "Staff as CSV, with the list's own filters from its page address. Needs staff:export. Logged as an export.",
+        "operationId": "webExportStaff"
+      }
+    },
+    "/api/files/vehicles/export": {
+      "get": {
+        "tags": [
+          "Service · Web files"
+        ],
+        "security": [
+          {
+            "garageSession": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The CSV file, dated in its name (Content-Disposition: attachment). At most 5,000 rows.",
+            "content": {
+              "text/csv": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "307": {
+            "description": "No session cookie (to the web app's /login), or a garage file asked for through the console outside support mode (to /admin)."
+          },
+          "403": {
+            "description": "The person doesn't have the right.",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many exports by this person; Retry-After says how long to wait.",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Vehicles CSV",
+        "description": "Vehicles as CSV, with the list's own filters from its page address. Needs vehicles:export. Logged as an export.",
+        "operationId": "webExportVehicles"
       }
     },
     "/api/health": {
@@ -15918,6 +17337,7 @@
                             "type": "object",
                             "required": [
                               "id",
+                              "productKey",
                               "number",
                               "jobNumber",
                               "customerName",
@@ -15937,6 +17357,14 @@
                             "properties": {
                               "id": {
                                 "$ref": "#/components/schemas/Uuid"
+                              },
+                              "productKey": {
+                                "type": "string",
+                                "enum": [
+                                  "garage",
+                                  "detailing"
+                                ],
+                                "description": "The product line the job is for."
                               },
                               "number": {
                                 "type": "string"
@@ -16096,7 +17524,7 @@
           }
         ],
         "summary": "Create job card",
-        "description": "Create Job Card, through the web's createServiceOrder (job_sheets/create). Opens the visit (Job ID) and its job card at the chosen branch with the services, parts and charges sent; inventory parts reserve stock. Parts sent here are charged: add a part under warranty with POST /api/v1/job-cards/{id}/lines. Fields left out keep the web form's defaults (walk_in, no lines, with GST); other fields are dropped. When the vehicle already has an open job the answer is 200 { openJob } and nothing is created: send again with allowSecondOpenJob: true once the person confirms. Not idempotent yet: don't retry automatically.",
+        "description": "Create Job Card, through the web's createServiceOrder (job_sheets/create). Opens the visit (Job ID) and its job card at the chosen branch with the services, parts and charges sent; inventory parts reserve stock, except at a branch that doesn't use Inventory, where they go on as outside parts. Parts sent here are charged: add a part under warranty with POST /api/v1/job-cards/{id}/lines. Fields left out keep the web form's defaults (walk_in, no lines, with GST); other fields are dropped. A productKey the branch doesn't take is 409. When the vehicle already has an open job the answer is 200 { openJob } and nothing is created: send again with allowSecondOpenJob: true once the person confirms. Not idempotent yet: don't retry automatically.",
         "operationId": "mobileCreateJobCard",
         "requestBody": {
           "required": true,
@@ -16131,6 +17559,14 @@
                       "tow_in"
                     ],
                     "default": "walk_in"
+                  },
+                  "productKey": {
+                    "type": "string",
+                    "enum": [
+                      "garage",
+                      "detailing"
+                    ],
+                    "description": "The job's product line: one of `productLines` in options/job-card. Left out: the branch's first (`defaultProductKey`)."
                   },
                   "complaint": {
                     "type": "string",
@@ -16482,6 +17918,7 @@
                       "type": "object",
                       "required": [
                         "id",
+                        "productKey",
                         "number",
                         "status",
                         "isLocked",
@@ -16504,6 +17941,14 @@
                       "properties": {
                         "id": {
                           "$ref": "#/components/schemas/Uuid"
+                        },
+                        "productKey": {
+                          "type": "string",
+                          "enum": [
+                            "garage",
+                            "detailing"
+                          ],
+                          "description": "The product line the job is for."
                         },
                         "number": {
                           "type": "string"
@@ -16837,6 +18282,7 @@
                               "result",
                               "note",
                               "photoUrl",
+                              "phase",
                               "author",
                               "createdAt"
                             ],
@@ -16867,6 +18313,18 @@
                                   "null"
                                 ],
                                 "format": "uri"
+                              },
+                              "phase": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "enum": [
+                                  "before",
+                                  "after",
+                                  null
+                                ],
+                                "description": "before or after: a photo of the car's condition, titled \"Before: Bonnet\", result always ok. null: a point checked."
                               },
                               "author": {
                                 "type": [
@@ -16921,7 +18379,7 @@
                             },
                             "inspect": {
                               "type": "boolean",
-                              "description": "Add or remove inspection points (not closed, not locked)."
+                              "description": "Add or remove inspection points and before/after photos, and set the car size (not closed, not locked)."
                             },
                             "assign": {
                               "type": "boolean",
@@ -16953,6 +18411,105 @@
           },
           "404": {
             "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "500": {
+            "$ref": "#/components/responses/Internal"
+          }
+        }
+      }
+    },
+    "/api/v1/job-cards/{id}/car-size": {
+      "put": {
+        "tags": [
+          "Mobile · Job cards"
+        ],
+        "security": [
+          {
+            "garageBearer": []
+          }
+        ],
+        "summary": "Set car size",
+        "description": "Saves the car size on the job card's vehicle, for this and later visits, through the web's setCarSize. Services are then offered at that size's price; lines already on the card keep theirs, so read options/job-card-lines again before adding more. Not on a closed or locked job card (409). Needs job_sheets/edit.",
+        "operationId": "mobileSetJobCardCarSize",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Job card (work order) id (UUID).",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "carSize"
+                ],
+                "properties": {
+                  "carSize": {
+                    "type": "string",
+                    "enum": [
+                      "hatchback",
+                      "sedan",
+                      "suv",
+                      "luxury"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Car size saved.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "null"
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "A confirmation to show, when the action has one."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/InvalidRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Rejected"
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationFailed"
           },
           "429": {
             "$ref": "#/components/responses/RateLimited"
@@ -17769,6 +19326,123 @@
         }
       }
     },
+    "/api/v1/job-cards/{id}/photos": {
+      "post": {
+        "tags": [
+          "Mobile · Job cards"
+        ],
+        "security": [
+          {
+            "garageBearer": []
+          }
+        ],
+        "summary": "Add before or after photo",
+        "description": "Adds one photo of the car's condition before or after the work, through the web's addConditionPhoto. Must be multipart/form-data; any other content type is 400. It comes back in the job card's `inspectionPoints` with its `phase`; remove it with DELETE /api/v1/job-cards/{id}/inspection-points/{pointId}. Not on a closed or locked job card (409). Needs job_sheets/edit. Not idempotent yet.",
+        "operationId": "mobileAddJobCardPhoto",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Job card (work order) id (UUID).",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "phase",
+                  "photo"
+                ],
+                "properties": {
+                  "phase": {
+                    "type": "string",
+                    "enum": [
+                      "before",
+                      "after"
+                    ]
+                  },
+                  "area": {
+                    "type": "string",
+                    "maxLength": 60,
+                    "description": "The area shown, e.g. Bonnet. Optional."
+                  },
+                  "photo": {
+                    "type": "string",
+                    "format": "binary",
+                    "contentMediaType": "image/jpeg",
+                    "description": "JPEG, PNG or WebP, up to 3 MB. HEIC is refused with 422: convert iPhone photos to JPEG on the device."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Photo added.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "required": [
+                        "id"
+                      ],
+                      "properties": {
+                        "id": {
+                          "$ref": "#/components/schemas/Uuid"
+                        }
+                      }
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "A confirmation to show, when the action has one."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/InvalidRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Rejected"
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationFailed"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "500": {
+            "$ref": "#/components/responses/Internal"
+          }
+        }
+      }
+    },
     "/api/v1/job-cards/{id}/requests": {
       "post": {
         "tags": [
@@ -18382,9 +20056,11 @@
                             "type": "string",
                             "enum": [
                               "garage",
-                              "inventory"
+                              "inventory",
+                              "detailing"
                             ]
-                          }
+                          },
+                          "description": "The garage's product lines."
                         },
                         "branchProducts": {
                           "type": "array",
@@ -18392,9 +20068,11 @@
                             "type": "string",
                             "enum": [
                               "garage",
-                              "inventory"
+                              "inventory",
+                              "detailing"
                             ]
-                          }
+                          },
+                          "description": "The chosen branch's product lines. Ignore a key the app doesn't know."
                         }
                       }
                     },
@@ -18679,7 +20357,7 @@
           }
         ],
         "summary": "Create Estimate options",
-        "description": "The line catalogue Create Estimate offers for a job: active services (pre-tax price) and every active part with stock available at the job's branch; `fitsVehicle` marks the parts that fit the job's car (or are universal), for the app's filter. `canSend` says whether the person may Save & Send (estimates/edit) or only save a draft. A closed job is 409. Needs estimates/create.",
+        "description": "The line catalogue Create Estimate offers for a job: active services (pre-tax price, for the car's size where they have one) and every active part with stock available at the job's branch; `fitsVehicle` marks the parts that fit the job's car (or are universal), for the app's filter. `canSend` says whether the person may Save & Send (estimates/edit) or only save a draft. A closed job is 409. Needs estimates/create.",
         "operationId": "mobileGetEstimateOptions",
         "parameters": [
           {
@@ -18708,9 +20386,12 @@
                       "type": "object",
                       "required": [
                         "job",
+                        "carSize",
+                        "pricedBySize",
                         "services",
                         "parts",
                         "trackQuantity",
+                        "vehicleInMaster",
                         "canSend"
                       ],
                       "properties": {
@@ -18728,6 +20409,38 @@
                               "type": "string"
                             }
                           }
+                        },
+                        "carSize": {
+                          "type": "object",
+                          "required": [
+                            "size",
+                            "suggested"
+                          ],
+                          "properties": {
+                            "size": {
+                              "type": [
+                                "string",
+                                "null"
+                              ],
+                              "enum": [
+                                "hatchback",
+                                "sedan",
+                                "suv",
+                                "luxury",
+                                null
+                              ],
+                              "description": "null: not known; services are at their own price."
+                            },
+                            "suggested": {
+                              "type": "boolean",
+                              "description": "true: nobody has set it; it comes from the Vehicle Master. Set it with PUT /api/v1/job-cards/{id}/car-size."
+                            }
+                          },
+                          "description": "The car size `services` are priced for."
+                        },
+                        "pricedBySize": {
+                          "type": "boolean",
+                          "description": "At least one service has a price by car size: show the size and let the person change it."
                         },
                         "services": {
                           "type": "array",
@@ -18823,7 +20536,7 @@
                               },
                               "fitsVehicle": {
                                 "type": "boolean",
-                                "description": "Fits the document's car by model (by make when only the make is known), or is universal. true for every part when the car isn't in the Vehicle Master."
+                                "description": "Fits the document's car by model (by make when only the make is known), or is universal. When the car isn't in the Vehicle Master, true for universal parts only."
                               }
                             }
                           }
@@ -18831,6 +20544,13 @@
                         "trackQuantity": {
                           "type": "boolean",
                           "description": "false: the garage doesn't count stock; `available` is \"0\", show inStock only."
+                        },
+                        "vehicleInMaster": {
+                          "type": [
+                            "boolean",
+                            "null"
+                          ],
+                          "description": "false: the car's make isn't in the Vehicle Master, so only universal parts count as fitting; pick the vehicle's make and model from the list to fix it. null when no vehicle was given."
                         },
                         "canSend": {
                           "type": "boolean"
@@ -19111,7 +20831,9 @@
                         "sources",
                         "fuelLevels",
                         "staff",
-                        "defaultAdvisorId"
+                        "defaultAdvisorId",
+                        "productLines",
+                        "defaultProductKey"
                       ],
                       "properties": {
                         "sources": {
@@ -19192,6 +20914,42 @@
                               "type": "null"
                             }
                           ]
+                        },
+                        "productLines": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "required": [
+                              "key",
+                              "label"
+                            ],
+                            "properties": {
+                              "key": {
+                                "type": "string",
+                                "enum": [
+                                  "garage",
+                                  "detailing"
+                                ],
+                                "description": "The product line the job is for."
+                              },
+                              "label": {
+                                "type": "string"
+                              }
+                            }
+                          },
+                          "description": "The lines a job at the chosen branch can be for. Ask for one only when there are two or more."
+                        },
+                        "defaultProductKey": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "enum": [
+                            "garage",
+                            "detailing",
+                            null
+                          ],
+                          "description": "The line a job gets when no productKey is sent."
                         }
                       }
                     },
@@ -19310,7 +21068,7 @@
           }
         ],
         "summary": "Job card line options",
-        "description": "The services, parts (with available stock), charge kinds and GST rates the line picker offers. With jobCardId (adding lines to a job card; job_sheets/edit): at the job card's branch, cut to the parts that fit its car, plus `jobCard`. Otherwise (Create Job Card; job_sheets/create): at the chosen branch and, with vehicleId, that vehicle's car. The car is placed by its variant, else by its make and model as typed; parts fit by model (by make when only the make is known), plus universal parts. Parts with no models recorded are left out; all=1 returns every part. Active items only. Prices in paise before GST, taxRate in basis points.",
+        "description": "The services, parts (with available stock), charge kinds and GST rates the line picker offers. With jobCardId (adding lines to a job card; job_sheets/edit): at the job card's branch, cut to the parts that fit its car, plus `jobCard`. Otherwise (Create Job Card; job_sheets/create): at the chosen branch and, with vehicleId, that vehicle's car. The car is placed by its variant, else by its make and model as typed; parts fit by model (by make when only the make is known), plus universal parts. Parts with no models recorded are left out; all=1 returns every part. Services are at the price for the car's size where they have one. Active items only. Prices in paise before GST, taxRate in basis points.",
         "operationId": "mobileGetJobCardLineOptions",
         "parameters": [
           {
@@ -19325,7 +21083,7 @@
           {
             "name": "vehicleId",
             "in": "query",
-            "description": "Create Job Card: the vehicle, for part fitment. Ignored when jobCardId is sent.",
+            "description": "Create Job Card: the vehicle, for part fitment and prices by car size. Ignored when jobCardId is sent.",
             "schema": {
               "type": "string",
               "format": "uuid"
@@ -19358,6 +21116,8 @@
                       "type": "object",
                       "required": [
                         "servicesEnabled",
+                        "carSize",
+                        "pricedBySize",
                         "services",
                         "parts",
                         "trackQuantity",
@@ -19384,6 +21144,38 @@
                         "servicesEnabled": {
                           "type": "boolean",
                           "description": "Off: the garage adds work as labour; service lines are refused."
+                        },
+                        "carSize": {
+                          "type": "object",
+                          "required": [
+                            "size",
+                            "suggested"
+                          ],
+                          "properties": {
+                            "size": {
+                              "type": [
+                                "string",
+                                "null"
+                              ],
+                              "enum": [
+                                "hatchback",
+                                "sedan",
+                                "suv",
+                                "luxury",
+                                null
+                              ],
+                              "description": "null: not known; services are at their own price."
+                            },
+                            "suggested": {
+                              "type": "boolean",
+                              "description": "true: nobody has set it; it comes from the Vehicle Master. Set it with PUT /api/v1/job-cards/{id}/car-size."
+                            }
+                          },
+                          "description": "The car size `services` are priced for."
+                        },
+                        "pricedBySize": {
+                          "type": "boolean",
+                          "description": "At least one service has a price by car size: show the size and let the person change it."
                         },
                         "services": {
                           "type": "array",
@@ -19530,7 +21322,7 @@
                               },
                               "fitsVehicle": {
                                 "type": "boolean",
-                                "description": "Fits the document's car by model (by make when only the make is known), or is universal. true for every part when the car isn't in the Vehicle Master."
+                                "description": "Fits the document's car by model (by make when only the make is known), or is universal. When the car isn't in the Vehicle Master, true for universal parts only."
                               }
                             }
                           }
@@ -19538,6 +21330,13 @@
                         "filteredByVehicle": {
                           "type": "boolean",
                           "description": "true: `parts` holds only the parts that fit the car; ask again with all=1 for every part."
+                        },
+                        "vehicleInMaster": {
+                          "type": [
+                            "boolean",
+                            "null"
+                          ],
+                          "description": "false: the car's make isn't in the Vehicle Master, so only universal parts count as fitting; pick the vehicle's make and model from the list to fix it. null when no vehicle was given."
                         },
                         "trackQuantity": {
                           "type": "boolean",
@@ -21310,6 +23109,7 @@
                               "category",
                               "sacCode",
                               "price",
+                              "sizePrices",
                               "minutes",
                               "taxRate",
                               "isActive",
@@ -21338,6 +23138,32 @@
                               "price": {
                                 "$ref": "#/components/schemas/Paise",
                                 "description": "Before GST, in paise."
+                              },
+                              "sizePrices": {
+                                "anyOf": [
+                                  {
+                                    "type": "object",
+                                    "required": [],
+                                    "properties": {
+                                      "hatchback": {
+                                        "$ref": "#/components/schemas/Paise"
+                                      },
+                                      "sedan": {
+                                        "$ref": "#/components/schemas/Paise"
+                                      },
+                                      "suv": {
+                                        "$ref": "#/components/schemas/Paise"
+                                      },
+                                      "luxury": {
+                                        "$ref": "#/components/schemas/Paise"
+                                      }
+                                    }
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ],
+                                "description": "Before GST, in paise, for the car sizes that differ from `price`; null when none do."
                               },
                               "minutes": {
                                 "type": "integer"
@@ -21444,6 +23270,29 @@
                   "price": {
                     "$ref": "#/components/schemas/Rupees",
                     "description": "Before GST, in rupees: \"1499\" or \"1499.50\"."
+                  },
+                  "sizePrices": {
+                    "type": "object",
+                    "required": [],
+                    "properties": {
+                      "hatchback": {
+                        "type": "string",
+                        "description": "Rupees as a string (\"100\", \"450.50\"), or empty / left out for none."
+                      },
+                      "sedan": {
+                        "type": "string",
+                        "description": "Rupees as a string (\"100\", \"450.50\"), or empty / left out for none."
+                      },
+                      "suv": {
+                        "type": "string",
+                        "description": "Rupees as a string (\"100\", \"450.50\"), or empty / left out for none."
+                      },
+                      "luxury": {
+                        "type": "string",
+                        "description": "Rupees as a string (\"100\", \"450.50\"), or empty / left out for none."
+                      }
+                    },
+                    "description": "Prices by car size, in rupees before GST, where they differ from `price`; \"\" for a size charged at `price`. Left out: the service keeps the size prices it has. Sent: replaces them all, so a size left out is cleared."
                   },
                   "minutes": {
                     "type": "string",
@@ -21568,7 +23417,7 @@
           }
         ],
         "summary": "Edit service",
-        "description": "Edit Service: send the whole form (a missing field is a 400), except `parts`, which stay as they are when left out; `[]` removes them all. Job cards, estimates and invoices already made keep their own lines. Needs settings/settings (Garage Admin by default) while Services is on for the garage; 403 otherwise, CarVolf support mode included.",
+        "description": "Edit Service: send the whole form (a missing field is a 400), except `parts` and `sizePrices`, which stay as they are when left out; `parts: []` removes every part. Job cards, estimates and invoices already made keep their own lines. Needs settings/settings (Garage Admin by default) while Services is on for the garage; 403 otherwise, CarVolf support mode included.",
         "operationId": "mobileUpdateService",
         "parameters": [
           {
@@ -21617,6 +23466,29 @@
                   "price": {
                     "$ref": "#/components/schemas/Rupees",
                     "description": "Before GST, in rupees: \"1499\" or \"1499.50\"."
+                  },
+                  "sizePrices": {
+                    "type": "object",
+                    "required": [],
+                    "properties": {
+                      "hatchback": {
+                        "type": "string",
+                        "description": "Rupees as a string (\"100\", \"450.50\"), or empty / left out for none."
+                      },
+                      "sedan": {
+                        "type": "string",
+                        "description": "Rupees as a string (\"100\", \"450.50\"), or empty / left out for none."
+                      },
+                      "suv": {
+                        "type": "string",
+                        "description": "Rupees as a string (\"100\", \"450.50\"), or empty / left out for none."
+                      },
+                      "luxury": {
+                        "type": "string",
+                        "description": "Rupees as a string (\"100\", \"450.50\"), or empty / left out for none."
+                      }
+                    },
+                    "description": "Prices by car size, in rupees before GST, where they differ from `price`; \"\" for a size charged at `price`. Left out: the service keeps the size prices it has. Sent: replaces them all, so a size left out is cleared."
                   },
                   "minutes": {
                     "type": "string",

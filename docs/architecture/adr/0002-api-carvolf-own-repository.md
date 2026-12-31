@@ -22,3 +22,12 @@ The owner wants the API to live as its own, fully independent repository, like t
 - **Schema changes are ordered.** Change and migrate in BMS-CarVolf first, copy `packages/database` here, then deploy the API. Deploying the API first breaks queries on columns that don't exist yet.
 - **No cross-repo builds.** Nothing is published or shared at build time; each repository installs, tests and deploys alone.
 - **Alternative not taken:** publishing the shared packages as private, versioned npm packages consumed by both repositories. It avoids drift, but every shared change needs a publish and a version bump. Revisit if drift becomes costly.
+
+## The web apps' file routes (31 Dec 2026)
+
+The downloads, uploads and files beside BMS-CarVolf's web pages are served here, as `/api/files/<page path>` (`src/app/api/files`).
+
+- **Addresses don't change.** Browsers still open `/customers/export`; the web app forwards it to `/garage/api/files/customers/export` (or `/console/...`) by the `FILE_ROUTES` list in its `next.config.ts`.
+- **Same access rules.** The API's proxy applies the page's own rules (`pagePath` in `src/proxy.ts`): console files are 404 on the garage app, and garage files on the console need support mode. Each route still checks the person's right, limits the rate and writes the activity log.
+- **The cost: a list and its CSV now run on two copies of the same query.** The page uses BMS-CarVolf's `packages/core`, the download API-CarVolf's. A change to a list's filters, columns or totals must be made in both, or the file stops matching the screen. The monthly register (`features/attendance/register.ts`) is kept identical in both.
+- **Release order:** API-CarVolf first, then BMS-CarVolf. The other way round, every download fails until the API is deployed.

@@ -8,6 +8,7 @@ import { db } from "../../server/db";
 import type { DbOrTx } from "../../server/db/types";
 import { parseBranchDetails } from "../branches/schemas";
 import { parseGarageProfile } from "../garage-profile/schemas";
+import { lowestPrice } from "../services/car-size";
 import { isOwnService } from "../services/scope";
 import { categoriesOf, MAX_GARAGES, type SearchValues } from "./schemas";
 
@@ -77,7 +78,7 @@ export async function servicesFor(conn: DbOrTx, garages: readonly Bookable[]) {
   const ids = garages.filter((g) => g.hasServiceList).map((g) => g.id);
   if (!ids.length) return [];
   return conn
-    .select({ id: garageService.id, garageId: garageService.garageId, branchId: garageService.branchId, name: garageService.name, minutes: garageService.minutes, price: garageService.price, priceIncludesTax: garageService.priceIncludesTax })
+    .select({ id: garageService.id, garageId: garageService.garageId, branchId: garageService.branchId, name: garageService.name, minutes: garageService.minutes, price: garageService.price, sizePrices: garageService.sizePrices, priceIncludesTax: garageService.priceIncludesTax })
     .from(garageService)
     .where(and(inArray(garageService.garageId, ids), isNull(garageService.deletedAt), isOwnService, eq(garageService.isActive, true), eq(garageService.isVisibleToCustomers, true)))
     .orderBy(asc(garageService.name), asc(garageService.id));
@@ -86,13 +87,18 @@ export const servicesAt = <T extends { garageId: string; branchId: string | null
   services.filter((s) => s.garageId === b.garageId && (s.branchId === null || s.branchId === b.id));
 
 /** The one place that lets a price out: only when the garage chose to show its prices. */
-const serviceView = (g: Bookable, s: Awaited<ReturnType<typeof servicesFor>>[number]) => ({
-  id: s.id,
-  name: s.name,
-  minutes: s.minutes,
-  pricePaise: g.showPrices ? s.price : null,
-  priceIncludesTax: g.showPrices ? s.priceIncludesTax : null,
-});
+function serviceView(g: Bookable, s: Awaited<ReturnType<typeof servicesFor>>[number]) {
+  const { price, varies } = lowestPrice(s.price, s.sizePrices);
+  return {
+    id: s.id,
+    name: s.name,
+    minutes: s.minutes,
+    pricePaise: g.showPrices ? price : null,
+    /** Bigger cars cost more: show "From". False with a hidden price, which gives nothing away. */
+    priceFrom: g.showPrices && varies,
+    priceIncludesTax: g.showPrices ? s.priceIncludesTax : null,
+  };
+}
 
 const place = (b: BookableBranch) => ({ area: b.area ?? "", city: b.city ?? "", pincode: b.pincode ?? "", address: b.address ?? "", phone: b.phone ?? "", hours: b.hours });
 
