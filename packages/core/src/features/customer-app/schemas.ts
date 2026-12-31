@@ -65,7 +65,10 @@ export const nameSchema = z.object({
     .refine((v) => !/\p{Nd}/u.test(v), "A name cannot have numbers in it.")
     .refine((v) => v.length >= 2 && /\p{L}/u.test(v), "Enter your full name.")
     .refine((v) => !/\p{Cc}/u.test(v), "Enter your name on one line."),
+  /** Which wording of the terms they agreed to, such as "2026-12-31". The website keeps the wording. */
+  consentVersion: z.string().trim().regex(/^[\w.-]{1,40}$/, "Send a consent version of 40 letters, digits, dots or hyphens at most.").nullish(),
 });
+export type NameValues = z.output<typeof nameSchema>;
 
 const carText = z.string({ error: "Choose the make and model." }).trim().min(1, "Choose the make and model.").max(60, "Choose the make and model.");
 export const vehicleSchema = z.object({

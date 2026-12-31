@@ -110,7 +110,7 @@ describe.skipIf(!url)("customer journey over HTTP (integration)", () => {
     expect(signedIn.json.data, output.slice(-2000)).toMatchObject({ state: "needs_details" });
     expect(signedIn.headers.get("set-cookie")).toBeNull();
     token = signedIn.json.data.token;
-    expect((await send("PATCH", "me", { name: "Ramesh Sharma" })).json.data.state).toBe("signed_in");
+    expect((await send("PATCH", "me", { name: "Ramesh Sharma", consentVersion: "2026-12-31" })).json.data.state).toBe("signed_in");
 
     const car = (await send("POST", "vehicles", { registration: "RJ14CB7781", make: "Maruti Suzuki", model: "Swift VXi", fuel: "Petrol" })).json.data;
     const found = (await send("POST", "garages/search", { query: `Care ${stamp}` })).json.data;

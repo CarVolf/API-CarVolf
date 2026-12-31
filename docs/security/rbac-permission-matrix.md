@@ -548,10 +548,11 @@ module, and no staff check (`assertCan`, `getContext`) ever sees one
 | A garage can be seen and booked only if it is trial or active, has Online Bookings and the `appointments` module on, and has an active branch. By id too | `features/customer-app/garages.ts → findBookable` |
 | A customer can request and cancel. Only staff with `appointments/edit` confirm, decline or accept a registration | `features/appointments`, `features/customer-app/appointments.ts` |
 | A mobile number the garage already has gives no access. Customers never see garage records, `notes` or staff names | `features/customer-app/appointments.ts → own, view` |
+| A service price leaves the server only while the garage has Service Prices on (Garage Profile, off by default) | `features/customer-app/garages.ts → serviceView` |
 | Staff with `appointments/view` at the branch are notified of a request; those with it anywhere in the garage, of a registration | `features/notifications/notify.ts` |
 | Off unless `CUSTOMER_API_ENABLED=true` | `env.ts` |
 
-BMS-CarVolf needs the same section, and the notification links in `features/notifications/rules.ts`.
+BMS-CarVolf keeps a copy of this section.
 
 ### CarVolf-API: one deployment for both apps (not released; 10 Dec 2026)
 

@@ -44,7 +44,7 @@ async function findBookable(conn: DbOrTx, where: SQL | undefined) {
   const open = rows.flatMap((r) => {
     const profile = parseGarageProfile(r.profile);
     const modules = enabledModules(r.planModules, r.overrides, effectiveProducts(r.products, null));
-    return profile.preferences.onlineBookings && modules.includes("appointments") ? [{ ...r, offered: profile.services, hasServiceList: modules.includes("job_services") }] : [];
+    return profile.preferences.onlineBookings && modules.includes("appointments") ? [{ ...r, offered: profile.services, showPrices: profile.preferences.showPrices, hasServiceList: modules.includes("job_services") }] : [];
   });
   if (!open.length) return [];
   const branches = await conn
@@ -69,18 +69,30 @@ export async function bookableGarage(conn: DbOrTx, id: string): Promise<Bookable
   return g;
 }
 
-/** The services a customer can pick at these garages: the garage's own list, when it uses one. */
+/**
+ * The services a customer can pick at these garages: the garage's own list, when it uses one. Carries
+ * the price whatever the garage chose, so answer with serviceView, never with these rows.
+ */
 export async function servicesFor(conn: DbOrTx, garages: readonly Bookable[]) {
   const ids = garages.filter((g) => g.hasServiceList).map((g) => g.id);
   if (!ids.length) return [];
   return conn
-    .select({ id: garageService.id, garageId: garageService.garageId, branchId: garageService.branchId, name: garageService.name, minutes: garageService.minutes })
+    .select({ id: garageService.id, garageId: garageService.garageId, branchId: garageService.branchId, name: garageService.name, minutes: garageService.minutes, price: garageService.price, priceIncludesTax: garageService.priceIncludesTax })
     .from(garageService)
     .where(and(inArray(garageService.garageId, ids), isNull(garageService.deletedAt), isOwnService, eq(garageService.isActive, true), eq(garageService.isVisibleToCustomers, true)))
     .orderBy(asc(garageService.name), asc(garageService.id));
 }
 export const servicesAt = <T extends { garageId: string; branchId: string | null }>(services: readonly T[], b: BookableBranch): T[] =>
   services.filter((s) => s.garageId === b.garageId && (s.branchId === null || s.branchId === b.id));
+
+/** The one place that lets a price out: only when the garage chose to show its prices. */
+const serviceView = (g: Bookable, s: Awaited<ReturnType<typeof servicesFor>>[number]) => ({
+  id: s.id,
+  name: s.name,
+  minutes: s.minutes,
+  pricePaise: g.showPrices ? s.price : null,
+  priceIncludesTax: g.showPrices ? s.priceIncludesTax : null,
+});
 
 const place = (b: BookableBranch) => ({ area: b.area ?? "", city: b.city ?? "", pincode: b.pincode ?? "", address: b.address ?? "", phone: b.phone ?? "", hours: b.hours });
 
@@ -103,11 +115,11 @@ async function present(conn: DbOrTx, garages: readonly Bookable[]) {
       holidays: holidays.filter((h) => h.garageId === g.id).map(({ day, name }) => ({ day, name })),
       categories: categoriesOf(g.offered),
       offers: g.offered.join(", "),
-      // No garage can choose to show prices yet, so none leaves the server.
-      services: servicesAt(services, main).map((s) => ({ id: s.id, name: s.name, minutes: s.minutes, pricePaise: null })),
-      showPrices: false,
+      // Everything offered at any branch listed below; each branch says which of them it does.
+      services: services.filter((s) => g.branches.some((b) => servicesAt([s], b).length)).map((s) => serviceView(g, s)),
+      showPrices: g.showPrices,
       branchId: main.id,
-      branches: g.branches.map((b) => ({ id: b.id, name: b.name, ...place(b) })),
+      branches: g.branches.map((b) => ({ id: b.id, name: b.name, ...place(b), serviceIds: servicesAt(services, b).map((s) => s.id) })),
     };
   });
 }

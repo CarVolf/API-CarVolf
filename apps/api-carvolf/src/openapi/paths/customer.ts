@@ -64,12 +64,12 @@ const garage = obj({
   holidays: arr(obj({ day: { type: "string", format: "date" }, name: str }), { description: "Coming days the garage is closed." }),
   categories: arr({ type: "string", enum: [...CATEGORIES] }),
   offers: { type: "string", description: "Services Offered from the garage's profile, in one line." },
-  services: arr(obj({ id: uuid, name: str, minutes: { type: "integer" }, pricePaise: { type: "null", description: "Always null: garages can't choose to show prices yet." } }), {
-    description: "What the customer can pick at the main branch. Empty: the garage has no list, so they describe the problem.",
+  services: arr(obj({ id: uuid, name: str, minutes: { type: "integer" }, pricePaise: { type: ["integer", "null"], description: "In paise. Null unless the garage shows its prices." }, priceIncludesTax: { type: ["boolean", "null"], description: "False: GST is added to the price. Null with a hidden price." } }), {
+    description: "Everything the garage offers at any of its branches; `branches[].serviceIds` says where. Empty: the garage has no list, so the customer describes the problem.",
   }),
-  showPrices: { type: "boolean", description: "Always false for now." },
+  showPrices: { type: "boolean", description: "Whether the garage chose to show its prices." },
   branchId: { ...uuid, description: "The main branch: the one described above, and booked when a request names none." },
-  branches: arr(obj({ id: uuid, name: str, ...place }), { description: "Every branch that takes bookings, the main one first." }),
+  branches: arr(obj({ id: uuid, name: str, ...place, serviceIds: arr(uuid, { description: "The `services` offered at this branch. Empty: the customer describes the problem." }) }), { description: "Every branch that takes bookings, the main one first." }),
 });
 
 const appointment = obj({
@@ -97,6 +97,12 @@ const idempotencyKey: Parameter = {
   schema: { type: "string", pattern: "^[A-Za-z0-9_-]{8,64}$" },
 };
 
+/** For the website's server only. */
+const visitor: Parameter[] = [
+  { name: "X-CarVolf-Client-Ip", in: "header", description: "The visitor's address, for the per-address limit. Counts only with the right X-CarVolf-Web-Key; otherwise ignored.", schema: { type: "string" } },
+  { name: "X-CarVolf-Web-Key", in: "header", description: "CUSTOMER_WEB_KEY, known to the website's server. Never send it from a browser or an app.", schema: { type: "string" } },
+];
+
 export const customerPaths: Paths = {
   "/api/customer/v1/auth/code": {
     post: op("Auth", {
@@ -104,6 +110,7 @@ export const customerPaths: Paths = {
       security: SECURITY.none,
       summary: "Send a one-time code",
       description: "Sends a 6-digit code that works for 5 minutes and replaces any earlier one. The answer never says whether the number has an account. Limits: 3 codes in 10 minutes and 8 a day for a number, 20 in 15 minutes for an IP address.",
+      parameters: visitor,
       requestBody: jsonBody(obj({ mobile })),
       responses: {
         "200": envelope(nul, "Sent."),
@@ -122,6 +129,7 @@ export const customerPaths: Paths = {
       security: SECURITY.none,
       summary: "Sign in with the code",
       description: "A right code is used up and starts a session; the first one from a number makes its account. After 5 wrong tries the code stops working. Limits: 10 tries an hour for a number, 40 in 15 minutes for an IP address.",
+      parameters: visitor,
       requestBody: jsonBody(obj({ mobile, code: { type: "string", pattern: "^[0-9]{6}$" } })),
       responses: {
         "200": envelope(obj({ token: str, expiresAt: ref("DateTime"), ...accountFields }), "Signed in."),
@@ -141,7 +149,8 @@ export const customerPaths: Paths = {
     patch: op("Account", {
       operationId: "customerSaveName",
       summary: "Give or change the name",
-      requestBody: jsonBody(obj({ name: { type: "string", minLength: 2, maxLength: 60 } })),
+      description: "The first name finishes registration and needs `consentVersion` (422 without it). Changing the name later doesn't. When sent, the version is stored with the time.",
+      requestBody: jsonBody(obj({ name: { type: "string", minLength: 2, maxLength: 60 }, consentVersion: { type: ["string", "null"], pattern: "^[A-Za-z0-9_.-]{1,40}$", description: "Which wording of the terms the customer agreed to.", example: "2026-12-31" } }, ["name"])),
       responses: { "200": envelope(obj(accountFields)), ...namelessErrors, "400": r("InvalidRequest"), "422": r("ValidationFailed") },
     }),
     delete: op("Account", {
@@ -152,11 +161,11 @@ export const customerPaths: Paths = {
     }),
   },
   "/api/customer/v1/vehicles": {
-    get: op("Vehicles", { operationId: "customerListVehicles", summary: "The customer's vehicles", description: "Newest first. Which vehicle is current isn't stored yet.", responses: { "200": envelope(arr(vehicle)), ...errors } }),
+    get: op("Vehicles", { operationId: "customerListVehicles", summary: "The customer's vehicles", description: "The current vehicle first, then by when each was last chosen or added.", responses: { "200": envelope(arr(vehicle)), ...errors } }),
     post: op("Vehicles", {
       operationId: "customerAddVehicle",
       summary: "Add a vehicle",
-      description: `At most ${MAX_VEHICLES}. A registration already in the account is refused (409), so a retry never adds two.`,
+      description: `It becomes the current vehicle. At most ${MAX_VEHICLES}. A registration already in the account is refused (409), so a retry never adds two.`,
       requestBody: jsonBody(obj(newVehicle)),
       responses: { "201": envelope(vehicle, "Added."), ...writes },
     }),
@@ -168,6 +177,15 @@ export const customerPaths: Paths = {
       description: "Refused (409) while the vehicle has a requested or confirmed appointment.",
       parameters: [pathId()],
       responses: { "200": envelope(nul), ...errors, "409": r("Rejected") },
+    }),
+  },
+  "/api/customer/v1/vehicles/{id}/current": {
+    post: op("Vehicles", {
+      operationId: "customerMakeVehicleCurrent",
+      summary: "Make a vehicle the current one",
+      description: "Answers with the whole list, this vehicle first.",
+      parameters: [pathId()],
+      responses: { "200": envelope(arr(vehicle)), ...errors },
     }),
   },
   "/api/customer/v1/garages/search": {
@@ -213,8 +231,8 @@ export const customerPaths: Paths = {
             garageId: uuid,
             branchId: { ...uuidOrNull, description: "Left out: the main branch." },
             vehicleId: uuid,
-            serviceIds: arr(uuid, { maxItems: 20, description: "At least one when the garage has a service list." }),
-            problem: { type: ["string", "null"], maxLength: 500, description: "Needed, 10 characters or more, when the garage has no service list." },
+            serviceIds: arr(uuid, { maxItems: 20, description: "At least one when the chosen branch has services." }),
+            problem: { type: ["string", "null"], maxLength: 500, description: "Needed, 10 characters or more, when the chosen branch has no services." },
             preferredTime: indiaTime,
           },
           ["garageId", "vehicleId", "preferredTime"],

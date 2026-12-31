@@ -30,6 +30,7 @@ const VARS = {
   CONSOLE_API_ENABLED: "true",
   CUSTOMER_API_ENABLED: "true",
   BACKUP_ENCRYPTION_KEY: Buffer.alloc(32, 7).toString("base64"),
+  CUSTOMER_WEB_KEY: "customer-website-test-key-not-used-elsewhere-000",
   CUSTOMER_AUTH_SECRET: "customer-only-test-secret-not-a-staff-one-00000",
 };
 const saved = Object.fromEntries(Object.keys(VARS).map((k) => [k, process.env[k]]));
@@ -101,7 +102,7 @@ describe.skipIf(!url)("customer API (integration)", () => {
   const sms = vi.spyOn(console, "info");
 
   /** A mobile no other test uses. */
-  const newMobile = () => `9${stamp}${String(phones++).padStart(2, "0")}`;
+  const newMobile = () => `9${stamp.slice(-6)}${String(phones++).padStart(3, "0")}`;
   const newIp = () => `198.51.100.${(ips++ % 250) + 1}`;
   const lastCode = (mobile: string) => {
     const line = sms.mock.calls.map((c) => String(c[0])).filter((l) => l.startsWith(`[sms:console] to +91${mobile}: `)).at(-1);
@@ -118,7 +119,7 @@ describe.skipIf(!url)("customer API (integration)", () => {
   async function person(name = "Ramesh Sharma", mobile = newMobile()): Promise<Person> {
     const { code } = await askCode(mobile);
     const token = (await verify(mobile, code)).json.data.token as string;
-    expect((await call("PATCH", `${BASE}/me`, { token, body: { name } })).status).toBe(200);
+    expect((await call("PATCH", `${BASE}/me`, { token, body: { name, consentVersion: "2026-12-31" } })).status).toBe(200);
     const car = await call("POST", `${BASE}/vehicles`, { token, body: { registration: "RJ 14 CB 7781", make: "Maruti Suzuki", model: "Swift VXi", fuel: "Petrol" } });
     const [row] = await db.select({ id: schema.customerAccount.id }).from(schema.customerAccount).where(eq(schema.customerAccount.phoneNumber, `+91${mobile}`));
     return { mobile, token, vehicleId: car.json.data.id, id: row!.id };
@@ -201,7 +202,7 @@ describe.skipIf(!url)("customer API (integration)", () => {
       else process.env[k] = v;
     }
     const all = Object.values(garages);
-    await db.delete(schema.customerAccount).where(like(schema.customerAccount.phoneNumber, `+919${stamp}%`));
+    await db.delete(schema.customerAccount).where(like(schema.customerAccount.phoneNumber, `+919${stamp.slice(-6)}%`));
     if (all.length) {
       await db.delete(schema.appointment).where(inArray(schema.appointment.garageId, all));
       await db.delete(schema.staff).where(inArray(schema.staff.garageId, all));
@@ -411,6 +412,60 @@ describe.skipIf(!url)("customer API (integration)", () => {
       expect(counted).toHaveLength(20);
     });
 
+    describe("a visitor's address from the website", () => {
+      const env = async () => (await import("@bms-carvolf/core/env")).env as { CUSTOMER_WEB_KEY?: string };
+      const web = "198.51.100.252"; // the website's own server
+      const ask = (visitor: string, key?: string) => call("POST", `${BASE}/auth/code`, { body: { mobile: newMobile() }, ip: web, headers: { "x-carvolf-client-ip": visitor, ...(key === undefined ? {} : { "x-carvolf-web-key": key }) } });
+      const counted = async () => (await db.select({ key: schema.rateLimit.key }).from(schema.rateLimit).where(like(schema.rateLimit.key, "app:customer-code-%:ip:%"))).map((r) => r.key.split(":ip:")[1]).sort();
+
+      it("counts instead of the website's, with the right key", async () => {
+        for (const v of ["192.0.2.1", "192.0.2.1", "2001:db8::7"]) expect((await ask(v, VARS.CUSTOMER_WEB_KEY)).status).toBe(200);
+        const mobile = newMobile();
+        await call("POST", `${BASE}/auth/verify`, { body: { mobile, code: "000000" }, ip: web, headers: { "x-carvolf-client-ip": "192.0.2.9", "x-carvolf-web-key": VARS.CUSTOMER_WEB_KEY } });
+        expect(await counted()).toEqual(["192.0.2.1", "192.0.2.9", "2001:db8::7"]);
+        // One visitor's limit is theirs alone.
+        const many = await Promise.all(Array.from({ length: 21 }, () => ask("192.0.2.1", VARS.CUSTOMER_WEB_KEY)));
+        expect(many.filter((r) => r.status === 429)).toHaveLength(3);
+        expect((await ask("192.0.2.2", VARS.CUSTOMER_WEB_KEY)).status).toBe(200);
+      });
+
+      it("is ignored with a wrong key or none, so inventing addresses buys no more codes", async () => {
+        const wrong = [undefined, "", "x", VARS.CUSTOMER_WEB_KEY.slice(0, -1), `${VARS.CUSTOMER_WEB_KEY}0`, VARS.CUSTOMER_WEB_KEY.toUpperCase()];
+        const all: number[] = [];
+        for (let i = 0; i < 24; i++) all.push((await ask(`192.0.2.${i + 1}`, wrong[i % wrong.length])).status);
+        expect(all).toEqual([...Array<number>(20).fill(200), ...Array<number>(4).fill(429)]);
+        expect(await counted()).toEqual([web]);
+      });
+
+      it("is ignored while the key is unset or too short to trust", async () => {
+        const e = await env();
+        try {
+          for (const key of [undefined, "short"]) {
+            e.CUSTOMER_WEB_KEY = key;
+            expect((await ask("192.0.2.1", key ?? "")).status).toBe(200);
+            expect((await ask("192.0.2.1", VARS.CUSTOMER_WEB_KEY)).status).toBe(200);
+          }
+        } finally {
+          e.CUSTOMER_WEB_KEY = VARS.CUSTOMER_WEB_KEY;
+        }
+        expect(await counted()).toEqual([web]);
+      });
+
+      it("is ignored when it isn't an address, and isn't kept with the session", async () => {
+        for (const v of ["", "somewhere", "192.0.2.1, 192.0.2.2"]) expect((await ask(v, VARS.CUSTOMER_WEB_KEY)).status).toBe(200);
+        expect(await counted()).toEqual([web]);
+        const mobile = newMobile();
+        const { code } = await askCode(mobile);
+        await call("POST", `${BASE}/auth/verify`, { body: { mobile, code }, ip: web, headers: { "x-carvolf-client-ip": "192.0.2.77", "x-carvolf-web-key": VARS.CUSTOMER_WEB_KEY } });
+        expect(await db.select().from(schema.customerSession).where(eq(schema.customerSession.ipAddress, "192.0.2.77"))).toEqual([]);
+      });
+
+      it("and its key never reach the error tracker", async () => {
+        const { scrubEvent } = await import("@bms-carvolf/core/server/observability/scrub");
+        expect(scrubEvent({ request: { headers: { "x-carvolf-web-key": "k", "X-CarVolf-Client-Ip": "192.0.2.1", accept: "*/*" } } } as never)).toEqual({ request: { headers: { accept: "*/*" } } });
+      });
+    });
+
     it("refuse a number that isn't an Indian mobile", async () => {
       for (const mobile of ["12345", "5829012345", "+14155550100", "", 98]) expect((await call("POST", `${BASE}/auth/code`, { body: { mobile } })).status).toBe(422);
     });
@@ -461,9 +516,28 @@ describe.skipIf(!url)("customer API (integration)", () => {
       expect(row!.email).toMatch(/^[0-9a-f-]{36}@customer\.carvolf\.invalid$/);
       const early = await call("GET", `${BASE}/vehicles`, { token });
       expect([early.status, early.json.error.code]).toEqual([403, "name_required"]);
-      for (const name of ["", "R", "Ramesh 2", "x".repeat(61)]) expect((await call("PATCH", `${BASE}/me`, { token, body: { name } })).status).toBe(422);
-      expect((await call("PATCH", `${BASE}/me`, { token, body: { name: " Ramesh Sharma " } })).json.data).toEqual({ state: "signed_in", customer: { mobile, name: "Ramesh Sharma" } });
-      expect((await call("GET", `${BASE}/me`, { token })).json.data.state).toBe("signed_in");
+      const save = (body: unknown) => call("PATCH", `${BASE}/me`, { token, body });
+      const consentVersion = "2026-12-31";
+      for (const name of ["", "R", "Ramesh 2", "x".repeat(61)]) expect((await save({ name, consentVersion })).status).toBe(422);
+
+      // Finishing registration needs the consent; nothing is saved without it.
+      for (const without of [{}, { consentVersion: null }]) {
+        const refused = await save({ name: "Ramesh Sharma", ...without });
+        expect([refused.status, refused.json.error.message]).toEqual([422, "Agree to the terms to finish registering."]);
+      }
+      for (const bad of ["", "x".repeat(41), "two words", 2026]) expect((await save({ name: "Ramesh Sharma", consentVersion: bad })).status).toBe(422);
+      expect((await call("GET", `${BASE}/me`, { token })).json.data.state).toBe("needs_details");
+      expect((await save({ name: " Ramesh Sharma ", consentVersion })).json.data).toEqual({ state: "signed_in", customer: { mobile, name: "Ramesh Sharma" } });
+      const stored = async () => (await db.select().from(schema.customerAccount).where(eq(schema.customerAccount.phoneNumber, `+91${mobile}`)))[0]!;
+      const agreed = await stored();
+      expect(agreed.consentVersion).toBe(consentVersion);
+      expect(Math.abs(agreed.consentAt!.getTime() - Date.now())).toBeLessThan(10_000);
+
+      // Later changes don't, and leave what they agreed to alone; a newer version replaces it.
+      expect((await save({ name: "Ramesh K Sharma" })).status).toBe(200);
+      expect(await stored()).toMatchObject({ name: "Ramesh K Sharma", consentVersion, consentAt: agreed.consentAt });
+      expect((await save({ name: "Ramesh K Sharma", consentVersion: "2027-02-01" })).status).toBe(200);
+      expect((await stored()).consentVersion).toBe("2027-02-01");
     });
 
     it("comes back to the same account with a new code, and signing out ends only that token", async () => {
@@ -515,6 +589,20 @@ describe.skipIf(!url)("customer API (integration)", () => {
       expect((await call("DELETE", `${BASE}/vehicles/${added.json.data.id}`, { token: p.token })).status).toBe(404);
     });
 
+    it("keeps one current: the last chosen or added, and never by someone else", async () => {
+      const [p, other] = [await person(), await person()];
+      const add = async (registration: string) => (await call("POST", `${BASE}/vehicles`, { token: p.token, body: { registration, make: "Tata", model: "Nexon", fuel: "Electric" } })).json.data.id as string;
+      const [second, third] = [await add("RJ14 AB 1234"), await add("RJ14 AB 5678")];
+      const order = async () => (await call("GET", `${BASE}/vehicles`, { token: p.token })).json.data.map((v: { id: string }) => v.id);
+      expect(await order()).toEqual([third, second, p.vehicleId]);
+      const chosen = await call("POST", `${BASE}/vehicles/${p.vehicleId}/current`, { token: p.token });
+      expect(chosen.status).toBe(200);
+      expect(chosen.json.data.map((v: { id: string }) => v.id)).toEqual([p.vehicleId, third, second]);
+      expect(await order()).toEqual([p.vehicleId, third, second]);
+      for (const id of [second, DUMMY, "not-an-id"]) expect((await call("POST", `${BASE}/vehicles/${id}/current`, { token: other.token })).status).toBe(404);
+      expect(await order()).toEqual([p.vehicleId, third, second]);
+    });
+
     it("keeps a vehicle that has an open appointment", async () => {
       const p = await person();
       const a = (await request(p)).json.data;
@@ -562,11 +650,61 @@ describe.skipIf(!url)("customer API (integration)", () => {
       expect((await call("POST", `${BASE}/garages/search`, { token: p.token, body: { category: "Rockets" } })).status).toBe(422);
     });
 
+    it("never sends a price until the garage chooses to show its prices", async () => {
+      const p = await person();
+      await call("POST", `${BASE}/appointments`, { token: p.token, body: booking(p), headers: { "idempotency-key": crypto.randomUUID() } });
+      /** Every answer that carries this garage or its services. */
+      const everywhere = async () => {
+        const answers = [
+          await call("GET", `${BASE}/garages/${garages.open}`, { token: p.token }),
+          await call("GET", `${BASE}/garages/recent`, { token: p.token }),
+          await call("POST", `${BASE}/garages/search`, { token: p.token, body: { query: `open motors ${stamp}` } }),
+          await call("GET", `${BASE}/appointments`, { token: p.token }),
+        ];
+        for (const a of answers) expect(a.status).toBe(200);
+        return { text: JSON.stringify(answers.map((a) => a.json)), garages: [answers[0]!.json.data, answers[1]!.json.data, answers[2]!.json.data[0]] };
+      };
+      const set = (preferences: Record<string, unknown>) => db.update(schema.garage).set({ profile: { preferences: { onlineBookings: true, ...preferences } } }).where(eq(schema.garage.id, garages.open!));
+      const [before] = await db.select({ profile: schema.garage.profile }).from(schema.garage).where(eq(schema.garage.id, garages.open!));
+      try {
+        // Never chosen, switched off, and values that aren't a real "on".
+        for (const preferences of [{}, { showPrices: false }, { showPrices: "true" }, { showPrices: 1 }, { showPrices: null }]) {
+          await set(preferences);
+          const { text, garages: shown } = await everywhere();
+          expect(text, JSON.stringify(preferences)).not.toContain("349900");
+          for (const g of shown) expect([g.showPrices, g.services[0].pricePaise, g.services[0].priceIncludesTax]).toEqual([false, null, null]);
+        }
+        await set({ showPrices: true });
+        for (const g of (await everywhere()).garages) expect([g.showPrices, g.services[0].pricePaise, g.services[0].priceIncludesTax]).toEqual([true, 349900, false]);
+      } finally {
+        await db.update(schema.garage).set({ profile: before!.profile }).where(eq(schema.garage.id, garages.open!));
+      }
+    });
+
+    it("lists what each branch offers, and books only what the chosen branch does", async () => {
+      const p = await person();
+      const only = async (branchId: string, name: string) => (await db.insert(schema.garageService).values({ garageId: garages.open!, branchId, name, minutes: 60, price: 100 }).returning())[0]!.id;
+      const [atMain, atSecond] = [await only(ids.main, "Alignment"), await only(ids.second, "Battery")];
+      const [shut] = await db.insert(schema.branch).values({ garageId: garages.open!, code: "SHUT", name: "Closed Down", status: "disabled" }).returning();
+      const atShut = await only(shut!.id, "Clutch");
+      try {
+        const g = (await call("GET", `${BASE}/garages/${garages.open}`, { token: p.token })).json.data;
+        expect(g.services.map((s: { id: string }) => s.id)).toEqual([atMain, atSecond, ids.service]);
+        expect(g.branches.map((b: { serviceIds: string[] }) => b.serviceIds)).toEqual([[atMain, ids.service], [atSecond, ids.service]]);
+        expect((await request(p, { serviceIds: [atSecond] })).json.error.message).toBe("A service you chose isn't offered at this branch. Choose again.");
+        expect((await request(p, { serviceIds: [atShut] })).status).toBe(409);
+        expect((await request(p, { branchId: ids.second, serviceIds: [atSecond, ids.service] })).json.data.services).toEqual(["Battery", "Periodic Service"]);
+      } finally {
+        await db.delete(schema.garageService).where(inArray(schema.garageService.id, [atMain, atSecond, atShut]));
+        await db.delete(schema.branch).where(eq(schema.branch.id, shut!.id));
+      }
+    });
+
     it("shows public details only: no price, no hidden service, no owner, tax or bank details", async () => {
       const p = await person();
       const g = (await call("GET", `${BASE}/garages/${garages.open}`, { token: p.token })).json.data;
       expect(g).toMatchObject({ area: `Malviya${stamp}`, city: `Jaipur${stamp}`, pincode: "302017", address: "Plot 14, Tonk Road", categories: ["Periodic", "AC"], showPrices: false, branchId: ids.main });
-      expect(g.services).toEqual([{ id: ids.service, name: "Periodic Service", minutes: 180, pricePaise: null }]);
+      expect(g.services).toEqual([{ id: ids.service, name: "Periodic Service", minutes: 180, pricePaise: null, priceIncludesTax: null }]);
       expect(g.branches.map((b: { id: string }) => b.id)).toEqual([ids.main, ids.second]);
       expect(g.holidays).toEqual([{ day: ahead(20).slice(0, 10), name: "Stocktaking" }]);
       expect(JSON.stringify(g)).not.toMatch(/SECRET|349900|Sunita/);
@@ -662,6 +800,8 @@ describe.skipIf(!url)("customer API (integration)", () => {
       const atTrial = (problem?: string) => request(p, { garageId: garages.trial, serviceIds: [], problem });
       expect((await atTrial()).json.error.message).toBe("Describe the problem.");
       expect((await atTrial("noise")).json.error.message).toBe("Add a little more detail.");
+      // A service it doesn't have is refused, not dropped, even beside a description.
+      expect((await request(p, { garageId: garages.trial, problem: "Grinding noise from the front left wheel" })).status).toBe(409);
       expect((await atTrial("Grinding noise from the front left wheel")).json.data).toMatchObject({ services: [], problem: "Grinding noise from the front left wheel" });
     });
 

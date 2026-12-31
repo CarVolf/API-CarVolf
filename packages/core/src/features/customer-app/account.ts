@@ -1,5 +1,5 @@
 import "server-only";
-import { and, count, desc, eq, inArray } from "drizzle-orm";
+import { and, count, desc, eq, inArray, sql } from "drizzle-orm";
 import { apiIdempotency, appointment, customerAccount, customerAccountVehicle, customerLink } from "@bms-carvolf/database/schema";
 import { registrationKey } from "../../lib/numbering";
 import { ApiError } from "../../server/api/handler";
@@ -8,7 +8,7 @@ import { dropCode } from "../../server/customer/codes";
 import { db } from "../../server/db";
 import type { Tx } from "../../server/db/types";
 import { closeAsCustomer, OPEN_STATUSES } from "./appointments";
-import { ACCOUNT_DELETED, fuelCode, fuelName, MAX_VEHICLES, type VehicleValues } from "./schemas";
+import { ACCOUNT_DELETED, fuelCode, fuelName, MAX_VEHICLES, type NameValues, type VehicleValues } from "./schemas";
 import { lockAccount } from "./lock";
 
 /*
@@ -16,14 +16,17 @@ import { lockAccount } from "./lock";
  * that belongs to someone else reads as one that doesn't exist.
  */
 
+const CONSENT_NEEDED = "Agree to the terms to finish registering.";
 const VEHICLE_GONE = "This vehicle is no longer in your account.";
 const refuse = (message: string) => new ApiError(409, "rejected", message);
 
 /** `mobile` is the ten digits, as the apps show it. */
 export const accountView = (c: Customer) => ({ state: c.name ? ("signed_in" as const) : ("needs_details" as const), customer: { mobile: c.phone.replace(/^\+91/, ""), name: c.name } });
 
-export async function saveName(c: Customer, name: string) {
-  await db.update(customerAccount).set({ name }).where(eq(customerAccount.id, c.id));
+/** Finishes registration, which needs their consent, or changes the name later, which doesn't. Name and consent are saved together. */
+export async function saveName(c: Customer, { name, consentVersion }: NameValues) {
+  if (!c.name && !consentVersion) throw new ApiError(422, "validation_failed", CONSENT_NEEDED, { consentVersion: [CONSENT_NEEDED] });
+  await db.update(customerAccount).set({ name, ...(consentVersion ? { consentVersion, consentAt: new Date() } : {}) }).where(eq(customerAccount.id, c.id));
   return accountView({ ...c, name });
 }
 
@@ -56,9 +59,15 @@ type VehicleRow = typeof customerAccountVehicle.$inferSelect;
 /** `registration` without spaces or hyphens, as the apps store it. */
 const vehicleView = (v: VehicleRow) => ({ id: v.id, registration: v.registrationKey, make: v.make, model: v.model, fuel: fuelName(v.fuel) });
 
-/** Newest first. Which one is current isn't kept yet: customer-api-v1.md §7. */
+/**
+ * The clock when the row is written, not when the transaction began (now()): a change that waited for the
+ * account's lock must count as the later one.
+ */
+const justNow = sql`clock_timestamp()`;
+
+/** The current vehicle first, then by when each was last chosen or added. */
 export async function listVehicles(c: Customer) {
-  const rows = await db.select().from(customerAccountVehicle).where(eq(customerAccountVehicle.customerAccountId, c.id)).orderBy(desc(customerAccountVehicle.createdAt), desc(customerAccountVehicle.id));
+  const rows = await db.select().from(customerAccountVehicle).where(eq(customerAccountVehicle.customerAccountId, c.id)).orderBy(desc(customerAccountVehicle.currentSince), desc(customerAccountVehicle.id));
   return rows.map(vehicleView);
 }
 
@@ -69,12 +78,26 @@ export async function addVehicle(c: Customer, v: VehicleValues) {
     if (have!.n >= MAX_VEHICLES) throw refuse(`You can keep up to ${MAX_VEHICLES} vehicles. Remove one first.`);
     const [row] = await tx
       .insert(customerAccountVehicle)
-      .values({ customerAccountId: c.id, registrationNo: v.registration, registrationKey: registrationKey(v.registration), make: v.make, model: v.model, fuel: fuelCode(v.fuel) })
+      .values({ customerAccountId: c.id, registrationNo: v.registration, registrationKey: registrationKey(v.registration), make: v.make, model: v.model, fuel: fuelCode(v.fuel), currentSince: justNow })
       .onConflictDoNothing()
       .returning();
     if (!row) throw refuse("You have already added this vehicle.");
     return vehicleView(row);
   });
+}
+
+/** Shown first and picked first when booking, until another is chosen or added. */
+export async function makeCurrent(c: Customer, id: string) {
+  await db.transaction(async (tx) => {
+    await lockAccount(tx, c.id);
+    const [row] = await tx
+      .update(customerAccountVehicle)
+      .set({ currentSince: justNow })
+      .where(and(eq(customerAccountVehicle.id, id), eq(customerAccountVehicle.customerAccountId, c.id)))
+      .returning({ id: customerAccountVehicle.id });
+    if (!row) throw new ApiError(404, "not_found", VEHICLE_GONE);
+  });
+  return listVehicles(c);
 }
 
 export async function removeVehicle(c: Customer, id: string): Promise<void> {

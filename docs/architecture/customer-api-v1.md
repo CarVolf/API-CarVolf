@@ -24,6 +24,7 @@ A second Better Auth instance with its own secret (`CUSTOMER_AUTH_SECRET`) and t
 - **Its HTTP handler is mounted nowhere**, so the plugin's other endpoints (password sign-in, password reset, change number) don't exist. A guardrail test checks this.
 - **CarVolf issues the codes.** The phone-number plugin saves its own in clear text before calling `sendOTP`, so its send endpoint is never used. `codes.ts` stores a keyed hash of the number and of the code, in one row per number. Checking locks the row, so a code works once and wrong tries are all counted, even in parallel.
 - **The account** gets a random address at `customer.carvolf.invalid`, because Better Auth needs one. The name is empty until the customer gives it; until then only `/me` and sign-out answer.
+- **Consent.** The first name must come with `consentVersion`, which is stored with the time (`consent_version`, `consent_at`). Without it `PATCH /me` answers 422. The website holds the wording. A later change of name doesn't need it.
 - **Sessions** last 30 days from the last day of use.
 
 | Limit | Value |
@@ -34,6 +35,8 @@ A second Better Auth instance with its own secret (`CUSTOMER_AUTH_SECRET`) and t
 | Codes checked for a number, across codes | 10 an hour |
 | Per IP address | 20 codes sent and 40 checked in 15 minutes |
 | Signed-in requests | 120 a minute for an account |
+
+**Whose address.** The website calls from its own server, so it sends the visitor's address in `x-carvolf-client-ip` and `CUSTOMER_WEB_KEY` in `x-carvolf-web-key`. The address counts only with the right key, compared in constant time, and only for the two per-address limits above. With no key set, one under 32 characters, a wrong one or a malformed address, the request's own address is used. The website must take the visitor's address from its platform, not from a header the browser can write. The Android app sends neither header.
 
 **SMS.** `server/notify/sms.ts` has no production provider. In production, asking for a code answers `503 sms_unavailable` before a code is made. Elsewhere the code is printed in the server's console.
 
@@ -49,7 +52,7 @@ A second Better Auth instance with its own secret (`CUSTOMER_AUTH_SECRET`) and t
 | `DELETE /me` | `deleteAccount` |
 | `GET /vehicles`, `POST /vehicles` | `vehicles`, `addVehicle` |
 | `DELETE /vehicles/{id}` | `removeVehicle` |
-| Not built (section 7) | `makeCurrent` |
+| `POST /vehicles/{id}/current` | `makeCurrent`; answers with the list |
 | `POST /garages/search` | `searchGarages` |
 | `GET /garages/{id}` | `garage` |
 | `GET /garages/recent` | `yourGarage` |
@@ -71,7 +74,11 @@ All of these, checked in one place (`findBookable`) for search, details, registe
 
 A garage that fails one answers 404 everywhere, by id too. `publicListing` isn't used: it is on by default, so no garage chose it.
 
-The details describe the main branch. `branches` lists them all, and a request may name one. Services come from the garage's own list when it uses one (`job_services`), without those it switched off or hid from customers. Every price is `null`.
+The details describe the main branch. `branches` lists them all, and a request may name one; without one the main branch is booked, whichever branch the search matched.
+
+**Services** come from the garage's own list when it uses one (`job_services`), without those it switched off or hid from customers. `services` holds everything offered at any listed branch, and each branch's `serviceIds` says which it does. A request is checked against the chosen branch: a service it doesn't do is refused, and a branch with no services needs a description of the problem.
+
+**Prices** are sent only while the garage has Service Prices (`showPrices`) on in its preferences; it is off by default. Otherwise `pricePaise` is `null`. Garages enter prices before GST, so `priceIncludesTax` is sent beside each: when it is false, tell the customer that GST is extra. A price of 0 is what the garage typed.
 
 ## 5. Requests
 
@@ -89,32 +96,29 @@ The details describe the main branch. `branches` lists them all, and a request m
 - Deleting the account cancels requested and confirmed appointments, then removes the sign-in, sessions, vehicles, registrations and stored answers. The garage keeps its jobs, invoices and appointments. An appointment holds the name and number given with it.
 - Restoring a garage backup keeps registrations as they are today and links nobody to another record (tested). An appointment whose customer deleted the account since comes back as it was in the backup, open again and tied to no account; staff have to close it.
 
-## 7. Gaps in BMS-CarVolf
+## 7. Differences from the apps' types
 
-**Schema, before release**
-
-| Need | Now |
-|---|---|
-| Which vehicle is current | No column, so `makeCurrent` isn't built. Vehicles are listed newest first |
-| The booked vehicle's id, make, model and fuel | `appointment` keeps the registration and one name ("Maruti Suzuki Swift VXi") |
-| Whether customers see prices | No setting, so no price is sent |
-| Consent at registration (design section 9) | No column |
-| A refusal that outlives the account | A customer the garage declined or removed can delete the account, sign in again and ask again, because the refusal is on the deleted registration. Keeping it needs a keyed hash of the number for each garage |
-
-**The apps' types**
+`CustomerApi` in `apps/customer/src/data/types.ts` came first, on sample data. A client maps these:
 
 - `hours` is one opening and closing time with closed days. Garages set hours per day, so the API sends each day, and coming `holidays`.
-- `BookingRequest` has no branch. Without one the main branch is booked, whichever branch the search matched.
+- `BookingRequest` has no branch, and `Garage` no `branches`.
+- `Appointment.vehicle` is `{ id, registration, name }`, as booked. `id` is null once the vehicle is removed.
 - `Appointment` needs `cancelledBy`. The garage can cancel too, and its reasons aren't in `CancelReason`.
 - `area` is the branch's second address line ("Area, landmark"); it is empty if the garage left it so.
 - Types of work are matched to the profile's Services Offered (`CATEGORY_SERVICES` in `schemas.ts`).
+
+**Not decided by the owner**
+
+- A customer the garage declined or removed can delete the account, sign in again and ask again, because the refusal is on the deleted registration. Keeping it needs a keyed hash of the number for each garage.
+- The garage isn't told when a customer cancels.
+- Old appointments keep the name and number after the account is deleted.
 
 ## 8. Turning it on
 
 1. BMS-CarVolf merges its schema and its garage deploy migrates production. **Deploying this repository before that breaks more than this API:** garage backups now read the `appointment` table and would all fail.
 2. An SMS provider is added in `server/notify/sms.ts`, with DLT registration of the sender and message.
-3. A person sets `CUSTOMER_AUTH_SECRET` (new, not a copy) and `CUSTOMER_API_ENABLED=true` on `api-carvolf`. If the secret is missing or repeats a staff one, only the customer routes fail.
-4. The website passes each visitor's address in a way this API can trust. Its requests all come from its own server, so today every website visitor would share one per-address limit.
+3. A person sets `CUSTOMER_AUTH_SECRET` (new, not a copy) and `CUSTOMER_API_ENABLED=true` on `api-carvolf`. If the secret is missing, short or repeats a staff one, only the customer routes fail.
+4. The same person sets one new `CUSTOMER_WEB_KEY` on `api-carvolf` and on the website's project, never in a variable the browser can see (`NEXT_PUBLIC_`). Without it every website visitor shares one per-address limit.
 
 Rollback: set `CUSTOMER_API_ENABLED` to `false`. Every route answers 404.
 

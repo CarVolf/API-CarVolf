@@ -99,8 +99,8 @@ export async function requestAppointment(c: Customer, v: BookingValues, idempote
 
     const offered = servicesAt(await servicesFor(tx, [g]), at);
     const services = offered.filter((s) => v.serviceIds.includes(s.id));
+    if (services.length !== v.serviceIds.length) throw refuse("A service you chose isn't offered at this branch. Choose again.");
     if (offered.length) {
-      if (services.length !== v.serviceIds.length) throw refuse("A service you chose is no longer offered. Choose again.");
       if (!services.length) throw refuse("Choose at least one service.");
     } else if (!v.problem) throw refuse("Describe the problem.");
     else if (v.problem.length < 10) throw refuse("Add a little more detail.");

@@ -94,10 +94,15 @@ export const envSchema = z
     CUSTOMER_API_ENABLED: optional.pipe(z.enum(["true", "false"], { message: 'Use "true" or "false".' }).optional()),
     /**
      * The customer sign-in's own secret: signs customer tokens and keys the hashes of one-time codes.
-     * Not checked for presence here: a missing one must stop only the customer API, not the garages'
+     * Not checked here: a missing or short one must stop only the customer API, not the garages'
      * (customerAuthSecret).
      */
-    CUSTOMER_AUTH_SECRET: optional.pipe(z.string().min(32, "Generate with: openssl rand -base64 32").optional()),
+    CUSTOMER_AUTH_SECRET: optional,
+    /**
+     * Shared with the customer website's server: proves a visitor's address really comes from it
+     * (customerWebKey). Its length isn't checked here either, for the same reason.
+     */
+    CUSTOMER_WEB_KEY: optional,
     /**
      * Serves CarVolf-API's OpenAPI spec (/openapi.json) and Swagger UI (/docs). Off unless "true" in
      * production, because the spec lists every endpoint, console admin ones included; always on in
@@ -198,14 +203,21 @@ export function customerApiEnabled(): boolean {
 }
 
 /**
- * The customer sign-in's secret. Throws when it is missing or is one of the staff secrets, so the
+ * The customer sign-in's secret. Throws when it is missing, short or one of the staff secrets, so the
  * customer routes fail while everything else on the deployment keeps working.
  */
 export function customerAuthSecret(): string {
   const secret = env.CUSTOMER_AUTH_SECRET;
   if (!secret) throw new Error("CUSTOMER_API_ENABLED needs CUSTOMER_AUTH_SECRET. Generate with: openssl rand -base64 32");
+  if (secret.length < 32) throw new Error("CUSTOMER_AUTH_SECRET must be at least 32 characters. Generate with: openssl rand -base64 32");
   if (secret === env.BETTER_AUTH_SECRET || secret === env.CONSOLE_BETTER_AUTH_SECRET) throw new Error("CUSTOMER_AUTH_SECRET must differ from the garage's and the console's secrets.");
   return secret;
+}
+
+/** The customer website's key, or null when there is none or it is too short to trust. */
+export function customerWebKey(): string | null {
+  const key = env.CUSTOMER_WEB_KEY;
+  return key && key.length >= 32 ? key : null;
 }
 
 /** Key for links made in one app and checked in the other (see LINK_SIGNING_SECRET). */
