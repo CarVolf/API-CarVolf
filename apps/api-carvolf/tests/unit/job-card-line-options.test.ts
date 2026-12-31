@@ -74,11 +74,34 @@ describe("lineOptions fitment", () => {
     expect(out.parts.map((p) => [p.id, p.fitsVehicle])).toEqual([["swift", true], ["creta", false], ["oil", true]]);
   });
 
-  it("doesn't filter for a car the master can't place", async () => {
-    catalogue.lineCatalogue.mockResolvedValue({ parts: [swift, creta], services: [] });
+  it("lists universal parts only for a car the master can't place, and every part with all=1", async () => {
+    catalogue.lineCatalogue.mockResolvedValue({ parts: [swift, creta, oil], services: [] });
     const { lineOptions } = await import("@bms-carvolf/core/features/job-sheets/api-options");
-    const out = await lineOptions(ctx, "b1", { modelId: null, makeId: null });
+    const unplaced = { modelId: null, makeId: null };
+    const out = await lineOptions(ctx, "b1", unplaced);
+    expect(out.filteredByVehicle).toBe(true);
+    expect(out.parts.map((p) => p.id)).toEqual(["oil"]);
+    const every = await lineOptions(ctx, "b1", unplaced, true);
+    expect(every.filteredByVehicle).toBe(false);
+    expect(every.parts.map((p) => [p.id, p.fitsVehicle])).toEqual([["swift", false], ["creta", false], ["oil", true]]);
+  });
+
+  it("says whether the Vehicle Master knows the car's make, all=1 or not", async () => {
+    catalogue.lineCatalogue.mockResolvedValue({ parts: [oil], services: [] });
+    const { lineOptions } = await import("@bms-carvolf/core/features/job-sheets/api-options");
+    const known = async (c: { modelId: string | null; makeId: string | null } | null, all = false) => (await lineOptions(ctx, "b1", c, all)).vehicleInMaster;
+    expect(await known(car)).toBe(true);
+    expect(await known({ modelId: null, makeId: "make-maruti" })).toBe(true);
+    expect(await known({ modelId: null, makeId: null })).toBe(false);
+    expect(await known({ modelId: null, makeId: null }, true)).toBe(false);
+    expect(await known(null)).toBeNull();
+  });
+
+  it("lists every part when no vehicle is chosen", async () => {
+    catalogue.lineCatalogue.mockResolvedValue({ parts: [swift, creta, oil], services: [] });
+    const { lineOptions } = await import("@bms-carvolf/core/features/job-sheets/api-options");
+    const out = await lineOptions(ctx, "b1", null);
     expect(out.filteredByVehicle).toBe(false);
-    expect(out.parts).toHaveLength(2);
+    expect(out.parts).toHaveLength(3);
   });
 });
