@@ -17,6 +17,9 @@
   ],
   "tags": [
     {
+      "name": "Mobile · Attendance"
+    },
+    {
       "name": "Mobile · Auth",
       "description": "Garage mobile app: sign-in with email and password, bearer tokens."
     },
@@ -49,6 +52,9 @@
     },
     {
       "name": "Mobile · Services"
+    },
+    {
+      "name": "Mobile · Staff"
     },
     {
       "name": "Mobile · Vehicles"
@@ -8813,6 +8819,532 @@
         }
       }
     },
+    "/api/v1/attendance/check-in": {
+      "post": {
+        "tags": [
+          "Mobile · Attendance"
+        ],
+        "security": [
+          {
+            "garageBearer": []
+          }
+        ],
+        "summary": "Check in",
+        "description": "Checks the signed-in person in for today. The garage's attendance settings decide whether the poster's code and the phone's location are needed (`requireQr`, `requireLocation` in GET /api/v1/attendance/me): 422 names the field, `code` or `location`. 409 for any other refusal, such as already checked in or on leave, and after 10 tries in 10 minutes. Only the distance from the garage is saved, never the location. Own record only, whatever the role.",
+        "operationId": "mobileAttendanceCheckIn",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [],
+                "properties": {
+                  "code": {
+                    "type": "string",
+                    "maxLength": 40,
+                    "example": "ABCD2345",
+                    "description": "The code from the poster, not the whole link in its QR."
+                  },
+                  "latitude": {
+                    "type": [
+                      "number",
+                      "null"
+                    ],
+                    "minimum": -90,
+                    "maximum": 90
+                  },
+                  "longitude": {
+                    "type": [
+                      "number",
+                      "null"
+                    ],
+                    "minimum": -180,
+                    "maximum": 180
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Checked in; `message` says when, and how late.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "null"
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "A confirmation to show, when the action has one."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/InvalidRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Rejected"
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationFailed"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "500": {
+            "$ref": "#/components/responses/Internal"
+          }
+        }
+      }
+    },
+    "/api/v1/attendance/check-out": {
+      "post": {
+        "tags": [
+          "Mobile · Attendance"
+        ],
+        "security": [
+          {
+            "garageBearer": []
+          }
+        ],
+        "summary": "Check out",
+        "description": "Checks the signed-in person out for today. The garage's attendance settings decide whether the poster's code and the phone's location are needed (`requireQr`, `requireLocation` in GET /api/v1/attendance/me): 422 names the field, `code` or `location`. 409 for any other refusal, such as already checked in or on leave, and after 10 tries in 10 minutes. Only the distance from the garage is saved, never the location. Own record only, whatever the role.",
+        "operationId": "mobileAttendanceCheckOut",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [],
+                "properties": {
+                  "code": {
+                    "type": "string",
+                    "maxLength": 40,
+                    "example": "ABCD2345",
+                    "description": "The code from the poster, not the whole link in its QR."
+                  },
+                  "latitude": {
+                    "type": [
+                      "number",
+                      "null"
+                    ],
+                    "minimum": -90,
+                    "maximum": 90
+                  },
+                  "longitude": {
+                    "type": [
+                      "number",
+                      "null"
+                    ],
+                    "minimum": -180,
+                    "maximum": 180
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Checked out; `message` says when, with any overtime.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "null"
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "A confirmation to show, when the action has one."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/InvalidRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Rejected"
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationFailed"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "500": {
+            "$ref": "#/components/responses/Internal"
+          }
+        }
+      }
+    },
+    "/api/v1/attendance/me": {
+      "get": {
+        "tags": [
+          "Mobile · Attendance"
+        ],
+        "security": [
+          {
+            "garageBearer": []
+          }
+        ],
+        "summary": "My attendance",
+        "description": "The signed-in person's own month, totals and today's check-in, as the web's My Attendance. For anyone in a garage with the Attendance module (`attendance` in `GET /me` access.modules), whatever their role; 403 without it, 404 without a staff record. `today.next` is what the button does next. Never returns the poster's code or the garage's coordinates.",
+        "operationId": "mobileGetMyAttendance",
+        "parameters": [
+          {
+            "name": "month",
+            "in": "query",
+            "description": "Missing or malformed means this month (India time).",
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}$",
+              "description": "YYYY-MM (India time)."
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "required": [
+                        "name",
+                        "employeeCode",
+                        "month",
+                        "today",
+                        "days",
+                        "summary"
+                      ],
+                      "properties": {
+                        "name": {
+                          "type": "string"
+                        },
+                        "employeeCode": {
+                          "type": "string"
+                        },
+                        "month": {
+                          "type": "string",
+                          "pattern": "^\\d{4}-\\d{2}$",
+                          "description": "YYYY-MM (India time)."
+                        },
+                        "today": {
+                          "type": "object",
+                          "required": [
+                            "day",
+                            "kind",
+                            "holiday",
+                            "leaveType",
+                            "shift",
+                            "checkIn",
+                            "checkOut",
+                            "workedMinutes",
+                            "lateMinutes",
+                            "next",
+                            "requireQr",
+                            "requireLocation",
+                            "qrReady"
+                          ],
+                          "properties": {
+                            "day": {
+                              "type": "string",
+                              "format": "date",
+                              "description": "YYYY-MM-DD (India time)."
+                            },
+                            "kind": {
+                              "type": "string",
+                              "enum": [
+                                "present",
+                                "late",
+                                "overtime",
+                                "half_day",
+                                "absent",
+                                "leave",
+                                "week_off",
+                                "holiday",
+                                "open",
+                                "not_employed"
+                              ],
+                              "description": "open: today or later with nothing recorded. not_employed: before the person joined."
+                            },
+                            "holiday": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "leaveType": {
+                              "type": [
+                                "string",
+                                "null"
+                              ],
+                              "enum": [
+                                "casual",
+                                "sick",
+                                "earned",
+                                "unpaid",
+                                null
+                              ]
+                            },
+                            "shift": {
+                              "type": "string",
+                              "example": "9:00 AM – 6:00 PM"
+                            },
+                            "checkIn": {
+                              "anyOf": [
+                                {
+                                  "$ref": "#/components/schemas/DateTime"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "checkOut": {
+                              "anyOf": [
+                                {
+                                  "$ref": "#/components/schemas/DateTime"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "workedMinutes": {
+                              "type": [
+                                "integer",
+                                "null"
+                              ]
+                            },
+                            "lateMinutes": {
+                              "type": "integer"
+                            },
+                            "next": {
+                              "type": "string",
+                              "enum": [
+                                "in",
+                                "out",
+                                "done",
+                                "on_leave"
+                              ]
+                            },
+                            "requireQr": {
+                              "type": "boolean",
+                              "description": "Check-in needs the code from the garage's attendance QR poster."
+                            },
+                            "requireLocation": {
+                              "type": "boolean",
+                              "description": "Check-in needs the phone's location, near the garage."
+                            },
+                            "qrReady": {
+                              "type": "boolean",
+                              "description": "The garage has made its QR code. With requireQr and not qrReady nobody can check in yet."
+                            }
+                          }
+                        },
+                        "days": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "required": [
+                              "day",
+                              "kind",
+                              "holiday",
+                              "leaveType",
+                              "checkIn",
+                              "checkOut",
+                              "workedMinutes",
+                              "lateMinutes",
+                              "overtimeMinutes"
+                            ],
+                            "properties": {
+                              "day": {
+                                "type": "string",
+                                "format": "date",
+                                "description": "YYYY-MM-DD (India time)."
+                              },
+                              "kind": {
+                                "type": "string",
+                                "enum": [
+                                  "present",
+                                  "late",
+                                  "overtime",
+                                  "half_day",
+                                  "absent",
+                                  "leave",
+                                  "week_off",
+                                  "holiday",
+                                  "open",
+                                  "not_employed"
+                                ],
+                                "description": "open: today or later with nothing recorded. not_employed: before the person joined."
+                              },
+                              "holiday": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "leaveType": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "enum": [
+                                  "casual",
+                                  "sick",
+                                  "earned",
+                                  "unpaid",
+                                  null
+                                ]
+                              },
+                              "checkIn": {
+                                "anyOf": [
+                                  {
+                                    "$ref": "#/components/schemas/DateTime"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "checkOut": {
+                                "anyOf": [
+                                  {
+                                    "$ref": "#/components/schemas/DateTime"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "workedMinutes": {
+                                "type": [
+                                  "integer",
+                                  "null"
+                                ]
+                              },
+                              "lateMinutes": {
+                                "type": "integer"
+                              },
+                              "overtimeMinutes": {
+                                "type": "integer"
+                              }
+                            }
+                          },
+                          "description": "Every day of the month, in order."
+                        },
+                        "summary": {
+                          "type": "object",
+                          "required": [
+                            "present",
+                            "late",
+                            "halfDay",
+                            "absent",
+                            "leave",
+                            "overtimeMinutes",
+                            "percent"
+                          ],
+                          "properties": {
+                            "present": {
+                              "type": "integer"
+                            },
+                            "late": {
+                              "type": "integer"
+                            },
+                            "halfDay": {
+                              "type": "integer"
+                            },
+                            "absent": {
+                              "type": "integer"
+                            },
+                            "leave": {
+                              "type": "number",
+                              "description": "A half day of leave counts 0.5."
+                            },
+                            "overtimeMinutes": {
+                              "type": "integer"
+                            },
+                            "percent": {
+                              "type": "integer",
+                              "description": "Present days (half days count half) over working days so far."
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "A confirmation to show, when the action has one."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "500": {
+            "$ref": "#/components/responses/Internal"
+          }
+        }
+      }
+    },
     "/api/v1/auth/sign-in": {
       "post": {
         "tags": [
@@ -17311,6 +17843,378 @@
           },
           "409": {
             "$ref": "#/components/responses/Rejected"
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationFailed"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "500": {
+            "$ref": "#/components/responses/Internal"
+          }
+        }
+      }
+    },
+    "/api/v1/staff": {
+      "get": {
+        "tags": [
+          "Mobile · Staff"
+        ],
+        "security": [
+          {
+            "garageBearer": []
+          }
+        ],
+        "summary": "List staff",
+        "description": "The web's Staff list, garage-wide, by name: work details only (no email, address or documents). No search, so names and phone numbers stay out of the URL. Needs staff/view.",
+        "operationId": "mobileListStaff",
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "description": "Left out or anything else: everyone who isn't deleted.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "active",
+                "disabled"
+              ]
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "description": "name, code, role or status, then .asc or .desc. Default name.asc.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "description": "Page number (1-based). Out-of-range values fall back to 1.",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 10000,
+              "default": 1
+            }
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "description": "Rows per page. Any other value falls back to 25.",
+            "schema": {
+              "type": "integer",
+              "enum": [
+                10,
+                25,
+                50
+              ],
+              "default": 25
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "required": [
+                        "rows",
+                        "total",
+                        "page",
+                        "size"
+                      ],
+                      "properties": {
+                        "rows": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "required": [
+                              "id",
+                              "name",
+                              "employeeCode",
+                              "roleName",
+                              "designation",
+                              "department",
+                              "phone",
+                              "branches",
+                              "status"
+                            ],
+                            "properties": {
+                              "id": {
+                                "$ref": "#/components/schemas/Uuid"
+                              },
+                              "name": {
+                                "type": "string"
+                              },
+                              "employeeCode": {
+                                "type": "string"
+                              },
+                              "roleName": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "designation": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "department": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "phone": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "branches": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "description": "Branch names, home branch first; null when not tied to a branch."
+                              },
+                              "status": {
+                                "type": "string",
+                                "enum": [
+                                  "active",
+                                  "invited",
+                                  "disabled"
+                                ]
+                              }
+                            }
+                          }
+                        },
+                        "total": {
+                          "type": "integer"
+                        },
+                        "page": {
+                          "type": "integer"
+                        },
+                        "size": {
+                          "type": "integer"
+                        }
+                      }
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "A confirmation to show, when the action has one."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "500": {
+            "$ref": "#/components/responses/Internal"
+          }
+        }
+      }
+    },
+    "/api/v1/staff/search": {
+      "post": {
+        "tags": [
+          "Mobile · Staff"
+        ],
+        "security": [
+          {
+            "garageBearer": []
+          }
+        ],
+        "summary": "Search staff",
+        "description": "The Staff list searched as on the web: name, employee code, phone or email. Same answer as GET /api/v1/staff. Needs staff/view.",
+        "operationId": "mobileSearchStaff",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "q"
+                ],
+                "properties": {
+                  "q": {
+                    "type": "string",
+                    "maxLength": 100,
+                    "description": "Search text; trimmed and cut to 100 characters."
+                  },
+                  "status": {
+                    "type": "string",
+                    "enum": [
+                      "active",
+                      "disabled"
+                    ]
+                  },
+                  "sort": {
+                    "type": "string",
+                    "description": "As GET /api/v1/staff."
+                  },
+                  "page": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "size": {
+                    "type": "integer",
+                    "enum": [
+                      10,
+                      25,
+                      50
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "required": [
+                        "rows",
+                        "total",
+                        "page",
+                        "size"
+                      ],
+                      "properties": {
+                        "rows": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "required": [
+                              "id",
+                              "name",
+                              "employeeCode",
+                              "roleName",
+                              "designation",
+                              "department",
+                              "phone",
+                              "branches",
+                              "status"
+                            ],
+                            "properties": {
+                              "id": {
+                                "$ref": "#/components/schemas/Uuid"
+                              },
+                              "name": {
+                                "type": "string"
+                              },
+                              "employeeCode": {
+                                "type": "string"
+                              },
+                              "roleName": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "designation": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "department": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "phone": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "branches": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "description": "Branch names, home branch first; null when not tied to a branch."
+                              },
+                              "status": {
+                                "type": "string",
+                                "enum": [
+                                  "active",
+                                  "invited",
+                                  "disabled"
+                                ]
+                              }
+                            }
+                          }
+                        },
+                        "total": {
+                          "type": "integer"
+                        },
+                        "page": {
+                          "type": "integer"
+                        },
+                        "size": {
+                          "type": "integer"
+                        }
+                      }
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "A confirmation to show, when the action has one."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/InvalidRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
           },
           "422": {
             "$ref": "#/components/responses/ValidationFailed"

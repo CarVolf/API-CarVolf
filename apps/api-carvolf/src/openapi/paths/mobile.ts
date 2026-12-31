@@ -110,6 +110,73 @@ const vehicleDetail = obj({
   jobs: arr(obj({ id: uuid, jobNumber: str, stage: str, checkedInAt: dateTimeOrNull, complaint: strOrNull, odometerIn: intOrNull }), { description: "Newest first, at most 50." }),
 });
 
+// ---------- Staff and attendance (features/staff/api-views.ts, features/attendance/api.ts) ----------
+
+const staffPage = obj({
+  rows: arr(
+    obj({
+      id: uuid,
+      name: str,
+      employeeCode: str,
+      roleName: strOrNull,
+      designation: strOrNull,
+      department: strOrNull,
+      phone: strOrNull,
+      branches: { type: ["string", "null"], description: "Branch names, home branch first; null when not tied to a branch." },
+      status: { type: "string", enum: ["active", "invited", "disabled"] },
+    }),
+  ),
+  total: int,
+  ...pagination,
+});
+
+const dayKind: Schema = {
+  type: "string",
+  enum: ["present", "late", "overtime", "half_day", "absent", "leave", "week_off", "holiday", "open", "not_employed"],
+  description: "open: today or later with nothing recorded. not_employed: before the person joined.",
+};
+const leaveType: Schema = { type: ["string", "null"], enum: ["casual", "sick", "earned", "unpaid", null] };
+const attendanceTimes = { checkIn: dateTimeOrNull, checkOut: dateTimeOrNull, workedMinutes: intOrNull, lateMinutes: int };
+
+const myAttendance = obj({
+  name: str,
+  employeeCode: str,
+  month,
+  today: obj({
+    day,
+    kind: dayKind,
+    holiday: strOrNull,
+    leaveType,
+    shift: { type: "string", example: "9:00 AM – 6:00 PM" },
+    ...attendanceTimes,
+    next: { type: "string", enum: ["in", "out", "done", "on_leave"] },
+    requireQr: { type: "boolean", description: "Check-in needs the code from the garage's attendance QR poster." },
+    requireLocation: { type: "boolean", description: "Check-in needs the phone's location, near the garage." },
+    qrReady: { type: "boolean", description: "The garage has made its QR code. With requireQr and not qrReady nobody can check in yet." },
+  }),
+  days: arr(obj({ day, kind: dayKind, holiday: strOrNull, leaveType, ...attendanceTimes, overtimeMinutes: int }), { description: "Every day of the month, in order." }),
+  summary: obj({
+    present: int,
+    late: int,
+    halfDay: int,
+    absent: int,
+    leave: { type: "number", description: "A half day of leave counts 0.5." },
+    overtimeMinutes: int,
+    percent: { type: "integer", description: "Present days (half days count half) over working days so far." },
+  }),
+});
+
+const selfCheckBody = obj(
+  {
+    code: { type: "string", maxLength: 40, example: "ABCD2345", description: "The code from the poster, not the whole link in its QR." },
+    latitude: { type: ["number", "null"], minimum: -90, maximum: 90 },
+    longitude: { type: ["number", "null"], minimum: -180, maximum: 180 },
+  },
+  [],
+);
+const selfCheckRules =
+  "The garage's attendance settings decide whether the poster's code and the phone's location are needed (`requireQr`, `requireLocation` in GET /api/v1/attendance/me): 422 names the field, `code` or `location`. 409 for any other refusal, such as already checked in or on leave, and after 10 tries in 10 minutes. Only the distance from the garage is saved, never the location. Own record only, whatever the role.";
+
 // ---------- Services (features/services/schemas.ts) ----------
 
 const garageServiceRow = obj({
@@ -1389,6 +1456,73 @@ export const mobilePaths: Paths = {
         "200": envelope(obj({ id: uuid, name: str, code: str, phone: str, gstin: strOrNull, stateId: { anyOf: [uuid, nul] }, vehicles: arr(obj({ id: uuid, label: str })) })),
         ...authErrors,
       },
+    }),
+  },
+
+  // ----- Staff -----
+  "/api/v1/staff": {
+    get: op("Staff", {
+      summary: "List staff",
+      description:
+        "The web's Staff list, garage-wide, by name: work details only (no email, address or documents). No search, so names and phone numbers stay out of the URL. Needs staff/view.",
+      operationId: "mobileListStaff",
+      parameters: [
+        query("status", { type: "string", enum: ["active", "disabled"] }, "Left out or anything else: everyone who isn't deleted."),
+        query("sort", { type: "string" }, "name, code, role or status, then .asc or .desc. Default name.asc."),
+        page,
+        size,
+      ],
+      responses: { "200": envelope(staffPage), ...authErrors },
+    }),
+  },
+  "/api/v1/staff/search": {
+    post: op("Staff", {
+      summary: "Search staff",
+      description: "The Staff list searched as on the web: name, employee code, phone or email. Same answer as GET /api/v1/staff. Needs staff/view.",
+      operationId: "mobileSearchStaff",
+      requestBody: jsonBody(
+        obj(
+          {
+            q: { type: "string", maxLength: 100, description: "Search text; trimmed and cut to 100 characters." },
+            status: { type: "string", enum: ["active", "disabled"] },
+            sort: { type: "string", description: "As GET /api/v1/staff." },
+            page: { type: "integer", minimum: 1 },
+            size: { type: "integer", enum: [10, 25, 50] },
+          },
+          ["q"],
+        ),
+      ),
+      responses: { "200": envelope(staffPage), ...searchErrors },
+    }),
+  },
+
+  // ----- Attendance -----
+  "/api/v1/attendance/me": {
+    get: op("Attendance", {
+      summary: "My attendance",
+      description:
+        "The signed-in person's own month, totals and today's check-in, as the web's My Attendance. For anyone in a garage with the Attendance module (`attendance` in `GET /me` access.modules), whatever their role; 403 without it, 404 without a staff record. `today.next` is what the button does next. Never returns the poster's code or the garage's coordinates.",
+      operationId: "mobileGetMyAttendance",
+      parameters: [query("month", month, "Missing or malformed means this month (India time).")],
+      responses: { "200": envelope(myAttendance), ...authErrors },
+    }),
+  },
+  "/api/v1/attendance/check-in": {
+    post: op("Attendance", {
+      summary: "Check in",
+      description: `Checks the signed-in person in for today. ${selfCheckRules}`,
+      operationId: "mobileAttendanceCheckIn",
+      requestBody: jsonBody(selfCheckBody),
+      responses: { "200": nullData("Checked in; `message` says when, and how late."), ...writeErrors },
+    }),
+  },
+  "/api/v1/attendance/check-out": {
+    post: op("Attendance", {
+      summary: "Check out",
+      description: `Checks the signed-in person out for today. ${selfCheckRules}`,
+      operationId: "mobileAttendanceCheckOut",
+      requestBody: jsonBody(selfCheckBody),
+      responses: { "200": nullData("Checked out; `message` says when, with any overtime."), ...writeErrors },
     }),
   },
 
