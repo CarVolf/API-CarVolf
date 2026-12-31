@@ -49,7 +49,7 @@ describe.skipIf(!url)("product lines through the mobile API (integration)", () =
   const stamp = Date.now().toString().slice(-8);
   const password = `Product-lines-${stamp}`;
   const users: Record<Who, { id: string; token: string }> = { neha: { id: "", token: "" }, vikram: { id: "", token: "" }, omkar: { id: "", token: "" } };
-  const routes = {} as Record<"me" | "list" | "create" | "card" | "options" | "lines" | "estimate" | "size" | "photo" | "removePoint" | "services", Handler>;
+  const routes = {} as Record<"me" | "list" | "create" | "card" | "options" | "lines" | "estimate" | "size" | "photo" | "addLine" | "saveEstimate" | "removePoint" | "services", Handler>;
   const make = { id: "", model: "" };
   const pune: Place = { garage: "", branch: "", vehicle: "" };
   const gloss: Place = { garage: "", branch: "", vehicle: "" };
@@ -106,6 +106,8 @@ describe.skipIf(!url)("product lines through the mobile API (integration)", () =
     routes.estimate = (await import("@/app/api/v1/options/estimate/route")).GET as Handler;
     routes.size = (await import("@/app/api/v1/job-cards/[id]/car-size/route")).PUT as Handler;
     routes.photo = (await import("@/app/api/v1/job-cards/[id]/photos/route")).POST as Handler;
+    routes.addLine = (await import("@/app/api/v1/job-cards/[id]/lines/route")).POST as Handler;
+    routes.saveEstimate = (await import("@/app/api/v1/estimates/route")).POST as Handler;
     routes.removePoint = (await import("@/app/api/v1/job-cards/[id]/inspection-points/[pointId]/route")).DELETE as Handler;
     routes.services = (await import("@/app/api/v1/services/route")).GET as Handler;
 
@@ -157,7 +159,9 @@ describe.skipIf(!url)("product lines through the mobile API (integration)", () =
     await rm(dir, { recursive: true, force: true });
     const garages = [pune.garage, gloss.garage, both.garage].filter(Boolean);
     if (garages.length) {
+      await db.delete(schema.purchaseOrder).where(inArray(schema.purchaseOrder.garageId, garages));
       await db.delete(schema.job).where(inArray(schema.job.garageId, garages));
+      await db.delete(schema.stockMovement).where(inArray(schema.stockMovement.garageId, garages));
       await db.delete(schema.staff).where(inArray(schema.staff.garageId, garages));
       await db.delete(schema.garage).where(inArray(schema.garage.id, garages));
     }
@@ -249,6 +253,53 @@ describe.skipIf(!url)("product lines through the mobile API (integration)", () =
     expect(priceOf(await lines(`?jobCardId=${card}`))).toBe(499_00); // no sedan price: the service's own
     for (const bad of ["truck", "", null, undefined]) expect((await setSize(bad)).status).toBe(422);
     expect(await savedSize()).toBe("sedan");
+  });
+
+  it("bills a stocked part at a branch without Inventory as an outside part, whichever way it is added", async () => {
+    const { apiRoute, fromAction, readJson } = await import("@bms-carvolf/core/server/api/handler");
+    const { checkIn } = await import("@bms-carvolf/core/features/check-in/actions");
+    const { approveCustomerEstimate } = await import("@bms-carvolf/core/features/estimates/actions");
+    const [wax] = await db.insert(schema.part).values({ garageId: both.garage, partNumber: "WX-1", name: "Wax", hsnCode: "3405", unit: "tin", sellingPrice: 100_00, taxRate: 1800 }).returning();
+    const studio = { ...both, branch: both.detailingOnly };
+    const part = { partId: wax!.id, description: "Wax", quantity: "2", unitPrice: "100", taxRate: "1800" };
+    const linesOn = async (id: string, place: Place = studio) => (await send("neha", place, "GET", routes.card, undefined, { id })).json.data.lines as Record<string, unknown>[];
+    const outside = { kind: "part", description: "Wax (WX-1)", partNumber: null, unit: "tin", availability: null };
+
+    // On Create Job Card, then added to it: alone, and with a service that brings it.
+    const { id } = await created(studio, { parts: [part] });
+    expect(await linesOn(id)).toEqual([expect.objectContaining(outside)]);
+    const add = (body: unknown) => send("neha", studio, "POST", routes.addLine, body, { id });
+    for (const body of [
+      { kind: "part", partId: wax!.id, quantity: "1", unitPrice: "100" },
+      { kind: "service", garageServiceId: both.wash, quantity: "1", unitPrice: "499", parts: [{ partId: wax!.id, quantity: "1" }] },
+    ]) {
+      const res = await add(body);
+      expect(res.status, JSON.stringify(res.json)).toBe(200);
+    }
+    const parts = (await linesOn(id)).filter((l) => l.kind === "part");
+    expect(parts).toEqual([1, 2, 3].map(() => expect.objectContaining(outside)));
+    const [stored] = await db.select().from(schema.workOrderLine).where(eq(schema.workOrderLine.id, parts[0]!.id as string));
+    expect(stored).toMatchObject({ partId: null, hsnSac: "3405", unitPrice: 100_00, taxRate: 1800, total: 236_00, reservedQuantity: "0.000" });
+
+    // From an approved estimate. The API saves estimates; approving is still the web's action.
+    const act = (run: (body: Record<string, unknown>) => Promise<unknown>, body: unknown) => send("neha", studio, "POST", apiRoute(async (request) => fromAction((await run(await readJson(request))) as never)) as Handler, body);
+    const visit = await act((b) => checkIn(b as never), { vehicleId: both.vehicle, odometerIn: "1200", source: "walk_in", complaint: "Polish", allowSecondOpenJob: true });
+    const estimate = await send("neha", studio, "POST", routes.saveEstimate, { jobId: visit.json.data.id, parts: [part], intent: "send" });
+    expect(estimate.status, JSON.stringify(estimate.json)).toBe(201);
+    const approved = await act((b) => approveCustomerEstimate(b.id as string), { id: estimate.json.data.id });
+    expect(approved.status, JSON.stringify(approved.json)).toBe(200);
+    expect(await linesOn(approved.json.data.workOrderId)).toEqual([expect.objectContaining(outside)]);
+
+    const stock = async () => [
+      (await db.select().from(schema.stockMovement).where(eq(schema.stockMovement.garageId, both.garage))).length,
+      (await db.select().from(schema.purchaseOrder).where(eq(schema.purchaseOrder.garageId, both.garage))).length,
+    ];
+    expect(await stock()).toEqual([0, 0]);
+
+    // The branch that uses Inventory still takes it from the catalogue, and orders it.
+    const main = await created(both, { parts: [part] });
+    expect(await linesOn(main.id, both)).toEqual([expect.objectContaining({ description: "Wax", partNumber: "WX-1", availability: expect.any(String) })]);
+    expect((await stock())[1]).toBe(1);
   });
 
   it("lists size prices with the garage's services", async () => {

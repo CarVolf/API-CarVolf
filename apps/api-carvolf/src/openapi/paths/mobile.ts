@@ -1022,7 +1022,7 @@ export const mobilePaths: Paths = {
     post: op("Job cards", {
       summary: "Create job card",
       description:
-        "Create Job Card, through the web's createServiceOrder (job_sheets/create). Opens the visit (Job ID) and its job card at the chosen branch with the services, parts and charges sent; inventory parts reserve stock. Parts sent here are charged: add a part under warranty with POST /api/v1/job-cards/{id}/lines. Fields left out keep the web form's defaults (walk_in, no lines, with GST); other fields are dropped. A productKey the branch doesn't take is 409. When the vehicle already has an open job the answer is 200 { openJob } and nothing is created: send again with allowSecondOpenJob: true once the person confirms. Not idempotent yet: don't retry automatically.",
+        "Create Job Card, through the web's createServiceOrder (job_sheets/create). Opens the visit (Job ID) and its job card at the chosen branch with the services, parts and charges sent; inventory parts reserve stock, except at a branch that doesn't use Inventory, where they go on as outside parts. Parts sent here are charged: add a part under warranty with POST /api/v1/job-cards/{id}/lines. Fields left out keep the web form's defaults (walk_in, no lines, with GST); other fields are dropped. A productKey the branch doesn't take is 409. When the vehicle already has an open job the answer is 200 { openJob } and nothing is created: send again with allowSecondOpenJob: true once the person confirms. Not idempotent yet: don't retry automatically.",
       operationId: "mobileCreateJobCard",
       requestBody: jsonBody(
         obj(
