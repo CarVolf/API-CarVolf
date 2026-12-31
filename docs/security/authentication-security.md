@@ -21,6 +21,20 @@ Better Auth 1.7 (`apps/garage/src/server/auth/auth.ts`), one instance per deploy
 | Suspension invalidates sessions | Same transaction as the status change (G5) | Met |
 | MFA for privileged admins | TOTP + backup codes, mandatory for every console account; cannot be turned off; reset only by another Super Admin | Met for the console. Garage app: optional since 3 Dec (F-21): anyone can turn it on in My Profile; console admins' set-up stays the console's |
 
+## Customers (off, not released)
+
+Car owners sign in with a mobile number and one-time code through a separate Better Auth instance
+(`docs/architecture/customer-api-v1.md` §2).
+
+| Requirement | How it is met |
+|---|---|
+| Code storage | HMAC-SHA256 of number and code, keyed from `CUSTOMER_AUTH_SECRET`; the number beside it is hashed too |
+| Single use, wrong tries | Row lock while checking; 5 wrong tries, 5 minutes. Holds for simultaneous requests (tested) |
+| Guessing across codes | 10 checks an hour per number, whatever code they are for |
+| SMS flooding and cost | 3 codes in 10 minutes and 8 a day per number, 20 in 15 minutes per IP |
+| Enumeration | Asking for a code answers the same for every number; one message for wrong, used, expired and locked codes |
+| Session | 30 days from the last day of use, bearer only, ended by sign-out or account deletion |
+
 ## Console-specific policies
 
 | Policy | Status |

@@ -59,7 +59,8 @@ async function respond(request: Request, auth: "customer" | "none", run: () => P
 
 /**
  * A thrown error as an answer. Unexpected ones are cleaned before they are logged or reported: a failed
- * query's message lists its values, which here are customers' numbers and names.
+ * query's message lists its values, and Postgres can quote one in its own, which here are customers'
+ * numbers and names. The query text and the Postgres error code (SQLSTATE) are enough to find the fault.
  */
 export function customerErrorResponse(err: unknown): Response {
   if (err instanceof ApiError) return apiError(err.status, err.code, err.message, err.fieldErrors, err.headers);
@@ -71,9 +72,10 @@ export function customerErrorResponse(err: unknown): Response {
 
 function cleanError(err: unknown): Error {
   if (!(err instanceof Error)) return new Error("Unknown error in the customer API.");
-  const text = (s: string) => scrubText(s.split("\nparams:")[0]!);
-  const cause = err.cause instanceof Error ? ` (${text(err.cause.message)})` : "";
-  const clean = new Error(`${text(err.message)}${cause}`);
+  const cause = err.cause as { name?: unknown; code?: unknown } | undefined;
+  const why = cause ? ` (${String(cause.code ?? cause.name ?? "unknown cause")})` : "";
+  // Long runs of digits as well: scrubText misses a number written +919829012345.
+  const clean = new Error(scrubText(err.message.split("\nparams:")[0]!).replace(/\+?\d{10,}/g, "[number]") + why);
   clean.name = err.name;
   // Stack frames only: the first lines repeat the message.
   clean.stack = [`${clean.name}: ${clean.message}`, ...(err.stack ?? "").split("\n").filter((l) => /^\s+at /.test(l))].join("\n");

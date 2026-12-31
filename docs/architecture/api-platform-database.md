@@ -2,7 +2,7 @@
 
 Status: proposal, 8 Dec 2026. It implements the database side of the central API platform brief (W1–W8). Each part is marked with the workstream and the approval it waits on.
 
-Migration steps 1–4 (§8) are in the schema as `0036_api_idempotency` through `0039_outbox_and_push`. Nothing writes to those tables or columns yet. Everything from step 5 on is still a proposal.
+Migration steps 1–4 (§8) are in the schema as `0036_api_idempotency` through `0039_outbox_and_push`. Since 31 Dec 2026 the customer API writes `api_idempotency` (`server/api/idempotency.ts`) and `appointment.idempotency_key`; nothing else does yet. Everything from step 5 on is still a proposal.
 
 ## 1. Principles
 
@@ -83,7 +83,7 @@ How a request uses it:
 - The same column and index go on `job` (check-in), `purchase_order` and `invoice`.
 - Stock is covered through the document that moves it. Every `stock_movement` belongs to a job card line or a purchase order, which already carries the key.
 
-Rows are purged daily by cron once `expires_at < now()`.
+Rows are to be purged daily by cron once `expires_at < now()`. Until that cron exists, each new claim removes expired rows.
 
 ### 4.2 Devices and sessions (W3/W4) — `auth.ts`
 

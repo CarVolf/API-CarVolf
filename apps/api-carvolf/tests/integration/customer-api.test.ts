@@ -1,0 +1,816 @@
+import path from "node:path";
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { and, eq, inArray, like, sql } from "drizzle-orm";
+import { drizzle } from "drizzle-orm/node-postgres";
+import { NextRequest } from "next/server";
+import { Pool } from "pg";
+import * as schema from "@bms-carvolf/database/schema";
+import { sourceFiles } from "../guardrails/files";
+
+/*
+ * The customer API (docs/architecture/customer-api-v1.md) through the proxy and the real routes, with
+ * the real sign-in, rate limiter and database. The parallel cases need a real Postgres: PGlite runs
+ * one query at a time, so there they pass without proving anything.
+ */
+const h = vi.hoisted(() => ({ headers: new Headers() }));
+vi.mock("next/headers", () => ({
+  headers: async () => h.headers,
+  cookies: async () => ({ get: () => undefined, getAll: () => [], has: () => false, set: () => undefined, delete: () => undefined }),
+}));
+vi.mock("next/cache", () => ({ cacheLife: () => undefined, cacheTag: () => undefined, updateTag: () => undefined, revalidateTag: () => undefined, revalidatePath: () => undefined }));
+vi.mock("next/server", async (original) => ({ ...(await original<typeof import("next/server")>()), connection: async () => undefined }));
+
+const url = process.env.TEST_DATABASE_URL;
+const VARS = {
+  APP_SURFACE: "api",
+  CONSOLE_BETTER_AUTH_SECRET: "console-only-test-secret-not-the-garage-one-0000",
+  CONSOLE_APP_URL: "http://localhost:3001",
+  LINK_SIGNING_SECRET: "link-signing-test-secret-shared-by-both-0000000",
+  MOBILE_API_ENABLED: "true",
+  CONSOLE_API_ENABLED: "true",
+  CUSTOMER_API_ENABLED: "true",
+  CUSTOMER_AUTH_SECRET: "customer-only-test-secret-not-a-staff-one-00000",
+};
+const saved = Object.fromEntries(Object.keys(VARS).map((k) => [k, process.env[k]]));
+
+const API = path.resolve(import.meta.dirname, "../../src/app/api");
+const BASE = "/api/customer/v1";
+const METHODS = ["GET", "POST", "PUT", "PATCH", "DELETE"] as const;
+type Handler = (request: Request, route: { params: Promise<Record<string, string>> }) => Promise<Response>;
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- answers are checked field by field below
+type Answer = { status: number; json: any; headers: Headers };
+
+const files = sourceFiles(API).filter((f) => path.basename(f) === "route.ts");
+/** Every route on disk with its path pattern, most specific first. */
+const table = files
+  .map((file) => ({ file, pattern: `/api/${path.relative(API, path.dirname(file)).split(path.sep).join("/")}` }))
+  .sort((a, b) => a.pattern.split("[").length - b.pattern.split("[").length);
+const load = (file: string) => import(/* @vite-ignore */ file) as Promise<Partial<Record<string, Handler>>>;
+const DUMMY = "00000000-0000-4000-8000-000000000000";
+
+function match(pathname: string) {
+  for (const { file, pattern } of table) {
+    const names: string[] = [];
+    const re = new RegExp(`^${pattern.replace(/\[(?:\.\.\.)?(\w+)\]/g, (_m, n: string) => (names.push(n), pattern.includes("...") ? "(.+)" : "([^/]+)"))}$`);
+    const m = re.exec(pathname);
+    if (m) return { file, params: Object.fromEntries(names.map((n, i) => [n, m[i + 1]!])) };
+  }
+  throw new Error(`No route for ${pathname}`);
+}
+
+type Init = { token?: string; body?: unknown; headers?: Record<string, string>; ip?: string };
+/** One request as CarVolf-API serves it: proxy first, then the route it names. */
+async function call(method: string, pathname: string, init: Init = {}): Promise<Answer> {
+  const { proxy } = await import("@/proxy");
+  const sent = new Headers({ "user-agent": "CarVolf/1.0 (Android)", "x-forwarded-for": init.ip ?? "203.0.113.20", ...init.headers });
+  if (init.token) sent.set("authorization", `Bearer ${init.token}`);
+  const passed = proxy(new NextRequest(`http://localhost:6003${pathname}`, { method, headers: sent }));
+  if (passed.status >= 300) return { status: passed.status, json: null, headers: passed.headers };
+  const headers = new Headers(sent);
+  for (const [k, v] of passed.headers) if (k.startsWith("x-middleware-request-")) headers.set(k.slice("x-middleware-request-".length), v);
+  if (init.body !== undefined) headers.set("content-type", "application/json");
+  h.headers = headers;
+  const { file, params } = match(pathname.replace(/^\/(garage|console)(?=\/api)/, ""));
+  const handler = (await load(file))[method];
+  if (!handler) throw new Error(`${method} ${pathname} isn't served`);
+  const res = await handler(new Request(`http://localhost:6003${pathname}`, { method, headers, body: init.body === undefined ? undefined : JSON.stringify(init.body) }), { params: Promise.resolve(params) });
+  const text = await res.text();
+  return { status: res.status, json: text.startsWith("{") ? JSON.parse(text) : text, headers: res.headers };
+}
+
+/** An India day `n` days ahead that isn't a Sunday (closed) or the holiday, at `time`. */
+function ahead(n: number, time = "10:00", weekday?: number): string {
+  for (let i = n; ; i++) {
+    const day = new Date(Date.now() + 330 * 60_000 + i * 864e5);
+    if (weekday === undefined ? day.getUTCDay() !== 0 : day.getUTCDay() === weekday) return `${day.toISOString().slice(0, 10)}T${time}`;
+  }
+}
+
+describe.skipIf(!url)("customer API (integration)", () => {
+  const pool = new Pool({ connectionString: url, max: 2 });
+  const db = drizzle(pool, { schema, casing: "snake_case" });
+  const stamp = String(Date.now()).slice(-7);
+  const password = `Customer-api-${stamp}`;
+  let phones = 0;
+  let ips = 0;
+  let staffToken = "";
+  let staffUser = "";
+  const garages: Record<string, string> = {};
+  const ids = { cityId: "", main: "", second: "", service: "", hiddenService: "", offService: "" };
+  const sms = vi.spyOn(console, "info");
+
+  /** A mobile no other test uses. */
+  const newMobile = () => `9${stamp}${String(phones++).padStart(2, "0")}`;
+  const newIp = () => `198.51.100.${(ips++ % 250) + 1}`;
+  const lastCode = (mobile: string) => {
+    const line = sms.mock.calls.map((c) => String(c[0])).filter((l) => l.startsWith(`[sms:console] to +91${mobile}: `)).at(-1);
+    return /: (\d{6}) is/.exec(line ?? "")?.[1] ?? "";
+  };
+  const askCode = async (mobile: string, ip = newIp()) => {
+    const r = await call("POST", `${BASE}/auth/code`, { body: { mobile }, ip });
+    return { ...r, code: lastCode(mobile) };
+  };
+  const verify = (mobile: string, code: string, ip = newIp()) => call("POST", `${BASE}/auth/verify`, { body: { mobile, code }, ip });
+  const wrong = (code: string) => String((Number(code) + 1) % 1_000_000).padStart(6, "0");
+
+  type Person = { mobile: string; token: string; vehicleId: string; id: string };
+  async function person(name = "Ramesh Sharma"): Promise<Person> {
+    const mobile = newMobile();
+    const { code } = await askCode(mobile);
+    const token = (await verify(mobile, code)).json.data.token as string;
+    expect((await call("PATCH", `${BASE}/me`, { token, body: { name } })).status).toBe(200);
+    const car = await call("POST", `${BASE}/vehicles`, { token, body: { registration: "RJ 14 CB 7781", make: "Maruti Suzuki", model: "Swift VXi", fuel: "Petrol" } });
+    const [row] = await db.select({ id: schema.customerAccount.id }).from(schema.customerAccount).where(eq(schema.customerAccount.phoneNumber, `+91${mobile}`));
+    return { mobile, token, vehicleId: car.json.data.id, id: row!.id };
+  }
+  const booking = (p: Person, over: Record<string, unknown> = {}) => ({ garageId: garages.open, vehicleId: p.vehicleId, serviceIds: [ids.service], preferredTime: ahead(2), ...over });
+  const request = (p: Person, over: Record<string, unknown> = {}, key: string = crypto.randomUUID()) =>
+    call("POST", `${BASE}/appointments`, { token: p.token, body: booking(p, over), headers: { "idempotency-key": key } });
+  const linkOf = async (p: Person, garageId = garages.open!) => (await db.select().from(schema.customerLink).where(and(eq(schema.customerLink.customerAccountId, p.id), eq(schema.customerLink.garageId, garageId))))[0];
+  const search = async (p: Person, body: unknown = { query: stamp }) => (await call("POST", `${BASE}/garages/search`, { token: p.token, body })).json.data as { id: string; name: string }[];
+
+  /** The garage's side, through its own service code, as the staff member. */
+  async function asStaff<T>(work: (tx: never, ctx: never, service: typeof import("@bms-carvolf/core/features/appointments/service")) => Promise<T>): Promise<T> {
+    const service = await import("@bms-carvolf/core/features/appointments/service");
+    const branches = [{ id: ids.main }, { id: ids.second }];
+    const ctx = { user: { id: staffUser, name: "Sunita Rao", email: "" }, garage: { id: garages.open, name: "", code: `CAO${stamp}`, status: "active" }, staff: { id: "", name: "Sunita Rao", roleKey: "garage_admin", roleName: "Garage Admin" }, branch: branches[0], branches };
+    return db.transaction((tx) => work(tx as never, ctx as never, service));
+  }
+  const slot = (at: string) => ({ date: at.slice(0, 10), time: at.slice(11) });
+
+  beforeAll(async () => {
+    Object.assign(process.env, VARS);
+    const [state] = await db.insert(schema.state).values({ name: `Test State ${stamp}`, code: `T${stamp}`, gstCode: `T${stamp}` }).returning();
+    const [city] = await db.insert(schema.city).values({ stateId: state!.id, name: `Jaipur${stamp}` }).returning();
+    ids.cityId = city!.id;
+
+    const on = { preferences: { onlineBookings: true }, services: ["General Service", "AC Service"], owner: { name: "OWNER-SECRET" } };
+    const make = async (key: string, over: Partial<typeof schema.garage.$inferInsert> = {}, opts: { modules?: string[]; branch?: "active" | "disabled" | "none" } = {}) => {
+      const [g] = await db.insert(schema.garage).values({ code: `C${key.slice(0, 5).toUpperCase()}${stamp}`, name: `${key} Motors ${stamp}`, status: "active", phone: "+911410000001", gstin: "GSTIN-SECRET", profile: on, ...over }).returning();
+      garages[key] = g!.id;
+      const modules = opts.modules ?? ["appointments"];
+      if (modules.length) await db.insert(schema.garageModuleOverride).values(modules.map((moduleKey) => ({ garageId: g!.id, moduleKey, enabled: true })));
+      if (opts.branch === "none") return "";
+      const [b] = await db.insert(schema.branch).values({ garageId: g!.id, code: "MAIN", name: "Main", isPrimary: true, addressLine1: "Plot 14, Tonk Road", addressLine2: `Malviya${stamp}`, cityId: ids.cityId, pincode: "302017", status: opts.branch ?? "active", details: { bank: { accountNumber: "BANK-SECRET" } } }).returning();
+      return b!.id;
+    };
+    ids.main = await make("open", {}, { modules: ["appointments", "job_services"] });
+    await make("trial", { status: "trial" });
+    // Each hidden for one reason only.
+    await make("pending", { status: "pending" });
+    await make("suspended", { status: "suspended" });
+    await make("archived", { deletedAt: new Date() });
+    await make("bookingsOff", { profile: { preferences: { onlineBookings: false, publicListing: true } } });
+    await make("profileEmpty", { profile: {} });
+    await make("noModule", {}, { modules: [] });
+    await make("noBranch", {}, { branch: "none" });
+    await make("branchClosed", {}, { branch: "disabled" });
+    // The plan lists Appointments, but CarVolf hasn't turned it on for this garage.
+    await make("planOnly", {}, { modules: [] });
+    const [plan] = await db.insert(schema.plan).values({ code: `cust${stamp}`, name: `Customer Test ${stamp}` }).returning();
+    await db.insert(schema.planModule).values({ planId: plan!.id, moduleKey: "appointments" });
+    await db.insert(schema.garageSubscription).values({ garageId: garages.planOnly!, planId: plan!.id, status: "active", currentPeriodStart: new Date(), currentPeriodEnd: new Date(Date.now() + 30 * 864e5) });
+
+    const [second] = await db.insert(schema.branch).values({ garageId: garages.open!, code: "TWO", name: "Sanganer", addressLine2: `Sanganer${stamp}`, cityId: ids.cityId, pincode: "302029" }).returning();
+    ids.second = second!.id;
+    const service = { garageId: garages.open!, minutes: 180, price: 349900 };
+    const [s, off, hid] = await db.insert(schema.garageService).values([
+      { ...service, name: "Periodic Service" },
+      { ...service, name: "Switched Off", isActive: false },
+      { ...service, name: "Staff Only", isVisibleToCustomers: false },
+    ]).returning();
+    Object.assign(ids, { service: s!.id, offService: off!.id, hiddenService: hid!.id });
+    await db.insert(schema.holiday).values({ garageId: garages.open!, day: ahead(20).slice(0, 10), name: "Stocktaking" });
+
+    const { authFor } = await import("@bms-carvolf/core/server/auth/auth");
+    const email = `customer-api-${stamp}@example.test`;
+    staffUser = (await authFor("garage").api.signUpEmail({ body: { email, password, name: "Sunita Rao" }, headers: new Headers() })).user.id;
+    const [role] = await db.insert(schema.role).values({ garageId: garages.open!, key: "garage_admin", name: "Garage Admin", permissions: { appointments: ["view", "create", "edit"] } }).returning();
+    await db.insert(schema.staff).values({ garageId: garages.open!, userId: staffUser, roleId: role!.id, name: "Sunita Rao", phone: "+919800000001", employeeCode: `EMP-${stamp}`, status: "active" });
+    staffToken = (await call("POST", "/api/v1/auth/sign-in", { body: { email, password }, ip: `10.${Number(stamp.slice(-6, -4))}.${Number(stamp.slice(-4, -2))}.${Number(stamp.slice(-2))}` })).json.data.token;
+  }, 60_000);
+
+  beforeEach(async () => {
+    // One test's traffic must not spend another's limits. Tests of the limits use one number or garage of their own.
+    await db.delete(schema.rateLimit).where(like(schema.rateLimit.key, "app:customer-%"));
+  });
+
+  afterAll(async () => {
+    for (const [k, v] of Object.entries(saved)) {
+      if (v === undefined) delete process.env[k];
+      else process.env[k] = v;
+    }
+    const all = Object.values(garages);
+    await db.delete(schema.customerAccount).where(like(schema.customerAccount.phoneNumber, `+919${stamp}%`));
+    if (all.length) {
+      await db.delete(schema.appointment).where(inArray(schema.appointment.garageId, all));
+      await db.delete(schema.staff).where(inArray(schema.staff.garageId, all));
+      await db.delete(schema.garageSubscription).where(inArray(schema.garageSubscription.garageId, all));
+      await db.delete(schema.customer).where(inArray(schema.customer.garageId, all));
+      await db.delete(schema.branch).where(inArray(schema.branch.garageId, all));
+      await db.delete(schema.garage).where(inArray(schema.garage.id, all));
+    }
+    await db.delete(schema.plan).where(eq(schema.plan.code, `cust${stamp}`));
+    if (staffUser) {
+      await db.delete(schema.securityEvent).where(eq(schema.securityEvent.userId, staffUser));
+      await db.delete(schema.user).where(eq(schema.user.id, staffUser));
+    }
+    await db.delete(schema.city).where(eq(schema.city.name, `Jaipur${stamp}`));
+    await db.delete(schema.state).where(eq(schema.state.code, `T${stamp}`));
+    sms.mockRestore();
+    await pool.end();
+  });
+
+  // ---------- Two identities ----------
+
+  describe("customers and staff stay apart", () => {
+    const customerRoutes = table.filter((r) => r.pattern.startsWith("/api/customer/"));
+    const signInSteps = [`${BASE}/auth/code`, `${BASE}/auth/verify`];
+    /** Served without a person: sign-in steps, health, and the crons' own secret. */
+    const open = /^\/api\/(health|auth\/|v1\/auth\/sign-in$|console\/v1\/auth\/(sign-in|two-factor|fingerprint\/(challenge|sign-in)))/;
+    const staffRoutes = table.filter((r) => !r.pattern.startsWith("/api/customer/") && !open.test(r.pattern));
+    const fill = (pattern: string) => pattern.replace(/\[\w+\]/g, DUMMY);
+
+    it("a customer token opens no staff route", async () => {
+      const p = await person();
+      expect(staffRoutes.length).toBeGreaterThan(80);
+      let checked = 0;
+      for (const { file, pattern } of staffRoutes) {
+        const mod = await load(file);
+        for (const method of METHODS.filter((m) => mod[m])) {
+          const body = method === "GET" ? undefined : {};
+          const r = await call(method, fill(pattern), { token: p.token, body, headers: { cookie: `cvbms-garage.session_token=${p.token}; __Secure-cvbms-garage.session_token=${p.token}` } });
+          // 303: the Google Drive callback, a page load, sends anyone without the right back with a refusal.
+          if (r.status === 303) expect(r.headers.get("location"), pattern).toMatch(/[?&]drive=(not_set_up|expired|forbidden)$/);
+          else expect([401, 403, 307], `${method} ${pattern} answered ${r.status}`).toContain(r.status);
+          if (/\/v1\//.test(pattern)) expect(r.status, `${method} ${pattern}`).toBe(401);
+          checked++;
+        }
+      }
+      expect(checked).toBeGreaterThan(100);
+      // Nor does the shared /api/auth endpoint know it.
+      expect((await call("GET", "/api/auth/get-session", { token: p.token })).json).toBe("null");
+    }, 60_000);
+
+    it("a staff token, or none, or a cookie, opens no customer route", async () => {
+      expect((await call("GET", "/api/v1/me", { token: staffToken })).status).toBe(200);
+      const p = await person();
+      for (const { file, pattern } of customerRoutes.filter((r) => !signInSteps.includes(r.pattern))) {
+        const mod = await load(file);
+        for (const method of METHODS.filter((m) => mod[m])) {
+          const body = method === "GET" ? undefined : {};
+          expect((await call(method, fill(pattern), { token: staffToken, body })).status, `${method} ${pattern} with a staff token`).toBe(401);
+          expect((await call(method, fill(pattern), { body, headers: { cookie: `cv-customer.session_token=${p.token}` } })).status, `${method} ${pattern} with a cookie`).toBe(401);
+        }
+      }
+    });
+
+    it("refuses a token whose signature was changed, or that has none", async () => {
+      const { token } = await person();
+      expect((await call("GET", `${BASE}/me`, { token })).status).toBe(200);
+      expect((await call("GET", `${BASE}/me`, { token: token.split(".")[0] })).status).toBe(401);
+      expect((await call("GET", `${BASE}/me`, { token: `${token.split(".")[0]}.${"A".repeat(43)}` })).status).toBe(401);
+    });
+
+    it("isn't served to the console", async () => {
+      expect((await call("POST", `/console${BASE}/auth/code`, { body: { mobile: newMobile() } })).status).toBe(404);
+    });
+
+    it("sets no cookie at sign-in", async () => {
+      const mobile = newMobile();
+      const r = await verify(mobile, (await askCode(mobile)).code);
+      expect(r.status).toBe(200);
+      expect(r.headers.get("set-cookie")).toBeNull();
+      expect(r.headers.get("cache-control")).toContain("no-store");
+    });
+  });
+
+  // ---------- The switch ----------
+
+  it("answers 404 on every customer route while switched off, before looking at the token", async () => {
+    const env = (await import("@bms-carvolf/core/env")).env as { CUSTOMER_API_ENABLED?: string };
+    const p = await person();
+    for (const value of ["false", undefined]) {
+      env.CUSTOMER_API_ENABLED = value;
+      try {
+        for (const { file, pattern } of table.filter((r) => r.pattern.startsWith("/api/customer/"))) {
+          const mod = await load(file);
+          for (const method of METHODS.filter((m) => mod[m])) {
+            const r = await call(method, pattern.replace(/\[\w+\]/g, DUMMY), { token: p.token, body: method === "GET" ? undefined : { mobile: p.mobile } });
+            expect(r.status, `${method} ${pattern}`).toBe(404);
+            expect(r.json).toEqual({ error: { code: "not_found", message: "Not found." } });
+          }
+        }
+      } finally {
+        env.CUSTOMER_API_ENABLED = "true";
+      }
+    }
+  });
+
+  // ---------- Codes ----------
+
+  describe("one-time codes", () => {
+    it("are never stored in clear text, nor is the number beside them", async () => {
+      const mobile = newMobile();
+      const { code, status } = await askCode(mobile);
+      expect(status).toBe(200);
+      expect(code).toMatch(/^\d{6}$/);
+      const rows = await db.select().from(schema.customerVerification);
+      const limits = await db.select().from(schema.rateLimit).where(like(schema.rateLimit.key, "app:customer-code-%"));
+      expect(rows.length).toBeGreaterThan(0);
+      for (const row of rows) {
+        // Hashes and the wrong-try count only. (Six digits could turn up inside a hash by chance, so check the shape.)
+        expect(row.value).toMatch(/^[A-Za-z0-9_-]{43}\.\d$/);
+        expect(row.identifier).toMatch(/^[A-Za-z0-9_-]{43}$/);
+        expect(row.id).toBe(`code:${row.identifier}`);
+      }
+      expect(JSON.stringify([rows, limits])).not.toContain(mobile);
+    });
+
+    it("work once", async () => {
+      const mobile = newMobile();
+      const { code } = await askCode(mobile);
+      expect((await verify(mobile, code)).status).toBe(200);
+      const again = await verify(mobile, code);
+      expect(again.status).toBe(422);
+      expect(again.json.error.code).toBe("invalid_code");
+    });
+
+    it("work once when eight requests arrive together", async () => {
+      const mobile = newMobile();
+      const { code } = await askCode(mobile);
+      const all = await Promise.all(Array.from({ length: 8 }, () => verify(mobile, code)));
+      expect(all.map((r) => r.status).sort()).toEqual([200, ...Array<number>(7).fill(422)]);
+      const accounts = await db.select({ id: schema.customerAccount.id }).from(schema.customerAccount).where(eq(schema.customerAccount.phoneNumber, `+91${mobile}`));
+      expect(accounts).toHaveLength(1);
+      expect(await db.select().from(schema.customerSession).where(eq(schema.customerSession.userId, accounts[0]!.id))).toHaveLength(1);
+    });
+
+    it("stop after five wrong tries, one after another", async () => {
+      const mobile = newMobile();
+      const { code } = await askCode(mobile);
+      for (let i = 0; i < 5; i++) expect((await verify(mobile, wrong(code))).status).toBe(422);
+      expect((await verify(mobile, code)).status).toBe(422);
+    });
+
+    it("count every wrong try made at the same moment", async () => {
+      // Straight to codes.ts: through the route, the hourly limit on checks would stop some of these first.
+      const { checkCode, issueCode } = await import("@bms-carvolf/core/server/customer/codes");
+      const phone = `+91${newMobile()}`;
+      const code = await issueCode(phone);
+      expect(await Promise.all(Array.from({ length: 5 }, () => checkCode(phone, wrong(code))))).toEqual(Array(5).fill(false));
+      expect(await checkCode(phone, code)).toBe(false);
+      const fresh = await issueCode(phone);
+      expect(await Promise.all(Array.from({ length: 4 }, () => checkCode(phone, wrong(fresh))))).toEqual(Array(4).fill(false));
+      expect(await checkCode(phone, fresh)).toBe(true);
+    });
+
+    it("limit checks across codes, so asking for a new one doesn't buy endless guesses", async () => {
+      const mobile = newMobile();
+      let refused = 0;
+      let code = "";
+      for (let i = 0; i < 12; i++) {
+        if (i % 5 === 0) code = (await askCode(mobile)).code;
+        if ((await verify(mobile, wrong(code))).status === 429) refused++;
+      }
+      expect(refused).toBe(2);
+      const right = await verify(mobile, code);
+      expect(right.status).toBe(429);
+      expect(Number(right.headers.get("retry-after"))).toBeGreaterThan(0);
+    });
+
+    it("expire, and a new one replaces the last", async () => {
+      const mobile = newMobile();
+      const first = (await askCode(mobile)).code;
+      const second = (await askCode(mobile)).code;
+      if (first !== second) expect((await verify(mobile, first)).status).toBe(422);
+      await db.update(schema.customerVerification).set({ expiresAt: new Date(Date.now() - 1000) });
+      expect((await verify(mobile, second)).status).toBe(422);
+    });
+
+    it("are limited per number in ten minutes and a day, also in parallel", async () => {
+      const mobile = newMobile();
+      const burst = await Promise.all(Array.from({ length: 6 }, () => askCode(mobile)));
+      expect(burst.filter((r) => r.status === 200)).toHaveLength(3);
+      expect(burst.filter((r) => r.status === 429)).toHaveLength(3);
+      const other = newMobile();
+      let sent = 0;
+      for (let i = 0; i < 12; i++) {
+        await db.delete(schema.rateLimit).where(like(schema.rateLimit.key, "app:customer-code-send:number:%"));
+        if ((await askCode(other)).status === 200) sent++;
+      }
+      expect(sent).toBe(8);
+    });
+
+    it("are limited per IP address across numbers, without spending the numbers' own limits", async () => {
+      const ip = "198.51.100.251";
+      const all = await Promise.all(Array.from({ length: 23 }, () => askCode(newMobile(), ip)));
+      expect(all.filter((r) => r.status === 429)).toHaveLength(3);
+      const counted = await db.select().from(schema.rateLimit).where(like(schema.rateLimit.key, "app:customer-code-send-day:%"));
+      expect(counted).toHaveLength(20);
+    });
+
+    it("refuse a number that isn't an Indian mobile", async () => {
+      for (const mobile of ["12345", "5829012345", "+14155550100", "", 98]) expect((await call("POST", `${BASE}/auth/code`, { body: { mobile } })).status).toBe(422);
+    });
+
+    it("in production without an SMS provider: a clear refusal, no code made, nothing logged", async () => {
+      const mobile = newMobile();
+      const output = [vi.spyOn(console, "warn"), vi.spyOn(console, "error"), vi.spyOn(console, "log")];
+      sms.mockClear();
+      vi.stubEnv("NODE_ENV", "production");
+      try {
+        const r = await call("POST", `${BASE}/auth/code`, { body: { mobile } });
+        expect(r.status).toBe(503);
+        expect(r.json.error).toEqual({ code: "sms_unavailable", message: "We can't send codes right now. Try again later." });
+      } finally {
+        vi.unstubAllEnvs();
+      }
+      const { phoneHash } = await import("@bms-carvolf/core/server/customer/codes");
+      expect(await db.select().from(schema.customerVerification).where(eq(schema.customerVerification.identifier, phoneHash(`+91${mobile}`)))).toEqual([]);
+      const logged = JSON.stringify([...sms.mock.calls, ...output.flatMap((o) => o.mock.calls)]);
+      expect(logged).not.toContain(mobile);
+      expect(logged).not.toMatch(/\b\d{6}\b is your/);
+      output.forEach((o) => o.mockRestore());
+    });
+
+    it("keep numbers out of the error log when the database fails", async () => {
+      const { customerErrorResponse } = await import("@bms-carvolf/core/server/api/customer-handler");
+      const errors = vi.spyOn(console, "error").mockImplementation(() => undefined);
+      const failure = await db.execute(sql`select ${"+919829012345"}::int, ${"Ramesh Sharma"}`).catch((e: unknown) => e);
+      expect(String(failure)).toContain("Ramesh");
+      expect(customerErrorResponse(failure).status).toBe(500);
+      const logged = JSON.stringify(errors.mock.calls);
+      errors.mockRestore();
+      expect(logged).toContain("api.error");
+      expect(logged).toContain("22003"); // the Postgres code stays, to find the fault by
+      expect(logged).not.toMatch(/9829012345|Ramesh/);
+    });
+  });
+
+  // ---------- Account ----------
+
+  describe("account", () => {
+    it("asks for a name first, and hides the number and any email from the stored profile's name", async () => {
+      const mobile = newMobile();
+      const r = await verify(mobile, (await askCode(mobile)).code);
+      expect(r.json.data).toMatchObject({ state: "needs_details", customer: { mobile, name: "" } });
+      const token = r.json.data.token as string;
+      const [row] = await db.select().from(schema.customerAccount).where(eq(schema.customerAccount.phoneNumber, `+91${mobile}`));
+      expect(row!.email).toMatch(/^[0-9a-f-]{36}@customer\.carvolf\.invalid$/);
+      const early = await call("GET", `${BASE}/vehicles`, { token });
+      expect([early.status, early.json.error.code]).toEqual([403, "name_required"]);
+      for (const name of ["", "R", "Ramesh 2", "x".repeat(61)]) expect((await call("PATCH", `${BASE}/me`, { token, body: { name } })).status).toBe(422);
+      expect((await call("PATCH", `${BASE}/me`, { token, body: { name: " Ramesh Sharma " } })).json.data).toEqual({ state: "signed_in", customer: { mobile, name: "Ramesh Sharma" } });
+      expect((await call("GET", `${BASE}/me`, { token })).json.data.state).toBe("signed_in");
+    });
+
+    it("comes back to the same account with a new code, and signing out ends only that token", async () => {
+      const p = await person();
+      const again = await verify(p.mobile, (await askCode(p.mobile)).code);
+      expect(again.json.data).toMatchObject({ state: "signed_in", customer: { name: "Ramesh Sharma" } });
+      expect((await call("POST", `${BASE}/auth/sign-out`, { token: p.token })).status).toBe(200);
+      expect((await call("GET", `${BASE}/me`, { token: p.token })).status).toBe(401);
+      expect((await call("GET", `${BASE}/me`, { token: again.json.data.token })).status).toBe(200);
+    });
+
+    it("deletes sign-in data, cars and links, cancels open appointments and leaves the garage its records", async () => {
+      const p = await person("Kavita Joshi");
+      const waiting = (await request(p)).json.data.id as string;
+      const agreed = (await request(p, { preferredTime: ahead(3) })).json.data.id as string;
+      await asStaff((tx, ctx, s) => s.confirmAppointment(tx, ctx, agreed, slot(ahead(3))));
+      const second = (await verify(p.mobile, (await askCode(p.mobile)).code)).json.data.token as string;
+      expect((await call("DELETE", `${BASE}/me`, { token: p.token })).status).toBe(200);
+
+      for (const token of [p.token, second]) expect((await call("GET", `${BASE}/me`, { token })).status).toBe(401);
+      expect(await db.select().from(schema.customerAccount).where(eq(schema.customerAccount.id, p.id))).toEqual([]);
+      expect(await db.select().from(schema.customerSession).where(eq(schema.customerSession.userId, p.id))).toEqual([]);
+      expect(await db.select().from(schema.customerAccountVehicle).where(eq(schema.customerAccountVehicle.customerAccountId, p.id))).toEqual([]);
+      expect(await db.select().from(schema.customerLink).where(eq(schema.customerLink.customerAccountId, p.id))).toEqual([]);
+      expect(await db.select().from(schema.apiIdempotency).where(eq(schema.apiIdempotency.principalId, p.id))).toEqual([]);
+      const kept = await db.select().from(schema.appointment).where(inArray(schema.appointment.id, [waiting, agreed]));
+      expect(kept.map((a) => [a.status, a.closedBy, a.customerLinkId])).toEqual([["cancelled", "customer", null], ["cancelled", "customer", null]]);
+      // The same number starts again with nothing.
+      const fresh = (await verify(p.mobile, (await askCode(p.mobile)).code)).json.data;
+      expect(fresh.state).toBe("needs_details");
+    });
+  });
+
+  // ---------- Vehicles ----------
+
+  describe("vehicles", () => {
+    it("adds, lists newest first, refuses the same number written another way, and removes", async () => {
+      const p = await person();
+      const car = { registration: "rj14-cb-7781", make: "Hyundai", model: "Creta SX", fuel: "Diesel" };
+      const same = await call("POST", `${BASE}/vehicles`, { token: p.token, body: car });
+      expect([same.status, same.json.error.message]).toEqual([409, "You have already added this vehicle."]);
+      const added = await call("POST", `${BASE}/vehicles`, { token: p.token, body: { ...car, registration: "26 BH 9666 VV" } });
+      expect(added.status).toBe(201);
+      expect(added.json.data).toMatchObject({ registration: "26BH9666VV", make: "Hyundai", model: "Creta SX", fuel: "Diesel" });
+      const list = await call("GET", `${BASE}/vehicles`, { token: p.token });
+      expect(list.json.data.map((v: { registration: string }) => v.registration)).toEqual(["26BH9666VV", "RJ14CB7781"]);
+      for (const bad of [{ registration: "RJ" }, { make: "" }, { fuel: "Steam" }]) expect((await call("POST", `${BASE}/vehicles`, { token: p.token, body: { ...car, ...bad } })).status).toBe(422);
+      expect((await call("DELETE", `${BASE}/vehicles/${added.json.data.id}`, { token: p.token })).status).toBe(200);
+      expect((await call("DELETE", `${BASE}/vehicles/${added.json.data.id}`, { token: p.token })).status).toBe(404);
+    });
+
+    it("keeps a vehicle that has an open appointment", async () => {
+      const p = await person();
+      const a = (await request(p)).json.data;
+      const kept = await call("DELETE", `${BASE}/vehicles/${p.vehicleId}`, { token: p.token });
+      expect([kept.status, kept.json.error.message]).toEqual([409, "This vehicle has an appointment. Cancel the appointment first."]);
+      await call("POST", `${BASE}/appointments/${a.id}/cancel`, { token: p.token, body: { reason: "Other" } });
+      expect((await call("DELETE", `${BASE}/vehicles/${p.vehicleId}`, { token: p.token })).status).toBe(200);
+      expect((await call("GET", `${BASE}/appointments/${a.id}`, { token: p.token })).json.data.vehicle).toEqual({ id: null, registration: "RJ14CB7781", name: "Maruti Suzuki Swift VXi" });
+    });
+  });
+
+  // ---------- Garages ----------
+
+  describe("garages", () => {
+    const HIDDEN = ["pending", "suspended", "archived", "bookingsOff", "profileEmpty", "noModule", "planOnly", "noBranch", "branchClosed"];
+
+    it("lists only garages that take bookings", async () => {
+      const p = await person();
+      expect((await search(p)).map((g) => g.name)).toEqual([`open Motors ${stamp}`, `trial Motors ${stamp}`]);
+    });
+
+    it.each(HIDDEN)("one hidden because of %s can't be opened, registered with or booked by id", async (key) => {
+      const p = await person();
+      const id = garages[key]!;
+      const answers = [
+        await call("GET", `${BASE}/garages/${id}`, { token: p.token }),
+        await call("POST", `${BASE}/garages/${id}/registration`, { token: p.token, body: {} }),
+        await request(p, { garageId: id, serviceIds: [], problem: "Engine makes a knocking noise" }),
+      ];
+      for (const r of answers) expect([r.status, r.json.error.message]).toEqual([404, "This garage no longer takes bookings."]);
+      expect(await db.select().from(schema.customerLink).where(eq(schema.customerLink.garageId, id))).toEqual([]);
+      expect(await db.select().from(schema.appointment).where(eq(schema.appointment.garageId, id))).toEqual([]);
+    });
+
+    it("finds by city, area, PIN code and name at any branch, and by type of work", async () => {
+      const p = await person();
+      const names = async (body: unknown) => (await search(p, body)).map((g) => g.id);
+      expect(await names({ query: `jaipur${stamp}` })).toEqual([garages.open, garages.trial]);
+      expect(await names({ query: `SANGANER${stamp}` })).toEqual([garages.open]);
+      expect(await names({ query: "302029" })).toContain(garages.open);
+      expect(await names({ query: `open motors ${stamp}` })).toEqual([garages.open]);
+      expect(await names({ query: stamp, category: "AC" })).toHaveLength(2);
+      expect(await names({ query: stamp, category: "Tyres" })).toEqual([]);
+      expect(await names({ query: `%${stamp}` })).toEqual([]); // a typed % is a letter
+      expect((await call("POST", `${BASE}/garages/search`, { token: p.token, body: { category: "Rockets" } })).status).toBe(422);
+    });
+
+    it("shows public details only: no price, no hidden service, no owner, tax or bank details", async () => {
+      const p = await person();
+      const g = (await call("GET", `${BASE}/garages/${garages.open}`, { token: p.token })).json.data;
+      expect(g).toMatchObject({ area: `Malviya${stamp}`, city: `Jaipur${stamp}`, pincode: "302017", address: "Plot 14, Tonk Road", categories: ["Periodic", "AC"], showPrices: false, branchId: ids.main });
+      expect(g.services).toEqual([{ id: ids.service, name: "Periodic Service", minutes: 180, pricePaise: null }]);
+      expect(g.branches.map((b: { id: string }) => b.id)).toEqual([ids.main, ids.second]);
+      expect(g.holidays).toEqual([{ day: ahead(20).slice(0, 10), name: "Stocktaking" }]);
+      expect(JSON.stringify(g)).not.toMatch(/SECRET|349900|Sunita/);
+    });
+  });
+
+  // ---------- Registering ----------
+
+  describe("registering", () => {
+    it("asks once, tells the garage's staff once, and links nothing by itself", async () => {
+      const p = await person("Farhan Ali");
+      // The garage already knows this number: a hint for staff, never access.
+      await db.insert(schema.customer).values({ garageId: garages.open!, code: `CU-${p.mobile}`, name: "GARAGE-RECORD", phone: `+91${p.mobile}` });
+      const register = () => call("POST", `${BASE}/garages/${garages.open}/registration`, { token: p.token, body: { vehicleId: p.vehicleId } });
+      const all = await Promise.all([register(), register(), register()]);
+      expect(all.map((r) => r.status).sort()).toEqual([200, 200, 201]);
+      expect(all[0]!.json.data).toEqual({ garageId: garages.open, status: "requested" });
+      const link = await linkOf(p);
+      expect(link).toMatchObject({ status: "requested", customerId: null, accountVehicleId: p.vehicleId });
+      const told = await db.select().from(schema.notification).where(eq(schema.notification.entityId, link!.id));
+      expect(told.map((n) => [n.userId, n.type])).toEqual([[staffUser, "registration_requested"]]);
+      expect(JSON.stringify(told)).not.toContain(p.mobile);
+      const seen = await Promise.all(["me", "vehicles", "appointments", "garages/recent", `garages/${garages.open}`].map((r) => call("GET", `${BASE}/${r}`, { token: p.token })));
+      expect(JSON.stringify(seen.map((s) => s.json))).not.toContain("GARAGE-RECORD");
+    });
+
+    it.each(["declined", "revoked"] as const)("a customer the garage %s can't register or request again", async (status) => {
+      const p = await person();
+      await call("POST", `${BASE}/garages/${garages.open}/registration`, { token: p.token, body: {} });
+      await db.update(schema.customerLink).set({ status, declineReason: "Duplicate or fake" }).where(eq(schema.customerLink.customerAccountId, p.id));
+      const answers = [await call("POST", `${BASE}/garages/${garages.open}/registration`, { token: p.token, body: {} }), await request(p)];
+      for (const r of answers) {
+        expect(r.status).toBe(409);
+        expect(JSON.stringify(r.json)).not.toContain("fake");
+      }
+      expect(await db.select().from(schema.appointment).where(eq(schema.appointment.customerLinkId, (await linkOf(p))!.id))).toEqual([]);
+    });
+
+    it("refuses someone else's vehicle", async () => {
+      const [a, b] = [await person(), await person()];
+      expect((await call("POST", `${BASE}/garages/${garages.open}/registration`, { token: a.token, body: { vehicleId: b.vehicleId } })).status).toBe(409);
+      expect((await request(a, { vehicleId: b.vehicleId })).status).toBe(409);
+      expect(await linkOf(a)).toBeUndefined();
+    });
+  });
+
+  // ---------- Appointments ----------
+
+  describe("appointments", () => {
+    it("is always a request, makes the registration, tells the garage and answers without internal fields", async () => {
+      const p = await person("Neha Gupta");
+      const at = ahead(2, "11:30");
+      const r = await request(p, { preferredTime: at, status: "confirmed", notes: "x", customerId: DUMMY });
+      expect(r.status, JSON.stringify(r.json)).toBe(201);
+      expect(r.json.data).toEqual({
+        id: expect.any(String),
+        garage: { id: garages.open, name: `open Motors ${stamp}`, area: `Malviya${stamp}`, city: `Jaipur${stamp}`, address: "Plot 14, Tonk Road", phone: "+911410000001" },
+        vehicle: { id: p.vehicleId, registration: "RJ14CB7781", name: "Maruti Suzuki Swift VXi" },
+        services: ["Periodic Service"],
+        problem: null,
+        requestedFor: at,
+        status: "requested",
+        requestedAt: expect.stringMatching(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/),
+        confirmedFor: null, confirmedAt: null, closedAt: null, cancelledBy: null, cancelReason: null, declineReason: null,
+      });
+      const [row] = await db.select().from(schema.appointment).where(eq(schema.appointment.id, r.json.data.id));
+      expect(row).toMatchObject({ status: "requested", bookedVia: "customer_app", branchId: ids.main, notes: null, customerId: null, contactName: "Neha Gupta", contactPhone: `+91${p.mobile}`, registrationNo: "RJ14-CB-7781" });
+      const told = await db.select().from(schema.notification).where(eq(schema.notification.entityId, row!.id));
+      expect(told.map((n) => [n.userId, n.type])).toEqual([[staffUser, "appointment_requested"]]);
+      expect((await linkOf(p))!.status).toBe("requested");
+      expect((await call("GET", `${BASE}/garages/recent`, { token: p.token })).json.data.id).toBe(garages.open);
+    });
+
+    it("refuses past times, closed hours, closed days and holidays, with the reason", async () => {
+      const p = await person();
+      const refused = async (preferredTime: string) => {
+        const r = await request(p, { preferredTime });
+        expect(r.status, preferredTime).toBe(409);
+        return r.json.error.message as string;
+      };
+      expect(await refused(ahead(-3, "10:00", 1).replace(/^\d{4}/, "2020"))).toBe("This time has passed. Choose a later one.");
+      expect(await refused(ahead(2, "08:59"))).toContain("Open 9:00 am to 7:00 pm");
+      expect(await refused(ahead(2, "19:00"))).toContain("Open 9:00 am to 7:00 pm");
+      expect(await refused(ahead(1, "10:00", 0))).toBe("Closed on Sundays. Choose another time.");
+      expect(await refused(ahead(20))).toBe("Closed that day: Stocktaking. Choose another time.");
+      for (const preferredTime of ["tomorrow", "2027-01-02", "2027-13-45T10:00", null]) expect((await request(p, { preferredTime })).status).toBe(422);
+      expect(await linkOf(p), "a refused request registers nobody").toBeUndefined();
+    });
+
+    it("checks the services and the problem", async () => {
+      const p = await person();
+      for (const serviceIds of [[], [ids.offService], [ids.hiddenService], [ids.service, DUMMY]]) expect((await request(p, { serviceIds })).status).toBe(409);
+      const atTrial = (problem?: string) => request(p, { garageId: garages.trial, serviceIds: [], problem });
+      expect((await atTrial()).json.error.message).toBe("Describe the problem.");
+      expect((await atTrial("noise")).json.error.message).toBe("Add a little more detail.");
+      expect((await atTrial("Grinding noise from the front left wheel")).json.data).toMatchObject({ services: [], problem: "Grinding noise from the front left wheel" });
+    });
+
+    it("books the branch chosen, never another garage's", async () => {
+      const p = await person();
+      const r = await request(p, { branchId: ids.second });
+      expect(r.json.data.garage.area).toBe(`Sanganer${stamp}`);
+      const [elsewhere] = await db.select({ id: schema.branch.id }).from(schema.branch).where(eq(schema.branch.garageId, garages.trial!));
+      expect((await request(p, { branchId: elsewhere!.id })).status).toBe(409);
+    });
+
+    it("one customer can't see, cancel or remove anything of another's", async () => {
+      const [a, b] = [await person("Asha Patel"), await person("Vikram Singh")];
+      const mine = (await request(a)).json.data.id as string;
+      expect((await call("GET", `${BASE}/appointments/${mine}`, { token: b.token })).status).toBe(404);
+      expect((await call("POST", `${BASE}/appointments/${mine}/cancel`, { token: b.token, body: { reason: "Other" } })).status).toBe(404);
+      expect((await call("DELETE", `${BASE}/vehicles/${a.vehicleId}`, { token: b.token })).status).toBe(404);
+      expect((await call("GET", `${BASE}/appointments`, { token: b.token })).json.data).toEqual([]);
+      expect((await call("GET", `${BASE}/garages/recent`, { token: b.token })).json.data).toBeNull();
+      expect((await call("GET", `${BASE}/vehicles`, { token: b.token })).json.data.map((v: { id: string }) => v.id)).toEqual([b.vehicleId]);
+      expect((await call("GET", `${BASE}/appointments/${mine}`, { token: a.token })).json.data.status).toBe("requested");
+      expect((await call("GET", `${BASE}/vehicles`, { token: a.token })).json.data).toHaveLength(1);
+      expect((await call("GET", `${BASE}/appointments/not-an-id`, { token: a.token })).status).toBe(404);
+    });
+
+    it("a visit the garage booked by phone for the same number never shows, even once linked", async () => {
+      const p = await person();
+      const [c] = await db.insert(schema.customer).values({ garageId: garages.open!, code: `CP-${p.mobile}`, name: "Garage Name", phone: `+91${p.mobile}` }).returning();
+      const at = new Date(Date.now() + 3 * 864e5);
+      await db.insert(schema.appointment).values({ garageId: garages.open!, branchId: ids.main, status: "confirmed", customerId: c!.id, contactName: "Garage Name", contactPhone: `+91${p.mobile}`, notes: "STAFF-NOTE", requestedFor: at, scheduledFor: at });
+      await request(p);
+      const list = () => call("GET", `${BASE}/appointments`, { token: p.token });
+      expect((await list()).json.data).toHaveLength(1);
+      const link = await linkOf(p);
+      await asStaff((tx, ctx, s) => s.acceptRegistration(tx, ctx, link!.id, { customerId: c!.id, addVehicle: false }));
+      const after = await list();
+      expect(after.json.data).toHaveLength(1);
+      expect(JSON.stringify(after.json)).not.toMatch(/STAFF-NOTE|Garage Name|Sunita/);
+      // Linked: the next request carries the garage's record for staff, and still doesn't show it.
+      const next = await request(p, { preferredTime: ahead(4) });
+      const [row] = await db.select().from(schema.appointment).where(eq(schema.appointment.id, next.json.data.id));
+      expect(row!.customerId).toBe(c!.id);
+      expect((await call("POST", `${BASE}/garages/${garages.open}/registration`, { token: p.token, body: {} })).json.data.status).toBe("linked");
+    });
+
+    it("goes from request to the garage's confirmation at another time to cancellation, by the shared rules", async () => {
+      const p = await person();
+      const id = (await request(p)).json.data.id as string;
+      const moved = ahead(5, "15:00");
+      await asStaff((tx, ctx, s) => s.confirmAppointment(tx, ctx, id, slot(moved)));
+      expect((await call("GET", `${BASE}/appointments/${id}`, { token: p.token })).json.data).toMatchObject({ status: "confirmed", confirmedFor: moved, requestedFor: ahead(2) });
+      expect((await call("POST", `${BASE}/appointments/${id}/cancel`, { token: p.token, body: { reason: "Because" } })).status).toBe(422);
+      const done = await call("POST", `${BASE}/appointments/${id}/cancel`, { token: p.token, body: { reason: "Change of plans" } });
+      expect(done.json.data).toMatchObject({ status: "cancelled", cancelledBy: "customer", cancelReason: "Change of plans" });
+      const again = await call("POST", `${BASE}/appointments/${id}/cancel`, { token: p.token, body: { reason: "Other" } });
+      expect([again.status, again.json.error.message]).toEqual([409, "This appointment is already cancelled."]);
+      await expect(asStaff((tx, ctx, s) => s.confirmAppointment(tx, ctx, id, slot(moved)))).rejects.toThrow(/cancelled/);
+      const trail = await db.select().from(schema.activityLog).where(eq(schema.activityLog.entityId, id));
+      expect(trail.filter((t) => t.actorLabel === "Customer (CarVolf app)").map((t) => t.action).sort()).toEqual(["create", "status_change"]);
+    });
+
+    it("shows a decline reason, but not the garage's own reason for cancelling", async () => {
+      const p = await person();
+      const [one, two] = [(await request(p)).json.data.id as string, (await request(p, { preferredTime: ahead(3) })).json.data.id as string];
+      await asStaff((tx, ctx, s) => s.declineAppointment(tx, ctx, one, "Fully booked that day"));
+      await asStaff((tx, ctx, s) => s.cancelAppointment(tx, ctx, two, "Customer went elsewhere"));
+      expect((await call("GET", `${BASE}/appointments/${one}`, { token: p.token })).json.data).toMatchObject({ status: "declined", declineReason: "Fully booked that day" });
+      const cancelled = (await call("GET", `${BASE}/appointments/${two}`, { token: p.token })).json.data;
+      expect(cancelled).toMatchObject({ status: "cancelled", cancelledBy: "garage", cancelReason: null, declineReason: null });
+      expect(JSON.stringify(cancelled)).not.toContain("elsewhere");
+    });
+  });
+
+  // ---------- Repeats and limits ----------
+
+  describe("repeats and limits", () => {
+    const madeBy = async (p: Person) => {
+      const link = await linkOf(p);
+      return link ? db.select().from(schema.appointment).where(eq(schema.appointment.customerLinkId, link.id)) : [];
+    };
+
+    it("one key makes one appointment, however often and however fast it is sent", async () => {
+      const p = await person();
+      const key = crypto.randomUUID();
+      const burst = await Promise.all(Array.from({ length: 6 }, () => request(p, {}, key)));
+      expect(burst.every((r) => r.status === 201 || (r.status === 409 && r.json.error.code === "request_in_progress"))).toBe(true);
+      const replay = await request(p, {}, key);
+      expect(replay.status).toBe(201);
+      expect(replay.headers.get("idempotent-replay")).toBe("true");
+      expect(await madeBy(p)).toHaveLength(1);
+      const other = await request(p, { preferredTime: ahead(6) }, key);
+      expect([other.status, other.json.error.code]).toEqual([422, "idempotency_key_reused"]);
+      expect((await call("POST", `${BASE}/appointments`, { token: p.token, body: booking(p) })).status).toBe(400);
+    });
+
+    it("a retry after a crash finds the appointment the first try saved", async () => {
+      const p = await person();
+      const key = crypto.randomUUID();
+      const first = (await request(p, {}, key)).json.data.id;
+      // As left by a server that died before storing its answer, once the claim has lapsed.
+      await db.update(schema.apiIdempotency).set({ state: "in_progress", responseBody: null, lockedUntil: new Date(Date.now() - 1000) }).where(eq(schema.apiIdempotency.principalId, p.id));
+      expect((await request(p, {}, key)).json.data.id).toBe(first);
+      expect(await madeBy(p)).toHaveLength(1);
+    });
+
+    it("two customers sending the same key get their own appointments", async () => {
+      const [a, b] = [await person(), await person()];
+      const key = crypto.randomUUID();
+      const [x, y] = [await request(a, {}, key), await request(b, {}, key)];
+      expect([x.status, y.status]).toEqual([201, 201]);
+      expect(x.json.data.id).not.toBe(y.json.data.id);
+    });
+
+    it("stops at five requests waiting, also when they arrive together", async () => {
+      const p = await person();
+      const all = await Promise.all(Array.from({ length: 8 }, () => request(p)));
+      expect(all.filter((r) => r.status === 201)).toHaveLength(5);
+      expect(all.filter((r) => r.status === 409)).toHaveLength(3);
+      expect(await madeBy(p)).toHaveLength(5);
+    });
+
+    it("stops a garage's requests at 50 a day, and a refused one leaves nothing behind", async () => {
+      const [last, over] = [await person(), await person()];
+      await db.insert(schema.rateLimit).values({ id: `t${stamp}`, key: `app:customer-requests:garage:${garages.open}`, count: 49, lastRequest: Date.now() + 3_600_000 });
+      expect((await request(last)).status).toBe(201);
+      const r = await request(over);
+      expect([r.status, r.json.error.message]).toEqual([429, "This garage has too many requests today. Call it, or try again tomorrow."]);
+      expect(await linkOf(over)).toBeUndefined();
+      const [counter] = await db.select().from(schema.rateLimit).where(eq(schema.rateLimit.key, `app:customer-requests:garage:${garages.open}`));
+      expect(counter!.count, "a refusal isn't counted").toBe(50);
+    });
+
+    it("stops a customer at 10 requests a day even if they cancel each one", async () => {
+      const p = await person();
+      const statuses: number[] = [];
+      for (let i = 0; i < 11; i++) {
+        const r = await request(p);
+        statuses.push(r.status);
+        if (r.status === 201) await call("POST", `${BASE}/appointments/${r.json.data.id}/cancel`, { token: p.token, body: { reason: "Other" } });
+      }
+      expect(statuses).toEqual([...Array<number>(10).fill(201), 429]);
+    });
+  });
+
+  it("puts no number, name or code in the request log", async () => {
+    sms.mockClear();
+    const p = await person("Logged Name");
+    await search(p, { query: "Logged Search" });
+    const lines = sms.mock.calls.map((c) => String(c[0])).filter((l) => !l.startsWith("[sms:console]"));
+    expect(lines.length).toBeGreaterThan(3);
+    expect(lines.join("\n")).not.toMatch(new RegExp(`${p.mobile}|Logged`));
+  });
+});
