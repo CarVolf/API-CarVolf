@@ -55,7 +55,7 @@ export function pagePath(path: string): string {
 
 /** The endpoints browsers call with a session cookie. Not: auth API, health, cron jobs (own secret), mobile APIs (bearer tokens). */
 export function sessionChecked(path: string): boolean {
-  const open = ["/api/auth", "/api/health", "/api/cron", "/api/v1", "/api/console/v1"];
+  const open = ["/api/auth", "/api/health", "/api/cron", "/api/v1", "/api/console/v1", "/api/customer/v1"];
   return path.startsWith("/api/") && !open.some((p) => path === p || path.startsWith(`${p}/`));
 }
 

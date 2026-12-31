@@ -38,6 +38,26 @@ const hours = (ms: number) => Math.round(ms / 3_600_000);
 const expiry = (ms: number) =>
   ms >= 48 * 3_600_000 ? `${Math.round(ms / 86_400_000)} days` : ms >= 2 * 3_600_000 ? `${hours(ms)} hours` : `${Math.round(ms / 60_000)} minutes`;
 
+/** For car owners, who know CarVolf and not the garages' product. */
+const customerAppBrand = (): EmailBrand => ({ ...carvolfBrand(), name: "CarVolf", footer: [] });
+
+// ---------- Customer app ----------
+
+/** The one-time code a car owner signs in with. The code stays out of the subject and preview, which a locked phone shows. */
+export function signInCodeEmail(p: { code: string; minutes: number }): RenderedEmail {
+  return renderEmail(customerAppBrand(), {
+    subject: "Your CarVolf sign-in code",
+    eyebrow: "Sign In",
+    preheader: `Open this email for your code. It works for ${p.minutes} minutes.`,
+    heading: "Your sign-in code",
+    blocks: [
+      { kind: "code", label: "Enter this code in CarVolf", code: p.code },
+      { kind: "text", text: `It works once, for ${p.minutes} minutes. Don't share it with anyone.` },
+    ],
+    after: "If you didn't ask for it, ignore this email. Nobody can sign in without the code.",
+  });
+}
+
 // ---------- Account emails ----------
 
 /** Garage owner, garage staff or console admin invite with the set-password link. */

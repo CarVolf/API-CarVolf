@@ -8,7 +8,7 @@ import { CORE_ROOT, ROOT, sourceFiles } from "./files";
  * request is for decides its auth instance, cookie names, secret and session rules, so:
  *
  * 1. Every exported handler runs inside a surface wrapper: surfaceRoute, or apiRoute /
- *    publicApiRoute / consoleRoute / publicConsoleRoute (which enter it in respond), or a factory
+ *    publicApiRoute / consoleRoute / publicConsoleRoute / customerRoute / publicCustomerRoute (which enter it in respond), or a factory
  *    built on them (checked by the v1 and console guardrails). A plain `export async function GET`
  *    would run with no surface, and currentSurface() would throw.
  * 2. Nothing reads the deployment's surface (appSurface) directly except
@@ -18,7 +18,7 @@ import { CORE_ROOT, ROOT, sourceFiles } from "./files";
 // All of src/app: the /api endpoints plus the root route (src/app/route.ts).
 const APP = path.join(ROOT, "src", "app");
 const METHODS = ["GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS"];
-const WRAPPERS = /=\s*(surfaceRoute|apiRoute|publicApiRoute|consoleRoute|publicConsoleRoute|jobCardStep|codeRoute)(<[^>]*>)?\(/;
+const WRAPPERS = /=\s*(surfaceRoute|apiRoute|publicApiRoute|consoleRoute|publicConsoleRoute|customerRoute|publicCustomerRoute|jobCardStep|codeRoute)(<[^>]*>)?\(/;
 
 const routes = sourceFiles(APP).filter((f) => path.basename(f) === "route.ts");
 

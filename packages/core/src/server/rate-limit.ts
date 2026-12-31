@@ -201,6 +201,27 @@ export const RATE_LIMITS = {
   /** Fingerprint sign-in per IP: two requests each time (challenge, then signature). */
   consoleFingerprintIp: { max: 20, windowSec: 60 },
   consoleApiUser: { max: 120, windowSec: 60 },
+  /**
+   * Customer app (/api/customer/v1). Codes sent: per email address in a short window and per day (a
+   * stranger's inbox can't be flooded), per IP, and in all. Codes checked: per address across codes,
+   * because a new code starts its own count, and per IP. The short IP limits are loose: Indian mobile
+   * networks put many people behind one address. The daily one stops a single address using up everyone's.
+   */
+  customerCodeSendEmail: { max: 3, windowSec: 10 * 60 },
+  customerCodeSendEmailDay: { max: 8, windowSec: 24 * 60 * 60 },
+  customerCodeSendIp: { max: 20, windowSec: 15 * 60 },
+  customerCodeSendIpDay: { max: 40, windowSec: 24 * 60 * 60 },
+  /** Resend's free plan stops at 100 emails a day for everything CarVolf sends; the rest is for garages. Raise it with the plan. */
+  customerCodeSendDay: { max: 80, windowSec: 24 * 60 * 60 },
+  customerCodeCheckEmail: { max: 10, windowSec: 60 * 60 },
+  customerCodeCheckIp: { max: 40, windowSec: 15 * 60 },
+  customerGoogleIp: { max: 40, windowSec: 15 * 60 },
+  /** Every signed-in customer request, per account. */
+  customerApiAccount: { max: 120, windowSec: 60 },
+  /** Appointment requests per customer and per garage, and new registrations per customer, each day. */
+  customerRequestsCustomerDay: { max: 10, windowSec: 24 * 60 * 60 },
+  customerRequestsGarageDay: { max: 50, windowSec: 24 * 60 * 60 },
+  customerRegistrationsCustomerDay: { max: 10, windowSec: 24 * 60 * 60 },
   /** Settings → Backups: Back Up Now per garage, and password attempts before a restore per person. */
   backupNowGarage: { max: 3, windowSec: 10 * 60 },
   restoreUser: { max: 5, windowSec: 15 * 60 },

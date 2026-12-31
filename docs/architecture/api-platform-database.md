@@ -2,7 +2,7 @@
 
 Status: proposal, 8 Dec 2026. It implements the database side of the central API platform brief (W1–W8). Each part is marked with the workstream and the approval it waits on.
 
-Migration steps 1–4 (§8) are in the schema as `0036_api_idempotency` through `0039_outbox_and_push`. Nothing writes to those tables or columns yet. Everything from step 5 on is still a proposal.
+Migration steps 1–4 (§8) are in the schema as `0036_api_idempotency` through `0039_outbox_and_push`. Since 31 Dec 2026 the customer API writes `api_idempotency` (`server/api/idempotency.ts`) and `appointment.idempotency_key`; nothing else does yet. Everything from step 5 on is still a proposal.
 
 ## 1. Principles
 
@@ -83,7 +83,7 @@ How a request uses it:
 - The same column and index go on `job` (check-in), `purchase_order` and `invoice`.
 - Stock is covered through the document that moves it. Every `stock_movement` belongs to a job card line or a purchase order, which already carries the key.
 
-Rows are purged daily by cron once `expires_at < now()`.
+Rows are to be purged daily by cron once `expires_at < now()`. Until that cron exists, each new claim removes expired rows.
 
 ### 4.2 Devices and sessions (W3/W4) — `auth.ts`
 
@@ -200,7 +200,7 @@ All are additive with constant defaults or nullable. Existing rows get `row_vers
 
 ### 4.7 Customer identity (W8, blocked on C6) — new `customer-identity.ts`
 
-**Decision: keep it separate from staff identity.** Run a second Better Auth instance whose core tables are renamed through `modelName`: `customer_account`, `customer_session`, `customer_auth_account`, `customer_verification`. This needs checking against the installed Better Auth. Because customer sessions are a different table, a customer token can never resolve to a staff `user`, staff route guards never see a customer, and the separation between staff and customer permissions is structural, not a code path someone might forget.
+**Decision: keep it separate from staff identity.** Run a second Better Auth instance whose core tables are renamed through `modelName`: `customer_account`, `customer_session`, `customer_auth_account`, `customer_verification`. Tested against Better Auth 1.7.22 on 31 Dec 2026; see [customer-app.md](customer-app.md), which also changes the linking rule below: a customer may request a link, and only the garage grants it. Because customer sessions are a different table, a customer token can never resolve to a staff `user`, staff route guards never see a customer, and the separation between staff and customer permissions is structural, not a code path someone might forget.
 
 The rejected alternative was customers as rows in `user` with `session.app = 'customer'`. Staff guards, `admitOrRefuse` and console queries all read `user`, so one missing check would mix the two populations.
 

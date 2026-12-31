@@ -3,7 +3,7 @@
 `apps/api-carvolf` deploys as its own Vercel project, **`api-carvolf`**, in team `xcarvolf`, beside
 `garage-carvolf` and `volfconsole-carvolf`. One deployment serves both apps (`APP_SURFACE=api`): the web apps forward `/api/*`
 to it under `/garage` or `/console` (`API_ORIGIN`, `apps/garage/next.config.ts`), and the mobile apps
-can call it directly (`/api/v1`, `/api/console/v1`).
+can call it directly (`/api/v1`, `/api/console/v1`, `/api/customer/v1`).
 
 Config lives in `apps/api-carvolf/vercel.json`: region `sin1` (beside Neon `lucky-thunder`,
 Singapore), the ignored-build step `scripts/ignore-build.sh` (production builds of `main` only,
@@ -32,6 +32,7 @@ moved here from `apps/garage/vercel.json`.
    | `DATABASE_URL` | the production Neon URL (as on `garage-carvolf`) |
    | `BLOB_READ_WRITE_TOKEN` | the Blob store token. Not set on either web project yet, so uploads are refused there too |
    | `MOBILE_API_ENABLED`, `CONSOLE_API_ENABLED`, `BACKUP_*`, `GOOGLE_OAUTH_*`, `SENTRY_*`, `GARAGE_APP_URL` (optional) | as on the web projects; see `apps/api-carvolf/.env.example` |
+   | `CUSTOMER_API_ENABLED`, `CUSTOMER_AUTH_SECRET`, `CUSTOMER_GOOGLE_CLIENT_ID`, `CUSTOMER_WEB_KEY` | leave unset until the customer API is released (`docs/architecture/customer-api-v1.md` §8). The secret is a new value, not a copy; the client ID is Google's "Web application" client, not the Drive one; the key is new too, and the same on the customer website. `RESEND_API_KEY` and `EMAIL_FROM` must be set for sign-in codes |
 
    Never connect the Neon integration to this project as a second store: removing a store deletes its
    database. Paste `DATABASE_URL` by hand.

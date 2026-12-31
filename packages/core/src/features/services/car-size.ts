@@ -28,6 +28,13 @@ export function priceForSize(price: number, sizePrices: unknown, size: CarSize |
   return (size && cleanSizePrices(sizePrices)?.[size]) ?? price;
 }
 
+/** What it costs on the cheapest size of car, and whether another size costs more: for showing "From ₹1,499" when the size isn't known. */
+export function lowestPrice(price: number, sizePrices: unknown): { price: number; varies: boolean } {
+  const all = CAR_SIZES.map((s) => priceForSize(price, sizePrices, s));
+  const lowest = Math.min(...all);
+  return { price: lowest, varies: all.some((p) => p !== lowest) };
+}
+
 const BODY_SIZE: Record<string, CarSize> = {
   hatchback: "hatchback",
   sedan: "sedan",

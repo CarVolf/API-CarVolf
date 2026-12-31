@@ -69,4 +69,5 @@ The schema belongs to BMS-CarVolf, and its garage deploy migrates production. A 
 - `docs/architecture/adr/0002-api-carvolf-own-repository.md`: why and how the API was split out.
 - `docs/security/rbac-permission-matrix.md`: roles, rights and scopes.
 - `docs/architecture/mobile-api-v1.md` and `docs/architecture/console-mobile-api.md`: the mobile and console API contracts.
+- `docs/architecture/customer-api-v1.md`: the customer website's and app's API (off, not released).
 - `apps/api-carvolf/CLAUDE.md`: the app's rules.
