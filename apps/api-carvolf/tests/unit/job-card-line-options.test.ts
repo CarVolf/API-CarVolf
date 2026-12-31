@@ -86,6 +86,17 @@ describe("lineOptions fitment", () => {
     expect(every.parts.map((p) => [p.id, p.fitsVehicle])).toEqual([["swift", false], ["creta", false], ["oil", true]]);
   });
 
+  it("says whether the Vehicle Master knows the car's make, all=1 or not", async () => {
+    catalogue.lineCatalogue.mockResolvedValue({ parts: [oil], services: [] });
+    const { lineOptions } = await import("@bms-carvolf/core/features/job-sheets/api-options");
+    const known = async (c: { modelId: string | null; makeId: string | null } | null, all = false) => (await lineOptions(ctx, "b1", c, all)).vehicleInMaster;
+    expect(await known(car)).toBe(true);
+    expect(await known({ modelId: null, makeId: "make-maruti" })).toBe(true);
+    expect(await known({ modelId: null, makeId: null })).toBe(false);
+    expect(await known({ modelId: null, makeId: null }, true)).toBe(false);
+    expect(await known(null)).toBeNull();
+  });
+
   it("lists every part when no vehicle is chosen", async () => {
     catalogue.lineCatalogue.mockResolvedValue({ parts: [swift, creta, oil], services: [] });
     const { lineOptions } = await import("@bms-carvolf/core/features/job-sheets/api-options");

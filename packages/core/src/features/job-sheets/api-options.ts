@@ -4,7 +4,7 @@ import type { GarageContext } from "../../server/auth/session";
 import { lineCatalogue } from "../estimates/queries";
 import { getInventorySettings } from "../settings/settings-store";
 import { CHARGE_KIND_LABELS, CHARGE_KINDS } from "../estimates/schemas";
-import { canFilter, fittingCatalogue, partFits, type CarFit } from "./fitment";
+import { canFilter, fittingCatalogue, isPlaced, partFits, type CarFit } from "./fitment";
 import { vehicleFit } from "../inventory/parts/fit-queries";
 import { GST_RATES } from "./schemas";
 
@@ -24,6 +24,11 @@ import { GST_RATES } from "./schemas";
 /** Where the vehicle sits in the Vehicle Master, for fitment; unplaced for a vehicle not in this garage. */
 export async function vehicleCar(garageId: string, vehicleId: string): Promise<CarFit | null> {
   return vehicleFit(garageId, vehicleId);
+}
+
+/** `vehicleInMaster`: whether the Vehicle Master knows the car's make, so the app can ask for it to be corrected; null with no vehicle. */
+export function vehicleInMaster(car: CarFit | null): boolean | null {
+  return car && isPlaced(car);
 }
 
 /**
@@ -54,6 +59,7 @@ export async function lineOptions(ctx: GarageContext, branchId: string, car: Car
     parts: fitting.parts.map((p) => ({ id: p.id, partNumber: p.partNumber, name: p.name, brand: p.brand, unit: p.unit, unitPrice: p.sellingPrice, taxRate: p.taxRate, available: p.available, inStock: p.inStock, fits: p.fits, fitsVehicle: partFits(p, car) })),
     /** true: `parts` is cut to the vehicle's fitting parts; ask again with all=1 for every part. */
     filteredByVehicle: canFilter(car) && !showAll,
+    vehicleInMaster: vehicleInMaster(car),
     /** false: the garage doesn't count stock; `available` is "0", show inStock only. */
     trackQuantity: catalogue.parts[0]?.trackQuantity ?? (await getInventorySettings(ctx.garage.id)).trackQuantity,
     chargeKinds: CHARGE_KINDS.map((key) => ({ key, label: CHARGE_KIND_LABELS[key] })),

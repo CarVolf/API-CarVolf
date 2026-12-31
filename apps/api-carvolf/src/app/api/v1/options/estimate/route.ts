@@ -6,7 +6,7 @@ import { idFromPath } from "@bms-carvolf/core/features/job-sheets/api";
 import { getJobSummary } from "@bms-carvolf/core/features/jobs/queries";
 import { CLOSED_STAGES } from "@bms-carvolf/core/features/jobs/service";
 import { lineCatalogue } from "@bms-carvolf/core/features/estimates/queries";
-import { vehicleCar } from "@bms-carvolf/core/features/job-sheets/api-options";
+import { vehicleCar, vehicleInMaster } from "@bms-carvolf/core/features/job-sheets/api-options";
 import { partFits } from "@bms-carvolf/core/features/job-sheets/fitment";
 
 /**
@@ -14,6 +14,7 @@ import { partFits } from "@bms-carvolf/core/features/job-sheets/fitment";
  * active services (pre-tax price) and active parts with stock available at the job's branch.
  * Every part is listed; `fits` names the cars it fits and `fitsVehicle` says whether it fits the
  * job's vehicle (or universal), so the app can show those first or hide the rest.
+ * `vehicleInMaster` false: the car's make isn't in the Vehicle Master, so only universal parts count as fitting.
  * `canSend` says whether the person may Save & Send (estimates/edit) or only save a draft.
  */
 export const GET = apiRoute(async (request) => {
@@ -31,6 +32,7 @@ export const GET = apiRoute(async (request) => {
     parts: catalogue.parts
       .filter((p) => p.isActive)
       .map((p) => ({ id: p.id, partNumber: p.partNumber, name: p.name, brand: p.brand, unit: p.unit, unitPrice: p.sellingPrice, taxRate: p.taxRate, available: p.available, inStock: p.inStock, fits: p.fits, fitsVehicle: partFits(p, car) })),
+    vehicleInMaster: vehicleInMaster(car),
     // false: the garage doesn't count stock; `available` is "0", show inStock only.
     trackQuantity: catalogue.parts[0]?.trackQuantity ?? (await getInventorySettings(ctx.garage.id)).trackQuantity,
     canSend: can(ctx.access, "estimates", "edit"),

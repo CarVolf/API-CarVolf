@@ -446,6 +446,7 @@ const fitFields = {
   fits: { type: "string", description: 'The cars the part fits, models grouped by make: "Maruti Suzuki Swift, Dzire; Hyundai i20", "Universal", or "" when none are recorded.' },
   fitsVehicle: { type: "boolean", description: "Fits the document's car by model (by make when only the make is known), or is universal. When the car isn't in the Vehicle Master, true for universal parts only." },
 };
+const vehicleInMaster: Schema = { type: ["boolean", "null"], description: "false: the car's make isn't in the Vehicle Master, so only universal parts count as fitting; pick the vehicle's make and model from the list to fix it. null when no vehicle was given." };
 
 // ---------- Paths ----------
 
@@ -1261,6 +1262,7 @@ export const mobilePaths: Paths = {
               ),
               parts: arr(obj({ id: uuid, partNumber: str, name: str, brand: strOrNull, unit: str, unitPrice: paise, taxRate: taxRateInt, ...stockFields, ...fitFields })),
               filteredByVehicle: { type: "boolean", description: "true: `parts` holds only the parts that fit the car; ask again with all=1 for every part." },
+              vehicleInMaster,
               trackQuantity: { type: "boolean", description: "false: the garage doesn't count stock; `available` is \"0\", show inStock only." },
               chargeKinds: arr(obj({ key: { type: "string", enum: ["labour", "other"] }, label: str })),
               gstRates: arr({ type: "integer", enum: [0, 500, 1200, 1800, 2800] }),
@@ -1316,6 +1318,7 @@ export const mobilePaths: Paths = {
             services: arr(obj({ id: uuid, name: str, category: strOrNull, minutes: int, unitPrice: paise, taxRate: taxRateInt })),
             parts: arr(obj({ id: uuid, partNumber: str, name: str, brand: strOrNull, unit: str, unitPrice: paise, taxRate: taxRateInt, ...stockFields, ...fitFields })),
             trackQuantity: { type: "boolean", description: "false: the garage doesn't count stock; `available` is \"0\", show inStock only." },
+            vehicleInMaster,
             canSend: bool,
           }),
         ),
