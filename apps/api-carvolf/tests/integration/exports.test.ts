@@ -364,6 +364,24 @@ describe.skipIf(!url)("CSV exports (integration)", () => {
       expect(body).not.toMatch(/5010022|HDFC0001234/);
     });
 
+    it("says why Stock Valuation can't be exported when the garage doesn't count stock, and logs nothing", async () => {
+      const { GET } = await import("@/app/api/files/reports/[report]/export/route");
+      const get = () => GET(new Request("http://localhost/reports/stock/export"), { params: Promise.resolve({ report: "stock" }) });
+      await as(A, ["inventory.view", "reports.export"]);
+      const off = await get();
+      expect(off.status).toBe(403);
+      expect(off.headers.get("content-type")).toBe("text/plain; charset=utf-8");
+      expect(await off.text()).toBe("Stock Valuation needs Track Inventory turned on in Inventory → Parts Catalogue.");
+      const logs = () => db.select().from(schema.activityLog).where(and(eq(schema.activityLog.garageId, A.garageId), eq(schema.activityLog.action, "export"), eq(schema.activityLog.entityType, "report")));
+      expect(await logs()).toHaveLength(0);
+
+      await db.insert(schema.garageSetting).values({ garageId: A.garageId, key: "inventory", value: { trackQuantity: true } });
+      const on = await get();
+      expect(on.status).toBe(200);
+      expect(on.headers.get("content-type")).toBe("text/csv; charset=utf-8");
+      expect(await logs()).toHaveLength(1);
+    });
+
     it("writes one audit entry per export with the row count", async () => {
       const logs = await db
         .select({ entityType: schema.activityLog.entityType, summary: schema.activityLog.summary })

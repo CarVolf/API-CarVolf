@@ -11,7 +11,8 @@ import { limitByUser, RATE_LIMITS, tooManyResponse } from "./rate-limit";
 /*
  * CSV exports for list screens. Every export route is a GET handler that calls exportCsv (or
  * exportPlatformCsv for the console), which:
- *   1. re-checks the module's "export" right (403 otherwise; hiding the button is not the check),
+ *   1. re-checks the module's "export" right (403 otherwise; hiding the button is not the check;
+ *      a ForbiddenError thrown by `build` is answered the same way),
  *   2. rate-limits per user (RATE_LIMITS.exportUser, 429 with Retry-After),
  *   3. runs `build` with the request's search params, so the CSV matches the list's filters,
  *   4. writes an activity_log entry with action "export",
@@ -103,6 +104,12 @@ function run<C extends { user: { id: string } }>(
   });
 }
 
+/** A ForbiddenError as a 403 with its message; anything else is a real failure and is thrown on. */
+function refused(err: unknown): Response {
+  if (err instanceof ForbiddenError) return new Response(err.message, { status: 403, headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store" } });
+  throw err;
+}
+
 async function respond<C extends { user: { id: string } }>(
   opts: { request?: Request; filename: (ctx: C) => string },
   authorise: () => Promise<C>,
@@ -113,14 +120,19 @@ async function respond<C extends { user: { id: string } }>(
   try {
     ctx = await authorise();
   } catch (err) {
-    if (err instanceof ForbiddenError) return new Response(err.message, { status: 403, headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store" } });
-    throw err;
+    return refused(err);
   }
   const limited = await limitByUser("export", ctx.user.id, RATE_LIMITS.exportUser);
   if (!limited.allowed) return tooManyResponse(limited, "exports");
 
   const searchParams = opts.request ? new URL(opts.request.url).searchParams : new URLSearchParams();
-  const built = await build(ctx, searchParams);
+  let built: Body;
+  try {
+    built = await build(ctx, searchParams);
+  } catch (err) {
+    // An export can also refuse once it has read the garage's settings (Stock Valuation).
+    return refused(err);
+  }
   await audit(ctx, built.audit);
 
   const base = opts.filename(ctx).replace(/[^A-Za-z0-9-]/g, "") || "export";
